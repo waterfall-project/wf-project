@@ -475,8 +475,8 @@ issue = "#5145"
 job = '^keycloak-image$'
 step = 'build-keycloak'
 runs = [46177172625]
-frequency = "2 passages : celui de #5115 le 2026-11-27 (`NoPluginFoundForPrefixException`, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, file d'`epic/EP-13`, pr-5183, `keycloak-image` : la couche `[extension 4/6]` démarre à 18:42:23 et se tait jusqu'au délai du job, 19:02:01)"
-cause = "hypothèse : `mvn dependency:go-offline package` reste suspendu sur une connexion à Maven Central qui ne répond ni ne se ferme, et la boucle de trois essais ne joue que sur un échec rendu, pas sur un silence"
+frequency = "2 passages : celui de #5115 le 2026-11-27 (45937626405, job 140305809510, `NoPluginFoundForPrefixException` aux trois essais, de 04:17:53 à 04:19:00, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, file d'`epic/EP-13`, pr-5183, `keycloak-image` : la couche `[extension 4/6]` démarre à 18:42:23 et se tait jusqu'au délai du job, 19:02:01)"
+cause = "établie : chaque essai de `dependency:go-offline` n'était borné que requête par requête ; Maven reprend une requête refusée (429) pendant 210 s sans rien écrire, puis l'artefact suivant autant, si bien qu'un Maven Central qui refuse tient la couche muette au-delà des 20 min du job. Le greffon nommé par son préfixe lisait d'abord les métadonnées de son groupe et de ses versions, et un refus y devenait `No plugin found for prefix 'dependency'`, qui cache la réponse de Central ; un 404 restait en cache dans le dépôt local, et les essais suivants échouaient sans redemander. Corrigé par US-2800/L11 : chaque essai borné à 240 s et dit, le greffon par ses coordonnées, `-U` à chaque essai. La réponse de Central dans ces deux passages, elle, reste inconnue (`--quiet`, préfixe)"
 
 # ghcr.io, au pull du miroir (`ghcr.io/waterfall-project/mirror/…`) comme au push des images du
 # projet (job `publish` d'`images.yml`, #4916) : une panne de connexion au registre, la même des

@@ -31,7 +31,18 @@ COPY extension/pom.xml ./
 # a failed or refused (429, 502, 503, 504) request is retried six times, the pause growing from ten
 # seconds to two minutes. The loop below starts the whole resolution again, three times at most, thirty
 # seconds apart: in the queue, Central left a build hanging until Maven gave up, five minutes later
-# (run 44885271614, 2026-11-21). A new attempt finds in the repository what the previous one downloaded.
+# (run 44885271614, 2026-11-21). A new attempt finds in the repository what the previous one downloaded,
+# and asks again, by -U, what Central said it did not have: without it, a 404 is cached in the local
+# repository and the next attempts fail on it without asking (#5145).
+# Each attempt is bounded to 240 s, killed ten seconds later if it ignores the stop, and an attempt that
+# expires says so: a request refused with 429 is retried for 210 s, and Maven logs none of its retries;
+# the next artifact as long again: a Central that refused kept the layer silent until the limit of
+# the job (run 46177172625, twenty minutes, 2026-11-28). A green layer takes 11 to 22 s (44 runs of
+# keycloak-image, 2026-11-27 and 28): 240 s leaves one artifact its whole series of retries, and the
+# three attempts, 3 x (240 + 10) + 2 x 30 s, end within fourteen minutes, under the limit of the job.
+# The plugin is named by its coordinates: by its prefix, Maven first reads the metadata of its group,
+# then of its versions, and a refusal there said only "No plugin found for prefix 'dependency'", which
+# hides the answer of Central (run 45937626405, 2026-11-27); now a refusal names the artifact and status.
 # `dependency:go-offline` resolves the dependencies and the plugins of the lifecycle; the provider of
 # surefire is only fetched when a test runs, hence the stub test, so that `package` below, offline,
 # finds all it needs; the stub main class does the same for the compiler, which `src/main` empty would
@@ -43,9 +54,17 @@ ENV MAVEN_OPTS="-Daether.transport.http.connectTimeout=20000 -Daether.transport.
 RUN mkdir -p src/main/java src/test/java && \
     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java && \
     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java && \
+    bound=240 && \
     for attempt in 1 2 3; do \
-      mvn --batch-mode --quiet dependency:go-offline package && rm -rf src target && exit 0; \
-      echo "Maven Central did not give the dependencies at attempt $attempt" >&2; \
+      status=0; \
+      timeout -k 10 "$bound" mvn --batch-mode --quiet -U \
+        org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?; \
+      [ "$status" = 0 ] && rm -rf src target && exit 0; \
+      if [ "$status" = 124 ]; then \
+        echo "Maven Central did not give the dependencies within $bound s at attempt $attempt" >&2; \
+      else \
+        echo "Maven Central did not give the dependencies at attempt $attempt" >&2; \
+      fi; \
       [ "$attempt" = 3 ] || sleep 30; \
     done; exit 1
 COPY extension/src ./src
