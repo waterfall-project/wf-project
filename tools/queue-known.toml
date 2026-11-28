@@ -450,24 +450,25 @@ message = '''Failed to fetch https?://(?:deb\.debian\.org|apt\.postgresql\.org)/
 frequency = "aucun passage relevé du 2026-11-05 au 2026-11-12 ; source nommée par #3015"
 cause = "hypothèse : la construction d'une image tire apt faute de cache de couches, et la source ne répond pas ; dépendance absente de l'inventaire d'US-1900"
 
-# Maven Central, à la résolution des dépendances de `make build-keycloak` (#4790). Depuis la
-# construction unique, le job `keycloak-image` de ci.yml la porte ; `service / paths` est gardé pour
-# classer les passages d'avant. Pas de `runs` : il limiterait l'entrée aux passages nommés, et elle
-# doit classer aussi les suivants.
+# Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
+# `keycloak-image`. Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
+# « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
+# reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
+# commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
+# `$attempt`. Ces entrées précèdent celle de #4790 : un journal où un essai a expiré et un autre a été
+# refusé est classé ici, le silence vu. La seconde entrée classe le passage du 2026-11-28, d'avant la
+# borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne au passage
+# relevé (un job annulé sans sortie ne se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
-family = "Maven Central, greffons de build-keycloak"
-issue = "#4790"
-job = '^(?:keycloak-image|service / paths(?: \(\d+/\d+\))?)$'
+family = "Maven Central, préchauffage de build-keycloak suspendu"
+issue = "#5145"
+job = '^keycloak-image$'
 step = 'build-keycloak'
-message = "mvn --batch-mode --quiet dependency:go-offline|No plugin found for prefix 'dependency'|repo\\.maven\\.apache\\.org/maven2\\): HTTP Status: 429"
-frequency = "6 passages du 2026-11-19 au 2026-11-26 : `make build-keycloak` de `service / paths` (45111181156, 44990506194, 44965076909, 44955878820) ; le 2026-11-25 (45722567147), puis le 2026-11-26 (45876627630, job `keycloak-image`), à `mvn package`, Maven Central répondant 429"
-cause = "établie : le dépôt local de Maven vivait dans un montage de cache (`--mount=type=cache,target=/root/.m2`) que le cache gha n'exporte pas ; sur un runner neuf, la couche `dependency:go-offline` revenait CACHED et sa boucle de reprise ne jouait pas, `mvn package` retéléchargeait tout de Maven Central sans reprise et prenait un 429 (`maven-resources-plugin:pom:3.5.0`, 61 s). Depuis US-2800/L5, le dépôt est une couche de l'image et `package` se joue hors ligne. Reste exposé : le premier passage après un changement de `extension/pom.xml`, après la fusion de ce lot, ou après l'éviction de la couche du cache gha, qui téléchargent encore de Maven Central"
+message = '''Maven Central did not give the dependencies within \d+ s at attempt \d'''
+frequency = "aucun passage relevé avec la borne d'US-2800/L11 ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
+cause = "hypothèse : Maven Central refuse ou ne répond pas, et Maven reprend sans rien écrire. Vu dans la file : trois échecs en 2,3 s sur un message de préfixe qui ne dit pas la réponse de Central (45937626405), une couche muette vingt minutes dont le journal ne dit pas pourquoi (46177172625). Reproduit localement, contre un faux dépôt : un 429 repris six fois en 210 s sans une ligne (ou plus, si la réponse porte un Retry-After), un dépôt muet qui échoue la requête au bout de 60 s, un 404 du greffon nommé par son préfixe qui donne le même message de préfixe et reste en cache dans le dépôt local. Ce que Central a répondu dans ces deux passages reste inconnu (`--quiet`, préfixe). US-2800/L11 borne chaque essai et le dit, nomme le greffon par ses coordonnées et redemande par `-U` : le prochain refus nommera son artefact et son statut"
 
-# Le préchauffage de Maven de `make build-keycloak`, suspendu sans erreur jusqu'au délai du job
-# (#5145) : la couche `[extension 4/6]` ne rend plus rien, aucune ligne « Maven Central did not give
-# the dependencies » ; le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` borne
-# l'entrée aux passages relevés (un job annulé sans sortie ne se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
@@ -475,8 +476,28 @@ issue = "#5145"
 job = '^keycloak-image$'
 step = 'build-keycloak'
 runs = [46177172625]
-frequency = "2 passages : celui de #5115 le 2026-11-27 (45937626405, job 140305809510, `NoPluginFoundForPrefixException` aux trois essais, de 04:17:53 à 04:19:00, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, file d'`epic/EP-13`, pr-5183, `keycloak-image` : la couche `[extension 4/6]` démarre à 18:42:23 et se tait jusqu'au délai du job, 19:02:01)"
-cause = "établie : chaque essai de `dependency:go-offline` n'était borné que requête par requête ; Maven reprend une requête refusée (429) pendant 210 s sans rien écrire, puis l'artefact suivant autant, si bien qu'un Maven Central qui refuse tient la couche muette au-delà des 20 min du job. Le greffon nommé par son préfixe lisait d'abord les métadonnées de son groupe et de ses versions, et un refus y devenait `No plugin found for prefix 'dependency'`, qui cache la réponse de Central ; un 404 restait en cache dans le dépôt local, et les essais suivants échouaient sans redemander. Corrigé par US-2800/L11 : chaque essai borné à 240 s et dit, le greffon par ses coordonnées, `-U` à chaque essai. La réponse de Central dans ces deux passages, elle, reste inconnue (`--quiet`, préfixe)"
+frequency = "1 passage : le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183, `keycloak-image` : la couche `[extension 4/6]` démarre à 18:42:23 et se tait jusqu'au délai du job, 19:02:01)"
+cause = "hypothèse : la même que l'entrée précédente, d'avant la borne d'US-2800/L11 : aucune ligne de la couche ne dit pourquoi elle s'est tue"
+
+# Maven Central, à la résolution des dépendances de `make build-keycloak` (#4790). Depuis la
+# construction unique, le job `keycloak-image` de ci.yml la porte ; `service / paths` est gardé pour
+# classer les passages d'avant. Pas de `runs` : il limiterait l'entrée aux passages nommés, et elle
+# doit classer aussi les suivants. Les motifs : la ligne de commande et le message de préfixe d'avant
+# US-2800/L11, qui classent les passages d'avant ; le 429 de `mvn package` (45722567147) ; et, depuis
+# US-2800/L11, le dernier essai du préchauffage qui échoue sur une erreur de Maven, non sur la borne
+# (« … at attempt N », sans « within ») : l'erreur nomme alors l'artefact et le statut, plus haut dans
+# le journal, hors des 30 lignes que l'outil lit (l'extrait de Dockerfile que BuildKit répète en
+# prend 22). La nouvelle ligne de commande n'est pas un motif : BuildKit la répète dans toute erreur
+# de la couche, l'expiration comprise, que les entrées de #5145, avant celle-ci, classent.
+[[known]]
+class = "infrastructure"
+family = "Maven Central, greffons de build-keycloak"
+issue = "#4790"
+job = '^(?:keycloak-image|service / paths(?: \(\d+/\d+\))?)$'
+step = 'build-keycloak'
+message = "mvn --batch-mode --quiet dependency:go-offline|No plugin found for prefix 'dependency'|repo\\.maven\\.apache\\.org/maven2\\): HTTP Status: 429|Maven Central did not give the dependencies at attempt \\d"
+frequency = "7 passages du 2026-11-19 au 2026-11-27 : `make build-keycloak` de `service / paths` (45111181156, 44990506194, 44965076909, 44955878820) ; le 2026-11-25 (45722567147), puis le 2026-11-26 (45876627630, job `keycloak-image`), à `mvn package`, Maven Central répondant 429 ; le 2026-11-27 (45937626405), `No plugin found for prefix 'dependency'` aux trois essais du préchauffage, compté aussi par #5145"
+cause = "établie : le dépôt local de Maven vivait dans un montage de cache (`--mount=type=cache,target=/root/.m2`) que le cache gha n'exporte pas ; sur un runner neuf, la couche `dependency:go-offline` revenait CACHED et sa boucle de reprise ne jouait pas, `mvn package` retéléchargeait tout de Maven Central sans reprise et prenait un 429 (`maven-resources-plugin:pom:3.5.0`, 61 s). Depuis US-2800/L5, le dépôt est une couche de l'image et `package` se joue hors ligne. Reste exposé : le premier passage après un changement de `extension/pom.xml`, après la fusion de ce lot, ou après l'éviction de la couche du cache gha, qui téléchargent encore de Maven Central"
 
 # ghcr.io, au pull du miroir (`ghcr.io/waterfall-project/mirror/…`) comme au push des images du
 # projet (job `publish` d'`images.yml`, #4916) : une panne de connexion au registre, la même des

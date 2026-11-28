@@ -34,15 +34,35 @@ COPY extension/pom.xml ./
 # (run 44885271614, 2026-11-21). A new attempt finds in the repository what the previous one downloaded,
 # and asks again, by -U, what Central said it did not have: without it, a 404 is cached in the local
 # repository and the next attempts fail on it without asking (#5145).
-# Each attempt is bounded to 240 s, killed ten seconds later if it ignores the stop, and an attempt that
-# expires says so: a request refused with 429 is retried for 210 s, and Maven logs none of its retries;
-# the next artifact as long again: a Central that refused kept the layer silent until the limit of
-# the job (run 46177172625, twenty minutes, 2026-11-28). A green layer takes 11 to 22 s (44 runs of
-# keycloak-image, 2026-11-27 and 28): 240 s leaves one artifact its whole series of retries, and the
-# three attempts, 3 x (240 + 10) + 2 x 30 s, end within fourteen minutes, under the limit of the job.
-# The plugin is named by its coordinates: by its prefix, Maven first reads the metadata of its group,
-# then of its versions, and a refusal there said only "No plugin found for prefix 'dependency'", which
-# hides the answer of Central (run 45937626405, 2026-11-27); now a refusal names the artifact and status.
+# Each attempt is bounded to 240 s, killed ten seconds later if it ignores the stop (status 124, or 137
+# after the kill), and an attempt that expires says so; the plugin is named by its coordinates. This
+# bounds and says what was silent, and makes the next refusal name its artifact and its status: the
+# cause of #5145 is not established.
+# Seen in the queue (#5145): run 45937626405 (2026-11-27) failed its three attempts in 2.3 s each, at
+# +2.3, 34.5 and 66.7 s, on "No plugin found for prefix 'dependency'", which does not say what Central
+# answered; in run 46177172625 (2026-11-28) the layer wrote nothing from 18:42:23 until the job was
+# cancelled at its limit, 19:02:01, and its log does not say why.
+# Reproduced locally, against a fake repository (Maven 3.10.0, Resolver 2.0.24, apache transport):
+# a 429 is retried six times and none of them is written; the pause is the number of the retry times
+# ten seconds, 10, 20 ... 60 s, 210 s in all (ApacheTransporter$ResolverServiceUnavailableRetryStrategy
+# .retryInterval, read in the jar; the seven requests timed by the fake repository), and a Retry-After
+# of the answer replaces it, one over intervalMax ending the series (timed too: 15 s, six pauses of
+# 15 s; 121 s, no retry): a Central that asked 120 s at each retry would hold one artifact twelve
+# minutes. A repository that does not answer fails the request after sixty seconds ("Read timed
+# out"). A 404 on the plugin asked by its prefix also says
+# "No plugin found for prefix", and stays cached in the local repository: the next attempts failed on
+# it without asking, and -U asks again.
+# Supposed, not seen: that Central refused in those two runs, and, for the silent one, artifact after
+# artifact, each refusal retried without a word.
+# 240 s: a green layer took 10.9 to 22.1 s in the 41 green jobs keycloak-image of the runs 45937627168
+# to 46192108864 (2026-11-27 and 28, queue and dispatch), and 240 s hold a series of 429 without
+# Retry-After; a series Central stretches by Retry-After is cut on purpose, the job could not hold
+# three. The three attempts, 3 x (240 + 10) + 2 x 30 s, take 810 s at most; the rest of the job, 91 s
+# at most in those runs (46025717356): both under the twenty minutes of the job.
+# 3.11.0 is written by hand, and Dependabot, which reads extension/pom.xml, does not see it: raise it
+# by hand, to the last version that
+# https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-dependency-plugin/maven-metadata.xml
+# gives.
 # `dependency:go-offline` resolves the dependencies and the plugins of the lifecycle; the provider of
 # surefire is only fetched when a test runs, hence the stub test, so that `package` below, offline,
 # finds all it needs; the stub main class does the same for the compiler, which `src/main` empty would
@@ -60,11 +80,10 @@ RUN mkdir -p src/main/java src/test/java && \
       timeout -k 10 "$bound" mvn --batch-mode --quiet -U \
         org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?; \
       [ "$status" = 0 ] && rm -rf src target && exit 0; \
-      if [ "$status" = 124 ]; then \
-        echo "Maven Central did not give the dependencies within $bound s at attempt $attempt" >&2; \
-      else \
-        echo "Maven Central did not give the dependencies at attempt $attempt" >&2; \
-      fi; \
+      case "$status" in \
+        124|137) echo "Maven Central did not give the dependencies within $bound s at attempt $attempt" >&2 ;; \
+        *) echo "Maven Central did not give the dependencies at attempt $attempt" >&2 ;; \
+      esac; \
       [ "$attempt" = 3 ] || sleep 30; \
     done; exit 1
 COPY extension/src ./src

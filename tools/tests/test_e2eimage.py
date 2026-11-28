@@ -643,9 +643,11 @@ def keycloak_warm_up() -> str:
     return line.removeprefix("RUN ")
 
 
-# What the fake mvn does at each attempt: hang, refuse, or answer at the second.
+# What the fake mvn does at each attempt: hang, hang and ignore the stop (killed, 137), refuse, or
+# answer at the second.
 WARM_UPS = [
     ("exec /bin/sleep 30", 3, "within 1 s at attempt 3"),
+    ("trap '' TERM; exec /bin/sleep 30", 3, "within 1 s at attempt 3"),
     ("echo refused >&2; exit 1", 3, "dependencies at attempt 3"),
     ('[ "$(wc -l < "$COUNT")" -ge 2 ]', 2, None),
 ]
@@ -673,7 +675,11 @@ def test_keycloak_maven_warm_up_bounds_each_attempt_and_says_it(
         fake.chmod(0o755)
     started = time.monotonic()
     result = subprocess.run(
-        ["sh", "-c", script.replace("bound=240 &&", "bound=1 &&")],
+        [
+            "sh",
+            "-c",
+            script.replace("bound=240 &&", "bound=1 &&").replace("timeout -k 10", "timeout -k 1"),
+        ],
         cwd=tmp_path,
         env={"PATH": f"{bin_directory}:{os.environ['PATH']}", "COUNT": str(count)},
         capture_output=True,
@@ -699,9 +705,13 @@ def test_keycloak_maven_warm_up_bounds_each_attempt_and_says_it(
         assert result.returncode == 1
         assert result.stderr.count("Maven Central did not give the dependencies") == 3
         assert said in result.stderr
-    # Three attempts and their pauses end under the limit of the job, with the 95 s the job takes
-    # around the layer at most (44 runs, 2026-11-27 and 28).
+        # An attempt killed after ignoring the stop (137) expired as one stopped (124) did.
+        expired = result.stderr.count("within 1 s at attempt")
+        assert expired == (3 if "within" in said else 0)
+    # Three attempts and their pauses end under the limit of the job, with the rest of the job: 91 s
+    # at most beside the layer in the 41 green jobs keycloak-image of the runs 45937627168 to
+    # 46192108864 (2026-11-27 and 28), in 46025717356.
     limit = workflow("ci.yml")["jobs"]["keycloak-image"]["timeout-minutes"] * 60
     bound = int(re.findall(r"bound=(\d+) &&", script)[0])
-    assert limit > 3 * (bound + 10) + 2 * 30 + 95
+    assert limit > 3 * (bound + 10) + 2 * 30 + 91
     assert "timeout -k 10" in script
