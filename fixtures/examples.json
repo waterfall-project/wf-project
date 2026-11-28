@@ -557,6 +557,11 @@
       "sentence": "La survenance d'un risque qui rouvre une tâche terminée budgétée à 60 porte une marche de −60."
     },
     {
+      "key": "WF-IHM-0060-A#fa0de5bb7aa5",
+      "requirement": "WF-IHM-0060-A",
+      "sentence": "Une table plate pour laquelle l'utilisateur n'a pas choisi de nombre de lignes par page s'ouvre sur 10 lignes par page."
+    },
+    {
       "key": "WF-IHM-0160-A#3c0e1839abfb",
       "requirement": "WF-IHM-0160-A",
       "sentence": "Entre une base à 1 000 et une révision lue à 1 200, la ligne de totaux du devis porte 1 200, 1 000 et l'écart de 200, et se marque modifiée."

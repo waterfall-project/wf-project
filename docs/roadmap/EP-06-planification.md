@@ -1403,11 +1403,12 @@ démarré à terminé, **afin que** le planning dise où en est chaque tâche av
 
 **Critères d'acceptation.**
 
-- `WF-PLA-0130-A` — « Chacun de ces attributs est affiché dans la grille de planning, et ceux que
-  MS Project connaît sont transportés par l’export. » : la grille, par US-1470 ; l'export, par
-  US-1430 ; ici, `listNodes` rend chacun — libellé, description, durée, début, fin, mode,
-  rattachement, état, `started_on`, `completed_on`, `total_float`, `is_critical` — ;
-  `physical_progress` est d'EP-10, qui clôt, nul ici ;
+- `WF-PLA-0130-A` — « Chacun de ces attributs a sa colonne dans la grille de planning, visible par
+  défaut ou réaffichable par le choix des colonnes (WF-IHM-0060), et ceux que MS Project connaît
+  sont transportés par l’export. » : la grille, par US-1470 ; l'export, par US-1430 ; ici,
+  `listNodes` rend chacun — libellé, description, durée, début, fin, mode, rattachement, état,
+  `started_on`, `completed_on`, `total_float`, `is_critical` — ; `physical_progress` est d'EP-10,
+  qui clôt, nul ici ;
 - `WF-PLA-0130-A` — « Le passage à l’état démarré ou terminé demande une date, proposée au jour
   courant et modifiable. » : `setTaskProgress` écrit `occurred_on`, le jour du geste par défaut ;
   l'écran qui la propose est le Kanban d'EP-09 ;
@@ -1416,15 +1417,17 @@ démarré à terminé, **afin que** le planning dise où en est chaque tâche av
   subordonnée. » : la récapitulative, ici ; l'import de reste à engager est d'EP-09, EP-10 clôt ;
 - `WF-PLA-0130-A` — « La durée d’un jalon est nulle et n’est pas modifiable ; les dates d’une
   récapitulative ne sont pas saisissables. » : constaté par US-1380 ;
-- `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent et ne
-  sont pas saisissables. » : la marge et la criticité, par US-1390 et US-1470 ; l'avancement
-  physique est d'EP-10, qui clôt ;
+- `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent dans leur
+  colonne et ne sont pas saisissables. » : la marge et la criticité, par US-1390 et US-1470 ;
+  l'avancement physique est d'EP-10, qui clôt ;
 - `WF-PLA-0130-A` — « Une terminaison datée avant le démarrage de la tâche est refusée. » :
   `setTaskProgress` refuse par 422 `VALUE_OUT_OF_RANGE` sur la date ;
 - écart : `WF-PLA-0130-A` — le jour courant par défaut se lit dans le fuseau horaire de
   l’installation (spécification 1.0.3, #2524) : le fuseau de l’installation est reporté vers EP-07
   (#2527) ; d'ici là, le jour courant est calculé en UTC par une seule fonction du noyau (US-1380/L4,
   #2519), sur laquelle EP-07 branchera le fuseau ;
+- écart : `WF-PLA-0130-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme ; exportée vers MS Project puis réimportée, elle revient identique. » :
+  ajouté par la spécification 1.0.11 (#4956) ; EP-37 le réalise (US-3740) ;
 - propre à l'US : `setTaskProgress` démarre, termine ou rouvre une tâche feuille, au compteur lu,
   et refuse par 409 — `task_is_milestone`, `task_without_lines` (jamais manquante sans ligne),
   `task_not_milestone`, `completed_milestone`, puis `project_in_progress` et

@@ -840,10 +840,11 @@ opportunité, **afin que** la provision dise ce que le risque pèserait vraiment
 **Critères d'acceptation.**
 
 - `WF-RIS-0010-A` — « La gravité et le montant de la provision ne sont pas saisissables, et suivent
-  toute modification de la structure propre ou de la probabilité. » : aucune écriture ne porte la
-  gravité ni la provision ; toute saisie dans le devis propre, toute mise à jour (US-3090) et tout
-  réexamen de la probabilité recalculent, dans la même écriture, la gravité enregistrée et le
-  montant de la ligne de provision ; une écriture de la structure principale ne les change pas ;
+  toute modification de la structure propre (ou de sa mise à jour) ou de la probabilité. » : aucune
+  écriture ne porte la gravité ni la provision ; toute saisie dans le devis propre, toute mise à
+  jour (US-3090) et tout réexamen de la probabilité recalculent, dans la même écriture, la gravité
+  enregistrée et le montant de la ligne de provision ; une écriture de la structure principale ne
+  les change pas ;
 - `WF-RIS-0010-A` — « Un risque survenu dont le devis propre totalisait 200 présente une gravité de
   200 dans la révision suivante, qui ne reprend pas ce devis. » : la gravité d'un risque survenu est
   son coût à la survenance, lu de son évaluation dans la révision où il est survenu comme dans

@@ -558,6 +558,8 @@ pas découvrir à l'usage ce que la vérification interrompue à 04 h 07 n'a pas
 - écart : `WF-IHM-0060-A` — « Dans la grille de planning, aucun en-tête de colonne ne propose de tri ; dans la grille de devis, le tri par montant réordonne les lignes sous chaque tâche sans déplacer les tâches. » : idem ; les grilles arborescentes gardent leur clavier, leur saisie, leur collage, leur pli, leur annulation et leurs commandes de structure, ce qu'un parcours de chacune rejoue ;
 - écart : `WF-IHM-0060-A` — « Après défilement de mille lignes, en-têtes et totaux sont toujours visibles, de même que la colonne de libellé après défilement horizontal. » : idem ; la hauteur d'une grille est recalculée quand le panneau, les pastilles ou la barre d'actions s'ouvrent ou se ferment au-dessus d'elle ;
 - écart : `WF-IHM-0060-A` — « Le nombre de lignes par page choisi pour une table est retrouvé à sa réouverture, sans changer celui des autres tables ; une grille arborescente n'offre pas ce choix. » : constaté par EP-15 et EP-07, inchangé ;
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770) ;
 - les échecs contre le service relevés à la vérification interrompue du 2026-11-12 sont rejoués
   fichier par fichier, sur la branche qui porte L4, puis L5, puis L6 : chacun passe, ou devient une
   issue qui dit sa cause ;
@@ -1229,6 +1231,8 @@ recherche, ses filtres, « Arbre », « Colonnes » — reste entière quand la 
 - écart : `WF-IHM-0060-A` — « Les colonnes masquées et les largeurs choisies sont retrouvées à la réouverture, et un autre utilisateur ouvrant la même grille voit ses propres réglages. » : constaté par EP-03 et US-1850, inchangé ;
 - écart : `WF-IHM-0060-A` — « Le nombre de lignes par page choisi pour une table est retrouvé à sa réouverture, sans changer celui des autres tables ; une grille arborescente n'offre pas ce choix. » : constaté par EP-15 et EP-07, inchangé ;
 - écart : `WF-IHM-0060-A` — « Le panneau des filtres d'une table plate, fermé par défaut, est retrouvé ouvert ou fermé comme l'utilisateur l'a laissé, sans changer celui des autres tables ; ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : constaté par US-1850, inchangé.
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770).
 
 **Notes de réalisation.** La barre d'une grille arborescente défile en largeur (`barClass`,
 `overflow-x-auto`, #2916/L6) : elle n'a plus de hauteur minimale et peut rétrécir. Dans la colonne
