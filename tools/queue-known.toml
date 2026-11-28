@@ -502,8 +502,8 @@ family = "délai de back / tests"
 issue = "#5155"
 job = "^back / tests"
 message = 'The operation was canceled\.'
-runs = [42739027879, 43046175348, 46012877699, 46016622523]
-frequency = "4 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes)"
+runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904]
+frequency = "5 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
@@ -609,17 +609,6 @@ test = 'e2e/service/installation\.setup\.ts:39\b'
 message = "getByRole\\('grid', \\{ name: 'Comptes utilisateurs' \\}\\)"
 frequency = "1 passage, avant la référence : le 2026-11-01 (41319278707, #1807) ; aucun du 2026-11-05 au 2026-11-12"
 cause = "établie : `GET /reference/org-nodes` (#1807), lu par `readOrFail`, répond 404 — le service ne le servait pas encore — et `notFound()` remplace la page ; corrigé dans la pull request avant sa fusion (db6a135e). Le parcours attend depuis le titre de l'écran des comptes, qui dit « Introuvable » à sa place"
-
-[[known]]
-class = "known flakiness"
-family = "la sonde de la base encore en échec après sa reprise"
-issue = "#5023"
-job = "^back / tests"
-test = 'test_table_12_postgresql_stopped_the_service_says_so_and_the_dashboard_of_the_operator_goes_on'
-message = 'assert 503 == 200'
-runs = [45783848620]
-frequency = "1 passage : 45783848620 (2026-11-26, palier rapide de la pull request #5001, vers `epic/EP-13`)"
-cause = "hypothèse : après la reprise de la base, la sonde de `/api/v1/health/ready` lit encore une connexion ou un état d'avant l'arrêt, et le test n'attend pas sa reprise"
 
 # L'export PNG de la matrice des risques, dont le téléchargement n'arrive pas dans la file (#5028).
 [[known]]

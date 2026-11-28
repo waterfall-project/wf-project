@@ -195,6 +195,24 @@ def ended_naming(task: dict[str, Any], component: str) -> None:
     )
 
 
+READY_AGAIN_WITHIN = 20.0
+
+
+def ready_again(api: Any) -> Any:
+    """Ask for the readiness until it says 200, for ``READY_AGAIN_WITHIN`` seconds at most (#5023).
+
+    A probe of the database begun while it was stopped may still run when it comes back, on a loaded
+    machine, and the readiness asked meanwhile is given its answer (``Flights``): the next asking
+    starts a probe that reads the database again. Its last answer is given, whatever it is.
+    """
+    deadline = time.monotonic() + READY_AGAIN_WITHIN
+    while True:
+        answer = api.get("/api/v1/health/ready")
+        if answer.status_code == 200 or time.monotonic() >= deadline:
+            return answer
+        time.sleep(0.25)
+
+
 def consult_and_enter(platform: Degradable, stage: Scene, label: str) -> None:
     """Consult a project and enter another: what the platform serves while a component is out."""
     api, headers = platform.api, stage.manager.headers
@@ -458,7 +476,8 @@ def test_table_12_postgresql_stopped_the_service_says_so_and_the_dashboard_of_th
     refused_naming(open_import(api, manager, project_id, deposit), "database")
     platform.restore("database")
     consult_and_enter(platform, stage, "Reprise")
-    assert api.get("/api/v1/health/ready").status_code == 200
+    ready = ready_again(api)
+    assert ready.status_code == 200, ready.text
 
 
 @pytest.mark.story("US-2860")
