@@ -48,9 +48,9 @@ ses exigences avant l'ouverture des issues de ses lots.
   courbes de valeur acquise ;
 - les lectures du portefeuille qui suivent : une opportunité dans sa matrice, un coût à la
   survenance négatif dans sa couverture agrégée ;
-- les écrans des risques, et la reprise de celui d'un projet : le graphique à bulles toujours
-  visible, en bulles rondes dont le diamètre suit la gravité, et au registre la tendance de chaque
-  risque depuis la revue précédente ;
+- les écrans des risques, et au registre la tendance de chaque risque depuis la revue précédente ;
+  le graphique à bulles toujours visible, en bulles rondes dont le diamètre suit la gravité, d'abord
+  repris ici, passe à EP-37 (US-3810, décision de l'auteur du 2026-11-28) ;
 - sa tranche du jeu de données de référence (WF-QUA-0040) — les trois risques de PRJ-001 relus comme
   des différentiels, le 751 ajoutant, modifiant et abandonnant —, rechargée par `waterfall-api
   load-witness`, et les exemples du contrat qui suivent ;
@@ -208,7 +208,8 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
   détail du rendu d'ECharts, contre la règle « jamais par une classe CSS » (FTE-09, pour sa part des
   risques ; le reste est à EP-36, #4448). Reporté ici au cadrage d'EP-36 du 2026-11-21 (décision de
   l'auteur) : US-3160 redessine ces bulles et réécrit ce parcours, qui les trouve alors par ce que
-  l'écran nomme. Corrigé par US-3160.
+  l'écran nomme. Corrigé par US-3160, puis reporté → EP-37 (US-3810) avec le graphique, le
+  2026-11-28 (décision de l'auteur).
 - #4409 — outil : le faux back sert la structure principale à l'adresse du devis propre d'un risque
   (`listNodes ?structure=204`), faute d'aiguiller par chemin les structures de nature `risk`.
   Relevé par EP-08 (US-3060/L7), reporté ici le 2026-11-21 (décision de l'auteur) : cet EPIC écrit
@@ -390,6 +391,9 @@ au lot. Ses deux premières sections sont les décisions de l'auteur, qui s'impo
   forme de la bulle — rond, losange, triangle —, et contre la taille en racine carrée, bornée,
   qu'EP-15 avait retenue. Écarté : un diamètre strictement proportionnel, qui réduit un petit risque
   à un point.
+- **Le graphique passe à EP-37** (décision de l'auteur du 2026-11-28, au cadrage d'EP-37) : les deux
+  points ci-dessus se livrent par US-3810 d'EP-37, qui se livre avant EP-30. Restent ici la tendance
+  et l'opportunité dessinée par la valeur absolue de sa gravité.
 - **La tendance d'un risque se mesure à la révision marquée précédente**, sur le produit signé de sa
   gravité par sa probabilité ; un risque identifié qui ne l'était pas dans cette révision est dit
   nouveau, par une icône ; le registre se filtre et se trie sur elle, comme sur ses autres colonnes
@@ -1403,7 +1407,7 @@ colonne de tendance sont d'US-3160.
 
 ---
 
-## US-3160 — L'écran des risques revu : le graphique à bulles toujours visible, et la tendance de chaque risque
+## US-3160 — La tendance de chaque risque au registre, et l'opportunité dans le graphique
 
 - **statut** : à faire
 - **exigences** : `WF-RIS-0040-A`
@@ -1411,9 +1415,9 @@ colonne de tendance sont d'US-3160.
   `updateMyPreferences`
 - **issue** : #4580
 
-**En tant que** chef de projet, **je veux** voir d'emblée le nuage des risques, en bulles dont la
-taille dit la gravité, et lire au registre quels risques pèsent plus ou moins qu'à la revue
-précédente, **afin de** mener la revue des risques par ce qui a bougé.
+**En tant que** chef de projet, **je veux** lire au registre quels risques pèsent plus ou moins qu'à
+la revue précédente, **afin de** mener la revue des risques par ce qui a bougé. Le graphique à
+bulles, d'abord repris ici, passe à US-3810 d'EP-37 (décision de l'auteur du 2026-11-28).
 
 **Critères d'acceptation.**
 
@@ -1423,7 +1427,8 @@ précédente, **afin de** mener la revue des risques par ce qui a bougé.
 - `WF-RIS-0040-A` — « Le tri par provision classe les risques du plus lourd au plus léger. » : tenu
   par EP-08, non touché ici ;
 - `WF-RIS-0040-A` — « Un risque dont la probabilité augmente change de couleur conformément à la
-  matrice. » : tenu par EP-08 ; sa bulle prend la couleur de sa zone, et reste ronde ;
+  matrice. » : tenu par EP-08 ; sa bulle prend la couleur de sa zone, et reste ronde (US-3810,
+  EP-37) ;
 - `WF-RIS-0040-A` — « Les trois totaux — identifiés, survenus, écartés — sont distincts, et la
   réserve pour risques de la référence est affichée en regard. » : tenu par EP-08, non touché ici ;
 - `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité est passé
@@ -1455,29 +1460,17 @@ précédente, **afin de** mener la revue des risques par ce qui a bougé.
   un nom accessible et une infobulle, et se lit sans sa couleur, par sa forme (WF-IHM-0070) ; aucune
   n'a déjà un autre sens dans l'application, où `ArrowUpRight` ouvre une révision, `Star` désigne la
   référence et `Zap` marque ce qui est issu d'un risque ;
-- propre à l'US : le graphique à bulles de l'écran des risques d'un projet est toujours dessiné,
-  au-dessus de la grille ; la commande de pliage disparaît, et la préférence gardée sous
-  `risk_matrix` n'est plus lue ; à 768 de haut, la page défile pour atteindre le bas de la grille
-  (décision de l'auteur du 2026-11-21, contre #1252) ;
-- propre à l'US : chaque risque identifié est une bulle ronde, de la couleur de sa zone, quelle que
-  soit cette zone ; la zone se lit sans sa couleur par son nom, écrit dans sa case, et par le trait
-  de ses côtés : une copie d'écran en niveaux de gris laisse lire la zone de chaque bulle
-  (WF-IHM-0070 ; décision de l'auteur du 2026-11-21, contre la forme par zone de #1395) ;
-- propre à l'US : le diamètre d'une bulle est proportionnel à la gravité du risque en montant,
-  rapportée à la plus forte du graphique, sans descendre sous un minimum qui la laisse visible et
-  cliquable ; une opportunité est dessinée par la valeur absolue de sa gravité, au plus bas niveau
-  (US-3140) ;
-- propre à l'US : le graphique des risques du portefeuille, qui partage ce composant, dessine les
-  mêmes bulles rondes au même diamètre ;
-- propre à l'US : l'infobulle d'une bulle, le clic vers le risque ou vers son projet, l'export en
-  image avec sa provenance, la table des décomptes sous le graphique et les axes linéaires aux
-  valeurs exactes sont gardés (#1253, #1395) ;
-- propre à l'US : le parcours de l'écran trouve les bulles par ce que l'écran nomme — un nom
-  accessible, ou la table sous le graphique —, et non par un attribut de leur tracé, que la
-  bibliothèque de graphiques change sans prévenir (#4633) ;
-- propre à l'US : l'aide en ligne de l'écran dit ce que la taille d'une bulle mesure et ce que la
-  tendance compare ; aucune réponse n'est écrite à la main, le faux back servant les exemples du
-  contrat ; les parcours de l'écran sont rejoués, et l'écran passe l'audit d'accessibilité.
+- propre à l'US : dans le graphique à bulles, qu'US-3810 d'EP-37 redessine en bulles rondes
+  toujours visibles, une opportunité est dessinée par la valeur absolue de sa gravité, au plus bas
+  niveau (US-3140) ;
+- propre à l'US : l'aide en ligne de l'écran dit ce que la tendance compare ; aucune réponse n'est
+  écrite à la main, le faux back servant les exemples du contrat ; les parcours de l'écran sont
+  rejoués, et l'écran passe l'audit d'accessibilité.
+- reporté → EP-37 (US-3810), le 2026-11-28 (décision de l'auteur) : le graphique toujours dessiné et
+  sans pliage, les bulles rondes de la couleur de leur zone, lisibles sans couleur, leur diamètre
+  proportionnel à la gravité, le même dessin au portefeuille, les fonctions gardées du graphique,
+  le parcours qui trouve les bulles par ce que l'écran nomme (#4633), et ce que l'aide dit de la
+  taille d'une bulle. EP-37 se livre avant EP-30 ; ces critères y sont repris mot pour mot.
 
 **Notes de réalisation.** Le graphique est `risk-bubble-chart.tsx`, partagé par l'écran des risques
 d'un projet et par celui du portefeuille : la forme par zone (`ZONE_SYMBOL`), la taille
@@ -1485,7 +1478,8 @@ d'un projet et par celui du portefeuille : la forme par zone (`ZONE_SYMBOL`), la
 tient (`folded`, `onFold`) et que le contrat garde par compte (`ChartPreferences`). La tendance est
 peu coûteuse parce que cet EPIC enregistre la gravité avec l'évaluation du risque dans chaque
 révision (US-3080) : le registre lit l'évaluation de la révision marquée précédente. Décisions de
-l'auteur du 2026-10-23 (#1395) et sur #1252 et #1253, dont cette US reprend deux points.
+l'auteur du 2026-10-23 (#1395) et sur #1252 et #1253, dont US-3810 d'EP-37 reprend deux points ;
+le graphique y est redessiné avant EP-30, qui n'y ajoute que l'opportunité.
 
 **Hors périmètre.** Toute autre reprise des écrans des risques ; les vues du portefeuille hors de ce
 graphique ; l'évolution d'un risque sur plus de deux révisions, piste d'après le MVP.
