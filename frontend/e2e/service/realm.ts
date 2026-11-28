@@ -897,6 +897,13 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
 /** An administrator of the accounts, for the time of a file. */
 export type Administrator = Awaited<ReturnType<typeof accountAdministrator>>;
 
+/**
+ * How long a page of the realm is waited for when a link is opened and its password set: the
+ * default 5 s of `expect` cut the measure of a version short on a realm restored and busy
+ * (2026-11-28, twice on the first accounts), where a page takes a few seconds more.
+ */
+const REALM_PAGE = 30_000;
+
 /** Set a password on the page of a link, opened: whether the realm took it is for the path to see. */
 export async function setPassword(page: Page, password: string): Promise<void> {
   await page.getByLabel("Nouveau mot de passe").fill(password);
@@ -909,7 +916,9 @@ export async function setPassword(page: Page, password: string): Promise<void> {
  * says the update below, where 26.5 made the message its title.
  */
 export async function expectPasswordSet(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Compte mis à jour" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Compte mis à jour" })).toBeVisible({
+    timeout: REALM_PAGE,
+  });
   await expect(page.getByText("Votre compte a été mis à jour.")).toBeVisible();
 }
 
@@ -917,7 +926,9 @@ export async function expectPasswordSet(page: Page): Promise<void> {
 export async function openLink(page: Page, link: string): Promise<void> {
   await page.goto(link);
   await page.getByRole("link", { name: "» Cliquez ici pour continuer" }).click();
-  await expect(page.getByRole("heading", { name: "Mise à jour du mot de passe" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mise à jour du mot de passe" })).toBeVisible({
+    timeout: REALM_PAGE,
+  });
 }
 
 /** A local account of the paths, by its identifier in Waterfall too. */
