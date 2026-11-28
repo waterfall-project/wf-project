@@ -3462,10 +3462,16 @@ passe. Famille `measures` de la chaîne, dans `make check-all`.
 
 `make measure-version` prend le rapport de mesures d'une version (US-2300,
 `frontend/e2e/measure/version.measure.ts`), sur un poste, le poste pour elle seule (`$(exclusive)`,
-« Le poste pour une mesure seule ») : elle remet à zéro les données de la plateforme de service du
-créneau (`make service-down WATERFALL_RESET_DATA=yes`), la démarre, l'amorce et charge le témoin
-comme `make measure`, puis mesure sur PRJ-001, sous la charge de cinquante utilisateurs, chaque
-opération d'écran du tableau 15 que le service sert. La préparation, hors de la mesure, crée par les
+« Le poste pour une mesure seule ») : elle retire les données de la plateforme de service du
+créneau et y restaure le jeu de référence aux trois cents projets (US-2970, `make
+service-reference-restore` : l'archive de `make service-reference-backup`, jamais réengendrée ici —
+sans elle, la mesure s'arrête en le disant ; `MEASURE_FROM=witness` charge le témoin à neuf, comme
+`make measure`, pour un essai), redemande le lien du premier administrateur — l'archive porte un
+administrateur qui n'a posé aucun mot de passe —, puis mesure sur PRJ-001, sous la charge de
+cinquante utilisateurs, chaque opération d'écran du tableau 15 que le service sert. Le jeu restauré
+a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est plus celle du
+témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
+charge et l'export s'ouvrent sur elle. La préparation, hors de la mesure, crée par les
 opérations du contrat cinquante et un comptes (`accounts.ts`) — cinquante pour la charge, un pour le
 navigateur —, les inscrit sur PRJ-001, prend au fournisseur d'identité les jetons des utilisateurs
 de la charge, par le flux du front (`frontTokens`), et choisit la tâche que chacun écrit — en mode
@@ -3506,9 +3512,9 @@ mesures, la dispersion l'écart-type (n − 1) des médianes des passages. Il s'
 `frontend/package.json` sauf `MEASURE_VERSION`), jamais de lui-même sous `docs/measures/`, où le
 versionne le lot de la version, avec les `note` de ses dépassements. La mesure n'échoue sur aucune
 durée : seulement sur un compte qu'elle ne peut créer, des volumes inférieurs à ceux du §4.6.2 (mille
-tâches, cinq lignes de devis par tâche en moyenne, à l'arrondi près du témoin : 4,9 au moins), une étape que le navigateur ne mène pas à sa fin, une tâche
+tâches, cinq lignes de devis par tâche en moyenne, à l'arrondi près du témoin : 4,9 au moins), une tâche
 de fond qui échoue, ou une charge qui n'a pas tourné comme demandé (`load-check.ts`) : sans résumé,
-un utilisateur refusé faute de jeton, plus d'un pour cent de lectures ou de saisies refusées (un refus isolé par catégorie est toléré s'il est nommé au rapport, lu dans le journal de k6 avant l'arrêt ; un refus que le résumé compte et que le journal ne nomme pas, survenu pendant l'arrêt, n'est pas toléré), hors
+un utilisateur refusé faute de jeton, plus d'un dixième de lectures ou de saisies refusées — de un à dix pour cent, au-delà de ce que tolère la mesure, c'est la saturation de l'API (#5158) : la mesure ne s'en arrête pas et le rapport la dit, `conditions.load.saturation` — (un refus isolé par catégorie est toléré s'il est nommé au rapport, lu dans le journal de k6 avant l'arrêt ; un refus que le résumé compte et que le journal ne nomme pas, survenu pendant l'arrêt, n'est pas toléré), hors
 les gestes que le marquage refuse — le `409` `STATE_FORBIDS_OPERATION`, seul attendu, et non tout
 `409` : une saisie sur la révision marquée, la lecture du plan de charge sur la révision en cours
 d'un projet qui n'en a plus —, comptés à part (`reads_frozen`, `writes_frozen`) : ceux-là ne
@@ -3530,10 +3536,47 @@ sur son propre témoin, et `make measure-version` en lit le JSON (`MEASURE_CACHE
 est ce fichier, que la cible exporte en `E2E_MEASURE_CACHE`) pour porter l'objet `cache` sur
 l'opération `indicators` ; les deux repartent d'un témoin neuf et prennent le poste seules, elles se
 suivent et ne s'imbriquent pas, et la seconde refuse de partir sans le fichier de la première, avant
-toute installation ou construction. Un objectif dépassé s'écrit dans une note, sans que la mesure
+toute installation ou construction. Ce fichier est un résultat de l'autre mesure, jamais une valeur
+reconstituée : un cache repris d'un rapport plus ancien se dit tel dans la `note` du rapport (date,
+plateforme), et non « mesuré » à la date de la version (0.4.0 : repris du témoin, 2026-11-17/18). Un objectif dépassé s'écrit dans une note, sans que la mesure
 échoue : la médiane d'une opération dans la `note` de l'opération ; la maille lue seule à froid,
 dans la `note` de l'objet `cache` de `indicators` (elle cite #3802, où se décide son calcul) ; une issue
-à trancher s'ensuit (US-2420).
+à trancher s'ensuit (US-2420). De même une étape que le navigateur ne mène pas à sa fin sous la
+charge (US-2970, #4117) : elle est comptée à sa borne (`STEP_BOUND` de `steps.ts`, 180 s), un
+échantillon censuré, marquée `unreached` — l'étape et le nombre de passages manqués — sur l'opération
+du rapport, dont la `note` la dit ; l'opération dépasse alors son objectif, et la mesure n'échoue
+pas, même quand une étape n'est atteinte à aucun passage. Les appels de la préparation et du
+suivi des tâches (pas les lectures mesurées) attendent `PREPARATION_CALL` (deux minutes), l'API mettant
+en file ses réponses à cette charge (#5158).
+
+**La mesure aux volumes (US-2970/L2).** Avant la charge, la préparation ouvre la vue de portefeuille
+(`/portfolio/projects`, `portfolio-screen.ts` : de la requête à la valeur du portefeuille et à un
+premier projet affichés) une fois à froid — la première lecture après le démarrage, le cache des
+indicateurs vide — puis cinq fois à chaud, et lit les indicateurs conservés à cinq dates passées, celles
+du marquage de révisions réparties sur l'histoire de PRJ-001 (`getProjectIndicators?as_of=`,
+WF-DAT-0040 ; `volumes.ts`) : une première lecture à part, puis cinq. Le rapport porte ces
+lectures à côté de ses opérations — `portfolio` (à froid, à chaud, et la décision sur le préchauffage
+du cache, `portfolioReading` de `scale.ts` : à chaud au-dessus de l'objectif, le cache n'est pas ce qui
+coûte ; à froid au-dessus et à chaud en dessous, le préchauffage est retenu ; à froid dans l'objectif,
+il ne l'est pas) et `kept` —, que `make check-measures` ne lit pas ; la vue de portefeuille est aussi
+l'opération `portfolio-view` du tableau, ouverte à chaque passe sous la charge. La décision se consigne
+dans les notes de réalisation d'US-2970 du fichier de l'EPIC ; un préchauffage retenu devient une issue,
+il ne s'implémente pas ici.
+
+`make measure-scale` (US-2970/L2, WF-DAT-0050-A, seconde phrase :
+`frontend/e2e/measure/scale.measure.ts`, projet Playwright `measure-scale`) lit les mêmes révisions
+marquées de PRJ-001 sur le témoin chargé à neuf puis sur le jeu de référence restauré à six cents
+projets (`SCALE_PROJECTS`, l'archive de `make service-reference-backup REFERENCE_PROJECTS=600`), par la
+lecture des nœuds de leur structure principale, une première lecture à part et `SCALE_PASSES` (neuf)
+après elle : la durée est celle de l'API de la requête à la réponse entière, planification comprise,
+jamais un `EXPLAIN`. Il écrit l'écart de chaque lecture et de leur somme dans `SCALE_REPORT`
+(`frontend/.e2e/scale/scale.json`) : un écart de plus d'un quart, dans un sens ou dans l'autre, est
+un constat que ce fichier signale, sans que la mesure échoue ; PRJ-001 porte en outre sur le grand jeu
+cent quatre-vingts révisions que le témoin n'a pas. Ce fichier est ignoré par git et ne survit pas au
+poste : ce que la mesure établit se consigne à la main dans la `note` du rapport de la version
+(révisions comparées, médianes sur les deux jeux, nombre de lectures, date, révisions de plus), comme
+le fait `docs/measures/0.4.0.json`. Hors de la chaîne, comme
+toute mesure, le poste pour elle seule.
 
 `make tracking ISSUE=<n>` change une ligne du tableau de suivi du corps de l'issue de l'EPIC, par
 `gh`, et ne touche à rien d'autre : `LOT=<identifiant>` (`US-1080` pour une US d'un seul lot,

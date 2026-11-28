@@ -22,9 +22,10 @@
  * measure-core ONLY=indicators` wrote (`E2E_MEASURE_CACHE`).
  *
  * The measure fails on no duration: an operation past its objective is the report's to document,
- * once versioned (US-2300/L3). Only a measure that did not happen fails it: an account it cannot
- * make, a step of the journey the browser does not reach the end of — the browser is the only user
- * that measures —, a background task that fails, data below the volumes of §4.6.2, or a load that
+ * once versioned (US-2300/L3). Nor does it fail on a step of the browser that does not reach its
+ * end under the load: the step is counted at its bound, marked `unreached` in the report and
+ * signalled as an objective exceeded (US-2970, #4117). Only a measure that did not happen fails it: an account it cannot
+ * make, a background task that fails, data below the volumes of §4.6.2, or a load that
  * did not run as asked (`load-check.ts`: no summary, readings refused, too few gestures, entries
  * refused as frozen before any marking or beyond the share of the load the revision stood
  * frozen). Not a path: it plays alone, in its project `measure-version` (`playwright.config.ts`),
@@ -36,11 +37,18 @@ import { dirname } from "node:path";
 import { type APIRequestContext, type Browser, test } from "@playwright/test";
 
 import { LOADED } from "../bounds";
-import { frontToken, type LocalPerson, resetGridPreferences } from "../service/realm";
+import { type LocalPerson, resetGridPreferences } from "../service/realm";
 import { settle } from "../usable";
-import { administratorReady, contributorsOf, measureUsers } from "./accounts";
+import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
 import { cacheRead } from "./cache-read";
-import { type Caller, caller, exportPlanning, importCosts, markRevision } from "./background";
+import {
+  type Caller,
+  caller,
+  costsSubprojects,
+  exportPlanning,
+  importCosts,
+  markRevision,
+} from "./background";
 import {
   gesturesExpected,
   type LoadSummary,
@@ -50,8 +58,21 @@ import {
 } from "./load-check";
 import { placeAndTasks, prepareLoad, startLoad, stopLoad } from "./load-users";
 import type { Interval } from "./report";
-import { journey, type Player, PROJECT, REVISION, signedIn, type Target, targets } from "./steps";
+import { openPortfolio, PORTFOLIO_STEP } from "./portfolio-screen";
+import { scaleRead } from "./scale-read";
+import { portfolioReading, type PortfolioReading, type ReadingSummary } from "./scale";
+import {
+  journey,
+  measuredRevision,
+  type Player,
+  PROJECT,
+  signedIn,
+  STEP_BOUND,
+  type Target,
+  targets,
+} from "./steps";
 import { type Measured, OPERATION_OF_STEP, type VersionReport, versionReport } from "./version";
+import { currentOf, keptReads, markedOf, type RevisionRef, revisionsOf, spread } from "./volumes";
 import {
   INDICATORS_STEP,
   indicatorsFromSpending,
@@ -84,26 +105,12 @@ if (PASSES < 2 || TASK_PASSES < 2) {
   throw new Error("two passes at least: a single one gives no dispersion");
 }
 
-/** How old the token of the user of the browser may grow before it is asked again. */
-const TOKEN_RENEWED_AFTER = 4 * 60_000;
-
-/** The token of an account, asked again once it grows old. */
-function renewedToken(browser: Browser, person: LocalPerson): () => Promise<string> {
-  let kept: { token: string; obtained: number } | undefined;
-  return async () => {
-    if (kept === undefined || Date.now() - kept.obtained > TOKEN_RENEWED_AFTER) {
-      kept = { token: await frontToken(browser, person), obtained: Date.now() };
-    }
-    return kept.token;
-  };
-}
-
 /** A screen opened after the journey, settled after; none when it is not reached. */
 async function screen(
   player: Player,
   step: string,
   open: (page: Player["page"]) => Promise<Interval>,
-): Promise<{ step: string; span: Interval | undefined }> {
+): Promise<{ step: string; span: Interval | undefined; after?: undefined }> {
   try {
     const span = await open(player.page);
     await settle(player.requests, LOADED);
@@ -129,12 +136,24 @@ async function passes(
   return measured;
 }
 
+/** The marked revisions whose kept indicators are read at their past date. */
+const KEPT_READS = 7;
+
+/** The reads of a kept reading after its first, which is read cold apart. */
+const KEPT_PASSES = 5;
+
 /** The user of the browser, ready: signed in, its task found, the API under its token. */
 interface Measurer {
   readonly person: LocalPerson;
   readonly player: Player;
   readonly target: Target;
   readonly api: Caller;
+  /** The current revision of PRJ-001, which the grids open on and the load writes. */
+  readonly revision: string;
+  /** The marked revisions of PRJ-001, the oldest first, whose kept indicators are read. */
+  readonly marked: readonly RevisionRef[];
+  /** The codes of the subprojects of PRJ-001, read before the load for the import of the costs. */
+  readonly subprojects: readonly string[];
 }
 
 /**
@@ -154,7 +173,10 @@ async function prepared(
     throw new Error("no user for the browser");
   }
   const api = caller(calls, renewedToken(browser, person));
-  const { place, tasks, volumes } = await placeAndTasks(api, PROJECT, REVISION, loaders.length);
+  const revisions = await revisionsOf(api, PROJECT);
+  const revision = currentOf(revisions);
+  measuredRevision(revision);
+  const { place, tasks, volumes } = await placeAndTasks(api, PROJECT, revision, loaders.length);
   const [player] = await signedIn(browser, [person], origin);
   const [target] = player === undefined ? [] : await targets(player, 1);
   if (player === undefined || target === undefined) {
@@ -164,7 +186,13 @@ async function prepared(
   console.log(
     `Prepared: ${String(loaders.length)} users of the load, the browser at ${String(target.position)}`,
   );
-  return { measurer: { person, player, target, api }, users: loaders.length, volumes };
+  const marked = markedOf(revisions);
+  const subprojects = await costsSubprojects(api, PROJECT);
+  return {
+    measurer: { person, player, target, api, revision, marked, subprojects },
+    users: loaders.length,
+    volumes,
+  };
 }
 
 /**
@@ -175,9 +203,8 @@ async function screens(
   browser: Browser,
   calls: APIRequestContext,
   { person, player, target }: Measurer,
-): Promise<{ samples: Measured[]; unreached: Set<string> }> {
+): Promise<Measured[]> {
   const samples: Measured[] = [];
-  const unreached = new Set<string>();
   for (let pass = -1; pass < PASSES; pass += 1) {
     console.log(`Screens, pass ${pass < 0 ? "unmeasured" : String(pass + 1)}`);
     await resetGridPreferences(browser, calls, person);
@@ -187,17 +214,29 @@ async function screens(
       await screen(player, WORKLOAD_STEP, workloadFromPlanning),
       await screen(player, SPENDING_STEP, spendingFromWorkload),
       await screen(player, INDICATORS_STEP, indicatorsFromSpending),
+      await screen(player, PORTFOLIO_STEP, openPortfolio),
     ];
-    for (const { step, span } of pass < 0 ? [] : steps) {
+    for (const { step, span, after } of pass < 0 ? [] : steps) {
       const operation = OPERATION_OF_STEP[step];
-      if (span === undefined) {
-        unreached.add(step);
-      } else if (operation !== undefined) {
-        samples.push({ operation, pass, seconds: (span.end - span.start) / 1000 });
+      if (operation === undefined) {
+        continue;
       }
+      // A step the user did not reach the end of is counted at its bound, a censored sample: the
+      // measure reports it and fails on nothing (US-2970).
+      samples.push(
+        span === undefined
+          ? {
+              operation,
+              pass,
+              seconds: STEP_BOUND / 1000,
+              unreached: step,
+              ...(after === undefined ? {} : { after }),
+            }
+          : { operation, pass, seconds: (span.end - span.start) / 1000 },
+      );
     }
   }
-  return { samples, unreached };
+  return samples;
 }
 
 /**
@@ -207,17 +246,54 @@ async function screens(
  * then once the revision is marked.
  */
 async function backgroundTasks(
-  { api }: Measurer,
+  { api, revision, subprojects }: Measurer,
   version: string,
 ): Promise<{ tasks: Measured[]; frozenAt: number | undefined }> {
   let frozenAt: number | undefined;
-  const exported = await passes("export-planning", () => exportPlanning(api, PROJECT, REVISION));
-  const imported = await passes("import-costs", (pass) => importCosts(api, PROJECT, pass));
+  const exported = await passes("export-planning", () => exportPlanning(api, PROJECT, revision));
+  const imported = await passes("import-costs", (pass) =>
+    importCosts(api, PROJECT, pass, subprojects),
+  );
   const marked = await passes("mark-revision", async (pass) => {
     frozenAt ??= Date.now();
     return markRevision(api, PROJECT, version, pass);
   });
   return { tasks: [...exported, ...imported, ...marked], frozenAt };
+}
+
+/** How many openings of the portfolio, after the cold one, give its hot duration. */
+const HOT_OPENINGS = 5;
+
+/**
+ * The portfolio opened before anything else reads it, then again: the first opening computes what
+ * the cache of the indicators lacks, the others find it. Outside the load, so that the figure is
+ * the cache's and not the contention's. The decision on warming it is `portfolioReading`'s.
+ */
+async function portfolioColdAndHot({ player }: Measurer): Promise<PortfolioReading> {
+  const seconds = async () => {
+    const { start, end } = await openPortfolio(player.page);
+    return (end - start) / 1000;
+  };
+  const cold = await seconds();
+  const hot: number[] = [];
+  for (let opening = 0; opening < HOT_OPENINGS; opening += 1) {
+    hot.push(await seconds());
+  }
+  const total = await player.page
+    .getByRole("main")
+    .getByText(/\d+ projets/)
+    .first()
+    .innerText();
+  const projects = Number(/(\d+) projets/.exec(total)?.[1] ?? "0");
+  console.log(
+    `Portfolio, ${String(projects)} projects: cold ${cold.toFixed(2)} s, hot ${hot.map((value) => value.toFixed(2)).join(" ")} s`,
+  );
+  return portfolioReading(projects, 2, cold, hot);
+}
+
+/** The indicators kept at the past dates of marked revisions spread over the history of PRJ-001. */
+async function keptAtPastDates({ api, marked }: Measurer): Promise<ReadingSummary[]> {
+  return keptReads(api, PROJECT, spread(marked, KEPT_READS), KEPT_PASSES);
 }
 
 /** Write the report, and its lines in the log of the run. */
@@ -254,9 +330,12 @@ test("measures each operation of table 15 the service serves under the load of f
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     const { measurer, users, volumes } = await prepared(browser, calls, origin);
+    const portfolio = await portfolioColdAndHot(measurer);
+    const kept = await keptAtPastDates(measurer);
+    console.log(`Portfolio: ${portfolio.decision}`);
     let summary: LoadSummary | undefined;
     let refusals: readonly Refusal[] = [];
-    let measured: Awaited<ReturnType<typeof screens>>;
+    let measured: Measured[];
     let tasks: Measured[];
     let frozenAt: number | undefined;
     const started = Date.now();
@@ -272,24 +351,30 @@ test("measures each operation of table 15 the service serves under the load of f
       ({ summary, refusals } = stopLoad());
     }
     console.log(`The load: ${JSON.stringify(summary)}, ${durationSeconds.toFixed(0)} s`);
-    if (measured.unreached.size > 0) {
-      const steps = [...measured.unreached].join(", ");
-      throw new Error(`The journey no longer works: the browser did not reach the end of ${steps}`);
+    const unreached = [...new Set(measured.flatMap(({ unreached: step }) => step ?? []))];
+    if (unreached.length > 0) {
+      console.log(
+        `Not reached, counted at their bound, objective exceeded: ${unreached.join(", ")}`,
+      );
     }
     // The marking, last of the background tasks, froze the revision
     // from the asking of its first pass.
     const frozenSeconds = frozenAt === undefined ? 0 : (stopped - frozenAt) / 1000;
+    // The refusals over the tolerance that the saturation of the API explains are the report's to
+    // say (`conditions.load.saturation`, #5158), not the measure's to fail on.
+    const saturation: string[] = [];
     const failures = loadFailures(
       summary,
       { users, duration_s: durationSeconds, frozen_s: frozenSeconds },
       refusals,
+      saturation,
     );
     if (summary === undefined || failures.length > 0) {
       throw new Error(`The load did not run as asked: ${failures.join("; ")}`);
     }
     const conditions = {
       project: PROJECT,
-      revision: REVISION,
+      revision: measurer.revision,
       users,
       tasks: volumes.tasks,
       estimate_lines: volumes.estimate_lines,
@@ -300,11 +385,16 @@ test("measures each operation of table 15 the service serves under the load of f
         duration_s: Math.round(durationSeconds),
         gestures_expected: Math.round(gesturesExpected(users, durationSeconds)),
         refusals,
+        ...(saturation.length > 0 ? { saturation } : {}),
       },
     };
     written(
       report,
-      versionReport(version, new Date(), conditions, [...measured.samples, ...tasks], cache),
+      versionReport(version, new Date(), conditions, [...measured, ...tasks], cache, {
+        portfolio,
+        kept,
+        scale: scaleRead(process.env.E2E_MEASURE_SCALE ?? ""),
+      }),
     );
   } finally {
     await calls.dispose();

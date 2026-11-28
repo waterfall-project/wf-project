@@ -914,27 +914,47 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
 /** An administrator of the accounts, for the time of a file. */
 export type Administrator = Awaited<ReturnType<typeof accountAdministrator>>;
 
+/**
+ * The wait of the steps of a page of the realm: the default of Playwright when `timeout` is not
+ * given, which is what the paths of the service keep; the measure of a version gives its own
+ * (`MEASURE_REALM_PAGE`), because on a realm restored and busy a page takes a few seconds more.
+ */
+function waiting(timeout: number | undefined): { timeout?: number } {
+  return timeout === undefined ? {} : { timeout };
+}
+
 /** Set a password on the page of a link, opened: whether the realm took it is for the path to see. */
-export async function setPassword(page: Page, password: string): Promise<void> {
-  await page.getByLabel("Nouveau mot de passe").fill(password);
-  await page.getByLabel("Confirmation du mot de passe").fill(password);
-  await page.getByRole("button", { name: "Soumettre" }).click();
+export async function setPassword(page: Page, password: string, timeout?: number): Promise<void> {
+  const wait = waiting(timeout);
+  await page.getByLabel("Nouveau mot de passe").fill(password, wait);
+  await page.getByLabel("Confirmation du mot de passe").fill(password, wait);
+  await page.getByRole("button", { name: "Soumettre" }).click(wait);
 }
 
 /**
  * The page of the realm once a password is set: Keycloak 26.8 titles it « Compte mis à jour » and
- * says the update below, where 26.5 made the message its title.
+ * says the update below, where 26.5 made the message its title. `timeout` is the wait of each
+ * check, the default of `expect` without it.
  */
-export async function expectPasswordSet(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Compte mis à jour" })).toBeVisible();
-  await expect(page.getByText("Votre compte a été mis à jour.")).toBeVisible();
+export async function expectPasswordSet(page: Page, timeout?: number): Promise<void> {
+  const wait = waiting(timeout);
+  await expect(page.getByRole("heading", { name: "Compte mis à jour" })).toBeVisible(wait);
+  await expect(page.getByText("Votre compte a été mis à jour.")).toBeVisible(wait);
 }
 
-/** Open the link of a local account, as its holder does, up to the form of its password. */
-export async function openLink(page: Page, link: string): Promise<void> {
-  await page.goto(link);
-  await page.getByRole("link", { name: "» Cliquez ici pour continuer" }).click();
-  await expect(page.getByRole("heading", { name: "Mise à jour du mot de passe" })).toBeVisible();
+/**
+ * Open the link of a local account, as its holder does, up to the form of its password. `timeout`
+ * is the wait of each step, the default of Playwright without it: the measure of a version gives
+ * one (2026-11-28, twice on the first accounts the title of the page was not shown in the default
+ * 5 s of `expect`, the realm being restored and the workstation loaded).
+ */
+export async function openLink(page: Page, link: string, timeout?: number): Promise<void> {
+  const wait = waiting(timeout);
+  await page.goto(link, wait);
+  await page.getByRole("link", { name: "» Cliquez ici pour continuer" }).click(wait);
+  await expect(page.getByRole("heading", { name: "Mise à jour du mot de passe" })).toBeVisible(
+    wait,
+  );
 }
 
 /** A local account of the paths, by its identifier in Waterfall too. */
@@ -944,17 +964,19 @@ export interface LocalPerson extends Person {
 
 /**
  * A local account created by the administrator, whose holder has set her password by her link:
- * the person who signs in with it, and its identifier in Waterfall.
+ * the person who signs in with it, and its identifier in Waterfall. `timeout` is the wait of the pages
+ * of the realm, the default without it.
  */
 export async function localAccount(
   browser: Browser,
   administrator: Administrator,
+  timeout?: number,
 ): Promise<LocalPerson> {
   const { id, email } = await administrator.create();
   const page = await browser.newPage({ locale: "fr-FR", ignoreHTTPSErrors: true });
-  await openLink(page, await administrator.link(id));
-  await setPassword(page, LOCAL_PASSWORD);
-  await expectPasswordSet(page);
+  await openLink(page, await administrator.link(id), timeout);
+  await setPassword(page, LOCAL_PASSWORD, timeout);
+  await expectPasswordSet(page, timeout);
   await page.close();
   return { id, login: email, email, password: LOCAL_PASSWORD, name: "Jeanne Montgolfier" };
 }
