@@ -117,6 +117,47 @@ Reporté par EP-13 le 2026-11-22 (décision de l'auteur) :
 - #4684 — front : aucune garde des 100 colonnes des commentaires ; une règle d'ESLint limitée aux
   commentaires et un passage sur tout le front, avec #3479 et #3523
 
+Relevés à la revue locale d'US-3280 (EP-33), le 2026-11-24 :
+
+- #4902 — front : le refus d'un envoi d'import annulé en cours de route est perdu
+- #4903 — front : la zone de dépôt libère deux fois l'envoi d'un import terminé (mineur)
+
+Remarques des essais manuels de l'auteur, le 2026-11-25, à la construction d'un projet de zéro —
+le parcours qu'elles gênent, saisie du devis en tête, passe d'abord :
+
+- le devis :
+  - #4950 — « Insérer une ligne » du devis : la nature d'abord, une recherche, les rôles par nœud
+  - #4951 — les cellules Rôle et Catégorie du devis : le même sélecteur avec recherche que
+    « Insérer une ligne »
+  - #4952 — le menu contextuel du chiffrage met en tête la structure des tâches au lieu
+    d'« Insérer une ligne »
+- le lotissement et l'organisation :
+  - #4943 — la ligne active du lotissement, sur laquelle agissent les commandes de la barre, n'est
+    pas marquée
+  - #4944 — réorganiser le lotissement dans sa grille : placer avant/après, changer de parent
+  - #4947 — déplacer un nœud d'organisation sous un autre depuis la grille
+- le planning :
+  - #4954 — l'ordre des colonnes du planning, comme MS Project : mode, nom, durée, début, fin,
+    prédécesseurs ; le reste masqué par défaut
+  - #4957 — un volet « Détails » sous le planning pour écrire la description d'une tâche en
+    Markdown, en un geste
+  - #4958 — la séparation entre la table et le Gantt est invisible : un séparateur de volets sur
+    toute la hauteur
+- la création d'un projet :
+  - #4940 — après la création d'un projet, mener à son paramétrage plutôt qu'à l'écran du projet
+
+Constats de spécification ouverts des mêmes essais, à trancher avant les US qui en dépendent :
+
+- #4942 — WF-IHM-0060 : 10 lignes par page par défaut dans une table plate, au lieu de 50
+- #4945 — WF-REF-0070 : un ordre choisi entre nœuds frères de l'organisation, au lieu de l'ordre du
+  libellé — préalable de #4944 et #4947
+- #4956 — WF-PLA-0130 : la description d'une tâche est un texte mis en forme en Markdown —
+  préalable de #4957
+
+Voisin, étiqueté EP-34 : #4941 — la touche décimale du pavé numérique écrit un point refusé en
+français. Il gêne la même saisie du devis, mais touche l'éditeur de cellule de
+`frontend/src/components/grid/`, la zone d'EP-34 ; son rattachement se décide au cadrage.
+
 ## Conception
 
 À écrire au cadrage.
