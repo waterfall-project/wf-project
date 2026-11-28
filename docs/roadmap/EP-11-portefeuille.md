@@ -839,6 +839,9 @@ de la capacité de chaque rôle, **afin de** savoir où embaucher, sous-traiter 
   avec `org_node_id` du nœud d'arrivée, avant et après le déplacement ;
 - `WF-REF-0070-A` — « Le déplacement sous un nœud désactivé est refusé. » : tenu par EP-05
   (US-0840), non touché ici ;
+- écart : `WF-REF-0070-A` — « Un nœud placé avant un frère se lit avant lui, à la réouverture comme pour un autre utilisateur ; un nœud créé sans rang prend le dernier parmi ses frères. » :
+  ajouté par la spécification 1.0.11 (#4945) ; EP-38 le réalise, avec le rang des nœuds, sa
+  migration et le contrat ;
 - propre à l'US : seuls les projets en cours et, s'ils sont demandés, en chiffrage y contribuent ;
   un autre état que `states` nomme — terminé compris — est sans effet, et la vue ne prend pas de
   période (#1714, éprouvé sur le service avec `states` valant `completed`) ;

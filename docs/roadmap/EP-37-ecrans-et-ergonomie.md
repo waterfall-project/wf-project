@@ -635,6 +635,9 @@ de chaque nœud (#4947).
   désactivé n'est pas offert, et le refus du serveur, s'il vient, est dit à la ligne ;
 - écart : `WF-REF-0070-A` — « Un arbre de six niveaux peut être créé. La création d’un nœud dont le code existe déjà est refusée. » :
   constaté par EP-05 et EP-11, non touché ;
+- écart : `WF-REF-0070-A` — « Un nœud placé avant un frère se lit avant lui, à la réouverture comme pour un autre utilisateur ; un nœud créé sans rang prend le dernier parmi ses frères. » :
+  ajouté par la spécification 1.0.11 (#4945) ; EP-37 ne fait que le déplacement sous un
+  nœud et à la racine, le rang est d'EP-38 ;
 - propre à l'US : le déplacement sous un nœud se fait par glisser-déposer sur sa ligne, au menu de
   la ligne et au clavier ; le déplacement à la racine, par une commande dédiée ; chaque geste écrit
   par `updateOrgNode`, le nœud entier avec son nouveau parent et sa version ;
@@ -668,13 +671,17 @@ soit pas chargée avant la première tâche (#4954).
   compte lui a vu ; les nouveaux défauts valent pour un compte qui n'a jamais ouvert le planning ;
 - écart : `WF-IHM-0060-A` — « Le nombre de lignes par page choisi pour une table est retrouvé à sa réouverture, sans changer celui des autres tables ; une grille arborescente n’offre pas ce choix. Le panneau des filtres d’une table plate, fermé par défaut, est retrouvé ouvert ou fermé comme l’utilisateur l’a laissé, sans changer celui des autres tables ; ses filtres actifs restent dits, panneau fermé, chacun ôtable. » :
   constaté par EP-07, non touché ;
-- `WF-PLA-0130-A` — « Chacun de ces attributs est affiché dans la grille de planning, et ceux que MS Project connaît sont transportés par l’export. » :
-  lu « a sa colonne, visible par défaut ou réaffichable par le choix des colonnes », comme #5181 le
-  propose à la révision 1.0.11 ; l'export n'est pas touché ;
-- `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent et ne sont pas saisissables. » :
-  réaffichées par le choix des colonnes, elles ne sont pas saisissables ;
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770) ;
+- `WF-PLA-0130-A` — « Chacun de ces attributs a sa colonne dans la grille de planning, visible par défaut ou réaffichable par le choix des colonnes (WF-IHM-0060), et ceux que MS Project connaît sont transportés par l’export. » :
+  les colonnes masquées par défaut — la description, l'avancement, l'avancement physique, la marge
+  totale, « démarrée le », « terminée le » et le lotissement — se réaffichent par le choix des
+  colonnes (#5181) ; l'export n'est pas touché ;
+- `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent dans leur colonne et ne sont pas saisissables. » : réaffichées par le choix des colonnes, elles ne sont pas saisissables ;
 - écart : `WF-PLA-0130-A` — « Le passage à l’état démarré ou terminé demande une date, proposée au jour courant et modifiable. Une terminaison datée avant le démarrage de la tâche est refusée. Un import de reste à engager qui met une tâche à zéro la date de la revue que porte le fichier ; une récapitulative porte la date de terminaison de sa dernière subordonnée. La durée d’un jalon est nulle et n’est pas modifiable ; les dates d’une récapitulative ne sont pas saisissables. » :
   constaté par EP-06 et EP-10, non touché ;
+- écart : `WF-PLA-0130-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme ; exportée vers MS Project puis réimportée, elle revient identique. » :
+  ajouté par la spécification 1.0.11 (#4956) ; US-3740 ;
 - propre à l'US : l'ordre par défaut est numéro de ligne, mode de planification, nom, durée,
   début, fin, prédécesseurs, puis le Gantt à droite ; la description, l'avancement, l'avancement
   physique, la marge totale, « démarrée le », « terminée le », le lotissement et les chronologies
@@ -733,15 +740,12 @@ geste, sans dialogue ni onglet (#4957, #4956).
 
 **Critères d'acceptation.**
 
-- `WF-PLA-0130-A` — « Chacun de ces attributs est affiché dans la grille de planning, et ceux que MS Project connaît sont transportés par l’export. » :
-  la description s'écrit dans le volet, et une icône de note dans la colonne du nom signale les
-  tâches qui en ont une ; l'export, qui la porte dans les notes depuis EP-06, n'est pas touché ;
-- écart : `WF-PLA-0130-A` — « Le passage à l’état démarré ou terminé demande une date, proposée au jour courant et modifiable. Une terminaison datée avant le démarrage de la tâche est refusée. Un import de reste à engager qui met une tâche à zéro la date de la revue que porte le fichier ; une récapitulative porte la date de terminaison de sa dernière subordonnée. La durée d’un jalon est nulle et n’est pas modifiable ; les dates d’une récapitulative ne sont pas saisissables. La marge totale, la criticité et l’avancement physique s’affichent et ne sont pas saisissables. » :
-  constaté par EP-06 et EP-10 ; US-3720 rejoue la dernière phrase ;
-- propre à l'US : la phrase que #4956 ajoute au Vérif à la révision 1.0.11 — une description saisie
-  avec un titre, une liste et un lien s'affiche mise en forme — est éprouvée telle qu'elle sera
-  écrite ; son aller-retour par MS Project est tenu par le test d'export et d'import d'EP-06, la
-  description restant une chaîne ;
+- `WF-PLA-0130-A` — « Chacun de ces attributs a sa colonne dans la grille de planning, visible par défaut ou réaffichable par le choix des colonnes (WF-IHM-0060), et ceux que MS Project connaît sont transportés par l’export. » : la description s'écrit dans le volet, et une icône de note dans la colonne du nom signale les tâches qui en ont une ; l'export, qui la porte dans les notes depuis EP-06, n'est pas touché ;
+- `WF-PLA-0130-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme ; exportée vers MS Project puis réimportée, elle revient identique. » :
+  le volet rend la description mise en forme par l'éditeur Markdown commun ; son aller-retour
+  par MS Project est tenu par le test d'export et d'import d'EP-06, la description restant une
+  chaîne ;
+- écart : `WF-PLA-0130-A` — « Le passage à l’état démarré ou terminé demande une date, proposée au jour courant et modifiable. Une terminaison datée avant le démarrage de la tâche est refusée. Un import de reste à engager qui met une tâche à zéro la date de la revue que porte le fichier ; une récapitulative porte la date de terminaison de sa dernière subordonnée. La durée d’un jalon est nulle et n’est pas modifiable ; les dates d’une récapitulative ne sont pas saisissables. La marge totale, la criticité et l’avancement physique s’affichent dans leur colonne et ne sont pas saisissables. » : constaté par EP-06 et EP-10 ; US-3720 rejoue la dernière phrase ;
 - propre à l'US : l'éditeur est un composant commun, visuel, qui enregistre en Markdown (titres,
   gras, italique, listes, liens), bâti sur TipTap et son extension Markdown (décision de l'auteur
   du 2026-11-28) ; chargé à la demande seulement, il ne pèse pas sur la page du planning ; sa
@@ -791,10 +795,10 @@ des titres, des listes et des liens (#4956, #4957).
   la description se saisit dans l'éditeur d'US-3740 à l'ouverture d'une révision en cours
   (`createRevision`) et au marquage (`markRevision`), et l'historique montre celle du marquage ;
   l'état n'est pas touché ;
+- `WF-REV-0090-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme dans l’historique des révisions. » :
+  l'historique des révisions rend la description mise en forme, saisie dans l'éditeur d'US-3740 ;
 - propre à l'US : la description s'affiche mise en forme là où on la lit : dans l'historique des
-  révisions et en tête de la révision ;
-- propre à l'US : la phrase que #4956 ajoute au corps de WF-REV-0090 à la révision 1.0.11 est
-  éprouvée telle qu'elle sera écrite.
+  révisions et en tête de la révision.
 
 **Notes de réalisation.** Attend #4956 dans la spécification de `main`, et l'éditeur d'US-3740.
 
@@ -840,6 +844,9 @@ voir sa pagination et ses totaux sans faire défiler l'écran (#4942).
 - `WF-IHM-0060-A` — « Le nombre de lignes par page choisi pour une table est retrouvé à sa réouverture, sans changer celui des autres tables ; une grille arborescente n’offre pas ce choix. » :
   une table sans préférence s'ouvre sur 10 lignes ; une table pour laquelle le compte a choisi 50
   garde son choix ;
+- `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  `DEFAULT_PAGE_SIZE` vaut 10, et une table sans `GridPreferences.page_size` s'ouvre sur 10
+  lignes ;
 - écart : `WF-IHM-0060-A` — « Chaque colonne d’une table plate se trie dans les deux sens. Dans la grille de planning, aucun en-tête de colonne ne propose de tri ; dans la grille de devis, le tri par montant réordonne les lignes sous chaque tâche sans déplacer les tâches. Après défilement de mille lignes, en-têtes et totaux sont toujours visibles, de même que la colonne de libellé après défilement horizontal. Les colonnes masquées et les largeurs choisies sont retrouvées à la réouverture, et un autre utilisateur ouvrant la même grille voit ses propres réglages. Le panneau des filtres d’une table plate, fermé par défaut, est retrouvé ouvert ou fermé comme l’utilisateur l’a laissé, sans changer celui des autres tables ; ses filtres actifs restent dits, panneau fermé, chacun ôtable. » :
   constaté par EP-07 ; US-3720 en rejoue une part sur le planning ;
 - propre à l'US : le contrat dit que `GridPreferences.page_size` vaut 10 en son absence, découplé du

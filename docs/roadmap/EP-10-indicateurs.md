@@ -1289,10 +1289,11 @@ ont acquise —, **afin de** voir l'avancement de chaque phase sans rien saisir.
   les lignes propres de la récapitulative comptent au total et s'acquièrent quand elle est
   terminée ; une récapitulative dont le sous-arbre ne porte aucun montant budgété est non
   calculable (`no_budgeted_amount`) ; une feuille et un jalon portent `null` ;
-- `WF-PLA-0130-A` — « Chacun de ces attributs est affiché dans la grille de planning, et ceux que
-  MS Project connaît sont transportés par l’export. » : constaté par EP-06 (US-1410, US-1430,
-  US-1470) ; ici, la colonne « Avancement physique » de la grille (EP-02, US-0220) lit
-  `physical_progress` du service, en pourcentage, avec « non calculable » dit ;
+- `WF-PLA-0130-A` — « Chacun de ces attributs a sa colonne dans la grille de planning, visible par
+  défaut ou réaffichable par le choix des colonnes (WF-IHM-0060), et ceux que MS Project connaît
+  sont transportés par l’export. » : constaté par EP-06 (US-1410, US-1430, US-1470) ; ici, la
+  colonne « Avancement physique » de la grille (EP-02, US-0220) lit `physical_progress` du service,
+  en pourcentage, avec « non calculable » dit ;
 - `WF-PLA-0130-A` — « Le passage à l’état démarré ou terminé demande une date, proposée au jour
   courant et modifiable. » : constaté par EP-06 (US-1410) et EP-09 (US-1590) ;
 - `WF-PLA-0130-A` — « Un import de reste à engager qui met une tâche à zéro la date de la revue que
@@ -1300,13 +1301,15 @@ ont acquise —, **afin de** voir l'avancement de chaque phase sans rien saisir.
   subordonnée. » : constaté par EP-09 (US-1630) et EP-06 (US-1410) ;
 - `WF-PLA-0130-A` — « La durée d’un jalon est nulle et n’est pas modifiable ; les dates d’une
   récapitulative ne sont pas saisissables. » : constaté par EP-06 (US-1380) ;
-- `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent et ne sont
-  pas saisissables. » : la marge et la criticité, constatées par EP-06 (US-1390, US-1470) ; ici,
-  `physical_progress` est rendu par `listNodes`, absent de `TaskFacetWrite`, et le front lui-même
-  déclare calculée la cellule de la grille : `ComputedField` ne change pas, le contrat figé non plus
-  (il ne porte pas `task.physical_progress`) ;
+- `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent dans leur
+  colonne et ne sont pas saisissables. » : la marge et la criticité, constatées par EP-06 (US-1390,
+  US-1470) ; ici, `physical_progress` est rendu par `listNodes`, absent de `TaskFacetWrite`, et le
+  front lui-même déclare calculée la cellule de la grille : `ComputedField` ne change pas, le
+  contrat figé non plus (il ne porte pas `task.physical_progress`) ;
 - `WF-PLA-0130-A` — « Une terminaison datée avant le démarrage de la tâche est refusée. » : constaté
   par EP-06 (US-1380/L4, #2519) ;
+- écart : `WF-PLA-0130-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme ; exportée vers MS Project puis réimportée, elle revient identique. » :
+  ajouté par la spécification 1.0.11 (#4956) ; EP-37 le réalise (US-3740) ;
 - propre à l'US : `core/planning` déclare un registre nouveau, dans un fichier propre de son
   interface, que `core/indicators` remplit — « pour ces récapitulatives, l'avancement physique de
   chacune » — et l'appelle à la lecture de la facette tâche pour les récapitulatives rendues, une
