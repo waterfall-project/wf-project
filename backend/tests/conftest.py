@@ -3,6 +3,7 @@
 """The fixtures of the tests of the service."""
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
@@ -10,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 import pytest
+import structlog
 from access_rows import role
 from backup_support import stand_in_realm, worker_of
 from estimate_support import pin_year
@@ -21,6 +23,7 @@ from openapi_core import Config, OpenAPI
 from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
+from sharding import ON_THE_WITNESS, heavy, in_order, kind, on_the_witness, part_of, processes
 from sqlalchemy import Engine, insert, text
 from sqlalchemy.orm import Session
 from support import (
@@ -91,10 +94,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-# The fixtures whose tests are given a copy of the template.
-ON_THE_WITNESS = ("witness", "witness_logged")
-
-
 def pytest_configure(config: pytest.Config) -> None:
     """Name the template of the witness of the run, or read the name the controller gave."""
     given = cast("dict[str, str] | None", getattr(config, "workerinput", None))
@@ -127,12 +126,6 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         dropped(config.stash[TEMPLATE], os.environ.get(TEST_DATABASE_VARIABLE))
 
 
-def on_the_witness(item: pytest.Item) -> bool:
-    """Tell whether a test is given a copy of the template of the witness."""
-    names = cast("list[str]", getattr(item, "fixturenames", []))
-    return any(name in names for name in ON_THE_WITNESS)
-
-
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep the part of ``--shard``, the tests on the witness last; start loading the template.
@@ -140,10 +133,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     Under ``--shard i/N``, the tests at the positions that are i modulo N, from 1. The order of the
     collection is the same in every process of pytest-xdist, which compare what they collected:
     each keeps the same part. One in N, rather than N runs of files, spreads the files that load the
-    witness, the longest, over all the parts.
+    witness, the longest, over all the parts; the tests on the witness, and the heavy ones off it
+    and on it, are counted apart, to spread evenly.
 
-    The tests given a copy of the template of the witness run after the others, while it loads: the
-    first process to see one starts the loading, unless the run only collects.
+    The heavy tests take their places in the slices of the processes, the tests given a copy of the
+    template of the witness after the others, while it loads (``sharding``): the first process to
+    see one starts the loading, unless the run only collects.
     """
     shard = cast("str | None", config.getoption("shard"))
     if shard is not None:
@@ -151,15 +146,15 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         if not (part.isdigit() and parts.isdigit() and 1 <= int(part) <= int(parts)):
             message = f"--shard must be i/N, 1 <= i <= N, not {shard!r}"
             raise pytest.UsageError(message)
-        kept: list[pytest.Item] = []
-        left: list[pytest.Item] = []
-        for index, item in enumerate(items):
-            (kept if index % int(parts) == int(part) - 1 else left).append(item)
+        kept, left = part_of(items, int(part), int(parts), kind)
         config.hook.pytest_deselected(items=left)
         items[:] = kept
-    witnessed = [item for item in items if on_the_witness(item)]
-    items[:] = [item for item in items if not on_the_witness(item)] + witnessed
-    if witnessed and os.environ.get(TEST_DATABASE_VARIABLE) and not config.option.collectonly:
+    items[:] = in_order(items, on_the_witness, heavy, processes(config))
+    if (
+        any(on_the_witness(item) for item in items)
+        and os.environ.get(TEST_DATABASE_VARIABLE)
+        and not config.option.collectonly
+    ):
         start(config.stash[TEMPLATE])
 
 
@@ -185,6 +180,28 @@ def installation_time_zone() -> Iterator[None]:
     TIME_ZONE.read_from(lambda: DELIVERED_TIME_ZONE)
     yield
     TIME_ZONE.read_from(lambda: DELIVERED_TIME_ZONE)
+
+
+@pytest.fixture(autouse=True)
+def logging_left_as_found() -> Iterator[None]:
+    """Give each test the logging it found: the handlers of the root, its level, structlog.
+
+    The entry points of the processes configure the logging of the process (``configure_logging``):
+    a test that runs one, ``main(...)``, replaces the handlers of the root and the configuration of
+    structlog for the tests that follow, which then log elsewhere than they read (``captured_logs``
+    restores its own the same way).
+    """
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    configuration = structlog.get_config()
+    configured = structlog.is_configured()
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    if configured:
+        structlog.configure(**configuration)
+    else:
+        structlog.reset_defaults()
 
 
 @pytest.fixture
