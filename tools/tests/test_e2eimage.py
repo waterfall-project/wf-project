@@ -616,11 +616,11 @@ def test_keycloak_maven_repository_is_a_layer_and_package_runs_offline() -> None
     production = next(stage for stage in stages if " AS production" in stage)
     assert "--mount=type=cache" not in extension
     copied = extension.index("COPY extension/pom.xml ./")
-    resolving = extension.index("dependency:go-offline")
+    resolving = extension.index(":go-offline")
     assert copied < resolving < extension.index("COPY extension/src")
     warm_up = extension.split("COPY extension/src", 1)[0].replace("\\\n", "")
-    command = next(line for line in warm_up.splitlines() if "dependency:go-offline" in line)
-    assert re.search(r"mvn [^&]*dependency:go-offline package", command)
+    command = next(line for line in warm_up.splitlines() if ":go-offline" in line)
+    assert re.search(r"mvn [^&]*maven-dependency-plugin:[0-9.]+:go-offline package", command)
     # The stub test and the stub main class make surefire and the compiler resolve their
     # artifacts; `rm -rf src target` keeps them out of the real build.
     assert "WarmUpTest" in warm_up
@@ -643,3 +643,85 @@ def test_keycloak_maven_repository_is_a_layer_and_package_runs_offline() -> None
     assert "MAVEN_OPTS" not in production
     known = tomllib.loads((REPOSITORY / "tools" / "queue-known.toml").read_text(encoding="utf-8"))
     assert any(e.get("issue") == "#4790" for e in known["known"])
+
+
+def keycloak_warm_up() -> str:
+    """Return the shell of the Maven warm-up of the image of Keycloak, its lines joined."""
+    raw = (REPOSITORY / "deploy" / "keycloak" / "Dockerfile").read_text(encoding="utf-8")
+    code = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
+    line = next(line for line in code.replace("\\\n", "").splitlines() if ":go-offline" in line)
+    return line.removeprefix("RUN ")
+
+
+# What the fake mvn does at each attempt: hang, hang and ignore the stop (killed, 137), refuse, or
+# answer at the second.
+WARM_UPS = [
+    ("exec /bin/sleep 30", 3, "within 1 s at attempt 3"),
+    ("trap '' TERM; exec /bin/sleep 30", 3, "within 1 s at attempt 3"),
+    ("echo refused >&2; exit 1", 3, "dependencies at attempt 3"),
+    ('[ "$(wc -l < "$COUNT")" -ge 2 ]', 2, None),
+]
+
+
+@pytest.mark.story("US-2800")
+@pytest.mark.parametrize(("behaviour", "attempts", "said"), WARM_UPS)
+def test_keycloak_maven_warm_up_bounds_each_attempt_and_says_it(
+    tmp_path: Path, behaviour: str, attempts: int, said: str | None
+) -> None:
+    # [US-2800] #5145: Maven retries a refused request for minutes without a word, so a Central
+    # that refused kept the layer silent until the limit of the job; each attempt is now bounded,
+    # one that expires is said, and the next one asks again what the previous one did not get.
+    script = keycloak_warm_up()
+    assert "bound=240 &&" in script
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    count = tmp_path / "count"
+    count.touch()
+    (bin_directory / "mvn").write_text(
+        f'#!/bin/sh\necho "$*" >> "$COUNT"\n{behaviour}\n', encoding="utf-8"
+    )
+    (bin_directory / "sleep").write_text("#!/bin/sh\n", encoding="utf-8")
+    for fake in bin_directory.iterdir():
+        fake.chmod(0o755)
+    started = time.monotonic()
+    result = subprocess.run(
+        [
+            "sh",
+            "-c",
+            script.replace("bound=240 &&", "bound=1 &&").replace("timeout -k 10", "timeout -k 1"),
+        ],
+        cwd=tmp_path,
+        env={"PATH": f"{bin_directory}:{os.environ['PATH']}", "COUNT": str(count)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert time.monotonic() - started < 20
+    calls = count.read_text(encoding="utf-8").splitlines()
+    assert len(calls) == attempts
+    # By its coordinates, not by its prefix; -U asks again what a previous attempt was refused.
+    for call in calls:
+        assert call.split() == [
+            "--batch-mode",
+            "--quiet",
+            "-U",
+            "org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline",
+            "package",
+        ]
+    if said is None:
+        assert result.returncode == 0
+        assert not (tmp_path / "src").exists()
+    else:
+        assert result.returncode == 1
+        assert result.stderr.count("Maven Central did not give the dependencies") == 3
+        assert said in result.stderr
+        # An attempt killed after ignoring the stop (137) expired as one stopped (124) did.
+        expired = result.stderr.count("within 1 s at attempt")
+        assert expired == (3 if "within" in said else 0)
+    # Three attempts and their pauses end under the limit of the job, with the rest of the job: 91 s
+    # at most beside the layer in the 41 green jobs keycloak-image of the runs 45937627168 to
+    # 46192108864 (2026-11-27 and 28), in 46025717356.
+    limit = workflow("ci.yml")["jobs"]["keycloak-image"]["timeout-minutes"] * 60
+    bound = int(re.findall(r"bound=(\d+) &&", script)[0])
+    assert limit > 3 * (bound + 10) + 2 * 30 + 91
+    assert "timeout -k 10" in script
