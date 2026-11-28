@@ -684,3 +684,16 @@ message = 'Test timeout of 90000ms exceeded'
 runs = [46060334276]
 frequency = "1 passage, le 2026-11-27 (46060334276, file d'`epic/EP-13`, pr-5171)"
 cause = "hypothèse : la base du service ne répond pas dans le délai de connexion (`psycopg.errors.ConnectionTimeout` dans le journal de l'API), et le parcours attend jusqu'à son délai de 90 s"
+
+# L'export Excel du devis des échanges, la lecture du jeu coupée par ECONNRESET (#5220).
+[[known]]
+class = "known flakiness"
+family = "exchanges, l'export Excel du devis, la préparation du jeu coupée par ECONNRESET"
+issue = "#5220"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/exchanges\.spec\.ts:'
+lines = [375, 375]
+message = 'socket hang up \(ECONNRESET\)'
+runs = [46174850720]
+frequency = "1 passage, le 2026-11-28 (46174850720, file d'`epic/EP-13`, pr-5184)"
+cause = "hypothèse : l'API ferme une connexion gardée vivante pendant la préparation du jeu, et `estimate-seed.ts` (ligne 179) ne reprend pas une lecture sur ECONNRESET"
