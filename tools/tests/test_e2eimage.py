@@ -261,6 +261,16 @@ def test_the_paths_against_the_service_play_in_the_image_pulled_first() -> None:
     # Tried again, as the registry is asked again before (#2530).
     assert "for attempt in 1 2 3 4" in found[pulled]["run"]
     played = next(i for i, step in enumerate(found) if step.get("run") == "make check-service")
+    # [US-2800] Each attempt is bounded (#5135): a hanging pull gives neither failure nor success.
+    run = found[pulled]["run"]
+    bound = found[pulled]["env"]["PULL_BOUND"]
+    # One value: the one `timeout` waits and the one the message cites.
+    assert 'timeout -k 10 "$PULL_BOUND" docker pull' in run
+    assert "within $PULL_BOUND s at attempt" in run
+    assert '"$status" = 124' in run
+    attempts_and_waits = 4 * (int(bound) + 10) + 3 * 20
+    job_limit = workflow("service.yml")["jobs"]["paths"]["timeout-minutes"]
+    assert attempts_and_waits < found[pulled]["timeout-minutes"] * 60 < job_limit * 60
     # Loaded, not built: keycloak-image builds it once (#4790).
     built = next(i for i, step in enumerate(found) if step.get("run") == "make load-keycloak")
     assert pulled < built < played
