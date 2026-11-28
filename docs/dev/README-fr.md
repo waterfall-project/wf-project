@@ -3535,7 +3535,9 @@ sur son propre témoin, et `make measure-version` en lit le JSON (`MEASURE_CACHE
 est ce fichier, que la cible exporte en `E2E_MEASURE_CACHE`) pour porter l'objet `cache` sur
 l'opération `indicators` ; les deux repartent d'un témoin neuf et prennent le poste seules, elles se
 suivent et ne s'imbriquent pas, et la seconde refuse de partir sans le fichier de la première, avant
-toute installation ou construction. Un objectif dépassé s'écrit dans une note, sans que la mesure
+toute installation ou construction. Ce fichier est un résultat de l'autre mesure, jamais une valeur
+reconstituée : un cache repris d'un rapport plus ancien se dit tel dans la `note` du rapport (date,
+plateforme), et non « mesuré » à la date de la version (0.4.0 : repris du témoin, 2026-11-17/18). Un objectif dépassé s'écrit dans une note, sans que la mesure
 échoue : la médiane d'une opération dans la `note` de l'opération ; la maille lue seule à froid,
 dans la `note` de l'objet `cache` de `indicators` (elle cite #3802, où se décide son calcul) ; une issue
 à trancher s'ensuit (US-2420). De même une étape que le navigateur ne mène pas à sa fin sous la
@@ -3568,8 +3570,11 @@ lecture des nœuds de leur structure principale, une première lecture à part e
 après elle : la durée est celle de l'API de la requête à la réponse entière, planification comprise,
 jamais un `EXPLAIN`. Il écrit l'écart de chaque lecture et de leur somme dans `SCALE_REPORT`
 (`frontend/.e2e/scale/scale.json`) : un écart de plus d'un quart, dans un sens ou dans l'autre, est
-un constat que le rapport signale, sans que la mesure échoue ; PRJ-001 porte en outre sur le grand jeu
-cent quatre-vingts révisions que le témoin n'a pas, ce que le rapport dit. Hors de la chaîne, comme
+un constat que ce fichier signale, sans que la mesure échoue ; PRJ-001 porte en outre sur le grand jeu
+cent quatre-vingts révisions que le témoin n'a pas. Ce fichier est ignoré par git et ne survit pas au
+poste : ce que la mesure établit se consigne à la main dans la `note` du rapport de la version
+(révisions comparées, médianes sur les deux jeux, nombre de lectures, date, révisions de plus), comme
+le fait `docs/measures/0.4.0.json`. Hors de la chaîne, comme
 toute mesure, le poste pour elle seule.
 
 `make tracking ISSUE=<n>` change une ligne du tableau de suivi du corps de l'issue de l'EPIC, par

@@ -3513,7 +3513,9 @@ played by no goal of the chain. The entry of the cache of the indicators is not 
 own witness, and `make measure-version` reads its JSON (`MEASURE_CACHE`, that file by default, which the target
 exports as `E2E_MEASURE_CACHE`) to put the `cache` object on the `indicators` operation; both start from a
 fresh witness and take the workstation alone, so they follow each other and never nest, and the second
-refuses to start without the file of the first. An objective exceeded — the median of an operation, or a scope
+refuses to start without the file of the first. That file is a result of the other measure, never a
+value put back together: a cache taken over from an older report says so in the `note` of the report (date,
+platform), not "measured" at the date of the version (0.4.0: taken over from the witness, 2026-11-17/18). An objective exceeded — the median of an operation, or a scope
 read cold — is written in the `note` of the operation of the report, and the measure does not fail; an issue to
 decide follows (US-2420). So is a step the browser does not reach the end of under the load (US-2970,
 #4117): it is counted at its bound (`STEP_BOUND` of `steps.ts`, 180 s), a censored sample, and marked
@@ -3543,8 +3545,11 @@ REFERENCE_PROJECTS=600`), by reading the nodes of their main structure, a first 
 `SCALE_PASSES` (nine) after it: the duration is the API's from the request to the whole answer,
 planning included, never an `EXPLAIN`. It writes the gap of each read and of their sum in
 `SCALE_REPORT` (`frontend/.e2e/scale/scale.json`): a gap of more than a quarter, either way, is a
-finding the report flags, and the measure does not fail; PRJ-001 also holds on the large set a
-hundred and eighty revisions the witness does not, which the report says. Outside the chain, like
+finding that file flags, and the measure does not fail; PRJ-001 also holds on the large set a
+hundred and eighty revisions the witness does not. That file is ignored by git and does not outlive the
+workstation: what the measure establishes is written by hand in the `note` of the version's report
+(revisions compared, medians on both sets, number of reads, date, extra revisions), as
+`docs/measures/0.4.0.json` does. Outside the chain, like
 every measure, the workstation for itself alone.
 
 `make tracking ISSUE=<n>` changes one line of the tracking table in the body of the epic's issue,

@@ -40,6 +40,14 @@ import {
 
 type Schemas = components["schemas"];
 
+/**
+ * How long a page of the realm is waited for, in milliseconds: the measure of a version runs on a
+ * realm restored from its archive, on a workstation loaded, where a page takes a few seconds more
+ * than the 5 s of `expect` the paths of the service keep (2026-11-28: twice, on the first accounts,
+ * the title of the page of the link was not shown in 5 s).
+ */
+export const MEASURE_REALM_PAGE = 30_000;
+
 /** The predefined roles of a user of the measure, which every installation holds (WF-EXP-0020). */
 const ROLES = ["Manager", "Chef de projet"] as const;
 
@@ -55,9 +63,9 @@ export async function administratorReady(browser: Browser): Promise<void> {
   }
   const page = await browser.newPage({ locale: "fr-FR", ignoreHTTPSErrors: true });
   try {
-    await openLink(page, link);
-    await setPassword(page, LOCAL_PASSWORD);
-    await expectPasswordSet(page);
+    await openLink(page, link, MEASURE_REALM_PAGE);
+    await setPassword(page, LOCAL_PASSWORD, MEASURE_REALM_PAGE);
+    await expectPasswordSet(page, MEASURE_REALM_PAGE);
   } finally {
     await page.close();
   }
@@ -100,14 +108,14 @@ export async function measureUsers(
   const administrator = await accountAdministrator(browser, request);
   const users: LocalPerson[] = [];
   for (let made = 0; made < count; made += 1) {
-    const user = await localAccount(browser, administrator);
+    const user = await localAccount(browser, administrator, MEASURE_REALM_PAGE);
     await administrator.giveAlso(
       user.id,
       ROLES.map((role) => [role, []] as const),
     );
     users.push(user);
   }
-  return { users, probe: await localAccount(browser, administrator) };
+  return { users, probe: await localAccount(browser, administrator, MEASURE_REALM_PAGE) };
 }
 
 /** Deactivate or reactivate an account, as the administrator, at the version read. */

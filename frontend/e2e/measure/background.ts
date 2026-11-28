@@ -80,7 +80,14 @@ export function caller(request: APIRequestContext, token: () => Promise<string>)
     timed: async (path) => {
       const asked = await headers();
       const started = performance.now();
-      const answer = await request.get(`${API}${path}`, { headers: asked });
+      // The read is the measure's own (the cold portfolio, the kept indicators), taken before the
+      // load, 14 to 20 s on the restored set: it waits as long as the reads of the preparation, so
+      // that the measure is not cut short by the context's default, but is never sent again, which
+      // would hide the time of the first answer from the duration it reports.
+      const answer = await request.get(`${API}${path}`, {
+        headers: asked,
+        timeout: PREPARATION_CALL,
+      });
       await answer.body();
       return { seconds: (performance.now() - started) / 1000, status: answer.status() };
     },
@@ -168,7 +175,10 @@ export async function costsSubprojects(api: Caller, project: string): Promise<st
   const { code } = await api.get<Schemas["Project"]>(`/projects/${project}`);
   const subprojects = await api.get<Schemas["Subproject"][]>(`/projects/${project}/subprojects`);
   if (code === null || subprojects.length === 0) {
-    throw new Error("PRJ-001 of the witness has a code and subprojects: the witness is not loaded");
+    const lacking = code === null ? "code" : "subproject";
+    throw new Error(
+      `the project ${project} has no ${lacking}: the lines of an import of costs cannot be placed on its WBS`,
+    );
   }
   return subprojects.map((subproject) => subproject.code);
 }

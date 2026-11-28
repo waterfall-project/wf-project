@@ -99,7 +99,7 @@
       "median_s": 180,
       "worst_s": 180,
       "dispersion_s": 0,
-      "note": "Objective exceeded: 180 s for 1 s at the median (worst 180 s, dispersion 0 s). Not reached, counted at their bound: planning.duration in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning). Witness (2026-11-18, 1000 tasks alone): median 2.482 s, worst 3.009 s.",
+      "note": "Objective exceeded: 180 s for 1 s at the median (worst 180 s, dispersion 0 s). Not reached, counted at their bound: planning.duration in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning). Witness (2026-11-18, 1000 tasks alone): median 2.482 s, worst 3.009 s. Decision: #3578 option 1 (the duration that redates 957 of the 1000 tasks, about 0.8 s at one user, a gain under the dispersion accepted by the author on 2026-11-16, US-2250); the load of the witness report was heavier than that of EP-26 (1015 gestures in 224 s against 652 in 144 s), so its median is read with that contention, and the gap is not corrected here.",
       "unreached": [
         {
           "step": "planning.duration",
@@ -115,7 +115,7 @@
       "median_s": 9.9,
       "worst_s": 12.912,
       "dispersion_s": 2.622,
-      "note": "Objective exceeded: 9.9 s for 1 s at the median (worst 12.912 s, dispersion 2.622 s). Witness (2026-11-18, 1000 tasks alone): median 4.91 s, worst 7.181 s.",
+      "note": "Objective exceeded: 9.9 s for 1 s at the median (worst 12.912 s, dispersion 2.622 s). Witness (2026-11-18, 1000 tasks alone): median 4.91 s, worst 7.181 s. Decision: the calculation of one scope cold is decided in #3802, and the cost of the cache in #3569; not corrected here.",
       "cache": {
         "subprojects": 2,
         "scopes": 4,
@@ -154,7 +154,7 @@
             "hot_all_s": 0.066
           }
         ],
-        "note": "Objective exceeded by the entry of the cache: one scope read cold, 1.256 s for 1 s (one entry by scope, #3628); the calculation of one scope cold is decided in #3802."
+        "note": "Objective exceeded by the entry of the cache: one scope read cold, 1.256 s for 1 s (one entry by scope, #3628); the calculation of one scope cold is decided in #3802. Taken over unchanged from the report of the witness (2026-11-17/18, measure-core ONLY=indicators on the witness: 2 subprojects, 4 scopes); not replayed on the set of 300 projects."
       }
     },
     {
@@ -178,7 +178,7 @@
       "median_s": 180,
       "worst_s": 180,
       "dispersion_s": 0,
-      "note": "Objective exceeded: 180 s for 2 s at the median (worst 180 s, dispersion 0 s). Not reached, counted at their bound: planning.compared in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning); estimate.compared-from-planning in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning); remaining.compared-from-estimate in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning); planning.compared-from-remaining in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning). Witness (2026-11-18, 1000 tasks alone): median 2.847 s, worst 4.608 s.",
+      "note": "Objective exceeded: 180 s for 2 s at the median (worst 180 s, dispersion 0 s). Not reached, counted at their bound: planning.compared in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning); estimate.compared-from-planning in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning); remaining.compared-from-estimate in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning); planning.compared-from-remaining in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning). Witness (2026-11-18, 1000 tasks alone): median 2.847 s, worst 4.608 s. Decision: option 3 of #3168 is not set aside and becomes an issue to decide (US-2390, decision of the author of 2026-11-15: set aside only if the two seconds hold, and they do not); no lot engaged in advance.",
       "unreached": [
         {
           "step": "planning.compared",
@@ -240,7 +240,7 @@
       "median_s": 180,
       "worst_s": 180,
       "dispersion_s": 0,
-      "note": "Objective exceeded: 180 s for 2 s at the median (worst 180 s, dispersion 0 s). Not reached, counted at their bound: planning.compared-duration in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning). Witness (2026-11-18, 1000 tasks alone): median 4.502 s, worst 5.1 s.",
+      "note": "Objective exceeded: 180 s for 2 s at the median (worst 180 s, dispersion 0 s). Not reached, counted at their bound: planning.compared-duration in 5 pass(es), 180 s (not played: the journey ended at estimate.from-planning). Witness (2026-11-18, 1000 tasks alone): median 4.502 s, worst 5.1 s. Decision: an issue to decide (US-2390), no lot engaged in advance; option 3 of #3168 alone would not bring it under 2 s.",
       "unreached": [
         {
           "step": "planning.compared-duration",
@@ -271,7 +271,7 @@
       "median_s": 8.84,
       "worst_s": 9.113,
       "dispersion_s": 0.597,
-      "note": "Witness (2026-11-18, 1000 tasks alone): median 6.442 s, worst 6.493 s."
+      "note": "Witness (2026-11-18, 1000 tasks alone): median 6.442 s, worst 6.493 s. The cause of the gap against 2026-11-16 (0.101 s) is not established by the witness report, to be examined outside it."
     },
     {
       "id": "import-costs",
@@ -344,5 +344,5 @@
       "passes": 5
     }
   ],
-  "note": "Report of the version 0.4.0 taken on 2026-11-28 (17.1 min) with `make measure-version` on commit 2133d3775 of the branch lot/US-2970/L2 (EP-13), on the reference set restored from its archive (reference-0.3.0-2950-300-180-18000: 300 projects, 180 revisions, 18000 lines; the portfolio shows 185 projects), under fifty users (k6), five passes of the screens, three of the background tasks, with the cost of the cache measured by `make measure-core ONLY=indicators` on 2026-11-27. It replaces the report taken on the witness (2026-11-18), whose medians are quoted in each operation. The measure takes the workstation in exclusive mode; light work of other deliverers went on beside it. The API saturates under the load at these volumes (#5158, EP-40): the estimate grid of PRJ-001 (3.26 M nodes) is not reached in any pass (estimate.from-planning), nor spending.from-workload in any pass, nor portfolio.view in one. Following the decision of the author of 2026-11-27 (option A), a step not reached is counted at its bound of 180 s, marked `unreached` and reported as objective exceeded; the measure fails on nothing. The steps that follow estimate.from-planning in the journey are not played, so open-grid, recompute-after-entry, open-compared-grid, filter-sort-search and recompute-compared are all at their bound: they say the user cannot work on the estimate, not how long an operation lasts. The background tasks are measured and held: export-planning 0.502 s, import-costs 3.689 s (the subprojects read before the load, outside the step), mark-revision 8.84 s. The first reading of the portfolio is 13.37 s cold and 1.63 s hot at the median (objective 2 s): warming the cache of the indicators is retained (#5164). Kept indicators of marked revisions (WF-DAT-0050-A): about 0.05 s at every past date; the read of the 600-project set against the witness is within 2 % (make measure-scale). Load: 3598 gestures of 4558 expected in 912 s; 6 of 358 entries refused, 3 tolerated."
+  "note": "Report of the version 0.4.0 taken on 2026-11-28 (17.1 min) with `make measure-version` on commit 2133d3775 of the branch lot/US-2970/L2 (EP-13), on the reference set restored from its archive (reference-0.3.0-2950-300-180-18000: 300 projects, 180 revisions, 18000 lines; the portfolio shows 185 projects), under fifty users (k6), five passes of the screens, three of the background tasks, with the cost of the cache (the `cache` object of the operation indicators) taken over from the report of the witness, not replayed on the set of 300 projects: it was measured by `make measure-core ONLY=indicators` on the witness (2026-11-17/18, 2 subprojects, 4 scopes), and its values are that report's. It replaces the report taken on the witness (2026-11-18), whose medians are quoted in each operation. The measure takes the workstation in exclusive mode; light work of other deliverers went on beside it. The API saturates under the load at these volumes (#5158, EP-40): the estimate grid of PRJ-001 (3.26 M nodes) is not reached in any pass (estimate.from-planning), nor spending.from-workload in any pass, nor portfolio.view in one. Following the decision of the author of 2026-11-27 (option A), a step not reached is counted at its bound of 180 s, marked `unreached` and reported as objective exceeded; the measure fails on nothing. The steps that follow estimate.from-planning in the journey were not attempted (the field `after` of `unreached` names the step that ended the journey): the five operations open-grid, recompute-after-entry, open-compared-grid, filter-sort-search and recompute-compared are at their bound of 180 s because of the sole failure of estimate.from-planning, not because any of their own steps was tried and failed; they are all at their bound: they say the user cannot work on the estimate, not how long an operation lasts. The background tasks are measured and held: export-planning 0.502 s, import-costs 3.689 s (the subprojects read before the load, outside the step), mark-revision 8.84 s. The first reading of the portfolio is 13.37 s cold and 1.63 s hot at the median (objective 2 s): warming the cache of the indicators is retained (#5164). Kept indicators of marked revisions (WF-DAT-0040): about 0.05 s at every past date. Second sentence of WF-DAT-0050-A, proved by `make measure-scale` on 2026-11-27, whose own report (frontend/.e2e/scale/scale.json, ignored by git) is not kept: the read of the nodes of the main structure of two marked revisions of PRJ-001, by the API from the request to the whole answer, planning included, median of 9 reads after a first read apart, on the witness freshly loaded (5 projects listed) against the reference set restored at 600 projects (393 listed): 25 and 27 ms on the witness, 26 and 25 ms on the large set, that is -2 % on the sum and at most 7 % per read, no gap of a quarter; PRJ-001 holds on the large set 180 revisions more than on the witness. Load: 3598 gestures of 4558 expected in 912 s; 6 of 358 entries refused, 3 tolerated."
 }
