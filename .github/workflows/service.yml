@@ -116,25 +116,36 @@ jobs:
           cache-dependency-glob: tools/uv.lock
       # The work image of the paths, pulled first, four times at most, twenty seconds apart, as
       # e2e-image-publish asks the registry (#2530): a registry that still does not answer fails the
-      # job here, naming it, before the platform is built and started.
+      # job here, naming it, before the platform is built and started. Each attempt is bounded to
+      # 240 s: a `docker pull` that hangs gives neither failure nor success (#5135), so the four
+      # attempts and the pattern of the refusals would never play and the job would end at its
+      # own limit, silent. An attempt that expires is said and the next one starts; the step has
+      # its own limit, above 4 x 240 s + 3 x 20 s, under the one of the job, to fail by its name.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Pull the work image of the paths
+        timeout-minutes: 19
         env:
           E2E_IMAGE: ${{ inputs.image }}
         run: |
           for attempt in 1 2 3 4; do
-            docker pull --quiet "$E2E_IMAGE" 2> "$RUNNER_TEMP/pull.err" && exit 0
+            status=0
+            timeout 240 docker pull --quiet "$E2E_IMAGE" 2> "$RUNNER_TEMP/pull.err" || status=$?
+            [ "$status" = 0 ] && exit 0
             cat "$RUNNER_TEMP/pull.err" >&2
             # The registry answered: an image it denies or does not hold is not there in a minute.
             if grep -qiE 'denied|not found|manifest unknown' "$RUNNER_TEMP/pull.err"; then
               echo "ghcr.io does not give $E2E_IMAGE: no other attempt" >&2
               exit 1
             fi
-            echo "ghcr.io did not give $E2E_IMAGE at attempt $attempt" >&2
+            if [ "$status" = 124 ]; then
+              echo "ghcr.io did not give $E2E_IMAGE within 240 s at attempt $attempt" >&2
+            else
+              echo "ghcr.io did not give $E2E_IMAGE at attempt $attempt" >&2
+            fi
             [ "$attempt" = 4 ] || sleep 20
           done
           exit 1
