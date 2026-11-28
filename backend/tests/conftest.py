@@ -23,7 +23,7 @@ from openapi_core import Config, OpenAPI
 from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
-from sharding import in_order, part_of, processes
+from sharding import ON_THE_WITNESS, heavy, in_order, kind, on_the_witness, part_of, processes
 from sqlalchemy import Engine, insert, text
 from sqlalchemy.orm import Session
 from support import (
@@ -94,10 +94,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-# The fixtures whose tests are given a copy of the template.
-ON_THE_WITNESS = ("witness", "witness_logged")
-
-
 def pytest_configure(config: pytest.Config) -> None:
     """Name the template of the witness of the run, or read the name the controller gave."""
     given = cast("dict[str, str] | None", getattr(config, "workerinput", None))
@@ -130,17 +126,6 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         dropped(config.stash[TEMPLATE], os.environ.get(TEST_DATABASE_VARIABLE))
 
 
-def heavy(item: pytest.Item) -> bool:
-    """Tell whether a test is marked ``heavy``: it loads a platform of its own, over a minute."""
-    return item.get_closest_marker("heavy") is not None
-
-
-def on_the_witness(item: pytest.Item) -> bool:
-    """Tell whether a test is given a copy of the template of the witness."""
-    names = cast("list[str]", getattr(item, "fixturenames", []))
-    return any(name in names for name in ON_THE_WITNESS)
-
-
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep the part of ``--shard``, the tests on the witness last; start loading the template.
@@ -148,9 +133,10 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     Under ``--shard i/N``, the tests at the positions that are i modulo N, from 1. The order of the
     collection is the same in every process of pytest-xdist, which compare what they collected:
     each keeps the same part. One in N, rather than N runs of files, spreads the files that load the
-    witness, the longest, over all the parts; the heavy tests are counted apart, to spread evenly.
+    witness, the longest, over all the parts; the tests on the witness, and the heavy ones off it
+    and on it, are counted apart, to spread evenly.
 
-    The heavy tests start at the heads of the slices of the processes, the tests given a copy of the
+    The heavy tests take their places in the slices of the processes, the tests given a copy of the
     template of the witness after the others, while it loads (``sharding``): the first process to
     see one starts the loading, unless the run only collects.
     """
@@ -160,7 +146,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         if not (part.isdigit() and parts.isdigit() and 1 <= int(part) <= int(parts)):
             message = f"--shard must be i/N, 1 <= i <= N, not {shard!r}"
             raise pytest.UsageError(message)
-        kept, left = part_of(items, int(part), int(parts), heavy)
+        kept, left = part_of(items, int(part), int(parts), kind)
         config.hook.pytest_deselected(items=left)
         items[:] = kept
     items[:] = in_order(items, on_the_witness, heavy, processes(config))

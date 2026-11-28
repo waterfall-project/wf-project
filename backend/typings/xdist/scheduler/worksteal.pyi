@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+from collections.abc import Sequence
+
+import pytest
+from xdist.remote import Producer
+from xdist.workermanage import WorkerController
+
+class WorkStealingScheduling:
+    def __init__(self, config: pytest.Config, log: Producer | None = None) -> None: ...
+    def add_node(self, node: WorkerController) -> None: ...
+    def add_node_collection(self, node: WorkerController, collection: Sequence[str]) -> None: ...
+    def schedule(self) -> None: ...
