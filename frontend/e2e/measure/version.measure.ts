@@ -41,7 +41,14 @@ import { type LocalPerson, resetGridPreferences } from "../service/realm";
 import { settle } from "../usable";
 import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
 import { cacheRead } from "./cache-read";
-import { type Caller, caller, exportPlanning, importCosts, markRevision } from "./background";
+import {
+  type Caller,
+  caller,
+  costsSubprojects,
+  exportPlanning,
+  importCosts,
+  markRevision,
+} from "./background";
 import {
   gesturesExpected,
   type LoadSummary,
@@ -145,6 +152,8 @@ interface Measurer {
   readonly revision: string;
   /** The marked revisions of PRJ-001, the oldest first, whose kept indicators are read. */
   readonly marked: readonly RevisionRef[];
+  /** The codes of the subprojects of PRJ-001, read before the load for the import of the costs. */
+  readonly subprojects: readonly string[];
 }
 
 /**
@@ -178,8 +187,9 @@ async function prepared(
     `Prepared: ${String(loaders.length)} users of the load, the browser at ${String(target.position)}`,
   );
   const marked = markedOf(revisions);
+  const subprojects = await costsSubprojects(api, PROJECT);
   return {
-    measurer: { person, player, target, api, revision, marked },
+    measurer: { person, player, target, api, revision, marked, subprojects },
     users: loaders.length,
     volumes,
   };
@@ -236,12 +246,14 @@ async function screens(
  * then once the revision is marked.
  */
 async function backgroundTasks(
-  { api, revision }: Measurer,
+  { api, revision, subprojects }: Measurer,
   version: string,
 ): Promise<{ tasks: Measured[]; frozenAt: number | undefined }> {
   let frozenAt: number | undefined;
   const exported = await passes("export-planning", () => exportPlanning(api, PROJECT, revision));
-  const imported = await passes("import-costs", (pass) => importCosts(api, PROJECT, pass));
+  const imported = await passes("import-costs", (pass) =>
+    importCosts(api, PROJECT, pass, subprojects),
+  );
   const marked = await passes("mark-revision", async (pass) => {
     frozenAt ??= Date.now();
     return markRevision(api, PROJECT, version, pass);

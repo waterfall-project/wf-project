@@ -159,18 +159,32 @@ export function extraction(subprojects: readonly string[], pass: number) {
 }
 
 /**
- * The analysis then the application of an import of the extraction of a pass, read at its tasks.
+ * The codes of the subprojects an extraction spreads its lines over, read before the load: the
+ * code of the project and its subprojects are asked once, outside the measured step, because under
+ * fifty users the read of the subprojects does not answer in two minutes (#5158) and the
+ * preparation of a step is not what the measure times.
  */
-export async function importCosts(api: Caller, project: string, pass: number) {
+export async function costsSubprojects(api: Caller, project: string): Promise<string[]> {
   const { code } = await api.get<Schemas["Project"]>(`/projects/${project}`);
   const subprojects = await api.get<Schemas["Subproject"][]>(`/projects/${project}/subprojects`);
   if (code === null || subprojects.length === 0) {
     throw new Error("PRJ-001 of the witness has a code and subprojects: the witness is not loaded");
   }
-  const lines = extraction(
-    subprojects.map((subproject) => subproject.code),
-    pass,
-  );
+  return subprojects.map((subproject) => subproject.code);
+}
+
+/**
+ * The analysis then the application of an import of the extraction of a pass, read at its tasks,
+ * over the subprojects read beforehand (`costsSubprojects`): nothing but the upload and the two
+ * tasks is asked in the step.
+ */
+export async function importCosts(
+  api: Caller,
+  project: string,
+  pass: number,
+  subprojects: readonly string[],
+) {
+  const lines = extraction(subprojects, pass);
   const upload = await api.upload(`mesure-${String(pass)}.xlsx`, workbook([HEADERS, ...lines]));
   const opened = await api.post<{ import_id: string; task: TaskRead }>(
     `/projects/${project}/imports`,
