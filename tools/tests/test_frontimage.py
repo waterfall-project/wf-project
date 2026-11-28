@@ -439,7 +439,8 @@ def test_the_chain_builds_the_front_once_and_every_part_plays_that_build() -> No
     jobs = yaml.safe_load((workflows / "e2e.yml").read_text())["jobs"]
     assert set(jobs) == {"paths", "browsers"}
     browsers_job = jobs["browsers"]
-    assert browsers_job["env"] == {"E2E_BUILT": "1"}
+    # HOME is root's: Firefox will not start under the pwuser's /github/home that Actions gives.
+    assert browsers_job["env"] == {"E2E_BUILT": "1", "HOME": "/root"}
     assert downloaded(browsers_job["steps"]) == [{"name": "front-build", "path": "frontend/.next/"}]
     assert not [s for s in browsers_job["steps"] if "build" in s.get("run", "")]
     paths_job = jobs["paths"]

@@ -128,6 +128,11 @@ jobs:
     timeout-minutes: 15
     env:
       E2E_BUILT: "1"
+      # The job runs as root in the container, and Actions sets HOME=/github/home, owned by the
+      # image's pwuser: Firefox refuses to start when $HOME is not its user's. The other tools
+      # keep nothing there (the pnpm store is fixed at /tmp/pnpm-store, the browsers and pnpm are
+      # global in the image), so the job's home is root's. The part `paths` runs Chromium alone.
+      HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
