@@ -313,6 +313,26 @@ Reportés par EP-13 le 2026-11-28 (décision de l'auteur), relevés à la revue 
 - #5172 — back : la place des tests `heavy` en tête de tranche, le guide et le coût du test de
   répartition → US-3460b ;
 - #5218 — back : le test de répartition remplace `PYTHONPATH` au lieu de l'étendre → US-3460b.
+- #5232 — back : les lourds sur le témoin ne tombent après le chargement du gabarit que dans la
+  dernière tranche (revue, tour 4) → US-3460b, avec le point 1 de #5172.
+
+Reportés par EP-13 le 2026-11-28 (décision de l'auteur), rattachés à #4596, à placer :
+
+- #5043 — front : le parcours des sauvegardes lit sa grille filtrée sans attendre la liste filtrée
+  (`backup-schedule.spec.ts:309, 326`), faux rouge ou faux vert possible (US-2910/L8) ;
+- #5173 — front : `no-install.spec.ts` n'ouvre qu'un écran et ne laisse aucun temps à ce qu'il
+  cherche (US-0290) ;
+- #5174 — front : `mobile.spec.ts` tire du catalogue des verbes d'écriture inutilisables comme
+  préfixe (US-0290).
+
+Instabilités de la file vues une fois, entrée connue posée, suivies par EP-36 (décision de l'auteur
+du 2026-11-28) — vues une seconde fois, le pilote de l'EPIC où elles sont vues ouvre le petit lot
+qui en établit la cause, sans élargir un délai :
+
+- #5177 — test : `risks-service.spec.ts:16` dépasse son délai quand la base du job de service
+  n'accepte plus de connexion ;
+- #5220 — instabilité : `exchanges.spec.ts:375`, la préparation de l'estimation coupée par
+  `ECONNRESET` dans `service / paths`.
 
 ## Conception
 
@@ -916,10 +936,10 @@ couverture ne soit ni gonflé ni troué, et que deux copies d'une fixture ne dé
 - propre à l'US (BRC-10) : `backend/tests/test_cost_imports.py`, qui n'a aucun test, est supprimé.
 - propre à l'US : `make requirements` passe.
 
-**Notes de réalisation.** US-3460b (#5226, ajouté le 2026-11-28) : trois constats d'US-2800/L9
-(EP-13) sur la répartition des tests du back en morceaux et en processus (#5166, #5172, #5218). Il
-attend EP-13 dans `main` et la reprise de `main` par `epic/EP-36`, et relit `sharding.py` tel que
-L9 l'a fusionné ; il ne touche aucun fichier du lot unique d'US-3460.
+**Notes de réalisation.** US-3460b (#5226, ajouté le 2026-11-28) : quatre constats d'US-2800/L9
+(EP-13) sur la répartition des tests du back en morceaux et en processus (#5166, #5172, #5218,
+#5232). Il attend EP-13 dans `main` et la reprise de `main` par `epic/EP-36`, et relit
+`sharding.py` tel que L9 l'a fusionné ; il ne touche aucun fichier du lot unique d'US-3460.
 
 **Hors périmètre.** Le test du lien de mot de passe (`test_users_password_link.py`) et le test sans
 assertion de WF-REF-0150-A, que #3342 et #3960 (EP-29) réécrivent. Les branches dupliquées de

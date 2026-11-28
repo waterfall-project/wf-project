@@ -102,8 +102,14 @@ Reçus d'EP-13 le 2026-11-27 (décision de l'auteur, mesure aux volumes d'US-297
 - #5158 — performance : l'API sature sous cinquante utilisateurs sur le jeu de référence à trois
   cents projets (`GET /portfolio/projects` jusqu'à 207 s) ; les étapes non atteintes du rapport de
   v0.4.0 ;
-- le préchauffage du cache des indicateurs, que la mesure retient : son issue est ouverte par
-  US-2970/L2.
+- #5164 — performance : préchauffer le cache des indicateurs, la vue de portefeuille dépasse son
+  objectif à froid (ouverte par US-2970/L2).
+
+Reçu d'EP-13 le 2026-11-28 (décision de l'auteur), relevé à la revue d'US-2970/L2 :
+
+- #5223 — mesure : la vue de portefeuille est mesurée sur 185 projets du jeu de référence, et non
+  trois cents : le jeu engendre trois cents projets visibles du compte qui mesure, ou la mesure
+  prend un compte qui les voit, avec #5164.
 
 Constats de la revue du 2026-11-14 (`docs/reviews/2026-11-14-revue-complete/`), vérifiés le
 2026-11-21 contre `main` et les branches d'EP-08, EP-11 et EP-13, encore d'actualité, sans issue
