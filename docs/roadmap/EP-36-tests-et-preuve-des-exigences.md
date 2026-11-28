@@ -304,6 +304,16 @@ Reportés par EP-13 le 2026-11-27 (décision de l'auteur), rattachés à #4596, 
 - #5110 — back : trois mineurs de lisibilité des tests Keycloak après US-2890/L4 ; le fichier
   `test_keycloak_authentication.py` est à la limite de 1000 lignes.
 
+Reportés par EP-13 le 2026-11-28 (décision de l'auteur), relevés à la revue locale d'US-2800/L9
+#5157, rattachés à US-3460b #5226 — la répartition des tests du back que L9 a posée pour #5155 :
+
+- #5166 — back : rien ne signale un test lent du back non marqué `heavy` → US-3460b : une
+  annotation de GitHub, sans échec ; écartés : la marque posée d'après une fixture, un échec sur
+  durée ;
+- #5172 — back : la place des tests `heavy` en tête de tranche, le guide et le coût du test de
+  répartition → US-3460b ;
+- #5218 — back : le test de répartition remplace `PYTHONPATH` au lieu de l'étendre → US-3460b.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -905,6 +915,11 @@ couverture ne soit ni gonflé ni troué, et que deux copies d'une fixture ne dé
   un critère propre — US-0390 pour le second, que son commentaire nomme déjà.
 - propre à l'US (BRC-10) : `backend/tests/test_cost_imports.py`, qui n'a aucun test, est supprimé.
 - propre à l'US : `make requirements` passe.
+
+**Notes de réalisation.** US-3460b (#5226, ajouté le 2026-11-28) : trois constats d'US-2800/L9
+(EP-13) sur la répartition des tests du back en morceaux et en processus (#5166, #5172, #5218). Il
+attend EP-13 dans `main` et la reprise de `main` par `epic/EP-36`, et relit `sharding.py` tel que
+L9 l'a fusionné ; il ne touche aucun fichier du lot unique d'US-3460.
 
 **Hors périmètre.** Le test du lien de mot de passe (`test_users_password_link.py`) et le test sans
 assertion de WF-REF-0150-A, que #3342 et #3960 (EP-29) réécrivent. Les branches dupliquées de
