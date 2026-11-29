@@ -372,18 +372,42 @@ test("a grid of a few rows is no taller than its content, in a window that would
  * folded into a summary that unfolds (`FoldingFigures`, below 1024 points) and are hidden; on the
  * others they stay visible, the actual costs, whose grid and journal of imports lie one under the
  * other below 1024, bounding the grid to the height of the window less where it starts
- * (`useRoomBelow`, `max-h-svh` alone not being enough). The risks hold with the chart of their
- * matrix folded between the cards and the grid (US-0550/L4b, #1252): unfolded, it takes its 288
- * points and the page scrolls.
+ * (`useRoomBelow`, `max-h-svh` alone not being enough). The risks always draw the chart of
+ * their matrix between the cards and the grid (US-3810): the page scrolls to the grid, and the
+ * totals stay in the window once it is reached (`scrolls`).
  */
 const CARD_SCREENS = [
-  { address: path(`${REVISION}/estimate`), widths: [1366, 911], height: 768, folded: true },
-  { address: path(`${REVISION}/remaining`), widths: [1366, 911], height: 768, folded: true },
-  { address: path(`${REVISION}/actual-costs`), widths: [1366, 911], height: 768, folded: false },
-  { address: path(`${REVISION}/risks`), widths: [1366, 911], height: 768, folded: false },
+  {
+    address: path(`${REVISION}/estimate`),
+    widths: [1366, 911],
+    height: 768,
+    folded: true,
+    scrolls: false,
+  },
+  {
+    address: path(`${REVISION}/remaining`),
+    widths: [1366, 911],
+    height: 768,
+    folded: true,
+    scrolls: false,
+  },
+  {
+    address: path(`${REVISION}/actual-costs`),
+    widths: [1366, 911],
+    height: 768,
+    folded: false,
+    scrolls: false,
+  },
+  {
+    address: path(`${REVISION}/risks`),
+    widths: [1366, 911],
+    height: 768,
+    folded: false,
+    scrolls: true,
+  },
 ] as const;
 
-for (const { address, widths, height, folded } of CARD_SCREENS) {
+for (const { address, widths, height, folded, scrolls } of CARD_SCREENS) {
   test(`${address}: the cards of figures leave the totals of the grid in the window at 911 points as at 1366 [WF-IHM-0100-A]`, async ({
     page,
   }) => {
@@ -401,6 +425,9 @@ for (const { address, widths, height, folded } of CARD_SCREENS) {
         await expect(cards.first(), `the cards of ${address} at ${String(width)}`).toBeVisible();
       }
       const grid = page.locator("main [role='grid'], main [role='treegrid']").first();
+      if (scrolls) {
+        await grid.scrollIntoViewIfNeeded();
+      }
       // The totals stick to the foot of the grid: the cell that holds them tells where they are.
       await expect(
         grid.getByRole("row").last().locator("td, th").first(),
