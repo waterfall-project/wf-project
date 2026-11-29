@@ -162,16 +162,86 @@ describe("Combobox", () => {
     expect(input).toHaveValue("TECH-MES · Technicien de mise en service");
   });
 
-  it("says nothing matches, its list closed [US-3650]", async () => {
+  it("says nothing matches in a live region mounted before, its list closed, Enter held [US-3650]", async () => {
     const onPick = vi.fn();
-    renderPicking({ onPick });
+    const outer = vi.fn<(key: string) => void>();
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <div
+          onKeyDown={(event) => {
+            outer(event.key);
+          }}
+        >
+          <Picking onPick={onPick} />
+        </div>
+      </NextIntlClientProvider>,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("");
     field();
     await userEvent.keyboard("zzz");
-    expect(await screen.findByRole("status")).toHaveTextContent("Aucun résultat.");
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Aucun résultat.");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(field()).toHaveAttribute("aria-expanded", "false");
     await userEvent.keyboard("{Enter}");
     expect(onPick).not.toHaveBeenCalled();
+    // The caller would validate the value picked before, which the field no longer shows.
+    expect(outer).not.toHaveBeenCalledWith("Enter");
+  });
+
+  it("starts a new search when typed over the value picked [US-3650]", async () => {
+    renderPicking();
+    const input = field();
+    await userEvent.keyboard("ing{Enter}");
+    expect(input).toHaveValue("ING-ELEC · Ingénieur électricien");
+    await userEvent.click(input);
+    await userEvent.keyboard("tech");
+    expect(input).toHaveValue("tech");
+    expect(shownOptions()).toEqual(["TECH-MES · Technicien de mise en service"]);
+  });
+
+  it("takes what is typed after the value picked, the caret at its end, as the search [US-3650]", () => {
+    renderPicking({ value: optionOf("ING-ELEC").value });
+    const input = field();
+    fireEvent.change(input, { target: { value: "ING-ELEC · Ingénieur électricientech" } });
+    expect(input).toHaveValue("tech");
+    expect(shownOptions()).toEqual(["TECH-MES · Technicien de mise en service"]);
+  });
+
+  it("scrolls to the active option by the keyboard, not under the pointer [US-3650]", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      renderPicking();
+      field();
+      await userEvent.keyboard("{ArrowDown}");
+      await screen.findByRole("listbox");
+      expect(scroll).toHaveBeenCalled();
+      scroll.mockClear();
+      await userEvent.hover(screen.getByRole("option", { name: /MONT-CAB/u }));
+      expect(activeOption()).toContain("MONT-CAB");
+      expect(scroll).not.toHaveBeenCalled();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
+  it("keeps its search as the window loses the focus, and ends it on a Tab out [US-3650]", async () => {
+    renderPicking();
+    const input = field();
+    await userEvent.keyboard("tech");
+    const away = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    try {
+      fireEvent.blur(input);
+    } finally {
+      away.mockRestore();
+    }
+    expect(input).toHaveValue("tech");
+    await userEvent.tab();
+    expect(input).not.toHaveFocus();
+    expect(input).toHaveValue("");
   });
 
   it("closes its list on Escape, the search left and the value kept [US-3650]", async () => {
@@ -184,7 +254,7 @@ describe("Combobox", () => {
     expect(field()).toHaveValue("AUTOM · Automaticien");
   });
 
-  it("hands Escape to its caller at once, the list open, as a cell abandons its entry [US-3660]", async () => {
+  it("hands Escape to its caller at once, the list open, as a cell abandons its entry [US-3650]", async () => {
     const onCancel = vi.fn();
     const outer = vi.fn();
     render(
@@ -202,7 +272,7 @@ describe("Combobox", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
-  it("starts its search from what opened it, and leaves to its caller the keys it does not take [US-3660]", async () => {
+  it("starts its search from what opened it, and leaves to its caller the keys it does not take [US-3650]", async () => {
     const outer = vi.fn<(key: string) => void>();
     const onPick = vi.fn();
     render(

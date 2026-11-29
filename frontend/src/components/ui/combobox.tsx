@@ -9,10 +9,25 @@
  *
  * The focus stays in the field: the active option is told by `aria-activedescendant`, the arrows
  * move it, Enter picks it, a click too. A key it does not take — Tab, Enter with the list closed —
- * goes on to the caller, whose dialog or cell does with it what it does. Escape closes an open list;
+ * goes on to the caller, whose dialog or cell does with it what it does. Enter while a search goes on
+ * and no option is active — nothing matches — is taken, and does nothing: the caller would otherwise
+ * validate the value picked before, which the field no longer shows. Escape closes an open list;
  * with `onCancel`, it is handed to the caller at once, open or not, as a cell that abandons its entry
  * wants (US-3660). Radix would close the popover on Escape itself; it is held here so that one press
  * does one thing, and a dialog under the list stays open.
+ *
+ * Typing over the value picked starts a new search: the field selects its text as it takes the focus
+ * or a click, and what is typed after the text shown, the caret at its end, is the search. The list
+ * scrolls to the active option as it opens and as the keyboard or the search moves it, never as the
+ * pointer does, which would slide the list under it. A blur of the field ends the search — a Tab out
+ * of it —, unless the document itself lost the focus (another window), which gives it back to the
+ * field. That nothing matches is said by a live region mounted with the field, whose text alone
+ * changes.
+ *
+ * The list is in a portal, at the end of the body: under a modal dialog of Radix, whose lock of the
+ * scroll lets only the dialog scroll, the wheel may not scroll the list. The first end-to-end
+ * parcours that opens it in a dialog (US-3650/L2) has to prove that it scrolls; if it does not, the
+ * remedy is `portalContainer`, an element inside the dialog the list is drawn in, or a modal popover.
  */
 "use client";
 
@@ -78,6 +93,10 @@ export interface ComboboxProps<O extends ComboboxOption> {
   readonly defaultQuery?: string | undefined;
   readonly placeholder?: string | undefined;
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
+  /** Whether the field takes the focus as it is shown: the editor of a cell. */
+  readonly autoFocus?: boolean | undefined;
+  /** Where the list is drawn, the end of the body by default: an element inside a modal dialog. */
+  readonly portalContainer?: HTMLElement | null | undefined;
   readonly className?: string | undefined;
 }
 
@@ -104,6 +123,16 @@ export function filterGroups<O extends ComboboxOption>(
       options: group.options.filter((option) => matches(option, words)),
     }))
     .filter((group) => group.options.length > 0);
+}
+
+/**
+ * What a change of the field searches: what was typed after the text of the value picked, when the
+ * field showed it and the caret was at its end; else the whole field.
+ */
+function searched(typed: string, shown: string | undefined): string {
+  return shown !== undefined && shown !== "" && typed.length > shown.length && typed.startsWith(shown)
+    ? typed.slice(shown.length)
+    : typed;
 }
 
 /** The option a step of the arrows makes active, from the one active, going round at the ends. */
@@ -134,6 +163,8 @@ interface KeyState {
   readonly open: boolean;
   readonly values: readonly string[];
   readonly current: string | undefined;
+  /** Whether a search goes on: something typed, neither picked nor abandoned. */
+  readonly searching: boolean;
   readonly cancels: boolean;
   readonly openList: () => void;
   readonly activate: (value: string) => void;
@@ -156,11 +187,13 @@ function keyAction(key: string, state: KeyState): (() => void) | undefined {
         }
       };
     case "Enter":
-      return open && current !== undefined
-        ? () => {
-            state.pick(current);
-          }
-        : undefined;
+      if (open && current !== undefined) {
+        return () => {
+          state.pick(current);
+        };
+      }
+      // A search that found nothing: Enter is held, lest the caller validate the value before.
+      return state.searching ? () => undefined : undefined;
     case "Escape":
       if (state.cancels) {
         return state.cancel;
@@ -182,7 +215,9 @@ function OptionList<O extends ComboboxOption>({
   renderOption,
   onActivate,
   onPick,
+  activeRef,
 }: {
+  readonly activeRef: (option: HTMLElement | null) => void;
   readonly id: string;
   readonly label: string;
   readonly groups: readonly ComboboxGroup<O>[];
@@ -207,6 +242,7 @@ function OptionList<O extends ComboboxOption>({
           {group.options.map((option) => (
             <div
               key={option.value}
+              ref={option.value === current ? activeRef : undefined}
               id={optionId(option.value)}
               role="option"
               aria-selected={option.value === current}
@@ -245,10 +281,13 @@ export function Combobox<O extends ComboboxOption>({
   defaultQuery,
   placeholder,
   inputRef,
+  autoFocus = false,
+  portalContainer,
   className,
 }: ComboboxProps<O>) {
   const t = useTranslations("combobox");
   const own = useId();
+  const fieldId = id ?? `${own}-field`;
   const listId = `${own}-list`;
   // What is typed, while a search goes on; none when the field shows the value picked.
   const [query, setQuery] = useState(defaultQuery);
@@ -264,12 +303,23 @@ export function Combobox<O extends ComboboxOption>({
   const expanded = open && values.length > 0;
   const optionId = (option: string) => `${own}-option-${String(places.get(option) ?? -1)}`;
   const anchor = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (expanded && current !== undefined) {
-      document.getElementById(optionId(current))?.scrollIntoView({ block: "nearest" });
+  // Whether the active option is to be scrolled to: asked as the list opens and as the keyboard or
+  // the search moves it, never by the pointer; done by the active option as it is drawn — the portal
+  // of the list draws it after the field has rendered.
+  const follow = useRef(true);
+  const scrollTo = (option: HTMLElement | null) => {
+    if (option !== null && follow.current) {
+      follow.current = false;
+      option.scrollIntoView({ block: "nearest" });
     }
-  });
+  };
+  useEffect(() => {
+    if (autoFocus) {
+      document.getElementById(fieldId)?.focus();
+    }
+  }, [autoFocus, fieldId]);
   const picked = groups.flatMap((group) => group.options).find((option) => option.value === value);
+  const shownText = picked?.label ?? valueText ?? "";
 
   const close = () => {
     setOpen(false);
@@ -285,11 +335,16 @@ export function Combobox<O extends ComboboxOption>({
       open,
       values,
       current,
+      searching: query !== undefined,
       cancels: onCancel !== undefined,
       openList: () => {
+        follow.current = true;
         setOpen(true);
       },
-      activate: setActive,
+      activate: (option) => {
+        follow.current = true;
+        setActive(option);
+      },
       pick: (option) => {
         pick(option, "enter");
       },
@@ -313,7 +368,7 @@ export function Combobox<O extends ComboboxOption>({
         <div ref={anchor} className={cn("w-full", className)}>
           <Input
             ref={inputRef}
-            id={id}
+            id={fieldId}
             role="combobox"
             aria-label={label}
             aria-expanded={expanded}
@@ -324,21 +379,42 @@ export function Combobox<O extends ComboboxOption>({
             aria-autocomplete="list"
             autoComplete="off"
             placeholder={placeholder}
-            value={query ?? picked?.label ?? valueText ?? ""}
+            value={query ?? shownText}
+            onFocus={(event) => {
+              if (query === undefined) {
+                event.currentTarget.select();
+              }
+            }}
             onChange={(event) => {
-              setQuery(event.target.value);
+              setQuery(searched(event.target.value, query === undefined ? shownText : undefined));
               setActive(undefined);
+              follow.current = true;
               setOpen(true);
             }}
-            onClick={() => {
+            onClick={(event) => {
+              if (query === undefined) {
+                event.currentTarget.select();
+              }
+              if (!open) {
+                follow.current = true;
+              }
               setOpen(true);
             }}
             onKeyDown={onKeyDown}
-            onBlur={close}
+            onBlur={() => {
+              // The window left, the field keeps its search, and the focus as the window comes back.
+              if (document.hasFocus()) {
+                close();
+              }
+            }}
           />
+          <span role="status" className="sr-only">
+            {open && query !== undefined && values.length === 0 ? t("noMatch") : ""}
+          </span>
         </div>
       </PopoverAnchor>
       <PopoverContent
+        container={portalContainer}
         align="start"
         // A list beside its field, not a dialog: the focus stays in the field, which names the
         // active option.
@@ -375,12 +451,14 @@ export function Combobox<O extends ComboboxOption>({
             optionId={optionId}
             renderOption={renderOption}
             onActivate={setActive}
+            activeRef={scrollTo}
             onPick={(option) => {
               pick(option, "click");
             }}
           />
         ) : (
-          <p role="status" className="px-2 py-1 text-sm text-muted-foreground">
+          // Said by the live region beside the field: shown here, not read twice.
+          <p aria-hidden="true" className="px-2 py-1 text-sm text-muted-foreground">
             {t("noMatch")}
           </p>
         )}
