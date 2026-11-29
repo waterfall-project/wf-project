@@ -27,6 +27,15 @@ from wftools import REPOSITORY, heavyturns, slots
 
 SLOTS = REPOSITORY / "tools" / "src" / "wftools" / "slots.py"
 MAKEFILE = REPOSITORY / "Makefile"
+RELEASE_PORTS = {
+    "WATERFALL_RELEASE_HTTP_PORT": 90,
+    "WATERFALL_RELEASE_HTTPS_PORT": 91,
+    "WATERFALL_RELEASE_API_PORT": 92,
+    "WATERFALL_RELEASE_KEYCLOAK_PORT": 93,
+    "WATERFALL_RELEASE_POSTGRES_PORT": 94,
+    "WATERFALL_RELEASE_PROXY_PORT": 95,
+}
+"""The platform of the paths of a version (US-2990), in the block of every slot, 0 included."""
 # Writes its name, its arguments and the variables of the slots it is given, to its log; waits,
 # 60 s at most, for the file STAND_IN_GATE, if any; fails with the code in FAIL_CODE, if any.
 STAND_IN = """#!/bin/sh
@@ -177,11 +186,16 @@ def test_a_slot_has_the_ports_of_its_block(slot: int) -> None:
         "E2E_FRONT_PORT": first + 40,
         "E2E_METRICS_FRONT_PORT": first + 80,
         "E2E_METRICS_PORT": first + 81,
+        # The production platform of the paths of a version (US-2990): its door, its accesses.
+        **{name: first + offset for name, offset in RELEASE_PORTS.items()},
     }
     assert slots.front_ports(slot) == range(first + 40, first + 80)
     assert slots.names(slot) == {
         "WATERFALL_SERVICE_PROJECT": f"waterfall-service-s{slot}",
         "WATERFALL_TEST_PROJECT": f"waterfall-test-s{slot}",
+        "WATERFALL_RELEASE_PROJECT": f"waterfall-release-s{slot}",
+        "WATERFALL_RELEASE_REGISTRY_PROJECT": f"waterfall-release-s{slot}-registry",
+        "WATERFALL_RELEASE_NETWORK": f"10.{220 + slot}",
         "WATERFALL_KEYCLOAK_IMAGE": f"waterfall-keycloak-s{slot}",
         "WATERFALL_OPENLDAP_IMAGE": f"waterfall-openldap-s{slot}",
         "WATERFALL_FRONT_CHECK_IMAGE": f"waterfall-front:check-s{slot}",
@@ -204,10 +218,14 @@ def test_slot_0_keeps_the_ports_and_names_of_before() -> None:
         "E2E_FRONT_PORT": 3100,
         "E2E_METRICS_FRONT_PORT": 3180,
         "E2E_METRICS_PORT": 3181,
+        **{name: 20000 + offset for name, offset in RELEASE_PORTS.items()},
     }
     assert slots.names(0) == {
         "WATERFALL_SERVICE_PROJECT": "waterfall-service",
         "WATERFALL_TEST_PROJECT": "waterfall-test",
+        "WATERFALL_RELEASE_PROJECT": "waterfall-release",
+        "WATERFALL_RELEASE_REGISTRY_PROJECT": "waterfall-release-registry",
+        "WATERFALL_RELEASE_NETWORK": "10.220",
         "WATERFALL_KEYCLOAK_IMAGE": "waterfall-keycloak",
         "WATERFALL_OPENLDAP_IMAGE": "waterfall-openldap",
         "WATERFALL_FRONT_CHECK_IMAGE": "waterfall-front:check",
@@ -418,6 +436,8 @@ def test_an_abandoned_slot_is_taken_after_what_it_holds_is_removed(
     assert docker_asked(workstation.logged()) == [
         "docker compose -p waterfall-service-s1 down --volumes",
         "docker compose -p waterfall-test-s1 down --volumes",
+        "docker compose -p waterfall-release-s1 down --volumes",
+        "docker compose -p waterfall-release-s1-registry down --volumes",
     ]
     assert slots.holders(workstation.register)[1].worktree == str(tree)
 
@@ -434,6 +454,8 @@ def abandon_slot_1(workstation: Workstation) -> Path:
 DOWNS_OF_SLOT_1 = [
     "docker compose -p waterfall-service-s1 down --volumes",
     "docker compose -p waterfall-test-s1 down --volumes",
+    "docker compose -p waterfall-release-s1 down --volumes",
+    "docker compose -p waterfall-release-s1-registry down --volumes",
 ]
 
 
@@ -690,6 +712,8 @@ def test_release_removes_the_projects_of_the_slot_then_frees_it(workstation: Wor
     assert docker_asked(workstation.logged()) == [
         "docker compose -p waterfall-service-s1 down --volumes",
         "docker compose -p waterfall-test-s1 down --volumes",
+        "docker compose -p waterfall-release-s1 down --volumes",
+        "docker compose -p waterfall-release-s1-registry down --volumes",
     ]
     assert slots.holders(workstation.register) == {}
 
