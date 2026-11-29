@@ -49,6 +49,7 @@ import {
   useState,
 } from "react";
 
+import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import type { EntryMove } from "./cell-editor";
@@ -426,6 +427,16 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       moveTo({ row: Math.min(at.row + 1, rows.length - 1), column: from });
     }
   };
+  /**
+   * What a key types to open an entry: its character, but for the decimal key of the pad on a
+   * number, which types the separator of the language (#4941).
+   */
+  const typedOn = (event: KeyboardEvent<HTMLElement>, at: CellPosition): string => {
+    const kind = cellAt(at)?.entry?.kind.type;
+    return isPadDecimal(event) && (kind === "decimal" || kind === "money")
+      ? padDecimalPoint(locale)
+      : event.key;
+  };
   /** Enter a cell, or open its refusal if the server computes it: whether anything opened. */
   const start = (at: CellPosition, typed: string | undefined): boolean => {
     if (refuse(at)) {
@@ -549,7 +560,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const bounds = { rows: rows.length, columns, page: page() };
     const target = moved(event.key, event.ctrlKey || event.metaKey, at, bounds);
-    const typed = /^(Enter|F2)$/.test(event.key) ? undefined : event.key;
+    const typed = /^(Enter|F2)$/.test(event.key) ? undefined : typedOn(event, at);
     if (target !== undefined) {
       origin.current = undefined;
       moveTo(target);

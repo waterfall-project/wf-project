@@ -48,7 +48,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { editableDecimal, formatDecimal, parseDecimal } from "@/i18n/format";
+import { editableDecimal, formatDecimal, parseDecimal, typePadDecimal } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import { useDatedEntry, useDatedState } from "./dated-entry";
@@ -194,6 +194,7 @@ function ColumnFields({
   readonly onText: (side: Side, text: string) => void;
 }) {
   const t = useTranslations("grid.range");
+  const locale = useLocale();
   const problemOf = useProblem();
   const problem = `${useId()}-problem`;
   const { label, refused } = column;
@@ -216,6 +217,9 @@ function ColumnFields({
             <span aria-hidden="true">{t(`${side}Short`)}</span>
             <Input
               inputMode="decimal"
+              onKeyDown={(event) => {
+                typePadDecimal(event, locale);
+              }}
               aria-label={t(side, { column: label })}
               value={texts[side]}
               aria-invalid={wrong.includes(side) ? true : undefined}

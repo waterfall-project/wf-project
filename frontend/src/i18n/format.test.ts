@@ -23,6 +23,7 @@ import {
   formatShare,
   formatTimestamp,
   localTimeOfDay,
+  padDecimalPoint,
   parseDecimal,
   percentRatio,
   ratioPercent,
@@ -523,5 +524,12 @@ describe("a time of day in universal time", () => {
     expect(localTimeOfDay("", day)).toBeUndefined();
     expect(localTimeOfDay("24:00", day)).toBeUndefined();
     expect(localTimeOfDay("1:00", day)).toBeUndefined();
+  });
+});
+
+describe("the decimal key of the numeric pad [US-3680]", () => {
+  it("types the decimal separator of the language", () => {
+    expect(padDecimalPoint("fr")).toBe(",");
+    expect(padDecimalPoint("en")).toBe(".");
   });
 });

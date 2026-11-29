@@ -541,7 +541,7 @@ des tâches (#4952).
 
 ## US-3680 — La touche décimale du pavé numérique écrit le séparateur de la langue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-INTF-0180 est tenue telle qu'elle est : la saisie reste au format de
   la langue
 - **opérations** : celles des écritures numériques existantes, sans changement

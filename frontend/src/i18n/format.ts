@@ -276,6 +276,65 @@ export function editableDecimal(value: Decimal, locale: Locale): string {
   return decimal(value).replace(".", separators(locale).point);
 }
 
+/** The key of the numeric pad that types the decimal point, by `KeyboardEvent.code`. */
+const NUMPAD_DECIMAL = "NumpadDecimal";
+
+/** The part of a keyboard event the pad key reads: its code, its modifiers, its field. */
+export interface PadKeyEvent {
+  readonly code: string;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly currentTarget: EventTarget;
+  readonly preventDefault: () => void;
+}
+
+/** Whether a key is the decimal key of the numeric pad, pressed alone. */
+export function isPadDecimal(
+  event: Pick<PadKeyEvent, "code" | "ctrlKey" | "metaKey" | "altKey">,
+): boolean {
+  return event.code === NUMPAD_DECIMAL && !event.ctrlKey && !event.metaKey && !event.altKey;
+}
+
+/**
+ * The decimal separator of a language, which the decimal key of the numeric pad types in a field of
+ * numbers whatever character the keyboard gives it — a point on a keyboard of another language
+ * (#4941): « , » in French, `.` in English. What is typed on the main row is left to the field,
+ * which reads it as WF-INTF-0180 says (`parseDecimal`).
+ */
+export function padDecimalPoint(locale: Locale): string {
+  return separators(locale).point;
+}
+
+/**
+ * Type the decimal separator of the language in place of what the decimal key of the numeric pad
+ * types, in a field of numbers: it replaces the selection, the caret after it. The text is
+ * written with `setRangeText` and an `input` event, so that React — which tracks the value of a
+ * field it controls — reads it as typed and calls `onChange`. Returns whether the key was
+ * taken: any other key, or a field that takes no entry, is left alone.
+ */
+export function typePadDecimal(event: PadKeyEvent, locale: Locale): boolean {
+  const field = event.currentTarget;
+  if (
+    !isPadDecimal(event) ||
+    !(field instanceof HTMLInputElement) ||
+    field.readOnly ||
+    field.disabled
+  ) {
+    return false;
+  }
+  event.preventDefault();
+  const point = padDecimalPoint(locale);
+  const start = field.selectionStart ?? field.value.length;
+  const end = field.selectionEnd ?? start;
+  // `setRangeText` leaves the value tracker of React as it was, so that the `input` event below
+  // reads as a change; the caret goes after what was written.
+  field.setRangeText(point, start, end, "end");
+  field.setSelectionRange(start + point.length, start + point.length);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+
 /**
  * A decimal string with its point moved — to the right for `places` above zero —, its digits kept:
  * a hundredth is a matter of where the point stands, never of a product, which a float would round.
