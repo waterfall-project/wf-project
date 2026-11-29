@@ -253,6 +253,9 @@ from waterfall.core.planning.interface.lines import (
     judge_line_creation as judge_line_creation,
 )
 from waterfall.core.planning.interface.lines import (
+    line_outside_bases as line_outside_bases,
+)
+from waterfall.core.planning.interface.lines import (
     lineages_of as lineages_of,
 )
 from waterfall.core.planning.interface.lines import (
@@ -278,9 +281,6 @@ from waterfall.core.planning.interface.lines import (
 )
 from waterfall.core.planning.interface.lines import (
     node_versions as node_versions,
-)
-from waterfall.core.planning.interface.lines import (
-    line_outside_bases as line_outside_bases,
 )
 from waterfall.core.planning.interface.lines import (
     outside_bases as outside_bases,

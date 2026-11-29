@@ -64,7 +64,7 @@ from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.planning.tree import LINE, read_tree
 from waterfall.core.planning.writing import writing
-from waterfall.core.revisions.interface import holds_its_lineages, not_a_base
+from waterfall.core.revisions.interface import holds_its_lineages, in_no_base, not_a_base
 from waterfall.platform.database import among
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -282,16 +282,20 @@ def outside_bases(
 def line_outside_bases(
     project: SQLColumnExpression[UUID], node: SQLColumnExpression[UUID]
 ) -> ColumnElement[bool]:
-    """Say of the node of a line, by its project and its node, that no base of a differential holds it.
+    """Say of a line, by its project and its node, that no base of a differential holds its node.
 
     ``outside_bases`` as a condition of a statement, correlated on the line it filters: what a
     question of employment asks of every category at once, without reading the lines (US-3050,
     #4486).
     """
-    return exists().where(
-        Node.project_id == project,
-        Node.id == node,
-        not_a_base(Node.structure_id, project),
+    return (
+        exists()
+        .where(
+            Node.project_id == project,
+            Node.id == node,
+            in_no_base(Node.structure_id, project),
+        )
+        .correlate_except(Node)
     )
 
 

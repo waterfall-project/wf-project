@@ -53,9 +53,7 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 
 def new_revision(api: ContractClient, stage: Scene, project_id: str) -> dict[str, str]:
     """Open the current revision of a project, as its manager does."""
-    answer = api.post(
-        f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={}
-    )
+    answer = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
     assert answer.status_code == 201, answer.text
     return answer.json()
 

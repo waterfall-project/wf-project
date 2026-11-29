@@ -23,9 +23,9 @@ from sqlalchemy import ARRAY, Uuid, bindparam, func, literal, select, update
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
+    line_outside_bases,
     node_revisions,
     node_rows,
-    line_outside_bases,
     outside_bases,
     revision_lines,
 )
@@ -49,16 +49,25 @@ def category_is_employed(session: Session, category_ids: Collection[UUID]) -> fr
     """
     if not category_ids:
         return frozenset()
-    asked = func.unnest(bindparam(None, list(set(category_ids)), type_=ARRAY(Uuid()))).column_valued(
-        "category_id"
+    asked = func.unnest(
+        bindparam(None, list(set(category_ids)), type_=ARRAY(Uuid()))
+    ).column_valued("category_id")
+    # The lines of the category, behind ``OFFSET 0``: a fence that keeps the planner from folding
+    # the question into one join of every line with every node, which hashes millions of rows (and
+    # fails where the shared memory of the database is small), or from reading the whole table for
+    # each category no line names; the lines are read by the index of the category, and the first
+    # that no base holds ends the question (#4486).
+    named = (
+        select(EstimateLine.project_id, EstimateLine.node_id)
+        .where(EstimateLine.cost_category_id == asked)
+        .offset(0)
+        .correlate_except(EstimateLine)
+        .subquery("named")
     )
     employing = (
         select(literal(1))
-        .select_from(EstimateLine)
-        .where(
-            EstimateLine.cost_category_id == asked,
-            line_outside_bases(EstimateLine.project_id, EstimateLine.node_id),
-        )
+        .select_from(named)
+        .where(line_outside_bases(named.c.project_id, named.c.node_id))
     )
     return frozenset(session.scalars(select(asked).where(employing.exists())))
 
