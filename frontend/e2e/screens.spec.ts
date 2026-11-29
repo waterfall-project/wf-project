@@ -133,6 +133,21 @@ for (const group of FUNCTION_GROUPS) {
         );
       });
 
+      if (LED_BY_THE_MENU.has(leaf.code)) {
+        test(`${leaf.code} ${leaf.route}: is not linked from the screen of ${fn.code}, the menu alone leads to it [US-3790]`, async ({
+          page,
+        }) => {
+          await start(page, path(fn.route));
+          // The screen is rendered before its lack of a link is believed.
+          await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: WORKING });
+          const name = text(leaf.label);
+          await expect(page.getByRole("main").getByRole("link", { name, exact: true })).toHaveCount(
+            0,
+          );
+        });
+        continue;
+      }
+
       test(`${leaf.code} ${leaf.route}: reached from the screen of ${fn.code}`, async ({
         page,
       }) => {
@@ -140,11 +155,6 @@ for (const group of FUNCTION_GROUPS) {
         await start(page, path(fn.route));
         const name = text(leaf.label);
         const link = page.getByRole("main").getByRole("link", { name, exact: true });
-        if (LED_BY_THE_MENU.has(leaf.code)) {
-          // [US-3790] The head of the planning carries no button the menu already offers.
-          await expect(link).toHaveCount(0);
-          return;
-        }
         await follow(page, link, leaf.route, name);
       });
     }

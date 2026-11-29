@@ -45,6 +45,12 @@ function useProjectTitle(open: boolean, project: ShownProject | undefined): stri
   return project.label;
 }
 
+/** What the rail says of the project open: its code and its label, its label alone without a code. */
+function useProjectTooltip(title: string, project: ShownProject | undefined): string {
+  const t = useTranslations("breadcrumbs");
+  return project?.code == null ? title : t("project", { code: project.code, label: project.label });
+}
+
 /** Render the project open, and the way to the projects the session may read. */
 export function ProjectSwitcher({
   permissions,
@@ -57,6 +63,7 @@ export function ProjectSwitcher({
   const context = readContext(pathname, useSearchParams());
   const project = useShownProject(context?.projectId);
   const title = useProjectTitle(context !== undefined, project);
+  const tooltip = useProjectTooltip(title, project);
   const everyProject = mayLiftContributorFilter(permissions);
   return (
     <SidebarMenu>
@@ -65,7 +72,7 @@ export function ProjectSwitcher({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              tooltip={title}
+              tooltip={tooltip}
               className="data-[state=open]:bg-sidebar-accent"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">

@@ -279,6 +279,48 @@ describe("the shell", () => {
     expect(bar().getByRole("link", { name: "Waterfall" })).toHaveAttribute("href", "/");
   });
 
+  it("names a project without a code by its name alone, in the breadcrumb and in the rail [US-3790]", async () => {
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
+    shell(
+      {},
+      <main>
+        <ShowProject project={{ ...project, code: null }} />
+      </main>,
+    );
+    const crumbs = bar().getByRole("navigation", { name: "Fil d’Ariane" });
+    expect(
+      await within(crumbs).findByRole("link", { name: "Modernisation du poste de commande" }),
+    ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}&as_of=2026-05-31`);
+    await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    const choice = screen.getByRole("button", { name: /^Modernisation du poste de commande/ });
+    act(() => {
+      choice.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      /^Modernisation du poste de commande$/,
+    );
+  });
+
+  it("says the code and the name of the project open in the tooltip of the rail [US-3790]", async () => {
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
+    shell(
+      {},
+      <main>
+        <ShowProject project={project} />
+      </main>,
+    );
+    await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    const choice = await screen.findByRole("button", {
+      name: /^Modernisation du poste de commande/,
+    });
+    act(() => {
+      choice.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "PRJ-001 — Modernisation du poste de commande",
+    );
+  });
+
   it("says no project is open outside any project, and leads to the list of projects", async () => {
     visit("/portfolio/projects");
     shell();

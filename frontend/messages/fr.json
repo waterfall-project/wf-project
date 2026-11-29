@@ -2,7 +2,8 @@
   "app": {
     "name": "Waterfall",
     "title": "{screen} — Waterfall",
-    "projectTitle": "{screen} · {project} — Waterfall"
+    "projectTitle": "{screen} · {project} — Waterfall",
+    "projectScreen": "Projet"
   },
   "languageSelector": {
     "label": "Langue"
@@ -3099,7 +3100,6 @@
     "administration": "Administration",
     "portfolio": "Portefeuille",
     "applicationSettings": "Paramètres applicatifs",
-    "projects": "Projets",
     "projectList": "Liste des projets"
   },
   "installation": {

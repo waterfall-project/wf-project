@@ -597,7 +597,7 @@ describe("the witness path", () => {
   it("titles the tab with the screen, and with the project read", async () => {
     const params = Promise.resolve({ projectId: PROJECT });
     expect((await projectMetadata({ params })).title).toBe(
-      "Projects · Modernisation du poste de commande — Waterfall",
+      "Project · Modernisation du poste de commande — Waterfall",
     );
   });
 });

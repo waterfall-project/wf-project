@@ -18,7 +18,7 @@ import type { NavigationFunction } from "@/navigation/functions";
 /** What a title names: a function, the list of projects, or a page of the account. */
 export type ScreenLabel =
   | NavigationFunction["label"]
-  | "functionGroups.projects"
+  | "app.projectScreen"
   | "functionGroups.projectList"
   | AccountEntry["label"];
 

@@ -22,7 +22,7 @@ function steps(address: string, session = "me") {
 }
 
 describe("the breadcrumb", () => {
-  it("sits the home, which is the list of projects, at the root", () => {
+  it("sits the home, which is the list of projects, at the root [US-3790]", () => {
     expect(steps("/")).toEqual([{ kind: "label", label: "functionGroups.projectList" }]);
     expect(steps("/?is_contributor=false")).toEqual([
       { kind: "label", label: "functionGroups.projectList" },

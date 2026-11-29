@@ -420,7 +420,7 @@ describe("the navigation", () => {
     );
   });
 
-  it("marks the list of projects, the home, as the page shown", () => {
+  it("marks the list of projects, the home, as the page shown [US-3790]", () => {
     visit("/");
     render(navigation());
     expect(screen.getByRole("link", { name: "Liste des projets" })).toHaveAttribute(
