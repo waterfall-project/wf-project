@@ -20,9 +20,9 @@
  * or a click, and what is typed after the text shown, the caret at its end, is the search. The list
  * scrolls to the active option as it opens and as the keyboard or the search moves it, never as the
  * pointer does, which would slide the list under it. A blur of the field ends the search — a Tab out
- * of it —, unless the document itself lost the focus (another window), which gives it back to the
- * field. That nothing matches is said by a live region mounted with the field, whose text alone
- * changes.
+ * of it —, unless the document itself lost the focus (another window): the browser gives the focus
+ * back to the field as the window comes back, and the search is kept till then. That nothing
+ * matches is said by a live region mounted with the field, whose text alone changes.
  *
  * The list is in a portal, at the end of the body: under a modal dialog of Radix, whose lock of the
  * scroll lets only the dialog scroll, the wheel may not scroll the list. The first end-to-end
@@ -127,12 +127,13 @@ export function filterGroups<O extends ComboboxOption>(
 
 /**
  * What a change of the field searches: what was typed after the text of the value picked, when the
- * field showed it and the caret was at its end; else the whole field.
+ * field showed it and the caret was at its end — one character, a keystroke; a longer text that
+ * starts with it is a paste, searched whole —; else the whole field.
  */
 function searched(typed: string, shown: string | undefined): string {
   return shown !== undefined &&
     shown !== "" &&
-    typed.length > shown.length &&
+    typed.length === shown.length + 1 &&
     typed.startsWith(shown)
     ? typed.slice(shown.length)
     : typed;
@@ -354,6 +355,7 @@ export function Combobox<O extends ComboboxOption>({
   const searching = query !== undefined;
 
   const close = () => {
+    follow.current = false;
     setOpen(false);
     setQuery(undefined);
     setActive(undefined);
@@ -370,7 +372,7 @@ export function Combobox<O extends ComboboxOption>({
       searching,
       cancels: onCancel !== undefined,
       openList: () => {
-        follow.current = true;
+        follow.current = values.length > 0;
         setOpen(true);
       },
       activate: (option) => {
@@ -424,7 +426,9 @@ export function Combobox<O extends ComboboxOption>({
                 event.currentTarget.select();
               }
               if (!open) {
-                follow.current = true;
+                // Nothing to scroll to in a list that opens empty: the pointer would meet a scroll
+                // asked for options that came after.
+                follow.current = values.length > 0;
               }
               setOpen(true);
             }}
