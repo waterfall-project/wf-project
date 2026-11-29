@@ -3766,13 +3766,19 @@ Au créneau i de 1 à 9, les ports sont ceux du bloc `20000 + 100·i`, sous la p
 | le faux back des parcours                        | `E2E_API_PORT`                                                                                    | 4110                   | `+ 20`                         |
 | les fronts des parcours, un par worker           | `E2E_FRONT_PORT`, le premier                                                                      | 3100 et les suivants   | `+ 40` à `+ 79`                |
 | le front et le point de métriques du parcours des métriques | `E2E_METRICS_FRONT_PORT`, `E2E_METRICS_PORT` | 3180, 3181 | `+ 80`, `+ 81` |
+| la plateforme de production des parcours d'une version : sa porte en HTTP et en HTTPS, l'API, Keycloak, PostgreSQL, Prism | `WATERFALL_RELEASE_HTTP_PORT`, `WATERFALL_RELEASE_HTTPS_PORT`, `WATERFALL_RELEASE_API_PORT`, `WATERFALL_RELEASE_KEYCLOAK_PORT`, `WATERFALL_RELEASE_POSTGRES_PORT`, `WATERFALL_RELEASE_PROXY_PORT` | — | `+ 90` à `+ 95` |
 
 Les noms portent le numéro du créneau : au créneau i, les projets Compose `waterfall-service-s<i>`
 (`WATERFALL_SERVICE_PROJECT`) et `waterfall-test-s<i>` (`WATERFALL_TEST_PROJECT`), les images
 `waterfall-keycloak-s<i>` (`WATERFALL_KEYCLOAK_IMAGE`) et `waterfall-openldap-s<i>`
 (`WATERFALL_OPENLDAP_IMAGE`), que `compose.service.yaml` lit, et `waterfall-front:check-s<i>`
 (`WATERFALL_FRONT_CHECK_IMAGE`, que lit `wftools.frontimage`) ; au créneau 0, `waterfall-service`,
-`waterfall-test`, `waterfall-keycloak`, `waterfall-openldap` et `waterfall-front:check`.
+`waterfall-test`, `waterfall-keycloak`, `waterfall-openldap` et `waterfall-front:check`. Les parcours
+d'une version (`make e2e-release`, US-2990) ont, au créneau i, le projet `waterfall-release-s<i>`
+(`WATERFALL_RELEASE_PROJECT`), le registre de leurs images construites ici,
+`waterfall-release-s<i>-registry` (`WATERFALL_RELEASE_REGISTRY_PROJECT`), et le réseau
+`10.(220+i)` (`WATERFALL_RELEASE_NETWORK`, que `names()` donne), à côté du `10.213` de l'essai de
+production ; au créneau 0, `waterfall-release`, son registre et `10.220`.
 Le Makefile donne à chaque cible ce dont elle a besoin, sauf ce que l'environnement donne déjà :
 la plateforme de service — `service-up`, `service-install`, `service-logs`, `service-down`,
 `keycloak-authority`, `test-keycloak`, `e2e-service` — reçoit son projet, les images de Keycloak et

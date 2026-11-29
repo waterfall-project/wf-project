@@ -160,8 +160,9 @@ def test_the_overlay_does_not_go_without_the_platform_without_a_way_out() -> Non
     done = resolved(PRODUCTION, LOCAL, releasepaths.PATHS)
     assert done.returncode != 0
     # The sink of the names and the network of the door are the isolated file's: either is missed.
-    assert "undefined" in done.stderr
-    assert "egress-sink" in done.stderr or "network door" in done.stderr
+    # Compose says "undefined" or, in its newer versions, that the door is left without an image.
+    assert "undefined" in done.stderr or 'service "door" has neither an image' in done.stderr
+    assert "egress-sink" in done.stderr or "door" in done.stderr
 
 
 # --- make e2e-release -----------------------------------------------------------------------------
@@ -346,6 +347,16 @@ def test_without_the_secrets_of_the_service_platform_nothing_starts(
     assert "WATERFALL_KEYCLOAK_ADMIN_PASSWORD" in capsys.readouterr().err
     assert docker.ran == []
     assert not tmp_path.joinpath("roots.crt").exists()
+
+
+def test_without_the_secrets_and_without_digests_no_registry_is_started(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docker = Compose()
+    given = {**GIVEN, "WATERFALL_KEYCLOAK_ADMIN_PASSWORD": "", **dict.fromkeys(GIVEN_DIGESTS, "")}
+    assert releasepaths.main(given, docker.run, docker.read, (Paths(), lambda _: "")) == 1
+    assert "WATERFALL_KEYCLOAK_ADMIN_PASSWORD" in capsys.readouterr().err
+    assert docker.ran == []
 
 
 def test_images_built_here_are_pushed_to_a_registry_of_the_slot_removed_once_pulled(

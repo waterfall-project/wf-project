@@ -132,14 +132,19 @@ def release_of(environment: Mapping[str, str]) -> Release:
     )
 
 
-def environment_of(
-    environment: Mapping[str, str], release: Release, pushed: Mapping[str, str]
-) -> dict[str, str]:
-    """Return the environment Compose starts the platform with, as the production trial makes it."""
+def require_secrets(environment: Mapping[str, str]) -> None:
+    """Refuse a run that lacks a secret of ``make service-up``, before anything is started."""
     missing = [name for name in GIVEN if not environment.get(name)]
     if missing:
         message = f"the secrets of make service-up are not all given: {', '.join(missing)}"
         raise ProductionError(message)
+
+
+def environment_of(
+    environment: Mapping[str, str], release: Release, pushed: Mapping[str, str]
+) -> dict[str, str]:
+    """Return the environment Compose starts the platform with, as the production trial makes it."""
+    require_secrets(environment)
     drawn = {name: environment.get(name) or secrets.token_hex(24) for name in DRAWN}
     made = production.environment_of({**environment, **drawn}, release.platform, pushed)
     return {
@@ -319,6 +324,7 @@ def main(
     try:
         release = release_of(given)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
+        require_secrets(given)
         commands = (run or runner(given), read or reader(given))
         added, pushed = production.local_images(given, tag, *commands, release.registry)
         started = environment_of({**given, **added}, release, pushed)

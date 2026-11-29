@@ -3741,13 +3741,19 @@ ephemeral ports of Linux; at slot 0, those of before:
 | the fake back of the paths                                | `E2E_API_PORT`                                                                                    | 4110                   | `+ 20`                         |
 | the fronts of the paths, one per worker                   | `E2E_FRONT_PORT`, the first                                                                       | 3100 and the following | `+ 40` to `+ 79`               |
 | the front and the metrics point of the metrics path | `E2E_METRICS_FRONT_PORT`, `E2E_METRICS_PORT` | 3180, 3181 | `+ 80`, `+ 81` |
+| the production platform of the paths of a version: its door in HTTP and HTTPS, the API, Keycloak, PostgreSQL, Prism | `WATERFALL_RELEASE_HTTP_PORT`, `WATERFALL_RELEASE_HTTPS_PORT`, `WATERFALL_RELEASE_API_PORT`, `WATERFALL_RELEASE_KEYCLOAK_PORT`, `WATERFALL_RELEASE_POSTGRES_PORT`, `WATERFALL_RELEASE_PROXY_PORT` | — | `+ 90` to `+ 95` |
 
 The names carry the number of the slot: at slot i, the Compose projects `waterfall-service-s<i>`
 (`WATERFALL_SERVICE_PROJECT`) and `waterfall-test-s<i>` (`WATERFALL_TEST_PROJECT`), the images
 `waterfall-keycloak-s<i>` (`WATERFALL_KEYCLOAK_IMAGE`) and `waterfall-openldap-s<i>`
 (`WATERFALL_OPENLDAP_IMAGE`), which `compose.service.yaml` reads, and `waterfall-front:check-s<i>`
 (`WATERFALL_FRONT_CHECK_IMAGE`, which `wftools.frontimage` reads); at slot 0, `waterfall-service`,
-`waterfall-test`, `waterfall-keycloak`, `waterfall-openldap` and `waterfall-front:check`.
+`waterfall-test`, `waterfall-keycloak`, `waterfall-openldap` and `waterfall-front:check`. The paths
+of a version (`make e2e-release`, US-2990) have, at slot i, the project `waterfall-release-s<i>`
+(`WATERFALL_RELEASE_PROJECT`), the registry of their images built here,
+`waterfall-release-s<i>-registry` (`WATERFALL_RELEASE_REGISTRY_PROJECT`), and the network
+`10.(220+i)` (`WATERFALL_RELEASE_NETWORK`, which `names()` gives), beside the `10.213` of the
+production trial; at slot 0, `waterfall-release`, its registry and `10.220`.
 The Makefile gives each target what it needs, except what the environment gives already: the
 service platform — `service-up`, `service-install`, `service-logs`, `service-down`,
 `keycloak-authority`, `test-keycloak`, `e2e-service` — gets its project, the images of Keycloak and

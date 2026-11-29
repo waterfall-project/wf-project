@@ -597,7 +597,8 @@ dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accept
 clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
 (`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
 l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
-garde du contrat (`E2E_CONTRACT_PROXY`). Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
+garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
+fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism sort vers l'API en TLS. Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
 accepte une adresse `https://`, et se fie à la racine de la plateforme.
 
 L'environnement que Playwright reçoit, en plus de celui de l'exécution (les secrets de
