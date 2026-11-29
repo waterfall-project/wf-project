@@ -7,6 +7,7 @@ import {
   contextAddress,
   contextCookie,
   contextQuery,
+  isIdentifier,
   isUuid,
   LAST_CONTEXT_COOKIE,
   pageSearch,
@@ -180,6 +181,16 @@ describe("the identifiers an address may hold", () => {
     expect(isUuid(PROJECT.toUpperCase())).toBe(true);
     for (const refused of ["", "../x", PROJECT.slice(0, -1), `${PROJECT}0`, ` ${PROJECT}`]) {
       expect(isUuid(refused)).toBe(false);
+    }
+  });
+
+  it("ignores a revision the address carries that is no UUID as an absent one, and names no project by it [US-3820] (#4160)", () => {
+    const search = new URLSearchParams({ revision_id: "not-a-uuid" });
+    expect(readContext(LIFECYCLE, search)?.revisionId).toBeUndefined();
+    expect(readContext(`/projects/not-a-uuid/lifecycle`, new URLSearchParams())).toBeUndefined();
+    expect(isIdentifier(PROJECT)).toBe(true);
+    for (const refused of ["", "p", "..", "a_b", "a-b"]) {
+      expect(isIdentifier(refused)).toBe(false);
     }
   });
 });

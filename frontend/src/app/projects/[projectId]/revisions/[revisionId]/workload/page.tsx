@@ -34,7 +34,6 @@ import { planningOf, WorkloadDetailSection } from "@/components/workload/detail-
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import {
   BASIS_REFUSED,
-  type WorkloadAddress,
   type WorkloadAsked,
   type WorkloadBasis,
   type WorkloadRead,
@@ -136,26 +135,16 @@ function offeredBases(reading: ProjectReading, marked: readonly Revision[]): Wor
   ];
 }
 
-/** The parameters of the address as Next hands them, the first value of each. */
-function parametersOf(search: PageSearchParams): WorkloadAddress["parameters"] {
-  return Object.entries(search).flatMap(([name, value]) => {
-    const first = typeof value === "string" ? value : value?.[0];
-    return first === undefined ? [] : [[name, first] as const];
-  });
-}
-
 /** The head of the screen, its workload, and the detail of the workload the API computed. */
 function WorkloadScreen({
   reading,
   read,
   asked,
-  address,
   context,
 }: {
   readonly reading: ProjectReading;
   readonly read: Awaited<ReturnType<typeof readWorkload>>;
   readonly asked: WorkloadAsked;
-  readonly address: WorkloadAddress;
   readonly context: ProjectContext;
 }) {
   const t = useTranslations();
@@ -173,7 +162,6 @@ function WorkloadScreen({
         bases={offeredBases(reading, read.marked)}
         marked={read.marked}
         orgNodes={read.orgNodes}
-        address={address}
         project={{ label: project.label, code: project.code ?? project.project_id }}
         shown={reading.revision}
       />
@@ -211,13 +199,7 @@ export default async function WorkloadPage({
   return (
     <>
       <ContextBanner reading={reading} />
-      <WorkloadScreen
-        reading={reading}
-        read={read}
-        asked={asked}
-        address={{ pathname: at.pathname, parameters: parametersOf(search) }}
-        context={at.context}
-      />
+      <WorkloadScreen reading={reading} read={read} asked={asked} context={at.context} />
     </>
   );
 }

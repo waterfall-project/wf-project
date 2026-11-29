@@ -888,7 +888,7 @@ function links(markup: string): string[] {
 }
 
 describe("the empty states of the shell", () => {
-  it("is not found for a revision its address carries that the API does not find", async () => {
+  it("leads to the address without a revision its address carries that the API does not find [US-3820]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}": NOT_FOUND,
@@ -897,7 +897,10 @@ describe("the empty states of the shell", () => {
       params: Promise.resolve({ projectId: PROJECT }),
       searchParams: Promise.resolve({ revision_id: REVISION }),
     });
-    await expect(page).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    const failure = await page.catch((error: unknown) => error as { digest: string });
+    expect((failure as { digest: string }).digest).toMatch(
+      new RegExp(`^NEXT_REDIRECT;[a-z]+;/projects/${PROJECT}[;?]`),
+    );
   });
 
   it("is not found at an address that names no project, before the API is asked", async () => {

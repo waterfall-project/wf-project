@@ -8,7 +8,7 @@
  */
 import "server-only";
 
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { refusalOf } from "@/api/problem";
 import type { Revision } from "@/components/context/read-only";
@@ -22,6 +22,7 @@ import {
 import {
   type PageSearchParams,
   pageSearch,
+  contextAddress,
   type ProjectContext,
   readContext,
 } from "@/navigation/context";
@@ -65,13 +66,25 @@ export async function projectAddress(
  * The reading of a screen of a project, which its banner shows; not found as the others. The
  * screens of the project itself read neither a sub-project nor a date: their banner shows no
  * filter, though the address carries them on (#302).
+ *
+ * A revision the address names as a parameter that the API does not find — an abandoned one — is
+ * no reason to say the project not found (FPL-07, #4458): when the project itself is read, the
+ * screen of the project, which reads in no revision, leads to its own address without the
+ * parameter. The screen of a revision, whose path names it, stays not found.
  */
 export async function readProjectScreen(address: ProjectAddress): Promise<ProjectReading> {
   const read = await readProjectContext(address.pathname, address.context, []);
-  if (read === "not_found") {
-    notFound();
+  if (read !== "not_found") {
+    return read;
   }
-  return read;
+  const { context, pathname } = address;
+  if (context.revisionId !== undefined && !context.revisionInPath) {
+    const lost = { ...context, revisionId: undefined };
+    if ((await readProjectContext(pathname, lost, [])) !== "not_found") {
+      redirect(contextAddress(pathname, lost));
+    }
+  }
+  notFound();
 }
 
 /**

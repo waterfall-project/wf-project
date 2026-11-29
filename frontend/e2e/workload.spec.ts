@@ -56,7 +56,6 @@ test("leads from the estimate to the workload on the reference budget, drawn in 
     "Zone",
   ]);
   await region.getByLabel("Nœud d’organisation").selectOption(ORG_NODE);
-  await region.getByRole("button", { name: "Afficher" }).click();
   // The choice is an address, the context kept: the server asks the API, the front filters nothing.
   await expect(page).toHaveURL(
     new RegExp(
@@ -78,7 +77,6 @@ test("reads the workload of the revision under way from its address, the context
   });
   await expect(region.getByText(/^Base : /)).toBeVisible();
   await region.getByLabel("Nœud d’organisation").selectOption(ORG_NODE);
-  await region.getByRole("button", { name: "Afficher" }).click();
   await expect(page).toHaveURL(new RegExp(`as_of=2026-03-16&.*org_node_id=${ORG_NODE}$`), {
     timeout: WORKING,
   });
@@ -120,7 +118,8 @@ test("offers the revision under way and only the other bases the project admits,
   // witness PRJ-001 has a reference revision (the offer 100, designated by the loader) and marked
   // ones (100, 101), as the fake back's project does: both offer the three bases, the reference
   // budget first.
-  expect(bases).toEqual(["reference_budget", "marked_remaining", "current_remaining"]);
+  // The revision under way, which lifts the filter, comes first (the value of its option is empty).
+  expect(bases).toEqual(["", "reference_budget", "marked_remaining"]);
   await expect(region.getByLabel("Révision marquée")).toHaveCount(1);
 });
 
@@ -177,4 +176,21 @@ test("leads from a task of the detail to its row in the planning grid of the rev
   await expect(target).toBeInViewport();
   const label = page.getByRole("gridcell").filter({ hasText: new RegExp(`^${TASK}$`) });
   await expect(planning.getByRole("row").filter({ has: label })).toHaveAttribute("aria-level", "3");
+});
+
+test("brings the lists of the choice back with the address at « Précédent » [US-3820]", async ({
+  page,
+}) => {
+  await openHydrated(page, `${SCREEN}?basis=current_remaining`);
+  const region = page.getByRole("region", { name: "Plan de charge du projet" });
+  const node = region.getByLabel("Nœud d’organisation");
+  await expect(node).toHaveValue("");
+  await node.selectOption(ORG_NODE);
+  await expect(page).toHaveURL(new RegExp(`org_node_id=${ORG_NODE}$`), { timeout: WORKING });
+  await expect(node).toHaveValue(ORG_NODE);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/org_node_id=/, { timeout: WORKING });
+  await expect(node).toHaveValue("");
+  await page.goForward();
+  await expect(node).toHaveValue(ORG_NODE);
 });
