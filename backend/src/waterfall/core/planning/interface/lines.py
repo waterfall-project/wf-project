@@ -81,6 +81,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
     from uuid import UUID
 
+    from sqlalchemy import ColumnElement, SQLColumnExpression
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface.facets import FacetHooks
@@ -275,6 +276,22 @@ def outside_bases(
                 not_a_base(Node.structure_id, project_id),
             )
         )
+    )
+
+
+def line_outside_bases(
+    project: SQLColumnExpression[UUID], node: SQLColumnExpression[UUID]
+) -> ColumnElement[bool]:
+    """Say of the node of a line, by its project and its node, that no base of a differential holds it.
+
+    ``outside_bases`` as a condition of a statement, correlated on the line it filters: what a
+    question of employment asks of every category at once, without reading the lines (US-3050,
+    #4486).
+    """
+    return exists().where(
+        Node.project_id == project,
+        Node.id == node,
+        not_a_base(Node.structure_id, project),
     )
 
 
