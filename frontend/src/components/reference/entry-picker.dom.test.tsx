@@ -128,11 +128,23 @@ describe("EntryPicker, the nature", () => {
       "DEB-F · Débours F",
       "MO · Main-d'œuvre",
     ]);
-    // None proposed: the first by code.
+    // None proposed: the first by code, told as the picker is shown.
     expect(list).toHaveValue(EXPENSES);
+    expect(onNature).toHaveBeenCalledExactlyOnceWith(EXPENSES);
     await userEvent.selectOptions(list, LABOUR);
-    expect(onNature).toHaveBeenCalledExactlyOnceWith(LABOUR);
+    expect(onNature).toHaveBeenCalledTimes(2);
+    expect(onNature).toHaveBeenLastCalledWith(LABOUR);
     expect(screen.getByRole("combobox", { name: "Rôle" })).toBeInTheDocument();
+  });
+
+  it("tells the nature it falls back on as it is shown, and none when the one proposed is offered [US-3650]", () => {
+    const onNature = vi.fn();
+    const { unmount } = renderPicker({ nature: coded(COST_TYPES, "PRV").cost_type_id, onNature });
+    expect(onNature).toHaveBeenCalledExactlyOnceWith(EXPENSES);
+    unmount();
+    onNature.mockClear();
+    renderPicker({ nature: LABOUR, onNature });
+    expect(onNature).not.toHaveBeenCalled();
   });
 
   it("forgets what was picked when the nature chosen does not offer it [US-3650]", async () => {
@@ -241,7 +253,44 @@ describe("EntryPicker, the roles", () => {
     ]);
   });
 
-  it("keeps the nature of its line, which is not chosen, and hands Escape to the cell [US-3660]", async () => {
+  it("puts first what the revision employs of the nature, whatever the filter of node [US-3650]", async () => {
+    renderPicker({
+      nature: LABOUR,
+      node: coded(NODES, "AT-CABL").org_node_id,
+      employed: [coded(ROLES, "TECH-MES").resource_role_id],
+    });
+    const list = await openList("Rôle");
+    const groups = within(list).getAllByRole("group");
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toHaveAccessibleName("Déjà employés dans cette révision");
+    expect(groups[1]).toHaveAccessibleName("AT-CABL · Atelier de câblage");
+    expect(shownOptions().map((name) => name.split(" ·")[0])).toEqual(["TECH-MES", "MONT-CAB"]);
+    // The search, unlike the filter of node, narrows them.
+    await userEvent.keyboard("câbleur");
+    expect(shownOptions().map((name) => name.split(" ·")[0])).toEqual(["MONT-CAB"]);
+  });
+
+  it("hands Escape to the cell once from the filter of node and from the box of the sub-nodes [US-3650]", async () => {
+    const onCancel = vi.fn();
+    renderPicker({ nature: LABOUR, natureFixed: true, onCancel });
+    screen.getByRole("combobox", { name: "Nœud" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    screen.getByRole("checkbox", { name: "Sous-nœuds" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("lays itself out for a cell: the labels hidden, the names kept, the focus in the search [US-3650]", () => {
+    renderPicker({ nature: LABOUR, natureFixed: true, compact: true, autoFocus: true });
+    const search = screen.getByRole("combobox", { name: "Rôle" });
+    expect(search).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Nœud" })).toBeInTheDocument();
+    expect(screen.getByText("Rôle", { selector: "label" })).toHaveClass("sr-only");
+    expect(screen.getByText("Nœud", { selector: "label" })).toHaveClass("sr-only");
+  });
+
+  it("keeps the nature of its line, which is not chosen, and hands Escape to the cell [US-3650]", async () => {
     const onCancel = vi.fn();
     const onPick = vi.fn();
     renderPicker({ nature: LABOUR, natureFixed: true, onCancel, onPick, defaultQuery: "tech" });

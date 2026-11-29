@@ -10,17 +10,31 @@
  * through, both by code. A nature of labour offers the roles whose category is of that nature,
  * grouped under their node in the order of the tree, each saying its node, with a filter of node
  * that takes its sub-nodes by default; another nature, its active categories. What the revision
- * already employs comes first, under its own heading: the lines the grid has read, sorted ahead of
- * the rest, no calculation of the business (WF-ARC-0020). The lists are those the screen reads for
- * its cells: nothing is read here. What is proposed — the nature, the node — is the caller's rule.
+ * already employs comes first, under its own heading: the roles or the categories of the nature that
+ * the lines the grid has read carry, whatever the filter of node — the search alone narrows them —,
+ * sorted ahead of the rest, no calculation of the business (WF-ARC-0020). The lists are those the
+ * screen reads for its cells: nothing is read here. What is proposed — the nature, the node — is the
+ * caller's rule.
+ *
+ * The picker is not controlled: it takes the nature and the node proposed as it is shown, then holds
+ * them; a caller that starts it over — another line, another cell — changes its `key`. When the
+ * nature proposed is not offered, it falls back on the first offered and tells it by `onNature` as it
+ * is shown; the node proposed is kept as it is.
+ *
+ * As the editor of a cell (US-3660): `natureFixed` to the line's nature, `compact` to hide the visible
+ * labels — the fields keep their names —, `autoFocus` to put the focus in the search, and `onCancel`,
+ * which Escape calls once wherever the focus is in the picker — the search, the filter of node, the
+ * box of the sub-nodes. Enter in the search picks the active option (`onPick`, `via` "enter"); Enter
+ * in a search that found nothing is held; elsewhere, Enter goes on to the cell, which validates the
+ * value it holds.
  */
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type Ref, useId, useState } from "react";
+import { type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from "react";
 
 import type { components } from "@/api/generated/schema";
-import type { LineEntry } from "@/components/grid/structure-rules";
+import { type LineEntry, makesLines } from "@/components/grid/structure-rules";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -31,6 +45,7 @@ import {
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { cn } from "@/components/ui/utils";
 
 import { treeLabel } from "./org-tree";
 
@@ -68,11 +83,15 @@ export interface EntryPickerProps {
   readonly onPick: (entry: LineEntry | undefined, via?: ComboboxVia) => void;
   readonly onNature?: ((costType: string) => void) | undefined;
   readonly onNode?: ((node: string | undefined) => void) | undefined;
-  /** Hand Escape in the search to the caller (`Combobox`). */
+  /** Hand Escape to the caller, once, wherever the focus is in the picker. */
   readonly onCancel?: (() => void) | undefined;
   readonly defaultOpen?: boolean | undefined;
   readonly defaultQuery?: string | undefined;
   readonly searchRef?: Ref<HTMLInputElement> | undefined;
+  /** Whether the search takes the focus as the picker is shown. */
+  readonly autoFocus?: boolean | undefined;
+  /** Whether the visible labels are hidden, the fields keeping their names: a cell. */
+  readonly compact?: boolean | undefined;
 }
 
 /** By code: the order the natures are offered in. */
@@ -82,7 +101,7 @@ function byCode(left: CostType, right: CostType): number {
 
 /** The natures a line is made of: the active cost types but the provision, by code. */
 export function offeredNatures(costTypes: readonly CostType[]): readonly CostType[] {
-  return costTypes.filter((type) => type.is_active && type.kind !== "provision").toSorted(byCode);
+  return costTypes.filter((type) => type.is_active && makesLines(type.kind)).toSorted(byCode);
 }
 
 /**
@@ -149,13 +168,17 @@ function roleGroups(
     .map(([key, group]) => ({ key, label: group.label, options: group.options }));
 }
 
-/** The groups split: what the revision employs, ahead, then each group without it. */
+/**
+ * The groups split: what the revision employs of all the nature offers, ahead, then each group the
+ * filter of node leaves without it.
+ */
 function employedFirst(
+  all: readonly ComboboxGroup<EntryOption>[],
   groups: readonly ComboboxGroup<EntryOption>[],
   employed: ReadonlySet<string>,
   heading: string,
 ): readonly ComboboxGroup<EntryOption>[] {
-  const ahead = groups.flatMap((group) =>
+  const ahead = all.flatMap((group) =>
     group.options.filter((option) => employed.has(option.value)),
   );
   const rest = groups
@@ -172,10 +195,12 @@ function NatureChoice({
   natures,
   nature,
   onChoose,
+  labelClass,
 }: {
   readonly natures: readonly CostType[];
   readonly nature: string | undefined;
   readonly onChoose: (costType: string) => void;
+  readonly labelClass: string | undefined;
 }) {
   const t = useTranslations("entryPicker");
   const reference = useTranslations("reference");
@@ -183,7 +208,9 @@ function NatureChoice({
   if (natures.length > NATURE_BUTTONS) {
     return (
       <div className="grid gap-1">
-        <Label htmlFor={id}>{t("nature")}</Label>
+        <Label htmlFor={id} className={labelClass}>
+          {t("nature")}
+        </Label>
         <NativeSelect
           id={id}
           value={nature ?? ""}
@@ -202,7 +229,7 @@ function NatureChoice({
   }
   return (
     <div className="grid gap-1">
-      <span id={id} className="text-sm font-medium">
+      <span id={id} className={cn("text-sm font-medium", labelClass)}>
         {t("nature")}
       </span>
       <div role="group" aria-labelledby={id} className="flex flex-wrap gap-2">
@@ -232,12 +259,14 @@ function NodeFilter({
   subnodes,
   onNode,
   onSubnodes,
+  labelClass,
 }: {
   readonly nodes: readonly OrgNode[];
   readonly node: string | undefined;
   readonly subnodes: boolean;
   readonly onNode: (node: string | undefined) => void;
   readonly onSubnodes: (subnodes: boolean) => void;
+  readonly labelClass: string | undefined;
 }) {
   const t = useTranslations("entryPicker");
   const reference = useTranslations("reference");
@@ -245,7 +274,9 @@ function NodeFilter({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="grid min-w-0 flex-1 gap-1">
-        <Label htmlFor={`${id}-node`}>{t("node")}</Label>
+        <Label htmlFor={`${id}-node`} className={labelClass}>
+          {t("node")}
+        </Label>
         <NativeSelect
           id={`${id}-node`}
           value={node ?? ""}
@@ -366,6 +397,19 @@ export function EntryPicker(props: EntryPickerProps) {
   const [nature, setNature] = useState(firstNature(natures, props.nature, fixed));
   const [node, setNode] = useState(props.node);
   const [subnodes, setSubnodes] = useState(true);
+  const { onNature, onCancel } = props;
+  // The nature fallen back on, told once, as the picker is shown: the caller proposes the next.
+  const told = useRef(false);
+  const proposed = props.nature;
+  useEffect(() => {
+    if (!told.current) {
+      told.current = true;
+      if (nature !== undefined && nature !== proposed) {
+        onNature?.(nature);
+      }
+    }
+  }, [nature, proposed, onNature]);
+  const labelClass = props.compact === true ? "sr-only" : undefined;
   const labour = costTypes.find((type) => type.cost_type_id === nature)?.kind === "labor";
   const names: Names = {
     coded: (entry) => reference("codedChoice", { code: entry.code, label: entry.label }),
@@ -374,6 +418,7 @@ export function EntryPicker(props: EntryPickerProps) {
   };
   const kept = node === undefined ? undefined : filteredNodes(nodes, node, subnodes);
   const groups = employedFirst(
+    offeredGroups(props, nature, labour, undefined, names),
     offeredGroups(props, nature, labour, kept, names),
     new Set(props.employed),
     t("employed"),
@@ -384,15 +429,25 @@ export function EntryPicker(props: EntryPickerProps) {
       : categories.find((each) => each.cost_category_id === value?.id);
   const choose = (costType: string) => {
     setNature(costType);
-    props.onNature?.(costType);
+    onNature?.(costType);
     if (value !== undefined && !offers(value, costType, roles, categories)) {
       onPick(undefined);
     }
   };
   const searched = labour ? "role" : "category";
+  // Escape anywhere in the picker abandons it; the search hands it itself, and stops it there.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && onCancel !== undefined && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    }
+  };
   return (
-    <div className="grid gap-3">
-      {fixed ? null : <NatureChoice natures={natures} nature={nature} onChoose={choose} />}
+    <div className={props.compact === true ? "grid gap-2" : "grid gap-3"} onKeyDown={onKeyDown}>
+      {fixed ? null : (
+        <NatureChoice natures={natures} nature={nature} onChoose={choose} labelClass={labelClass} />
+      )}
       {labour ? (
         <NodeFilter
           nodes={nodes}
@@ -403,10 +458,13 @@ export function EntryPicker(props: EntryPickerProps) {
             props.onNode?.(chosen);
           }}
           onSubnodes={setSubnodes}
+          labelClass={labelClass}
         />
       ) : null}
       <div className="grid gap-1">
-        <Label htmlFor={`${id}-search`}>{t(searched)}</Label>
+        <Label htmlFor={`${id}-search`} className={labelClass}>
+          {t(searched)}
+        </Label>
         <Combobox
           id={`${id}-search`}
           label={t(searched)}
@@ -418,10 +476,11 @@ export function EntryPicker(props: EntryPickerProps) {
           onPick={(chosen, via) => {
             onPick({ kind: searched, id: chosen }, via);
           }}
-          onCancel={props.onCancel}
+          onCancel={onCancel}
           defaultOpen={props.defaultOpen}
           defaultQuery={props.defaultQuery}
           inputRef={props.searchRef}
+          autoFocus={props.autoFocus}
         />
       </div>
     </div>

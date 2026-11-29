@@ -47,13 +47,23 @@ export function activeRoles(roles: readonly LineCategory[] | undefined): readonl
 }
 
 /**
+ * Whether a type of cost is that of a line: any but the provision for risks, which the risks alone
+ * create (WF-RIS-0010); an unknown type is not.
+ */
+export function makesLines(kind: CostTypeKind | undefined): boolean {
+  return kind !== undefined && kind !== "provision";
+}
+
+/**
  * The active categories of expense (`non_labor`) a line is created from: neither the provision for
- * risks, which the risks alone create (WF-RIS-0010), nor labour, which goes by the role.
+ * risks (`makesLines`), nor labour, which goes by the role.
  */
 export function activeExpenses(
   categories: readonly LineCategory[] | undefined,
 ): readonly LineCategory[] {
-  return (categories ?? []).filter((category) => category.active && category.kind === "non_labor");
+  return (categories ?? []).filter(
+    (category) => category.active && makesLines(category.kind) && category.kind !== "labor",
+  );
 }
 
 /** What a grid offers of the gestures of structure, as the structure it reads lists its commands. */
