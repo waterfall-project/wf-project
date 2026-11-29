@@ -27,6 +27,8 @@ In the view:
 
 All the sums are calculated by the server and marked Σ. The provision of a risk is its severity weighted by its probability. A value the server cannot calculate says so, with its reason, and is never worth zero. A risk whose severity cannot be related to the base of the project is not plotted in the matrix, and the matrix says how many and why. The zone of a cell is read by its signal, never by the colour alone.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
 ## Keyboard gestures
 
 - `Tab` goes through the filters, the tables, the links and the commands of the matrix; `Enter` on the name of a project opens it.

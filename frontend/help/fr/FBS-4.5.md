@@ -30,6 +30,8 @@ Le montant budgété, le réestimé à la revue précédente et le montant rées
 
 Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
 
+Une icône dit la zone : un rond coché pour nominal, un triangle pour vigilance, un octogone pour alerte ; son infobulle la nomme.
+
 ## Les gestes au clavier
 
 - La grille est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

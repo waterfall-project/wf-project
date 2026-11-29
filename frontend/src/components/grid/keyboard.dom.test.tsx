@@ -308,10 +308,10 @@ describe("the keyboard of a grid", () => {
     serve();
     renderGrid();
     const handle = within(header(/année de réf/)).getByRole("separator");
-    expect(handle).toHaveAttribute("aria-valuenow", "128");
+    expect(handle).toHaveAttribute("aria-valuenow", "160");
     header(/année de réf/).focus();
     await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{ArrowLeft}{/Shift}");
-    expect(handle).toHaveAttribute("aria-valuenow", "144");
+    expect(handle).toHaveAttribute("aria-valuenow", "176");
     expect(header(/année de réf/)).toHaveFocus();
     // Down goes back to the rows, in the same column.
     await userEvent.keyboard("{ArrowDown}");

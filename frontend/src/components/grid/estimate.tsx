@@ -203,7 +203,7 @@ export const ESTIMATE_GRID: GridConfig<EstimateNode, NodeSortColumn, NodeTotals>
       label: "referenceAmount",
       help: "estimate.referenceAmount",
       format: "money",
-      width: 128,
+      width: 160,
       computed: computedAmount("base_amount"),
       contract: "base_amount",
       value: (node) => node.task?.base_amount ?? node.estimate_line?.base_amount,

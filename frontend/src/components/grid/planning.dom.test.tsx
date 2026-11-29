@@ -598,7 +598,9 @@ describe("the grid of the planning", () => {
       "Non calculable — Aucun montant budgété dans le sous-arbre de la tâche.",
     );
     // No tooltip repeats the text; the one that stays is the name of the mark Σ (US-3780).
-    expect(cell?.querySelector("[title]:not(:has(svg))")).toBeNull();
+    expect(
+      Array.from(cell?.querySelectorAll("[title]") ?? []).map((box) => box.getAttribute("title")),
+    ).toEqual(["Calculé"]);
   });
 
   it("names a predecessor the answer does not hold by the number the API gives it", () => {

@@ -196,7 +196,7 @@ function shownLink({ link_type, lag }: Predecessor): string {
  * Render the link in conflict a task bears, named (`useConflictNames`): an icon named for it,
  * never a colour alone. Nothing for a task without one.
  */
-function ConflictMark({ node }: { readonly node: PlanningNode }) {
+export function ConflictMark({ node }: { readonly node: PlanningNode }) {
   const t = useTranslations("planningGrid");
   const name = useConflictNames(node).join(t("predecessorSeparator"));
   return name === "" ? null : (

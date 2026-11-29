@@ -8,6 +8,8 @@ import { CATALOGUES } from "@/i18n/catalogues";
 
 import { ComputedAmount } from "./computed-amount";
 import { ComputedMark } from "./computed-mark";
+import { ConflictMark, SchedulingModeCell } from "./grid/planning-cells";
+import type { PlanningNode } from "./grid/planning";
 import { OriginMark, OriginRisksProvider } from "./grid/origin-mark";
 import { Signal } from "./signal/signal";
 
@@ -51,4 +53,45 @@ describe("the marks and icons of state of the screens", () => {
       expect(mark.getAttribute("title")).toBe(mark.getAttribute("aria-label"));
     },
   );
+
+  it.each([
+    ["automatic", "Automatic"],
+    ["manual", "Manual"],
+  ] as const)(
+    "names the icon of the scheduling mode %s, for the pointer too [US-3780]",
+    (mode, name) => {
+      renderMark(<SchedulingModeCell node={{ task: { scheduling_mode: mode } } as PlanningNode} />);
+      const mark = screen.getByRole("img", { name });
+      expect(mark.querySelector("title")?.textContent).toBe(name);
+    },
+  );
+
+  it("names the triangle of a link in conflict, for the pointer too [US-3780]", () => {
+    const [a, b] = ["a", "b"];
+    renderMark(
+      <ConflictMark
+        node={
+          {
+            node_id: b,
+            row_number: 5,
+            predecessors: [{ predecessor_node_id: a, predecessor_row_number: 4 }],
+            task: {
+              link_conflicts: [
+                {
+                  predecessor_node_id: a,
+                  successor_node_id: b,
+                  manual_node_id: b,
+                  link_type: "finish_to_start",
+                },
+              ],
+            },
+          } as unknown as PlanningNode
+        }
+      />,
+    );
+    const mark = screen.getByRole("img");
+    const name = mark.getAttribute("aria-label") ?? "";
+    expect(name).not.toBe("");
+    expect(mark.querySelector("title")?.textContent).toBe(name);
+  });
 });

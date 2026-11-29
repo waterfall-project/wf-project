@@ -31,6 +31,8 @@ The label of a project you may consult is a link that opens it.
 
 Every figure is the server’s: a quantity of the portfolio is the sum of those of the projects, an index or a percentage the ratio of these sums, never an average. A project in pricing counts for its amount weighted by its probability of winning, except in the gross pipeline. A value the server cannot calculate says so, with its reason, and is never worth zero. The zone of an index is read by its signal, never by the colour alone.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover. An icon tells the zone: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
+
 ## Keyboard gestures
 
 - The list is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.

@@ -23,6 +23,8 @@ Lue en décaissements, la courbe devient **Décaissements cumulés du portefeuil
 
 Chaque point est la somme des points des projets, telle que le serveur la calcule ; rien n’est sommé ni décalé dans le navigateur. La courbe du coût réel monte par marches, à la date de chaque pièce. Une valeur que le serveur ne peut pas calculer laisse un trou dans sa courbe, et sa ligne de la table dit pourquoi. Les courbes se distinguent sans leur couleur : chacune est nommée à son extrémité.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - `Tab` parcourt les filtres et les commandes des graphiques ; la table des valeurs, plus large que la fenêtre, défile au clavier.

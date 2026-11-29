@@ -30,6 +30,8 @@ The budgeted amount, the re-estimated at the previous review and the re-estimate
 
 Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
 
+An icon tells the zone: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
+
 ## Keyboard gestures
 
 - The grid is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.
