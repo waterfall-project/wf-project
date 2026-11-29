@@ -267,6 +267,35 @@ function OptionList<O extends ComboboxOption>({
   );
 }
 
+/** What the field shows of the value picked: the label of its option, else the text given. */
+function textOf(
+  groups: readonly ComboboxGroup[],
+  value: string | undefined,
+  valueText: string | undefined,
+): string {
+  const picked = groups.flatMap((group) => group.options).find((option) => option.value === value);
+  return picked?.label ?? valueText ?? "";
+}
+
+/** What the field says of its list: whether it is open, which it is, which option is active. */
+function listAria(expanded: boolean, listId: string, activeId: string | undefined) {
+  return {
+    "aria-expanded": expanded,
+    "aria-controls": expanded ? listId : undefined,
+    "aria-activedescendant": expanded ? activeId : undefined,
+  };
+}
+
+/** The live region that says nothing matches: mounted with the field, its text alone changing. */
+function NoMatch({ said }: { readonly said: boolean }) {
+  const t = useTranslations("combobox");
+  return (
+    <span role="status" className="sr-only">
+      {said ? t("noMatch") : ""}
+    </span>
+  );
+}
+
 /** Render a field to search a list in. */
 export function Combobox<O extends ComboboxOption>({
   id,
@@ -281,7 +310,7 @@ export function Combobox<O extends ComboboxOption>({
   defaultQuery,
   placeholder,
   inputRef,
-  autoFocus = false,
+  autoFocus,
   portalContainer,
   className,
 }: ComboboxProps<O>) {
@@ -314,12 +343,12 @@ export function Combobox<O extends ComboboxOption>({
     }
   };
   useEffect(() => {
-    if (autoFocus) {
+    if (autoFocus === true) {
       document.getElementById(fieldId)?.focus();
     }
   }, [autoFocus, fieldId]);
-  const picked = groups.flatMap((group) => group.options).find((option) => option.value === value);
-  const shownText = picked?.label ?? valueText ?? "";
+  const shownText = textOf(groups, value, valueText);
+  const searching = query !== undefined;
 
   const close = () => {
     setOpen(false);
@@ -335,7 +364,7 @@ export function Combobox<O extends ComboboxOption>({
       open,
       values,
       current,
-      searching: query !== undefined,
+      searching,
       cancels: onCancel !== undefined,
       openList: () => {
         follow.current = true;
@@ -363,7 +392,7 @@ export function Combobox<O extends ComboboxOption>({
   };
 
   return (
-    <Popover open={open && (expanded || query !== undefined)}>
+    <Popover open={open && (expanded || searching)}>
       <PopoverAnchor asChild>
         <div ref={anchor} className={cn("w-full", className)}>
           <Input
@@ -371,11 +400,7 @@ export function Combobox<O extends ComboboxOption>({
             id={fieldId}
             role="combobox"
             aria-label={label}
-            aria-expanded={expanded}
-            aria-controls={expanded ? listId : undefined}
-            aria-activedescendant={
-              expanded && current !== undefined ? optionId(current) : undefined
-            }
+            {...listAria(expanded, listId, current === undefined ? undefined : optionId(current))}
             aria-autocomplete="list"
             autoComplete="off"
             placeholder={placeholder}
@@ -408,9 +433,7 @@ export function Combobox<O extends ComboboxOption>({
               }
             }}
           />
-          <span role="status" className="sr-only">
-            {open && query !== undefined && values.length === 0 ? t("noMatch") : ""}
-          </span>
+          <NoMatch said={open && searching && values.length === 0} />
         </div>
       </PopoverAnchor>
       <PopoverContent

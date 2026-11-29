@@ -386,6 +386,16 @@ function offeredGroups(
   return roleGroups(roles, props.nodes, option, names.node);
 }
 
+/** How the picker is laid out: its visible labels, hidden in a cell, and the space between fields. */
+function layoutOf(compact: boolean | undefined): {
+  readonly labelClass: string | undefined;
+  readonly layout: string;
+} {
+  return compact === true
+    ? { labelClass: "sr-only", layout: "grid gap-2" }
+    : { labelClass: undefined, layout: "grid gap-3" };
+}
+
 /** Render the picker of what a line is made of. */
 export function EntryPicker(props: EntryPickerProps) {
   const { costTypes, categories, roles, nodes, value, onPick } = props;
@@ -409,7 +419,7 @@ export function EntryPicker(props: EntryPickerProps) {
       }
     }
   }, [nature, proposed, onNature]);
-  const labelClass = props.compact === true ? "sr-only" : undefined;
+  const { labelClass, layout } = layoutOf(props.compact);
   const labour = costTypes.find((type) => type.cost_type_id === nature)?.kind === "labor";
   const names: Names = {
     coded: (entry) => reference("codedChoice", { code: entry.code, label: entry.label }),
@@ -444,7 +454,7 @@ export function EntryPicker(props: EntryPickerProps) {
     }
   };
   return (
-    <div className={props.compact === true ? "grid gap-2" : "grid gap-3"} onKeyDown={onKeyDown}>
+    <div className={layout} onKeyDown={onKeyDown}>
       {fixed ? null : (
         <NatureChoice natures={natures} nature={nature} onChoose={choose} labelClass={labelClass} />
       )}
