@@ -23,6 +23,8 @@ De haut en bas :
 
 Tout chiffre est celui du serveur : les totaux portent sur toutes les lignes que les filtres retiennent, jamais sur la seule page, et le **Total général** est toujours la somme du **Périmètre suivi** et de l’**Exclu du périmètre suivi**. Le **Dernier import** est celui du projet, quels que soient les filtres ; sans import, la date manque. **Hors sous-projet** retient les lignes imputées au seul projet. Les colonnes conservées sont celles des lignes retenues, dans l’ordre des imports puis du fichier, les mêmes d’une page à l’autre ; leurs valeurs sont celles du fichier, triées comme du texte, les lignes qui n’en ont pas venant après. Les lignes s’ordonnent par défaut des pièces les plus récentes aux plus anciennes. Une ligne se désigne par sa pièce et son poste, deux postes d’une même pièce faisant deux lignes. Chaque colonne que la [correspondance de l’extraction](FBS-3.1.3.md) déclare conservée est une colonne de plus, sous le nom que le fichier lui donne ; elle se trie, mais n’entre dans aucun calcul.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - La grille est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

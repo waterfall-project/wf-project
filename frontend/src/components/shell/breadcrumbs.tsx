@@ -49,7 +49,7 @@ export function Breadcrumbs({
     <>
       <Separator orientation="vertical" className="h-4!" />
       <Breadcrumb aria-label={t("breadcrumbs.label")} className="min-w-0 flex-1">
-        <BreadcrumbList className="flex-nowrap">
+        <BreadcrumbList className="flex-nowrap min-[1440px]:flex-wrap">
           {crumbs.map((crumb, index) => {
             const last = index === crumbs.length - 1;
             return (
@@ -58,13 +58,16 @@ export function Breadcrumbs({
                 <BreadcrumbItem>
                   {crumb.href === undefined || last ? (
                     <BreadcrumbPage
+                      title={text(crumb)}
                       aria-current={last ? "page" : undefined}
                       className={last ? "font-medium" : "text-muted-foreground"}
                     >
                       {text(crumb)}
                     </BreadcrumbPage>
                   ) : (
-                    <BreadcrumbLink href={crumb.href}>{text(crumb)}</BreadcrumbLink>
+                    <BreadcrumbLink href={crumb.href} title={text(crumb)}>
+                      {text(crumb)}
+                    </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
               </Fragment>

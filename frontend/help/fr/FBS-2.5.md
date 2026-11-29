@@ -27,6 +27,8 @@ Dans la vue :
 
 Toutes les sommes sont calculées par le serveur et marquées Σ. La provision d’un risque est sa gravité pondérée par sa probabilité. Une valeur que le serveur ne peut pas calculer le dit, avec sa raison, et ne vaut jamais zéro. Un risque dont la gravité ne peut pas être rapportée à l’assiette du projet n’est pas tracé dans la matrice, et la matrice dit combien et pourquoi. La zone d’une case se lit par son signal, jamais par la seule couleur.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - `Tab` parcourt les filtres, les tables, les liens et les commandes de la matrice ; `Entrée` sur le nom d’un projet l’ouvre.

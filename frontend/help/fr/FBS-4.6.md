@@ -32,6 +32,8 @@ Ces saisies ne se font que sur la révision en cours, là où elle liste « Mod
 
 La gravité, la provision et le coût à la survenance sont calculés par le serveur : la gravité est le total du devis propre du risque ; la provision d’un risque identifié, sa gravité pondérée par sa probabilité, celle d’un risque survenu ou écarté, la provision qu’il portait dans la révision de référence ; le coût à la survenance, le total du devis propre quand le risque a été déclaré survenu. Ils ne se saisissent pas : une cellule calculée nomme les règles dont sa valeur dépend. Le pied du registre porte le total général des provisions.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol. Dans la colonne « Case de la matrice », une icône dit la zone du risque : un rond coché pour nominal, un triangle pour vigilance, un octogone pour alerte ; son infobulle la nomme.
+
 ## Les gestes au clavier
 
 - Le registre est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Page préc.` et `Page suiv.` d’un écran.

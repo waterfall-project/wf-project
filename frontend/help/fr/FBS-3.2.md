@@ -26,6 +26,8 @@ Une modification du référentiel ne touche aucune révision marquée, qui garde
 
 Rien ne se calcule ici : chaque table montre les objets tels que le serveur les tient, et son pied dit combien elle en retient. Les définitions des colonnes des trois tables suivent.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - Chaque table est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

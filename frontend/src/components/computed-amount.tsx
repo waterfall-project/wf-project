@@ -7,9 +7,9 @@
  */
 "use client";
 
-import { Sigma } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 
+import { ComputedMark } from "@/components/computed-mark";
 import { FigureTerm } from "@/components/figures-card";
 import { useCurrency } from "@/currency/context";
 import { formatMoney } from "@/i18n/format";
@@ -19,12 +19,11 @@ import { formatMoney } from "@/i18n/format";
  * hears as « computed » (WF-IHM-0030).
  */
 export function ComputedAmount({ amount }: { readonly amount: string }) {
-  const t = useTranslations("grid");
   const locale = useLocale();
   const currency = useCurrency();
   return (
     <span className="inline-flex items-center gap-1 tabular-nums">
-      <Sigma role="img" aria-label={t("computed")} className="size-3 shrink-0" />
+      <ComputedMark />
       {formatMoney(amount, locale, currency)}
     </span>
   );

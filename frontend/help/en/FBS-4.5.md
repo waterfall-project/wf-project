@@ -28,6 +28,10 @@ The grid is entered only where the main structure lists “Re-estimate the remai
 
 The budgeted amount, the re-estimated at the previous review and the re-estimated amount are calculated by the server; the quantities at the previous review are kept, never entered. Only the current quantity, effort and unit disbursement are entered, one line at a time. The finish of a task is read without being entered, and a finish passed bears its own mark. The column “Subproject” is hidden as long as you do not show it through **Columns**.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
+An icon tells the zone: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
+
 ## Keyboard gestures
 
 - The grid is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.

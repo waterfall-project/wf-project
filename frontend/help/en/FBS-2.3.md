@@ -26,6 +26,8 @@ The chart:
 
 An index of the portfolio is a ratio of sums — the earned value of all the projects over their actual cost, or over their planned value —, never the average of the indices of the projects. A value the server cannot calculate says so, with its reason, and is never worth zero; in the chart, it leaves a gap in its curve. The zones are read by their signal, never by the colour alone.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
 ## Keyboard gestures
 
 - `Tab` goes through the filters, the tables and the commands of the chart.

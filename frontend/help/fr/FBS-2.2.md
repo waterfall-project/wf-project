@@ -32,6 +32,8 @@ L’horizon, le seuil et le nœud d’organisation vivent dans l’adresse de la
 
 Toute valeur est celle du serveur : la charge d’un rôle est la somme des charges des projets du périmètre, le total d’un mois celle des rôles, la capacité du périmètre celle des rôles retenus. Un taux que le serveur ne peut pas calculer le dit, avec sa raison, et ne vaut jamais zéro. Les zones — surcharge, sous-charge — se lisent par leur signal, jamais par la seule couleur.
 
+Une icône dit la zone : un rond coché pour nominal, un triangle pour vigilance, un octogone pour alerte ; son infobulle la nomme.
+
 ## Les gestes au clavier
 
 - `Tab` parcourt les filtres, les commandes du graphique et ses tables ; une table plus large que la fenêtre défile au clavier.
