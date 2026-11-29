@@ -443,7 +443,9 @@ EP-08 also depends on EP-27, whose branch is a distinct one, it is created from 
 EP-27 are delivered, as the rule says (decision of 2026-11-17, at the framing of EP-08). Fifth:
 `epic/EP-11` created from `epic/EP-08` as soon as its base lot, US-2550/L1 (#3822), is merged, which
 gives it the migration of the risks and the declared interface of `core/risks` (decision of
-2026-11-17, at the framing of EP-11).
+2026-11-17, at the framing of EP-11). Sixth: `epic/EP-37` created from `epic/EP-13` without waiting
+for its delivery, everything they share being merged there and its remaining lots writing no file of
+EP-37 (decision of 2026-11-29).
 
 The chain runs on every pull request, towards an epic's branch as towards `main`, and
 none is merged if it fails.

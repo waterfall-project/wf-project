@@ -90,9 +90,16 @@ du `limit` par défaut des listes, qui reste 50 (US-3770, #4942).
 
 ## Préalables
 
-- **EP-13 livré** : `epic/EP-37` se tire de `main` après sa fusion. EP-13 modifie
-  `api/client.ts`, `api/problem.ts`, `backup-commands.tsx` et `eslint.config.mjs`, que US-3840 et
-  US-3880 reprennent (décision de l'auteur du 2026-11-28).
+- **`epic/EP-37` se tire d'`epic/EP-13`**, sans attendre sa livraison — l'exception du README
+  (« Branches »), décidée par l'auteur le 2026-11-29. EP-13 modifie `api/client.ts`,
+  `api/problem.ts`, `backup-commands.tsx`, `eslint.config.mjs`, `format.ts`, `settings-grid.tsx`
+  et `e2e/backups.spec.ts`, que des lots d'EP-37 reprennent : tous y sont déjà fusionnés, et ses
+  lots restants — US-2990/L2 (#4122), L4 (#5243) et L5 (#5245), US-3000 (#4077) — ne touchent que le
+  Compose, les outils, le back et les aides des parcours (`realm.ts`, `contract.ts`), qu'aucun lot
+  d'EP-37 n'écrit. Au tirage, la branche reprend aussi `main`, qui porte ce fichier et la révision
+  1.0.11 de la spécification qu'`epic/EP-13` n'a pas encore. Elle reprend ensuite `epic/EP-13` à
+  chaque lot que celui-ci fusionne, reprend `main` après la fusion d'EP-13 dans `main`, et se
+  fusionne dans `main` après lui, jamais avant.
 - **La révision 1.0.11 de la spécification**, pour trois US seulement, qui l'attendent dans
   `main` ; les autres partent sans elle :
   - US-3720 (les colonnes du planning) attend #5181 (WF-PLA-0130, « affiché » lu « disponible ») ;
@@ -206,8 +213,8 @@ Repris d'EP-30 au cadrage (décision de l'auteur du 2026-11-28) :
 ## Conception
 
 Écrite le 2026-11-28, après la validation des US par l'auteur le même jour, contre `main`
-(3f40b7368) et les branches `epic/EP-13` (864e47d6b), dont elle suppose le code — EP-13 se
-fusionnant avant le premier lot —, et `epic/EP-30` (c6298cf02), qui attend EP-37. Chaque issue
+(3f40b7368) et les branches `epic/EP-13` (864e47d6b), dont elle suppose le code — `epic/EP-37` se
+tirant d'`epic/EP-13` (« Préalables ») —, et `epic/EP-30` (c6298cf02), qui attend EP-37. Chaque issue
 reçue porte sa proposition, ses fichiers et ses tests, et fait foi pour le détail ; ce qui suit ne
 dit que ce que les issues laissent ouvert, ce qui s'en écarte, et comment les pièces communes
 s'emboîtent.
@@ -338,8 +345,9 @@ suivantes la réemploient sans la redéfinir.
 
 **Les EPIC voisins.**
 
-- **EP-13** se fusionne avant le premier lot ; EP-37 reprend ses `client.ts`, `problem.ts`,
-  `backup-commands.tsx` et `eslint.config.mjs`.
+- **EP-13** : `epic/EP-37` se tire de sa branche et la reprend à chaque lot qu'il fusionne
+  (« Préalables ») ; EP-37 reprend ses `client.ts`, `problem.ts`, `backup-commands.tsx` et
+  `eslint.config.mjs`.
 - **EP-30** attend EP-37 (décision de l'auteur du 2026-11-28). Il a réécrit sur sa branche
   `structure-gestures.tsx`, `estimate-grid.tsx`, `planning-grid.tsx`, `mark-command.tsx` et les pages
   du devis, du planning et des risques ; il reprendra `main` après EP-37 et réglera ces conflits, et
@@ -378,6 +386,10 @@ Une remarque de règle ou de calcul va à l'EPIC qui touche son code.
 
 - **Un seul EPIC, après EP-13 et avant EP-30** (décision de l'auteur du 2026-11-28) : une scission en
   deux a été écartée ; EP-30, en attente, reprend les conflits des grilles.
+- **`epic/EP-37` tirée d'`epic/EP-13`, sans attendre sa livraison** (décision de l'auteur du
+  2026-11-29) : tout ce qu'EP-37 partage avec EP-13 est déjà dans sa branche, et ses lots restants
+  n'écrivent aucun fichier d'EP-37. Écarté : tirer de `main` après la fusion d'EP-13, qui mettait
+  les deux EPIC en série pour la seule publication d'EP-13.
 - **Le graphique des risques passe ici, la tendance reste à EP-30** (2026-11-28) : écarté, reprendre
   toute US-3160, qui aurait fait d'EP-37 un EPIC `front, back` clôturant `WF-RIS-0040-A` et
   attendant la gravité signée d'US-3080.

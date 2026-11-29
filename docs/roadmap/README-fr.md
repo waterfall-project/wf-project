@@ -440,7 +440,9 @@ attendent EP-26 dans `main`. `epic/EP-08` ne garde pas son lot pivot : depuis qu
 d'EP-27, dont la branche est distincte, elle se tire de `main` une fois EP-10 et EP-27 livrés, selon
 la règle (décision du 2026-11-17, au cadrage d'EP-08). Cinquième : `epic/EP-11` tirée d'`epic/EP-08`
 dès la fusion de son socle, US-2550/L1 (#3822), qui lui donne la migration des risques et l'interface
-déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11).
+déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11). Sixième : `epic/EP-37` tirée
+d'`epic/EP-13` sans attendre sa livraison, tout ce qu'ils partagent y étant fusionné et ses lots
+restants n'écrivant aucun fichier d'EP-37 (décision du 2026-11-29).
 
 La chaîne s'exécute sur toute pull request, vers une branche d'EPIC comme vers `main`, et
 aucune n'est fusionnée si elle échoue.
