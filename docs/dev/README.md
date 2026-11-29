@@ -408,13 +408,12 @@ exports, FBS-4.3.4, and the task tree, FBS-4.3.5, under the planning
 workload plan of the project, FBS-4.4.4, under the estimate (`…/workload`), and the Kanban,
 FBS-4.5.3, under the remaining to commit (`…/kanban`). The navigation shows it, indented under its
 function, in a list nested in the element of that function, with the guard of the leaf and in the
-same context; the screen of its function leads to it too, but for the three leaves of the planning. The platform menu renders the leaves of
-its functions the same way, the current leaf marked `aria-current`. The current link,
-`aria-current="page"`, is that of the leaf; its function, which is the path, carries
-`aria-current="true"`. Folded to icons, the bar shows only the function, marked so when the page is
-one of its leaves. `readContext` reads it as its function, and the breadcrumb places it after it,
-including a leaf of scope `platform`, in its FBS block. A leaf
-that the screen of its function shows itself, where the ergonomics put it, is a section
+same context; the screen of its function leads to it too, but for the three leaves of the planning.
+The platform menu renders the leaves of its functions the same way, the current leaf marked
+`aria-current`. The current link, `aria-current="page"`, is that of the leaf; its function, which
+is the path, carries `aria-current="true"`. Folded to icons, the bar shows only the function,
+marked so when the page is one of its leaves. `readContext` reads it as its function, and the
+breadcrumb places it after it, including a leaf of scope `platform`, in its FBS block. A leaf that the screen of its function shows itself, where the ergonomics put it, is a section
 (`sections`) of its function, addressed by the route of that function: its `code`, the role of what
 shows it (`role`: `region`, `grid`, `treegrid`, `columnheader` or `heading`) and the key of its name
 (`name`) — the work breakdown, FBS-4.2.1, is the « Work breakdown » region of the project
@@ -434,14 +433,19 @@ function of the FBS or a leaf filed under another function than its own, on a ro
 page answers — the page of `[...path]`, which says « not found », answers none —, and on a leaf
 with its own screen that the page of its function does not name by `leafOf("FBS-…")`, and so
 cannot lead to — but for `LED_BY_THE_MENU`, the three leaves of the planning (timelines,
-imports and exports, task tree), which the menu alone leads to (US-3790). A leaf that has no screen yet would be declared, with its reason and the issue
-that follows it, in `WITHOUT_SCREEN` of `tools/src/wftools/screens.py`, empty today; the
-declaration fails as soon as the table addresses the leaf. The path `frontend/e2e/screens.spec.ts`
+imports and exports, task tree), which the menu alone leads to (US-3790, #3544). That list is
+checked against the tree of the FBS, the table and the page: it fails on a code that is neither a
+leaf of the FBS nor a leaf with its own screen in the table, and on a leaf that the page of its
+function names by `leafOf`, which must then be dropped from it; a test compares it with that of
+`frontend/e2e/screens.spec.ts`. A leaf that has no screen yet would be declared, with its reason
+and the issue that follows it, in `WITHOUT_SCREEN` of `tools/src/wftools/screens.py`, empty today;
+the declaration fails as soon as the table addresses the leaf. The path `frontend/e2e/screens.spec.ts`
 (`make e2e`, full tier) proves the links in a browser, one path per route, drawn from the table: a
 function is reached by a click on a link of the navigation — from the screen of another function
 of its block, or of a revision for a function of a project —, a leaf with its own screen by a click
-on a link of the screen of its function, but for those the menu alone leads to; the link must be visible, the route is compiled in
-advance (`compile`), and a starting project screen opens hydrated (`openHydrated`). Each screen
+on a link of the screen of its function, but for those the menu alone leads to; the link must be
+visible, the route is compiled in advance (`compile`), and a starting project screen opens hydrated
+(`openHydrated`). Each screen
 reached names its function and shows its sections. A route added to the table therefore has its
 path.
 Three scopes: outside a project; `project`, the functions of the project itself — revisions,

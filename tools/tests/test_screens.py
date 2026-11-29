@@ -3,11 +3,12 @@
 """Tests of the check of the screens of the front against the FBS."""
 
 import json
+import re
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from wftools import projection, screens
+from wftools import REPOSITORY, projection, screens
 from wftools.projection import Function
 
 if TYPE_CHECKING:
@@ -24,8 +25,15 @@ TREE = (
     Function("FBS-4.4.4", "Plan de charge du projet"),
     Function("FBS-4.9", "Cycle de vie du projet"),
 )
+LED_BY_THE_MENU = screens.LED_BY_THE_MENU  # the repository's own, before the fixture empties it
 ESTIMATE = "/projects/[projectId]/revisions/[revisionId]/estimate"
 WORKLOAD = "/projects/[projectId]/revisions/[revisionId]/workload"
+
+
+@pytest.fixture(autouse=True)
+def _no_leaf_led_by_the_menu(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Declare no leaf led by the menu: those of the repository are not in the small TREE."""
+    monkeypatch.setattr(screens, "LED_BY_THE_MENU", frozenset[str]())
 
 
 def table() -> dict[str, object]:
@@ -142,6 +150,49 @@ def test_a_leaf_the_menu_alone_leads_to_needs_no_link_on_the_page_of_its_functio
     pages = app()
     pages[ESTIMATE] = ""
     assert screens.confront(TREE, table(), pages, {}) == []
+
+
+def test_a_leaf_declared_led_by_the_menu_that_is_not_in_the_fbs_is_named(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # [US-3790] the exemption is checked against the tree, the table and the page.
+    monkeypatch.setattr(screens, "LED_BY_THE_MENU", frozenset({"FBS-4.4.9"}))
+    assert screens.confront(TREE, table(), app(), {}) == [
+        "FBS-4.4.9: declared led by the menu, but not a leaf of the FBS",
+        "FBS-4.4.9: declared led by the menu, but not a leaf of the table",
+    ]
+
+
+def test_a_leaf_declared_led_by_the_menu_that_is_not_in_the_table_is_named(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(screens, "LED_BY_THE_MENU", frozenset({"FBS-3.2.1"}))
+    assert screens.confront(TREE, table(), app(), {}) == [
+        "FBS-3.2.1: declared led by the menu, but not a leaf of the table"
+    ]
+
+
+def test_a_leaf_declared_led_by_the_menu_that_its_page_names_is_named(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(screens, "LED_BY_THE_MENU", frozenset({"FBS-4.4.4"}))
+    assert screens.confront(TREE, table(), app(), {}) == [
+        (
+            "FBS-4.4.4: led by the menu, but the page of FBS-4.4 links to it:"
+            " drop it from LED_BY_THE_MENU"
+        )
+    ]
+
+
+def test_the_repository_leaves_led_by_the_menu_are_those_of_the_end_to_end_spec() -> None:
+    # [US-3790] the list is written twice, here and in the spec of the screens: one only.
+    spec = REPOSITORY / "frontend" / "e2e" / "screens.spec.ts"
+    line = next(
+        row
+        for row in spec.read_text(encoding="utf-8").splitlines()
+        if row.startswith("const LED_BY_THE_MENU")
+    )
+    assert set(re.findall(r"FBS-[\d.]+", line)) == LED_BY_THE_MENU
 
 
 @pytest.mark.parametrize(

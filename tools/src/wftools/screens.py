@@ -167,6 +167,7 @@ def confront(
         for route in routes(table)
         if route not in app
     )
+    findings.extend(_led_by_the_menu(table, leaves, app))
     for address in addresses(table):
         if (
             address.kind == "leaf"
@@ -194,6 +195,27 @@ def _address(
             f"{address.code}: a {address.kind} of {address.function} in the table,"
             " but not a leaf under it in the FBS"
         )
+
+
+def _led_by_the_menu(
+    table: dict[str, object], leaves: dict[str, Function], app: dict[str, str]
+) -> Iterator[str]:
+    """Yield what is wrong with the leaves declared led by the menu alone."""
+    placed = {a.code: a for a in addresses(table) if a.kind == "leaf"}
+    for code in sorted(LED_BY_THE_MENU):
+        address = placed.get(code)
+        if code not in leaves:
+            yield f"{code}: declared led by the menu, but not a leaf of the FBS"
+        if address is None:
+            yield f"{code}: declared led by the menu, but not a leaf of the table"
+            continue
+        function = next((o for o in addresses(table) if o.code == address.function), None)
+        source = app.get(function.route) if function is not None else None
+        if source is not None and f'leafOf("{code}")' in source:
+            yield (
+                f"{code}: led by the menu, but the page of {address.function} links to it:"
+                " drop it from LED_BY_THE_MENU"
+            )
 
 
 def _led_to(address: Address, table: dict[str, object], app: dict[str, str]) -> Iterator[str]:
