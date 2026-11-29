@@ -173,12 +173,12 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-28](EP-28-chaine-et-outillage.md) | Chaîne et outillage de développement | livré | rien |
 | [EP-29](EP-29-habilitations-specification-1-0-7.md) | Habilitations et comptes : suites de la spécification 1.0.7 | prêt | EP-08 |
 | [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risques préparés comme des différentiels | en cours | EP-08, EP-11 |
-| [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | en cours | EP-08 |
+| [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | livré | EP-08 |
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | livré | EP-08 |
 | [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie et collage | à planifier | EP-08 |
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | à planifier | EP-30 |
-| [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | à planifier | EP-08, EP-11 |
+| [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | en cours | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | à planifier | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | à planifier | EP-13 |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
@@ -441,7 +441,9 @@ attendent EP-26 dans `main`. `epic/EP-08` ne garde pas son lot pivot : depuis qu
 d'EP-27, dont la branche est distincte, elle se tire de `main` une fois EP-10 et EP-27 livrés, selon
 la règle (décision du 2026-11-17, au cadrage d'EP-08). Cinquième : `epic/EP-11` tirée d'`epic/EP-08`
 dès la fusion de son socle, US-2550/L1 (#3822), qui lui donne la migration des risques et l'interface
-déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11).
+déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11). Sixième : `epic/EP-37` tirée
+d'`epic/EP-13` sans attendre sa livraison, tout ce qu'ils partagent y étant fusionné et ses lots
+restants n'écrivant aucun fichier d'EP-37 (décision du 2026-11-29).
 
 La chaîne s'exécute sur toute pull request, vers une branche d'EPIC comme vers `main`, et
 aucune n'est fusionnée si elle échoue.

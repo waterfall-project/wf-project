@@ -274,6 +274,66 @@ Reportés par EP-13 le 2026-11-22 (décision de l'auteur), rattachés à #4596, 
   → proposé : US-3420 ;
 - #4638 — outil : l'essai réel de Grafana importe un autre module de test → proposé : US-3460.
 
+Reportés par EP-13 le 2026-11-26 (décision de l'auteur), rattachés à #4596, à placer — plus aucun
+lot d'EP-13 ne touche ces fichiers :
+
+- #5011 — front : le commentaire du filtre « Nature » de `reference-manager.spec.ts:203` dit
+  « délai d'une action » pour `WORKING`, le délai d'une lecture d'écran ;
+- #5015 — front : le parcours d'inactivité de `sign-in.spec.ts` ferme ses contextes hors d'un
+  `finally` (le défaut de #3133), avec #5019 ;
+- #5019 — front : le premier parcours de `sign-in.spec.ts` asserte avant le `try` qui retire la
+  personne du fournisseur ;
+- #5052 — back : la réserve de partitions d'US-2830/L4, deux cas éprouvés par lecture seulement (la
+  prise concurrente d'un jeu que le remplissage supprime, les jeux incomplets sur plusieurs
+  parentes), et la complétion d'un jeu comparée à un jeu neuf ;
+- #5072 — front : les parcours contre le service ne citent pas tous la fonction de WF-INTF-0010-A
+  qu'ils jouent ; un contrôle constate que chacune a son parcours (la moitié restante de #4699,
+  dont FLX-07 est couvert par US-2990/L1).
+
+Reportés par EP-13 le 2026-11-27 (décision de l'auteur), rattachés à #4596, à placer :
+
+- #5060 — back : le déterminisme des identifiants d'une révision copiée n'a pas de test dans le
+  noyau ;
+- #5066 — front : aucun test ne vérifie que chaque valeur d'`AuditAction` et d'`AuditObjectKind` a
+  son libellé dans les deux catalogues ;
+- #5095 — back : le réessai de la seconde étape verrouillée de la migration 0056 n'est pas éprouvé ;
+- #5109 — outil : la garde des écrivains du journal ne voit pas une fonction publique qui écrit
+  par un privé, ni une écrivante `async` (US-2980/L2) ;
+- #5130 — back : le déclencheur du journal ouvert à la copie anonymisée n'éprouve pas sa condition
+  sur `session_user`, qui ferme le passage par une fonction `SECURITY DEFINER` (US-2960) ;
+- #5110 — back : trois mineurs de lisibilité des tests Keycloak après US-2890/L4 ; le fichier
+  `test_keycloak_authentication.py` est à la limite de 1000 lignes.
+
+Reportés par EP-13 le 2026-11-28 (décision de l'auteur), relevés à la revue locale d'US-2800/L9
+#5157, rattachés à US-3460b #5226 — la répartition des tests du back que L9 a posée pour #5155 :
+
+- #5166 — back : rien ne signale un test lent du back non marqué `heavy` → US-3460b : une
+  annotation de GitHub, sans échec ; écartés : la marque posée d'après une fixture, un échec sur
+  durée ;
+- #5172 — back : la place des tests `heavy` en tête de tranche, le guide et le coût du test de
+  répartition → US-3460b ;
+- #5218 — back : le test de répartition remplace `PYTHONPATH` au lieu de l'étendre → US-3460b.
+- #5232 — back : les lourds sur le témoin ne tombent après le chargement du gabarit que dans la
+  dernière tranche (revue, tour 4) → US-3460b, avec le point 1 de #5172.
+
+Reportés par EP-13 le 2026-11-28 (décision de l'auteur), rattachés à #4596, à placer :
+
+- #5043 — front : le parcours des sauvegardes lit sa grille filtrée sans attendre la liste filtrée
+  (`backup-schedule.spec.ts:309, 326`), faux rouge ou faux vert possible (US-2910/L8) ;
+- #5173 — front : `no-install.spec.ts` n'ouvre qu'un écran et ne laisse aucun temps à ce qu'il
+  cherche (US-0290) ;
+- #5174 — front : `mobile.spec.ts` tire du catalogue des verbes d'écriture inutilisables comme
+  préfixe (US-0290).
+
+Instabilités de la file vues une fois, entrée connue posée, suivies par EP-36 (décision de l'auteur
+du 2026-11-28) — vues une seconde fois, le pilote de l'EPIC où elles sont vues ouvre le petit lot
+qui en établit la cause, sans élargir un délai :
+
+- #5177 — test : `risks-service.spec.ts:16` dépasse son délai quand la base du job de service
+  n'accepte plus de connexion ;
+- #5220 — instabilité : `exchanges.spec.ts:375`, la préparation de l'estimation coupée par
+  `ECONNRESET` dans `service / paths`.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -875,6 +935,11 @@ couverture ne soit ni gonflé ni troué, et que deux copies d'une fixture ne dé
   un critère propre — US-0390 pour le second, que son commentaire nomme déjà.
 - propre à l'US (BRC-10) : `backend/tests/test_cost_imports.py`, qui n'a aucun test, est supprimé.
 - propre à l'US : `make requirements` passe.
+
+**Notes de réalisation.** US-3460b (#5226, ajouté le 2026-11-28) : quatre constats d'US-2800/L9
+(EP-13) sur la répartition des tests du back en morceaux et en processus (#5166, #5172, #5218,
+#5232). Il attend EP-13 dans `main` et la reprise de `main` par `epic/EP-36`, et relit
+`sharding.py` tel que L9 l'a fusionné ; il ne touche aucun fichier du lot unique d'US-3460.
 
 **Hors périmètre.** Le test du lien de mot de passe (`test_users_password_link.py`) et le test sans
 assertion de WF-REF-0150-A, que #3342 et #3960 (EP-29) réécrivent. Les branches dupliquées de
