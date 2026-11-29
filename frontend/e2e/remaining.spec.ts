@@ -842,3 +842,50 @@ test("inserts a line in the remaining to commit of a project in progress the run
     await calls.dispose();
   }
 });
+
+test("inserts three lines in a row by « Insérer, puis une autre » in the remaining to commit of a project in progress the run creates: the grid reads them in the order entered under their task, the focus on the last @shared [US-3650]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  // The twin against the service of `insert-line.spec.ts`, which reads only the bodies the dialog
+  // sends: here the service keeps the lines, and the order the grid reads them in is the order the
+  // chain placed them in, each after the one just created.
+  test.skip(!inService, "the fake back keeps nothing: `insert-line.spec.ts` reads the bodies sent");
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { grid, cell } = await openOwnRemaining(page, browser, calls, manager, "Reste chaîné");
+    await cell.click({ button: "right" });
+    await page
+      .getByRole("menu", { name: "Menu de la cellule" })
+      .getByRole("menuitem", { name: "Insérer une ligne" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Insérer une ligne" });
+    const labels = ["Chaîne un", "Chaîne deux", "Chaîne trois"] as const;
+    for (const [at, label] of labels.entries()) {
+      await pickEntry(page, dialog, "category", EXPENSE);
+      await dialog.getByRole("textbox", { name: "Libellé" }).fill(label);
+      const last = at === labels.length - 1;
+      await dialog
+        .getByRole("button", { name: last ? "Insérer" : "Insérer, puis une autre", exact: true })
+        .click();
+      await expect(page.getByText(`« ${label} » créée.`)).toBeVisible({ timeout: WORKING });
+    }
+    await expect(dialog).toHaveCount(0);
+    // The grid read anew shows the three lines side by side, in the order they were entered.
+    const rows = grid.getByRole("row", { name: /Chaîne (un|deux|trois)/ });
+    await expect(rows).toHaveCount(3, { timeout: WORKING });
+    const at = await columnsOf(grid, { label: "Libellé" });
+    for (const [index, label] of labels.entries()) {
+      await expect(rows.nth(index).getByRole("gridcell").nth(at.label)).toContainText(label);
+    }
+    // The focus is on the last line created, which the reading anew brings.
+    await expect(rows.last().getByRole("gridcell").nth(at.label)).toBeFocused({
+      timeout: WORKING,
+    });
+  } finally {
+    await calls.dispose();
+  }
+});

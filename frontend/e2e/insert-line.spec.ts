@@ -16,12 +16,12 @@ import { isServerAction } from "./server-action";
 // and answers the first example of `createNode` whatever was sent: the node created is always the
 // same, and what the dialog sends — the place of each line, after the one just created — is read in
 // the writes it asks, the server actions of Next. The order of the lines under their task, in a
-// service that keeps them, is proven by `structure-lines.dom.test.tsx` on the bodies it sends.
+// service that keeps them, is proven against the service by the twin of `remaining.spec.ts` (three
+// lines by « Insérer, puis une autre », read in the grid, the focus on the last), and on the bodies
+// by `structure-lines.dom.test.tsx`.
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const REMAINING = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;
-/** The node the fake back says it created, whatever was asked: the first example of `createNode`. */
-const CREATED = "01926f3a-7c00-7000-8000-000000000581";
 
 /** The cell of the label of a row of the grid, found by the name the row reads. */
 async function labelOf(grid: Locator, name: RegExp): Promise<Locator> {
@@ -70,7 +70,17 @@ test("inserts a line of expense by typing three letters of its category, the dia
     "aria-pressed",
     "true",
   );
-  await page.keyboard.type("sou");
+  // The arrows lead the choice: with one letter, many options match; the first is active,
+  // ArrowDown moves to the next, ArrowUp back to it. Typing on narrows to the one, Enter picks it.
+  await page.keyboard.type("s");
+  await expect(page.getByRole("option").nth(1)).toBeVisible();
+  const first = await search.getAttribute("aria-activedescendant");
+  expect(first).not.toBeNull();
+  await page.keyboard.press("ArrowDown");
+  await expect(search).not.toHaveAttribute("aria-activedescendant", first ?? "");
+  await page.keyboard.press("ArrowUp");
+  await expect(search).toHaveAttribute("aria-activedescendant", first ?? "");
+  await page.keyboard.type("ou");
   await expect(page.getByRole("option", { name: /Sous-traitance/ }).first()).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(search).toHaveValue(/Sous-traitance/);
@@ -124,45 +134,27 @@ test("inserts a line of labour found by the node it is filtered on, its sub-node
   expect(sent[0]).not.toContain('"cost_category_id"');
 });
 
-test("inserts three lines in a row by « Insérer, puis une autre », each after the one just created, the dialog open between them [US-3650]", async ({
+test("sends the first line of « Insérer, puis une autre » under its task, and closes where the answer holds no line under that task, chaining nothing [US-3650]", async ({
   page,
 }) => {
   test.slow();
   const sent = writes(page);
   const { dialog, cell } = await openDialog(page);
-  const search = dialog.getByRole("combobox", { name: "Catégorie" });
-  for (const [at, label] of ["Première", "Deuxième"].entries()) {
-    await pickEntry(page, dialog, "category", "Matériel électrique");
-    await dialog.getByRole("textbox", { name: "Quantité" }).fill(String(at + 2));
-    await dialog.getByRole("textbox", { name: "Libellé" }).fill(label);
-    await dialog.getByRole("button", { name: "Insérer, puis une autre" }).click();
-    await expect(page.getByText(`« ${label} » créée.`)).toBeVisible({ timeout: WORKING });
-    // The dialog stays open, the nature kept, the rest emptied, the search focused.
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Débours", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(search).toHaveValue("");
-    await expect(search).toBeFocused();
-    await expect(dialog.getByRole("textbox", { name: "Libellé" })).toHaveValue("");
-    await expect(dialog.getByRole("textbox", { name: "Quantité" })).toHaveValue("1");
-  }
   await pickEntry(page, dialog, "category", "Matériel électrique");
-  await dialog.getByRole("textbox", { name: "Libellé" }).fill("Troisième");
-  await dialog.getByRole("button", { name: "Insérer", exact: true }).click();
-  await expect(page.getByText("« Troisième » créée.")).toBeVisible({ timeout: WORKING });
+  await dialog.getByRole("textbox", { name: "Quantité" }).fill("2");
+  await dialog.getByRole("textbox", { name: "Libellé" }).fill("Première");
+  await dialog.getByRole("button", { name: "Insérer, puis une autre" }).click();
+  await expect(page.getByText("« Première » créée.")).toBeVisible({ timeout: WORKING });
+  // The fake back answers a line under another task whatever was asked: no line of the answer is
+  // under « Câblage des armoires », so the dialog does not go on from it — a next line would go
+  // after a line that is not there — and closes. The chain proper, which needs a service that keeps
+  // the lines, is played by the twin of `remaining.spec.ts`, and its bodies by
+  // `structure-lines.dom.test.tsx`.
   await expect(dialog).toHaveCount(0);
   await expect(cell).toBeFocused();
-  // One write each, in the order entered: the first under the task, the next after the line made
-  // just before.
-  expect(sent).toHaveLength(3);
+  expect(sent).toHaveLength(1);
   expect(sent[0]).not.toContain('"after_node_id"');
-  expect(sent[1]).toContain(`"after_node_id":"${CREATED}"`);
-  expect(sent[2]).toContain(`"after_node_id":"${CREATED}"`);
-  for (const [at, label] of ["Première", "Deuxième", "Troisième"].entries()) {
-    expect(sent[at]).toContain(`"label":"${label}"`);
-  }
+  expect(sent[0]).toContain('"label":"Première"');
 });
 
 test("scrolls the list of the search by the wheel inside the dialog, which is modal [US-3650]", async ({
