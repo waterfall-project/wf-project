@@ -628,3 +628,89 @@ describe("the option an exported image is drawn from (WF-IHM-0130)", () => {
     );
   });
 });
+
+describe("the names laid over the points of a scatter (US-3810)", () => {
+  /** A chart whose pixel of a point is its value times a scale the test changes. */
+  function scaled() {
+    const scale = { value: 10 };
+    const chart = {
+      setOption: vi.fn(),
+      on: vi.fn(),
+      resize: vi.fn(),
+      dispose: vi.fn(),
+      convertToPixel: (_: unknown, point: number[]) => [
+        (point[0] ?? 0) * scale.value,
+        (point[1] ?? 0) * scale.value,
+      ],
+    };
+    vi.mocked(init).mockImplementation(() => chart as unknown as ReturnType<typeof init>);
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe = () => {
+          observers.push(this.callback);
+        };
+        unobserve = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    return { scale, observers };
+  }
+
+  const scatter = (): ChartOption => ({ xAxis: {}, yAxis: {} });
+
+  function marked(marks: { name: string; value: [string, string]; size: number }[]) {
+    return (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <Chart title="Nuage" description="Un nuage." option={scatter} marks={marks}>
+          <table />
+        </Chart>
+      </NextIntlClientProvider>
+    );
+  }
+
+  const position = (name: string) => {
+    const mark = screen.getByRole("img", { name });
+    return [mark.style.left, mark.style.top];
+  };
+
+  afterEach(async () => {
+    const actual = await vi.importActual<typeof import("echarts/core")>("echarts/core");
+    vi.mocked(init).mockImplementation(actual.init);
+    vi.unstubAllGlobals();
+  });
+
+  it("lays each name over its point in a named group, again after a resize, a change of theme and a change of names alone [WF-IHM-0100-A]", async () => {
+    const { scale, observers } = scaled();
+    const marks: { name: string; value: [string, string]; size: number }[] = [
+      { name: "R1 : zone rouge", value: ["2", "3"], size: 12 },
+    ];
+    const { rerender } = render(marked(marks));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
+    expect(position("R1 : zone rouge")).toEqual(["14px", "24px"]);
+    // A resize: the axes have moved, the names follow.
+    scale.value = 20;
+    observers.forEach((notify) => {
+      notify();
+    });
+    await waitFor(() => {
+      expect(position("R1 : zone rouge")).toEqual(["34px", "54px"]);
+    });
+    // A change of theme draws again, and lays again.
+    scale.value = 30;
+    document.documentElement.setAttribute("data-theme", "dark");
+    await waitFor(() => {
+      expect(position("R1 : zone rouge")).toEqual(["54px", "84px"]);
+    });
+    // Other names, the same option: the drawing stays, the names are laid again on its axes.
+    const calls = vi.mocked(init).mock.calls.length;
+    rerender(marked([{ name: "R2 : zone jaune", value: ["1", "1"], size: 10 }]));
+    await waitFor(() => {
+      expect(position("R2 : zone jaune")).toEqual(["25px", "25px"]);
+    });
+    expect(screen.queryByRole("img", { name: "R1 : zone rouge" })).toBeNull();
+    expect(vi.mocked(init).mock.calls.length).toBe(calls);
+  });
+});

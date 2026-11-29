@@ -313,13 +313,14 @@ describe("the screen of the risks", () => {
     );
   });
 
-  it("starts the matrix as the account kept it, folded when it kept nothing", async () => {
+  it("hands the matrix no state to fold: the chart is always drawn, whatever the account kept [US-3810]", async () => {
     await risksAt();
-    expect(matrices.props.map(({ folded }) => folded)).toEqual([true]);
-    matrices.props = [];
     server.answers = { ...server.answers, "GET /me": "me_grid_settings" };
     await risksAt();
-    expect(matrices.props.map(({ folded }) => folded)).toEqual([false]);
+    expect(matrices.props.map((props) => Object.keys(props).sort())).toEqual([
+      ["computedAt", "matrix", "provenance"],
+      ["computedAt", "matrix", "provenance"],
+    ]);
   });
 
   it("hands the grid the risks in the order of the answer, of each the fields it reads alone", async () => {

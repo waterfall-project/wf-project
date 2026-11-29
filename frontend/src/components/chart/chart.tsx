@@ -18,9 +18,9 @@
  * The presentation is common to every chart (EP-25, US-2160, after the mock-up the author validated
  * on the workload, #3097): plain colours; slim bars, each part rounded and parted from the next by
  * a thread of the colour of the page (`bars`); an axis of values without its line nor its ticks,
- * read by a grid of light dashes (`valueAxis`), and no vertical line on a chart (`timeAxis`); the legend at
- * the top left, an entry a dot of its colour; the tooltip a card; the series under the pointer
- * stands out while the others fade (`presented`). The scale is never broken nor zoomed: the
+ * read by a grid of light dashes (`valueAxis`), and no vertical line on a chart (`timeAxis`); the
+ * legend at the top left, an entry a dot of its colour; the tooltip a card; the series under the
+ * pointer stands out while the others fade (`presented`). The scale is never broken nor zoomed: the
  * tooltip and the table give the values a tall month crushes.
  *
  * The series are told apart without their colour when the account asks for it (`useChartPatterns`,
@@ -689,6 +689,27 @@ export function exportPng(option: ChartOption, palette: ChartPalette, image: Cha
   }
 }
 
+/**
+ * A point of a scatter that the screen names: the drawing of a point is no element a reader of the
+ * screen or a test reaches, so an element of the page stands over it, of its size, named.
+ */
+export interface ChartMark {
+  /** What the point is called: the name of the element over it. */
+  readonly name: string;
+  /** Where the point is, on the first axes of the chart, as the series is given. */
+  readonly value: readonly [string, string];
+  /** The diameter of its drawing, in pixels. */
+  readonly size: number;
+}
+
+/** A mark laid out: the pixel of its centre in the drawing, and its diameter. */
+interface PlacedMark {
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+}
+
 /** A chart: its name, what it shows in a sentence, how it is drawn, and its values. */
 export interface ChartProps {
   /** The name of the chart, the caption of its figure. */
@@ -716,6 +737,11 @@ export interface ChartProps {
    */
   readonly onPoint?: (id: string) => void;
   /**
+   * The points of a scatter that bear a name of their own: each is laid over its drawing by an
+   * element named for it, which the pointer goes through. Memoised by the caller.
+   */
+  readonly marks?: readonly ChartMark[];
+  /**
    * Whether the drawing starts folded, so that a screen short of room keeps what follows the
    * chart in its window: a command shows it, and folds it again. The values stay under it. Only
    * the initial state: a later change of the prop does not fold nor unfold the drawing. A chart
@@ -724,6 +750,36 @@ export interface ChartProps {
   readonly folded?: boolean;
   /** Called with the state the command just gave the drawing: `true` folded, `false` shown. */
   readonly onFold?: (folded: boolean) => void;
+}
+
+/**
+ * The pixel of each named point, on the axes the chart has just drawn. The previous state is kept
+ * when nothing moved, so that a notification of the size that changes nothing renders nothing.
+ */
+function laidOut(
+  chart: ReturnType<typeof init>,
+  marks: readonly ChartMark[] | undefined,
+): (previous: readonly PlacedMark[]) => readonly PlacedMark[] {
+  const next = (marks ?? []).flatMap(({ name, value, size }) => {
+    const at: unknown = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [
+      Number(value[0]),
+      Number(value[1]),
+    ]);
+    return Array.isArray(at) && at.every((each) => typeof each === "number" && isFinite(each))
+      ? [{ name, x: Number(at[0]), y: Number(at[1]), size }]
+      : [];
+  });
+  return (previous) =>
+    previous.length === next.length &&
+    previous.every(
+      (each, rank) =>
+        each.name === next[rank]?.name &&
+        each.x === next[rank].x &&
+        each.y === next[rank].y &&
+        each.size === next[rank].size,
+    )
+      ? previous
+      : next;
 }
 
 /** Render a chart: a figure, its caption, its drawing named by a sentence, its values. */
@@ -735,6 +791,7 @@ export function Chart({
   children,
   exported,
   onPoint,
+  marks,
   folded,
   onFold,
 }: ChartProps) {
@@ -744,12 +801,16 @@ export function Chart({
   const caption = useId();
   const drawingId = useId();
   const [shown, setShown] = useState(folded !== true);
+  const [placed, setPlaced] = useState<readonly PlacedMark[]>([]);
   // The preference of the account: the one point every chart reads it at.
   const patterns = useChartPatterns();
   // The latest handler of a click, which the event reads: the chart is not drawn anew for it.
   const clicked = useRef(onPoint);
+  const named = useRef(marks);
+  const instance = useRef<ReturnType<typeof init> | null>(null);
   useLayoutEffect(() => {
     clicked.current = onPoint;
+    named.current = marks;
   });
 
   useEffect(() => {
@@ -759,6 +820,11 @@ export function Chart({
       return undefined;
     }
     const chart = init(element, null, { renderer: "svg" });
+    instance.current = chart;
+    // Layout only: the pixel of each named point, on the axes the chart has just drawn.
+    const place = () => {
+      setPlaced(laidOut(chart, named.current));
+    };
     const draw = () => {
       const palette = readPalette(tokens, patterns);
       chart.setOption(
@@ -770,6 +836,7 @@ export function Chart({
         },
         true,
       );
+      place();
     };
     draw();
     chart.on("click", (event) => {
@@ -784,15 +851,24 @@ export function Chart({
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const size = new ResizeObserver(() => {
       chart.resize();
+      place();
     });
     size.observe(element);
     return () => {
       size.disconnect();
       theme.disconnect();
       scheme.removeEventListener("change", draw);
+      instance.current = null;
       chart.dispose();
     };
   }, [option, description, shown, patterns]);
+
+  // The names alone change, the drawing not: they are laid again on the axes it has.
+  useEffect(() => {
+    if (instance.current !== null) {
+      setPlaced(laidOut(instance.current, marks));
+    }
+  }, [marks]);
 
   const exportImage = () => {
     const tokens = probes.current;
@@ -841,14 +917,31 @@ export function Chart({
         <Probes />
       </span>
       {shown ? (
-        <div
-          key="drawing"
-          ref={drawing}
-          id={drawingId}
-          role="img"
-          aria-label={description}
-          className="h-72 w-full"
-        />
+        <div className="relative">
+          <div
+            key="drawing"
+            ref={drawing}
+            id={drawingId}
+            role="img"
+            aria-label={description}
+            className="h-72 w-full"
+          />
+          {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
+          {placed.length > 0 ? (
+            <div role="group" aria-label={t("marks")}>
+              {placed.map(({ name, x, y, size }, rank) => (
+                <span
+                  key={rank}
+                  role="img"
+                  aria-label={name}
+                  data-slot="chart-mark"
+                  className="pointer-events-none absolute"
+                  style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div key="folded" id={drawingId} />
       )}

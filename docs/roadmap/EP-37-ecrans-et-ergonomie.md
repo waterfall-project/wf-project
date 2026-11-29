@@ -945,7 +945,7 @@ une création toujours au même aspect, et des actions qui disent quand elles n'
 
 ## US-3810 — Le graphique des risques : des bulles rondes, toujours dessinées, lisibles sans couleur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getProjectRiskMatrix`, `getPortfolioRisks`, `updateMyPreferences`
 - **issue** : #5209
