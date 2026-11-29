@@ -130,7 +130,10 @@ export function filterGroups<O extends ComboboxOption>(
  * field showed it and the caret was at its end; else the whole field.
  */
 function searched(typed: string, shown: string | undefined): string {
-  return shown !== undefined && shown !== "" && typed.length > shown.length && typed.startsWith(shown)
+  return shown !== undefined &&
+    shown !== "" &&
+    typed.length > shown.length &&
+    typed.startsWith(shown)
     ? typed.slice(shown.length)
     : typed;
 }
