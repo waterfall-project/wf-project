@@ -89,10 +89,19 @@ function queryOf(route: string): Record<string, string> | undefined {
   return call === undefined ? undefined : Object.fromEntries(call.query);
 }
 
-/** The options of a list of the page, by the name of its parameter. */
-function options(page: string, name: string): (string | undefined)[] {
-  const select = new RegExp(`<select[^>]*name="${name}"[^>]*>(.*?)</select>`).exec(page);
+/** The options of a list of the page, by its identifier; the first lifts the filter. */
+function options(page: string, id: string): (string | undefined)[] {
+  const select = new RegExp(`<select[^>]*id="workload-${id}"[^>]*>(.*?)</select>`).exec(page);
   return [...(select?.[1] ?? "").matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]);
+}
+
+/** The value of the option a list of the page shows chosen; empty when it shows the first. */
+function selected(page: string, id: string): string {
+  const select = new RegExp(`<select[^>]*id="workload-${id}"[^>]*>(.*?)</select>`).exec(page);
+  const option = [...(select?.[1] ?? "").matchAll(/<option([^>]*)>/g)].find((m) =>
+    /\bselected\b/.test(m[1] ?? ""),
+  );
+  return /value="([^"]*)"/.exec(option?.[1] ?? "")?.[1] ?? "";
 }
 
 beforeEach(() => {
@@ -158,7 +167,23 @@ describe("the screen of the workload of a project", () => {
     expect(page).toContain("Basis: Remaining of a marked revision — revision “Référence”");
   });
 
-  it("sends no marked revision with another basis, and offers the three bases, the marked revisions and the nodes, the choice keeping the other parameters [WF-DEV-0070-A]", async () => {
+  it("reads the first marked revision when the address names the basis of a marked revision and none, and says which [US-3820] [WF-DEV-0070-A]", async () => {
+    server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+    const page = html(await WorkloadPage(at({ basis: "marked_remaining" })));
+    const first = (example("revisions_marked") as { items: { revision_id: string }[] }).items[0]
+      ?.revision_id;
+    expect(first).toBeDefined();
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "marked_remaining", revision_id: first });
+    expect(selected(page, "revision")).toBe(first);
+  });
+
+  it("reads the remaining of the revision under way when the address names no basis [US-3820] [WF-DEV-0070-A]", async () => {
+    const page = html(await WorkloadPage(at({ workload_revision: MARKED })));
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "current_remaining" });
+    expect(selected(page, "basis")).toBe("");
+  });
+
+  it("sends no marked revision with another basis, and offers the three bases, the marked revisions and the nodes, the lists written in the address, not in a form [US-3820] [WF-DEV-0070-A]", async () => {
     server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_reference_budget" };
     const page = html(
       await WorkloadPage(
@@ -166,21 +191,24 @@ describe("the screen of the workload of a project", () => {
       ),
     );
     expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "reference_budget" });
+    // The revision under way, which the address does not name, lifts the filter: it comes first.
     expect(options(page, "basis")).toEqual([
+      "Remaining of the current revision",
       "Budget of the reference revision",
       "Remaining of a marked revision",
-      "Remaining of the current revision",
     ]);
-    expect(options(page, "workload_revision")).toEqual(["Référence", "Offre v1.0"]);
-    expect(options(page, "org_node_id")).toEqual([
+    expect(options(page, "revision")).toEqual([
+      "Choose a marked revision",
+      "Référence",
+      "Offre v1.0",
+    ]);
+    expect(options(page, "org-node")).toEqual([
       "All nodes",
       "DT · Direction technique",
       "\u2003BE-ELEC · Bureau d&#x27;études électricité",
       "\u2003\u2003AT-CABL · Atelier de câblage",
       "\u2003ACHATS · Service des achats",
     ]);
-    expect(page).toContain('type="hidden" name="as_of" value="2026-03-16"');
-    expect(page).not.toContain('type="hidden" name="basis"');
     // Each field named by its label.
     expect(page).toContain('<label data-slot="label" class');
     expect(page).toMatch(/for="workload-basis"[^>]*>Basis<\/label>/);
@@ -191,8 +219,8 @@ describe("the screen of the workload of a project", () => {
     server.answers = { ...server.answers, "GET /projects/{project_id}": "project_pricing" };
     const page = html(await WorkloadPage(at()));
     expect(options(page, "basis")).toEqual([
-      "Remaining of a marked revision",
       "Remaining of the current revision",
+      "Remaining of a marked revision",
     ]);
   });
 
@@ -218,8 +246,8 @@ describe("the screen of the workload of a project", () => {
     };
     const page = html(await WorkloadPage(at()));
     expect(options(page, "basis")).toEqual([
-      "Budget of the reference revision",
       "Remaining of the current revision",
+      "Budget of the reference revision",
     ]);
   });
 

@@ -411,9 +411,10 @@ test("reads the cards of the remaining to commit as the service answers, the rem
   await expect(balances).toBeVisible();
   await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(0);
   await page.getByRole("main").getByRole("link", { name: "Plan de charge" }).click();
-  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("current_remaining", {
+  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("", {
     timeout: WORKING,
   });
+  // The revision under way is the entry of the list that lifts the filter (value ""), US-3820.
   expect(new URL(page.url()).searchParams.get("basis")).toBe("current_remaining");
 });
 
@@ -438,7 +439,7 @@ test("leads from the remaining to commit to the workload of the project, on the 
     `${IN_REVISION}/workload?subproject_id=${SUBPROJECT}&basis=current_remaining`,
     { timeout: WORKING },
   );
-  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("current_remaining", {
+  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("", {
     timeout: WORKING,
   });
 });

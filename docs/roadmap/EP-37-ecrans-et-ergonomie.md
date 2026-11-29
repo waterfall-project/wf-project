@@ -999,7 +999,7 @@ tendance, sa colonne et ce que l'aide en dit.
 
 ## US-3820 — Les écrans de projet suivent l'adresse : une révision perdue, un identifiant mal formé, le retour arrière
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse des écrans (revue du 2026-11-14)
 - **opérations** : `getProject`, `getRevision`, `getProjectWorkload`
 - **issue** : #5210

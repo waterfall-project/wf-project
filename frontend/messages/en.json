@@ -1177,7 +1177,7 @@
     "orgNode": "Organisation node and its descendants",
     "allOrgNodes": "All nodes",
     "unknownOrgNode": "unknown node",
-    "show": "Show",
+    "chooseMarkedRevision": "Choose a marked revision",
     "reading": "Basis: {basis} — revision “{revision}”",
     "role": "Role",
     "month": "Month",

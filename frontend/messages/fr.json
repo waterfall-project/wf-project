@@ -1177,7 +1177,7 @@
     "orgNode": "Nœud d’organisation et ses descendants",
     "allOrgNodes": "Tous les nœuds",
     "unknownOrgNode": "nœud inconnu",
-    "show": "Afficher",
+    "chooseMarkedRevision": "Choisir une révision marquée",
     "reading": "Base : {basis} — révision « {revision} »",
     "role": "Rôle",
     "month": "Mois",

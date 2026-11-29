@@ -57,15 +57,8 @@ export const LAST_CONTEXT_COOKIE = "wf_last_project";
 // A year: the context of a project outlives a session, as a bookmark would.
 const COOKIE_AGE = 60 * 60 * 24 * 365;
 
-// An identifier in a path, as the contract makes them: never `.`, `..`, empty, nor encoded.
-const IDENTIFIER = /^[\w-]+$/;
-
-/** Whether a value can stand for an identifier in a path: never `.`, `..`, empty, nor encoded. */
-export function isIdentifier(value: string): boolean {
-  return IDENTIFIER.test(value);
-}
-
-// An identifier as the contract writes it (`Uuid`): the API refuses any other.
+// An identifier as the contract writes it (`Uuid`): the API refuses any other, and never `.`, `..`,
+// an empty value nor an encoded one is one.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Whether a value of the address can stand for an identifier the API takes (`Uuid`). */
@@ -137,7 +130,7 @@ function followProject(
   if (second === undefined) {
     return PROJECT_SCREENS.has(first) ? { revisionId: undefined, screen: undefined } : undefined;
   }
-  if (first !== "revisions" || !IDENTIFIER.test(second) || more.length > 0) {
+  if (first !== "revisions" || !isUuid(second) || more.length > 0) {
     return undefined;
   }
   return third === undefined || REVISION_SCREENS.has(third)
@@ -181,8 +174,7 @@ export function readContext(
   search: SearchParameters,
 ): ProjectContext | undefined {
   const [root, projectId = "", ...tail] = pathname.split("/").slice(1);
-  const followed =
-    root === "projects" && IDENTIFIER.test(projectId) ? followProject(tail) : undefined;
+  const followed = root === "projects" && isUuid(projectId) ? followProject(tail) : undefined;
   if (followed === undefined) {
     return undefined;
   }
@@ -197,8 +189,7 @@ export function readContext(
   return {
     projectId,
     revisionId:
-      followed.revisionId ??
-      (carried !== undefined && IDENTIFIER.test(carried) ? carried : undefined),
+      followed.revisionId ?? (carried !== undefined && isUuid(carried) ? carried : undefined),
     revisionInPath: followed.revisionId !== undefined,
     parameters,
     ...screenParameters(followed.screen, search),

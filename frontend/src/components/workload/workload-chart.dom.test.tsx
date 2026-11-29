@@ -23,6 +23,14 @@ import { example } from "@/test/fixtures";
 import { WorkloadChart, type WorkloadPlan } from "./workload-chart";
 import { WorkloadSection } from "./workload-section";
 
+// The address the lists of the section read, outside the router of the browser.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
+  usePathname: () => "/workload",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 /** What the instance out of the screen was handed, and what became of it. */
 const canvas = vi.hoisted(() => ({
   hosts: [] as HTMLElement[],
@@ -424,7 +432,6 @@ describe("the export of the workload from its section", () => {
         bases={["reference_budget", "marked_remaining", "current_remaining"]}
         marked={(example("revisions_marked") as { items: Revision[] }).items}
         orgNodes={example("org_nodes") as OrgNode[]}
-        address={{ pathname: "/workload", parameters: [] }}
         project={{ label: PROJECT, code: "PRJ-001" }}
         shown={undefined}
       />,
