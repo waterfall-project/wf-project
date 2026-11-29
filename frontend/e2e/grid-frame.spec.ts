@@ -742,10 +742,16 @@ test("the row under the pointer is tinted, apart from the others [WF-IHM-0060-A]
       .evaluate((cell) => getComputedStyle(cell).backgroundColor);
   await page.mouse.move(0, 0);
   const plain = await tint(1);
-  expect(await tint(0)).toBe(plain);
-  await rows.nth(0).locator("td[data-column='label']").hover();
-  await expect.poll(() => tint(0)).not.toBe(plain);
-  expect(await tint(1)).toBe(plain);
+  // Row 0 is not plain: it is the active row, shaded from the opening of the grid (US-3690).
+  const active = await tint(0);
+  expect(active).not.toBe(plain);
+  const third = (await rows.count()) > 2;
+  await rows.nth(1).locator("td[data-column='label']").hover();
+  await expect.poll(() => tint(1)).not.toBe(plain);
+  expect(await tint(0)).toBe(active);
+  if (third) {
+    expect(await tint(2)).toBe(plain);
+  }
 });
 
 test("scrolled to its end, the caption of the totals of a narrowed label stays over the pinned columns, its words cut where they end [WF-IHM-0060-A]", async ({
