@@ -8,8 +8,9 @@ marked ones included; a line of a base alone employs nothing (US-3050). The numb
 sends does not depend on the number of projects whose lines employ the categories.
 """
 
+import re
 from itertools import count
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -20,7 +21,7 @@ from project_rows import base_row, structure_row
 from projects_support import PROJECTS, Scene
 from projects_support import create as create_project
 from projects_support import scene as make_scene
-from sqlalchemy import insert, select
+from sqlalchemy import event, insert, select
 from statements_support import heard
 
 from waterfall.core.cost_settings.interface import (
@@ -150,3 +151,46 @@ def test_the_statements_that_ask_which_categories_are_employed_do_not_grow_with_
     for _ in range(3):
         employing_project()
     assert (few, statements()) == (1, 1)
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_the_question_keeps_the_fence_that_stops_the_planner_from_joining_every_line(
+    stage: Scene,
+) -> None:
+    # US-2990/L5 (#4486): without ``OFFSET 0`` behind the lines of the category the planner folds
+    # the subquery into a hash join of all the lines, which fills the disk; the fence is in the SQL.
+    asked = new_category(stage, "MO-130")
+    sent: list[tuple[str, Any]] = []
+
+    def hear(_connection: Any, _cursor: Any, statement: str, parameters: Any, *_: Any) -> None:
+        sent.append((statement, parameters))
+
+    event.listen(stage.database.engine, "before_cursor_execute", hear)
+    try:
+        employed(stage, [asked])
+    finally:
+        event.remove(stage.database.engine, "before_cursor_execute", hear)
+    # The driver sends the offset as a parameter: find the one the statement names, and its value.
+    offsets = [
+        parameters[named.group(1)]
+        for statement, parameters in sent
+        for named in re.finditer(r"\bOFFSET %\((\w+)\)s", statement)
+    ]
+    assert offsets == [0], sent
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_the_lines_of_one_project_do_not_hide_the_main_structure_of_another(
+    api: ContractClient, stage: Scene
+) -> None:
+    # « Le rattachement d'une catégorie employée […] est refusé » : the bases are excluded project by
+    # project; the base of A holding a category does not hide B's main structure naming it (US-3050).
+    only_a_base, shared = new_category(stage, "MO-140"), new_category(stage, "MO-141")
+    project_a = create_project(api, stage.manager, label="Projet A")
+    project_b = create_project(api, stage.manager, label="Projet B")
+    revision_a = UUID(new_revision(api, stage, project_a["project_id"])["revision_id"])
+    revision_b = UUID(new_revision(api, stage, project_b["project_id"])["revision_id"])
+    employ(stage, revision_a, only_a_base, in_base=True)
+    employ(stage, revision_a, shared, in_base=True)
+    employ(stage, revision_b, shared)
+    assert employed(stage, [only_a_base, shared]) == {shared}
