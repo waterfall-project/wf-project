@@ -12,7 +12,7 @@ issue:
 ## Objet
 
 Des lectures filtrent sans le projet et parcourent toutes les partitions, la garde des calendriers
-et « cette catégorie est-elle employée ? » lisent les lignes de devis de toutes les révisions, et
+lit les lignes de devis de toutes les révisions, et
 quatre opérations dépassent leur objectif du tableau 15 : ouvrir et saisir dans une grille comparée,
 ouvrir l'écran des indicateurs, marquer une révision. Cet EPIC les corrige et solde les finitions
 des outils de mesure. Une mesure demande le poste entier : il passe en dernier, quand peu de
@@ -51,8 +51,7 @@ que ses constats citent restent closes par les EPIC qui les ont réalisées.
 
 ## Préalables
 
-EP-13 fusionné, et le poste libre pour les mesures. Les correctifs de DON-03 excluent les bases des
-différentiels, qu'EP-08 a ajoutées.
+EP-13 fusionné, et le poste libre pour les mesures.
 
 ## Conduite
 
@@ -119,8 +118,9 @@ jusque-là ; une issue par ligne, ouverte le 2026-11-21 :
   `node.lineage_id` n'a pas d'index (DON-01, DON-04, BPR-05, BPR-06)
 - #4485 — la garde des calendriers lit les lignes de devis de toutes les révisions de tous les
   projets (DON-02, BCH-12)
-- #4486 — « cette catégorie est-elle employée ? » : un `DISTINCT` sur toutes les lignes de devis de
-  la plateforme (DON-03) — alourdi par EP-08 et EP-11
+- ~~#4486~~ — « cette catégorie est-elle employée ? » (DON-03) : avancé dans EP-13 le 2026-11-29
+  (décision de l'auteur, question de #4122), corrigé par US-2990/L5 #5245 — il rendait instables
+  les parcours de la version aux volumes du jeu de référence
 
 Reporté par le cadrage d'EP-36 du 2026-11-21 (décision de l'auteur) :
 
