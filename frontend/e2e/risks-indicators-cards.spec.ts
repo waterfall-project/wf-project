@@ -103,7 +103,7 @@ test("keeps the column of the indicators centred and bounded to 96rem [WF-IHM-01
 });
 
 for (const size of WINDOWS) {
-  test(`sets the coverage and the matrix of the risks in cards, the matrix as wide as the register and named once, its commands in reach, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the coverage and the matrix of the risks in cards, the matrix as wide as the register and named once, with no command to fold it, its export in reach, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
     page,
   }) => {
     await open(page, RISKS, size);
@@ -126,9 +126,7 @@ for (const size of WINDOWS) {
       registerBox.width - 1,
     );
     // Its commands stay in reach, wherever the window cuts the page.
-    const toggle = figure.getByRole("button", { name: "Graphique", exact: true });
-    await toggle.scrollIntoViewIfNeeded();
-    await expect(toggle).toBeInViewport({ ratio: 1 });
+    await expect(figure.getByRole("button", { name: "Graphique", exact: true })).toHaveCount(0);
     const exported = figure.getByRole("button", { name: /^Exporter/ });
     await exported.scrollIntoViewIfNeeded();
     await expect(exported).toBeInViewport({ ratio: 1 });

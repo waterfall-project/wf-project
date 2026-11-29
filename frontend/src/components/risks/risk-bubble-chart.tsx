@@ -9,14 +9,16 @@
  * the server classes (`zone`), the count of the cells the server's (`cells`, the table under the
  * chart); the front only lays out, it computes and classes nothing (WF-ARC-0020). The sixteen
  * areas are on the white of the page, a colour over them burying the bubbles (#1395): the colour is
- * the bubble's, the one of its zone. Only the risks identified are drawn, whatever the filter of
+ * the bubble's, the one of its zone, and every bubble is round. Only the risks identified are drawn, whatever the filter of
  * the grid on the same screen, as the cells count only them. A zone is told apart without its
- * colour (WF-IHM-0100, WF-IHM-0070): it is named in its area, its sides have a stroke of its own,
- * and its bubbles a shape of their own. A tooltip tells a bubble in words; a click leads to the
+ * colour (WF-IHM-0100, WF-IHM-0070): it is named in its area, and its sides have a stroke of its
+ * own, so that a copy of the screen in greys tells the zone of each bubble. A tooltip tells a bubble in words; a click leads to the
  * risk, or to its project in the portfolio. The chart is exported as a PNG image with its
- * provenance (WF-IHM-0130). No bubble is reached from the keyboard: the grid of the risks, on the
- * same screen, gives the keyboard the same data, and the axes stay linear, at the exact values
- * (#1253). A project's chart starts folded, to keep its grid in the window (#1252).
+ * provenance (WF-IHM-0130). Each bubble bears an accessible name, its risk and its zone, which the
+ * tests of the screen read, and not an attribute of the drawing (#4633); no bubble is reached from
+ * the keyboard: the grid of the risks, on the same screen, gives the keyboard the same data, and
+ * the axes stay linear, at the exact values (#1253). The chart is always drawn (US-3810): the page
+ * scrolls to reach the grid under it.
  */
 "use client";
 
@@ -25,11 +27,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 
-import { updateChartPreferences } from "@/api/actions/preferences";
 import type { components } from "@/api/generated/schema";
 import {
   Chart,
   type ChartExport,
+  type ChartMark,
   type ChartOption,
   type ChartPalette,
   type ChartProvenance,
@@ -38,8 +40,6 @@ import {
   FADED,
   useProvenance,
 } from "@/components/chart/chart";
-import { OutcomeNotice } from "@/components/commands/outcome-notice";
-import { useKeptWriter } from "@/components/grid/settings";
 import { usePendingAddress } from "@/components/grid/pending-address";
 import { useCurrency } from "@/currency/context";
 import { formatMoney, formatPercent, formatLocale } from "@/i18n/format";
@@ -60,18 +60,8 @@ type Area = Extract<NonNullable<MarkAreaComponentOption["data"]>[number], readon
 /** A side of a zone: the corner it starts at, with its stroke, and the corner it ends at. */
 type Edge = Extract<NonNullable<MarkLineComponentOption["data"]>[number], readonly unknown[]>;
 
-/** The shape of the bubbles of each zone, a mark of the zone beside its colour (WF-IHM-0070). */
-const ZONE_SYMBOL: Readonly<Record<AlertZone, "circle" | "diamond" | "triangle">> = {
-  nominal: "circle",
-  watch: "diamond",
-  alert: "triangle",
-};
-
 /** The zones in the order their bubbles are drawn: the series of the chart. */
 const ZONES: readonly AlertZone[] = ["nominal", "watch", "alert"];
-
-/** The name the state of the matrix of a project is kept under: one for all the projects. */
-const CHART_KEY = "risk_matrix";
 
 /** The stroke of the sides of each zone, a second mark of the zone beside its name. */
 const ZONE_STROKE: Readonly<Record<AlertZone, "solid" | "dashed" | "dotted">> = {
@@ -80,7 +70,11 @@ const ZONE_STROKE: Readonly<Record<AlertZone, "solid" | "dashed" | "dotted">> = 
   alert: "dotted",
 };
 
-/** The smallest and the largest bubble, in pixels: a severity in amount sets the size within. */
+/**
+ * The diameter of the bubble of the heaviest risk, and the least a bubble measures, in pixels: the
+ * diameter is proportional to the severity in amount, never under what leaves a bubble visible and
+ * a target a pointer reaches.
+ */
 const BUBBLE = { smallest: 12, largest: 40 } as const;
 
 /**
@@ -94,7 +88,10 @@ function isReadable(value: number): boolean {
   return Number.isFinite(value);
 }
 
-/** The size of the bubble of a severity in amount, the largest shown being the largest bubble. */
+/**
+ * The diameter of the bubble of a severity in amount: proportional to it, the largest shown being
+ * the largest bubble, and no less than the smallest.
+ */
 function bubbleSize(amount: string, largest: number): number {
   if (largest <= 0) {
     return BUBBLE.smallest;
@@ -102,7 +99,7 @@ function bubbleSize(amount: string, largest: number): number {
   // Layout: a size in pixels, not a figure; an amount that cannot be read draws the smallest.
   const ratio = Number(amount) / largest;
   const share = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
-  return BUBBLE.smallest + (BUBBLE.largest - BUBBLE.smallest) * Math.sqrt(share);
+  return Math.max(BUBBLE.smallest, BUBBLE.largest * share);
 }
 
 /** The bounds of a level on an axis that ends at `top`: its lower bound, its upper one or `top`. */
@@ -139,6 +136,12 @@ function unplotted(points: readonly Point[]): readonly (readonly [Reason | null,
   return [...counts];
 }
 
+/** The largest severity in amount of the risks drawn: the bubble of the heaviest is the largest. */
+function largestOf(points: readonly Point[]): number {
+  // Layout: a size in pixels, not a figure; an amount that cannot be read counts for nothing.
+  return Math.max(0, ...points.map((point) => Number(point.severity_amount)).filter(isReadable));
+}
+
 /** The risks the chart draws: the identified ones alone, whatever the filter of the grid. */
 function shownPoints(points: readonly Point[]): readonly Point[] {
   return points.filter(({ state }) => state === "identified");
@@ -152,25 +155,35 @@ export interface RiskBubbleChartProps {
   readonly exported: () => ChartExport;
   /** Called with the point of the bubble clicked. */
   readonly onOpen: (point: Point) => void;
-  /** Whether the drawing starts folded, to keep the grid of the screen in its window. */
-  readonly folded?: boolean;
-  /** Called with the state a command gave the drawing, when the chart can be folded. */
-  readonly onFold?: (folded: boolean) => void;
 }
 
 /** Render the bubble chart of the matrix, and under it the count of its cells. */
-export function RiskBubbleChart({
-  matrix,
-  exported,
-  onOpen,
-  folded,
-  onFold,
-}: RiskBubbleChartProps) {
+export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartProps) {
   const t = useTranslations();
   const locale = useLocale();
   const currency = useCurrency();
   const points = useMemo(() => shownPoints(matrix.points), [matrix.points]);
   const missing = useMemo(() => unplotted(points), [points]);
+  // The bubbles drawn, each named by its risk and its zone: what the screen offers to a reader of
+  // the screen and to the tests, over the drawing (#4633).
+  const marks = useMemo((): readonly ChartMark[] => {
+    const largest = largestOf(points);
+    return points.flatMap((point) => {
+      const ratio = ratioOf(point);
+      return ratio === undefined
+        ? []
+        : [
+            {
+              name: t("risks.matrix.bubble", {
+                label: point.label,
+                zone: t(`enums.AlertZone.${point.zone}`),
+              }),
+              value: [point.probability, ratio] as const,
+              size: bubbleSize(point.severity_amount, largest),
+            },
+          ];
+    });
+  }, [points, t]);
   const open = useCallback(
     (id: string) => {
       const point = points.find((each) => each.risk_id === id);
@@ -246,11 +259,7 @@ export function RiskBubbleChart({
       });
       const areas = zones.map(({ area }) => area);
       const edges = zones.flatMap((zone) => zone.edges);
-      // Layout again: the size of the bubbles, from the severities in amount that can be read.
-      const largest = Math.max(
-        0,
-        ...points.map((point) => Number(point.severity_amount)).filter(isReadable),
-      );
+      const largest = largestOf(points);
       const present = ZONES.filter((zone) => points.some((point) => point.zone === zone));
       return {
         textStyle: { fontFamily: palette.font, color: palette.text },
@@ -356,7 +365,7 @@ export function RiskBubbleChart({
             type: "scatter" as const,
             name: t(`enums.AlertZone.${zone}`),
             color: palette.zones[zone],
-            symbol: ZONE_SYMBOL[zone],
+            symbol: "circle",
             itemStyle: { borderColor: palette.mark, borderWidth: 1, opacity: 0.85 },
             z: 3,
             // Under the pointer, the zone stands out and the others fade.
@@ -412,8 +421,7 @@ export function RiskBubbleChart({
       option={option}
       exported={exported}
       onPoint={open}
-      {...(folded === undefined ? {} : { folded })}
-      {...(onFold === undefined ? {} : { onFold })}
+      marks={marks}
     >
       <RiskCountsTable matrix={matrix} />
     </Chart>
@@ -427,38 +435,22 @@ export interface ProjectRiskMatrixProps {
   readonly provenance: ChartProvenance;
   /** The instant the revision is computed at (`context.computed_at`). */
   readonly computedAt: string;
-  /** Whether the drawing starts folded: the state the account kept, folded when it kept none. */
-  readonly folded: boolean;
 }
 
 /** Render the matrix of the risks of a project: a bubble opens the detail of its risk. */
-export function ProjectRiskMatrix({
-  matrix,
-  provenance,
-  computedAt,
-  folded,
-}: ProjectRiskMatrixProps) {
+export function ProjectRiskMatrix({ matrix, provenance, computedAt }: ProjectRiskMatrixProps) {
   const t = useTranslations("risks.matrix");
   const pathname = usePathname();
   const { request } = usePendingAddress();
   const exported = useProvenance(provenance, t("title"), computedAt, t("file"));
-  // The state is kept as soon as it is given, without waiting for the answer; a refusal is told.
-  const { writeNow, outcome, clear } = useKeptWriter(CHART_KEY, updateChartPreferences);
   return (
-    <>
-      <RiskBubbleChart
-        matrix={matrix}
-        exported={exported}
-        folded={folded}
-        onFold={(now) => {
-          writeNow({ folded: now });
-        }}
-        onOpen={(point) => {
-          request((query) => riskHref(pathname, query, point.risk_id));
-        }}
-      />
-      <OutcomeNotice outcome={outcome} onClear={clear} dismissible />
-    </>
+    <RiskBubbleChart
+      matrix={matrix}
+      exported={exported}
+      onOpen={(point) => {
+        request((query) => riskHref(pathname, query, point.risk_id));
+      }}
+    />
   );
 }
 

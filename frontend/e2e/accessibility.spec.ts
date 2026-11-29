@@ -26,7 +26,7 @@
  *   F2; a dialog walked by Tab within itself, the focus seen entering a menu or an editor; the page
  *   audited by axe with it open; Escape closing it, the focus back on the trigger or the cell.
  *
- * The matrix of the risks, unfolded behind its command, is audited too, in both modes, and the
+ * The matrix of the risks, always drawn, is audited too, in both modes, and the
  * estimate of the amendment with the tooltip of Undo open, its keys and its condition shown
  * (US-0580), and the planning with the panel of its help open by F1 — in French, and in English
  * (US-0670b).
@@ -259,20 +259,17 @@ for (const screen of WALKED_SCREENS) {
 
   if (screen.route === "/projects/[projectId]/revisions/[revisionId]/risks") {
     for (const mode of ["light", "dark"] as const) {
-      test.describe(`a workstation in ${mode} mode, the matrix unfolded`, () => {
+      test.describe(`a workstation in ${mode} mode, the matrix drawn`, () => {
         test.use({ colorScheme: mode });
 
-        test(`${screen.code} ${screen.route}, in ${mode} mode, the matrix of the risks unfolded: no contrast measured below AA, nor any other breach of axe's rules for WCAG A and AA, at 1366 and at 911 points [WF-IHM-0100-A]`, async ({
+        test(`${screen.code} ${screen.route}, in ${mode} mode, the matrix of the risks drawn: no contrast measured below AA, nor any other breach of axe's rules for WCAG A and AA, at 1366 and at 911 points [WF-IHM-0100-A]`, async ({
           page,
         }) => {
           await open(page, screen);
           await expect(page.locator("html")).not.toHaveAttribute("data-theme");
           await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
-          // The matrix starts folded behind its command, which says so.
-          const toggle = page.getByRole("button", { name: "Graphique", exact: true });
-          await expect(toggle).toHaveAttribute("aria-expanded", "false");
-          await toggle.click();
-          await expect(toggle).toHaveAttribute("aria-expanded", "true");
+          // The matrix is always drawn, with no command to fold it (US-3810).
+          await expect(page.getByRole("button", { name: "Graphique", exact: true })).toHaveCount(0);
           await expect(
             page.getByRole("img", { name: /^Nuage de bulles des risques/ }).locator("svg"),
           ).toBeVisible();

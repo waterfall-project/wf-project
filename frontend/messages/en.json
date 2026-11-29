@@ -628,9 +628,10 @@
     },
     "matrix": {
       "title": "Risk matrix",
-      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up; each risk identified is a bubble at its exact values, as large as its severity in amount, in the colour and the shape of its zone, over the sixteen zones of the matrix.",
+      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up; each risk identified is a bubble at its exact values, round, in the colour of its zone, its diameter proportional to its severity in amount, relative to the heaviest of the chart, over the sixteen zones of the matrix, each named in its area.",
       "axisSeverity": "Severity (% of the base of the project)",
       "counts": "Count of the risks identified by cell of the matrix",
+      "bubble": "{label}, {zone} zone",
       "none": "No risk identified to draw.",
       "unplotted": "{count, plural, one {# risk is not drawn: its severity cannot be set as a share of the base of the project — {reason}} other {# risks are not drawn: their severity cannot be set as a share of the base of the project — {reason}}}",
       "file": "risk-matrix",
