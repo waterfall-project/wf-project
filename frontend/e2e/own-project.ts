@@ -31,7 +31,8 @@ export interface OwnProject {
 }
 
 /** The address of the screen of a project, which the creation leads to. */
-const PROJECT_SCREEN = /\/projects\/[0-9a-f-]{36}$/;
+/** The screen a creation leads to, for a session that reads the settings of a project (US-3760). */
+const SETTINGS_SCREEN = /\/projects\/[0-9a-f-]{36}\/settings$/;
 
 /**
  * Create a project from the home, as a user does, and stay on its screen. No project is opened on
@@ -57,7 +58,7 @@ export async function createOwnProject(page: Page, prefix: string): Promise<OwnP
     steps.press();
     await creation.getByRole("button", { name: "Créer", exact: true }).click();
     try {
-      await expect(page).toHaveURL(PROJECT_SCREEN, { timeout: WORKING });
+      await expect(page).toHaveURL(SETTINGS_SCREEN, { timeout: WORKING });
     } catch (error) {
       // A creation refused — a 500 of the service, as the deadlock of the partitions was (#2940) —
       // keeps the address of the home: what the dialog says names the cause in the log. One read,
@@ -69,7 +70,8 @@ export async function createOwnProject(page: Page, prefix: string): Promise<OwnP
       throw error;
     }
     steps.mark("address");
-    return { path: new URL(page.url()).pathname, label };
+    // The path is the screen of the project, the creation having led to its settings.
+    return { path: new URL(page.url()).pathname.replace(/\/settings$/, ""), label };
   } finally {
     steps.report(prefix);
   }
@@ -160,7 +162,7 @@ class CreationSteps {
     const screen =
       this.network.has("action answered") &&
       headers.rsc === "1" &&
-      PROJECT_SCREEN.test(new URL(request.url()).pathname);
+      SETTINGS_SCREEN.test(new URL(request.url()).pathname);
     const step = `${action ? "action" : "screen"} ${event}`;
     if ((action || screen) && !this.network.has(step)) {
       this.network.set(step, Date.now() - this.pressed);

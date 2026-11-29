@@ -106,12 +106,15 @@ function ProjectsHeader() {
 function ProjectsCard({
   creates,
   ready,
+  configures,
   mayLift,
   children,
 }: {
   readonly creates: boolean;
   /** Whether the minimum reference data is complete, which the creation requires (WF-CYC-0120). */
   readonly ready: boolean;
+  /** Whether the session reads the settings of a project, where its creation leads (US-3760). */
+  readonly configures: boolean;
   readonly mayLift: boolean;
   readonly children: ReactNode;
 }) {
@@ -125,7 +128,9 @@ function ProjectsCard({
         creates
           ? {
               does: "create",
-              command: (variant) => <CreateProject ready={ready} variant={variant} />,
+              command: (variant) => (
+                <CreateProject ready={ready} configures={configures} variant={variant} />
+              ),
             }
           : undefined
       }
@@ -260,7 +265,12 @@ export default async function HomePage({
       <Screen density="airy">
         <ProjectsHeader />
         <ReferenceIncomplete readiness={readiness} permissions={permissions} />
-        <ProjectsCard creates={creates} ready={readiness.is_complete} mayLift={mayLift}>
+        <ProjectsCard
+          creates={creates}
+          ready={readiness.is_complete}
+          configures={permissions.includes("project_settings.read")}
+          mayLift={mayLift}
+        >
           <ProjectsShown projects={projects} asked={asked} mayLift={mayLift} preferences={kept} />
         </ProjectsCard>
       </Screen>

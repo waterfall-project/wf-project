@@ -100,9 +100,12 @@ function useIdentityFields(): FormField[] {
  */
 export function CreateProject({
   ready,
+  configures,
   variant,
 }: {
   readonly ready: boolean;
+  /** Whether the session reads the settings of a project (`project_settings.read`), where a creation leads (US-3760). */
+  readonly configures: boolean;
   readonly variant: PrincipalVariant;
 }) {
   const t = useTranslations("projectForm");
@@ -163,8 +166,10 @@ export function CreateProject({
           target={undefined}
           answering={(answer) => answer}
           onDone={(project) => {
-            // Noted with the screen of the project created, where a link of the history leads.
-            const href = `/projects/${project.project_id}`;
+            // Noted with the screen the creation leads to, where a link of the history leads: the
+            // settings of the project for a session that reads them, its screen otherwise (US-3760).
+            const screenOf = `/projects/${project.project_id}`;
+            const href = configures ? `${screenOf}/settings` : screenOf;
             noteMessage(project, {
               tone: "success",
               sentence: form("created", { name: project.label, kind: "project" }),
