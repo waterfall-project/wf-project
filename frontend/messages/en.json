@@ -2070,6 +2070,32 @@
     "sections": "The parts of the screen",
     "computed": "(value computed by the server)"
   },
+  "markdownEditor": {
+    "toolbar": "Formatting",
+    "heading1": "Heading level 1",
+    "heading2": "Heading level 2",
+    "heading3": "Heading level 3",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "link": "Link",
+    "linkAddress": "Address of the link",
+    "linkRefused": "Only a full address in http, https or mailto is accepted.",
+    "linkApply": "Apply the link",
+    "linkRemove": "Remove the link",
+    "linkCancel": "Cancel",
+    "help": {
+      "heading1": "Makes the paragraph a first-level heading, or turns it back into text.",
+      "heading2": "Makes the paragraph a second-level heading, or turns it back into text.",
+      "heading3": "Makes the paragraph a third-level heading, or turns it back into text.",
+      "bold": "Sets the selection in bold, or takes the bold away.",
+      "italic": "Sets the selection in italics, or takes the italics away.",
+      "bulletList": "Makes the paragraphs a bulleted list, or takes them out of it.",
+      "orderedList": "Makes the paragraphs a numbered list, or takes them out of it.",
+      "link": "Makes the selection a link to an address in http, https or mailto, or changes it."
+    }
+  },
   "outcome": {
     "unreachable": "The service cannot be reached; try again in a moment.",
     "dropped": "The connection to the service was lost once the request had left: the operation may have gone through. The screen is read anew; check it before doing it again.",

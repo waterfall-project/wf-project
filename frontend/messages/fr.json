@@ -2070,6 +2070,32 @@
     "sections": "Les parties de l’écran",
     "computed": "(valeur calculée par le serveur)"
   },
+  "markdownEditor": {
+    "toolbar": "Mise en forme",
+    "heading1": "Titre de niveau 1",
+    "heading2": "Titre de niveau 2",
+    "heading3": "Titre de niveau 3",
+    "bold": "Gras",
+    "italic": "Italique",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "link": "Lien",
+    "linkAddress": "Adresse du lien",
+    "linkRefused": "Seule une adresse complète en http, https ou mailto est acceptée.",
+    "linkApply": "Appliquer le lien",
+    "linkRemove": "Retirer le lien",
+    "linkCancel": "Annuler",
+    "help": {
+      "heading1": "Fait du paragraphe un titre de premier niveau, ou le rend au texte.",
+      "heading2": "Fait du paragraphe un titre de deuxième niveau, ou le rend au texte.",
+      "heading3": "Fait du paragraphe un titre de troisième niveau, ou le rend au texte.",
+      "bold": "Met la sélection en gras, ou l’en retire.",
+      "italic": "Met la sélection en italique, ou l’en retire.",
+      "bulletList": "Fait des paragraphes une liste à puces, ou les en sort.",
+      "orderedList": "Fait des paragraphes une liste numérotée, ou les en sort.",
+      "link": "Fait de la sélection un lien vers une adresse en http, https ou mailto, ou le modifie."
+    }
+  },
   "outcome": {
     "unreachable": "Le service est injoignable ; réessayez dans un instant.",
     "dropped": "La connexion au service a été perdue une fois la demande partie : l’opération a pu aboutir. L’écran est relu ; vérifiez-le avant de recommencer.",
