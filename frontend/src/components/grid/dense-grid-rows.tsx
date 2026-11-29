@@ -42,6 +42,9 @@ import { pinningOf } from "./pinning";
 import { HandleCell, selectedRow } from "./row-selection";
 import { alignClass } from "./totals-row";
 
+/** The fond of the row of the active cell: that of the rows selected, the cells' own fond kept. */
+const ACTIVE_ROW = "[&>td:not([aria-haspopup=dialog])]:bg-accent";
+
 /**
  * What a cell shows: the text its write waits on, the mark of the difference of its row, or its
  * content — which bears the mark of the base where its value differs from it, and gives it.
@@ -169,9 +172,13 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
     selection.selected(index),
     selection.dropAt(index),
   );
+  // The row of the active cell is marked outside of `:focus-visible`, which the browser decides and
+  // which a focus gone to the bar or a moved pointer loses (US-3690, #4943).
+  const active = shared.cells.cursor.row === index;
   return (
     <TableRow
       aria-rowindex={place + 2}
+      data-active-row={active ? "true" : undefined}
       aria-level={tree?.level}
       aria-posinset={tree?.position}
       aria-setsize={tree?.siblings}
@@ -181,6 +188,7 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
         BODY_ROW,
         "h-7",
         className,
+        active ? ACTIVE_ROW : null,
         differenceTint(shared.config.difference?.(row.original)),
       )}
     >

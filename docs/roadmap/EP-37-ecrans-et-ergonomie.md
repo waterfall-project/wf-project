@@ -570,7 +570,7 @@ WF-INTF-0180.
 
 ## US-3690 — La ligne active d'une grille est marquée, hors du focus
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — repère commun des grilles
 - **opérations** : `getWorkBreakdown`, `setWorkBreakdown`
 - **issue** : #5192

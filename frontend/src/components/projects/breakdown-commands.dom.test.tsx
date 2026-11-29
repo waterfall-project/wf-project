@@ -320,6 +320,38 @@ describe("the work breakdown edited in its grid", () => {
     );
   });
 
+  it("marks the row of the active cell outside of the focus, and the bar acts on that row, its tooltip naming it [US-3690]", async () => {
+    serve();
+    render(list());
+    const marked = () =>
+      within(grid())
+        .getAllByRole("row")
+        .filter((row) => row.hasAttribute("data-active-row"));
+    const cell = await activate(ITEM);
+    const row = cell.closest("tr");
+    expect(marked()).toEqual([row]);
+    // The pointer goes elsewhere, the focus goes to the bar: the mark stays on the same row.
+    await userEvent.hover(screen.getByRole("button", { name: "Nouveau lot" }));
+    await userEvent.unhover(screen.getByRole("button", { name: "Nouveau lot" }));
+    const add = screen.getByRole("button", {
+      name: `Ajouter un livrable au poste ${quoted(ITEM)}`,
+    });
+    add.focus();
+    expect(add).toHaveFocus();
+    expect(cell).not.toHaveFocus();
+    expect(marked()).toEqual([row]);
+    expect(row).toHaveClass("[&>td:not([aria-haspopup=dialog])]:bg-accent");
+    // The tooltip of the command names its target.
+    expect(
+      (await screen.findAllByText(`Ajouter un livrable au poste ${read(ITEM)}`)).length,
+    ).toBeGreaterThan(0);
+    // The command acts on the marked row.
+    await userEvent.click(
+      screen.getByRole("button", { name: `Renommer le poste ${quoted(ITEM)}` }),
+    );
+    expect(screen.getByRole("textbox", { name: "Libellé" })).toHaveValue(ITEM);
+  });
+
   it.each([
     [
       PACKAGE,
