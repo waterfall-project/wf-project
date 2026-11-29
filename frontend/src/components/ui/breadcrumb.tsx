@@ -47,7 +47,7 @@ export function BreadcrumbLink({ className, ...props }: ComponentProps<typeof Li
   return (
     <Link
       data-slot="breadcrumb-link"
-      className={cn("truncate rounded-sm hover:text-foreground", className)}
+      className={cn("min-w-0 rounded-sm break-words hover:text-foreground", className)}
       {...props}
     />
   );
@@ -58,7 +58,7 @@ export function BreadcrumbPage({ className, ...props }: ComponentProps<"span">) 
   return (
     <span
       data-slot="breadcrumb-page"
-      className={cn("truncate text-foreground", className)}
+      className={cn("min-w-0 break-words text-foreground", className)}
       {...props}
     />
   );

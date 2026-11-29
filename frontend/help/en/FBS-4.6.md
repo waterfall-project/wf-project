@@ -32,6 +32,8 @@ These entries are made only on the current revision, where it lists “Edit the 
 
 The severity, the provision and the cost at occurrence are calculated by the server: the severity is the total of the own estimate of the risk; the provision of an identified risk, its severity weighted by its probability, that of a risk occurred or dismissed, the provision it bore in the reference revision; the cost at occurrence, the total of the own estimate when the risk was declared occurred. They are not entered: a computed cell names the rules its value depends on. The footer of the register bears the grand total of the provisions.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover. In the column “Matrix cell”, an icon tells the zone of the risk: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
+
 ## Keyboard gestures
 
 - The register is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Page Up` and `Page Down` by a screen.

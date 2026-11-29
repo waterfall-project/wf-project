@@ -598,10 +598,10 @@ describe("the screen of the risks", () => {
       page.indexOf("<dl", page.indexOf("Risque de reprise du câblage</h2>")),
     );
     expect(facts).toMatch(
-      /Severity<\/dt><dd[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Severity<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
     );
     expect(facts).toMatch(
-      /Provision<\/dt><dd[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Provision<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
     );
     // Nothing of the detail is entered.
     expect(facts).not.toContain("<input");
@@ -646,7 +646,7 @@ describe("the screen of the risks", () => {
       "State Occurred Probability 30% Severity 200.00 Reference provision 60.00 Cost at occurrence 200.00 Last review",
     );
     expect(page).toMatch(
-      /Cost at occurrence<\/dt><dd[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Cost at occurrence<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
     );
   });
 

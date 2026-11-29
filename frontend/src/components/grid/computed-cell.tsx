@@ -29,6 +29,7 @@ import { useTranslations } from "next-intl";
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import type { Outcome } from "@/api/problem";
+import { ComputedMark } from "@/components/computed-mark";
 import { rejectedRead } from "@/components/commands/rejection";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -248,7 +249,6 @@ export function ComputedCell<Row extends RowData, Sort extends string, Totals>({
   onDismiss,
   children,
 }: ComputedCellProps<Row, Sort, Totals>) {
-  const t = useTranslations("grid");
   // Engaged at the first try, and for as long as the row is rendered: what the server said is
   // kept from one opening to the next.
   const [engaged, setEngaged] = useState(open);
@@ -260,7 +260,7 @@ export function ComputedCell<Row extends RowData, Sort extends string, Totals>({
   const anchor = useRef<HTMLSpanElement>(null);
   const content = (
     <span ref={anchor} className={MARKED}>
-      <Sigma role="img" aria-label={t("computed")} className="size-3 shrink-0" />
+      <ComputedMark />
       <span className="min-w-0 truncate">{children}</span>
     </span>
   );

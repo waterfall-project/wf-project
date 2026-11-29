@@ -872,7 +872,7 @@ voir sa pagination et ses totaux sans faire défiler l'écran (#4942).
 
 ## US-3780 — Aucun libellé tronqué sans infobulle, aucun sigle sans légende
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — lisibilité des écrans
 - **opérations** : aucune
 - **issue** : #5206

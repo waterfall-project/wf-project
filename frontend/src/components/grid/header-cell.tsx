@@ -26,7 +26,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Sigma } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
@@ -38,6 +38,7 @@ import {
 } from "react";
 
 import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { ComputedMark } from "@/components/computed-mark";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
@@ -279,6 +280,17 @@ function ResizeHandle<Row extends RowData>({
 }
 
 /**
+ * Whether the heading of a column bears the label in a tooltip of the browser: an icon, a column
+ * that asks for it, and a label written that no definition (`Defined`) already shows whole in its
+ * own tooltip. The label is written on two lines at most; what is cut after them reads there.
+ */
+function titledHeading(column: HeaderColumn | undefined, written: boolean): boolean {
+  return (
+    column?.icon !== undefined || column?.titled === true || (written && column?.help === undefined)
+  );
+}
+
+/**
  * The heading of a column: the Σ of a column the server computes whole, then its label — or the
  * icon that stands for it, named by it and shown on hover to whoever does not read its name.
  */
@@ -300,19 +312,19 @@ function Heading({
    */
   readonly width: number;
 }) {
-  const t = useTranslations("grid");
   const Icon = column?.icon;
+  const written = column?.axis === undefined && !named;
   return (
     <span
       id={id}
-      title={Icon === undefined && column?.titled !== true ? undefined : label}
+      title={titledHeading(column, written) ? label : undefined}
       className="inline-flex min-w-0 items-center gap-1"
     >
-      {column?.computed?.whole === true ? (
-        <Sigma role="img" aria-label={t("computed")} className="size-3 shrink-0" />
-      ) : null}
+      {column?.computed?.whole === true ? <ComputedMark /> : null}
       {Icon === undefined ? (
-        <span className={column?.axis === undefined && !named ? "truncate" : "sr-only"}>
+        <span
+          className={written ? "line-clamp-2 min-w-0 break-words whitespace-normal" : "sr-only"}
+        >
           {label}
         </span>
       ) : (

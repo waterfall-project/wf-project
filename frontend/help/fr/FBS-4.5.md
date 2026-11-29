@@ -28,6 +28,8 @@ La grille ne se saisit que là où la structure principale liste « Réestimer 
 
 Le montant budgété, le réestimé à la revue précédente et le montant réestimé sont calculés par le serveur ; les grandeurs à la revue précédente sont conservées, jamais saisies. Seules la quantité, la charge et le débours unitaire courants se saisissent, une ligne à la fois. La fin d’une tâche se lit sans se saisir, et une fin dépassée porte sa marque propre. La colonne « Sous-projet » est masquée tant que vous ne l’affichez pas par **Colonnes**.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - La grille est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

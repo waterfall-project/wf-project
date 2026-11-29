@@ -177,7 +177,7 @@ export const ESTIMATE_GRID: GridConfig<EstimateNode, NodeSortColumn, NodeTotals>
       label: "paymentDelay",
       help: "estimate.paymentDelay",
       format: "decimal",
-      width: 88,
+      width: 128,
       contract: "payment_delay_days",
       value: (node) => paymentDelay(node),
     },

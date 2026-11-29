@@ -49,7 +49,7 @@ export function Breadcrumbs({
     <>
       <Separator orientation="vertical" className="h-4!" />
       <Breadcrumb aria-label={t("breadcrumbs.label")} className="min-w-0 flex-1">
-        <BreadcrumbList className="flex-nowrap">
+        <BreadcrumbList>
           {crumbs.map((crumb, index) => {
             const last = index === crumbs.length - 1;
             return (

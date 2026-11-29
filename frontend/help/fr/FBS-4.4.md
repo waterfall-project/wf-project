@@ -34,6 +34,8 @@ Les montants sont calculés par le serveur, jamais saisis : une ligne de main-d
 
 L’en-tête de la colonne « Montant réestimé » nomme, dans son infobulle, l’année de référence de la révision et le taux d’inflation du projet. La colonne « Sous-projet » est masquée tant que vous ne l’affichez pas par **Colonnes**.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol. Un éclair après le libellé d’une ligne dit qu’elle est issue de la survenance d’un risque ; son infobulle le dit.
+
 ## Les gestes au clavier
 
 - La grille est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

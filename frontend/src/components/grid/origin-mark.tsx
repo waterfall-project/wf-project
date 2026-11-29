@@ -50,5 +50,9 @@ export function OriginMark({ node }: { readonly node: object }) {
   }
   const name = names[risk];
   const text = name === undefined ? t("unnamed") : t("named", { risk: name });
-  return <Zap role="img" aria-label={text} className="size-3.5 shrink-0 text-muted-foreground" />;
+  return (
+    <span title={text} className="inline-flex shrink-0">
+      <Zap role="img" aria-label={text} className="size-3.5 text-muted-foreground" />
+    </span>
+  );
 }
