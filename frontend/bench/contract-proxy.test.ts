@@ -406,7 +406,7 @@ describe("the legs around Prism", () => {
   });
 });
 
-describe("the exit to an API in TLS, as on the Compose of production (US-2990)", () => {
+describe("the exit to an API in TLS, as on the Compose of production (US-2990) [WF-QUA-0050-A] [WF-ARC-0060-A]", () => {
   it("carries a body that is not JSON byte for byte, both ways, to an API whose authority it trusts", async () => {
     const blob = binary(16 * 1024);
     const { front, received } = await bench(blob, {}, 120_000, "trusted");

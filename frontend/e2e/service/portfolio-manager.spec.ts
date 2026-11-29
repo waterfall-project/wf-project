@@ -103,13 +103,13 @@ test("a holder of the role « Manager » alone opens each of the seven views of 
         timeout: WORKING,
       });
       // The perimeter holds the projects the witness reads in it: a view that read none says so. On
-      // the reference set restored (`make e2e-release`), which holds the witness among hundreds of
-      // projects, the witness is no oracle of the count: the perimeter holds some.
-      const held = RESTORED ? "[1-9]\\d*" : String(count);
-      await expect(page.getByRole("main")).toContainText(
-        new RegExp(`\\b${held} projets · .*calculé au 3 juin 2026`),
-        { timeout: WORKING },
-      );
+      // the reference set restored (`make e2e-release`), which holds the witness and its slice among
+      // hundreds of projects, it holds them and others: at least as many as the witness reads.
+      const perimeter = /\b(\d+) projets · .*calculé au 3 juin 2026/;
+      await expect(page.getByRole("main")).toContainText(perimeter, { timeout: WORKING });
+      const held = Number(perimeter.exec((await page.getByRole("main").textContent()) ?? "")?.[1]);
+      expect(held).toBeGreaterThanOrEqual(count);
+      expect(held).toBeLessThanOrEqual(RESTORED ? Number.POSITIVE_INFINITY : count);
     }
 
     // From the list, the project of the slice: its row found by its code, opened from its label.

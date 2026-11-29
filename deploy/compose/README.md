@@ -592,8 +592,12 @@ préparation et à la garde du contrat, jamais au parcours lui-même.
 l'administrateur du jeu restauré le mot de passe des parcours, par l'administration de Keycloak
 (`e2e/reference/administrator.setup.ts`, comme `make e2e-reference`), puis joue chaque parcours qui
 cite `WF-QUA-0050-A` — les sept flux et les parcours du chef de projet, du manager et de
-l'administrateur, ceux d'`e2e/service/` et ceux, partagés, d'`e2e/` —, et la garde du contrat en
-dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
+l'administrateur, ceux d'`e2e/service/` et ceux, partagés, d'`e2e/` —, sur plusieurs workers, sans
+ceux qui changent le royaume, la plateforme entière ou un objet unique de l'installation
+(`@realm-wide`, `@platform-wide`, `@serial`, dont aucun ne cite l'exigence) ; le parcours de
+l'administrateur après les autres, parce que sa sauvegarde du jeu restauré tient l'unique worker de
+la plateforme une quinzaine de secondes et retarderait les tâches qu'ils attendent ; et la garde du
+contrat en dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
 clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
 (`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
 l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la

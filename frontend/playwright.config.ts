@@ -541,13 +541,18 @@ function referenceProjects(): Project[] {
 // the fake back alone, whose identifiers no restored set holds, left out.
 const VERSION_PATHS = /\[WF-QUA-0050-A\]/;
 const FAKE_BACK_ALONE = /e2e\/witness\.spec\.ts$/;
+// The path that takes a backup of the whole platform (FBS-1.4): on the reference set restored, some
+// 200 MB that the one worker of the platform dumps for about fifteen seconds, its tasks queued behind
+// it — the analysis of an import the paths beside wait for a bounded time (`WORKING`) among them
+// (#4122). Played once the others are done, it delays none of them.
+const BACKS_UP_THE_PLATFORM = /e2e\/service\/administrator-path\.spec\.ts$/;
 
 /**
  * The flows and the paths of a version on the Compose of production, in a French browser — when
  * they are the part played (US-2990): the administrator of the restored set given the password of
  * the paths first (`e2e/reference/administrator.setup.ts`), then every path that cites WF-QUA-0050-A
- * on several workers, the shared ones as the manager of their worker (`e2e/mode.ts`), and the guard
- * of the run last. The browser reaches the door alone, by its name.
+ * on several workers, the shared ones as the manager of their worker (`e2e/mode.ts`), the one that
+ * backs the platform up after them, and the guard of the run last. The browser reaches the door alone, by its name.
  */
 function releaseProjects(): Project[] {
   if (DOOR === undefined) {
@@ -567,10 +572,30 @@ function releaseProjects(): Project[] {
       use,
     },
     {
+      // On several workers, side by side: a path that changes the realm, the whole platform or an
+      // object unique to the installation would reach the paths beside it, as against the service
+      // (`serviceProjects`). None of them carries WF-QUA-0050-A; the harness fails on the first
+      // that would (`src/test/harness.test.ts`), rather than leave it out unseen.
       name: "release",
-      testIgnore: [MEASURES, SERVICE_MEASURE, REFERENCE_PATHS, FAKE_BACK_ALONE],
+      testIgnore: [
+        MEASURES,
+        SERVICE_MEASURE,
+        REFERENCE_PATHS,
+        FAKE_BACK_ALONE,
+        BACKS_UP_THE_PLATFORM,
+      ],
       grep: VERSION_PATHS,
+      grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],
       dependencies: ["release-administrator"],
+      use,
+    },
+    {
+      // The backup of the whole platform, once the paths beside are done (`BACKS_UP_THE_PLATFORM`).
+      name: "release-backup",
+      testMatch: BACKS_UP_THE_PLATFORM,
+      grep: VERSION_PATHS,
+      grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],
+      dependencies: ["release-administrator", "release"],
       use,
     },
     {
