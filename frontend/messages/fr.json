@@ -1039,6 +1039,7 @@
     "above": "> {share}"
   },
   "chart": {
+    "marks": "Risques du graphique",
     "values": "Valeurs du graphique",
     "toggle": "Graphique",
     "exportPng": "Exporter en PNG",

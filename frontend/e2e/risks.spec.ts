@@ -123,6 +123,13 @@ test("draws the matrix at once over the whole width between the cards and the gr
   expect((await boxOf(drawing)).width).toBeGreaterThan(registerBox.width - CARD_FRAME - 1);
   // At 768 high the page scrolls to reach the bottom of the grid: its total row is in view then.
   await page.setViewportSize({ width: 1366, height: 768 });
+  // The page really scrolls at that height: its content is taller than the window.
+  expect(
+    await page.evaluate(() => {
+      const root = document.scrollingElement;
+      return root !== null && root.scrollHeight > root.clientHeight;
+    }),
+  ).toBe(true);
   await scrollPageToGrid(grid);
   const total = grid.getByRole("row").last();
   expect(await withinBox(grid, total)).toBe(true);

@@ -9,16 +9,17 @@
  * the server classes (`zone`), the count of the cells the server's (`cells`, the table under the
  * chart); the front only lays out, it computes and classes nothing (WF-ARC-0020). The sixteen
  * areas are on the white of the page, a colour over them burying the bubbles (#1395): the colour is
- * the bubble's, the one of its zone, and every bubble is round. Only the risks identified are drawn, whatever the filter of
- * the grid on the same screen, as the cells count only them. A zone is told apart without its
- * colour (WF-IHM-0100, WF-IHM-0070): it is named in its area, and its sides have a stroke of its
- * own, so that a copy of the screen in greys tells the zone of each bubble. A tooltip tells a bubble in words; a click leads to the
- * risk, or to its project in the portfolio. The chart is exported as a PNG image with its
- * provenance (WF-IHM-0130). Each bubble bears an accessible name, its risk and its zone, which the
- * tests of the screen read, and not an attribute of the drawing (#4633); no bubble is reached from
- * the keyboard: the grid of the risks, on the same screen, gives the keyboard the same data, and
- * the axes stay linear, at the exact values (#1253). The chart is always drawn (US-3810): the page
- * scrolls to reach the grid under it.
+ * the bubble's, the one of its zone, and every bubble is round. Only the risks identified are
+ * drawn, whatever the filter of the grid on the same screen, as the cells count only them. A zone
+ * is told apart without its colour (WF-IHM-0100, WF-IHM-0070): it is named in its area, and its
+ * sides have a stroke of its own, so that a copy of the screen in greys tells the zone of each
+ * bubble. A tooltip tells a bubble in words; a click leads to the risk, or to its project in the
+ * portfolio. The chart is exported as a PNG image with its provenance (WF-IHM-0130). Each bubble
+ * bears an accessible name, its risk and its zone, which the tests of the screen read, and not an
+ * attribute of the drawing (#4633); no bubble is reached from the keyboard: the grid of the
+ * risks, on the same screen, gives the keyboard the same data, and the axes stay linear, at the
+ * exact values (#1253). The chart is always drawn (US-3810): the page scrolls to reach the grid
+ * under it.
  */
 "use client";
 

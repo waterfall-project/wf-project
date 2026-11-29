@@ -18,9 +18,9 @@
  * The presentation is common to every chart (EP-25, US-2160, after the mock-up the author validated
  * on the workload, #3097): plain colours; slim bars, each part rounded and parted from the next by
  * a thread of the colour of the page (`bars`); an axis of values without its line nor its ticks,
- * read by a grid of light dashes (`valueAxis`), and no vertical line on a chart (`timeAxis`); the legend at
- * the top left, an entry a dot of its colour; the tooltip a card; the series under the pointer
- * stands out while the others fade (`presented`). The scale is never broken nor zoomed: the
+ * read by a grid of light dashes (`valueAxis`), and no vertical line on a chart (`timeAxis`); the
+ * legend at the top left, an entry a dot of its colour; the tooltip a card; the series under the
+ * pointer stands out while the others fade (`presented`). The scale is never broken nor zoomed: the
  * tooltip and the table give the values a tall month crushes.
  *
  * The series are told apart without their colour when the account asks for it (`useChartPatterns`,
@@ -752,6 +752,36 @@ export interface ChartProps {
   readonly onFold?: (folded: boolean) => void;
 }
 
+/**
+ * The pixel of each named point, on the axes the chart has just drawn. The previous state is kept
+ * when nothing moved, so that a notification of the size that changes nothing renders nothing.
+ */
+function laidOut(
+  chart: ReturnType<typeof init>,
+  marks: readonly ChartMark[] | undefined,
+): (previous: readonly PlacedMark[]) => readonly PlacedMark[] {
+  const next = (marks ?? []).flatMap(({ name, value, size }) => {
+    const at: unknown = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [
+      Number(value[0]),
+      Number(value[1]),
+    ]);
+    return Array.isArray(at) && at.every((each) => typeof each === "number" && isFinite(each))
+      ? [{ name, x: Number(at[0]), y: Number(at[1]), size }]
+      : [];
+  });
+  return (previous) =>
+    previous.length === next.length &&
+    previous.every(
+      (each, rank) =>
+        each.name === next[rank]?.name &&
+        each.x === next[rank].x &&
+        each.y === next[rank].y &&
+        each.size === next[rank].size,
+    )
+      ? previous
+      : next;
+}
+
 /** Render a chart: a figure, its caption, its drawing named by a sentence, its values. */
 export function Chart({
   title,
@@ -777,6 +807,7 @@ export function Chart({
   // The latest handler of a click, which the event reads: the chart is not drawn anew for it.
   const clicked = useRef(onPoint);
   const named = useRef(marks);
+  const instance = useRef<ReturnType<typeof init> | null>(null);
   useLayoutEffect(() => {
     clicked.current = onPoint;
     named.current = marks;
@@ -789,19 +820,10 @@ export function Chart({
       return undefined;
     }
     const chart = init(element, null, { renderer: "svg" });
+    instance.current = chart;
     // Layout only: the pixel of each named point, on the axes the chart has just drawn.
     const place = () => {
-      setPlaced(
-        (named.current ?? []).flatMap(({ name, value, size }) => {
-          const at: unknown = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [
-            Number(value[0]),
-            Number(value[1]),
-          ]);
-          return Array.isArray(at) && at.every((each) => typeof each === "number" && isFinite(each))
-            ? [{ name, x: Number(at[0]), y: Number(at[1]), size }]
-            : [];
-        }),
-      );
+      setPlaced(laidOut(chart, named.current));
     };
     const draw = () => {
       const palette = readPalette(tokens, patterns);
@@ -836,9 +858,17 @@ export function Chart({
       size.disconnect();
       theme.disconnect();
       scheme.removeEventListener("change", draw);
+      instance.current = null;
       chart.dispose();
     };
   }, [option, description, shown, patterns]);
+
+  // The names alone change, the drawing not: they are laid again on the axes it has.
+  useEffect(() => {
+    if (instance.current !== null) {
+      setPlaced(laidOut(instance.current, marks));
+    }
+  }, [marks]);
 
   const exportImage = () => {
     const tokens = probes.current;
@@ -897,16 +927,20 @@ export function Chart({
             className="h-72 w-full"
           />
           {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
-          {placed.map(({ name, x, y, size }, rank) => (
-            <span
-              key={rank}
-              role="img"
-              aria-label={name}
-              data-slot="chart-mark"
-              className="pointer-events-none absolute"
-              style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
-            />
-          ))}
+          {placed.length > 0 ? (
+            <div role="group" aria-label={t("marks")}>
+              {placed.map(({ name, x, y, size }, rank) => (
+                <span
+                  key={rank}
+                  role="img"
+                  aria-label={name}
+                  data-slot="chart-mark"
+                  className="pointer-events-none absolute"
+                  style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : (
         <div key="folded" id={drawingId} />
