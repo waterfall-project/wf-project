@@ -94,7 +94,7 @@ import { byField } from "./cell-writes";
 import type { RowChange, RowChoices, RowsApplied } from "./row-choices";
 import { ChoiceMenuItems, targetsOf, TimelineForm, writeChange } from "./choice-menu";
 import type { DropPlace } from "./row-selection";
-import { CreateForm, DeleteConfirmation } from "./structure-dialogs";
+import { CreateForm, DeleteConfirmation, LineForm } from "./structure-dialogs";
 import {
   bodyOf,
   dropOf,
@@ -155,6 +155,11 @@ interface Opened<Row extends GridNode> {
   readonly row: Row | undefined;
   readonly trigger: HTMLElement | undefined;
   readonly opening: number;
+  /**
+   * The last line « Insérer, puis une autre » created from this dialog: the next goes after it, and
+   * the focus goes to it when the dialog closes.
+   */
+  readonly after?: NodesWritten["nodes"][number];
 }
 
 /** The timeline being named, and the rows it is inscribed to once it exists. */
@@ -219,6 +224,16 @@ function entering(target: EventTarget): boolean {
   );
 }
 
+/** Whether a dialog stays open after a line it sent: « Insérer, puis une autre », answered. */
+function keepsOpen(line: { readonly another: boolean } | undefined, created: unknown): boolean {
+  return line?.another === true && created !== undefined;
+}
+
+/** The node an answer to a creation wrote, if it did: the first of the nodes written. */
+function lineWritten(outcome: Outcome<NodesWritten>): NodesWritten["nodes"][number] | undefined {
+  return outcome.kind === "done" ? outcome.data.nodes[0] : undefined;
+}
+
 /** The dialog a gesture opens: the confirmation of a deletion, or the form of a creation. */
 function GestureDialog<Row extends GridNode>({
   opened,
@@ -235,7 +250,7 @@ function GestureDialog<Row extends GridNode>({
   readonly title: string;
   readonly under: string | undefined;
   readonly writing: boolean;
-  readonly onCreate: (entered: Entered) => void;
+  readonly onCreate: (entered: Entered, another: boolean) => void;
   readonly onDelete: () => void;
   readonly onClose: () => void;
 }) {
@@ -251,6 +266,17 @@ function GestureDialog<Row extends GridNode>({
     >
       <DialogContent
         aria-busy={writing}
+        onOpenAutoFocus={(event) => {
+          // The search of a line takes the focus, ahead of the first button the dialog would reach.
+          const search =
+            gesture === "line" && event.target instanceof HTMLElement
+              ? event.target.querySelector<HTMLElement>('input[role="combobox"]')
+              : null;
+          if (search !== null) {
+            event.preventDefault();
+            search.focus();
+          }
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           refocus(trigger);
@@ -263,15 +289,25 @@ function GestureDialog<Row extends GridNode>({
             onConfirm={onDelete}
             onCancel={onClose}
           />
-        ) : (
-          <CreateForm
-            created={gesture === "line" ? "line" : "task"}
+        ) : gesture === "line" && scope.entry !== undefined ? (
+          <LineForm
             title={title}
             under={under}
-            categories={scope.categories}
-            roles={scope.roles}
+            row={row}
+            entry={scope.entry}
+            employed={scope.employed}
             pending={writing}
             onCreate={onCreate}
+            onCancel={onClose}
+          />
+        ) : (
+          <CreateForm
+            title={title}
+            under={under}
+            pending={writing}
+            onCreate={(entered) => {
+              onCreate(entered, false);
+            }}
             onCancel={onClose}
           />
         )}
@@ -470,6 +506,8 @@ export function useStructureGestures<Row extends GridNode>(
       readonly moves?: Row;
       /** The answers were told to `onWritten` one by one, as they came. */
       readonly reported?: true;
+      /** A line created from a dialog: it stays open for the next, or closes a chain. */
+      readonly line?: { readonly another: boolean; readonly chained: boolean };
     },
     opening: number | undefined,
     cell?: HTMLElement,
@@ -481,21 +519,21 @@ export function useStructureGestures<Row extends GridNode>(
     account.writing(sent);
     void held(sent).then((outcome) => {
       setWriting(false);
+      // « Insérer, puis une autre » answered keeps its dialog open, the line it made the one the
+      // next follows; any refusal closes it, told above the grid.
+      const created = lineWritten(outcome);
+      const stays = keepsOpen(node.line, created);
       // A dialog is closed by the answer to what it sent, never by one it did not send.
-      if (opening === undefined || opening === openings.current) {
+      if (!stays && (opening === undefined || opening === openings.current)) {
         setOpened(undefined);
         setNaming(undefined);
       }
-      // The grid read anew, unless it shows another structure since: the reading would be that
-      // one's, and the cell to give the focus back to went with the structure it was in.
       const readAnew = () => {
-        if (account.shows(structure)) {
-          lost.current = cell;
-          refresh(() => {
-            router.refresh();
-          });
-        }
+        readAnewFor(cell);
       };
+      if (created !== undefined && node.line !== undefined) {
+        lineMade(created, node.line, opening);
+      }
       if (outcome.kind === "done") {
         if (node.reported !== true) {
           account.reach(outcome.data.structure_lock_version);
@@ -522,6 +560,45 @@ export function useStructureGestures<Row extends GridNode>(
         }
       }
     });
+  };
+  /**
+   * Read the grid anew, unless it shows another structure since: the reading would be that one's,
+   * and the cell to give the focus back to went with the structure it was in.
+   */
+  const readAnewFor = (cell: HTMLElement | undefined) => {
+    if (account.shows(structure)) {
+      lost.current = cell;
+      refresh(() => {
+        router.refresh();
+      });
+    }
+  };
+  /**
+   * Have the active cell follow a row the reading anew brings, as for the row of a move: a node an
+   * answer wrote is found by its key alone, in the rows read.
+   */
+  const follow = (written: NodesWritten["nodes"][number]) => {
+    if (account.shows(structure)) {
+      const row = written as GridNode as Row;
+      setMoved((before) => ({ structure, row, count: (before?.count ?? 0) + 1 }));
+    }
+  };
+  /**
+   * A line a dialog created: the next goes after it if the dialog stays open; closed after others,
+   * the focus goes to it.
+   */
+  const lineMade = (
+    written: NodesWritten["nodes"][number],
+    line: { readonly another: boolean; readonly chained: boolean },
+    opening: number | undefined,
+  ) => {
+    if (line.another) {
+      setOpened((now) =>
+        now !== undefined && now.opening === opening ? { ...now, after: written } : now,
+      );
+    } else if (line.chained) {
+      follow(written);
+    }
   };
   const remove = (row: Row, opening: number | undefined, cell?: HTMLElement) => {
     const label = labelOf(row);
@@ -579,22 +656,36 @@ export function useStructureGestures<Row extends GridNode>(
     setOpened({ gesture, row, trigger, opening: openings.current });
   };
   const close = () => {
-    if (!writing) {
-      setOpened(undefined);
+    if (writing) {
+      return;
     }
+    // The dialog of a chain closed: the focus goes to the last line it created, once the grid has
+    // been read anew with it.
+    if (opened?.after !== undefined) {
+      follow(opened.after);
+      readAnewFor(undefined);
+    }
+    setOpened(undefined);
   };
-  const create = (current: Opened<Row>, entered: Entered) => {
+  const create = (current: Opened<Row>, entered: Entered, another: boolean) => {
     // A line created without a label is named by the server, after a task or a role the front does
     // not compose: told without a name, and sent with none — the history of the messages and the
     // subject of a refusal never name the line it was created beside (#1701).
     const unnamed = entered.label === "" && current.row !== undefined;
     const named = unnamed ? undefined : entered.label;
     send(
-      () => createNode(scope.structure, bodyOf(current.gesture, current.row, entered)),
+      () =>
+        createNode(
+          scope.structure,
+          bodyOf(current.gesture, current.row, entered, current.after?.node_id),
+        ),
       () => current.row,
       {
         label: named,
         done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
+        ...(entered.line === undefined
+          ? {}
+          : { line: { another, chained: current.after !== undefined } }),
       },
       current.opening,
     );
@@ -822,8 +913,8 @@ export function useStructureGestures<Row extends GridNode>(
                 : t("onRow", { number: opened.row.row_number, label: labelOf(opened.row) })
             }
             writing={writing}
-            onCreate={(entered) => {
-              create(opened, entered);
+            onCreate={(entered, another) => {
+              create(opened, entered, another);
             }}
             onDelete={() => {
               if (opened.row !== undefined) {

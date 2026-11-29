@@ -5,6 +5,7 @@ import { expect } from "@playwright/test";
 import { contractualise, prepare } from "../amendment-flow";
 import { MARKING, WORKING } from "../bounds";
 import { columnsOf } from "../columns";
+import { pickEntry } from "../entry-picker";
 import { openHydrated } from "../hydration";
 import { inService, test } from "../mode";
 import { identifyRisk } from "../risk-seed";
@@ -58,12 +59,10 @@ test("the project manager of the run declares a risk on a project she creates, p
       .getByRole("menuitem", { name: "Insérer une ligne" })
       .click();
     const line = page.getByRole("dialog", { name: "Insérer une ligne" });
-    await line.getByRole("combobox", { name: "Rôle ou catégorie" }).selectOption({
-      label: "Matériel électrique",
-    });
+    await pickEntry(page, line, "category", "Matériel électrique");
     await line.getByRole("textbox", { name: "Libellé" }).fill("Câbles");
     await line.getByRole("textbox", { name: "Quantité" }).fill("1");
-    await line.getByRole("button", { name: "Créer" }).click();
+    await line.getByRole("button", { name: "Insérer", exact: true }).click();
     await expect(page.getByText("« Câbles » créée.")).toBeVisible({ timeout: WORKING });
     await idle();
     await expect(grid.getByRole("gridcell", { name: "Câbles" })).toBeVisible({

@@ -12,6 +12,7 @@ import type { components } from "../src/api/generated/schema";
 import { today } from "../src/components/remaining/address";
 import { WORKING } from "./bounds";
 import { columnsOf } from "./columns";
+import { pickEntry } from "./entry-picker";
 import { compile } from "./compile";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -817,13 +818,11 @@ test("inserts a line in the remaining to commit of a project in progress the run
       .getByRole("menuitem", { name: "Insérer une ligne" })
       .click();
     const dialog = page.getByRole("dialog", { name: "Insérer une ligne" });
-    // A category of expense of the reference (`non_labor`), by its label: the roles come first in
-    // the list, and the witness holds the active role of the service (`wiringService`).
-    const entry = dialog.getByRole("combobox", { name: "Rôle ou catégorie" });
-    await entry.selectOption({ label: EXPENSE });
+    // A category of expense of the reference (`non_labor`), by its label, found by typing it.
+    await pickEntry(page, dialog, "category", EXPENSE);
     await dialog.getByRole("textbox", { name: "Libellé" }).fill("Consommables d’essais");
     await dialog.getByRole("textbox", { name: "Quantité" }).fill("2,5");
-    await dialog.getByRole("button", { name: "Créer" }).click();
+    await dialog.getByRole("button", { name: "Insérer", exact: true }).click();
     await expect(page.getByText("« Consommables d’essais » créée.")).toBeVisible({
       timeout: WORKING,
     });

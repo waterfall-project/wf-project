@@ -47,6 +47,7 @@ import {
 } from "./columns";
 import { computedAmount, computedWhereNamed } from "./computed-nodes";
 import { InactiveObjectCell } from "./estimate-cells";
+import type { EntryReference } from "./structure-rules";
 import {
   type AnyNodeFields,
   type GridNode,
@@ -297,6 +298,8 @@ export interface EstimateReference {
   readonly categories: readonly Choice[] | undefined;
   readonly roles: readonly Choice[] | undefined;
   readonly subprojects: readonly Choice[] | undefined;
+  /** What a line is created from, whole, for the dialog « Insérer une ligne » (US-3650). */
+  readonly entry: EntryReference | undefined;
 }
 
 /** A field of a facet a node may accept, as the contract names it. */

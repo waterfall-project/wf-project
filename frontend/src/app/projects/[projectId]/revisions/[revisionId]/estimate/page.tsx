@@ -63,6 +63,7 @@ import { functionHref, leafOf } from "@/navigation/functions";
 import { type Permission, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
+import { readEntryReference } from "../entry-reference";
 import { type GridAddress, gridAddress, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
@@ -203,6 +204,7 @@ async function readReference(projectId: string): Promise<EstimateReference> {
     ),
   ]);
   return {
+    entry: await readEntryReference(categories, roles),
     subprojects: subprojects?.map((subproject) => ({
       id: subproject.subproject_id,
       code: subproject.code,

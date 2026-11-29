@@ -25,9 +25,10 @@
  * matches is said by a live region mounted with the field, whose text alone changes.
  *
  * The list is in a portal, at the end of the body: under a modal dialog of Radix, whose lock of the
- * scroll lets only the dialog scroll, the wheel may not scroll the list. The first end-to-end
- * parcours that opens it in a dialog (US-3650/L2) has to prove that it scrolls; if it does not, the
- * remedy is `portalContainer`, an element inside the dialog the list is drawn in, or a modal popover.
+ * scroll lets only the dialog scroll, the wheel might not scroll the list. The parcours of the dialog
+ * « Insérer une ligne » (`e2e/insert-line.spec.ts`, US-3650/L2) proves that it does, so that no
+ * remedy is applied; should a Radix change break it, the remedy is `portalContainer`, an element
+ * inside the dialog the list is drawn in, or a modal popover.
  */
 "use client";
 

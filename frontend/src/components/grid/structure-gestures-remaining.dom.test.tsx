@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example, fakeClient, type Problem } from "@/test/fixtures";
-import { estimateReference } from "@/test/reference";
+import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
 import type { NodeList, NodeSortColumn } from "./nodes";
@@ -80,7 +80,7 @@ function grid(name: (typeof GRIDS)[number][0]) {
           nodes={estimate}
           filters={{ progress: ["started"] }}
           editable
-          categories={estimateReference().categories ?? []}
+          entry={entryReference()}
         />
       )}
     </NextIntlClientProvider>

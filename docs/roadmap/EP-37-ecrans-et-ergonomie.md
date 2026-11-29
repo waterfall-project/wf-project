@@ -432,7 +432,7 @@ Une remarque de règle ou de calcul va à l'EPIC qui touche son code.
 
 ## US-3650 — « Insérer une ligne » : la nature d'abord, un sélecteur avec recherche, les rôles par nœud
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `createNode`, `listCostTypes`, `listCostCategories`, `listResourceRoles`,
   `listOrgNodes`, `listNodes`

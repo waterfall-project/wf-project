@@ -22,16 +22,6 @@ type NodeMove = components["schemas"]["NodeMove"];
 /** The type of the cost of a category (`CostTypeKind`): labour, expense or provision for risks. */
 type CostTypeKind = components["schemas"]["CostTypeKind"];
 
-/** A role or a category of cost a line is created from. */
-export interface LineCategory {
-  readonly id: string;
-  readonly label: string;
-  /** Whether it may still be chosen. */
-  readonly active: boolean;
-  /** The type of the cost of a category; a role has none. A category of unknown type is not offered. */
-  readonly kind?: CostTypeKind | undefined;
-}
-
 /**
  * What a line is created from: a role, which makes it a line of labour whose category the server
  * computes, or a category of expense (WF-DEV-0020).
@@ -39,11 +29,6 @@ export interface LineCategory {
 export interface LineEntry {
   readonly kind: "role" | "category";
   readonly id: string;
-}
-
-/** The active roles a line is created from. */
-export function activeRoles(roles: readonly LineCategory[] | undefined): readonly LineCategory[] {
-  return (roles ?? []).filter((role) => role.active);
 }
 
 /**
@@ -55,14 +40,33 @@ export function makesLines(kind: CostTypeKind | undefined): boolean {
 }
 
 /**
- * The active categories of expense (`non_labor`) a line is created from: neither the provision for
- * risks (`makesLines`), nor labour, which goes by the role.
+ * The reference data a line is created from, as the contract gives it: the cost types, whose active
+ * ones but the provision are its natures, the categories, the roles and the tree of the organisation
+ * (`EntryPicker`). A grid that reads none of it offers no line.
  */
-export function activeExpenses(
-  categories: readonly LineCategory[] | undefined,
-): readonly LineCategory[] {
-  return (categories ?? []).filter(
-    (category) => category.active && makesLines(category.kind) && category.kind !== "labor",
+export interface EntryReference {
+  readonly costTypes: readonly components["schemas"]["CostType"][];
+  readonly categories: readonly components["schemas"]["CostCategory"][];
+  readonly roles: readonly components["schemas"]["ResourceRole"][];
+  readonly nodes: readonly components["schemas"]["OrgNode"][];
+}
+
+/**
+ * Whether a line may be created from the reference data: an active category that is not the
+ * provision for risks — labour counting only where an active role belongs to it.
+ */
+function entryOffered(entry: EntryReference | undefined): boolean {
+  return (
+    entry?.categories.some(
+      (category) =>
+        category.is_active &&
+        category.cost_type_is_active &&
+        makesLines(category.cost_type_kind) &&
+        (category.cost_type_kind !== "labor" ||
+          entry.roles.some(
+            (role) => role.is_active && role.cost_category_id === category.cost_category_id,
+          )),
+    ) === true
   );
 }
 
@@ -74,13 +78,10 @@ export interface StructureGestures {
   readonly tasks: boolean;
   /** Whether lines are created and deleted. */
   readonly lines: boolean;
-  /**
-   * The categories of expense a line is created from, with the roles: neither, and no line is
-   * created.
-   */
-  readonly categories: readonly LineCategory[] | undefined;
-  /** The roles a line of labour is created from. */
-  readonly roles: readonly LineCategory[] | undefined;
+  /** What a line is created from: none, and no line is created. */
+  readonly entry: EntryReference | undefined;
+  /** The roles and the categories the lines of the revision carry, which the dialog lists first. */
+  readonly employed: readonly string[];
   /**
    * The rows the grid shows, in the order of the tree, those a search or a filter leaves out
    * missing: what precedes a task among its siblings, and what bears it, only when shown.
@@ -121,15 +122,9 @@ export function labelOf(row: GridNode): string {
   return row.task?.label ?? row.estimate_line?.label ?? "";
 }
 
-/**
- * Whether a line may be created: the grid lists it, and a role or a category of expense may be
- * chosen.
- */
+/** Whether a line may be created: the grid lists it, and a role or a category may be chosen. */
 function linesOffered(scope: StructureGestures): boolean {
-  return (
-    scope.lines &&
-    (activeRoles(scope.roles).length > 0 || activeExpenses(scope.categories).length > 0)
-  );
+  return scope.lines && entryOffered(scope.entry);
 }
 
 /**
@@ -455,14 +450,33 @@ export function gestureOfKey(row: GridNode | undefined, pressed: Pressed): Gestu
   return row.kind === "estimate_line" ? "line" : "below";
 }
 
+/** Where a line goes: under a task, or under the parent of a line, after the one it follows. */
+function lineSite(
+  row: GridNode | undefined,
+  after: string | undefined,
+): Pick<NodeCreate, "parent_id" | "after_node_id"> {
+  const beside = row?.kind === "estimate_line";
+  const place = after ?? (beside ? row.node_id : undefined);
+  return {
+    parent_id: beside ? row.parent_id : (row?.node_id ?? null),
+    ...(place === undefined ? {} : { after_node_id: place }),
+  };
+}
+
 /**
  * The body of the node a gesture creates from a row, with what its dialog gathered: a task below a
  * row after it among its siblings, a sub-task or a line at the end of the row, a line below a line
- * after it. The place is named by the node to follow (`after_node_id`), never by a rank a filtered
- * grid could not count; without it, the node goes last under its parent (#1183). The server gives
- * the rest: a task created is a leaf, automatic, of one day, without predecessor (WF-DEV-0050).
+ * after it, or after the line a dialog has just created (`after`). The place is named by the node to
+ * follow (`after_node_id`), never by a rank a filtered grid could not count; without it, the node
+ * goes last under its parent (#1183). The server gives the rest: a task created is a leaf,
+ * automatic, of one day, without predecessor (WF-DEV-0050).
  */
-export function bodyOf(gesture: Gesture, row: GridNode | undefined, entered: Entered): NodeCreate {
+export function bodyOf(
+  gesture: Gesture,
+  row: GridNode | undefined,
+  entered: Entered,
+  after?: string,
+): NodeCreate {
   if (entered.line !== undefined) {
     const line = {
       // A label left out is composed by the server (WF-DEV-0020).
@@ -474,14 +488,13 @@ export function bodyOf(gesture: Gesture, row: GridNode | undefined, entered: Ent
         : { cost_category_id: entered.line.entry.id }),
       quantity: entered.line.quantity,
     };
-    return row?.kind === "estimate_line"
-      ? {
-          kind: "estimate_line",
-          parent_id: row.parent_id,
-          after_node_id: row.node_id,
-          estimate_line: line,
-        }
-      : { kind: "estimate_line", parent_id: row?.node_id ?? null, estimate_line: line };
+    // A line goes after the line it was asked from, or after `after`, the one just created by the
+    // same dialog: « Insérer, puis une autre » adds the lines in the order they are entered.
+    return {
+      kind: "estimate_line",
+      ...lineSite(row, after),
+      estimate_line: line,
+    };
   }
   const task = { label: entered.label };
   if (gesture === "below" && row !== undefined) {
