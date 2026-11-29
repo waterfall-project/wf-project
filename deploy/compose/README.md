@@ -588,6 +588,18 @@ que la porte cache —, PostgreSQL et Prism ; la porte elle-même n'écoute que 
 Les parcours passent par la porte, Caddy, comme un utilisateur ; les accès directs servent à leur
 préparation et à la garde du contrat, jamais au parcours lui-même.
 
+`E2E_PART=release` (`frontend/playwright.config.ts`) ne démarre aucun serveur. Il donne d'abord à
+l'administrateur du jeu restauré le mot de passe des parcours, par l'administration de Keycloak
+(`e2e/reference/administrator.setup.ts`, comme `make e2e-reference`), puis joue chaque parcours qui
+cite `WF-QUA-0050-A` — les sept flux et les parcours du chef de projet, du manager et de
+l'administrateur, ceux d'`e2e/service/` et ceux, partagés, d'`e2e/` —, et la garde du contrat en
+dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
+clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
+(`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
+l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
+garde du contrat (`E2E_CONTRACT_PROXY`). Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
+accepte une adresse `https://`, et se fie à la racine de la plateforme.
+
 L'environnement que Playwright reçoit, en plus de celui de l'exécution (les secrets de
 `service-up` compris) ; `<…_PORT>` sont les `WATERFALL_RELEASE_…_PORT` du créneau
 (`make slot`, bloc + 90 à 95) :

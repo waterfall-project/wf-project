@@ -29,8 +29,18 @@ type Schemas = components["schemas"];
 export const KEYCLOAK = process.env.WATERFALL_KEYCLOAK_ADDRESS ?? "https://localhost:8443/auth";
 /** The realm of Waterfall, under it. */
 export const REALM = `${KEYCLOAK}/realms/waterfall`;
-/** The API, through the proxy of the contract: the service the environment names, under `/api/v1`. */
-export const API = `${process.env.WATERFALL_API_ADDRESS ?? ""}/api/v1`;
+/**
+ * Where the paths reach the administration of Keycloak and its realm `master`: Keycloak itself on
+ * the Compose of production (`E2E_RELEASE_KEYCLOAK_ADMIN`, `make e2e-release`), whose door hides
+ * them; elsewhere, where the browser reaches it.
+ */
+const ADMINISTRATION_OF_KEYCLOAK = process.env.E2E_RELEASE_KEYCLOAK_ADMIN ?? KEYCLOAK;
+/**
+ * The API the paths prepare with and read by, under `/api/v1`: the API itself on the Compose of
+ * production (`E2E_RELEASE_API`), Prism standing for the front alone there, whose requests it holds
+ * to the contract; elsewhere, through the proxy of the contract the environment names.
+ */
+export const API = `${process.env.E2E_RELEASE_API ?? process.env.WATERFALL_API_ADDRESS ?? ""}/api/v1`;
 
 /** A person who signs in at the realm: by her address and her password, or by a provider. */
 export interface Person {
@@ -220,14 +230,17 @@ export function accountButton(page: Page, person: Person) {
 async function administrator(request: APIRequestContext): Promise<Record<string, string>> {
   const password = process.env.WATERFALL_KEYCLOAK_ADMIN_PASSWORD;
   expect(password, "WATERFALL_KEYCLOAK_ADMIN_PASSWORD, a secret of the platform").toBeTruthy();
-  const answer = await request.post(`${KEYCLOAK}/realms/master/protocol/openid-connect/token`, {
-    form: {
-      grant_type: "password",
-      client_id: "admin-cli",
-      username: "admin",
-      password: password ?? "",
+  const answer = await request.post(
+    `${ADMINISTRATION_OF_KEYCLOAK}/realms/master/protocol/openid-connect/token`,
+    {
+      form: {
+        grant_type: "password",
+        client_id: "admin-cli",
+        username: "admin",
+        password: password ?? "",
+      },
     },
-  });
+  );
   expect(answer.ok()).toBe(true);
   const { access_token: token } = (await answer.json()) as TokenAnswer;
   return { Authorization: `Bearer ${token}` };
@@ -241,7 +254,7 @@ interface TokenAnswer {
 /** The administration API of a realm — that of Waterfall by default —, as its administrator. */
 async function administering(request: APIRequestContext, realm = "waterfall") {
   const headers = await administrator(request);
-  const admin = `${KEYCLOAK}/admin/realms/${realm}`;
+  const admin = `${ADMINISTRATION_OF_KEYCLOAK}/admin/realms/${realm}`;
   return {
     get: (path: string, params?: Record<string, string>) =>
       request.get(`${admin}${path}`, { headers, ...(params === undefined ? {} : { params }) }),

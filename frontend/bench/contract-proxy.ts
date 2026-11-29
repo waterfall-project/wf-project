@@ -42,6 +42,10 @@
  * `eslint.config.mjs` keeps to the generated client, and that guard lets this directory alone call
  * the network, as a proxy must.
  *
+ * The API is reached in plain HTTP on the service platform, and in TLS on the Compose of production
+ * (`compose.paths.yaml`, US-2990): an address `https://` is joined by `node:https`, which trusts the
+ * authorities of Node and those `NODE_EXTRA_CA_CERTS` adds — the root of the platform there.
+ *
  * Usage: `node contract-proxy.ts <address of the API> <command of Prism…>`, Prism told to listen on
  * 127.0.0.1:4011 and to forward to http://127.0.0.1:4012.
  */
@@ -58,6 +62,7 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import { Agent as SecureAgent, request as secureRequest } from "node:https";
 
 /** The header that names the bytes of a body kept by one leg for the other. */
 export const RAW = "x-waterfall-raw-body";
@@ -209,21 +214,33 @@ function single(value: string | string[] | undefined): string | undefined {
 /** A new connection for each exchange: neither Prism nor the API is raced on one it closes. */
 const agent = new Agent({ keepAlive: false });
 
+/**
+ * The same for an API in TLS, which trusts the authorities of Node and those `NODE_EXTRA_CA_CERTS`
+ * adds: the certificate of the API is checked, never waived.
+ */
+const secureAgent = new SecureAgent({ keepAlive: false });
+
 interface Answer {
   status: number;
   headers: IncomingHttpHeaders;
   body: Buffer;
 }
 
-/** Send a message, and read the whole answer: its status, its headers, its body. */
+/**
+ * Send a message, and read the whole answer: its status, its headers, its body. An address
+ * `https://` goes by `trusted`, the agent in TLS of the exit.
+ */
 function send(
   address: string,
   method: string | undefined,
   headers: OutgoingHttpHeaders,
   body: Buffer,
+  trusted: SecureAgent = secureAgent,
 ): Promise<Answer> {
+  const secure = new URL(address).protocol === "https:";
+  const options = { method, headers, agent: secure ? trusted : agent };
   return new Promise((resolve, reject) => {
-    const sent = request(address, { method, headers, agent }, (answer) => {
+    const sent = (secure ? secureRequest : request)(address, options, (answer) => {
       read(answer).then((received) => {
         resolve({ status: answer.statusCode ?? 502, headers: answer.headers, body: received });
       }, reject);
@@ -314,9 +331,10 @@ export function entrance(prism: URL, kept: Kept): RequestListener {
  * The exit, Prism's upstream: what Prism sends, to the API, the bytes the entrance kept in place of
  * those Prism passed on; what the API answers, to Prism, the bytes of an answer that is not JSON
  * kept. The API is asked for no compression: the bytes kept go to the front as they are, and Prism
- * drops the Content-Encoding of an answer.
+ * drops the Content-Encoding of an answer. An API in TLS is joined by `trusted`: the agent of the
+ * process, unless a test gives one that trusts its own authority.
  */
-export function exit(api: URL, kept: Kept): RequestListener {
+export function exit(api: URL, kept: Kept, trusted: SecureAgent = secureAgent): RequestListener {
   return leg(async (incoming, outgoing) => {
     const received = await read(incoming);
     const name = single(incoming.headers[RAW]);
@@ -332,7 +350,7 @@ export function exit(api: URL, kept: Kept): RequestListener {
       host: api.host,
       "accept-encoding": "identity",
     };
-    const answered = await send(onto(api, incoming.url), incoming.method, headers, body);
+    const answered = await send(onto(api, incoming.url), incoming.method, headers, body, trusted);
     const passed = answering(incoming.method, answered.status, answered.headers, answered.body);
     if (carriesRawBody(answered.headers, answered.body)) {
       passed[RAW] = kept.keep(answered.body);

@@ -305,11 +305,15 @@ describe("the network guard", { timeout: 60_000 }, () => {
     }
   });
 
-  it("lets the proxy of the bench reach node:http, and nothing else of the network", async () => {
+  it("lets the proxy of the bench reach node:http and node:https, and nothing else of the network", async () => {
     const BENCH = "bench/contract-proxy.ts";
     expect(await lint('import * as http from "node:http";\nexport default http;', BENCH)).toEqual(
       [],
     );
+    // The API in TLS on the Compose of production (US-2990).
+    expect(
+      await lint('import * as https from "node:https";\nexport default https;', BENCH),
+    ).toEqual([]);
     await refused(
       'export const answer = fetch("/api/v1/projects");',
       "no-restricted-globals",
@@ -321,7 +325,7 @@ describe("the network guard", { timeout: 60_000 }, () => {
       BENCH,
     );
     await refused(
-      'import * as client from "node:https";\nexport default client;',
+      'import * as client from "node:http2";\nexport default client;',
       "no-restricted-imports",
       BENCH,
     );
