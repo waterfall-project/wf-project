@@ -741,7 +741,7 @@ sur toute la hauteur de la grille, **afin de** savoir qu'elle se déplace et l'a
 
 ## US-3740 — Un éditeur Markdown commun, et le volet « Détails » du planning
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PLA-0130-A`
 - **opérations** : `updateTaskFacet`, `listNodes`, `getMe`, `updateMyPreferences`
 - **issue** : #5199
