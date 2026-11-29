@@ -822,7 +822,7 @@ est reportée → EP-38 (#5182, décision de l'auteur du 2026-11-28).
 
 ## US-3760 — Un projet créé mène à son paramétrage
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — l'écran d'arrivée n'est pas fixé par la spécification
 - **opérations** : `createProject`, `getProject`
 - **issue** : #5204

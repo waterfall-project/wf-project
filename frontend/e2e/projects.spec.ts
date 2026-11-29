@@ -295,12 +295,13 @@ test("a project, its settings and its lifecycle show what the fake back serves, 
   await expect(exits.getByRole("button", { name: "Déclarer le projet perdu" })).toHaveCount(0);
 });
 
-test("creates a project from the home, then modifies the identity of a project on its settings, which keep no note of the mock-up (EP-02/L44a) @shared [WF-PRJ-0080-A]", async ({
+test("creates a project from the home, then modifies the identity of a project on its settings, which keep no note of the mock-up (EP-02/L44a), the creation leading to the settings [US-3760] @shared [WF-PRJ-0080-A]", async ({
   page,
 }) => {
   test.slow();
   if (!inService) {
     await compile(page.request, CREATED);
+    await compile(page.request, `${CREATED}/settings`);
   }
   await page.goto("/");
   const main = page.getByRole("main");
@@ -320,25 +321,22 @@ test("creates a project from the home, then modifies the identity of a project o
   await creation.getByRole("textbox", { name: "Libellé" }).fill("Rénovation du poste de livraison");
   await creation.getByRole("button", { name: "Créer" }).click();
   // The screen of the project the server created — which the fake back serves at its own address,
-  // with no revision. The screen stays, with the encart that starts the planning (#1358).
+  // with no revision. [US-3760] The creation arrives at the settings of the project created, which
+  // the account of the run reads.
   if (inService) {
-    await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/, { timeout: WORKING });
+    await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}\/settings$/, { timeout: WORKING });
   } else {
-    await expect(page).toHaveURL(CREATED, { timeout: WORKING });
+    await expect(page).toHaveURL(`${CREATED}/settings`, { timeout: WORKING });
   }
-  await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Paramètres de projets");
+  await expect(main.getByLabel("Paramètres du projet")).toContainText(
     "Rénovation du poste de livraison",
   );
-  if (!inService) {
-    // The encart is offered to who may write a planning, which the service lists with the structures
-    // (EP-06): the account of the run is offered the imports of no project before.
-    await expect(main.getByRole("region", { name: "Démarrer le projet" })).toBeVisible();
-  }
 
   // The modification is played on the witness against the fake back, which keeps nothing of what is
   // written; against the service, on the project just created, the account being its project
   // manager.
-  const target = inService ? new URL(page.url()).pathname : PROJECT;
+  const target = inService ? new URL(page.url()).pathname.replace(/\/settings$/, "") : PROJECT;
   const targetLabel = inService
     ? "Rénovation du poste de livraison"
     : "Modernisation du poste de commande";
