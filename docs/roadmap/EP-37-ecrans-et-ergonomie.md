@@ -893,7 +893,7 @@ j'ai sous les yeux (#3541, #3542).
 
 ## US-3790 — Le projet ouvert se nomme, et chaque destination a un seul chemin
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0010-A`
 - **opérations** : `getProject`, `getRevision`
 - **issue** : #5207

@@ -134,6 +134,16 @@ def test_a_leaf_the_page_of_its_function_does_not_name_by_leaf_of_is_unreachable
     ]
 
 
+def test_a_leaf_the_menu_alone_leads_to_needs_no_link_on_the_page_of_its_function(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # [US-3790] the menu shows the leaf under its function: the page need not name it.
+    monkeypatch.setattr(screens, "LED_BY_THE_MENU", frozenset({"FBS-4.4.4"}))
+    pages = app()
+    pages[ESTIMATE] = ""
+    assert screens.confront(TREE, table(), pages, {}) == []
+
+
 @pytest.mark.parametrize(
     ("code", "finding"),
     [

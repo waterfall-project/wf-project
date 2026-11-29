@@ -64,7 +64,10 @@ test("leads from the planning to its task tree, read only, its depth in the addr
   await compile(page.request, `${IN_REVISION}/task-tree`);
   // Hydrated, the planning follows its link in the browser: the tree arrives answering the keys.
   await openHydrated(page, `${IN_REVISION}/planning`);
-  await page.getByRole("main").getByRole("link", { name: "Arborescence de tâches" }).click();
+  await page
+    .getByRole("navigation", { name: "Fonctions" })
+    .getByRole("link", { name: "Arborescence de tâches", exact: true })
+    .click();
   await expect(page).toHaveURL(`${IN_REVISION}/task-tree`, { timeout: WORKING });
   await expect(page).toHaveTitle(
     "Arborescence de tâches · Modernisation du poste de commande — Waterfall",

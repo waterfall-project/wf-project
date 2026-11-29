@@ -23,9 +23,9 @@ function steps(address: string, session = "me") {
 
 describe("the breadcrumb", () => {
   it("sits the home, which is the list of projects, at the root", () => {
-    expect(steps("/")).toEqual([{ kind: "label", label: "functionGroups.projects" }]);
+    expect(steps("/")).toEqual([{ kind: "label", label: "functionGroups.projectList" }]);
     expect(steps("/?is_contributor=false")).toEqual([
-      { kind: "label", label: "functionGroups.projects" },
+      { kind: "label", label: "functionGroups.projectList" },
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("the breadcrumb", () => {
   });
 
   it("sits a function of a project in the list of projects and in the project, whose page keeps the context", () => {
-    const projects = { kind: "label", label: "functionGroups.projects", href: "/" };
+    const projects = { kind: "label", label: "functionGroups.projectList", href: "/" };
     expect(steps(`/projects/${PROJECT}/revisions/${REVISION}/risks?as_of=2026-05-31`)).toEqual([
       projects,
       {
@@ -56,7 +56,7 @@ describe("the breadcrumb", () => {
 
   it("sits a leaf after its function, a link to its screen in the same context", () => {
     expect(steps(`/projects/${PROJECT}/revisions/${REVISION}/workload?as_of=2026-05-31`)).toEqual([
-      { kind: "label", label: "functionGroups.projects", href: "/" },
+      { kind: "label", label: "functionGroups.projectList", href: "/" },
       {
         kind: "project",
         projectId: PROJECT,
@@ -72,7 +72,7 @@ describe("the breadcrumb", () => {
   });
 
   it("sits the page of a project and of a revision, which are no function, in the list of projects", () => {
-    const projects = { kind: "label", label: "functionGroups.projects", href: "/" };
+    const projects = { kind: "label", label: "functionGroups.projectList", href: "/" };
     expect(steps(`/projects/${PROJECT}`)).toEqual([
       projects,
       { kind: "project", projectId: PROJECT },
@@ -98,7 +98,7 @@ describe("the breadcrumb", () => {
 
   it("sits the imports and exports after the planning, whose leaf they are", () => {
     expect(steps(`/projects/${PROJECT}/revisions/${REVISION}/exchanges?import=i`)).toEqual([
-      { kind: "label", label: "functionGroups.projects", href: "/" },
+      { kind: "label", label: "functionGroups.projectList", href: "/" },
       {
         kind: "project",
         projectId: PROJECT,
@@ -131,7 +131,7 @@ describe("the breadcrumb", () => {
 
   it("sits a function of a project whose address names none in its block alone", () => {
     expect(steps("/projects/a.b/lifecycle")).toEqual([
-      { kind: "label", label: "functionGroups.projects" },
+      { kind: "label", label: "functionGroups.projectList" },
       { kind: "label", label: "functions.lifecycle" },
     ]);
   });

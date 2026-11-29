@@ -139,6 +139,8 @@ interface Chip {
 }
 
 const FACT = "flex items-center gap-1.5";
+/** What a state of the banner names — the project, the revision — before its value, in words (US-3790). */
+const STATE_NAME = "font-semibold";
 const ICON = "size-3.5 shrink-0 text-muted-foreground";
 
 /**
@@ -322,9 +324,9 @@ function RevisionFacts({
   const offered = options.some((option) => option.revision_id !== revision.revision_id);
   return (
     <div className={FACT}>
-      <dt>
+      <dt className={FACT}>
         <GitBranch aria-hidden="true" className={ICON} />
-        <span className="sr-only">{t("contextBanner.revision")}</span>
+        <span className={STATE_NAME}>{t("contextBanner.revision")}</span>
       </dt>
       <dd className={FACT}>
         {name}
@@ -446,9 +448,9 @@ export function ContextBanner({
         />
         <dl className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className={FACT}>
-            <dt>
+            <dt className={FACT}>
               <Folder aria-hidden="true" className={ICON} />
-              <span className="sr-only">{t("contextBanner.project")}</span>
+              <span className={STATE_NAME}>{t("contextBanner.project")}</span>
             </dt>
             <dd className="font-medium">{project.label}</dd>
           </div>

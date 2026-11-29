@@ -5,7 +5,8 @@
  * route, drawn from `functions.json` itself, so that a route added to the table has its path: a
  * function by a link of the navigation, on the screen of another function of its block — the block
  * of the page shown is open —, or of a revision for a function of a project; a leaf with a screen
- * of its own by a link of the screen of its function; the list of projects by the navigation.
+ * of its own by a link of the screen of its function, but the three of the planning, which the menu
+ * alone leads to; the list of projects by the navigation.
  * Each screen reached names its function, and shows the leaves the table says it shows itself
  * (`sections`), found by their role and their name, or a fact by its text in the list of facts
  * that names it. A leaf is reached too by a link of the navigation, under its function.
@@ -24,6 +25,12 @@ import type { NavigationFunction, ScreenSection } from "../src/navigation/functi
 import { compile } from "./compile";
 import { openHydrated } from "./hydration";
 import { FUNCTION_GROUPS, path, text } from "./routes";
+
+/**
+ * The leaves of the planning that its screen does not link to: the menu, which shows each under its
+ * function, is their one path (US-3790); `LED_BY_THE_MENU` of `tools/src/wftools/screens.py`.
+ */
+const LED_BY_THE_MENU: ReadonlySet<string> = new Set(["FBS-4.3.1", "FBS-4.3.4", "FBS-4.3.5"]);
 
 /** An address whose path is the one given, whatever its query: the context a link carries. */
 function at(route: string): RegExp {
@@ -133,6 +140,11 @@ for (const group of FUNCTION_GROUPS) {
         await start(page, path(fn.route));
         const name = text(leaf.label);
         const link = page.getByRole("main").getByRole("link", { name, exact: true });
+        if (LED_BY_THE_MENU.has(leaf.code)) {
+          // [US-3790] The head of the planning carries no button the menu already offers.
+          await expect(link).toHaveCount(0);
+          return;
+        }
         await follow(page, link, leaf.route, name);
       });
     }

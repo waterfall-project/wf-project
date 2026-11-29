@@ -80,7 +80,7 @@ import { screenMetadata } from "../title";
 
 /** Title the tab with the list of projects. */
 export async function generateMetadata(): Promise<Metadata> {
-  return screenMetadata("functionGroups.projects");
+  return screenMetadata("functionGroups.projectList");
 }
 
 /** The refusal of a period the server cannot apply — its end before its start (422). */
@@ -91,8 +91,8 @@ function ProjectsHeader() {
   const t = useTranslations();
   return (
     <PageHeader
-      title={t("functionGroups.projects")}
-      icon={GROUP_ICONS["functionGroups.projects"]}
+      title={t("functionGroups.projectList")}
+      icon={GROUP_ICONS["functionGroups.projectList"]}
       density="airy"
     />
   );

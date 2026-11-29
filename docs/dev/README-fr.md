@@ -417,7 +417,7 @@ et exports, FBS-4.3.4, et l'arborescence de tâches, FBS-4.3.5, sous le planning
 de charge du projet, FBS-4.4.4, sous le devis (`…/workload`), et le Kanban, FBS-4.5.3, sous le
 reste à engager (`…/kanban`). La navigation la montre, en retrait sous sa fonction, dans une liste
 imbriquée dans l'élément de celle-ci, avec la garde de la feuille et dans le même contexte ; l'écran
-de sa fonction y mène aussi. Le menu de plateforme rend de même les feuilles de ses fonctions, la
+de sa fonction y mène aussi, sauf pour les trois feuilles de la planification. Le menu de plateforme rend de même les feuilles de ses fonctions, la
 feuille courante marquée `aria-current`. Le lien courant, `aria-current="page"`, est celui de la
 feuille ; sa fonction, qui est le chemin, porte `aria-current="true"`. Repliée en icônes, la barre
 ne montre que la fonction, marquée ainsi quand la page est l'une de ses feuilles. `readContext` la
@@ -442,13 +442,15 @@ en nommant la feuille ou la route, sur une feuille sans route dans la table, sur
 qui n'est pas une fonction de la FBS ou une feuille rangée sous une autre fonction que la sienne,
 sur une route à laquelle aucune page ne répond — la page de `[...path]`, qui dit « introuvable », ne
 répond à aucune —, et sur une feuille à écran propre que la page de sa fonction ne nomme pas par
-`leafOf("FBS-…")`, et ne peut donc pas mener. Une feuille qui n'a pas encore d'écran se déclarerait,
+`leafOf("FBS-…")`, et ne peut donc pas mener — hors `LED_BY_THE_MENU`, les trois feuilles de la
+planification (chronologies, imports et exports, arborescence de tâches), que le menu atteint seul
+(US-3790). Une feuille qui n'a pas encore d'écran se déclarerait,
 avec sa raison et l'issue qui la suit, dans `WITHOUT_SCREEN` de `tools/src/wftools/screens.py`, vide
 aujourd'hui ; la déclaration échoue dès que la table adresse la feuille. Le parcours
 `frontend/e2e/screens.spec.ts` (`make e2e`, palier complet) prouve les liens dans un navigateur, un
 parcours par route, tiré de la table : une fonction s'atteint par un clic sur un lien de la
 navigation — depuis l'écran d'une autre fonction de son bloc, ou d'une révision pour une fonction
-d'un projet —, une feuille à écran propre par un clic sur un lien de l'écran de sa fonction ; le
+d'un projet —, une feuille à écran propre par un clic sur un lien de l'écran de sa fonction, hors celles que le menu atteint seul ; le
 lien doit être visible, la route est compilée d'avance (`compile`), et un écran de projet de départ
 s'ouvre hydraté (`openHydrated`). Chaque écran atteint nomme sa fonction et montre ses sections. Une
 route ajoutée à la table a donc son parcours. Trois portées : hors projet ; `project`, les fonctions

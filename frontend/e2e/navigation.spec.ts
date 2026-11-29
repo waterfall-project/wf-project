@@ -143,6 +143,6 @@ test("a screen of the project itself, read without a revision, offers the functi
 // Played in service too (`@shared`, EP-04): the home is served (US-0920/L2).
 test("the tab bears the icon of the product @shared", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Projets — Waterfall");
+  await expect(page).toHaveTitle("Liste des projets — Waterfall");
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /^\/icon\.svg/);
 });

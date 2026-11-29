@@ -410,7 +410,10 @@ test("the account of the run, holding « Chef de projet » beside « Manager »,
   await expect(page.getByRole("treegrid", { name: "Grille de planning" })).toBeVisible({
     timeout: WORKING,
   });
-  await page.getByRole("main").getByRole("link", { name: "Imports et exports" }).click();
+  await page
+    .getByRole("navigation", { name: "Fonctions" })
+    .getByRole("link", { name: "Imports et exports", exact: true })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imports et exports", {
     timeout: WORKING,
   });
