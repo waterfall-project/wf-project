@@ -36,9 +36,8 @@ const SETTINGS_SCREEN = /\/projects\/[0-9a-f-]{36}\/settings$/;
 /**
  * Create a project from the home, as a user does: the creation arrives at the settings of the
  * project, and the address of the screen of the project is returned. The session must carry
- * `project_settings.read`. No project is opened on
- * the home, nothing witnesses the hydration: the creation is pressed again until React opens its
- * form, and never once it is open.
+ * `project_settings.read`. No project is opened on the home, nothing witnesses the hydration: the
+ * creation is pressed again until React opens its form, and never once it is open.
  */
 export async function createOwnProject(page: Page, prefix: string): Promise<OwnProject> {
   const steps = new CreationSteps(page);
