@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { example } from "@/test/fixtures";
+import { entryReference } from "@/test/reference";
 
 import type { NodeList } from "./nodes";
 import {
@@ -11,6 +12,7 @@ import {
   gesturesOn,
   dropOf,
   moveOf,
+  type EntryReference,
   refusalsOn,
   shownOn,
   type StructureGestures,
@@ -37,21 +39,36 @@ const TRANSPORT = row("Transport exceptionnel");
 const MILESTONE = row("Réception usine");
 
 const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
-const CATEGORY = {
-  id: "01926f3a-7c00-7000-8000-000000000405",
-  label: "Matériel",
-  active: true,
-  kind: "non_labor",
-} as const;
-const ROLE = { id: "01926f3a-7c00-7000-8000-000000000406", label: "Ingénieur", active: true };
+// What a line is created from, read from the examples of the contract: a category of expense, a role
+// and the category of labour that role belongs to.
+const ENTRY = entryReference();
+const ROLE = ENTRY.roles.find((role) => role.is_active) ?? fail("no active role");
+const LABOUR = ENTRY.categories.find((each) => each.cost_category_id === ROLE.cost_category_id);
+const CATEGORY =
+  ENTRY.categories.find((each) => each.is_active && each.cost_type_kind === "non_labor") ??
+  fail("no category of expense");
+
+/** Fail the file, for an example that lacks what a test reads. */
+function fail(message: string): never {
+  throw new Error(message);
+}
+
+/** The reference data, with the categories and the roles replaced. */
+function entryOf(
+  categories: EntryReference["categories"],
+  roles: EntryReference["roles"],
+): EntryReference {
+  return { ...ENTRY, categories, roles };
+}
+
 /** What a grid offers, the tasks and the lines unless said. */
 function offered(patch: Partial<StructureGestures> = {}): StructureGestures {
   return {
     structure: STRUCTURE,
     tasks: true,
     lines: true,
-    categories: [CATEGORY],
-    roles: [ROLE],
+    entry: ENTRY,
+    employed: [],
     rows: estimate.items,
     version: 4,
     ...patch,
@@ -86,29 +103,30 @@ describe("the gestures a row takes", () => {
       "down",
       "delete",
     ]);
-    const NONE = { categories: undefined, roles: undefined };
-    expect(gesturesOn(LEAF, offered(NONE))).toEqual([
+    expect(gesturesOn(LEAF, offered({ entry: undefined }))).toEqual([
       "below",
       "child",
       "outdent",
       "down",
       "delete",
     ]);
-    const INACTIVE = { categories: [{ ...CATEGORY, active: false }], roles: [] };
-    expect(gesturesOn(LINE, offered(INACTIVE))).toEqual(["down", "delete"]);
-    // A category of labour or of provision is not offered, so that alone it offers no line.
-    const OTHER = [
-      { ...CATEGORY, kind: "labor" },
-      { ...CATEGORY, kind: "provision" },
-    ] as const;
-    expect(gesturesOn(LINE, offered({ categories: OTHER, roles: [] }))).toEqual(["down", "delete"]);
-    // A role alone, or a category of expense alone, offers it.
-    expect(gesturesOn(LINE, offered({ categories: undefined }))).toEqual([
-      "line",
-      "down",
-      "delete",
-    ]);
-    expect(gesturesOn(LINE, offered({ roles: undefined }))).toEqual(["line", "down", "delete"]);
+    const INACTIVE = entryOf(
+      ENTRY.categories.map((each) => ({ ...each, is_active: false })),
+      [],
+    );
+    expect(gesturesOn(LINE, offered({ entry: INACTIVE }))).toEqual(["down", "delete"]);
+    // A category of labour without a role, or of provision, is not offered, so that alone it offers
+    // no line.
+    const OTHER = entryOf(
+      ENTRY.categories.filter((each) => each.cost_type_kind !== "non_labor"),
+      [],
+    );
+    expect(gesturesOn(LINE, offered({ entry: OTHER }))).toEqual(["down", "delete"]);
+    // A role alone — its category of labour —, or a category of expense alone, offers it.
+    const LABOUR_ONLY = entryOf(LABOUR === undefined ? [] : [LABOUR], ENTRY.roles);
+    expect(gesturesOn(LINE, offered({ entry: LABOUR_ONLY }))).toEqual(["line", "down", "delete"]);
+    const EXPENSE_ONLY = entryOf([CATEGORY], []);
+    expect(gesturesOn(LINE, offered({ entry: EXPENSE_ONLY }))).toEqual(["line", "down", "delete"]);
     // A line moves where the grid lists the lines.
     expect(gesturesOn(LINE, offered({ lines: false }))).toEqual([]);
     expect(gesturesOn(undefined, offered({ tasks: false }))).toEqual([]);
@@ -242,11 +260,11 @@ describe("the body of the node a gesture creates", () => {
   const named = { label: "Étude", line: undefined };
   const line = {
     label: "Pièces",
-    line: { entry: { kind: "category", id: CATEGORY.id }, quantity: "2" },
+    line: { entry: { kind: "category", id: CATEGORY.cost_category_id }, quantity: "2" },
   } as const;
   const labour = {
     label: "Pièces",
-    line: { entry: { kind: "role", id: ROLE.id }, quantity: "2" },
+    line: { entry: { kind: "role", id: ROLE.resource_role_id }, quantity: "2" },
   } as const;
 
   it("places a task below a row after it among its siblings, by the node it follows", () => {
@@ -275,17 +293,48 @@ describe("the body of the node a gesture creates", () => {
     expect(bodyOf("line", LEAF, labour)).toEqual({
       kind: "estimate_line",
       parent_id: LEAF.node_id,
-      estimate_line: { label: "Pièces", resource_role_id: ROLE.id, quantity: "2" },
+      estimate_line: { label: "Pièces", resource_role_id: ROLE.resource_role_id, quantity: "2" },
     });
     expect(bodyOf("line", LEAF, line)).toEqual({
       kind: "estimate_line",
       parent_id: LEAF.node_id,
-      estimate_line: { label: "Pièces", cost_category_id: CATEGORY.id, quantity: "2" },
+      estimate_line: {
+        label: "Pièces",
+        cost_category_id: CATEGORY.cost_category_id,
+        quantity: "2",
+      },
+    });
+  });
+
+  it("places a line after the line a dialog has just created, in the order they are entered [US-3650]", () => {
+    expect(bodyOf("line", LEAF, line, "created-1")).toEqual({
+      kind: "estimate_line",
+      parent_id: LEAF.node_id,
+      after_node_id: "created-1",
+      estimate_line: {
+        label: "Pièces",
+        cost_category_id: CATEGORY.cost_category_id,
+        quantity: "2",
+      },
+    });
+    expect(bodyOf("line", LINE, line, "created-2")).toEqual({
+      kind: "estimate_line",
+      parent_id: LINE.parent_id,
+      after_node_id: "created-2",
+      estimate_line: {
+        label: "Pièces",
+        cost_category_id: CATEGORY.cost_category_id,
+        quantity: "2",
+      },
     });
   });
 
   it("places a line under a task, or below a line after it", () => {
-    const estimateLine = { label: "Pièces", cost_category_id: CATEGORY.id, quantity: "2" };
+    const estimateLine = {
+      label: "Pièces",
+      cost_category_id: CATEGORY.cost_category_id,
+      quantity: "2",
+    };
     expect(bodyOf("line", LEAF, line)).toEqual({
       kind: "estimate_line",
       parent_id: LEAF.node_id,

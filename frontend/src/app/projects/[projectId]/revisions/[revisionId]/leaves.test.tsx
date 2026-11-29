@@ -85,6 +85,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/estimate-indicators/missing-rates": "missing_rates_none",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/risks": "risks",

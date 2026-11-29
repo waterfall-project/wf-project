@@ -254,7 +254,10 @@ describe("a field of a line that says nothing, left out by the projection", () =
 // reads to choose it from the menu of a cell and to show it in a column, took its rows to 4.83
 // million, 0.680. The amount re-estimated, inflation included, which the grid of the estimate reads
 // beside the amount at the rates of the year of reference (US-0703/L1), took its rows to 4.85
-// million, 0.675.
+// million, 0.675. The category of a line (`cost_category_id`), which the dialog « Insérer une
+// ligne » reads from the remaining to commit for the nature it proposes and the categories it lists
+// first (US-3650), took the rows of the remaining to commit to 5.25 million characters of the 7.45
+// of the volume, 0.704: the bound is 0.71.
 /** Nothing is written by these tests: what an entry reads is all they look at. */
 function unwritten(): never {
   throw new Error("nothing is written here");
@@ -289,7 +292,7 @@ holdsWhatTheGridReads(
   "remaining to commit",
   remainingGrid({ line: unwritten }),
   REMAINING_FIELDS,
-  0.7,
+  0.71,
 );
 
 describe("the projection of an answer on the kinds a reading asked [WF-PLA-0080-A]", () => {

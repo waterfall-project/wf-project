@@ -8,10 +8,13 @@
  */
 import type { components } from "@/api/generated/schema";
 import type { EstimateReference } from "@/components/grid/estimate";
+import type { EntryReference } from "@/components/grid/structure-rules";
 
 import { example } from "./fixtures";
 
 type CostCategory = components["schemas"]["CostCategory"];
+type CostType = components["schemas"]["CostType"];
+type OrgNode = components["schemas"]["OrgNode"];
 type ResourceRole = components["schemas"]["ResourceRole"];
 type Subproject = components["schemas"]["Subproject"];
 
@@ -20,12 +23,23 @@ interface Page<T> {
   readonly items: readonly T[];
 }
 
+/** What a line is created from, whole, as the examples of the contract hold it. */
+export function entryReference(): EntryReference {
+  return {
+    costTypes: (example("cost_types") as Page<CostType>).items,
+    categories: (example("volume/cost_categories") as Page<CostCategory>).items,
+    roles: (example("resource_roles") as Page<ResourceRole>).items,
+    nodes: example("org_nodes") as readonly OrgNode[],
+  };
+}
+
 /** The categories and the roles of the examples, as the page hands them to the grid. */
 export function estimateReference(): EstimateReference {
   const categories = (example("volume/cost_categories") as Page<CostCategory>).items;
   const roles = (example("resource_roles") as Page<ResourceRole>).items;
   const subprojects = example("subprojects") as Subproject[];
   return {
+    entry: entryReference(),
     subprojects: subprojects.map((subproject) => ({
       id: subproject.subproject_id,
       code: subproject.code,

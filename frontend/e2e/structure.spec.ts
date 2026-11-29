@@ -5,6 +5,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
 import { columnsOf } from "./columns";
+import { type Entry, pickEntry } from "./entry-picker";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { createOwnProject, openRevision } from "./own-project";
@@ -321,13 +322,11 @@ test("inserts a line in the remaining to commit of a project in progress, named,
     .getByRole("menuitem", { name: "Insérer une ligne" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Insérer une ligne" });
-  // The entry is chosen in the one list of the roles and of the categories of expense.
-  const entry = dialog.getByRole("combobox", { name: "Rôle ou catégorie" });
-  await expect(entry.getByRole("option")).not.toHaveCount(0);
-  await entry.selectOption({ index: 0 });
+  // The entry is chosen by its nature, then by what is typed in the search (US-3650).
+  await pickEntry(page, dialog, "category", "Matériel électrique");
   await dialog.getByRole("textbox", { name: "Libellé" }).fill("Consommables d’essais");
   await dialog.getByRole("textbox", { name: "Quantité" }).fill("2,5");
-  await dialog.getByRole("button", { name: "Créer" }).click();
+  await dialog.getByRole("button", { name: "Insérer", exact: true }).click();
   await expect(page.getByText("« Consommables d’essais » créée.")).toBeVisible({
     timeout: WORKING,
   });
@@ -498,12 +497,10 @@ test("reads in the planning a task created in the estimate grid, automatic, of o
     .getByRole("menuitem", { name: "Insérer une ligne" })
     .click();
   const line = page.getByRole("dialog", { name: "Insérer une ligne" });
-  await line
-    .getByRole("combobox", { name: "Rôle ou catégorie" })
-    .selectOption({ label: "Matériel électrique" });
+  await pickEntry(page, line, "category", "Matériel électrique");
   await line.getByRole("textbox", { name: "Libellé" }).fill("Câbles");
   await line.getByRole("textbox", { name: "Quantité" }).fill("2");
-  await line.getByRole("button", { name: "Créer" }).click();
+  await line.getByRole("button", { name: "Insérer", exact: true }).click();
   await saidAndRead(page, estimate, "« Câbles » créée.");
   await expect(estimate.getByRole("row", { name: /^2 .*Câbles/ })).toBeVisible();
 
@@ -629,32 +626,24 @@ test("creates from the estimate grid a line of labour by a role and a line of ex
     .getByRole("gridcell")
     .nth(at.label);
 
-  /** Open the dialog of a line under the task, name the line, and choose its entry in the list. */
-  async function insert(
-    label: string,
-    group: string,
-    entry: { index: number } | { label: string },
-  ) {
+  /** Open the dialog of a line under the task, name the line, and find its entry by its nature. */
+  async function insert(label: string, entry: Entry, found: string) {
     await task.click({ button: "right" });
     await page
       .getByRole("menu", { name: "Menu de la cellule" })
       .getByRole("menuitem", { name: "Insérer une ligne" })
       .click();
     const line = page.getByRole("dialog", { name: "Insérer une ligne" });
-    const list = line.getByRole("combobox", { name: "Rôle ou catégorie" });
-    // A closed list does not expose its groups to the accessibility tree: they are read by their tag.
-    await expect(list.locator("optgroup")).toHaveCount(2);
-    await expect(list.locator(`optgroup[label="${group}"] option`)).not.toHaveCount(0);
-    await list.selectOption(entry);
+    await pickEntry(page, line, entry, found);
     await line.getByRole("textbox", { name: "Libellé" }).fill(label);
     await line.getByRole("textbox", { name: "Quantité" }).fill("2");
-    await line.getByRole("button", { name: "Créer" }).click();
+    await line.getByRole("button", { name: "Insérer", exact: true }).click();
     await saidAndRead(page, estimate, `« ${label} » créée.`);
   }
 
-  // The first role of the list, a line of labour; a category of expense, a line of expense.
-  await insert("Études de main-d’œuvre", "Rôles (main-d’œuvre)", { index: 0 });
-  await insert("Fournitures de débours", "Catégories de débours", { label: "Matériel électrique" });
+  // A role, a line of labour; a category of expense, a line of expense.
+  await insert("Études de main-d’œuvre", "role", "Ingénieur électricien");
+  await insert("Fournitures de débours", "category", "Matériel électrique");
 
   const columns = await columnsOf(estimate, { role: "Rôle", category: "Catégorie" });
   const labour = estimate.getByRole("row", { name: /^\d+ .*Études de main-d’œuvre/ });

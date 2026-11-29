@@ -5,6 +5,7 @@ import { expect, type Locator, type Page, type Request } from "@playwright/test"
 import { WORKING } from "./bounds";
 import { axeViolations } from "./axe";
 import { columnsOf } from "./columns";
+import { pickEntry } from "./entry-picker";
 import { seedEstimate } from "./estimate-seed";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -469,12 +470,10 @@ test("a block pasted in the own estimate of a risk the run identifies is refused
       .getByRole("menuitem", { name: "Insérer une ligne" })
       .click();
     const line = page.getByRole("dialog", { name: "Insérer une ligne" });
-    await line.getByRole("combobox", { name: "Rôle ou catégorie" }).selectOption({
-      label: "Matériel électrique",
-    });
+    await pickEntry(page, line, "category", "Matériel électrique");
     await line.getByRole("textbox", { name: "Libellé" }).fill("Câbles");
     await line.getByRole("textbox", { name: "Quantité" }).fill("1");
-    await line.getByRole("button", { name: "Créer" }).click();
+    await line.getByRole("button", { name: "Insérer", exact: true }).click();
     await expect(page.getByText("« Câbles » créée.")).toBeVisible({ timeout: WORKING });
     await idle();
     await expect(label(2)).toContainText("Câbles", { timeout: WORKING });

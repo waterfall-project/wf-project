@@ -51,7 +51,8 @@ import { OverdueCell, OwnLinesCell } from "./remaining-cells";
 /**
  * What the columns of the remaining to commit read of a node, beyond what every grid reads: the
  * progress, the finish and its overrun of a task, and its amounts; the figures of a line, its
- * amounts, and whether it takes a re-estimation. The page asks for these alone (`fields`) and
+ * amounts, whether it takes a re-estimation, and its category, which the dialog « Insérer une
+ * ligne » reads for the nature it proposes and the categories it lists first (US-3650). The page asks for these alone (`fields`) and
  * hands the grid these alone (`projectNodes`).
  */
 export const REMAINING_FIELDS = {
@@ -78,6 +79,7 @@ export const REMAINING_FIELDS = {
     "uses_inactive_object",
     "subproject_id",
     "subproject_label",
+    "cost_category_id",
   ],
 } as const satisfies AnyNodeFields;
 

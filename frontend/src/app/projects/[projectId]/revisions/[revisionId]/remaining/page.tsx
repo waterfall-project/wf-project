@@ -60,6 +60,7 @@ import { onBasis } from "@/components/workload/workload-basis";
 import { functionHref, leafOf } from "@/navigation/functions";
 
 import { screenMetadata } from "../../../../../title";
+import { entryReferenceOf, readEntryExtras } from "../entry-reference";
 import { type GridAddress, gridAddress, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
@@ -103,39 +104,22 @@ async function indicatorsOf(at: GridAddress): Promise<ReactNode> {
 }
 
 /**
- * The categories of cost a line is created from, the active ones — a line created takes an active
- * category (WF-REF-0150) —, as the grid reads them, with the type of their cost, by which the grid
- * offers the categories of expense alone; none when the API refuses the list.
+ * What a line is created from: the categories of cost, the active ones — a line created takes an
+ * active category (WF-REF-0150) —, the roles of labour, the active ones, and the natures and the
+ * tree of the organisation the dialog offers them by (`readEntryExtras`, in the same wave); none
+ * when the API refuses the categories, the roles alone refused leaving the lines of expense.
  */
-async function readCategories() {
-  const categories = await readEveryPageUnlessRefused(
-    "listCostCategories",
-    OPTIONAL_READ_REFUSALS,
-    (page) => serverClient().GET("/reference/cost-categories", { params: { query: { ...page } } }),
-  );
-  return categories?.map((category) => ({
-    id: category.cost_category_id,
-    label: category.label,
-    active: category.is_active,
-    kind: category.cost_type_kind,
-  }));
-}
-
-/**
- * The roles a line of labour is created from, the active ones; none when the API refuses the list
- * (the roles are the reference's), and the grid then creates a line from a category alone.
- */
-async function readRoles() {
-  const roles = await readEveryPageUnlessRefused(
-    "listResourceRoles",
-    OPTIONAL_READ_REFUSALS,
-    (page) => serverClient().GET("/reference/resource-roles", { params: { query: { ...page } } }),
-  );
-  return roles?.map((role) => ({
-    id: role.resource_role_id,
-    label: role.label,
-    active: role.is_active,
-  }));
+async function readEntry() {
+  const [categories, roles, extras] = await Promise.all([
+    readEveryPageUnlessRefused("listCostCategories", OPTIONAL_READ_REFUSALS, (page) =>
+      serverClient().GET("/reference/cost-categories", { params: { query: { ...page } } }),
+    ),
+    readEveryPageUnlessRefused("listResourceRoles", OPTIONAL_READ_REFUSALS, (page) =>
+      serverClient().GET("/reference/resource-roles", { params: { query: { ...page } } }),
+    ),
+    readEntryExtras(),
+  ]);
+  return entryReferenceOf(categories, roles, extras);
 }
 
 /**
@@ -292,14 +276,13 @@ export default async function RemainingPage({
     byBreakdown: true,
   }).then(async (read) => {
     const entered = read.commands.has("edit_remaining");
-    const [categories, roles, subprojects] = await Promise.all([
-      entered ? readCategories() : undefined,
-      entered ? readRoles() : undefined,
+    const [entry, subprojects] = await Promise.all([
+      entered ? readEntry() : undefined,
       entered ? readSubprojects(revision.projectId) : undefined,
     ]);
-    return { screen: read, categories, roles, subprojects };
+    return { screen: read, entry, subprojects };
   });
-  const { screen, categories, roles, subprojects } = await grid;
+  const { screen, entry, subprojects } = await grid;
   const notStarted = progress.includes("not_started");
   const editable = screen.commands.has("edit_remaining");
   return (
@@ -335,8 +318,7 @@ export default async function RemainingPage({
             structureVersion={screen.structureVersion}
             filters={screen.filters}
             editable={editable}
-            categories={categories}
-            roles={roles}
+            entry={entry}
             subprojects={subprojects}
             query={screen.query}
             preferences={screen.preferences}
