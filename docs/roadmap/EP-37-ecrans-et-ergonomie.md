@@ -1045,7 +1045,7 @@ révision ne puissent ni partir deux fois ni être abandonnés par un lien penda
 
 ## US-3840 — Le client d'API du front borne son attente et ne montre jamais une clé brute
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse du client (revue du 2026-11-14)
 - **opérations** : toutes celles que le serveur de Next appelle, sans changement
 - **issue** : #5212

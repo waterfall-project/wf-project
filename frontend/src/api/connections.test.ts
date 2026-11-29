@@ -11,10 +11,33 @@ import { createServer, type Server, type Socket } from "node:net";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { API_PREFIX, type Connections, createApiClient, Unreachable } from "./client";
+import {
+  API_PREFIX,
+  type Connections,
+  createApiClient,
+  Dropped,
+  READ_TIMEOUT_MS,
+  Unreachable,
+  WRITE_TIMEOUT_MS,
+} from "./client";
 
 /** How the server drops a connection a second request arrives on. */
 type Drop = "closed" | "reset";
+
+/**
+ * How the server answers instead, when it does not answer as HTTP/1.1 does: `silent`, never;
+ * `stalled`, its status, its headers and the start of its body, then nothing more.
+ */
+type Silence = "silent" | "stalled";
+
+/** The start of an answer whose body never ends: it announces more than it sends. */
+const STALLED = [
+  "HTTP/1.1 200 OK",
+  "Content-Type: application/json",
+  "Content-Length: 20",
+  "",
+  '{"status":',
+].join("\r\n");
 
 /** What the server saw: per connection, the request lines it received. */
 interface Seen {
@@ -45,7 +68,7 @@ function released(): Promise<void> {
 }
 
 /** Start the server on a port of its own; the address of the API it stands for. */
-async function serve(drop: Drop): Promise<{ address: string; seen: Seen }> {
+async function serve(drop: Drop | Silence): Promise<{ address: string; seen: Seen }> {
   const seen: Seen = { connections: [] };
   const started = createServer((socket: Socket) => {
     sockets.push(socket);
@@ -57,7 +80,11 @@ async function serve(drop: Drop): Promise<{ address: string; seen: Seen }> {
       const requests = [...received.matchAll(/^([A-Z]+ \S+) HTTP\/1\.1\r$/gm)];
       for (const request of requests.slice(lines.length)) {
         lines.push(request[1] ?? "");
-        if (lines.length === 1) {
+        if (drop === "stalled") {
+          socket.write(STALLED);
+        } else if (drop === "silent") {
+          // Nothing: the request is received, and never answered.
+        } else if (lines.length === 1) {
           socket.write(ANSWER);
         } else if (drop === "closed") {
           socket.end();
@@ -148,5 +175,49 @@ describe("the connections of the client, on a real socket (#1145)", () => {
       [`GET ${API_PREFIX}/health`],
     ]);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+/** The delay the tests give an exchange instead of the client's: the platform's, a few ms long. */
+const SHORT_MS = 50;
+
+/**
+ * The delays of the client shortened to `SHORT_MS`, still those of the platform — a real
+ * `AbortSignal.timeout`, on its own timers —: the delays asked for, read and write, recorded.
+ */
+function shortDelays(): number[] {
+  const asked: number[] = [];
+  const platform = AbortSignal.timeout.bind(AbortSignal);
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((delay) => {
+    asked.push(delay);
+    return platform(SHORT_MS);
+  });
+  return asked;
+}
+
+describe("an API that does not answer, on a real socket (FSO-07)", () => {
+  it("gives a read up as the API out of reach, at the delay of a read, through the platform's fetch [US-3840]", async () => {
+    const asked = shortDelays();
+    const { address, seen } = await serve("silent");
+    const read = clientOf(address, "kept").GET("/health");
+    await expect(read).rejects.toBeInstanceOf(Unreachable);
+    await expect(read).rejects.not.toBeInstanceOf(Dropped);
+    expect(asked).toEqual([READ_TIMEOUT_MS]);
+    expect(seen.connections).toEqual([[`GET ${API_PREFIX}/health`]]);
+  });
+
+  it("gives a write up as one the API may have done, at the delay of a write, never sent again [US-3840]", async () => {
+    const asked = shortDelays();
+    const { address, seen } = await serve("silent");
+    const write = clientOf(address, "kept").POST("/projects", { body: { label: "Poste" } });
+    await expect(write).rejects.toBeInstanceOf(Dropped);
+    expect(asked).toEqual([WRITE_TIMEOUT_MS]);
+    expect(seen.connections).toEqual([[`POST ${API_PREFIX}/projects`]]);
+  });
+
+  it("gives a read up as the API out of reach when its body stops coming [US-3840]", async () => {
+    shortDelays();
+    const { address } = await serve("stalled");
+    await expect(clientOf(address, "kept").GET("/health")).rejects.toBeInstanceOf(Unreachable);
   });
 });

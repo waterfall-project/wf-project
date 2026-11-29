@@ -3073,7 +3073,12 @@ this list does not name, or none — makes it `Dropped`, which the decoder makes
 `unreachable` with `sent`: `OutcomeNotice` says that the operation may have gone through, and reads
 the screen anew (`router.refresh`), the command unavailable until the reading is back (US-2240). The
 list is that of the codes saying nothing left: telling to do again a write that may be done is the
-error avoided.
+error avoided. Every exchange is bounded, the reading of its answer included, by
+`AbortSignal.timeout`, joined to the signal its caller gives, if any, and given to `fetch` itself:
+`READ_TIMEOUT_MS`, 30 seconds, for a read — both its sendings —, `WRITE_TIMEOUT_MS`, 60 seconds,
+for a write. A read past its delay is the API out of reach (`Unreachable`), a write past its delay
+is `Dropped`, as above: it had left (US-3840). Without them, undici's delays, five minutes, bounded
+the wait alone.
 `WATERFALL_API_CONNECTIONS` says how the server holds its connections: `kept`, or nothing,
 in production as in development; `closed`, one connection per request, closed once answered
 (`Connection: close`), which only the harness sets (« An end-to-end path »), and which the server,
@@ -5718,7 +5723,9 @@ its parameters, never a sentence.
   or whose `code` is missing from the catalogue — a service more recent than the front —, counts as
   `INTERNAL_ERROR`, « unexpected error », at the status received, with the `correlation_id` of the
   envelope when it has the form of the contract, which the notice presents as the reference
-  (WF-OBS-0020, #2264): the screen never displays a raw key. The component says it through `OutcomeNotice`
+  (WF-OBS-0020, #2264): the screen never displays a raw key. The code of a refusal by field
+  (`fields[].code`) the catalogue does not know counts likewise as `VALIDATION_FAILED`, without its
+  parameters, its pointer kept (US-3840). The component says it through `OutcomeNotice`
   (`frontend/src/components/commands/`), as an alert: the sentence of `problemMessage`, which also names the objects the refusal gives only by
   their identifiers when the screen has read them (`names`); the lines or the projects named beyond
   the sentence, outside the alert and described by its sentence (#765); on 412, the offer to reload

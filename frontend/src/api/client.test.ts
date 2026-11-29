@@ -4,7 +4,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UNREACHABLE_DIGEST } from "@/components/system/failure";
 
-import { API_PREFIX, createApiClient, Dropped, Unreachable } from "./client";
+import {
+  API_PREFIX,
+  createApiClient,
+  Dropped,
+  READ_TIMEOUT_MS,
+  type Send,
+  Unreachable,
+  WRITE_TIMEOUT_MS,
+} from "./client";
+import { decode, reach } from "./problem";
 
 /** A fetch that records the requests it receives, and answers an empty object. */
 function recorder(): {
@@ -365,6 +374,157 @@ describe("a write whose connection is lost once it has left (US-2240)", () => {
     const read = client.GET("/health");
     await expect(read).rejects.toBeInstanceOf(Unreachable);
     await expect(read).rejects.not.toBeInstanceOf(Dropped);
+  });
+});
+
+/**
+ * The delays of the platform on the fake timers: `AbortSignal.timeout` runs on timers of Node's
+ * own, which the fake ones do not reach; the signal made here aborts as it does, with the same
+ * reason, on the faked `setTimeout` — no test waits thirty real seconds.
+ */
+function fakeDeadlines(): void {
+  // `setImmediate` stays the platform's, for `state` to let every pending callback run.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((delay) => {
+    const controller = new AbortController();
+    setTimeout(() => {
+      controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
+    }, delay);
+    return controller.signal;
+  });
+}
+
+/**
+ * An API that never answers, as `fetch` meets it: the request sent, nothing back, until the signal
+ * of the exchange aborts it — rejected then with the reason of the signal, as undici does.
+ */
+function silent() {
+  const sent: Request[] = [];
+  const send: Send = (request, { signal }) => {
+    sent.push(request);
+    return new Promise((_, reject) => {
+      signal.addEventListener("abort", () => {
+        reject(signal.reason as Error);
+      });
+    });
+  };
+  return { send, sent };
+}
+
+/**
+ * A call watched from the start, its rejection handled as soon as it comes: what it has come to,
+ * asked once every callback pending has run — its rejection, `answered`, or `pending` while it
+ * waits still.
+ */
+function watched(call: Promise<unknown>): () => Promise<unknown> {
+  let outcome: unknown = "pending";
+  call.then(
+    () => {
+      outcome = "answered";
+    },
+    (error: unknown) => {
+      outcome = error;
+    },
+  );
+  return async () => {
+    await new Promise((resolve) => setImmediate(resolve));
+    return outcome;
+  };
+}
+
+describe("an API that does not answer (FSO-07)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("names its delays: thirty seconds for a read, sixty for a write [US-3840]", () => {
+    expect(READ_TIMEOUT_MS).toBe(30_000);
+    expect(WRITE_TIMEOUT_MS).toBe(60_000);
+  });
+
+  it("gives a read up after thirty seconds, as the API out of reach, sent once [US-3840]", async () => {
+    fakeDeadlines();
+    const { send, sent } = silent();
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    const read = watched(client.GET("/health"));
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS - 1);
+    expect(await read()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    const error = await read();
+    expect(error).toBeInstanceOf(Unreachable);
+    expect(error).not.toBeInstanceOf(Dropped);
+    expect(error).toMatchObject({ digest: UNREACHABLE_DIGEST });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("gives a write up after sixty seconds, as a write that may have been done, never sent again [US-3840]", async () => {
+    fakeDeadlines();
+    const { send, sent } = silent();
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    const write = watched(client.POST("/projects", { body: { label: "Poste" } }));
+    await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS - 1);
+    expect(await write()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await write()).toBeInstanceOf(Dropped);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("decodes a write given up as one the API may have done, and a read given up as the API out of reach (US-2240) [US-3840]", async () => {
+    fakeDeadlines();
+    const { send } = silent();
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    const write = decode(() => client.POST("/projects", { body: { label: "Poste" } }));
+    const read = reach(() => client.GET("/health"));
+    await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    expect(await write).toEqual({ kind: "unreachable", sent: true });
+    expect(await read).toBeUndefined();
+  });
+
+  it("bounds the reading of an answer by the same delay: a body cut short is the API out of reach [US-3840]", async () => {
+    fakeDeadlines();
+    // Its status and headers sent, its body never ended, until the signal of the exchange aborts it.
+    const send: Send = (_, { signal }) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"status":'));
+          signal.addEventListener("abort", () => {
+            controller.error(signal.reason);
+          });
+        },
+      });
+      return Promise.resolve(
+        new Response(body, { headers: { "content-type": "application/json" } }),
+      );
+    };
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    const read = watched(client.GET("/health"));
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    expect(await read()).toBeInstanceOf(Unreachable);
+  });
+
+  it("keeps the reason of a caller that aborts the call itself, before the delay [US-3840]", async () => {
+    fakeDeadlines();
+    const { send } = silent();
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    const caller = new AbortController();
+    const read = watched(client.GET("/health", { signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(0);
+    const reason = new DOMException("The caller left.", "AbortError");
+    caller.abort(reason);
+    expect(await read()).toBe(reason);
+  });
+
+  it("answers as before within the delay, a body read whole and an answer without one [US-3840]", async () => {
+    const answers = [Response.json({ status: "ok" }), new Response(null, { status: 204 })];
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: () => Promise.resolve(answers.shift() ?? Response.json({})),
+    });
+    const { data } = await client.GET("/health");
+    expect(data).toEqual({ status: "ok" });
+    const { response } = await client.DELETE("/me/sessions");
+    expect(response.status).toBe(204);
   });
 });
 

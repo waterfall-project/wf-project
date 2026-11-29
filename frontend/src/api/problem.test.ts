@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
+import { CATALOGUES } from "@/i18n/catalogues";
 import { SessionLost } from "@/session/tokens";
 import { example, type FakeAnswer, fakeClient, refusedConnection } from "@/test/fixtures";
+import { say } from "@/test/refusals";
 
 import {
   ACCOUNT_DEACTIVATED_DIGEST,
@@ -715,4 +717,64 @@ describe("a refusal whose code the catalogue does not know (#2264)", () => {
       conflictingObjectId: null,
     });
   });
+});
+
+describe("a refusal by field whose code the catalogue does not know (FSO-06)", () => {
+  /** The code of a refusal by field that a service newer than the front would send. */
+  const NEWER = "A_CODE_OF_A_NEWER_SERVICE";
+
+  /**
+   * Write the preferences, refused at validation by a service newer than the front: the envelope
+   * of the contract, its code known, one of its refusals by field with a code the front does not
+   * know, at the pointer of a known one.
+   */
+  function refusedByField() {
+    const client = answering(() =>
+      Promise.resolve(
+        Response.json(
+          {
+            code: "COMPUTED_VALUE",
+            status: 422,
+            fields: [
+              { pointer: "/label", code: "COMPUTED_VALUE" },
+              { pointer: "/label", code: NEWER, params: { limit: 3 } },
+              { pointer: "/code", code: "ALREADY_EXISTS" },
+            ],
+          },
+          { status: 422, headers: { "content-type": "application/problem+json" } },
+        ),
+      ),
+    );
+    return decode(() => client.PATCH("/me/preferences", { body: {} }));
+  }
+
+  it("brings the unknown code of a field back to the generic refusal of validation, its pointer kept, the known ones untouched [US-3840]", async () => {
+    expect(await refusedByField()).toEqual({
+      kind: "refused",
+      problem: {
+        code: "COMPUTED_VALUE",
+        status: 422,
+        fields: [
+          { pointer: "/label", code: "COMPUTED_VALUE" },
+          { pointer: "/label", code: "VALIDATION_FAILED" },
+          { pointer: "/code", code: "ALREADY_EXISTS" },
+        ],
+      },
+      conflictingObjectId: null,
+    });
+  });
+
+  it.each(["fr", "en"] as const)(
+    "says the generic refusal of validation for it, never the key of its code, in %s [US-3840]",
+    async (locale) => {
+      const outcome = await refusedByField();
+      if (outcome.kind !== "refused") {
+        throw new Error(`a refusal was expected, not ${outcome.kind}`);
+      }
+      const { errors } = CATALOGUES[locale];
+      expect(say(outcome.problem, locale)).toBe(
+        `${errors.COMPUTED_VALUE} ${errors.VALIDATION_FAILED}`,
+      );
+    },
+  );
 });
