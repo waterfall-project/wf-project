@@ -276,6 +276,92 @@ export function editableDecimal(value: Decimal, locale: Locale): string {
   return decimal(value).replace(".", separators(locale).point);
 }
 
+/** The key of the numeric pad that types the decimal point, by `KeyboardEvent.code`. */
+const NUMPAD_DECIMAL = "NumpadDecimal";
+
+/**
+ * The characters the decimal key of the pad gives, by `KeyboardEvent.key`: a point or a comma by
+ * the keyboard, « Decimal » by some. With NumLock off the same key has the code `NumpadDecimal`
+ * and the key `Delete`, which is a deletion and is left alone.
+ */
+const PAD_KEYS: readonly string[] = [".", ",", "Decimal"];
+
+/** The part of a keyboard event the pad key reads: its key and code, its modifiers, its field. */
+export interface PadKeyEvent {
+  readonly key: string;
+  readonly code: string;
+  readonly nativeEvent: { readonly isComposing: boolean };
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly currentTarget: EventTarget;
+  readonly preventDefault: () => void;
+}
+
+/**
+ * Whether a key is the decimal key of the numeric pad, pressed alone, giving a character — not
+ * the deletion it is with NumLock off — and not during a composition.
+ */
+export function isPadDecimal(
+  event: Pick<PadKeyEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "nativeEvent">,
+): boolean {
+  return (
+    event.code === NUMPAD_DECIMAL &&
+    PAD_KEYS.includes(event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.nativeEvent.isComposing
+  );
+}
+
+/**
+ * The decimal separator of a language, which the decimal key of the numeric pad types in a field of
+ * numbers whatever character the keyboard gives it — a point on a keyboard of another language
+ * (#4941): « , » in French, `.` in English. What is typed on the main row is left to the field,
+ * which reads it as WF-INTF-0180 says (`parseDecimal`).
+ */
+export function padDecimalPoint(locale: Locale): string {
+  return separators(locale).point;
+}
+
+/**
+ * Type the decimal separator of the language in place of what the decimal key of the numeric pad
+ * types, in a field of numbers: it replaces the selection, the caret after it. The text is
+ * written with `setRangeText` and an `input` event, so that React — which tracks the value of a
+ * field it controls — reads it as typed and calls `onChange`. Returns whether the key was
+ * taken: any other key, or a field that takes no entry, is left alone.
+ */
+export function typePadDecimal(event: PadKeyEvent, locale: Locale): boolean {
+  const field = event.currentTarget;
+  if (
+    !isPadDecimal(event) ||
+    !(field instanceof HTMLInputElement) ||
+    field.readOnly ||
+    field.disabled ||
+    // A number, an email, a date have no selection: `setRangeText` would throw there.
+    (field.type !== "text" && field.type !== "search") ||
+    field.selectionStart === null
+  ) {
+    return false;
+  }
+  event.preventDefault();
+  const point = padDecimalPoint(locale);
+  const start = field.selectionStart;
+  const end = field.selectionEnd ?? start;
+  // The native `maxLength` does not cover this write — it limits what the user types, not a
+  // script —, so the length is held here: nothing is inserted, and the key is still taken.
+  if (field.maxLength >= 0 && field.value.length - (end - start) + point.length > field.maxLength) {
+    return true;
+  }
+  // `setRangeText` leaves the value tracker of React as it was, so that the `input` event below
+  // reads as a change; the caret goes after what was written.
+  field.setRangeText(point, start, end, "end");
+  field.setSelectionRange(start + point.length, start + point.length);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+
 /**
  * A decimal string with its point moved — to the right for `places` above zero —, its digits kept:
  * a hundredth is a matter of where the point stands, never of a product, which a float would round.

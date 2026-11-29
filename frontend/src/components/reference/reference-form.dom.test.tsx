@@ -8,9 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { pressPadDecimal } from "@/test/numpad";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 
-import { CODE_LENGTH, ReferenceForm, required } from "./reference-form";
+import { CODE_LENGTH, type Draft, ReferenceForm, required } from "./reference-form";
 
 // The form reads the screen anew when a write is lost once sent (`useReadAnew`, US-2240).
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -89,5 +90,38 @@ describe("the form of the reference data", () => {
       await Promise.resolve();
     });
     expect(submit).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("types the comma of the language in a number on the decimal key of the pad, and sends it as the contract writes it [US-3680]", async () => {
+    const ask = vi.fn<(values: Draft) => Promise<Outcome<never>>>(() =>
+      Promise.resolve({ kind: "unreachable" }),
+    );
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <ReferenceForm
+          kind="org_node"
+          title="Nouveau nœud"
+          hint="Le taux est requis."
+          creating
+          fields={[{ name: "rate", label: "Taux", control: "number", required: true }]}
+          initial={{}}
+          rules={() => new Map()}
+          ask={ask}
+          target={undefined}
+          answering={(answer) => answer}
+          onDone={vi.fn()}
+          onClose={vi.fn()}
+          onClosed={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Nouveau nœud" });
+    const rate = within(dialog).getByRole("textbox", { name: /Taux/ });
+    await userEvent.type(rate, "12");
+    pressPadDecimal(rate);
+    await userEvent.type(rate, "5");
+    expect(rate).toHaveValue("12,5");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    expect(ask).toHaveBeenCalledWith({ rate: "12.5" });
   });
 });

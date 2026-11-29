@@ -77,7 +77,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { isPlanningDate, parseDecimal } from "@/i18n/format";
+import { isPlanningDate, parseDecimal, typePadDecimal } from "@/i18n/format";
 import { problemMessage } from "@/i18n/problem";
 
 import type { ListForm } from "./commands";
@@ -375,6 +375,7 @@ function FieldControl({
   readonly choices: FormField["choices"] | undefined;
   readonly none: string;
 }) {
+  const locale = useLocale();
   if (control === "choice") {
     return (
       <NativeSelect {...props}>
@@ -400,6 +401,11 @@ function FieldControl({
       maxLength={maxLength}
       type={control === "date" || control === "time" ? control : undefined}
       inputMode={control === "number" ? "decimal" : control === "whole" ? "numeric" : undefined}
+      onKeyDown={(event) => {
+        if (control === "number") {
+          typePadDecimal(event, locale);
+        }
+      }}
     />
   );
 }

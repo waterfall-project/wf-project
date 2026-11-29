@@ -10,6 +10,7 @@ import type { components } from "@/api/generated/schema";
 import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
+import { pressPadDecimal } from "@/test/numpad";
 import {
   example,
   type FakeAnswers,
@@ -287,6 +288,24 @@ describe("the cells of a task entered in the grid of the planning", () => {
       hold.release();
     },
   );
+
+  it("types the comma of French in the cell of a duration on the decimal key of the pad [US-3680]", async () => {
+    const client = serve({ [TASK]: "task_renamed" });
+    render(grid(planning));
+    const details = rowOf(planning, "Études de détail");
+    const field = await entered(details, "duration");
+    await userEvent.clear(field);
+    await userEvent.type(field, "1");
+    pressPadDecimal(field);
+    await userEvent.type(field, "5{Enter}");
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    expect(written(client)[0]?.body).toEqual({
+      duration: { value: "1.5", unit: "d" },
+      lock_version: 1,
+    });
+  });
 
   it("writes the label and the description, emptied to none, each alone with the version read", async () => {
     const client = serve({ [TASK]: ["task_description_entered", "task_description_entered"] });

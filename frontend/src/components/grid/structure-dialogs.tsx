@@ -18,7 +18,7 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { formatDecimal, parseDecimal } from "@/i18n/format";
+import { formatDecimal, parseDecimal, typePadDecimal } from "@/i18n/format";
 
 import {
   activeExpenses,
@@ -234,6 +234,9 @@ export function CreateForm({
                 ref={quantityInput}
                 id={`${id}-quantity`}
                 inputMode="decimal"
+                onKeyDown={(event) => {
+                  typePadDecimal(event, locale);
+                }}
                 value={quantity}
                 aria-required
                 aria-invalid={problem === "quantity" ? true : undefined}
