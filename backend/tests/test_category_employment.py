@@ -183,8 +183,8 @@ def test_the_question_keeps_the_fence_that_stops_the_planner_from_joining_every_
 def test_the_lines_of_one_project_do_not_hide_the_main_structure_of_another(
     api: ContractClient, stage: Scene
 ) -> None:
-    # « Le rattachement d'une catégorie employée […] est refusé » : the bases are excluded project by
-    # project; the base of A holding a category does not hide B's main structure naming it (US-3050).
+    # « Le rattachement d'une catégorie employée […] est refusé » : the bases are excluded by
+    # project; the base of A holding a category does not hide the main structure of B (US-3050).
     only_a_base, shared = new_category(stage, "MO-140"), new_category(stage, "MO-141")
     project_a = create_project(api, stage.manager, label="Projet A")
     project_b = create_project(api, stage.manager, label="Projet B")
