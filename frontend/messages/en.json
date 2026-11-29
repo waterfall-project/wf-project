@@ -2505,6 +2505,21 @@
     "title": "Incomplete reference data",
     "explanation": "No project can be created until the common reference data has:"
   },
+  "combobox": {
+    "noMatch": "No results."
+  },
+  "entryPicker": {
+    "nature": "Cost type",
+    "role": "Role",
+    "category": "Category",
+    "roleSearch": "Code, label or node",
+    "categorySearch": "Code or label",
+    "categories": "Categories",
+    "employed": "Already used in this revision",
+    "node": "Node",
+    "everyNode": "All nodes",
+    "subnodes": "Sub-nodes"
+  },
   "reference": {
     "currency": "Amounts in {currency}, the single currency of the installation.",
     "state": {

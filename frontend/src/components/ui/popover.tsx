@@ -32,15 +32,21 @@ export function PopoverAnchor(props: ComponentProps<typeof PopoverPrimitive.Anch
   return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
 }
 
-/** What a popover says, over the page, beside its trigger. */
+/**
+ * What a popover says, over the page, beside its trigger; drawn at the end of the body, or in the
+ * `container` given — an element inside a modal dialog, whose lock of the scroll lets only it scroll.
+ */
 export function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  container,
   ...props
-}: ComponentProps<typeof PopoverPrimitive.Content>) {
+}: ComponentProps<typeof PopoverPrimitive.Content> & {
+  readonly container?: ComponentProps<typeof PopoverPrimitive.Portal>["container"] | undefined;
+}) {
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}

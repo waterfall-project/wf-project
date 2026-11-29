@@ -2505,6 +2505,21 @@
     "title": "Référentiel incomplet",
     "explanation": "Aucun projet ne peut être créé tant que le référentiel commun n’a pas :"
   },
+  "combobox": {
+    "noMatch": "Aucun résultat."
+  },
+  "entryPicker": {
+    "nature": "Nature",
+    "role": "Rôle",
+    "category": "Catégorie",
+    "roleSearch": "Code, libellé ou nœud",
+    "categorySearch": "Code ou libellé",
+    "categories": "Catégories",
+    "employed": "Déjà employés dans cette révision",
+    "node": "Nœud",
+    "everyNode": "Tous les nœuds",
+    "subnodes": "Sous-nœuds"
+  },
   "reference": {
     "currency": "Montants exprimés en {currency}, devise unique de l’installation.",
     "state": {
