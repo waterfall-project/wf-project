@@ -397,6 +397,7 @@
       "labelField": "Label",
       "insert": "Insert",
       "insertAnother": "Insert, then another",
+      "lineWaiting": "Writing the line: anything submitted now is ignored, the next line waits for the answer.",
       "entryRequired": "Choose a role or a category.",
       "quantityField": "Quantity",
       "taskHint": "Name the task. It is created as a leaf, automatic, of one day, without predecessor.",

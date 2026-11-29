@@ -13,7 +13,7 @@ import { pressPadDecimal } from "@/test/numpad";
 import { entryReference } from "@/test/reference";
 
 import type { NodeList } from "./nodes";
-import { forgetEntry } from "./structure-entry";
+import { forgetEntry, rememberEntry } from "./structure-entry";
 import { LineForm } from "./structure-dialogs";
 
 const ENTRY = entryReference();
@@ -132,7 +132,7 @@ describe("the dialog « Insérer une ligne »", () => {
     expect(within(form).getByRole("combobox", { name: "Catégorie" })).toHaveFocus();
   });
 
-  it("starts over on « Insérer, puis une autre » — the nature and the node kept, the rest emptied, the focus in the search [US-3650]", async () => {
+  it("hands the line on « Insérer, puis une autre » and empties nothing: the answer, not the sending, starts the form over [US-3650]", async () => {
     const onCreate = vi.fn();
     render(dialog("fr", onCreate));
     const form = screen.getByRole("dialog");
@@ -153,16 +153,9 @@ describe("the dialog « Insérer une ligne »", () => {
       },
       true,
     );
-    // The nature and the node are kept; the role, the quantity and the label are emptied.
-    expect(within(form).getByRole("button", { name: "Main-d'œuvre" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(nodes).toHaveValue(ROLE?.org_node_id);
-    expect(search).toHaveValue("");
-    expect(within(form).getByRole("textbox", { name: /^Quantité/ })).toHaveValue("1");
-    expect(within(form).getByRole("textbox", { name: /^Libellé/ })).toHaveValue("");
-    expect(search).toHaveFocus();
+    expect(search).not.toHaveValue("");
+    expect(within(form).getByRole("textbox", { name: /^Quantité/ })).toHaveValue("8");
+    expect(within(form).getByRole("textbox", { name: /^Libellé/ })).toHaveValue("Montage");
   });
 
   it("proposes the nature of the line it is asked from [US-3650]", () => {
@@ -175,15 +168,11 @@ describe("the dialog « Insérer une ligne »", () => {
     );
   });
 
-  it("proposes the last nature employed in the session, and the node of the last role [US-3650]", async () => {
-    const first = render(dialog("fr", vi.fn()));
-    let form = screen.getByRole("dialog");
-    await userEvent.click(within(form).getByRole("button", { name: "Main-d'œuvre" }));
-    await pick(within(form).getByRole("combobox", { name: "Rôle" }), "mont");
-    await userEvent.click(within(form).getByRole("button", { name: "Insérer" }));
-    first.unmount();
+  it("proposes the last nature employed in the session, and the node of the last role [US-3650]", () => {
+    // What the gesture remembers once a line is written (`rememberEntry`).
+    rememberEntry(entryReference(), { kind: "role", id: ROLE?.resource_role_id ?? "" });
     render(dialog("fr", vi.fn()));
-    form = screen.getByRole("dialog");
+    const form = screen.getByRole("dialog");
     expect(within(form).getByRole("button", { name: "Main-d'œuvre" })).toHaveAttribute(
       "aria-pressed",
       "true",

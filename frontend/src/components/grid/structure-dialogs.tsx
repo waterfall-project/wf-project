@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDecimal, parseDecimal, typePadDecimal } from "@/i18n/format";
 
-import { type LineRow, proposalFor, rememberEntry } from "./structure-entry";
+import { type LineRow, proposalFor } from "./structure-entry";
 import type { Entered, EntryReference, LineEntry } from "./structure-rules";
 
 /** The longest label of a node the contract takes. */
@@ -222,8 +222,9 @@ function QuantityField({
  * The dialog « Insérer une ligne » (US-3650): the nature, then the role or the category found by a
  * few letters (`EntryPicker`), the quantity, and the label if one is wanted — all of it by the
  * keyboard, the search taking the focus. « Insérer » hands the line and closes; « Insérer, puis une
- * autre » hands it and starts over — the nature and the node kept, the rest emptied, the focus back
- * in the search — for the line to follow. The nature and the node proposed are `proposalFor`'s, from
+ * autre » hands it and, once the answer says it is written, starts over — the nature and the node
+ * kept, the rest emptied, the focus back in the search — for the line to follow; a line handed while
+ * a write is under way is ignored, and says so. The nature and the node proposed are `proposalFor`'s, from
  * the row the dialog is asked from and what the session employed last.
  */
 export function LineForm({
@@ -276,14 +277,9 @@ export function LineForm({
       return;
     }
     setProblem(undefined);
-    rememberEntry(entry, picked);
+    // Nothing is emptied here: the form starts over when the answer says the line is written
+    // (`GestureDialog`), and a refusal keeps what was entered.
     onCreate({ label: label.trim(), line: { entry: picked, quantity: parsed } }, another);
-    if (another) {
-      setPicked(undefined);
-      setQuantity(formatDecimal(QUANTITY, locale));
-      setLabel("");
-      search.current?.focus();
-    }
   };
   return (
     <>
@@ -330,6 +326,9 @@ export function LineForm({
           inputRef={labelInput}
           onChange={setLabel}
         />
+        <p role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+          {pending ? t("lineWaiting") : null}
+        </p>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>
             <X aria-hidden="true" />
@@ -338,6 +337,8 @@ export function LineForm({
           <Button
             type="button"
             variant="outline"
+            aria-busy={pending}
+            aria-disabled={pending}
             onClick={() => {
               hand(true);
             }}
@@ -345,7 +346,7 @@ export function LineForm({
             <ListPlus aria-hidden="true" />
             {t("insertAnother")}
           </Button>
-          <Button type="submit" aria-busy={pending}>
+          <Button type="submit" aria-busy={pending} aria-disabled={pending}>
             <Plus aria-hidden="true" />
             {pending ? form("sending") : t("insert")}
           </Button>

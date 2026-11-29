@@ -19,8 +19,9 @@ import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
-import type { NodeList, NodeSortColumn, NodesWritten } from "./nodes";
+import { type NodeList, type NodeSortColumn, type NodesWritten, projectNodes } from "./nodes";
 import type { GridQuery } from "./query";
+import { REMAINING_FIELDS } from "./remaining";
 import { RemainingGrid } from "./remaining-grid";
 import { forgetEntry } from "./structure-entry";
 
@@ -45,18 +46,39 @@ const STRUCTURE = {
   revision_id: "01926f3a-7c00-7000-8000-000000000102",
   structure_id: "01926f3a-7c00-7000-8000-000000000201",
 };
-const estimate = example("nodes_estimate") as NodeList;
+/**
+ * The node the lines the fake back says it created are under (`estimate_line_created`): the task
+ * of the rows below carries it, the answer of a creation being found under the parent asked.
+ */
+const PARENT = (example("estimate_line_created") as NodesWritten).nodes[0]?.parent_id ?? "";
+const read = example("nodes_estimate") as NodeList;
+const CARRIER = read.items.find((each) => each.task?.label === "Câblage des armoires");
+const estimate: NodeList = {
+  ...read,
+  items: read.items.map((each) =>
+    each.node_id === CARRIER?.node_id
+      ? { ...each, node_id: PARENT }
+      : each.parent_id === CARRIER?.node_id
+        ? { ...each, parent_id: PARENT }
+        : each,
+  ),
+};
 const TASK = estimate.items.findIndex((each) => each.task?.label === "Câblage des armoires");
 const entry = entryReference();
 const EXPENSE = entry.categories.find(
   (each) => each.is_active && each.cost_type_kind === "non_labor",
 );
 const ROLE = entry.roles.find((each) => each.is_active);
-// Three lines the fake back says it created, one after the other: their identifiers differ.
+/** The category of the first line of expense of the rows. */
+const EXPENSE_LINE = estimate.items.find(
+  (each) => each.estimate_line != null && each.estimate_line.resource_role_id == null,
+)?.estimate_line?.cost_category_id;
+// Three lines the fake back says it created under that task, one after the other: the identifiers
+// of the first two differ, which the order the lines are chained in is read from.
 const CREATED = [
   "estimate_line_created",
-  "estimate_line_created_after_subtask",
   "estimate_line_created_labelled",
+  "estimate_line_created",
 ] as const;
 const ids = CREATED.map((name) => (example(name) as NodesWritten).nodes[0]?.node_id);
 
@@ -137,6 +159,13 @@ async function openDialog(row: number): Promise<HTMLElement> {
 async function pickExpense(dialog: HTMLElement, code = EXPENSE?.code ?? "") {
   await userEvent.click(within(dialog).getByRole("button", { name: "Débours" }));
   await userEvent.type(within(dialog).getByRole("combobox", { name: "Catégorie" }), code);
+  await userEvent.keyboard("{Enter}");
+}
+
+/** Pick a role of labour in the dialog, by its code, typed in the search. */
+async function pickRole(dialog: HTMLElement) {
+  await userEvent.click(within(dialog).getByRole("button", { name: "Main-d'œuvre" }));
+  await userEvent.type(within(dialog).getByRole("combobox", { name: "Rôle" }), ROLE?.code ?? "");
   await userEvent.keyboard("{Enter}");
 }
 
@@ -313,25 +342,140 @@ describe("« Insérer, puis une autre » [US-3650]", () => {
     expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
-  it("closes on a refusal, told above the grid, the lines before it staying created [US-3650]", async () => {
+  it("closes on a refusal, told above the grid, the lines before it staying created and the focus following the last of them [US-3650]", async () => {
+    holdReading(router.refresh);
     const client = serve({
       [CREATE]: [
-        { example: CREATED[0], status: 201 },
+        { example: CREATED[1], status: 201 },
         { problem: example("estimate_line_completed_refused") as Problem & { status: 409 } },
       ],
     });
-    render(estimateGrid());
+    const view = render(estimateGrid(), { wrapper: Reading });
     const dialog = await openDialog(TASK);
     await pickExpense(dialog);
     await userEvent.click(within(dialog).getByRole("button", { name: "Insérer, puis une autre" }));
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
+    await act(async () => {
+      releaseReading();
+      await Promise.resolve();
+    });
     await pickExpense(dialog);
     await userEvent.click(within(dialog).getByRole("button", { name: "Insérer, puis une autre" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Condition non remplie");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(sent(client)).toHaveLength(2);
+    // The grid is read anew, which brings the line created before the refusal: the cell follows it.
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(2);
+    });
+    const line = (example(CREATED[1]) as NodesWritten).nodes[0];
+    const items = [...estimate.items];
+    items.splice(TASK + 1, 0, { ...line, row_number: 9000 } as NodeList["items"][number]);
+    await act(async () => {
+      view.rerender(estimateGrid({ ...estimate, items }));
+      releaseReading();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(labelAt(TASK + 1)).toHaveFocus();
+    });
+  });
+
+  it("ignores what is validated while a line is being written, says so, and empties nothing before the answer [US-3650]", async () => {
+    let answer: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const client = fakeClient(
+      { [CREATE]: CREATED.map((name) => ({ example: name, status: 201 as const })) },
+      { hold: (route, index) => (route === CREATE && index === 0 ? gate : undefined) },
+    );
+    server.client = client;
+    render(estimateGrid());
+    const dialog = await openDialog(TASK);
+    await pickExpense(dialog);
+    const another = within(dialog).getByRole("button", { name: "Insérer, puis une autre" });
+    const insert = within(dialog).getByRole("button", { name: "Insérer" });
+    await userEvent.click(another);
+    await waitFor(() => {
+      expect(another).toHaveAttribute("aria-busy", "true");
+    });
+    expect(another).toHaveAttribute("aria-disabled", "true");
+    expect(insert).toHaveAttribute("aria-busy", "true");
+    expect(insert).toHaveAttribute("aria-disabled", "true");
+    // What is said, and what is kept: the entry stays in the form until the answer.
+    expect(within(dialog).getByText(/une saisie validée maintenant/)).toBeVisible();
+    const search = within(dialog).getByRole("combobox", { name: "Catégorie" });
+    expect(search).not.toHaveValue("");
+    // Enter, and the button again, send nothing more.
+    await userEvent.click(search);
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(another);
+    expect(sent(client)).toHaveLength(1);
+    expect(within(dialog).getByRole("combobox", { name: "Catégorie" })).not.toHaveValue("");
+    await act(async () => {
+      answer();
+      await gate;
+    });
+    // The answer empties the form, which starts over on the search.
+    await waitFor(() => {
+      expect(within(dialog).getByRole("combobox", { name: "Catégorie" })).toHaveValue("");
+    });
+    expect(within(dialog).getByRole("combobox", { name: "Catégorie" })).toHaveFocus();
+    expect(within(dialog).queryByText(/une saisie validée maintenant/)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Insérer, puis une autre" })).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+    expect(sent(client)).toHaveLength(1);
+  });
+
+  it("does not chain a line after an answer that holds no line under the parent asked, and closes [US-3650]", async () => {
+    // The answer of a line created under another task: it is not the line asked, and never the one
+    // the next goes after.
+    const client = serve({
+      [CREATE]: { example: "estimate_line_created_after_subtask", status: 201 },
+    });
+    render(estimateGrid());
+    const dialog = await openDialog(TASK);
+    await pickExpense(dialog);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer, puis une autre" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(sent(client)).toHaveLength(1);
+  });
+
+  it("remembers the nature of a line once it is written, not before nor when it is refused [US-3650]", async () => {
+    serve({
+      [CREATE]: [
+        { problem: example("estimate_line_completed_refused") as Problem & { status: 409 } },
+        { example: CREATED[0], status: 201 },
+      ],
+    });
+    render(estimateGrid());
+    let dialog = await openDialog(TASK);
+    await pickRole(dialog);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Condition non remplie");
+    // A refused line leaves nothing in the session: the next dialog proposes no nature.
+    dialog = await openDialog(TASK);
+    expect(within(dialog).getByRole("button", { name: "Main-d'œuvre" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await pickRole(dialog);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    dialog = await openDialog(TASK);
+    expect(within(dialog).getByRole("button", { name: "Main-d'œuvre" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("serves the remaining to commit too, which shares the dialog [US-3650]", async () => {
@@ -349,5 +493,44 @@ describe("« Insérer, puis une autre » [US-3650]", () => {
       estimate_line: { cost_category_id: EXPENSE?.cost_category_id },
     });
     expect(ROLE).toBeDefined();
+  });
+
+  it("proposes, from a line of expense of the remaining to commit, the nature of its category, and lists its category among those already employed [US-3650]", async () => {
+    serve({});
+    // The rows as the page hands them: projected on what the remaining to commit reads.
+    const projected = projectNodes(estimate, REMAINING_FIELDS);
+    const expense = projected.items.findIndex(
+      (each) => each.estimate_line?.cost_category_id === EXPENSE_LINE,
+    );
+    expect(expense).toBeGreaterThanOrEqual(0);
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <RemainingGrid
+          nodes={projected}
+          structure={STRUCTURE}
+          structureVersion={1}
+          filters={{ progress: ["started"] }}
+          editable
+          entry={entryReference()}
+          query={NO_QUERY}
+          preferences={undefined}
+        />
+      </NextIntlClientProvider>,
+    );
+    const dialog = await openDialog(expense);
+    expect(within(dialog).getByRole("button", { name: "Débours" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    within(dialog).getByRole("combobox", { name: "Catégorie" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const groups = within(await screen.findByRole("listbox")).getAllByRole("group");
+    expect(groups[0]).toHaveAccessibleName("Déjà employés dans cette révision");
+    const employed = entry.categories.find((each) => each.cost_category_id === EXPENSE_LINE);
+    expect(
+      within(groups[0] ?? dialog)
+        .getAllByRole("option")
+        .map((each) => each.textContent),
+    ).toContain(`${employed?.code ?? ""} · ${employed?.label ?? ""}`);
   });
 });
