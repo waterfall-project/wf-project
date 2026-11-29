@@ -8484,6 +8484,17 @@ qui lit et écrit `known_columns` — est US-0650/L2.
   ses voisines, sans que le service connaisse les grilles ; `null` est
   refusé par 422 sur `/grids/<grille>/filters_open`.
 
+- **L'état du volet « Détails » d'une grille.** `GridPreferences.details_panel` (EP-37/US-3740,
+  US-3740/L1) : `{ open, height }`, optionnel, ses deux champs requis quand il est écrit ; absent,
+  le volet est fermé, à 260 pixels. `height`, en pixels, est bornée de 120 à 800 et gardée volet
+  fermé ; hors de ces bornes, 422 `VALUE_OUT_OF_RANGE` sur `/grids/<grille>/details_panel/height`,
+  la borne franchie dans `params` (`preferences_details_panel_out_of_range`, 900 pixels contre
+  800). Sur le modèle de `filters_open` : gardé tel qu'écrit, la grille remplacée entière comme ses
+  voisines, sans que le service connaisse les grilles ; `null` est refusé par 422 sur
+  `/grids/<grille>/details_panel` (`NEVER_NULL_IN_A_GRID`). Exemple de la réponse :
+  `preferences_details_panel`, le volet du planning ouvert à 320 pixels. La borne de taille des
+  préférences (#874) n'en est pas changée : un objet de deux champs, sous une grille déjà comptée.
+
 ### Les exemples manquants et les descriptions du contrat (US-0640/L1, #1329)
 
 Les mineurs des relectures d'EP-14 (L42p, L42q, L42s, L44c, L44d, L53) reportés jusqu'ici : #764,

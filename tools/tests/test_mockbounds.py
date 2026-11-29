@@ -48,6 +48,9 @@ REFUSED = {
     ("updateMyPreferences", f"/grids/{ANY}/column_widths/{ANY}"): (
         "preferences_column_width_out_of_range"
     ),
+    ("updateMyPreferences", f"/grids/{ANY}/details_panel/height"): (
+        "preferences_details_panel_out_of_range"
+    ),
     ("updateMyPreferences", f"/timelines/{ANY}/lanes/{ANY}"): "preferences_lane_out_of_range",
     ("openChunkedUpload", "/size_bytes"): "chunked_upload_size_out_of_range",
 }
