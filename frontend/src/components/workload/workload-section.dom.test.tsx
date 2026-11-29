@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -12,11 +13,14 @@ import { example } from "@/test/fixtures";
 import type { WorkloadPlan } from "./workload-chart";
 import { WorkloadSection, type WorkloadSectionProps } from "./workload-section";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+const page = vi.hoisted(() => ({ search: "" }));
+
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
+  useRouter: () => router,
   usePathname: () => "/workload",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(page.search),
 }));
 
 type Revision = components["schemas"]["Revision"];
@@ -44,6 +48,11 @@ function section(asked: WorkloadSectionProps["asked"]) {
 
 roomForCharts();
 
+afterEach(() => {
+  router.push.mockReset();
+  page.search = "";
+});
+
 describe("the lists of the workload follow the address [US-3820]", () => {
   it("show what the address names after the history goes back, not what was chosen before (FPL-08)", () => {
     const marked = MARKED[0]?.revision_id ?? "";
@@ -58,5 +67,17 @@ describe("the lists of the workload follow the address [US-3820]", () => {
     expect(screen.getByLabelText("Basis")).toHaveValue("");
     expect(screen.getByLabelText("Marked revision")).toHaveValue("");
     expect(screen.getByLabelText("Organisation node and its descendants")).toHaveValue("");
+  });
+
+  it("lift the basis from the address when the revision under way, the empty option, is chosen (WF-DEV-0070-A)", async () => {
+    page.search = "basis=reference_budget&org_node_id=" + ORG_NODE;
+    render(section({ basis: "reference_budget", revision: undefined, orgNode: ORG_NODE }));
+    const basis = screen.getByLabelText("Basis");
+    expect(basis).toHaveValue("reference_budget");
+    await userEvent.selectOptions(basis, "");
+    const pushed = router.push.mock.calls.at(-1)?.[0] as string;
+    const asked = new URL(pushed, "http://localhost").searchParams;
+    expect(asked.has("basis")).toBe(false);
+    expect(asked.get("org_node_id")).toBe(ORG_NODE);
   });
 });

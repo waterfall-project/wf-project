@@ -142,8 +142,9 @@ function useComputedOn(): (workload: WorkloadPlan, known: readonly Revision[]) =
  * The choice of the basis, of the marked revision and of the node of organisation: three lists
  * that follow the address (`ChoiceFilter`), never a form of their own, so that the history brings
  * them back with it (#4458, FPL-08). The basis the address does not name is the revision under
- * way, the choice that lifts the filter; a marked revision is always named, its basis refused
- * without one (422).
+ * way, the choice that lifts the filter. The basis of a marked revision is refused without one
+ * (422): the page reads the first marked revision when the address names none, and `asked` carries
+ * the one read, which the list of the marked revisions then shows.
  */
 function WorkloadChoices({
   asked,

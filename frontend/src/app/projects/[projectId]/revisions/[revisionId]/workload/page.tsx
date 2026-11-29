@@ -87,23 +87,13 @@ function workloadAsked(address: SearchParameters): WorkloadAsked {
 
 /**
  * The workload on what the address asks — the marked revision sent only with the basis that takes
- * it, the node of organisation the server filters on —; the nodes of organisation and the marked
+ * it, the first marked one when the address names none, the node of organisation the server filters on —; the nodes of organisation and the marked
  * revisions of the project, which the choice offers.
  */
 async function readWorkload({ revision }: GridAddress, asked: WorkloadAsked) {
   const client = serverClient();
   const path = { project_id: revision.projectId };
-  const query = {
-    basis: asked.basis,
-    ...(asked.basis === "marked_remaining" && asked.revision !== undefined
-      ? { revision_id: asked.revision }
-      : {}),
-    ...(asked.orgNode === undefined ? {} : { org_node_id: asked.orgNode }),
-  };
-  const [workload, orgNodes, marked, session] = await Promise.all([
-    readOrRefused("getProjectWorkload", BASIS_REFUSED, () =>
-      client.GET("/projects/{project_id}/workload", { params: { path, query } }),
-    ),
+  const [orgNodes, marked, session] = await Promise.all([
     readOrFail("listOrgNodes", () => client.GET("/reference/org-nodes")),
     readEveryPage("listRevisions", (page) =>
       client.GET("/projects/{project_id}/revisions", {
@@ -112,10 +102,24 @@ async function readWorkload({ revision }: GridAddress, asked: WorkloadAsked) {
     ),
     requestSession(),
   ]);
+  // The remaining of a marked revision takes one (422 without): the address names none, the first
+  // of the project is read — the one the old form sent —, and the choice says so.
+  const chosen =
+    asked.basis === "marked_remaining" ? (asked.revision ?? marked[0]?.revision_id) : undefined;
+  const query = {
+    basis: asked.basis,
+    ...(chosen === undefined ? {} : { revision_id: chosen }),
+    ...(asked.orgNode === undefined ? {} : { org_node_id: asked.orgNode }),
+  };
+  const workload = await readOrRefused("getProjectWorkload", BASIS_REFUSED, () =>
+    client.GET("/projects/{project_id}/workload", { params: { path, query } }),
+  );
   return {
     workload: workload satisfies WorkloadRead,
     orgNodes,
     marked,
+    /** The marked revision the plan is read on, which the choice shows. */
+    revision: chosen,
     // Whether its tasks lead to the planning, and the settings of the grid of the detail.
     permissions: session?.permissions,
     preferences: session?.display_preferences?.grids?.[DETAIL_GRID_KEY] ?? undefined,
@@ -193,13 +197,14 @@ export default async function WorkloadPage({
     readProjectContext(at.pathname, at.context, []),
     readWorkload(at, asked),
   ]);
+  const shown = { ...asked, revision: read.revision ?? asked.revision };
   if (reading === "not_found") {
     notFound();
   }
   return (
     <>
       <ContextBanner reading={reading} />
-      <WorkloadScreen reading={reading} read={read} asked={asked} context={at.context} />
+      <WorkloadScreen reading={reading} read={read} asked={shown} context={at.context} />
     </>
   );
 }

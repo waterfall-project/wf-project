@@ -7,7 +7,6 @@ import {
   contextAddress,
   contextCookie,
   contextQuery,
-  isIdentifier,
   isUuid,
   LAST_CONTEXT_COOKIE,
   pageSearch,
@@ -188,9 +187,5 @@ describe("the identifiers an address may hold", () => {
     const search = new URLSearchParams({ revision_id: "not-a-uuid" });
     expect(readContext(LIFECYCLE, search)?.revisionId).toBeUndefined();
     expect(readContext(`/projects/not-a-uuid/lifecycle`, new URLSearchParams())).toBeUndefined();
-    expect(isIdentifier(PROJECT)).toBe(true);
-    for (const refused of ["", "p", "..", "a_b", "a-b"]) {
-      expect(isIdentifier(refused)).toBe(false);
-    }
   });
 });

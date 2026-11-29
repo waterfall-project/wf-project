@@ -62,6 +62,20 @@ describe("the screen of a project whose address names a revision the API does no
     );
   });
 
+  it("keeps the parameters that are not of the context, the revision alone lost (FPL-07)", async () => {
+    server.answers = { ...server.answers, [REVISION]: NOT_FOUND };
+    const lost = await outcome(
+      { revision_id: ABANDONED, import: "abc", as_of: "2026-03-16" },
+      "lifecycle",
+    );
+    expect(lost.digest).toMatch(
+      new RegExp(
+        `^NEXT_REDIRECT;[a-z]+;/projects/${PROJECT}/lifecycle\\?as_of=2026-03-16&import=abc;`,
+      ),
+    );
+    expect(lost.digest).not.toContain("revision_id");
+  });
+
   it("is not found when the project is not found either, nothing to lead to", async () => {
     server.answers = { ...server.answers, [REVISION]: NOT_FOUND, [PROJECT_ROUTE]: NOT_FOUND };
     expect((await outcome({ revision_id: ABANDONED }, "lifecycle")).digest).toBe(

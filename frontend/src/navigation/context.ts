@@ -66,15 +66,6 @@ export function isUuid(value: string): boolean {
   return UUID.test(value);
 }
 
-/**
- * Whether a value can stand for an identifier in a path: a UUID, as the contract makes them. Any
- * other value is taken for an absent identifier and never reaches the service, which would answer
- * 422 (#4160).
- */
-export function isIdentifier(value: string): boolean {
-  return isUuid(value);
-}
-
 /** A function of the table, as this module reads it: its scope, its route, its leaves. */
 interface Routed {
   readonly scope: string;

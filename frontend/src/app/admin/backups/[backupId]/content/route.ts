@@ -22,7 +22,7 @@ import { BAD_GATEWAY, handedOn, mediaType, readFile, sentBack } from "@/api/rela
 import { serverClient } from "@/api/server";
 import { downloadRefusedHref } from "@/components/admin/backup-address";
 import { FROM } from "@/components/tasks/result-refusal";
-import { isIdentifier } from "@/navigation/context";
+import { isUuid } from "@/navigation/context";
 
 /** The one type the contract declares for a backup. */
 const BYTES = "application/octet-stream";
@@ -33,7 +33,7 @@ export async function GET(
   { params }: { params: Promise<{ backupId: string }> },
 ): Promise<Response> {
   const { backupId } = await params;
-  if (!isIdentifier(backupId)) {
+  if (!isUuid(backupId)) {
     return new Response(null, { status: 404 });
   }
   const from = new URL(request.url).searchParams.get(FROM);

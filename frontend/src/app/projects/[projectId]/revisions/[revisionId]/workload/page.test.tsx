@@ -95,6 +95,15 @@ function options(page: string, id: string): (string | undefined)[] {
   return [...(select?.[1] ?? "").matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]);
 }
 
+/** The value of the option a list of the page shows chosen; empty when it shows the first. */
+function selected(page: string, id: string): string {
+  const select = new RegExp(`<select[^>]*id="workload-${id}"[^>]*>(.*?)</select>`).exec(page);
+  const option = [...(select?.[1] ?? "").matchAll(/<option([^>]*)>/g)].find((m) =>
+    /\bselected\b/.test(m[1] ?? ""),
+  );
+  return /value="([^"]*)"/.exec(option?.[1] ?? "")?.[1] ?? "";
+}
+
 beforeEach(() => {
   server.clients = [];
   server.answers = {
@@ -158,7 +167,23 @@ describe("the screen of the workload of a project", () => {
     expect(page).toContain("Basis: Remaining of a marked revision — revision “Référence”");
   });
 
-  it("sends no marked revision with another basis, and offers the three bases, the marked revisions and the nodes, the lists written in the address, not in a form [WF-DEV-0070-A]", async () => {
+  it("reads the first marked revision when the address names the basis of a marked revision and none, and says which [US-3820] [WF-DEV-0070-A]", async () => {
+    server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+    const page = html(await WorkloadPage(at({ basis: "marked_remaining" })));
+    const first = (example("revisions_marked") as { items: { revision_id: string }[] }).items[0]
+      ?.revision_id;
+    expect(first).toBeDefined();
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "marked_remaining", revision_id: first });
+    expect(selected(page, "revision")).toBe(first);
+  });
+
+  it("reads the remaining of the revision under way when the address names no basis [US-3820] [WF-DEV-0070-A]", async () => {
+    const page = html(await WorkloadPage(at({ workload_revision: MARKED })));
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "current_remaining" });
+    expect(selected(page, "basis")).toBe("");
+  });
+
+  it("sends no marked revision with another basis, and offers the three bases, the marked revisions and the nodes, the lists written in the address, not in a form [US-3820] [WF-DEV-0070-A]", async () => {
     server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_reference_budget" };
     const page = html(
       await WorkloadPage(

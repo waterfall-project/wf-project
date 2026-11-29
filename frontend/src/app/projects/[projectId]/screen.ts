@@ -25,6 +25,7 @@ import {
   contextAddress,
   type ProjectContext,
   readContext,
+  searchQuery,
 } from "@/navigation/context";
 
 /** The route parameters of a project. */
@@ -43,6 +44,8 @@ export interface ProjectAddress {
   readonly projectId: string;
   readonly pathname: string;
   readonly context: ProjectContext;
+  /** The parameters of the address, which a redirection keeps beyond the context (`import`…). */
+  readonly search?: PageSearchParams;
 }
 
 /**
@@ -59,7 +62,23 @@ export async function projectAddress(
   if (context === undefined) {
     notFound();
   }
-  return { projectId, pathname, context };
+  return { projectId, pathname, context, search };
+}
+
+/**
+ * An address with the parameters of the first one that are not those of the context — the
+ * `import` of the screen of the revisions, say — kept, the revision alone being the one lost.
+ */
+function withOthers(target: string, search: PageSearchParams | undefined): string {
+  const [pathname = "", text = ""] = target.split("?", 2);
+  const query = new URLSearchParams(text);
+  for (const [name, value] of searchQuery(search ?? {})) {
+    if (name !== "revision_id" && !query.has(name)) {
+      query.set(name, value);
+    }
+  }
+  const kept = query.toString();
+  return kept === "" ? pathname : `${pathname}?${kept}`;
 }
 
 /**
@@ -81,7 +100,7 @@ export async function readProjectScreen(address: ProjectAddress): Promise<Projec
   if (context.revisionId !== undefined && !context.revisionInPath) {
     const lost = { ...context, revisionId: undefined };
     if ((await readProjectContext(pathname, lost, [])) !== "not_found") {
-      redirect(contextAddress(pathname, lost));
+      redirect(withOthers(contextAddress(pathname, lost), address.search));
     }
   }
   notFound();
