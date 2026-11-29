@@ -165,6 +165,7 @@ const DEPENDENCIES = [
   "@tanstack/react-table",
   "@tanstack/virtual-core",
   "@tiptap/extension-link",
+  "@tiptap/extension-list",
   "@tiptap/markdown",
   "@tiptap/pm",
   "@tiptap/react",

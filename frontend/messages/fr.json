@@ -2079,6 +2079,8 @@
     "italic": "Italique",
     "bulletList": "Liste à puces",
     "orderedList": "Liste numérotée",
+    "loading": "Chargement de l’éditeur…",
+    "loadFailed": "L’éditeur n’a pas pu être chargé. Rechargez la page.",
     "link": "Lien",
     "linkAddress": "Adresse du lien",
     "linkRefused": "Seule une adresse complète en http, https ou mailto est acceptée.",

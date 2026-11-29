@@ -5,15 +5,19 @@
  * knows; what it does not know — raw HTML, a script, a link that would run — never reaches the text
  * it shows nor the one it writes; its toolbar is named, pressed and moved through at the keyboard.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 
 import { MarkdownEditor } from "./markdown-editor";
+import { MarkdownView } from "./markdown-view";
 
 /** Render the editor on a text, and wait for it to be made; the calls it makes are recorded. */
 async function edit(markdown: string, label = "Description") {
@@ -28,11 +32,17 @@ async function edit(markdown: string, label = "Description") {
   return { ...view, text, onChange, onBlur };
 }
 
-/** What the editor writes when its text loses the focus, the text it read untouched. */
-function written(text: HTMLElement, onBlur: { mock: { calls: string[][] } }) {
-  fireEvent.focus(text);
-  fireEvent.blur(text);
-  return onBlur.mock.calls.at(-1)?.[0];
+/**
+ * What the editor writes of the text it read once the writer modified it: an exclamation mark typed
+ * at its end, in one transaction of the writer, as a keystroke makes it (happy-dom has no caret to
+ * type with). An editor gives nothing back before the text is modified.
+ */
+function written(text: HTMLElement, onChange: { mock: { calls: string[][] } }) {
+  const { editor } = text as unknown as { editor: Editor };
+  act(() => {
+    editor.view.dispatch(editor.state.tr.insertText("!", Selection.atEnd(editor.state.doc).from));
+  });
+  return onChange.mock.calls.at(-1)?.[0];
 }
 
 describe("the editor of Markdown", () => {
@@ -43,8 +53,8 @@ describe("the editor of Markdown", () => {
     ["a numbered list", "1. un\n2. deux\n3. trois"],
     ["links", "Voir [la note](https://example.com/note) ou [écrire](mailto:pmo@example.com)."],
   ])("writes back the Markdown it read: %s [US-3740]", async (_form, markdown) => {
-    const { text, onBlur } = await edit(markdown);
-    expect(written(text, onBlur)).toBe(markdown);
+    const { text, onChange } = await edit(markdown);
+    expect(written(text, onChange)).toBe(`${markdown}!`);
   });
 
   it("shows the forms it read, not their marks [US-3740]", async () => {
@@ -82,10 +92,108 @@ describe("the editor of Markdown", () => {
     "/projects",
     "//example.com",
   ])("neither renders nor writes a link to %s [US-3740]", async (href) => {
-    const { text, onBlur } = await edit(`Un [piège](${href}) ici`);
+    const { text, onChange } = await edit(`Un [piège](${href}) ici`);
     expect(within(text).queryByRole("link")).toBeNull();
     expect(text).toHaveTextContent("Un piège ici");
-    expect(written(text, onBlur)).toBe("Un piège ici");
+    expect(written(text, onChange)).toBe("Un piège ici!");
+  });
+
+  it.each([
+    ["an autolink", "Un <javascript:alert(1)> ici"],
+    ["a reference link", "Un [piège][a] ici\n\n[a]: javascript:alert(1)"],
+  ])("neither renders nor writes %s to javascript [US-3740]", async (_case, markdown) => {
+    const { text, onChange } = await edit(markdown);
+    expect(within(text).queryByRole("link")).toBeNull();
+    // The address is not a link: what is left of it is text, written as text.
+    const out = written(text, onChange) ?? "";
+    expect(out).not.toContain("](");
+    expect(out).not.toContain("<javascript");
+  });
+
+  it("drops a link to javascript pasted as HTML [US-3740]", async () => {
+    const { text, onChange } = await edit("Texte");
+    const user = userEvent.setup();
+    await user.click(text);
+    await user.keyboard("{Control>}a{/Control}");
+    const html = '<a href="javascript:alert(1)">piège</a>';
+    fireEvent.paste(text, {
+      clipboardData: {
+        types: ["text/html", "text/plain"],
+        getData: (type: string) => (type === "text/html" ? html : "piège"),
+      },
+    });
+    await waitFor(() => {
+      expect(text).toHaveTextContent("piège");
+    });
+    expect(within(text).queryByRole("link")).toBeNull();
+    expect(text.innerHTML).not.toContain("javascript");
+    expect(onChange.mock.calls.at(-1)?.[0] ?? "").not.toContain("javascript");
+  });
+
+  it("gives nothing back until the text is modified: a focus and a blur write no loss [US-3740]", async () => {
+    const { text, onBlur, onChange } = await edit("| a |\n|---|\n| b |\n\nUn `code`");
+    fireEvent.focus(text);
+    fireEvent.blur(text);
+    expect(onBlur).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("loses what it does not know once the text is modified [US-3740]", async () => {
+    const source = "Un `code` et ~~barré~~\n\n> citation";
+    const { text, onChange, onBlur } = await edit(source);
+    const written_ = written(text, onChange);
+    // The form out of the schema is lost on the first change — the view shows it, the editor does not.
+    expect(written_).not.toBe(source);
+    expect(written_).not.toContain("`");
+    expect(written_).not.toContain("~~");
+    fireEvent.blur(text);
+    expect(onBlur).toHaveBeenLastCalledWith(written_);
+  });
+
+  it("keeps an unknown tag as text where the view drops it [US-3740]", async () => {
+    const { text } = await edit("Avant <foo bar> après");
+    expect(text).toHaveTextContent("Avant <foo bar> après");
+    const { container } = render(<MarkdownView text="Avant <foo bar> après" />);
+    expect(container).toHaveTextContent("Avant après");
+    expect(container).not.toHaveTextContent("<foo");
+  });
+
+  it("leaves Tab to leave the field, in a list as elsewhere [US-3740]", async () => {
+    const { text, onChange } = await edit("- un\n- deux");
+    const { editor } = text as unknown as { editor: Editor };
+    // The caret in the second item, as a click puts it (happy-dom has no caret to click with).
+    act(() => {
+      editor.commands.setTextSelection(Selection.atEnd(editor.state.doc).from);
+    });
+    // A key the editor takes is cancelled (`preventDefault`): Tab and Shift-Tab are not taken.
+    expect(fireEvent.keyDown(text, { key: "Tab", code: "Tab", keyCode: 9 })).toBe(true);
+    expect(fireEvent.keyDown(text, { key: "Tab", code: "Tab", keyCode: 9, shiftKey: true })).toBe(
+      true,
+    );
+    expect(onChange).not.toHaveBeenCalled();
+    expect(text.querySelector("ul ul")).toBeNull();
+  });
+
+  it("does not undo the typing when the parent gives the text back [US-3740]", async () => {
+    const user = userEvent.setup();
+    function Parent() {
+      const [value, setValue] = useState("Texte");
+      return <MarkdownEditor markdown={value} label="Description" onChange={setValue} />;
+    }
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <Parent />
+      </NextIntlClientProvider>,
+    );
+    const text = await screen.findByRole("textbox", { name: "Description" });
+    await user.click(text);
+    await user.keyboard("{Control>}a{/Control}");
+    await user.click(screen.getByRole("button", { name: "Gras" }));
+    await waitFor(() => {
+      expect(text.querySelector("strong")).toHaveTextContent("Texte");
+    });
+    expect(text).toHaveTextContent("Texte");
+    expect(window.getSelection()?.toString()).toBe("Texte");
   });
 
   it("replaces its text by a new one, without calling back [US-3740]", async () => {
@@ -106,9 +214,11 @@ describe("the editor of Markdown", () => {
     const user = userEvent.setup();
     const { text, onBlur } = await edit("Un texte");
     await user.click(text);
+    await user.keyboard("{Control>}a{/Control}");
+    await user.click(screen.getByRole("button", { name: "Gras" }));
     await user.tab();
     await waitFor(() => {
-      expect(onBlur).toHaveBeenCalledWith("Un texte");
+      expect(onBlur).toHaveBeenCalledWith("**Un texte**");
     });
   });
 });
@@ -178,6 +288,7 @@ describe("the toolbar of the editor", () => {
     const link = screen.getByRole("button", { name: "Lien" });
     await user.click(link);
     expect(link).toHaveAttribute("aria-expanded", "true");
+    expect(link).not.toHaveAttribute("aria-pressed");
     const field = screen.getByRole("textbox", { name: "Adresse du lien" });
     expect(field).toHaveFocus();
     await user.type(field, "https://example.com/une note");
@@ -230,9 +341,6 @@ describe("the toolbar of the editor", () => {
     await user.click(text);
     await user.keyboard("{Control>}a{/Control}");
     const link = screen.getByRole("button", { name: "Lien" });
-    await waitFor(() => {
-      expect(link).toHaveAttribute("aria-pressed", "true");
-    });
     await user.click(link);
     expect(screen.getByRole("textbox", { name: "Adresse du lien" })).toHaveValue(
       "https://example.com",

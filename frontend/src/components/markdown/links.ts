@@ -21,8 +21,11 @@ export function isSafeHref(href: string | null | undefined): href is string {
   if (href === null || href === undefined) {
     return false;
   }
-  const url = URL.parse(href);
-  return url !== null && SCHEMES.has(url.protocol);
+  try {
+    return SCHEMES.has(new URL(href).protocol);
+  } catch {
+    return false;
+  }
 }
 
 /** The characters that would end the address of a link in Markdown, and how they are encoded. */

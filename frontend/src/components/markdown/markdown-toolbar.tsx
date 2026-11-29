@@ -160,7 +160,7 @@ export function MarkdownToolbar({
             className="rounded-md aria-pressed:bg-accent aria-pressed:text-accent-foreground"
             tabIndex={index === current ? 0 : -1}
             aria-label={t(command)}
-            aria-pressed={pressed[command]}
+            aria-pressed={run === undefined ? undefined : pressed[command]}
             aria-expanded={run === undefined ? linking : undefined}
             aria-controls={run === undefined && linking ? linkForm : undefined}
             // The press keeps the selection of the text, which the command formats.

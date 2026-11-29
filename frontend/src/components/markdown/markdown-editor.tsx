@@ -6,6 +6,14 @@
  * and links, nothing else (`extensions.ts`). Its toolbar is a toolbar of the keyboard: one stop of
  * Tab, the arrows between its buttons, each named and saying whether it is pressed.
  *
+ * What the editor does not know is lost as soon as the text is modified: it reads a code span, a
+ * block of code, a table, a rule, an image as nothing, flattens a quote and drops a strike, which
+ * the view shows. So it gives nothing back — neither `onChange` nor `onBlur` — until the writer has
+ * modified the text, and a parent saves only what it is given: a focus and a blur never write a loss.
+ * The parent gives `markdown` back as it received it, unchanged and at once: a text that is not the
+ * last one the editor gave replaces the text written (and clears the modification); one that is, is
+ * left alone, so that a normalized or a delayed value does not undo the typing.
+ *
  * Heavy — ProseMirror and the parser of Markdown —, it is never imported directly by a screen: it is
  * loaded on demand through `lazy-markdown-editor.tsx`, in the browser only.
  */
@@ -29,7 +37,7 @@ export interface MarkdownEditorProps {
   readonly label: string;
   /** Called with the text, in Markdown, on each change the writer makes. */
   readonly onChange?: (markdown: string) => void;
-  /** Called with the text, in Markdown, when the text loses the focus. */
+  /** Called with the text, in Markdown, when the text loses the focus — once it was modified. */
   readonly onBlur?: (markdown: string) => void;
 }
 
@@ -65,6 +73,9 @@ export function MarkdownEditor({ markdown, label, onChange, onBlur }: MarkdownEd
   // The callbacks of the form, read when the editor calls back: the editor is made once.
   const changed = useRef(onChange);
   const left = useRef(onBlur);
+  // Whether the writer modified the text since it was given, and the last text given back.
+  const modified = useRef(false);
+  const emitted = useRef<string | null>(null);
   useEffect(() => {
     changed.current = onChange;
     left.current = onBlur;
@@ -87,17 +98,28 @@ export function MarkdownEditor({ markdown, label, onChange, onBlur }: MarkdownEd
       },
     },
     onUpdate: ({ editor: updated }) => {
-      changed.current?.(updated.getMarkdown());
+      // Only the writer's transactions reach here: the text given is set without emitting.
+      modified.current = true;
+      const text = updated.getMarkdown();
+      emitted.current = text;
+      changed.current?.(text);
     },
     onBlur: ({ editor: blurred }) => {
-      left.current?.(blurred.getMarkdown());
+      if (modified.current) {
+        left.current?.(blurred.getMarkdown());
+      }
     },
   });
 
   // A text given anew — another task shown, a text read again — replaces the one written, unless it
   // is the one the editor already holds: the text the writer gave back by `onChange`.
   useEffect(() => {
-    if (editor !== null && markdown !== editor.getMarkdown()) {
+    if (editor === null || markdown === emitted.current) {
+      return;
+    }
+    modified.current = false;
+    emitted.current = null;
+    if (markdown !== editor.getMarkdown()) {
       editor.commands.setContent(markdown, { contentType: "markdown", emitUpdate: false });
     }
   }, [editor, markdown]);

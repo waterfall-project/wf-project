@@ -8,13 +8,23 @@
  */
 "use client";
 
-import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
+import dynamic, { type DynamicOptionsLoadingProps } from "next/dynamic";
 
 import type { MarkdownEditorProps } from "./markdown-editor";
 
-/** The place of the editor while its chunk loads: the height of its toolbar and of its text. */
-function Loading() {
-  return <div aria-hidden className="h-35 rounded-md border border-input bg-muted" />;
+/** The place of the editor while its chunk loads, or the message that it could not: same height. */
+export function Loading({ error }: Partial<DynamicOptionsLoadingProps>) {
+  const t = useTranslations("markdownEditor");
+  const failed = error !== undefined && error !== null;
+  return (
+    <div
+      role={failed ? "alert" : "status"}
+      className="flex h-35 items-center justify-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground"
+    >
+      {failed ? t("loadFailed") : t("loading")}
+    </div>
+  );
 }
 
 /** The editor of Markdown, loaded on demand, in the browser only. */

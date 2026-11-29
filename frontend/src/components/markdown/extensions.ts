@@ -9,6 +9,7 @@
  * pasted —; any other is kept as its text.
  */
 import Link from "@tiptap/extension-link";
+import { ListItem } from "@tiptap/extension-list";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -42,6 +43,20 @@ const SafeLink = Link.extend({
   HTMLAttributes: { rel: "noopener noreferrer", target: null },
 });
 
+/**
+ * The item of a list, without the Tab and Shift-Tab of the extension: they nest and lift an item,
+ * which would write a nested list the editor does not announce, and keep Tab in the text. Without
+ * them Tab leaves the field, as it does everywhere else.
+ */
+const FlatListItem = ListItem.extend({
+  addKeyboardShortcuts() {
+    const shortcuts = { ...this.parent?.() };
+    delete shortcuts.Tab;
+    delete shortcuts["Shift-Tab"];
+    return shortcuts;
+  },
+});
+
 /** The extensions of the editor: the starter kit, cut down, the safe link, and the Markdown. */
 export const EXTENSIONS = [
   StarterKit.configure({
@@ -55,8 +70,10 @@ export const EXTENSIONS = [
     // A paragraph kept after a final heading would be written as a blank line at the end.
     trailingNode: false,
     link: false,
+    listItem: false,
     heading: { levels: [1, 2, 3] },
   }),
+  FlatListItem,
   SafeLink,
   Markdown,
 ];
