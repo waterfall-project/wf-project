@@ -30,12 +30,13 @@ export interface OwnProject {
   readonly label: string;
 }
 
-/** The address of the screen of a project, which the creation leads to. */
 /** The screen a creation leads to, for a session that reads the settings of a project (US-3760). */
 const SETTINGS_SCREEN = /\/projects\/[0-9a-f-]{36}\/settings$/;
 
 /**
- * Create a project from the home, as a user does, and stay on its screen. No project is opened on
+ * Create a project from the home, as a user does: the creation arrives at the settings of the
+ * project, and the address of the screen of the project is returned. The session must carry
+ * `project_settings.read`. No project is opened on
  * the home, nothing witnesses the hydration: the creation is pressed again until React opens its
  * form, and never once it is open.
  */

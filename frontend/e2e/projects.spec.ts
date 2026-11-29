@@ -301,6 +301,7 @@ test("creates a project from the home, then modifies the identity of a project o
   test.slow();
   if (!inService) {
     await compile(page.request, CREATED);
+    await compile(page.request, `${CREATED}/settings`);
   }
   await page.goto("/");
   const main = page.getByRole("main");
@@ -320,8 +321,8 @@ test("creates a project from the home, then modifies the identity of a project o
   await creation.getByRole("textbox", { name: "Libellé" }).fill("Rénovation du poste de livraison");
   await creation.getByRole("button", { name: "Créer" }).click();
   // The screen of the project the server created — which the fake back serves at its own address,
-  // with no revision. The screen stays, with the encart that starts the planning (#1358).
-  // [US-3760] The settings of the project created, which the account of the run reads.
+  // with no revision. [US-3760] The creation arrives at the settings of the project created, which
+  // the account of the run reads.
   if (inService) {
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}\/settings$/, { timeout: WORKING });
   } else {
