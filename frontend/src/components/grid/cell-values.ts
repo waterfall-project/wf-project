@@ -291,3 +291,16 @@ export function startingText(
       return value;
   }
 }
+
+/**
+ * Whether an entry reads a decimal in the language, so that the decimal key of the pad types its
+ * separator there: a number, an amount, a duration, the lag of a predecessor (`parseDecimal`).
+ */
+export function takesPadDecimal(kind: EntryKind): boolean {
+  return (
+    kind.type === "decimal" ||
+    kind.type === "money" ||
+    kind.type === "duration" ||
+    kind.type === "predecessors"
+  );
+}

@@ -171,4 +171,54 @@ describe("the decimal key of the numeric pad in the entry of a number [US-3680]"
     pressPadDecimal(text.field);
     expect(text.field).toHaveValue("a");
   });
+
+  it("types the comma of French in the entry of a duration, and of the lag of a predecessor [US-3680]", async () => {
+    const suffix = (unit: string) => (unit === "d" ? "j" : unit);
+    const duration = entry(
+      { type: "duration", suffix, written: (value, unit) => `${value} ${suffix(unit)}` },
+      "",
+    );
+    await userEvent.keyboard("1");
+    pressPadDecimal(duration.field);
+    await userEvent.keyboard("5{Enter}");
+    expect(duration.onValidate).toHaveBeenCalledWith("1,5", "down");
+    document.body.innerHTML = "";
+    const links = entry(
+      {
+        type: "predecessors",
+        parse: () => ({ value: null }),
+        ask: () => Promise.resolve(),
+        text: (value) => value,
+      },
+      "3FD+2",
+    );
+    links.field.setSelectionRange(5, 5);
+    pressPadDecimal(links.field);
+    expect(links.field).toHaveValue("3FD+2,");
+  });
+
+  it("leaves the key of the pad that deletes with NumLock off, a field that has no selection, and a composition [US-3680]", () => {
+    const { field } = entry({ type: "decimal", nullable: false }, "12");
+    pressPadDecimal(field, { key: "Delete" });
+    expect(field).toHaveValue("12");
+    pressPadDecimal(field, { isComposing: true });
+    expect(field).toHaveValue("12");
+    // A field of type number has no selection: `setRangeText` would throw there.
+    field.type = "number";
+    expect(pressPadDecimal(field)).toBe(true);
+    expect(field).toHaveValue(12);
+  });
+
+  it("types nothing past the longest text the field takes, and still takes the key [US-3680]", () => {
+    const { field } = entry({ type: "decimal", nullable: false }, "12");
+    field.maxLength = 2;
+    field.setSelectionRange(2, 2);
+    // The native limit does not cover a script's write, nor this key: the length is held here,
+    // and the key is still taken, which no point of another layout types in its turn.
+    expect(pressPadDecimal(field)).toBe(false);
+    expect(field).toHaveValue("12");
+    field.maxLength = 3;
+    pressPadDecimal(field);
+    expect(field).toHaveValue("12,");
+  });
 });

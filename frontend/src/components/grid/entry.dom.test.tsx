@@ -19,6 +19,7 @@ import {
   held,
   unreachable,
 } from "@/test/fixtures";
+import { pressPadDecimal } from "@/test/numpad";
 import { estimateReference } from "@/test/reference";
 import { SHOWN } from "@/test/grid-preferences";
 
@@ -151,6 +152,37 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   address.query = "";
+});
+
+describe("the decimal key of the pad in a cell of a grid [US-3680]", () => {
+  it.each(["fr", "en"] as const)(
+    "types the separator of the language in the hours of a line, written as the contract does, in %s [US-3680]",
+    async (locale) => {
+      const client = serve();
+      render(grid(locale));
+      cell(LABOUR, "hours").focus();
+      // The line has 12.5 hours already: another number, so that the entry is a change.
+      await userEvent.keyboard("13");
+      pressPadDecimal(screen.getByRole("textbox"));
+      await userEvent.keyboard("5{Enter}");
+      await vi.waitFor(() => {
+        expect(written(client)).toHaveLength(1);
+      });
+      expect(written(client)[0]?.body).toMatchObject({ hours: "13.5" });
+    },
+  );
+
+  it("refuses the point of the main row in French, and writes nothing [US-3680]", async () => {
+    const client = serve();
+    render(grid("fr"));
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("12.5{Enter}");
+    // The entry stays open on the number it could not read, and nothing was sent.
+    const field = screen.getByRole("textbox");
+    expect(field).toHaveValue("12.5");
+    expect(field).toBeInvalid();
+    expect(written(client)).toHaveLength(0);
+  });
 });
 
 describe("the keyboard of a grid", () => {

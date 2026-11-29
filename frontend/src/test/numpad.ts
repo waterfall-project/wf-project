@@ -7,6 +7,9 @@ import { fireEvent } from "@testing-library/react";
  * map, and a keyboard of another language types a point there (#4941). The key is a point, as
  * on a keyboard of the English layout, and its code is the one the handler reads.
  */
-export function pressPadDecimal(element: Element, modifiers: { ctrlKey?: boolean } = {}): boolean {
+export function pressPadDecimal(
+  element: Element,
+  modifiers: { ctrlKey?: boolean; key?: string; isComposing?: boolean } = {},
+): boolean {
   return fireEvent.keyDown(element, { key: ".", code: "NumpadDecimal", ...modifiers });
 }

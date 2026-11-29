@@ -53,7 +53,13 @@ import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import type { EntryMove } from "./cell-editor";
-import { type EntryProblem, parsedEntry, shownEntry, startingText } from "./cell-values";
+import {
+  type EntryProblem,
+  parsedEntry,
+  shownEntry,
+  startingText,
+  takesPadDecimal,
+} from "./cell-values";
 import type { CellWrites } from "./cell-writes";
 import type { CellEntry, EntryKind, GridConfig } from "./columns";
 import { configColumn } from "./grid-table";
@@ -432,8 +438,8 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
    * number, which types the separator of the language (#4941).
    */
   const typedOn = (event: KeyboardEvent<HTMLElement>, at: CellPosition): string => {
-    const kind = cellAt(at)?.entry?.kind.type;
-    return isPadDecimal(event) && (kind === "decimal" || kind === "money")
+    const kind = cellAt(at)?.entry?.kind;
+    return isPadDecimal(event) && kind !== undefined && takesPadDecimal(kind)
       ? padDecimalPoint(locale)
       : event.key;
   };

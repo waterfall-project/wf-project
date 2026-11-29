@@ -279,9 +279,18 @@ export function editableDecimal(value: Decimal, locale: Locale): string {
 /** The key of the numeric pad that types the decimal point, by `KeyboardEvent.code`. */
 const NUMPAD_DECIMAL = "NumpadDecimal";
 
-/** The part of a keyboard event the pad key reads: its code, its modifiers, its field. */
+/**
+ * The characters the decimal key of the pad gives, by `KeyboardEvent.key`: a point or a comma by
+ * the keyboard, « Decimal » by some. With NumLock off the same key has the code `NumpadDecimal`
+ * and the key `Delete`, which is a deletion and is left alone.
+ */
+const PAD_KEYS: readonly string[] = [".", ",", "Decimal"];
+
+/** The part of a keyboard event the pad key reads: its key and code, its modifiers, its field. */
 export interface PadKeyEvent {
+  readonly key: string;
   readonly code: string;
+  readonly nativeEvent: { readonly isComposing: boolean };
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
   readonly altKey: boolean;
@@ -289,11 +298,21 @@ export interface PadKeyEvent {
   readonly preventDefault: () => void;
 }
 
-/** Whether a key is the decimal key of the numeric pad, pressed alone. */
+/**
+ * Whether a key is the decimal key of the numeric pad, pressed alone, giving a character — not
+ * the deletion it is with NumLock off — and not during a composition.
+ */
 export function isPadDecimal(
-  event: Pick<PadKeyEvent, "code" | "ctrlKey" | "metaKey" | "altKey">,
+  event: Pick<PadKeyEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "nativeEvent">,
 ): boolean {
-  return event.code === NUMPAD_DECIMAL && !event.ctrlKey && !event.metaKey && !event.altKey;
+  return (
+    event.code === NUMPAD_DECIMAL &&
+    PAD_KEYS.includes(event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.nativeEvent.isComposing
+  );
 }
 
 /**
@@ -319,14 +338,22 @@ export function typePadDecimal(event: PadKeyEvent, locale: Locale): boolean {
     !isPadDecimal(event) ||
     !(field instanceof HTMLInputElement) ||
     field.readOnly ||
-    field.disabled
+    field.disabled ||
+    // A number, an email, a date have no selection: `setRangeText` would throw there.
+    (field.type !== "text" && field.type !== "search") ||
+    field.selectionStart === null
   ) {
     return false;
   }
   event.preventDefault();
   const point = padDecimalPoint(locale);
-  const start = field.selectionStart ?? field.value.length;
+  const start = field.selectionStart;
   const end = field.selectionEnd ?? start;
+  // The native `maxLength` does not cover this write — it limits what the user types, not a
+  // script —, so the length is held here: nothing is inserted, and the key is still taken.
+  if (field.maxLength >= 0 && field.value.length - (end - start) + point.length > field.maxLength) {
+    return true;
+  }
   // `setRangeText` leaves the value tracker of React as it was, so that the `input` event below
   // reads as a change; the caret goes after what was written.
   field.setRangeText(point, start, end, "end");

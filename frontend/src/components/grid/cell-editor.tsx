@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { typePadDecimal } from "@/i18n/format";
 
-import { type EntryProblem, firstChoice } from "./cell-values";
+import { type EntryProblem, firstChoice, takesPadDecimal } from "./cell-values";
 import { type Choice, type EntryKind, formatCell } from "./columns";
 import type { CellDraft } from "./grid-keyboard";
 
@@ -123,7 +123,7 @@ export function CellEditor({
   }, []);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
     // The decimal key of the pad types the separator of the language in a number (#4941).
-    if ((kind.type === "decimal" || kind.type === "money") && typePadDecimal(event, locale)) {
+    if (takesPadDecimal(kind) && typePadDecimal(event, locale)) {
       return;
     }
     const move = keyMove(event);
