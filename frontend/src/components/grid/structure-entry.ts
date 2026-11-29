@@ -5,9 +5,9 @@
  * else the last one a line was created with in the session; the node of the last role employed;
  * and what the revision already employs, which the list shows first. Pure: what the lines the grid
  * has read carry, and what the session remembers, never a calculation of the business
- * (WF-ARC-0020). The remaining to commit reads no category of its lines — the answer of the volume
- * would weigh more than its projection allows (`projection.test.tsx`) —: there, a line of expense
- * says nothing of its nature or of its category, and the session's nature is proposed.
+ * (WF-ARC-0020). Every grid that offers a line reads, for each of its lines, its role or its
+ * category (`REMAINING_FIELDS` included): the nature of the row the dialog is asked from, and what
+ * the revision employs, are never a session's guess.
  */
 import type { EntryReference, LineEntry } from "./structure-rules";
 
@@ -28,7 +28,12 @@ interface Remembered {
   readonly node: string | undefined;
 }
 
-/** The session's memory: the screens come and go, the work goes on. */
+/**
+ * The memory of the session — the life of the page in the browser, across the projects and the
+ * revisions it shows, forgotten by a reload: the screens come and go, the work goes on. What it
+ * holds comes from the reference data of another structure, perhaps another referential: it is
+ * proposed only where the reference data read now still knows it (`proposalFor`).
+ */
 let remembered: Remembered = { nature: undefined, node: undefined };
 
 /** Forget the nature and the node of the session: the tests', between two of them. */
@@ -89,11 +94,18 @@ export interface Proposal {
  */
 export function proposalFor(row: LineRow | undefined, entry: EntryReference): Proposal {
   const own = row === undefined ? undefined : entryOfRow(row);
-  const nature = (own === undefined ? undefined : natureOf(entry, own)) ?? remembered.nature;
-  const node = remembered.node ?? nodeOfRole(entry, own);
+  // What the session remembers is proposed only if the reference data read now still has it: the
+  // nature among the active ones, the node among the nodes of the tree.
+  const kept = entry.costTypes.some(
+    (each) => each.cost_type_id === remembered.nature && each.is_active,
+  )
+    ? remembered.nature
+    : undefined;
+  const known = (node: string | undefined) =>
+    entry.nodes.some((each) => each.org_node_id === node) ? node : undefined;
   return {
-    nature,
-    node: entry.nodes.some((each) => each.org_node_id === node) ? node : undefined,
+    nature: (own === undefined ? undefined : natureOf(entry, own)) ?? kept,
+    node: known(remembered.node) ?? known(nodeOfRole(entry, own)),
   };
 }
 

@@ -71,4 +71,30 @@ describe("what the dialog « Insérer une ligne » proposes", () => {
     rememberEntry(ENTRY, { kind: "role", id: ROLE?.resource_role_id ?? "" });
     expect(proposalFor(undefined, { ...ENTRY, nodes: [] }).node).toBeUndefined();
   });
+
+  it("proposes no nature of another referential, nor a deactivated one, that the session remembers [US-3650]", () => {
+    rememberEntry(ENTRY, { kind: "role", id: ROLE?.resource_role_id ?? "" });
+    expect(proposalFor(undefined, ENTRY).nature).toBe(LABOUR_TYPE?.cost_type_id);
+    // The reference data of another structure: the nature remembered is not among its natures.
+    const other = { ...ENTRY, costTypes: ENTRY.costTypes.filter((each) => each !== LABOUR_TYPE) };
+    expect(proposalFor(undefined, other).nature).toBeUndefined();
+    const deactivated = {
+      ...ENTRY,
+      costTypes: ENTRY.costTypes.map((each) =>
+        each === LABOUR_TYPE ? { ...each, is_active: false } : each,
+      ),
+    };
+    expect(proposalFor(undefined, deactivated).nature).toBeUndefined();
+  });
+
+  it("falls back on the node of the row when the node remembered is no longer in the tree [US-3650]", () => {
+    const onRole = { estimate_line: { resource_role_id: ROLE?.resource_role_id } };
+    const other = ENTRY.roles.find((each) => each.org_node_id !== ROLE?.org_node_id);
+    rememberEntry(ENTRY, { kind: "role", id: other?.resource_role_id ?? "" });
+    const without = {
+      ...ENTRY,
+      nodes: ENTRY.nodes.filter((each) => each.org_node_id !== other?.org_node_id),
+    };
+    expect(proposalFor(onRole, without).node).toBe(ROLE?.org_node_id);
+  });
 });
