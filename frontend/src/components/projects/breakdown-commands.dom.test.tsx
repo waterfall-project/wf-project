@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
+import { ROW_SHADE } from "@/components/grid/row-selection";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { forgetMessages, readMessages } from "@/components/notices/message-history";
@@ -320,7 +321,7 @@ describe("the work breakdown edited in its grid", () => {
     );
   });
 
-  it("marks the row of the active cell outside of the focus, and the bar acts on that row, its tooltip naming it [US-3690]", async () => {
+  it("marks the row of the active cell by data-active-row, and the bar acts on that row, the focus on the bar [US-3690]", async () => {
     serve();
     render(list());
     const marked = () =>
@@ -330,9 +331,7 @@ describe("the work breakdown edited in its grid", () => {
     const cell = await activate(ITEM);
     const row = cell.closest("tr");
     expect(marked()).toEqual([row]);
-    // The pointer goes elsewhere, the focus goes to the bar: the mark stays on the same row.
-    await userEvent.hover(screen.getByRole("button", { name: "Nouveau lot" }));
-    await userEvent.unhover(screen.getByRole("button", { name: "Nouveau lot" }));
+    // The focus goes to the bar: the mark stays on the same row.
     const add = screen.getByRole("button", {
       name: `Ajouter un livrable au poste ${quoted(ITEM)}`,
     });
@@ -340,16 +339,34 @@ describe("the work breakdown edited in its grid", () => {
     expect(add).toHaveFocus();
     expect(cell).not.toHaveFocus();
     expect(marked()).toEqual([row]);
-    expect(row).toHaveClass("[&>td:not([aria-haspopup=dialog])]:bg-accent");
-    // The tooltip of the command names its target.
-    expect(
-      (await screen.findAllByText(`Ajouter un livrable au poste ${read(ITEM)}`)).length,
-    ).toBeGreaterThan(0);
+    expect(row).toHaveClass(ROW_SHADE);
     // The command acts on the marked row.
     await userEvent.click(
       screen.getByRole("button", { name: `Renommer le poste ${quoted(ITEM)}` }),
     );
     expect(screen.getByRole("textbox", { name: "Libellé" })).toHaveValue(ITEM);
+  });
+
+  it.each([
+    ["Ajouter un livrable au poste", "Ajoute un poste à ce lot, ou un livrable à ce poste."],
+    ["Renommer le poste", "Change le libellé de cet élément du lotissement."],
+    ["Supprimer le poste", "Supprime cet élément du lotissement, avec ce qu’il contient."],
+  ])("names the row marked in the tooltip of « %s » [US-3690]", async (command, help) => {
+    serve();
+    render(list());
+    await activate(ITEM);
+    const button = screen.getByRole("button", { name: `${command} ${quoted(ITEM)}` });
+    act(() => {
+      button.focus();
+    });
+    // The tooltip describes the button by its help; its text names the row marked, then says it.
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent(help);
+    // (Radix repeats the help in the copy it hides for the screen readers.)
+    const shown = document.querySelector('[data-slot="tooltip-content"]');
+    expect((shown?.textContent ?? "").replace(/\s+/g, " ")).toBe(
+      `${command} ${read(ITEM)}${help}${help}`,
+    );
   });
 
   it.each([

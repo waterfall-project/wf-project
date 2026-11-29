@@ -39,11 +39,8 @@ import { useTreeRow } from "./fold";
 import type { CellPosition } from "./grid-keyboard";
 import { configColumn, type GridFeatures, type GridTable } from "./grid-table";
 import { pinningOf } from "./pinning";
-import { HandleCell, selectedRow } from "./row-selection";
+import { HandleCell, ROW_SHADE, selectedRow } from "./row-selection";
 import { alignClass } from "./totals-row";
-
-/** The fond of the row of the active cell: that of the rows selected, the cells' own fond kept. */
-const ACTIVE_ROW = "[&>td:not([aria-haspopup=dialog])]:bg-accent";
 
 /**
  * What a cell shows: the text its write waits on, the mark of the difference of its row, or its
@@ -188,8 +185,9 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
         BODY_ROW,
         "h-7",
         className,
-        active ? ACTIVE_ROW : null,
         differenceTint(shared.config.difference?.(row.original)),
+        // After the tint of a difference, which the same variant would otherwise mask.
+        active ? ROW_SHADE : null,
       )}
     >
       {row
