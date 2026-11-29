@@ -63,7 +63,7 @@ import { functionHref, leafOf } from "@/navigation/functions";
 import { type Permission, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
-import { readEntryReference } from "../entry-reference";
+import { entryReferenceOf, readEntryExtras } from "../entry-reference";
 import { type GridAddress, gridAddress, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
@@ -175,20 +175,25 @@ function referenceQuery(permissions: readonly Permission[], permission: Permissi
 
 /**
  * The categories, the roles and the sub-projects a line of the estimate is chosen from, as the
- * grid reads them — an identifier, a name, whether it may still be chosen, nothing more crossing to
- * the browser. The deactivated ones are read too when the session may read them: a line may bear
+ * grid reads them — an identifier, a name, whether it may still be chosen. The categories, the roles,
+ * the natures and the tree the dialog « Insérer une ligne » creates a line from (`entry`) cross whole
+ * to the browser, and only where the grid is entered (`entered`, which the commands of the screen
+ * decide): they are read in the same wave as the others, once the screen says so. The deactivated ones are read too when the session may read them: a line may bear
  * one, which its list keeps; the list of a cell offers the active ones alone (WF-REF-0150) — a
  * sub-project is never deactivated. Without the permission of the reference, a line that bears a
  * deactivated object is not entered on that column, whose list does not know it. The cell names
  * what the line bears by the label the server resolves (#305), whatever these lists hold. A list
  * the API refuses is none: its column is not entered, and the screen stays.
  */
-async function readReference(projectId: string): Promise<EstimateReference> {
+async function readReference(
+  projectId: string,
+  entered: Promise<boolean>,
+): Promise<EstimateReference> {
   const client = serverClient();
   const permissions = (await requestSession())?.permissions ?? [];
   const categoryQuery = referenceQuery(permissions, "cost_settings.write");
   const roleQuery = referenceQuery(permissions, "resource_settings.write");
-  const [categories, roles, subprojects] = await Promise.all([
+  const [categories, roles, subprojects, extras] = await Promise.all([
     readEveryPageUnlessRefused("listCostCategories", OPTIONAL_READ_REFUSALS, (page) =>
       client.GET("/reference/cost-categories", {
         params: { query: { ...categoryQuery, ...page } },
@@ -202,9 +207,10 @@ async function readReference(projectId: string): Promise<EstimateReference> {
         params: { path: { project_id: projectId } },
       }),
     ),
+    entered.then((yes) => (yes ? readEntryExtras() : undefined)),
   ]);
   return {
-    entry: await readEntryReference(categories, roles),
+    entry: entryReferenceOf(categories, roles, extras),
     subprojects: subprojects?.map((subproject) => ({
       id: subproject.subproject_id,
       code: subproject.code,
@@ -323,17 +329,25 @@ export default async function EstimatePage({
   const [revision, search] = await Promise.all([params, searchParams]);
   const at = gridAddress(revision, search, "estimate");
   const summary = startReading(summaryOf(at));
+  const read = readGridScreen(at, {
+    key: ESTIMATE_GRID.key,
+    sortable: ESTIMATE_SORT_COLUMNS,
+    fields: ESTIMATE_FIELDS,
+    byBreakdown: true,
+    byDifference: true,
+    byOrigin: true,
+    chooses: true,
+  });
   const [screen, reference] = await Promise.all([
-    readGridScreen(at, {
-      key: ESTIMATE_GRID.key,
-      sortable: ESTIMATE_SORT_COLUMNS,
-      fields: ESTIMATE_FIELDS,
-      byBreakdown: true,
-      byDifference: true,
-      byOrigin: true,
-      chooses: true,
-    }),
-    readReference(revision.projectId),
+    read,
+    readReference(
+      revision.projectId,
+      // A screen that fails fails the page; this wave then reads nothing more.
+      read.then(
+        (each) => each.commands.has("edit_estimate"),
+        () => false,
+      ),
+    ),
   ]);
   // The sub-project of a line is entered from the list of the project, in a revision open to
   // entry: elsewhere, its identifier does not cross to the browser, its label alone shown.

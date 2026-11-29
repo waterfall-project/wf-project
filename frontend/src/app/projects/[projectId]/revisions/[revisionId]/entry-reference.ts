@@ -19,18 +19,18 @@ import type { EntryReference } from "@/components/grid/structure-rules";
 type CostCategory = components["schemas"]["CostCategory"];
 type ResourceRole = components["schemas"]["ResourceRole"];
 
+/** What the dialog reads beyond the categories and the roles of the screen. */
+export interface EntryExtras {
+  readonly costTypes: readonly components["schemas"]["CostType"][] | undefined;
+  readonly nodes: readonly components["schemas"]["OrgNode"][] | undefined;
+}
+
 /**
- * The reference data a line is created from, from the categories and the roles the screen read —
- * none when the categories were refused or the cost types are, the roles refused leaving the
- * natures of expense alone.
+ * The natures and the tree of the organisation, read in the same wave as the categories and the
+ * roles of the screen — which they do not depend on —, and only where a line may be created: the
+ * caller reads them when its screen is entered.
  */
-export async function readEntryReference(
-  categories: readonly CostCategory[] | undefined,
-  roles: readonly ResourceRole[] | undefined,
-): Promise<EntryReference | undefined> {
-  if (categories === undefined) {
-    return undefined;
-  }
+export async function readEntryExtras(): Promise<EntryExtras> {
   const client = serverClient();
   const [costTypes, nodes] = await Promise.all([
     readEveryPageUnlessRefused("listCostTypes", OPTIONAL_READ_REFUSALS, (page) =>
@@ -40,7 +40,22 @@ export async function readEntryReference(
       client.GET("/reference/org-nodes"),
     ),
   ]);
-  return costTypes === undefined
-    ? undefined
-    : { costTypes, categories, roles: roles ?? [], nodes: nodes ?? [] };
+  return { costTypes, nodes };
+}
+
+/**
+ * The reference data a line is created from, from the categories and the roles the screen read and
+ * the natures and the tree (`readEntryExtras`) — none when the categories were refused or the cost
+ * types are, the roles refused leaving the natures of expense alone, the tree refused leaving the
+ * roles ungrouped.
+ */
+export function entryReferenceOf(
+  categories: readonly CostCategory[] | undefined,
+  roles: readonly ResourceRole[] | undefined,
+  extras: EntryExtras | undefined,
+): EntryReference | undefined {
+  if (categories === undefined || extras?.costTypes === undefined) {
+    return undefined;
+  }
+  return { costTypes: extras.costTypes, categories, roles: roles ?? [], nodes: extras.nodes ?? [] };
 }

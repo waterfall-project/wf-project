@@ -60,7 +60,7 @@ import { onBasis } from "@/components/workload/workload-basis";
 import { functionHref, leafOf } from "@/navigation/functions";
 
 import { screenMetadata } from "../../../../../title";
-import { readEntryReference } from "../entry-reference";
+import { entryReferenceOf, readEntryExtras } from "../entry-reference";
 import { type GridAddress, gridAddress, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
@@ -106,19 +106,20 @@ async function indicatorsOf(at: GridAddress): Promise<ReactNode> {
 /**
  * What a line is created from: the categories of cost, the active ones — a line created takes an
  * active category (WF-REF-0150) —, the roles of labour, the active ones, and the natures and the
- * tree of the organisation the dialog offers them by (`readEntryReference`); none when the API
- * refuses the categories, the roles alone refused leaving the lines of expense.
+ * tree of the organisation the dialog offers them by (`readEntryExtras`, in the same wave); none
+ * when the API refuses the categories, the roles alone refused leaving the lines of expense.
  */
 async function readEntry() {
-  const [categories, roles] = await Promise.all([
+  const [categories, roles, extras] = await Promise.all([
     readEveryPageUnlessRefused("listCostCategories", OPTIONAL_READ_REFUSALS, (page) =>
       serverClient().GET("/reference/cost-categories", { params: { query: { ...page } } }),
     ),
     readEveryPageUnlessRefused("listResourceRoles", OPTIONAL_READ_REFUSALS, (page) =>
       serverClient().GET("/reference/resource-roles", { params: { query: { ...page } } }),
     ),
+    readEntryExtras(),
   ]);
-  return readEntryReference(categories, roles);
+  return entryReferenceOf(categories, roles, extras);
 }
 
 /**

@@ -173,6 +173,22 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     expect([inPricing?.editable, inPricing?.tasksEditable]).toEqual([true, true]);
   });
 
+  it("reads the natures and the tree of the organisation for « Insérer une ligne » only where the estimate is entered, and hands them to its grid alone [US-3650]", async () => {
+    const routes = () => server.clients.flatMap((client) => client.calls.map((call) => call.route));
+    const readOnly = await estimateFor("me");
+    expect(readOnly?.editable).toBe(false);
+    expect(routes()).not.toContain("GET /reference/cost-types");
+    expect(routes()).not.toContain("GET /reference/org-nodes");
+    expect(readOnly?.reference.entry).toBeUndefined();
+    server.clients = [];
+    server.answers = { ...server.answers, [STRUCTURES]: "structures_without_tasks" };
+    const entered = await estimateFor("me");
+    expect(entered?.editable).toBe(true);
+    expect(routes()).toContain("GET /reference/cost-types");
+    expect(routes()).toContain("GET /reference/org-nodes");
+    expect(entered?.reference.entry?.costTypes.length).toBeGreaterThan(0);
+  });
+
   /** The version of a structure, as the example of the list of the structures gives it. */
   const versionOf = (structure: string): number => {
     const found = (example("structures") as { structure_id: string; lock_version: number }[]).find(
