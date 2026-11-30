@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { example } from "@/test/fixtures";
 
-import { placed, rankOf } from "./breakdown-moves";
+import { endBeside, placed, rankOf } from "./breakdown-moves";
 import { type BreakdownRow, breakdownRows, type WorkBreakdown } from "./settings-grids";
 
 // The moves of an element of the work breakdown (US-3700, WF-PLA-0170-A): the witness holds a work
@@ -178,5 +178,15 @@ describe("the moves of the work breakdown", () => {
       undefined,
     );
     expect(rankOf(FROM, gone)).toBeUndefined();
+  });
+
+  it("names the row the grid shows as the sibling a drop at the foot of a list goes after [US-3700]", () => {
+    // The rows shown are copies, with a mark the target does not carry: the sibling is theirs.
+    const shown = new Map(
+      ROWS.map((row) => [row.id, { ...row, label: `${row.label} (affichée)` }]),
+    );
+    const beside = endBeside(FROM, ITEM_1, LOT_2, "before", shown);
+    expect(beside).toBe(shown.get(ITEM_2.id));
+    expect(beside?.label).toBe("Poste 1.2 (affichée)");
   });
 });

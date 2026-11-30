@@ -148,8 +148,9 @@ const DEPTH: Readonly<Record<BreakdownKind, number>> = {
  * grid says "before the next row" at the foot of a row, which is the first of the next list when the
  * element is the last of its own. Before a row of a level above, it is the last sibling shown that
  * precedes the row, its own sub-tree between; after the last row of the grid, the last sibling shown.
- * It is the row the grid shows, not one made from the target. None when the place is not at the end of the list of the element — another parent, a row below —, or
- * when that sibling is the element itself: the order would not change.
+ * It is the row the grid shows, not one made from the target. None when the place is not at the end
+ * of the list of the element — another parent, a row below —, or when that sibling is the element
+ * itself: the order would not change.
  */
 export function endBeside(
   from: WorkBreakdown,

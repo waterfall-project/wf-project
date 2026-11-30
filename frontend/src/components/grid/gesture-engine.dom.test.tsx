@@ -382,7 +382,13 @@ describe("the engine of the gestures", () => {
     fireEvent.keyDown(cell, down);
     expect(screen.getByRole("status")).not.toHaveTextContent("Attend la fin");
     fireEvent.keyDown(cell, down);
-    expect(screen.getByRole("status")).toHaveTextContent("Attend la fin de l’écriture en cours.");
+    const said = screen.getByRole("status").textContent;
+    expect(said).toContain("Attend la fin de l’écriture en cours.");
+    // It is the text of the menu, which says the same condition of a gesture it does not offer now.
+    const menu = await openMenu(SECOND_ITEM);
+    const item = await menuItemIn(menu, "Monter");
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAccessibleDescription(said);
     await act(async () => {
       resolve(await done());
       await Promise.resolve();
