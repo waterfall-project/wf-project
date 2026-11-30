@@ -464,6 +464,9 @@ describe("the marking of a revision", () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       await waitFor(() => {
+        expect(link.followed).toHaveBeenCalledOnce();
+      });
+      await waitFor(() => {
         expect(screen.queryByRole("form")).toBeNull();
       });
     } finally {

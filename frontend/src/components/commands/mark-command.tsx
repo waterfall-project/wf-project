@@ -37,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Command } from "./command";
+import { answerTo, askedBy, closeForm, NO_FORM, openForm } from "./form-answer";
 import { commandIcon, REVISION_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
 import { useHeldCommand } from "./held";
@@ -118,7 +119,7 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
     <form
       id={id}
       aria-label={t("enums.RevisionCommand.mark")}
-      aria-busy={waiting}
+      aria-busy={busy}
       noValidate
       onSubmit={submit}
       className="space-y-2 rounded-md border p-3"
@@ -204,33 +205,32 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
   // Busy from the press to the answer, and lifted in the very update that tells it — not a
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
-  // The form open, by its number — none when closed —, which a write carries to its answer: the
-  // answer closes the form that asked, not one opened again since.
-  const shown = useRef(0);
-  const opened = useRef(0);
-  // A refusal that came while the form was closed: told when it opens, not cleared.
-  const unseen = useRef(false);
+  // The form open, by its number, which a write carries to its answer: the answer closes the form
+  // that asked, not one opened again since, and a refusal that came while the form was closed is
+  // told when it opens (`form-answer.ts`).
+  const forms = useRef(NO_FORM);
   const close = () => {
-    shown.current = 0;
+    forms.current = closeForm(forms.current);
     setOpen(false);
     button.current?.focus();
   };
   const send = (mark: Marking, track: ReturnType<typeof useTrackTask>) => {
-    const asked = shown.current;
+    const asked = askedBy(forms.current);
     const command = () => markRevision(revision.project_id, revision.revision_id, mark);
     setBusy(true);
     void held(command()).then((result) => {
       setBusy(false);
+      const answer = answerTo(forms.current, asked, result.kind === "done");
+      forms.current = answer.state;
       if (result.kind === "done") {
         track(result.data, { command, subject: mark.version_name, aim: markAim(revision) });
         setMarking(result.data.task_id);
-        if (shown.current === asked) {
+        if (answer.close) {
           close();
         }
       } else {
         setOutcome(result);
-        if (shown.current === 0) {
-          unseen.current = true;
+        if (answer.note) {
           note(result, { subject: names[revision.revision_id] });
         }
       }
@@ -256,12 +256,11 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
             }
             // Opened again, the form starts without the refusal told before, as a form mounted
             // anew — save one that came while it was closed, which it has not told yet.
-            if (!unseen.current) {
+            const opening = openForm(forms.current);
+            forms.current = opening.state;
+            if (opening.forget) {
               setOutcome(undefined);
             }
-            unseen.current = false;
-            opened.current += 1;
-            shown.current = opened.current;
             setOpen(true);
           },
           ref: button,

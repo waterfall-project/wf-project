@@ -655,6 +655,34 @@ describe("the exits of the lifecycle of a project", () => {
     }
   });
 
+  it("follows a link clicked while the exit is written once the API has applied it, and gives the command back [US-3830]", async () => {
+    const answer = held();
+    serve({ [EXIT]: "project_completed" }, answer.timing);
+    open();
+    const link = heldLink();
+    try {
+      await confirm("Terminer le projet");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-disabled", "true");
+
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await waitFor(() => {
+        expect(link.followed).toHaveBeenCalledOnce();
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("form")).toBeNull();
+      });
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-disabled");
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-busy", "true");
+    } finally {
+      link.remove();
+    }
+  });
+
   it("says the permission the API finds missing, and reads nothing again", async () => {
     serve({
       [EXIT]: {
