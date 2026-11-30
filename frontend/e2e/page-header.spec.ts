@@ -229,6 +229,8 @@ test("the title of a screen of a project does not move for a project of a long n
     Math.abs(after.top - before.top),
     `the title of ${screen.address} with a long name`,
   ).toBeLessThanOrEqual(SAME);
+  // A prefetch of the router may still be inside the route: let it end without failing the run.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 /** What the shell lays out of the breadcrumb at a width, the three rules of its threshold. */
