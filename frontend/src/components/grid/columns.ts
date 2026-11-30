@@ -451,12 +451,16 @@ export interface GridConfig<Row, Sort extends string, Totals> {
    * contract when none — a grid alone on its screen —, or its own among several (`prefixedAddress`).
    */
   readonly address?: GridAddress;
-  /** The number of a row, shown first and pinned, as the API computes it; none, no column. */
+  /**
+   * The number of a row, shown first and pinned: as the API computes it, or as the screen does
+   * when the API numbers none (the tree of the organisation, by place among the nodes shown);
+   * none, no column.
+   */
   readonly rowNumber?: (row: Row) => number;
   /**
    * Whether the grid has the column of the handles though the API numbers no row (#2916/L4): a
    * flat table whose rows are selected, numbered by their place among those shown. Set by the grid
-   * itself (`useSelectedConfig`), never by a screen.
+   * itself (`useSelectedConfig`); a screen that numbers its rows gives `rowNumber` instead.
    */
   readonly handles?: boolean;
   readonly tree?: GridTree<Row>;

@@ -2628,6 +2628,25 @@
       "ownOnly": "Le type de la nature désactivée n’est pas lisible : seule elle est proposée.",
       "ownOnlyFor": "Le type de la nature désactivée n’est pas lisible : seule elle est proposée. {unmet}"
     },
+    "orgMoves": {
+      "under": "Déplacer sous…",
+      "root": "Placer à la racine",
+      "help": {
+        "under": "Place le nœud, avec ses descendants, sous un nœud actif de l’arbre.",
+        "root": "Place le nœud, avec ses descendants, à la racine de l’arbre."
+      },
+      "noParent": "Aucun nœud actif ne peut le recevoir.",
+      "alreadyRoot": "Le nœud est déjà à la racine.",
+      "title": "Déplacer sous un nœud",
+      "hint": "{others, plural, =0 {« {label} » et ses descendants} one {« {label} », un autre nœud, avec leurs descendants,} other {« {label} » et # autres nœuds, avec leurs descendants,}} prennent place sous le nœud choisi.",
+      "parent": "Nœud d’arrivée",
+      "choose": "Choisir un nœud",
+      "confirm": "Déplacer",
+      "moving": "Déplacement…",
+      "moved": "{others, plural, =0 {« {label} » déplacé sous « {parent} ».} one {« {label} » et un autre nœud déplacés sous « {parent} ».} other {« {label} » et # autres nœuds déplacés sous « {parent} ».}}",
+      "movedRoot": "{others, plural, =0 {« {label} » placé à la racine.} one {« {label} » et un autre nœud placés à la racine.} other {« {label} » et # autres nœuds placés à la racine.}}",
+      "refusedAt": "Déplacement refusé à « {label} » :"
+    },
     "orgNodeForm": {
       "create": "Nouveau nœud d’organisation",
       "createHint": "Le code, unique, et le libellé sont requis ; sans parent, le nœud est une racine. Un nœud ne prend place que sous un nœud actif.",

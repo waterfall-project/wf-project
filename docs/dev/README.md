@@ -1081,6 +1081,8 @@ scroll to the grid, and the totals stay in the window once it is reached (#1252)
 
 ### Grids
 
+The tree of the organisation has a « N° » column for an account that modifies it: the number of a node is its place among the nodes shown, which the screen supplies by `rowNumber` since the API numbers none; it is the handle of the drag and drop (US-3710).
+
 A grid is the dense grid of `frontend/src/components/grid/` (US-0110), configured per screen: a
 `GridConfig` (`columns.ts`) names the key of its preferences, stable, its columns — key, label of
 the catalogue (`grid.columns.*`), format, alignment, default width, those of its cells the server
@@ -2589,7 +2591,15 @@ bar, held on one line, only offers the first task of a grid without a row. These
 adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
-drops the rows the handles of `DenseGrid` drag. A creation goes through
+drops the rows the handles of `DenseGrid` drag. The tree of the organisation has its own adapter
+(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710): « Move under… » — which asks the
+node of arrival in a dialog — and « Place at the root », in the menu and on Alt+Shift+M and
+Alt+Shift+R, and the nodes dropped under a row by the handles of its grid, numbered by their place
+among the nodes shown — the API gives them in the order of the tree, so none is left without a number,
+whatever the filters; never before or after a sibling, and never under a deactivated node, the node
+itself or one of its descendants. Each node of a selection is written by `updateOrgNode`, one after
+the other, the first refusal stopping the others; the grid is read anew as soon as one has been
+written. A creation goes through
 a dialog that names it, and names the row under which it acts (label; for a line, category and
 quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
 `src/api/actions/nodes.ts`. A creation designates its place by the node it follows among its

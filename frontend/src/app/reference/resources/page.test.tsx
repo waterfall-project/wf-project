@@ -223,11 +223,11 @@ describe("the settings of the resources", () => {
   it("present the organisation as a tree grid in the order the server gives, each node by its label set in by its depth, its code and its depth, filtered by code, depth and state", async () => {
     const page = await resourcesAt();
     expect(rows(page, "Arbre d’organisation")).toEqual([
-      "Libellé Code Niveau État Modifier",
-      "Direction technique DT 1 Actif Désactiver Modifier",
-      "Bureau d'études électricité BE-ELEC 2 Actif Désactiver Modifier",
-      "Atelier de câblage AT-CABL 3 Actif Désactiver Modifier",
-      "Service des achats ACHATS 2 Actif Désactiver Modifier",
+      "N° Libellé Code Niveau État Modifier",
+      "1 Direction technique DT 1 Actif Désactiver Modifier",
+      "2 Bureau d'études électricité BE-ELEC 2 Actif Désactiver Modifier",
+      "3 Atelier de câblage AT-CABL 3 Actif Désactiver Modifier",
+      "4 Service des achats ACHATS 2 Actif Désactiver Modifier",
       "4 nœuds",
     ]);
     // A tree that folds, each node at its level; no header sorts it.
@@ -386,17 +386,31 @@ describe("the settings of the resources", () => {
     expect(queriesOf("GET /reference/cost-categories")).toEqual([WHOLE]);
   });
 
+  it("numbers the deactivated nodes the narrowed read brings back, which the whole tree read lacks, none by 0 [WF-IHM-0090-A]", async () => {
+    // The whole tree read without `include_inactive` has the active nodes alone; the narrowed one, the others.
+    server.answers = {
+      ...server.answers,
+      "GET /reference/org-nodes": ["org_nodes_with_inactive", "org_nodes"],
+    };
+    const page = await resourcesAt({ org_is_active: "all" });
+    const tree = rows(page, "Arbre d’organisation");
+    expect(tree.length).toBeGreaterThan(2);
+    expect(tree.slice(1, -1).map((row) => Number(row.split(" ")[0]))).toEqual(
+      tree.slice(1, -1).map((_, index) => index + 1),
+    );
+  });
+
   it("present the reactivation of a node under a deactivated parent unavailable, with its condition, and that of the parent available [WF-IHM-0090-A] [WF-REF-0080-A]", async () => {
     server.answers = { ...server.answers, "GET /reference/org-nodes": "org_nodes_with_inactive" };
     const page = await resourcesAt({ org_is_active: "all" });
     expect(rows(page, "Arbre d’organisation")).toEqual([
-      "Libellé Code Niveau État Modifier",
-      "Direction technique DT 1 Actif Désactiver Modifier",
-      "Bureau d'études automatismes BE-AUTO 2 Désactivé Réactiver Modifier",
-      "Cellule robotique CEL-ROBOT 3 Désactivé Réactiver Condition non remplie : nœud parent actif. Modifier",
-      "Bureau d'études électricité BE-ELEC 2 Actif Désactiver Modifier",
-      "Atelier de câblage AT-CABL 3 Actif Désactiver Modifier",
-      "Service des achats ACHATS 2 Actif Désactiver Modifier",
+      "N° Libellé Code Niveau État Modifier",
+      "1 Direction technique DT 1 Actif Désactiver Modifier",
+      "2 Bureau d'études automatismes BE-AUTO 2 Désactivé Réactiver Modifier",
+      "3 Cellule robotique CEL-ROBOT 3 Désactivé Réactiver Condition non remplie : nœud parent actif. Modifier",
+      "4 Bureau d'études électricité BE-ELEC 2 Actif Désactiver Modifier",
+      "5 Atelier de câblage AT-CABL 3 Actif Désactiver Modifier",
+      "6 Service des achats ACHATS 2 Actif Désactiver Modifier",
       "6 nœuds",
     ]);
     const command = (name: string) =>

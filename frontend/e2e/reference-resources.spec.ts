@@ -533,3 +533,40 @@ test("shows the deactivated roles, calendars and nodes by the filter of the stat
     await expect(node).toHaveCount(0);
   }
 });
+
+test("moves a node of the organisation under another from the menu of its row, never under itself, a descendant or its own parent, as the fake back answers [WF-REF-0070-A] [US-3710]", async ({
+  page,
+}) => {
+  await page.goto("/reference/resources");
+  const tree = page.getByRole("treegrid", { name: "Arbre d’organisation" });
+  const organisation = page.getByRole("region", { name: "Arbre d’organisation" });
+  // The electrical design office is under the direction: its menu offers the move under a node.
+  await tree
+    .getByRole("row", { name: /Bureau d'études électricité/ })
+    .getByRole("gridcell")
+    .first()
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Déplacer sous…" }).click();
+  const arrival = page.getByRole("dialog", { name: "Déplacer sous un nœud" });
+  const choice = arrival.getByRole("combobox", { name: "Nœud d’arrivée" });
+  // Neither the node itself, nor its descendant, nor the direction it is under are offered.
+  await expect(choice.getByRole("option")).toHaveText([
+    "Choisir un nœud",
+    "\u2003ACHATS · Service des achats",
+  ]);
+  await choice.selectOption({ index: 1 });
+  await arrival.getByRole("button", { name: "Déplacer" }).click();
+  await expect(arrival).toBeHidden({ timeout: WORKING });
+  await expect(organisation.getByRole("status").filter({ hasText: "déplacé" })).toContainText(
+    "Bureau d'études électricité",
+  );
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  // The fake back serves one fixed tree and keeps no write: that the descendant of the node (AT-CABL)
+  // is read under ACHATS once the page is read anew is the service's answer, and is not asserted
+  // here. The grid read anew with the tree moved is proven by the test of the grid of the nodes
+  // (`org-gestures.dom.test.tsx`), and a move in the service by the path @shared above, which moves
+  // a node by its form. The handles the nodes are dragged by are there, though.
+  await expect(
+    tree.locator('td[data-column="row_number"][draggable="true"]').first(),
+  ).toBeVisible();
+});
