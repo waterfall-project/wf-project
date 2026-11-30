@@ -1086,7 +1086,7 @@ qui ne fait rien, **afin de** ne pas chercher en vain (#4461).
 
 ## US-3860 — Les imports : le refus d'un envoi annulé est dit, l'envoi libéré une fois
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — avis de l'écran des échanges
 - **opérations** : `openImport`, `uploadFile`, `getImport`
 - **issue** : #5214

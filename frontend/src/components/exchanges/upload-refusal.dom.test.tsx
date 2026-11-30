@@ -14,6 +14,7 @@ import {
   type FakeAnswers,
   type FakeClient,
   fakeClient,
+  held,
   type Problem,
 } from "@/test/fixtures";
 
@@ -37,6 +38,8 @@ const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const START = `/projects/${PROJECT}/revisions/${REVISION}/exchanges?as_of=2026-05-31`;
 const UPLOAD = "POST /file-uploads";
+const OPEN = "POST /projects/{project_id}/imports";
+const TASK = "GET /tasks/{task_id}";
 
 /** Serve the fake back, and give it back to read its calls. */
 function serve(answers: FakeAnswers): FakeClient {
@@ -121,5 +124,83 @@ describe("the refusals of the deposit of a file [US-3240]", () => {
     const told = within(form).getByRole("alert");
     expect(told).toHaveTextContent(CATALOGUES.fr.errors.PERMISSION_MISSING);
     expect(told).toHaveTextContent("Permission requise : Modifier la planification.");
+  });
+});
+
+describe("the refusal of a file sent by a form cancelled meanwhile", () => {
+  it("is told by the screen, outside the form, which closed on the cancel [US-3860]", async () => {
+    const hold = held();
+    server.client = fakeClient(
+      {
+        [UPLOAD]: { problem: example("file_upload_pending_limit") as Problem & { status: 409 } },
+      },
+      hold.timing,
+    );
+    const offers = importOffers(example("project") as Project);
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <TaskTracker>
+          <main>
+            <ImportCommands projectId={PROJECT} offers={offers} start={START} />
+          </main>
+        </TaskTracker>
+      </NextIntlClientProvider>,
+    );
+    const title = "Importer des coûts réels";
+    await userEvent.click(screen.getByRole("button", { name: title }));
+    const form = screen.getByRole("form", { name: title });
+    await userEvent.upload(
+      within(form).getByLabelText("Fichier à importer"),
+      new File(["x"], "c.xlsx"),
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Analyser le fichier" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("form", { name: title })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    hold.release();
+    const told = await screen.findByRole("alert");
+    expect(told).toHaveTextContent(CATALOGUES.fr.errors.STATE_FORBIDS_OPERATION);
+    expect(screen.queryByRole("form", { name: title })).toBeNull();
+    // Opening a form again forgets the refusal it was about.
+    await userEvent.click(screen.getByRole("button", { name: title }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tells nothing when the file sent by the cancelled form was accepted [US-3860]", async () => {
+    const hold = held();
+    const client = fakeClient(
+      {
+        [UPLOAD]: { example: "file_upload", status: 201 },
+        [OPEN]: { example: "import_analysing", status: 202 },
+        [TASK]: "task_running",
+      },
+      hold.timing,
+    );
+    server.client = client;
+    const offers = importOffers(example("project") as Project);
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <TaskTracker>
+          <main>
+            <ImportCommands projectId={PROJECT} offers={offers} start={START} />
+          </main>
+        </TaskTracker>
+      </NextIntlClientProvider>,
+    );
+    const title = "Importer des coûts réels";
+    await userEvent.click(screen.getByRole("button", { name: title }));
+    const form = screen.getByRole("form", { name: title });
+    await userEvent.upload(
+      within(form).getByLabelText("Fichier à importer"),
+      new File(["x"], "c.xlsx"),
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Analyser le fichier" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+    hold.release();
+    await waitFor(() => {
+      expect(client.calls.map((call) => call.route)).toContain(OPEN);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("form", { name: title })).toBeNull();
   });
 });
