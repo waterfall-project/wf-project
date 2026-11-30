@@ -281,13 +281,15 @@ describe("EntryPicker, the roles", () => {
     expect(onCancel).toHaveBeenCalledTimes(2);
   });
 
-  it("lays itself out for a cell: the labels hidden, the names kept, the focus in the search [US-3650]", () => {
+  it("lays itself out for a cell: the label hidden, the name kept, the focus in the search, the filter of node behind a button [US-3650] [US-3660]", async () => {
     renderPicker({ nature: LABOUR, natureFixed: true, compact: true, autoFocus: true });
     const search = screen.getByRole("combobox", { name: "Rôle" });
     expect(search).toHaveFocus();
-    expect(screen.getByRole("combobox", { name: "Nœud" })).toBeInTheDocument();
     expect(screen.getByText("Rôle", { selector: "label" })).toHaveClass("sr-only");
-    expect(screen.getByText("Nœud", { selector: "label" })).toHaveClass("sr-only");
+    // The filter is not in the cell: a button opens it, in a popover.
+    expect(screen.queryByRole("combobox", { name: "Nœud" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Nœud" }));
+    expect(await screen.findByRole("combobox", { name: "Nœud" })).toBeInTheDocument();
   });
 
   it("keeps the nature of its line, which is not chosen, and hands Escape to the cell [US-3650]", async () => {

@@ -2550,6 +2550,7 @@
     "categories": "Categories",
     "employed": "Already used in this revision",
     "node": "Node",
+    "nodeShort": "Node…",
     "everyNode": "All nodes",
     "subnodes": "Sub-nodes"
   },

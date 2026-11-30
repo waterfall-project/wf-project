@@ -329,6 +329,7 @@ export function EstimateGrid({
       inflation === undefined
         ? undefined
         : { year: String(inflation.referenceYear), rate: formatPercent(inflation.rate, locale) },
+      () => employed,
     );
   }, [
     reference,
@@ -344,6 +345,7 @@ export function EstimateGrid({
     columns,
     inflation,
     locale,
+    employed,
   ]);
   const config = useMemo(
     () => withDifference(read, differential, comparing),

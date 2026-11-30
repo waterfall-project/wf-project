@@ -26,6 +26,7 @@ import type { Locale } from "@/i18n/locale";
 
 import type { PredecessorsParsed } from "./predecessors-entry";
 import type { GridAddress } from "./query";
+import type { EntryReference } from "./structure-rules";
 
 /**
  * How the value of a cell shows, from the exact string of the contract: as it is (`text`), an
@@ -297,7 +298,20 @@ export type EntryKind =
       /** The choices, read by the entry alone: a function, never the list (défaut n° 14). */
       readonly choices: () => readonly Choice[];
       readonly nullable: boolean;
+      /**
+       * Where the reference data allow it, the list is the search of `EntryPicker` (US-3660) in
+       * place of a native list: the role or the category entered, what the reference data are, and
+       * the identifiers the lines the grid has read employ — read by the entry alone.
+       */
+      readonly picker?: EntryPick | undefined;
     };
+
+/** What the search of a role or of a category in a cell is given. */
+export interface EntryPick {
+  readonly kind: "role" | "category";
+  readonly entry: EntryReference;
+  readonly employed: () => readonly string[];
+}
 
 /**
  * A part of a row a write changed without writing it nor answering it whole — the schedule of a

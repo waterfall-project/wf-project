@@ -24,7 +24,8 @@
  * As the editor of a cell (US-3660): `natureFixed` to the line's nature, `compact` to hide the visible
  * labels — the fields keep their names —, `autoFocus` to put the focus in the search, and `onCancel`,
  * which Escape calls once wherever the focus is in the picker — the search, the filter of node, the
- * box of the sub-nodes. Enter in the search picks the active option (`onPick`, `via` "enter"); Enter
+ * box of the sub-nodes. A cell keeps the height of its row: the filter of node is in a popover
+ * beside the search, behind a button, not in the cell. Enter in the search picks the active option (`onPick`, `via` "enter"); Enter
  * in a search that found nothing is held; elsewhere, Enter goes on to the cell, which validates the
  * value it holds.
  */
@@ -44,6 +45,7 @@ import {
   type ComboboxVia,
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/components/ui/utils";
 
@@ -311,6 +313,38 @@ function NodeFilter({
   );
 }
 
+/** The filter of node of a cell: a button the height of the row, the filter itself in a popover. */
+function NodeFilterPopover(props: Parameters<typeof NodeFilter>[0]) {
+  const t = useTranslations("entryPicker");
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-6 shrink-0 rounded-sm px-1 text-xs"
+          aria-label={t("node")}
+        >
+          {t("nodeShort")}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-80"
+        // Escape closes the popover alone: the entry of the cell is not abandoned with it.
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+          }
+        }}
+      >
+        <NodeFilter {...props} labelClass={undefined} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** A role in the list: its code and label, and the node it belongs to. */
 function RoleOption({ option }: { readonly option: EntryOption }) {
   return (
@@ -390,10 +424,31 @@ function offeredGroups(
 function layoutOf(compact: boolean | undefined): {
   readonly labelClass: string | undefined;
   readonly layout: string;
+  readonly searchBox: string;
+  readonly searchField: string | undefined;
 } {
   return compact === true
-    ? { labelClass: "sr-only", layout: "grid gap-2" }
-    : { labelClass: undefined, layout: "grid gap-3" };
+    ? {
+        labelClass: "sr-only",
+        layout: "flex items-center gap-1",
+        searchBox: "min-w-0 flex-1",
+        // A row of the grid is shorter than a field of a form.
+        searchField: "h-6 rounded-sm px-1 text-xs",
+      }
+    : {
+        labelClass: undefined,
+        layout: "grid gap-3",
+        searchBox: "grid gap-1",
+        searchField: undefined,
+      };
+}
+
+/** The filter of node, in the picker, or in a popover when it is a cell's. */
+function NodeFilterBox({
+  compact,
+  ...props
+}: Parameters<typeof NodeFilter>[0] & { readonly compact: boolean }) {
+  return compact ? <NodeFilterPopover {...props} /> : <NodeFilter {...props} />;
 }
 
 /** Render the picker of what a line is made of. */
@@ -419,7 +474,7 @@ export function EntryPicker(props: EntryPickerProps) {
       }
     }
   }, [nature, proposed, onNature]);
-  const { labelClass, layout } = layoutOf(props.compact);
+  const { labelClass, layout, searchBox, searchField } = layoutOf(props.compact);
   const labour = costTypes.find((type) => type.cost_type_id === nature)?.kind === "labor";
   const names: Names = {
     coded: (entry) => reference("codedChoice", { code: entry.code, label: entry.label }),
@@ -459,7 +514,8 @@ export function EntryPicker(props: EntryPickerProps) {
         <NatureChoice natures={natures} nature={nature} onChoose={choose} labelClass={labelClass} />
       )}
       {labour ? (
-        <NodeFilter
+        <NodeFilterBox
+          compact={props.compact === true}
           nodes={nodes}
           node={node}
           subnodes={subnodes}
@@ -471,7 +527,7 @@ export function EntryPicker(props: EntryPickerProps) {
           labelClass={labelClass}
         />
       ) : null}
-      <div className="grid gap-1">
+      <div className={searchBox}>
         <Label htmlFor={`${id}-search`} className={labelClass}>
           {t(searched)}
         </Label>
@@ -491,6 +547,7 @@ export function EntryPicker(props: EntryPickerProps) {
           defaultQuery={props.defaultQuery}
           inputRef={props.searchRef}
           autoFocus={props.autoFocus}
+          inputClassName={searchField}
         />
       </div>
     </div>

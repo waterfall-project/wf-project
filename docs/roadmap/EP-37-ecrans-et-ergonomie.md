@@ -483,7 +483,7 @@ aucune réponse n'est écrite à la main.
 
 ## US-3660 — Les cellules Rôle et Catégorie prennent le même sélecteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `updateEstimateLine`, `listCostCategories`, `listResourceRoles`, `listOrgNodes`
 - **issue** : #5189
