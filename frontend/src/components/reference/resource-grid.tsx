@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useMemo } from "react";
 
 import type { GridConfig } from "@/components/grid/columns";
+import type { RowCommands } from "@/components/grid/undo-commands";
 import type { FilterChip } from "@/components/grid/filter-chips";
 import { DenseGrid } from "@/components/grid/dense-grid";
 import type { GridQuery } from "@/components/grid/query";
@@ -32,6 +33,7 @@ import type { ListPage } from "@/navigation/pages";
 
 import { useAnswered } from "./commands";
 import type { Choice, ReferenceObject } from "./kinds";
+import { useOrgGestures } from "./org-gestures";
 import { useCalendarChips, useOrgNodeChips, useRoleChips } from "./reference-chips";
 import type { OrgNodeFilters, RoleFilters } from "./resource-lists";
 import {
@@ -56,6 +58,11 @@ export interface ReferenceGridProps<Row, Sort extends string> {
   readonly panel?: ReactNode;
 }
 
+/** The gestures a grid gives its rows, where it has some. */
+interface Gestured<Row> {
+  readonly commands?: RowCommands<Row> | undefined;
+}
+
 /** What a list the server pages adds: where its page stands in it. */
 interface Paged {
   readonly page: ListPage;
@@ -69,6 +76,8 @@ interface Narrowed {
   readonly narrowing: Readonly<Record<string, unknown>>;
   /** The filters of the tree, told as chips under the bar. */
   readonly filters?: OrgNodeFilters | undefined;
+  /** The nodes of the whole tree, in its order: where a node may be moved (US-3710). */
+  readonly tree?: readonly Choice[] | undefined;
 }
 
 /** What the grid of the roles adds: the filters it tells as chips, and the objects they choose among. */
@@ -110,22 +119,25 @@ export function ReferenceGrid<Row extends ReferenceObject, Sort extends string>(
   narrowing,
   panel,
   chips,
-}: ReferenceGridProps<Row, Sort> & {
-  /** The filters on, told as chips under the bar, with the panel of the filters. */
-  readonly chips?: readonly FilterChip[] | undefined;
-  readonly make: (editable: boolean) => GridConfig<Row, Sort, null>;
-  /** What the totals row says of the number of rows the list holds. */
-  readonly count: (rows: number) => string;
-  /** Where the page stands in the list the server pages; none for the tree, read whole. */
-  readonly page?: ListPage | undefined;
-  readonly narrowing?: Readonly<Record<string, unknown>> | undefined;
-}) {
+  commands,
+}: ReferenceGridProps<Row, Sort> &
+  Gestured<Row> & {
+    /** The filters on, told as chips under the bar, with the panel of the filters. */
+    readonly chips?: readonly FilterChip[] | undefined;
+    readonly make: (editable: boolean) => GridConfig<Row, Sort, null>;
+    /** What the totals row says of the number of rows the list holds. */
+    readonly count: (rows: number) => string;
+    /** Where the page stands in the list the server pages; none for the tree, read whole. */
+    readonly page?: ListPage | undefined;
+    readonly narrowing?: Readonly<Record<string, unknown>> | undefined;
+  }) {
   const config = useMemo(() => make(editable), [make, editable]);
   const answered = useAnswered(rows);
   return (
     <DenseGrid
       config={config}
       rows={answered}
+      commands={commands}
       totals={null}
       totalsCaption={() => count(page === undefined ? rows.length : page.total)}
       query={query}
@@ -140,10 +152,13 @@ export function ReferenceGrid<Row extends ReferenceObject, Sort extends string>(
 function OrgNodeGrid(props: Extract<ResourceGridProps, { kind: "orgNodes" }>) {
   const t = useTranslations("reference");
   const chips = useOrgNodeChips(props.filters);
+  // A session that may modify the tree moves its nodes from the grid (US-3710).
+  const commands = useOrgGestures(props.tree ?? [], props.editable);
   return (
     <ReferenceGrid
       {...props}
       chips={chips}
+      commands={commands}
       make={orgNodeGrid}
       count={(count) => t("orgNodes.count", { count })}
     />

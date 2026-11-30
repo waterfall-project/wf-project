@@ -215,6 +215,7 @@ export function OrgNodeList({
               preferences={preferences}
               editable={editable}
               filters={filters}
+              tree={nodes}
               panel={panel}
               narrowing={{
                 search: query.search,
