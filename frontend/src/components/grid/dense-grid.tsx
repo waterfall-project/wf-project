@@ -45,7 +45,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Fragment,
@@ -98,7 +98,6 @@ import {
 import {
   comparedDifference,
   FoldedRunRow,
-  type RunEnd,
   useRunCommands,
   useRunSlots,
   withFoldToggle,
@@ -106,17 +105,28 @@ import {
 import { useRoomBelow } from "./frame-width";
 import { EDGE_REM, floorOf, ROW_REM, withBar } from "./grid-floor";
 import { HEADER_ROW, samePosition, useCursor, useGridKeyboard } from "./grid-keyboard";
-import { configColumn, type GridTable, useGridTable } from "./grid-table";
+import { configColumn, useGridTable } from "./grid-table";
 import { type Filtering, keptOpenOf, panelLayout } from "./filter-bar";
 import { GridToolbar, toggledColumns } from "./grid-toolbar";
 import { HeaderCell } from "./header-cell";
+import { DetailsOpener, type DetailsView, detailsSlot, useDetailsPane } from "./details-pane";
 import { EndPaneSeparator } from "./pane-separator";
 import { type KeptFilters, useKeptFilters } from "./kept-filters";
 import { useKeptPageSize } from "./kept-size";
-import { type CellStates, gridBusy, held, sharedName, Spacer } from "./dense-grid-parts";
+import {
+  type CellStates,
+  comparedTotals,
+  gridBusy,
+  held,
+  keepingUndo,
+  runEnds,
+  sharedName,
+  Spacer,
+  useComparedReread,
+} from "./dense-grid-parts";
 import { useGridPaste } from "./paste";
 import { PasteAppliedNotice, PasteDialog, UnshownNotice } from "./paste-dialog";
-import { type ComparedTotals, TotalsRow } from "./totals-row";
+import { TotalsRow } from "./totals-row";
 import { PendingAddress, usePendingAddress } from "./pending-address";
 import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning";
 import { useRootFontSize, useRowWindow } from "./row-window";
@@ -135,7 +145,9 @@ import {
   defaultSettings,
   gridShape,
   initialSettings,
+  keptDetailsOf,
   keptPageSize,
+  type RecordedExtra,
   recordedPreferences,
   useSettingsWriter,
 } from "./settings";
@@ -156,23 +168,6 @@ import {
  * too (`table-width.ts`), its scroll bars within it.
  */
 const FULL = "100%";
-
-/** The control of undo and redo, keeping shown the rows `keys` says before it asks the server. */
-function keepingUndo(
-  control: UndoControl | undefined,
-  keys: () => readonly string[],
-  keepShown: (keys: readonly string[]) => void,
-): UndoControl | undefined {
-  return control === undefined
-    ? undefined
-    : {
-        ...control,
-        press: (command) => {
-          keepShown(keys());
-          control.press(command);
-        },
-      };
-}
 
 /** The rows rendered beyond those in view, at each end. */
 const OVERSCAN = 12;
@@ -267,6 +262,13 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
   readonly filtering?: Filtering | undefined;
   /** What the screen puts at the end of the bar, at its right edge (`GridToolbar`, #3071). */
   readonly ending?: ReactNode;
+  /**
+   * What the pane « Détails » under the grid holds (US-3740, `details-pane.tsx`), given the row of the
+   * active cell — as the writes left it — and how to take in the rows a write of the pane answered
+   * (`applied`); none, and the grid has no pane, no button for it in its bar. The pane is the grid's:
+   * its state is a preference of the account kept with the settings of the grid.
+   */
+  readonly details?: ((view: DetailsView<Row, Totals>) => ReactNode) | undefined;
 }
 
 /**
@@ -282,48 +284,6 @@ export function DenseGrid<Row extends RowData, Sort extends string, Totals>(
       <SharedGrid {...props} />
     </PendingAddress>
   );
-}
-
-/**
- * How a grid reads its screen anew once its writes answered (`CellRules.reread`): compared to a
- * base, whose marks no write answers (US-2340), by `router.refresh`; out of a comparison, never —
- * the answers alone, as EP-02 has it.
- */
-function useComparedReread(comparing: boolean | undefined): (() => void) | undefined {
-  const router = useRouter();
-  return comparing === true
-    ? () => {
-        router.refresh();
-      }
-    : undefined;
-}
-
-/**
- * The totals of the base and their difference, as the totals row says them: none out of a
- * comparison, and none once a write answered the totals — those the base and the difference were
- * read with are no longer the totals shown, and the page read anew, which takes the place of the
- * totals written (`askedAnew`, `reread`), brings the three together; until it does, the row says
- * the figures of the answer alone.
- */
-function comparedTotals<Totals>(
-  comparison: { readonly base: Totals; readonly delta: Totals } | undefined,
-  written: Totals | undefined,
-  caption: (totals: Totals) => string,
-): ComparedTotals<Totals> | undefined {
-  return comparison === undefined || written !== undefined ? undefined : { ...comparison, caption };
-}
-
-/** The columns pinned at the end that the row of a run folded away leaves a cell, and what each draws. */
-function runEnds<Row extends RowData, Sort extends string, Totals>(
-  table: GridTable<Row>,
-  config: GridConfig<Row, Sort, Totals>,
-  before: number,
-): RunEnd[] {
-  return table.getEndVisibleLeafColumns().map((column) => ({
-    id: column.id,
-    pinning: pinningOf(table, column.id, "z-10"),
-    content: configColumn(config, column.id)?.runCell?.(before) ?? null,
-  }));
 }
 
 /** Render a dense grid, the address last asked shared. */
@@ -348,6 +308,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   selecting,
   filtering,
   ending,
+  details,
 }: DenseGridProps<Row, Sort, Totals>) {
   const t = useTranslations("grid");
   const { config: selected, pick } = useSelectedConfig(given, selecting);
@@ -374,7 +335,12 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // Whether the panel of the filters is open: as the account keeps it, then as the user sets it. A
   // grid that never set it records none, what the account keeps going back as it came.
   const [filtersOpen, setFiltersOpen] = useState(keptOpenOf(preferences));
-  const keptOpen = useRef(filtersOpen);
+  // What the grid records of its panels besides its settings: the panel of its filters and the pane
+  // « Détails », each as the account keeps it, then as the user sets it.
+  const extra = useRef<RecordedExtra>({
+    filtersOpen,
+    details: keptDetailsOf(preferences),
+  });
   // The filters its screen keeps with its settings, as the page last showed them (`kept-filters.ts`).
   const { recordShown, shown } = writer;
   const recordFilters = useCallback(
@@ -387,7 +353,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           filters,
           keptSize,
           shape,
-          { filtersOpen: keptOpen.current },
+          extra.current,
         ),
       );
       shown();
@@ -407,7 +373,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           kept.current,
           size,
           shape,
-          { filtersOpen: keptOpen.current },
+          extra.current,
         ),
       );
       shown();
@@ -449,16 +415,13 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         kept.current,
         keptSize,
         shape,
-        { filtersOpen: keptOpen.current },
+        extra.current,
       ),
     );
   };
-  // The panel opened or closed is recorded at once: a discrete choice, found again on the next visit.
-  const openFilters = (open: boolean) => {
-    setFiltersOpen(open);
-    keptOpen.current = open;
-    // Written as a column is: after a pause, and not before the page shows a sort asked — what
-    // waits for it is built from `keptOpen` when it goes (défaut n° 15).
+  // Written as a column is: after a pause, and not before the page shows a sort asked — what waits
+  // for it is built from `extra` when it goes (défaut n° 15).
+  const recordKept = () => {
     writer.recordLater(() =>
       recordedPreferences(
         preferences,
@@ -467,10 +430,17 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         kept.current,
         keptSize,
         shape,
-        { filtersOpen: keptOpen.current },
+        extra.current,
       ),
     );
   };
+  // The panel opened or closed is recorded at once: a discrete choice, found again on the next visit.
+  const openFilters = (open: boolean) => {
+    setFiltersOpen(open);
+    extra.current = { ...extra.current, filtersOpen: open };
+    recordKept();
+  };
+  const detailing = useDetailsPane(preferences, extra, recordKept);
   const search = (text: string) => {
     writer.flush();
     startTransition(() => {
@@ -537,9 +507,15 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       setSettings(next);
       currentSettings.current = next;
       writer.record(
-        recordedPreferences(preferences, next, keptSort.current, kept.current, keptSize, shape, {
-          filtersOpen: keptOpen.current,
-        }),
+        recordedPreferences(
+          preferences,
+          next,
+          keptSort.current,
+          kept.current,
+          keptSize,
+          shape,
+          extra.current,
+        ),
       );
     },
   });
@@ -717,10 +693,19 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // An empty answer still has a row, which says so, between the header and the totals.
   const bodyRows = Math.max(slots.length, 1);
 
+  const paneId = useId();
+  const activeRow = shownRows[cursor.active.row];
+  const pane = detailsSlot(
+    details,
+    detailing,
+    paneId,
+    { row: activeRow, applied: keptWrites.applied },
+    keyboard.refocus,
+  );
   const grid = (
     <div
       className="relative flex min-h-0 flex-col gap-2"
-      style={{ minHeight: withBar(bodyRows) }}
+      style={{ minHeight: withBar(bodyRows, pane.below) }}
       onKeyDown={undo.onKeyDown}
       onFocusCapture={barFocus}
     >
@@ -740,6 +725,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         address={config.address}
         filterNames={config.filters}
         ending={ending}
+        details={pane.toggle}
         grid={sharedName(config, (name) => t(`names.${name}`))}
         onDefaultColumns={restoreDefaults}
         columns={toggledColumns(table, config, (column) =>
@@ -903,6 +889,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
               }
               if (
                 folding.onKeyDown(event) ||
+                pane.onKeyDown(event) ||
                 screenCommands.keys(cursor.active.row, event) ||
                 selection.onKeyDown(event)
               ) {
@@ -965,13 +952,16 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           />
         </TableFooter>
       </Table>
+      {pane.pane}
       <EndPaneSeparator table={table} frame={scroller} />
     </div>
   );
   return held(
-    <FoldContext value={folding.view}>{grid}</FoldContext>,
+    <FoldContext value={folding.view}>
+      <DetailsOpener value={pane.open}>{grid}</DetailsOpener>
+    </FoldContext>,
     shownRows,
     around,
-    shownRows[cursor.active.row],
+    activeRow,
   );
 }

@@ -294,6 +294,22 @@
       "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant."
     },
     "resize": "Largeur de la colonne {column}",
+    "details": {
+      "open": "Détails",
+      "help": "Ouvre ou ferme le volet sous la grille, où s’écrit la description de la tâche active.",
+      "title": "Détails",
+      "titleOf": "Détails — {label}",
+      "resize": "Hauteur du volet « Détails »",
+      "none": "Activez une tâche dans la grille pour lire ou écrire sa description.",
+      "field": "Description de la tâche",
+      "invite": "Décrivez le contexte de cette tâche : objectif, hypothèses, interlocuteurs…",
+      "empty": "Cette tâche n’a pas de description.",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "notSaved": "La description n’est pas enregistrée ; votre texte est gardé dans l’éditeur.",
+      "reread": "Relire la tâche",
+      "note": "Description de la tâche"
+    },
     "resizeGantt": "Largeur du Gantt",
     "empty": "Aucune ligne ne répond à la demande.",
     "search": {
@@ -2081,7 +2097,6 @@
     "bulletList": "Liste à puces",
     "orderedList": "Liste numérotée",
     "loading": "Chargement de l’éditeur…",
-    "loadFailed": "L’éditeur n’a pas pu être chargé. Rechargez la page.",
     "link": "Lien",
     "linkAddress": "Adresse du lien",
     "linkRefused": "Seule une adresse complète en http, https ou mailto est acceptée.",

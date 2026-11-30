@@ -40,11 +40,16 @@ export function floorOf(rows: number): string {
 /** The height of the bar above a grid and the gap under it, in `rem`: `h-7` and `gap-2`. */
 const BAR_REM = ROW_REM + 0.5;
 
+/** The gap between the frame and the pane under it, `gap-2`, in pixels. */
+const GAP_PX = 8;
+
 /**
  * The minimum height of what holds a grid and its bar: the floor of the frame and the bar, so that
  * the wrappers of a screen that fills the window, which shrink to what is left, never push the frame
- * below its floor over what follows it (#1033).
+ * below its floor over what follows it (#1033); `below` is the height of the pane « Détails » open
+ * under the frame, in pixels, which it keeps room for.
  */
-export function withBar(rows: number): string {
-  return `calc(${floorOf(rows)} + ${String(BAR_REM)}rem)`;
+export function withBar(rows: number, below = 0): string {
+  const pane = below > 0 ? ` + ${String(below + GAP_PX)}px` : "";
+  return `calc(${floorOf(rows)} + ${String(BAR_REM)}rem${pane})`;
 }

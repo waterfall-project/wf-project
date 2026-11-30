@@ -72,6 +72,7 @@ import {
   type RowOf,
 } from "./nodes";
 import type { ChoiceOption } from "./row-choices";
+import { NameCell } from "./note-mark";
 import { attachmentChange, borne, type BreakdownItem } from "./planning-attachment";
 import {
   parsePredecessors,
@@ -165,7 +166,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       value: (node) => node.task?.scheduling_mode,
       render: (node) => <SchedulingModeCell node={node} />,
     },
-    { ...LABEL_COLUMN, width: 240 },
+    { ...LABEL_COLUMN, width: 240, render: (node) => <NameCell node={node} /> },
     {
       key: "duration",
       label: "duration",

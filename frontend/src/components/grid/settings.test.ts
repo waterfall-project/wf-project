@@ -28,9 +28,11 @@ import { ESTIMATE_GRID } from "./estimate";
 import { PLANNING_GRID } from "./planning";
 import { REMAINING_GRID } from "./remaining";
 import {
+  boundedHeight,
   defaultSettings,
   gridShape,
   initialSettings,
+  keptDetailsOf,
   keptPageSize,
   KNOWN_BOUND,
   recordedPreferences,
@@ -405,5 +407,34 @@ describe("whether the panel of the filters is open, kept with the settings of th
       filters_open: true,
     });
     expect(recordedPreferences(undefined, settings, undefined)).not.toHaveProperty("filters_open");
+  });
+});
+
+describe("the state of the pane « Détails », kept with the settings of the grid", () => {
+  const settings = { visibility: {}, sizing: {} };
+
+  it("is recorded as set, and goes back as the account kept it when the grid sets none [US-3740]", () => {
+    expect(
+      recordedPreferences(undefined, settings, undefined, undefined, undefined, undefined, {
+        details: { open: true, height: 300 },
+      }),
+    ).toMatchObject({ details_panel: { open: true, height: 300 } });
+    const kept = { details_panel: { open: false, height: 400 } };
+    expect(recordedPreferences(kept, settings, undefined).details_panel).toEqual(
+      kept.details_panel,
+    );
+    expect(recordedPreferences(undefined, settings, undefined)).not.toHaveProperty("details_panel");
+    expect(keptDetailsOf(kept)).toEqual(kept.details_panel);
+    expect(keptDetailsOf(undefined)).toBeUndefined();
+  });
+
+  it.each([
+    [10, 120],
+    [120, 120],
+    [260.4, 260],
+    [800, 800],
+    [5000, 800],
+  ])("bounds a height of %d to %d, the bounds of the contract [US-3740]", (height, bounded) => {
+    expect(boundedHeight(height)).toBe(bounded);
   });
 });

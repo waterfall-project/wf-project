@@ -51,7 +51,7 @@ import {
 } from "@/api/actions/nodes";
 import type { Outcome } from "@/api/problem";
 import { Command } from "@/components/commands/command";
-import { rejectedRead } from "@/components/commands/rejection";
+import { rejectedRead, rejectedWrite } from "@/components/commands/rejection";
 import { commandIcon, REVISION_COMMAND_ICONS } from "@/components/commands/icons";
 import type { CommandOffer } from "@/components/commands/offer";
 import {
@@ -65,6 +65,8 @@ import { useShownProjectLabel } from "@/components/shell/shown-project";
 
 import { withDifference } from "./compared";
 import { DenseGrid } from "./dense-grid";
+import { DetailsPanel } from "./details-panel";
+import type { DetailsView } from "./details-pane";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
@@ -73,6 +75,7 @@ import {
   nodeNarrowing,
   type NodeRows,
   type NodeSortColumn,
+  type NodeTotals,
   type NodesWritten,
   nodesWritten,
   pasteSpan,
@@ -566,6 +569,29 @@ export function PlanningGrid({
             </>
           ),
         };
+  // The description of a task, written from the pane « Détails » as a cell is: by `updateTaskFacet`
+  // from the version it was given, counted in the account, the row answered taking the place of the
+  // one read (`applied`). Its answer is the version the task now has.
+  const describe = (
+    nodeId: string,
+    version: number,
+    description: string | null,
+    applied: DetailsView<PlanningNode, NodeTotals>["applied"],
+  ): Promise<Outcome<number>> => {
+    const write = updateTaskFacet(structure, nodeId, { description, lock_version: version })
+      .catch(rejectedWrite())
+      .then((outcome): Outcome<number> => {
+        if (outcome.kind !== "done") {
+          return outcome;
+        }
+        reach(outcome.data.structure_lock_version);
+        applied(nodesWritten(outcome.data, PLANNING_FIELDS, whole));
+        const written = outcome.data.nodes.find((node) => node.node_id === nodeId);
+        return { kind: "done", data: written?.lock_version ?? version };
+      });
+    account.writing(write);
+    return write;
+  };
   // The skeleton is for a structure with no task: a search or a filter that retains none leaves an
   // empty grid that says so, with its totals (#819.4), and the skeleton filling it would ignore them.
   const offered = (nodes.items.length === 0 && unnarrowed(whole, query)) || ours !== undefined;
@@ -607,6 +633,15 @@ export function PlanningGrid({
             undo={undo}
             commands={zoomed}
             treeFilters={treeFilters}
+            details={(view) => (
+              <DetailsPanel
+                node={view.row}
+                editable={editable === true}
+                save={(nodeId, version, description) =>
+                  describe(nodeId, version, description, view.applied)
+                }
+              />
+            )}
             around={(rows, table, active) => (
               <GanttRows
                 rows={rows}

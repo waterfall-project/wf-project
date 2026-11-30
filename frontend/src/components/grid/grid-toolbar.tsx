@@ -16,7 +16,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { Columns3, ListTree, Search } from "lucide-react";
+import { Columns3, ListTree, PanelBottom, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type SubmitEvent, useRef } from "react";
 
@@ -175,6 +175,45 @@ export interface GridToolbarProps {
    * short for it, rather than push the bar wider than its frame.
    */
   readonly ending?: ReactNode;
+  /**
+   * The button « Détails » (US-3740): whether the pane under the grid is open, the identifier of the
+   * pane it controls and how it toggles it; none, and the grid has no pane, and no button.
+   */
+  readonly details?: DetailsToggle | undefined;
+}
+
+/** What the button of the pane « Détails » knows of it. */
+export interface DetailsToggle {
+  readonly open: boolean;
+  readonly panel: string;
+  readonly onToggle: () => void;
+}
+
+/**
+ * The button that opens and closes the pane « Détails » under the grid; Shift and F2 open it too,
+ * and take the focus to it.
+ */
+function DetailsButton({ details }: { readonly details: DetailsToggle | undefined }) {
+  const t = useTranslations("grid.details");
+  if (details === undefined) {
+    return null;
+  }
+  return (
+    <CommandTooltip label={t("open")} help={t("help")} keys="Shift+F2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-expanded={details.open}
+        aria-controls={details.open ? details.panel : undefined}
+        className="h-7 text-xs"
+        onClick={details.onToggle}
+      >
+        <PanelBottom aria-hidden="true" />
+        {t("open")}
+      </Button>
+    </CommandTooltip>
+  );
 }
 
 /**
@@ -303,6 +342,7 @@ export function GridToolbar({
   address,
   filterNames,
   ending,
+  details,
 }: GridToolbarProps) {
   const filters = barFilters(
     filtering,
@@ -380,6 +420,7 @@ export function GridToolbar({
         </DropdownMenuContent>
       </DropdownMenu>
       {outline === undefined ? null : <OutlineMenu outline={outline} />}
+      <DetailsButton details={details} />
       {/* What the screen puts at the end takes the rest of the line, its content at the right
           edge; the bar wraps it whole under the rest when the line is too short for its widest
           piece, rather than crush the search or overflow the frame. */}

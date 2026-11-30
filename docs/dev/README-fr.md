@@ -1166,7 +1166,14 @@ tabulation, sa cellule active, que les flèches déplacent, l'en-tête compris �
 poignées hors de la tabulation — : Entrée ou Espace sur un en-tête trie sa colonne, Maj et les
 flèches l'élargissent ou la rétrécissent (motif `grid` d'ARIA, #182). Le séparateur de la table et
 du Gantt (`tabIndex={0}`, WF-IHM-0100-A), hors de la grille, est un arrêt de tabulation de plus,
-juste après elle : les flèches le déplacent. Un refus d'écriture reste dit
+juste après elle : les flèches le déplacent, Entrée n'y fait rien. La grille de planning en a un
+second, horizontal, la poignée du volet « Détails » sous elle (US-3740, `details-pane.tsx`) : sur le
+bord haut du volet, pour ne rien couvrir du cadre, dessiné comme le premier, `tabIndex={0}`, un
+arrêt de tabulation de plus juste après la grille et le premier séparateur — la flèche haut
+agrandit le volet, la flèche bas le rétrécit, Entrée n'y fait rien, un double clic lui rend ses 260
+points, de 120 à 800 (`details_panel` des préférences de la grille, avec l'état ouvert ou fermé du
+volet). Maj et F2 sur la grille portent le focus au volet, qu'ils ouvrent, Échap dans le volet le
+rend à la grille. Un refus d'écriture reste dit
 jusqu'à ce que l'utilisateur ferme son avis (`OutcomeNotice`, `dismissible`), quoi qui réussisse
 après lui. Seules les lignes visibles sont rendues (`row-window.ts`, sur `@tanstack/virtual-core`) :
 le virtualiseur est lu comme un magasin dont l'instantané est une donnée, qui ne change que quand la
@@ -1452,6 +1459,18 @@ L'arborescence offre exactement les niveaux que la structure a, du premier à ce
 profonde récapitulative, que le serveur dit quels que soient les filtres (`meta.summary_depth`,
 #494), et montre le niveau demandé, ou le plus profond quand on lui en demande un au-delà
 (`depthShown`).
+
+La description d'une tâche s'écrit dans le volet « Détails » sous la grille et son Gantt (US-3740,
+WF-PLA-0130) : `details-panel.tsx`, dans le volet que tient `DenseGrid` (`details`, `details-pane.tsx`),
+qu'un bouton de la barre ouvre — son état et sa hauteur sont une préférence de la grille. Il suit la
+tâche de la ligne active et tient l'éditeur de Markdown (`components/markdown/`), chargé à
+l'ouverture du volet, jamais avec la page, sous une `key` de la tâche. La description s'enregistre
+par `updateTaskFacet`, avec la version lue, quand on quitte le champ ou change de ligne — les
+enregistrements d'une tâche l'un après l'autre, chacun de la version que le précédent a répondue —, le
+volet disant « Enregistré » ; un refus, une version périmée (412) avec l'offre de relire la tâche, est
+dit dans le volet et le texte saisi reste. Une tâche qui porte une description montre une icône de
+note après son nom (`note-mark.tsx`) : survolée, elle en montre un aperçu mis en forme ; cliquée, elle
+ouvre le volet sur la tâche.
 
 Le planning est branché sur le service (EP-06, US-1470) : la page ne porte plus la note de la
 maquette (`MockupNotice`), chaque cellule s'écrit par `updateTaskFacet`, les prédécesseurs par

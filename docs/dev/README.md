@@ -1168,7 +1168,13 @@ grid is a single tab stop, its active cell, which the arrows move, header includ
 and its handles out of the tabbing —: Enter or Space on a header sorts its column, Shift and the
 arrows widen or narrow it (ARIA `grid` pattern, #182). The separator between the table and the
 Gantt (`tabIndex={0}`, WF-IHM-0100-A), outside the grid, is one more tab stop, right after it: the
-arrows move it, Enter does nothing there. A write refusal stays said until the user
+arrows move it, Enter does nothing there. The planning grid has a second one, horizontal, the handle
+of the pane « Details » under it (US-3740, `details-pane.tsx`): on the pane's top edge, so that it
+covers nothing of the frame, drawn like the first, `tabIndex={0}`, one more tab stop right after
+the grid and the first separator — ArrowUp makes the pane taller, ArrowDown shorter, Enter does
+nothing there, a double click gives back its 260 points, within 120 to 800 (`details_panel` of the
+preferences of the grid, with whether the pane is open). Shift and F2 on the grid take the focus to
+the pane, opening it, Escape in the pane gives it back to the grid. A write refusal stays said until the user
 closes its notice (`OutcomeNotice`, `dismissible`), whatever succeeds after it. Only the visible
 rows are rendered (`row-window.ts`, on `@tanstack/virtual-core`): the virtualiser is read as a
 store whose snapshot is a datum, which changes only when the window moves. The React Compiler is
@@ -1448,6 +1454,18 @@ tests. The depth the task tree path asks the service for is the screen's (`DEFAU
 levels the structure has, from the first to that of its deepest summary task, which the server says
 whatever the filters (`meta.summary_depth`, #494), and shows the level asked for, or the deepest
 when asked for one beyond it (`depthShown`).
+
+The description of a task is written in the pane « Details » under the grid and its Gantt (US-3740,
+WF-PLA-0130): `details-panel.tsx`, in the pane `DenseGrid` holds (`details`, `details-pane.tsx`), which
+a button of the bar opens — its state and its height are a preference of the grid. It follows the
+task of the active row and holds the editor of Markdown (`components/markdown/`), loaded when the
+pane opens, never with the page, under a `key` of the task. The description is saved by
+`updateTaskFacet`, with the version read, when the writer leaves the field or changes row — the saves
+of a task one after the other, each from the version the one before answered —, the pane saying
+« Saved »; a refusal, a stale version (412) with the offer to read the task again, is said in the pane
+and the text typed stays. A task that bears a description shows a note icon after its name
+(`note-mark.tsx`): hovered, it previews the description formatted; clicked, it opens the pane on the
+task.
 
 The planning is wired to the service (EP-06, US-1470): the page no longer carries the note of the
 mock-up (`MockupNotice`), each cell is written by `updateTaskFacet`, the predecessors by

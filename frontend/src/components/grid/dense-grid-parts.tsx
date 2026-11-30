@@ -4,11 +4,18 @@
  * The small parts of a dense grid (`dense-grid.tsx`): the spacer of the rows not rendered, what the cells of the body are doing, whether
  * the grid is busy, the name of a grid among several on its screen, and what holds the grid.
  */
+"use client";
+
 import type { RowData } from "@tanstack/react-table";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import type { RowSelection } from "./row-selection";
-import type { GridColumn, GridName } from "./columns";
+import type { GridColumn, GridConfig, GridName } from "./columns";
+import { type RunEnd } from "./folded-runs";
+import { configColumn, type GridTable } from "./grid-table";
+import { pinningOf } from "./pinning";
+import type { ComparedTotals } from "./totals-row";
 import type { ComputedColumn } from "./computed-cell";
 import type { CellDraft, CellPosition, CellRefusal } from "./grid-keyboard";
 import type { UndoControl } from "./undo-commands";
@@ -91,4 +98,63 @@ export interface CellStates<Row extends RowData, Sort extends string, Totals> {
     readonly name: (number: number) => string;
     readonly hint: string;
   };
+}
+
+/** The control of undo and redo, keeping shown the rows `keys` says before it asks the server. */
+export function keepingUndo(
+  control: UndoControl | undefined,
+  keys: () => readonly string[],
+  keepShown: (keys: readonly string[]) => void,
+): UndoControl | undefined {
+  return control === undefined
+    ? undefined
+    : {
+        ...control,
+        press: (command) => {
+          keepShown(keys());
+          control.press(command);
+        },
+      };
+}
+
+/**
+ * How a grid reads its screen anew once its writes answered (`CellRules.reread`): compared to a
+ * base, whose marks no write answers (US-2340), by `router.refresh`; out of a comparison, never —
+ * the answers alone, as EP-02 has it.
+ */
+export function useComparedReread(comparing: boolean | undefined): (() => void) | undefined {
+  const router = useRouter();
+  return comparing === true
+    ? () => {
+        router.refresh();
+      }
+    : undefined;
+}
+
+/**
+ * The totals of the base and their difference, as the totals row says them: none out of a
+ * comparison, and none once a write answered the totals — those the base and the difference were
+ * read with are no longer the totals shown, and the page read anew, which takes the place of the
+ * totals written (`askedAnew`, `reread`), brings the three together; until it does, the row says
+ * the figures of the answer alone.
+ */
+export function comparedTotals<Totals>(
+  comparison: { readonly base: Totals; readonly delta: Totals } | undefined,
+  written: Totals | undefined,
+  caption: (totals: Totals) => string,
+): ComparedTotals<Totals> | undefined {
+  return comparison === undefined || written !== undefined ? undefined : { ...comparison, caption };
+}
+
+/** The columns pinned at the end that the row of a run folded away leaves a cell, and what each draws. */
+export function runEnds<Row extends RowData, Sort extends string, Totals>(
+  table: GridTable<Row>,
+  config: GridConfig<Row, Sort, Totals>,
+  before: number,
+): RunEnd[] {
+  return table.getEndVisibleLeafColumns().map((column) => ({
+    id: column.id,
+    pinning: pinningOf(table, column.id, "z-10"),
+    content: configColumn(config, column.id)?.runCell?.(before) ?? null,
+  }));
 }
