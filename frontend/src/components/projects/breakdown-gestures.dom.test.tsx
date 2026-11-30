@@ -538,6 +538,47 @@ describe("the gestures of the work breakdown", () => {
     });
   });
 
+  it("drops an order item last of its work package at the foot of the last row of the work package before the next one, and a work package last at the foot of the grid [US-3700]", async () => {
+    const client = serve();
+    render(list());
+    // The foot of the last deliverable of Lot 1 says "before Lot 2", a lot: the item goes after the
+    // last order item of Lot 1, which is shown.
+    dragOver(ITEM_1, LOT_2 - 1, 25);
+    expect(cellAt(LOT_2, "label").closest("tr")).toHaveAttribute("data-drop", "before");
+    expect(dragOver(ITEM_1, LOT_2, 2)).toHaveAttribute("data-drop", "before");
+    // Not an element that is already the last, nor one the row of another list follows.
+    expect(dragOver(ITEM_2, LOT_2, 2)).not.toHaveAttribute("data-drop");
+    expect(dragOver(ITEM_2, LOT_1, 2)).not.toHaveAttribute("data-drop");
+    dragOver(ITEM_1, LOT_2, 2, true);
+    await vi.waitFor(() => {
+      expect(written(client)).toEqual([
+        sent([
+          [
+            711,
+            "Lot 1",
+            [
+              [716, "Poste 1.2", [717]],
+              [712, "Poste 1.1", [713]],
+            ],
+          ],
+          [721, "Lot 2", [[722, "Poste 2.1", []]]],
+        ]),
+      ]);
+    });
+  });
+
+  it("drops a work package last at the foot of the last row of the grid, a row of another level [US-3700]", async () => {
+    const client = serve();
+    render(list());
+    expect(dragOver(LOT_1, LOT_2 + 1, 25)).toHaveAttribute("data-drop", "after");
+    dragOver(LOT_1, LOT_2 + 1, 25, true);
+    await vi.waitFor(() => {
+      expect(written(client)).toMatchObject([
+        { work_packages: [{ work_package_id: id(721) }, { work_package_id: id(711) }] },
+      ]);
+    });
+  });
+
   it("chains two gestures, the second sent with the counter the first answered [WF-PLA-0170-A]", async () => {
     const client = serve();
     render(list(AVAILABLE, ONE, ONE));

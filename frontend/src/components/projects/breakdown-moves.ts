@@ -132,3 +132,53 @@ export function placed(
     ? undefined
     : sent;
 }
+
+/** How deep each kind stands in the breakdown: a work package at the top, a deliverable at the foot. */
+const DEPTH: Readonly<Record<BreakdownKind, number>> = {
+  work_package: 0,
+  order_item: 1,
+  deliverable: 2,
+};
+
+/**
+ * The sibling an element goes after, when it is dropped before or after a row of another level: the
+ * grid says "before the next row" at the foot of a row, which is the first of the next list when the
+ * element is the last of its own. Before a row of a level above, it is the last sibling shown that
+ * precedes the row, its own sub-tree between; after the last row of the grid, the last sibling shown.
+ * None when the place is not at the end of the list of the element — another parent, a row below —, or
+ * when that sibling is the element itself: the order would not change.
+ */
+export function endBeside(
+  from: WorkBreakdown,
+  row: BreakdownRow,
+  target: BreakdownRow,
+  place: "before" | "after",
+  shown: ReadonlySet<string>,
+): BreakdownRow | undefined {
+  const all = slots(written(from));
+  const slot = all.find((each) => each.id === row.id);
+  const to = all.findIndex((each) => each.id === target.id);
+  if (slot === undefined || to < 0 || DEPTH[target.kind] === DEPTH[slot.kind]) {
+    return undefined;
+  }
+  const depth = DEPTH[slot.kind];
+  if (place === "before" && DEPTH[target.kind] > depth) {
+    return undefined;
+  }
+  const upTo = place === "before" ? all.slice(0, to) : all;
+  // The sub-trees of the siblings are walked over, back to the last sibling shown.
+  const last = upTo.findLast(
+    (each) => DEPTH[each.kind] <= depth && each.id !== undefined && shown.has(each.id),
+  );
+  const nearer = last === undefined ? -1 : upTo.lastIndexOf(last);
+  const between = upTo.slice(nearer + 1);
+  if (
+    last?.id === undefined ||
+    last.id === slot.id ||
+    last.list !== slot.list ||
+    between.some((each) => DEPTH[each.kind] < depth)
+  ) {
+    return undefined;
+  }
+  return { ...target, id: last.id, kind: last.kind };
+}

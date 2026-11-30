@@ -51,7 +51,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { type Placement, placed, rankOf } from "./breakdown-moves";
+import { type Placement, endBeside, placed, rankOf } from "./breakdown-moves";
 import type { BreakdownRow, WorkBreakdown } from "./settings-grids";
 
 /**
@@ -223,10 +223,18 @@ function breakdownAdapter(
     if (held !== undefined || rows.length !== 1 || row === undefined) {
       return undefined;
     }
+    // At the foot of the last of a list the grid says "before the next row", a row of another level:
+    // it is after the last sibling shown that precedes it, if there is one in the same list.
+    const end =
+      place !== "into" && from !== undefined && target.kind !== row.kind
+        ? endBeside(from, row, target, place, shown)
+        : undefined;
     const write =
       place === "into"
         ? writeOf("under", row, { kind: "under", target }, target)
-        : writeOf("beside", row, { kind: "beside", target, place });
+        : end === undefined
+          ? writeOf("beside", row, { kind: "beside", target, place })
+          : writeOf("beside", row, { kind: "beside", target: end, place: "after" });
     return write === undefined ? undefined : { row, write };
   };
   /** Why a rank asked on a row is not offered, if it is not: the commands wait, a selection, an end. */
