@@ -1144,7 +1144,10 @@ e2e-reference: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end p
 # fails the run if a component asked for a name outside the platform. The platform is removed at the
 # end, its volumes with it, whatever the outcome (wftools.releasepaths); after an interruption, make
 # e2e-down removes it. Needs the secrets of service-up, the very ones of the platform that made the
-# archive, and a browser (make e2e-browsers).
+# archive, and a browser (make e2e-browsers). It takes the workstation for itself alone (the exclusive
+# turn, US-2210/L2), once the heavy runs in progress have ended: the paths go through a door of the
+# host (*.localhost), and Chromium raises net::ERR_NETWORK_CHANGED when another slot creates or
+# removes a Docker network. On a runner of the chain, the turn is immediate.
 e2e-release: override export E2E_WORKERS = $(or $(E2E_WORKERS_GIVEN),$(E2E_SERVICE_WORKERS))
 e2e-release: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-release: export PRISM_VERSION := $(PRISM_VERSION)
@@ -1153,9 +1156,9 @@ e2e-release: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
 e2e-release: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
 e2e-release: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
 e2e-release: export TESTS := $(TESTS)
-e2e-release: install-front ## The paths of E2E_PART=release on the Compose of production of the images by their digests (WATERFALL_DIGEST_*, or those of WATERFALL_IMAGE_TAG built here, make images first), isolated, with the accesses of compose.paths.yaml, the reference set of REFERENCE_ARCHIVES restored on it; fails on a path that fails or on a name asked outside the platform, then removes it (needs the secrets of service-up and a browser); TESTS=<arguments of playwright test>
+e2e-release: install-front ## The paths of E2E_PART=release on the Compose of production of the images by their digests (WATERFALL_DIGEST_*, or those of WATERFALL_IMAGE_TAG built here, make images first), isolated, with the accesses of compose.paths.yaml, the reference set of REFERENCE_ARCHIVES restored on it; fails on a path that fails or on a name asked outside the platform, then removes it; the workstation for itself alone (needs the secrets of service-up and a browser); TESTS=<arguments of playwright test>
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
-	@$(WFTOOLS).releasepaths
+	@$(exclusive) $(WFTOOLS).releasepaths
 
 # Playwright, as wftools.releasepaths runs it, the platform up and its environment given: never alone.
 e2e-release-play:

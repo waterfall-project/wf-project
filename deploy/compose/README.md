@@ -579,6 +579,11 @@ plateforme. La plateforme est retirée à la fin, volumes compris ; après une i
 `make e2e-down` la retire. Les secrets sont ceux de `make service-up`, ceux de la plateforme qui a
 fait l'archive : l'administrateur du royaume `master` restauré est le sien.
 
+La cible prend le poste pour elle seule (le tour exclusif, US-2210/L2), une fois les tours lourds en
+cours finis : les parcours passent par une porte de l'hôte (`*.localhost`) et Chromium lève
+`net::ERR_NETWORK_CHANGED` quand un autre créneau crée ou retire un réseau Docker. Sur un runner de
+la chaîne, le tour est immédiat.
+
 La surcharge `compose.paths.yaml`, donnée après `compose.isolated.yaml`, n'ajoute que des accès :
 aucune image ni aucun réglage des services de production ne change, hormis l'amont de l'API que
 joint le front, qui devient Prism (`contract-proxy`, `prism proxy --errors`, avec les deux jambes de
