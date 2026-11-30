@@ -28,6 +28,11 @@ test("the work breakdown of the settings moves an order item by the menu of a ce
   const section = page.getByRole("main").getByRole("region", { name: "Lotissement" });
   const tree = section.getByRole("treegrid", { name: "Lotissement" });
   const said = (text: string) => section.getByRole("status").filter({ hasText: text });
+  // A gesture waits while the grid is busy — the write of the one before, then the reading anew that
+  // follows it, which comes after what the gesture said — and a key pressed then is taken and does
+  // nothing. The grid says it busy; it is ready for the next gesture once it no longer does.
+  const settled = () =>
+    expect(tree).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
 
   // A second order item, which the fake back answers: the work breakdown saved, two of them.
   await tree.getByText("Lot 1", { exact: true }).click({ button: "right" });
@@ -52,7 +57,9 @@ test("the work breakdown of the settings moves an order item by the menu of a ce
   await expect(said("Poste « Poste 1.1 » descendu d’un rang.")).toBeVisible({ timeout: WORKING });
 
   // By the keys, on the row of the active cell.
+  await settled();
   await tree.getByText("Poste 1.2", { exact: true }).click();
+  await expect(tree.getByRole("gridcell", { name: "Plier Poste 1.2" })).toBeFocused();
   await page.keyboard.press("Alt+Shift+ArrowUp");
   await expect(said("Poste « Poste 1.2 » monté d’un rang.")).toBeVisible({ timeout: WORKING });
 
@@ -60,6 +67,7 @@ test("the work breakdown of the settings moves an order item by the menu of a ce
   const handle = (number: number) =>
     tree.getByRole("gridcell", { name: `${String(number)} — poignée de la ligne`, exact: true });
   const first = tree.getByRole("row", { name: /^2 .*Poste 1\.1/ });
+  await settled();
   await handle(4).dragTo(first, { targetPosition: { x: 20, y: 3 } });
   await expect(said("Poste « Poste 1.2 » déplacé.")).toBeVisible({ timeout: WORKING });
 });
