@@ -3342,6 +3342,10 @@ commande.
 | `make e2e-release`                                                      | les parcours d'une version (US-2990) : le Compose de production des images désignées par leur empreinte — les trois `WATERFALL_DIGEST_…` donnés, ou celles des images de `WATERFALL_IMAGE_TAG` construites ici (`make images` d'abord), poussées dans un registre de l'exécution comme `make production-trial` —, sur les réseaux sans sortie de `compose.isolated.yaml`, avec les accès de `compose.paths.yaml`, sous le projet et sur les ports du créneau ; le jeu de référence de `REFERENCE_ARCHIVES` y est restauré avant Keycloak et l'API, puis Playwright joue `E2E_PART=release` par la porte, Caddy, avec l'environnement que décrit `deploy/compose/README.md`, « Les parcours d'une version » ; échoue sur un parcours qui échoue ou sur un nom demandé hors de la plateforme, puis la retire, volumes compris (`wftools.releasepaths`) ; mêmes secrets que `service-up`, ceux de la plateforme qui a fait l'archive ; `TESTS=<arguments de playwright test>` |
 | `make release-reference-key` | écrit `key=` et la clé du cache d'Actions qui garde l'archive du jeu de référence de la publication d'une version (US-2990/L4) : son nom, `reference-<version>-<graine>-<projets>-<révisions>-<lignes de coût>`, celui que lui donne `waterfall-api backup-reference` ; mêmes `REFERENCE_*` (`wftools.release`) |
 | `make release-reference-held` | échoue, en nommant ce qui manque, si `REFERENCE_ARCHIVES` ne porte pas l'archive et son manifeste sous la clé de `make release-reference-key` |
+| `make release-coverage` | écrit le rapport de couverture (`.waterfall/release/coverage.md`, `RELEASE_REPORTS`) et, à partir de la 1.0 (`wftools.release refuses`), appelle `make requirements-release` ; avant, ne refuse rien |
+| `make release-kubernetes` | redessine la liste des versions de Kubernetes maintenues d'après le calendrier du projet, l'écrit dans `.waterfall/release/` (jamais dans `tools/kubernetes-maintained.toml`) et refuse un `kubeVersion` plus ancien que la plus ancienne |
+| `make release-measures` | tient le rapport de mesures de la version du dépôt (`docs/measures/<version>.json`) : il existe, c'est le dernier, il tient les objectifs ; le copie dans `.waterfall/release/` |
+| `make release-assets` | joint les rapports de `.waterfall/release/` et les empreintes (`.waterfall/digests/`) à la release GitHub de la version que la publication a écrite, dressée en brouillon si elle n'existe pas (`GH_TOKEN`, `GITHUB_SHA`) |
 | `make release-version` | pose sur les trois images, par les empreintes que la publication a poussées (`.waterfall/digests/digests.env`), la version qu'elle a écrite (`version.env`), une fois leurs parcours passés ; rien si elle n'en a écrit aucune ; refuse, sans rien poser, une version que le registre porte sur d'autres images ou dont il ne dit rien de clair (`wftools.release`, `images.yml`) |
 | `make service-logs`                                                     | les journaux des services de la plateforme, ceux de `SERVICES` (`SERVICES="keycloak openldap"`), tous par défaut                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make service-logs-search`                                              | les journaux des services de la plateforme et le journal du front des parcours (`frontend/.e2e/front.log`), où il cherche les secrets et les jetons connus — les variables de `service-up`, sous leurs écritures brute, JSON et URL, et la forme d'un JWT ou d'un en-tête `Bearer` — et échoue s'il en trouve un ; `CORRELATION=<identifiant>` donne à la place l'histoire de cet identifiant : ses lignes, celles du dépôt, de l'import et de la tâche qu'elles nomment (WF-OBS-0020, US-2900)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -3992,16 +3996,31 @@ connexion au registre, et aucune construction ne reçoit d'argument ni de secret
   version (ci-dessous).
 - **La publication d'une version** (US-2990/L4, WF-QUA-0050-A : « L'échec de l'un empêche la
   publication. »). Quand une fusion dans `main` monte la version — jamais aux autres fusions, qui
-  paieraient chacune l'heure de runner des parcours —, `images.yml` enchaîne quatre travaux, et
+  paieraient chacune l'heure de runner des parcours —, `images.yml` enchaîne ses travaux, et
   l'échec de l'un arrête la suite : `publish` pousse les images, et écrit dans
   `.waterfall/digests/version.env` la version qu'elles doivent prendre (vide sur une branche d'EPIC
   et sur une fusion qui ne la monte pas), sortie du travail ; `reference` garde l'archive du jeu
   de référence ; `paths` joue `make e2e-release` sur le Compose de production des images publiées,
-  désignées par leur empreinte, l'archive restaurée dessus ; `version` pose enfin l'étiquette de
-  version (`make release-version`, `wftools.release`). Le `if` de `version` ne porte aucune fonction
-  d'état : GitHub ne le lance que si tous les travaux dont il dépend ont réussi, et un parcours en
-  échec laisse les images sans version. US-3000 insère la couverture des exigences entre `paths` et
-  `version`, un travail dont `version` dépendra aussi. L'archive est engendrée par la chaîne sur sa
+  désignées par leur empreinte, l'archive restaurée dessus ; `coverage` écrit le rapport de
+  couverture des exigences (`make release-coverage`) et, à partir de la 1.0 (décision du 2026-11-16),
+  appelle `make requirements-release`, qui refuse une exigence F0 sans test ni procès-verbal, ou dont
+  le procès-verbal est périmé, en la nommant — avant la 1.0, il ne refuse rien ; `measures` tient le
+  rapport de mesures de la version, `docs/measures/<version>.json` (`make release-measures`) : il
+  existe, c'est le dernier, il tient les objectifs ; `floor`, à côté de `paths`, redessine la liste des
+  versions de Kubernetes maintenues et refuse un `kubeVersion` du chart plus ancien que la plus
+  ancienne (`make release-kubernetes`) ; `version` pose enfin l'étiquette de version (`make
+  release-version`, `wftools.release`) puis joint à la release GitHub de la version — dressée en
+  brouillon, que l'auteur publie —, par `make release-assets`, les rapports (couverture, mesures,
+  liste de Kubernetes) et les empreintes des images (#4982 : un artefact de la chaîne expire).
+  L'ordre est `publish`, `reference`, `paths`, `coverage`, `measures`, `version`, et `floor` à côté,
+  dont `version` dépend aussi. Le `if` de `version` ne porte aucune fonction d'état : GitHub ne le
+  lance que si tous les travaux dont il dépend ont réussi, et un parcours, une couverture, une mesure
+  ou un plancher en échec laisse les images sans version ; ceux de `coverage` et de `floor` en portent
+  une, parce que `publish` est sauté à la main. Les rapports passent de travail en travail dans
+  `.waterfall/release/`, les empreintes dans `.waterfall/digests/`, que les artefacts joignent avec
+  leurs fichiers cachés. La liste de Kubernetes du dépôt n'est pas touchée : celle que la publication
+  dessine s'écrit dans `.waterfall/release/`, se publie avec la version, et se reporte à la main dans
+  `tools/kubernetes-maintained.toml`. L'archive est engendrée par la chaîne sur sa
   plateforme de service, aux secrets publics de la chaîne — jamais l'archive d'un poste, dont la
   base de Keycloak porte les secrets du poste — (`make service-up`, `service-install`,
   `service-reference`, `service-reference-backup`), puis gardée dans le cache d'Actions sous la
@@ -4017,7 +4036,11 @@ connexion au registre, et aucune construction ne reçoit d'argument ni de secret
   version avant de la poser : rien n'est publié, `paths` construit lui-même les images du dépôt
   (`make images`), que `make e2e-release` pousse dans un registre de l'exécution, et aucune
   étiquette n'est posée. La pose contre ghcr.io ne s'éprouve pas hors de la chaîne : c'est le
-  premier passage réel sur `main` qui monte la version qui la prouve. `tools/tests/test_release.py` tient l'ordre des travaux et la condition de
+  premier passage réel sur `main` qui monte la version qui la prouve. À la main, `measures` demande le
+  rapport de mesures de la version du dépôt (`backend/pyproject.toml`), non d'une version que la
+  chaîne aurait écrite, et n'est pas indulgent : tant que `docs/measures/` n'a pas ce rapport (le
+  dépôt est en 0.3.0, le dernier rapport est celui de la 0.4.0), l'essai à la main échoue à
+  `measures`. `tools/tests/test_release.py` tient l'ordre des travaux et la condition de
   l'étiquette, sur un modèle de la façon dont GitHub saute un travail.
 - **L'étiquette de version est immuable.** Elle ne se pose que depuis `main`, une seule fois, et
   pour les trois images ensemble, qui viennent alors d'un même commit : avant de la décider,
@@ -4656,7 +4679,16 @@ pas comme couverte. Un parcours joué contre le service, lui, traverse le back :
 back clôt, comme ses propres tests (US-0340). `make requirements-release` échoue en plus sur toute
 exigence F0 non couverte, ou couverte par le front seul, en la nommant : c'est la commande de la
 publication d'une version. Une exigence dont le Vérif s'ouvre par « Vérifiée en recette » attend un
-procès-verbal, dont la forme n'est pas encore définie : le relevé le dit.
+procès-verbal de recette : un fichier de `docs/recette/` nommé par l'identifiant de l'exigence,
+avec ou sans son indice de révision, et daté (`WF-EXP-0060-2026-12-03.md`, `WF-EXP-0060-A-2026-12-03.md`),
+que le relevé présente à la place d'un test (`wftools.records`). Le gabarit,
+`WF-EXP-0060-AAAA-MM-JJ.md`, n'en est pas un. Le procès-verbal le plus récent compte ; il est périmé
+s'il précède la version précédente de l'exigence — l'avant-dernière révision du tableau « Historique
+des modifications » de la spécification qui la nomme —, et le relevé le dit sans le compter. Un
+fichier qui n'est pas un procès-verbal fait échouer le relevé en étant nommé : nom d'aucune
+exigence, jour qui n'existe pas ou à venir, indice postérieur à celui de l'exigence, encadré « Gabarit,
+non rempli » resté, exigence qui n'est pas « Vérifiée en recette » (un procès-verbal ne couvre que
+celles-là). Sans procès-verbal, le relevé dit « procès-verbal attendu ».
 
 ### Un test contre PostgreSQL
 
