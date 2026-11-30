@@ -7782,6 +7782,9 @@ réglages d'une grille. Exemples `preferences_page_size` et
 `preferences_page_size_out_of_range` (corrélation 1300) ; `me_grid_settings` lit 25 lignes sur la
 table des comptes. Écarté : un nombre libre borné entre 10 et 100, que l'écran n'offrirait pas.
 
+*Remplacé en partie par EP-37/US-3770 (#4942) : absent, `page_size` vaut 10 et non plus 50, le
+défaut de `limit`, dont il est découplé.*
+
 **La disposition d'une chronologie est une préférence d'affichage, par chronologie** (#1068,
 WF-PLA-0140, WF-ADM-0040). `DisplayPreferences.timelines`, une table par `timeline_id` de
 `TimelinePreferences` — `lanes`, exigé, le couloir de chaque tâche placée par son `node_id`, un rang
@@ -8496,8 +8499,8 @@ qui lit et écrit `known_columns` — est US-0650/L2.
   préférences (#874) n'en est pas changée : un objet de deux champs, sous une grille déjà comptée.
 
 - **Dix lignes par page en l'absence de préférence.** `GridPreferences.page_size` (EP-37/US-3770,
-  #4942, WF-IHM-0060-A), description seule : absent, il vaut 10, et non plus 50, le défaut de
-  `limit` (C-351). Les deux sont découplés : le `limit` par défaut des listes reste 50 pour un
+  #4942, WF-IHM-0060-A), description seule, qui remplace en partie l'entrée d'EP-15/US-0570 (« absent
+  pour 50 ») : absent, il vaut 10, et non plus 50, le défaut de `limit` (C-351). Les deux sont découplés : le `limit` par défaut des listes reste 50 pour un
   client qui ne dit rien, et la table plate envoie son nombre de lignes en `limit` à chaque
   lecture, 10 quand le compte n'en a choisi aucun ; un choix enregistré, à 50 comme aux autres
   valeurs, est gardé. Ni l'énumération, ni les refus, ni les exemples ne changent. Écarté : `limit`
