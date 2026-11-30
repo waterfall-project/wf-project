@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { pick } from "./check-menu";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { EARLY, SEEDED, seedPlanning } from "./planning-seed";
@@ -26,7 +26,16 @@ test("reads from the service the columns of the planning, the three kinds of tas
   const seeded = await seedPlanning(page, browser, request, manager, "Planning lu");
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
-  // Chacune des colonnes citées est présente.
+  // Chacune des colonnes citées est présente : visible par défaut, ou montrée par le choix des colonnes.
+  await showColumns(page, [
+    "Description",
+    "Avancement",
+    "Avancement physique",
+    "Marge",
+    "Rattachement",
+    "Démarrée le",
+    "Terminée le",
+  ]);
   for (const name of [
     "N°",
     "Libellé",
@@ -249,6 +258,7 @@ test("attaches tasks to the order items of the work breakdown from their cell, a
   const second = seeded.orderItems["Poste A2"] ?? "";
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Rattachement"]);
   const at = await columnsOf(grid, { attachment: "Rattachement" });
   const row = (number: number, label: string) =>
     grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });

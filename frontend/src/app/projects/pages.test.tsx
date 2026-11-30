@@ -671,7 +671,9 @@ describe("the grid of the planning", () => {
       search: "revue",
       subproject_id: "unassigned",
     });
-    expect(html).toMatch(/<th[^>]*>(?:(?!<\/th>).)*Float/);
+    expect(html).toMatch(/<th[^>]*>(?:(?!<\/th>).)*Predecessors/);
+    // The float, hidden by default, is not among the headers (US-3720).
+    expect(html).not.toMatch(/<th[^>]*>(?:(?!<\/th>).)*Float/);
     expect(html).not.toContain("aria-sort");
     // [US-3790] Its head carries no button for the imports and exports: the menu leads there.
     expect(html).not.toContain(`/projects/${PROJECT}/revisions/${REVISION}/exchanges`);

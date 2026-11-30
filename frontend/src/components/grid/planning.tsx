@@ -7,10 +7,15 @@
  * marked by the icon of its nature; its label, its description, its scheduling mode, its duration,
  * its dates, its progress, the physical progress of a summary, its total float with the mark of the
  * critical path, the dates it was started and completed on, and its predecessors, with the link in
- * conflict named — the columns WF-PLA-0080 names, in the order of the contract
- * (`NodeColumn`) —, and the post or the lot of the work breakdown the task bears, by the label the
+ * conflict named — the columns WF-PLA-0080 names —, and the post or the lot of the work breakdown the task bears, by the label the
  * server resolves (WF-PLA-0170); then the Gantt, row for row (`GanttCell`). The same component as the
  * grid of the estimate (`estimate.ts`): another configuration.
+ *
+ * The columns come in the order of Microsoft Project (US-3720, #4954): the number of the row, the
+ * scheduling mode, the name — the three pinned —, the duration, the start, the finish, the
+ * predecessors, then the Gantt at the right. The others are hidden by default and shown by the
+ * menu of the columns: the description, the progress, the physical progress, the total float, the
+ * dates started and completed on, the attachment and the timelines.
  *
  * Each column but the Gantt shows the column of the contract of the same name, and none sorts: the
  * grid is a tree, whose rows keep the order of the plan (§3.4, WF-IHM-0060) — no header offers a
@@ -143,17 +148,9 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
   fresher: nodeFresher,
   rowNumber: nodeNumber,
   tree: ORIGIN_TREE,
+  // The name carries the tree, though the mode comes before it (US-3720).
+  labelKey: "label",
   columns: [
-    { ...LABEL_COLUMN, width: 240 },
-    {
-      key: "description",
-      label: "description",
-      help: "planning.description",
-      format: "text",
-      width: 120,
-      contract: "description",
-      value: (node) => node.task?.description,
-    },
     {
       key: "scheduling_mode",
       label: "schedulingMode",
@@ -161,11 +158,13 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       format: "text",
       align: "center",
       width: 44,
+      pinned: true,
       icon: Zap,
       contract: "scheduling_mode",
       value: (node) => node.task?.scheduling_mode,
       render: (node) => <SchedulingModeCell node={node} />,
     },
+    { ...LABEL_COLUMN, width: 240 },
     {
       key: "duration",
       label: "duration",
@@ -201,12 +200,34 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       value: (node) => node.task?.finish?.date,
     },
     {
+      key: "predecessors",
+      label: "predecessors",
+      help: "planning.predecessors",
+      format: "text",
+      width: 104,
+      contract: "predecessors",
+      // Never shown: the cell renders the links, named by row number, and the link in conflict.
+      value: () => undefined,
+      render: (node) => <PredecessorsCell node={node} />,
+    },
+    {
+      key: "description",
+      label: "description",
+      help: "planning.description",
+      format: "text",
+      width: 120,
+      hidden: true,
+      contract: "description",
+      value: (node) => node.task?.description,
+    },
+    {
       key: "progress",
       label: "progress",
       help: "planning.progress",
       format: "text",
       align: "center",
       width: 44,
+      hidden: true,
       icon: Contrast,
       computed: computedWhereNamed("task.progress"),
       value: (node) => node.task?.progress,
@@ -218,6 +239,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.physicalProgress",
       format: "percent",
       width: 72,
+      hidden: true,
       computed: COMPUTED_PHYSICAL_PROGRESS,
       contract: "physical_progress",
       value: (node) => node.task?.physical_progress?.value,
@@ -229,6 +251,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.totalFloat",
       format: "decimal",
       width: 72,
+      hidden: true,
       computed: COMPUTED_FLOAT,
       contract: "total_float",
       value: (node) => node.task?.total_float?.value,
@@ -242,6 +265,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.startedOn",
       format: "date",
       width: 100,
+      hidden: true,
       contract: "started_on",
       value: (node) => node.task?.started_on,
     },
@@ -251,19 +275,9 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.completedOn",
       format: "date",
       width: 100,
+      hidden: true,
       contract: "completed_on",
       value: (node) => node.task?.completed_on,
-    },
-    {
-      key: "predecessors",
-      label: "predecessors",
-      help: "planning.predecessors",
-      format: "text",
-      width: 104,
-      contract: "predecessors",
-      // Never shown: the cell renders the links, named by row number, and the link in conflict.
-      value: () => undefined,
-      render: (node) => <PredecessorsCell node={node} />,
     },
     // The post or the lot the task bears, by the label the server resolves (WF-PLA-0170).
     {
@@ -272,6 +286,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.attachment",
       format: "text",
       width: 160,
+      hidden: true,
       contract: "work_breakdown",
       value: (node) => node.task?.work_breakdown_label,
     },

@@ -84,6 +84,7 @@ const PREFERENCES = {
   hidden_columns: PLANNING_GRID.columns
     .map((column) => column.key)
     .filter((key) => !WRITTEN.has(key)),
+  known_columns: PLANNING_GRID.columns.map((column) => column.key),
 };
 
 /** Serve the fake back, the calls of a route held until `hold` settles, and give it back. */

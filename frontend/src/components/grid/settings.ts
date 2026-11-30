@@ -100,6 +100,15 @@ export function initialSettings(
 }
 
 /**
+ * The settings a grid has by default, those of an account that has kept none: the columns the grid
+ * hides (`GridColumn.hidden`) hidden, every width its own. « Colonnes par défaut » (US-3720) sets
+ * them; nothing else of the preferences of the grid changes.
+ */
+export function defaultSettings(columns: readonly SettledColumn[]): GridSettings {
+  return initialSettings(undefined, columns);
+}
+
+/**
  * What the preferences of a grid record of its columns besides their settings: those pinned at its
  * end, whose width is bounded by the room of their frame, and the keys of all it offers, which it
  * records as the columns it knows (`known_columns`).

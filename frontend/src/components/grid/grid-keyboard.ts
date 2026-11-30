@@ -61,7 +61,7 @@ import {
   takesPadDecimal,
 } from "./cell-values";
 import type { CellWrites } from "./cell-writes";
-import type { CellEntry, EntryKind, GridConfig } from "./columns";
+import { type CellEntry, type EntryKind, type GridConfig, labelColumn } from "./columns";
 import { configColumn } from "./grid-table";
 
 /** The row of the header, before the first row of the answer. */
@@ -227,7 +227,7 @@ export function useCursor<Row extends RowData, Sort extends string, Totals>(
 ): Cursor {
   const [cursor, set] = useState<CellPosition>(() => ({
     row: 0,
-    column: config.columns[0]?.key ?? "",
+    column: labelColumn(config)?.key ?? "",
   }));
   const shown = columns.some((column) => column.id === cursor.column);
   return {

@@ -12,7 +12,7 @@ import { type ReactNode, useState } from "react";
 import { cn } from "@/components/ui/utils";
 import type { Locale } from "@/i18n/locale";
 
-import { formatCell, type GridColumn, type GridConfig } from "./columns";
+import { formatCell, type GridColumn, type GridConfig, labelColumn } from "./columns";
 import { FoldToggle } from "./fold";
 
 /** How far a level of the tree indents its label, in pixels. */
@@ -89,5 +89,9 @@ export function cellContent<Row extends RowData, Sort extends string, Totals>(
       ? formatCell(column.format, column.value(row), locale, currency)
       : column.render(row);
   // The first column carries the tree, what it renders — a link to the row elsewhere — included.
-  return column === config.columns[0] ? <TreeLabel config={config} row={row} text={text} /> : text;
+  return column === labelColumn(config) ? (
+    <TreeLabel config={config} row={row} text={text} />
+  ) : (
+    text
+  );
 }

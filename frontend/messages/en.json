@@ -406,7 +406,8 @@
     "columnsMenu": {
       "open": "Columns",
       "openIn": "Columns of “{grid}”",
-      "title": "Columns shown"
+      "title": "Columns shown",
+      "defaults": "Default columns"
     },
     "filtering": {
       "barHelp": "Filters the grid on: {label}. Choice: {value}.",
@@ -1230,7 +1231,7 @@
       "help": "Redoes the last entry undone."
     },
     "columns": {
-      "help": "Chooses the columns the grid shows."
+      "help": "Chooses the columns the grid shows, or restores those it shows by default, with their widths."
     },
     "outline": {
       "help": "Folds or unfolds the whole tree, or folds it down to a level."

@@ -132,11 +132,13 @@ function renderGrid(grid: "estimate" | "planning", locale: Locale = "fr", nodes?
 function cellsOf(label: string): HTMLElement[] {
   const row = screen
     .getAllByRole("row")
-    .find((candidate) => candidate.querySelectorAll("td")[1]?.textContent === label);
+    .find((candidate) =>
+      [...candidate.querySelectorAll("td")].slice(1, 3).some((cell) => cell.textContent === label),
+    );
   return [...(row?.querySelectorAll("td") ?? [])];
 }
 
-/** A cell of the row of a label, by its position: number, label, then the columns. */
+/** A cell of the row of a label, by its position: the number, then the columns of the grid. */
 function cell(label: string, position: number): HTMLElement {
   const found = cellsOf(label)[position];
   if (found === undefined) {
@@ -188,13 +190,13 @@ const HOURS = 5;
 const DISBURSEMENT = 6;
 const SUBPROJECT = 7;
 const REFERENCE = 10;
-// Number, label, description, mode, duration, start, finish, progress, physical progress, float,
-// predecessors, Gantt.
-const DURATION = 4;
-const START = 5;
-const FINISH = 6;
-const PROGRESS = 7;
-const FLOAT = 9;
+// Number, mode, label, duration, start, finish, predecessors, description, progress, physical
+// progress, float, started on, completed on, attachment, Gantt (US-3720).
+const DURATION = 3;
+const START = 4;
+const FINISH = 5;
+const PROGRESS = 8;
+const FLOAT = 10;
 
 describe("a value of a grid the server computes", () => {
   it("is not entered in a line of labour, does not look like its effort in hours, and is refused naming what it depends on [WF-IHM-0030-A]", async () => {

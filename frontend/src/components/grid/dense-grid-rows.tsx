@@ -29,6 +29,7 @@ import {
   DIFF_MARK_KEY,
   type GridColumn,
   type GridConfig,
+  labelColumn,
   ROW_NUMBER_KEY,
 } from "./columns";
 import { ComputedCell } from "./computed-cell";
@@ -124,7 +125,7 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
         state,
         column?.entry?.in(row) === true,
         computed,
-        cellKeys(cells.menu, { folds, keys: cells.foldKeys }, position.column, config.columns[0]),
+        cellKeys(cells.menu, { folds, keys: cells.foldKeys }, position.column, labelColumn(config)),
       )}
       style={{ left: pinning.left, right: pinning.right }}
       className={cn(

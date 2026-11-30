@@ -144,7 +144,9 @@ describe("the screen of the planning", () => {
 
   it("enters the attachment from the work breakdown read whole, and offers no skeleton beside the tasks", async () => {
     const page = await planning();
-    expect(page).toMatch(/<th(?:(?!<\/th>).)*>Attached to</);
+    // The column of the attachment starts hidden (US-3720): the grid is given the lots and posts.
+    expect(grid.given.at(-1)?.breakdown).toBeDefined();
+    expect(page).toMatch(/<th(?:(?!<\/th>).)*>Predecessors</);
     expect(page).not.toMatch(SKELETON);
     const [read] = callsOf(BREAKDOWN);
     expect(read?.path).toBe(`/projects/${PROJECT}/work-breakdown`);
@@ -157,7 +159,8 @@ describe("the screen of the planning", () => {
     const page = await planning();
     const [read] = callsOf("GET /projects/{project_id}/timelines");
     expect(read?.path).toBe(`/projects/${PROJECT}/timelines`);
-    expect(page).toMatch(/<th(?:(?!<\/th>).)*>Attached to</);
+    expect(grid.given.at(-1)?.timelines).toBeDefined();
+    expect(page).toMatch(/<th(?:(?!<\/th>).)*>Predecessors</);
     expect(page).not.toMatch(/<th(?:(?!<\/th>).)*>Timelines</);
   });
 
@@ -225,7 +228,7 @@ describe("the screen of the planning", () => {
       "GET /projects/{project_id}/timelines": { problem: { code: "NOT_FOUND", status: 404 } },
     };
     const page = await planning();
-    expect(page).toMatch(/<th(?:(?!<\/th>).)*>Attached to</);
+    expect(page).toMatch(/<th(?:(?!<\/th>).)*>Predecessors</);
   });
 
   it("reads the work breakdown whole for its filter alone on a revision that may not be planned, and shows no note of the mock-up", async () => {

@@ -169,7 +169,7 @@ export interface GridTableOptions<Row extends RowData, Sort extends string, Tota
    * (`useFrameRoom`); none before it is measured.
    */
   readonly room?: number | undefined;
-  readonly onSettings: (settings: GridSettings) => void;
+  readonly onSettings: (change: (settings: GridSettings) => GridSettings) => void;
 }
 
 /** The column of the configuration a column of the table shows, by its key. */
@@ -238,24 +238,30 @@ export function useGridTable<Row extends RowData, Sort extends string, Totals>({
       onSort(by === undefined ? undefined : { column: by, order: next?.desc ? "desc" : "asc" });
     },
     onColumnVisibilityChange: (updater) => {
-      onSettings({ ...settings, visibility: resolve(updater, { ...settings.visibility }) });
+      onSettings((current) => ({
+        ...current,
+        visibility: resolve(updater, { ...current.visibility }),
+      }));
     },
     onColumnSizingChange: (updater) => {
       // Each width changed within the bounds of its column, as the table shows it: a column dragged
       // past them widens back from where it stops. One left as it was keeps what the account kept,
       // wider than a narrow window lets it show.
-      const sizing = Object.entries(resolve(updater, { ...settings.sizing })).map(([key, width]) =>
-        width === settings.sizing[key]
-          ? ([key, width] as const)
-          : ([
-              key,
-              Math.min(
-                configColumn(config, key)?.pinned === "end" ? endMax : MAX_WIDTH,
-                Math.max(MIN_WIDTH, width),
-              ),
-            ] as const),
-      );
-      onSettings({ ...settings, sizing: Object.fromEntries(sizing) });
+      onSettings((current) => {
+        const sizing = Object.entries(resolve(updater, { ...current.sizing })).map(
+          ([key, width]) =>
+            width === current.sizing[key]
+              ? ([key, width] as const)
+              : ([
+                  key,
+                  Math.min(
+                    configColumn(config, key)?.pinned === "end" ? endMax : MAX_WIDTH,
+                    Math.max(MIN_WIDTH, width),
+                  ),
+                ] as const),
+        );
+        return { ...current, sizing: Object.fromEntries(sizing) };
+      });
     },
   });
 }

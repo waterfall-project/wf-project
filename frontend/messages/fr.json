@@ -406,7 +406,8 @@
     "columnsMenu": {
       "open": "Colonnes",
       "openIn": "Colonnes de « {grid} »",
-      "title": "Colonnes affichées"
+      "title": "Colonnes affichées",
+      "defaults": "Colonnes par défaut"
     },
     "filtering": {
       "barHelp": "Filtre la grille sur : {label}. Choix : {value}.",
@@ -1230,7 +1231,7 @@
       "help": "Rétablit la dernière saisie annulée."
     },
     "columns": {
-      "help": "Choisit les colonnes que la grille montre."
+      "help": "Choisit les colonnes que la grille montre, ou rétablit celles qu’elle montre par défaut, avec leurs largeurs."
     },
     "outline": {
       "help": "Plie ou déplie l’arbre entier, ou le plie jusqu’à un niveau."

@@ -117,6 +117,11 @@ export interface GridOutline {
 export interface GridToolbarProps {
   /** The columns the user may hide, in the order of the grid. */
   readonly columns: readonly ToggledColumn[];
+  /**
+   * « Colonnes par défaut » (US-3720): restore the columns shown and their widths as the grid has
+   * them by default; none, and the menu does not offer it.
+   */
+  readonly onDefaultColumns?: (() => void) | undefined;
   /** The search the address holds. */
   readonly search: string | undefined;
   /**
@@ -281,6 +286,7 @@ function OutlineMenu({ outline }: { readonly outline: GridOutline }) {
 /** Render the bar of a grid. */
 export function GridToolbar({
   columns,
+  onDefaultColumns,
   search,
   onSearch,
   undoable,
@@ -365,6 +371,12 @@ export function GridToolbar({
               {column.label}
             </DropdownMenuCheckboxItem>
           ))}
+          {onDefaultColumns === undefined ? null : (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onDefaultColumns}>{t("defaults")}</DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {outline === undefined ? null : <OutlineMenu outline={outline} />}

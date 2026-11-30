@@ -81,6 +81,7 @@ import {
   formatCell,
   type GridConfig,
   headingOf,
+  labelColumn,
   offeredColumns,
 } from "./columns";
 import { CellEditor, EntryProblemNotice } from "./cell-editor";
@@ -130,6 +131,7 @@ import {
 } from "./selection-bar";
 import {
   type GridPreferences,
+  defaultSettings,
   gridShape,
   initialSettings,
   keptPageSize,
@@ -527,7 +529,10 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     onSort: changeSort,
     settings,
     room,
-    onSettings: (next) => {
+    onSettings: (change) => {
+      // From the settings as they are now: two changes in a row — « Colonnes par défaut » —
+      // compose.
+      const next = change(currentSettings.current);
       setSettings(next);
       currentSettings.current = next;
       writer.record(
@@ -537,6 +542,15 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       );
     },
   });
+
+  // « Colonnes par défaut » (US-3720): what the grid hides by default hidden, every width its own,
+  // written as any change of the columns is — the filters, the sort and the size of pages as they
+  // were.
+  const restoreDefaults = () => {
+    const byDefault = defaultSettings(selected.columns);
+    table.setColumnVisibility(byDefault.visibility);
+    table.setColumnSizing(byDefault.sizing);
+  };
 
   const model = table.getRowModel().rows;
   const edge = EDGE_REM * useRootFontSize();
@@ -630,7 +644,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     focusAt: keyboard.focusAt,
     target,
     labelOf: (row) => {
-      const label = config.columns[0];
+      const label = labelColumn(config);
       return label === undefined
         ? ""
         : formatCell(label.format, label.value(row), locale, currency);
@@ -671,7 +685,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       // A command refused at a row marks its label and has the refusal describe it.
       const refused = commands?.refused;
       return refused !== undefined &&
-        column === config.columns[0]?.key &&
+        column === labelColumn(config)?.key &&
         row === config.rowKey(refused.row)
         ? refused.described
         : undefined;
@@ -726,6 +740,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         filterNames={config.filters}
         ending={ending}
         grid={sharedName(config, (name) => t(`names.${name}`))}
+        onDefaultColumns={restoreDefaults}
         columns={toggledColumns(table, config, (column) =>
           headingOf(column, (key) => t(`columns.${key}`)),
         )}

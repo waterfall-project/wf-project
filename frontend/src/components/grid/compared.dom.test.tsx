@@ -81,7 +81,7 @@ function planningGrid(comparing: boolean, editable = true) {
         structureVersion={1}
         filters={{}}
         query={NO_QUERY}
-        preferences={undefined}
+        preferences={allShown(PLANNING_GRID.columns)}
         editable={editable}
         comparing={comparing}
       />

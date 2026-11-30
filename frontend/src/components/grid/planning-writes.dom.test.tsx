@@ -18,6 +18,7 @@ import {
   held,
   type Problem,
 } from "@/test/fixtures";
+import { allShown } from "@/test/grid-preferences";
 
 import type { NodeList, NodesWritten, NodeSortColumn } from "./nodes";
 import {
@@ -25,6 +26,7 @@ import {
   breakdownItems,
   type WorkBreakdownReading,
 } from "./planning-attachment";
+import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 
@@ -105,7 +107,7 @@ function grid(
         structureVersion={version}
         filters={{ kinds: ["task"] }}
         query={query}
-        preferences={undefined}
+        preferences={allShown(PLANNING_GRID.columns)}
         undoable
         editable
         breakdown={items ?? undefined}
