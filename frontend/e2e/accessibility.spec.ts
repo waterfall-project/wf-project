@@ -270,22 +270,30 @@ for (const screen of WALKED_SCREENS) {
           }) => {
             await open(page, screen);
             await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
+            // The row is found by the word its mark column bears, not by a word of another cell.
             const row = page
               .getByRole("row")
-              .filter({ has: page.locator(".sr-only", { hasText: word }) })
+              .filter({
+                has: page.locator('[data-column="diff_mark"]', { hasText: word }),
+              })
               .first();
             await row.locator('[data-column="diff_mark"]').click();
+            // Out of the grid, so that no row is under the pointer.
+            await page.mouse.move(0, 0);
             await expect(row).toHaveAttribute("data-active-row", "true");
             // The shade painted is the one of the active row, not the tint of the difference.
-            const active = await row.locator('[data-column="diff_mark"]').evaluate((cell) => {
-              const probe = document.createElement("div");
-              probe.className = "bg-accent";
-              document.body.append(probe);
-              const shade = getComputedStyle(probe).backgroundColor;
-              probe.remove();
-              return { cell: getComputedStyle(cell).backgroundColor, shade };
-            });
-            expect(active.cell).toBe(active.shade);
+            await expect
+              .poll(() =>
+                row.locator('[data-column="diff_mark"]').evaluate((cell) => {
+                  const probe = document.createElement("div");
+                  probe.className = "bg-accent";
+                  document.body.append(probe);
+                  const shade = getComputedStyle(probe).backgroundColor;
+                  probe.remove();
+                  return getComputedStyle(cell).backgroundColor === shade;
+                }),
+              )
+              .toBe(true);
             const { breaches } = await axeAudit(page);
             expect.soft(breaches, "axe's rules for WCAG A and AA").toEqual([]);
           });
