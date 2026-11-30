@@ -178,6 +178,12 @@ async function nameProject(page: Page, address: string, name: string): Promise<v
     (url) => url.pathname === address,
     async (route) => {
       const asked = route.request();
+      // Only the document is rewritten: the prefetches and the RSC requests of the router, on the
+      // same path, go on untouched, and none is left inside the route when the test ends.
+      if (asked.resourceType() !== "document") {
+        await route.fallback();
+        return;
+      }
       const response = await page.request.get(asked.url(), { headers: asked.headers() });
       const body = (await response.text()).replaceAll(PROJECT_NAME, name);
       // The body is read decoded and its length changed: those three headers no longer tell it.
