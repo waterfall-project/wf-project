@@ -310,6 +310,8 @@ export function startingText(
 /**
  * Whether an entry reads a decimal in the language, so that the decimal key of the pad types its
  * separator there: a number, an amount, a duration, the lag of a predecessor (`parseDecimal`).
+ * It rules the open editor; the opening of a cell of predecessors by that key is left to the
+ * native character (`typedOn`, #5250).
  */
 export function takesPadDecimal(kind: EntryKind): boolean {
   return (
