@@ -177,14 +177,14 @@ closes. Four rules, which each slice follows:
 | [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risks prepared as differentials | en cours | EP-08, EP-11 |
 | [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning: engine and Gantt | livré | EP-08 |
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | File imports and exports | livré | EP-08 |
-| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grids: entry and pasting | à planifier | EP-08 |
+| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grids: entry | à planifier | EP-08 |
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests and proof of the requirements | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projects, estimate, costs and indicators: rules and computations | à planifier | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | en cours | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | à planifier | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | à planifier | EP-13 |
 | [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | à planifier | EP-13 |
-| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Functions after the MVP: copy and paste, « Heures » export | à planifier | EP-27 |
+| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | à planifier | EP-08 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
@@ -218,7 +218,12 @@ six blockers of the review but the one of the estimate; EP-35 after EP-30, whose
 and EP-37, which receives the remarks of the manual trials; EP-39, EP-38 and EP-40 after EP-13 — the
 code it delivers, the contract that gets in the way of every lot when it changes, and the
 measurements that need the whole workstation. EP-31 keeps what is a function and not a fix: copying
-and pasting, the « Heures » export of the estimate (decision of the author of 2026-11-21).
+and pasting, the « Heures » export of the estimate (decision of the author of 2026-11-21). On
+2026-11-30 the author brings it into the MVP, with « Dupliquer » and the remaining-to-commit export
+of specification 1.0.11: the delivered pasting and exports no longer follow the specification. It
+receives from EP-34 the fixes of the delivered pasting, blocker B5 included, so that pasting is
+rewritten only once; it depends on EP-08, and only entering a run of tasks at the bottom of the
+planning (#4328) stays outside the MVP.
 
 The order of the list is not that of the numbers, and that is deliberate: an identifier is not
 renumbered. The distribution of the requirements put the reference data before the projects —
