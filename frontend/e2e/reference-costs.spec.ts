@@ -32,16 +32,7 @@
  * its nature alone, the deactivated shown. Neither failure was a state another path left, nor the
  * load of the API, which answered their writes within about a second (US-2060).
  */
-import {
-  type APIRequestContext,
-  type Browser,
-  expect,
-  type Locator,
-  type Page,
-  type Request,
-} from "@playwright/test";
-
-import type { components } from "../src/api/generated/schema";
+import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { openFilters, pick } from "./check-menu";
@@ -55,9 +46,14 @@ import {
   isServerAction,
   pressOnce,
 } from "./server-action";
-import { API, accountToken, type LocalPerson } from "./service/realm";
-
-type Schemas = components["schemas"];
+import {
+  costsApi,
+  costTables,
+  deactivable,
+  liftState,
+  openDialog,
+  stateChip,
+} from "./deactivated-costs";
 
 /**
  * A command of a row pressed once (`pressOnce`), its action answered (`answerOf`), and no command of
@@ -661,168 +657,19 @@ const DELETION = /supprim|effac(?!er les filtres)|delete/i;
  * deactivated by the API, as the other paths leave theirs, whatever its end.
  */
 
-/** The nature and the category a path of the deactivated makes of its own, and how the screen names them. */
-interface Deactivable {
-  readonly natureCode: string;
-  readonly natureLabel: string;
-  readonly categoryCode: string;
-  readonly categoryLabel: string;
-  readonly accountingCode: string;
-  /** The nature as the form of a category proposes it. */
-  readonly choice: string;
-}
-
-/**
- * The nature and the category of a path, whose codes no run before holds: the service keeps what is
- * written. The fake back keeps nothing and ignores the state asked: it answers its example whatever
- * the address says, its nature « Débours » the one the path deactivates.
- */
-function deactivable(path: "A" | "B"): Deactivable {
-  const suffix = String(Date.now() % 1_000_000);
-  const natureLabel = inService ? `Nature désactivable ${path} ${suffix}` : "Débours";
-  const natureCode = `N${path}-${suffix}`;
-  return {
-    natureCode,
-    natureLabel,
-    categoryCode: `C${path}-${suffix}`,
-    categoryLabel: `Catégorie désactivable ${path} ${suffix}`,
-    accountingCode: `${path === "A" ? "608" : "609"}${suffix}`,
-    choice: inService ? `${natureCode} · ${natureLabel}` : "DEB · Débours",
-  };
-}
-
-/**
- * The API under the token of the account of the path, which `served` signed in: asked at each call,
- * the token kept for the account is renewed once it nears its end, the path lasting past it.
- */
-function costsApi(browser: Browser, calls: APIRequestContext, manager: LocalPerson | undefined) {
-  if (manager === undefined) {
-    throw new Error("a path of the service has a manager");
-  }
-  const account = manager;
-  const authorized = async () => ({
-    Authorization: `Bearer ${await accountToken(browser, account)}`,
-  });
-  /** The nature read by its code, deactivated ones included. */
-  const nature = async (code: string): Promise<Schemas["CostType"]> => {
-    const read = await calls.get(`${API}/reference/cost-types`, {
-      headers: await authorized(),
-      params: { search: code, include_inactive: true },
-    });
-    expect(read.status(), "GET cost-types").toBe(200);
-    const found = ((await read.json()) as { items: Schemas["CostType"][] }).items.find(
-      (item) => item.code === code,
-    );
-    if (found === undefined) {
-      throw new Error(`no nature ${code}`);
-    }
-    return found;
-  };
-  /** The nature given the state asked; its categories go with it once deactivated (WF-REF-0010-A). */
-  const activate = async (code: string, isActive: boolean): Promise<void> => {
-    const { cost_type_id: id, lock_version } = await nature(code);
-    const answer = await calls.put(`${API}/reference/cost-types/${id}/activation`, {
-      headers: await authorized(),
-      data: { is_active: isActive, lock_version },
-    });
-    expect(answer.status(), "PUT cost-types activation").toBe(200);
-  };
-  return {
-    /** A nature of labour and a category under it, both active. */
-    make: async (own: Deactivable): Promise<void> => {
-      const made = await calls.post(`${API}/reference/cost-types`, {
-        headers: await authorized(),
-        data: { code: own.natureCode, label: own.natureLabel, kind: "labor" },
-      });
-      expect(made.status(), "POST cost-types").toBe(201);
-      const { cost_type_id } = (await made.json()) as Schemas["CostType"];
-      const category = await calls.post(`${API}/reference/cost-categories`, {
-        headers: await authorized(),
-        data: {
-          code: own.categoryCode,
-          label: own.categoryLabel,
-          cost_type_id,
-          accounting_code: own.accountingCode,
-        },
-      });
-      expect(category.status(), "POST cost-categories").toBe(201);
-    },
-    deactivate: (own: Deactivable) => activate(own.natureCode, false),
-    /** The nature left deactivated, as the other paths leave theirs: whatever state it ended in. */
-    leave: async (own: Deactivable): Promise<void> => {
-      if ((await nature(own.natureCode)).is_active) {
-        await activate(own.natureCode, false);
-      }
-    },
-  };
-}
-
-/** The tables of the natures and of the categories, and what the paths of the deactivated read of them. */
-function costTables(page: Page, own: Deactivable) {
-  const natures = page.getByRole("grid", { name: "Natures de coût" });
-  const categories = page.getByRole("grid", { name: "Catégories de coût" });
-  const command = (grid: Locator, verb: string, label: string) =>
-    grid.getByRole("button", { name: `${verb} «\u00a0${label}\u00a0»` });
-  const form = page.getByRole("dialog", { name: "Nouvelle catégorie de coût" });
-  return {
-    natures,
-    categories,
-    naturesRegion: page.getByRole("region", { name: "Natures de coût" }),
-    categoriesRegion: page.getByRole("region", { name: "Catégories de coût" }),
-    nature: natures.getByRole("row", { name: new RegExp(own.natureLabel) }),
-    category: categories.getByRole("row", { name: new RegExp(own.categoryCode) }),
-    reactivation: command(natures, "Réactiver", own.natureLabel),
-    deactivation: command(natures, "Désactiver", own.natureLabel),
-    categoryReactivation: command(categories, "Réactiver", own.categoryLabel),
-    categoryDeactivation: command(categories, "Désactiver", own.categoryLabel),
-    form,
-    natureChoice: form.getByRole("combobox", { name: "Nature" }).getByRole("option", {
-      name: own.choice,
-    }),
-    /**
-     * The page of the costs, the category of the path searched, and both tables shown; what the
-     * address adds besides. A table opens on ten rows (WF-IHM-0060-A): where the path reads its
-     * nature among the others of the installation, which the replays of the paths accumulate, it
-     * searches it too (`type_search`), and finds it on the first page however many there are.
-     */
-    open: async (query = ""): Promise<void> => {
-      await page.goto(`/reference/costs?category_search=${own.categoryCode}${query}`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
-    },
-  };
-}
-
-/** The chip of the state of a table, as its filter says it. */
-const stateChip = (region: Locator, state: string) =>
-  region.getByRole("listitem").filter({ hasText: new RegExp(`^État : ${state}`) });
-/** The command that lifts the chip of the state of a table. */
-const liftState = (region: Locator, state: string) =>
-  region.getByRole("button", { name: `Retirer le filtre État : ${state}` });
-
-/** A dialog opened by its command, pressed again until React opens it, and never once it is open. */
-async function openDialog(page: Page, dialog: Locator, region: string, command: string) {
-  await expect(async () => {
-    if (!(await dialog.isVisible())) {
-      await page
-        .getByRole("region", { name: region })
-        .getByRole("button", { name: command })
-        .click();
-    }
-    await expect(dialog).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: WORKING });
-}
-
 test("shows the deactivated natures and categories by the filter of the state of each table, offers no deletion, proposes only the active natures to a category, and keeps the state of a table for the account (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
   page,
   browser,
   request,
   manager,
 }) => {
+  // Kept (the guide, « Un parcours lent »): measured by `make e2e-service` of this file, alone on a
+  // quiet slot, 12.8 s; at six workers 15.8 to 28.9 s, and in the conditions of the failures of the
+  // queue (the split of #5334) about 42 to 47 s — past the 30 s of the default bound, under the
+  // 90 s of `test.slow`.
   test.slow();
   const own = deactivable("A");
   const api = inService ? costsApi(browser, request, manager) : undefined;
-  await api?.make(own);
   const {
     natures,
     naturesRegion,
@@ -848,7 +695,8 @@ test("shows the deactivated natures and categories by the filter of the state of
     .first();
 
   try {
-    await open();
+    await api?.make(own);
+    await open(`&type_search=${own.natureCode}`);
     if (inService) {
       await expect(nature).toHaveCount(1, { timeout: WORKING });
       await expect(category).toHaveCount(1, { timeout: WORKING });
@@ -864,7 +712,7 @@ test("shows the deactivated natures and categories by the filter of the state of
     await expect(deactivated).toBeVisible({ timeout: WORKING });
     if (inService) {
       // A page read anew, the active ones alone, leaves both out.
-      await open();
+      await open(`&type_search=${own.natureCode}`);
       await expect(nature).toHaveCount(0);
       await expect(category).toHaveCount(0);
     }
@@ -878,6 +726,10 @@ test("shows the deactivated natures and categories by the filter of the state of
     if (inService) {
       await expect(nature).toContainText("Désactivé", { timeout: WORKING });
       await expect(reactivation).toBeVisible();
+      // An active nature is not among the deactivated: searched under the same filter, it would
+      // show if the filter let it through (the search of the nature above could not tell).
+      await open(`&type_search=${encodeURIComponent("Main-d'œuvre")}&type_is_active=false`);
+      await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible({ timeout: WORKING });
       await expect(natures.getByRole("row", { name: /Main-d'œuvre/ })).toHaveCount(0);
     }
     // Every category, the chip of their state lifted: the one under the nature, deactivated with it,
@@ -933,13 +785,12 @@ test("reactivates a deactivated nature and its category from their rows, the nat
 }) => {
   // The fake back has no example of a reactivation, and keeps no nature reactivated to propose.
   test.skip(!inService, "the service alone keeps a reactivation");
+  // Kept (the guide, « Un parcours lent »): measured by `make e2e-service` of this file, alone on a
+  // quiet slot, 8.6 s; at six workers 5.7 to 9.4 s, and in the conditions of the failures of the
+  // queue about 31 to 40 s — just past the 30 s of the default bound, with no margin under it.
   test.slow();
   const own = deactivable("B");
   const api = costsApi(browser, request, manager);
-  // The nature and its category made and deactivated by the API: the path above proves the
-  // deactivation from the row and the filter that shows them.
-  await api.make(own);
-  await api.deactivate(own);
   const {
     category,
     reactivation,
@@ -952,6 +803,11 @@ test("reactivates a deactivated nature and its category from their rows, the nat
   } = costTables(page, own);
 
   try {
+    // The nature and its category made and deactivated by the API: the path above proves the
+    // deactivation from the row and the filter that shows them. Made inside the `try`, the nature
+    // is left deactivated even where the category, or the deactivation, fails after it.
+    await api.make(own);
+    await api.deactivate(own);
     // Both tables showing every object, the deactivated ones offering their reactivation.
     await open(`&type_search=${own.natureCode}&type_is_active=all&category_is_active=all`);
     await expect(reactivation).toBeVisible({ timeout: WORKING });
