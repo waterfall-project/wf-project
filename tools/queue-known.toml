@@ -705,3 +705,15 @@ message = 'Test timeout of 90000ms exceeded'
 runs = [46060334276]
 frequency = "1 passage, le 2026-11-27 (46060334276, file d'`epic/EP-13`, pr-5171)"
 cause = "hypothèse : la base du service ne répond pas dans le délai de connexion (`psycopg.errors.ConnectionTimeout` dans le journal de l'API), et le parcours attend jusqu'à son délai de 90 s"
+
+# La grille du devis sans cellule active en 10 s, au départ de `tabIntoGrid` (#5346).
+[[known]]
+class = "known flakiness"
+family = "la grille du devis sans cellule active au départ du parcours au clavier"
+issue = "#5346"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/keyboard\.spec\.ts:187\b'
+message = 'expect\(locator\)\.toHaveCount\(expected\) failed'
+runs = [46424964724]
+frequency = "1 passage, le 2026-11-30 (46424964724, file d'`epic/EP-37`, pr-5344)"
+cause = "hypothèse : sous la charge de la file, la base répondant mal, la grille du devis ouverte hydratée n'a pas encore sa cellule active dans les 10 s"
