@@ -726,11 +726,17 @@ test("shows the deactivated natures and categories by the filter of the state of
     if (inService) {
       await expect(nature).toContainText("Désactivé", { timeout: WORKING });
       await expect(reactivation).toBeVisible();
-      // An active nature is not among the deactivated: searched under the same filter, it would
-      // show if the filter let it through (the search of the nature above could not tell).
-      await open(`&type_search=${encodeURIComponent("Main-d'œuvre")}&type_is_active=false`);
-      await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible({ timeout: WORKING });
-      await expect(natures.getByRole("row", { name: /Main-d'œuvre/ })).toHaveCount(0);
+      // An active nature is not among the deactivated. Searched under every state, its row shows —
+      // which proves the search finds it and the table is filled; the filter of the deactivated,
+      // picked from there, then takes it away (an absence read at once proved nothing).
+      const active = natures.getByRole("row", { name: /Main-d'œuvre/ });
+      await open(`&type_search=${encodeURIComponent("Main-d'œuvre")}&type_is_active=all`);
+      await expect(active).toHaveCount(1, { timeout: WORKING });
+      await openFilters(page, naturesRegion);
+      await pick(page, "État des objets de « Natures de coût »", "Désactivés", "radio");
+      await expect(page).toHaveURL(/type_is_active=false/, { timeout: WORKING });
+      await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible();
+      await expect(active).toHaveCount(0, { timeout: WORKING });
     }
     // Every category, the chip of their state lifted: the one under the nature, deactivated with it,
     // names the nature it is employed under.
