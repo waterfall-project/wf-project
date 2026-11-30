@@ -22,7 +22,7 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
 });
 
-describe("the label of a row of a grid", () => {
+describe("a truncated label", () => {
   it("bears its whole text as a tooltip when it is cut [US-3780]", () => {
     sized(300, 120);
     render(<TruncatedLabel>Retard de livraison des équipements</TruncatedLabel>);
@@ -37,5 +37,12 @@ describe("the label of a row of a grid", () => {
     const label = screen.getByText("Études");
     fireEvent.mouseEnter(label);
     expect(label.hasAttribute("title")).toBe(false);
+  });
+
+  it("adds the classes of its caller to the ellipsis of its box [US-3780]", () => {
+    sized(100, 120);
+    render(<TruncatedLabel className="min-w-0 font-semibold">Études</TruncatedLabel>);
+    const label = screen.getByText("Études");
+    expect(label).toHaveClass("truncate", "min-w-0", "font-semibold");
   });
 });

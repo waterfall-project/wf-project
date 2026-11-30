@@ -160,9 +160,9 @@ export function PhysicalProgressCell({ node }: { readonly node: PlanningNode }) 
     return formatShare(progress.value, locale, bounds);
   }
   // Not computable, said as such, and why when the API says it — seen and read with the cell,
-  // once: no `title`, which a screen reader would read again as its description (#334). That
-  // choice stands against #5249: the text is already read whole, and a tooltip would double it.
-  // The guard of legibility skips this box by `data-no-tooltip`.
+  // once: no `title`, which a screen reader would read again as its description (#334). That is
+  // the choice of #334, made for the screen reader; it says nothing of the pointer, and a box cut
+  // here shows no tooltip. The guard of legibility skips it by `data-no-tooltip`.
   const reason = progress.reason ?? null;
   return (
     <span data-no-tooltip="" className="truncate text-muted-foreground">

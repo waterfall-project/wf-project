@@ -7,7 +7,7 @@
  * (`helpCodeAt`), never written by hand, and the files that render a mark are listed, so a screen
  * that gains one is a failure until its help names it.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -75,12 +75,74 @@ const SIGMA_RENDERERS: Readonly<Record<string, readonly string[]>> = {
   "src/components/grid/computed-cell.tsx": GRIDS,
   "src/components/grid/header-cell.tsx": GRIDS,
   "src/components/portfolio/portfolio-value.tsx": ["/portfolio/projects", "/portfolio/cost-curve"],
+  // The cost structure renders Σ here too (`Breakdown`), and its help does not name it: left out
+  // until #5325 says whether the help or the screen changes. The pilot health and the workload
+  // import this file but render no Σ (`ComputableValue`, not `ComputedAmount`).
   "src/components/portfolio/portfolio-views.tsx": ["/portfolio/performance", "/portfolio/risks"],
   "src/components/remaining/remaining-summary.tsx": [`${IN_REVISION}/remaining`],
   "src/components/risks/provision-totals.tsx": [`${IN_REVISION}/risks`],
-  "src/components/risks/risk-coverage.tsx": [`${IN_REVISION}/risks`],
+  // `RiskCoverageSummary` on the risks and the remaining, `OccurredCost` on the portfolio risks.
+  "src/components/risks/risk-coverage.tsx": [
+    `${IN_REVISION}/risks`,
+    `${IN_REVISION}/remaining`,
+    "/portfolio/risks",
+  ],
   "src/components/risks/risk-detail.tsx": [`${IN_REVISION}/risks`],
 };
+
+/** The page of a screen, by its address: the `page.tsx` of `src/app` whose folders match it. */
+function pageOf(address: string): string {
+  let directory = path.join(process.cwd(), "src", "app");
+  for (const segment of address.split("/").filter((each) => each !== "")) {
+    const next = readdirSync(directory, { withFileTypes: true }).find(
+      (entry) =>
+        entry.isDirectory() &&
+        (entry.name === segment || (entry.name.startsWith("[") && !entry.name.includes("..."))),
+    );
+    if (next === undefined) {
+      throw new Error(`no folder for ${segment} of ${address}`);
+    }
+    directory = path.join(directory, next.name);
+  }
+  return path.join(directory, "page.tsx");
+}
+
+/** The source a module specifier of a file names, when it is one of ours. */
+function sourceOf(from: string, specifier: string): string | undefined {
+  const base = specifier.startsWith("@/")
+    ? path.join(process.cwd(), "src", specifier.slice(2))
+    : specifier.startsWith(".")
+      ? path.resolve(path.dirname(from), specifier)
+      : undefined;
+  return base === undefined
+    ? undefined
+    : [`${base}.tsx`, `${base}.ts`, path.join(base, "index.tsx")].find((file) => existsSync(file));
+}
+
+/** Whether a page reaches a source by its imports, however many modules they cross. */
+function reaches(page: string, target: string): boolean {
+  const seen = new Set<string>();
+  const queue = [page];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (file === undefined || seen.has(file)) {
+      continue;
+    }
+    seen.add(file);
+    if (file === target) {
+      return true;
+    }
+    for (const match of readFileSync(file, "utf-8").matchAll(
+      /(?:from|import)\s*["']([^"']+)["']/g,
+    )) {
+      const next = sourceOf(file, match[1] ?? "");
+      if (next !== undefined) {
+        queue.push(next);
+      }
+    }
+  }
+  return false;
+}
 
 /** The screens that show Σ: those of the renderers above, each once. */
 const SIGMA_SCREENS = [...new Set(Object.values(SIGMA_RENDERERS).flat())];
@@ -91,6 +153,14 @@ describe("the help names the marks of its screen", () => {
       .filter((file) => !/computed-(amount|mark)\.tsx$/.test(file))
       .sort();
     expect(found).toEqual(Object.keys(SIGMA_RENDERERS).sort());
+  });
+
+  it.each(
+    Object.entries(SIGMA_RENDERERS).flatMap(([file, screens]) =>
+      screens.map((screen) => [file, screen] as const),
+    ),
+  )("%s is imported, through the modules between, by the page of %s [US-3780]", (file, address) => {
+    expect(reaches(pageOf(address), path.join(process.cwd(), file))).toBe(true);
   });
 
   it.each(SIGMA_SCREENS)("says what Σ marks at %s, in both languages [US-3780]", (address) => {

@@ -13,8 +13,10 @@ import { cn } from "@/components/ui/utils";
 /**
  * A label that ends in an ellipsis when its box is short: on the pointer, it gains the whole text
  * as its tooltip. The tooltip is set as the pointer enters, and only when the label really
- * overflows, so that a label read whole bears none and no cell measures its box before.
- * `className` adds to the box (`block`, `min-w-0`…).
+ * overflows, so that a label read whole bears none and no cell measures its box before. The
+ * title is recomputed at each entry only: a box resized under a pointer that stays keeps the last.
+ * Not for the text of a button, which tells its whole text by the tooltip of its command, never by a
+ * `title` (`button-title-guard.test.ts`). `className` adds to the box (`block`, `min-w-0`…).
  */
 export function TruncatedLabel({
   children,

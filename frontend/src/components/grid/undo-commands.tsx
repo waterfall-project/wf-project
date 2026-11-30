@@ -46,7 +46,6 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
@@ -251,7 +250,9 @@ export function UndoCommands({ control }: { readonly control?: UndoControl | und
  * the description of each command (`id`) reads the whole text to a screen reader. Opened, it leaves
  * the focus on its button: it holds nothing to reach, and the focus given to it was kept there — Tab
  * did nothing, the popover looping on itself, as a browser showed (#3265) —; Tab goes on from the
- * button and closes it, Escape closes it, the focus on the button.
+ * button and closes it, Escape closes it, the focus on the button. Pressed, the popover opens the whole text:
+ * the box keeps no tooltip of its own (`data-no-tooltip`, which the guard of legibility reads), a
+ * second one would say the same twice, and a button bears no `title` (#5249).
  */
 function UnavailableReason({ id }: { readonly id: string }) {
   const t = useTranslations("grid.undo");
@@ -262,9 +263,10 @@ function UnavailableReason({ id }: { readonly id: string }) {
           id={id}
           type="button"
           data-reason=""
-          className="h-7 min-w-8 shrink basis-56 overflow-hidden rounded-sm text-left text-xs text-muted-foreground underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          data-no-tooltip=""
+          className="h-7 min-w-8 shrink basis-56 truncate rounded-sm text-left text-xs text-muted-foreground underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <TruncatedLabel className="block">{t("unavailable")}</TruncatedLabel>
+          {t("unavailable")}
         </button>
       </PopoverTrigger>
       <PopoverContent
