@@ -764,6 +764,20 @@ describe("a refusal by field whose code the catalogue does not know (FSO-06)", (
     });
   });
 
+  it("keeps the parameters of a refusal by field whose code is known [US-3840]", async () => {
+    const field = { pointer: "/code", code: "ALREADY_EXISTS", params: { value: "P-1" } };
+    const client = answering(() =>
+      Promise.resolve(
+        Response.json(
+          { code: "VALIDATION_FAILED", status: 422, fields: [field] },
+          { status: 422, headers: { "content-type": "application/problem+json" } },
+        ),
+      ),
+    );
+    const outcome = await decode(() => client.PATCH("/me/preferences", { body: {} }));
+    expect(outcome).toMatchObject({ kind: "refused", problem: { fields: [field] } });
+  });
+
   it.each(["fr", "en"] as const)(
     "says the generic refusal of validation for it, never the key of its code, in %s [US-3840]",
     async (locale) => {

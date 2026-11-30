@@ -182,16 +182,20 @@ describe("the connections of the client, on a real socket (#1145)", () => {
 const SHORT_MS = 50;
 
 /**
- * The delays of the client shortened to `SHORT_MS`, still those of the platform — a real
- * `AbortSignal.timeout`, on its own timers —: the delays asked for, read and write, recorded.
+ * The delays of the client shortened to `SHORT_MS`, still on the platform's timers: the delays
+ * asked for, read and write, recorded; any other timer left as it is.
  */
 function shortDelays(): number[] {
   const asked: number[] = [];
-  const platform = AbortSignal.timeout.bind(AbortSignal);
-  vi.spyOn(AbortSignal, "timeout").mockImplementation((delay) => {
-    asked.push(delay);
-    return platform(SHORT_MS);
-  });
+  const platform = globalThis.setTimeout;
+  const shortened = (handler: () => void, delay?: number) => {
+    if (delay === READ_TIMEOUT_MS || delay === WRITE_TIMEOUT_MS) {
+      asked.push(delay);
+      return platform(handler, SHORT_MS);
+    }
+    return platform(handler, delay);
+  };
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(shortened as typeof setTimeout);
   return asked;
 }
 

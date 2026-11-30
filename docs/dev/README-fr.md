@@ -3089,12 +3089,16 @@ liste ne nomme pas, ou aucun — la fait `Dropped`, dont le décodeur fait une i
 `sent` : `OutcomeNotice` dit que l'opération a pu aboutir, et relit l'écran (`router.refresh`), la
 commande indisponible jusqu'au retour de la relecture (US-2240). La liste est celle des codes qui
 disent que rien n'est parti : dire de recommencer une écriture peut-être faite est l'erreur évitée.
-Chaque échange est borné, lecture de sa réponse comprise, par `AbortSignal.timeout`, joint au signal
-que son appelant donne, s'il en donne un, et remis à `fetch` lui-même : `READ_TIMEOUT_MS`, 30
-secondes, pour une lecture — ses deux envois —, `WRITE_TIMEOUT_MS`, 60 secondes, pour une écriture.
+Chaque échange est borné par un délai (`Deadline`), joint au signal que son appelant donne, s'il en
+donne un, et remis à `fetch` lui-même : `READ_TIMEOUT_MS`, 30 secondes, pour une lecture — ses deux
+envois, la seconde n'ayant que le reste —, `WRITE_TIMEOUT_MS`, 60 secondes, pour une écriture, son
+envoi compris. Il borne l'attente de la réponse, jusqu'à ses en-têtes ; le corps, lui, n'est borné
+que comme une inactivité : coupé s'il reste muet pendant le même délai, qui repart à chaque morceau
+reçu — une sauvegarde ou le résultat d'une tâche relayés au navigateur prennent le temps qu'il faut.
 Une lecture qui dépasse son délai est l'API hors d'atteinte (`Unreachable`), une écriture qui dépasse
-le sien est `Dropped`, comme ci-dessus : elle était partie (US-3840). Sans eux, seuls les délais
-d'undici, cinq minutes, bornaient l'attente. `WATERFALL_API_CONNECTIONS` dit
+le sien est `Dropped`, comme ci-dessus : elle était partie (US-3840). Un appelant qui abandonne
+l'échange reçoit sa propre raison, quelle qu'elle soit. Sans eux, seuls les délais d'undici, cinq
+minutes, bornaient l'attente. `WATERFALL_API_CONNECTIONS` dit
 comment le serveur tient ses connexions : `kept`, ou rien, en production comme en développement ;
 `closed`, une connexion par requête, fermée une fois répondue (`Connection: close`), que seul le
 harnais pose (« Un parcours de bout en bout »), et que le serveur, démarré ainsi hors du harnais du

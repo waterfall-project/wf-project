@@ -377,21 +377,45 @@ describe("a write whose connection is lost once it has left (US-2240)", () => {
   });
 });
 
-/**
- * The delays of the platform on the fake timers: `AbortSignal.timeout` runs on timers of Node's
- * own, which the fake ones do not reach; the signal made here aborts as it does, with the same
- * reason, on the faked `setTimeout` — no test waits thirty real seconds.
- */
+/** The delays of the client on the fake timers: no test waits thirty real seconds. */
 function fakeDeadlines(): void {
-  // `setImmediate` stays the platform's, for `state` to let every pending callback run.
+  // `setImmediate` stays the platform's, for `watched` to let every pending callback run.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  vi.spyOn(AbortSignal, "timeout").mockImplementation((delay) => {
-    const controller = new AbortController();
-    setTimeout(() => {
-      controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
-    }, delay);
-    return controller.signal;
-  });
+}
+
+/**
+ * An answer whose status and headers come at once, and its body in the parts given, each after the
+ * delay given since the one before, as long as told; then it ends, or stays silent when told so,
+ * until the signal of the exchange aborts it — failing then with the reason of the signal, as
+ * undici does.
+ */
+function streamed(parts: readonly string[], spacing: number, end: "ends" | "silent"): Send {
+  return (_, { signal }) => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        signal.addEventListener("abort", () => {
+          controller.error(signal.reason);
+        });
+        const next = (index: number) => {
+          if (signal.aborted) {
+            return;
+          }
+          if (index === parts.length) {
+            if (end === "ends") {
+              controller.close();
+            }
+            return;
+          }
+          controller.enqueue(new TextEncoder().encode(parts[index]));
+          setTimeout(() => {
+            next(index + 1);
+          }, spacing);
+        };
+        next(0);
+      },
+    });
+    return Promise.resolve(new Response(body, { headers: { "content-type": "text/plain" } }));
+  };
 }
 
 /**
@@ -481,26 +505,105 @@ describe("an API that does not answer (FSO-07)", () => {
     expect(await read).toBeUndefined();
   });
 
-  it("bounds the reading of an answer by the same delay: a body cut short is the API out of reach [US-3840]", async () => {
+  it("reads a body that flows past the delay to its end: three parts twenty seconds apart [US-3840]", async () => {
     fakeDeadlines();
-    // Its status and headers sent, its body never ended, until the signal of the exchange aborts it.
-    const send: Send = (_, { signal }) => {
-      const body = new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('{"status":'));
-          signal.addEventListener("abort", () => {
-            controller.error(signal.reason);
-          });
-        },
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: streamed(["a", "b", "c"], 20_000, "ends"),
+    });
+    const read = client.GET("/health", { parseAs: "text" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    const { data } = await read;
+    expect(data).toBe("abc");
+  });
+
+  it("cuts a body silent for the delay of a read, counted from its last part, as the API out of reach [US-3840]", async () => {
+    fakeDeadlines();
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: streamed(["a", "b"], 20_000, "silent"),
+    });
+    const read = watched(client.GET("/health", { parseAs: "text" }));
+    // Its last part at twenty seconds, then nothing.
+    await vi.advanceTimersByTimeAsync(20_000 + READ_TIMEOUT_MS - 1);
+    expect(await read()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    const error = await read();
+    expect(error).toBeInstanceOf(Unreachable);
+    expect(error).not.toBeInstanceOf(Dropped);
+  });
+
+  it("cuts the body of a write silent for the delay of a write as one that may have been done [US-3840]", async () => {
+    fakeDeadlines();
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: streamed(["a"], 1, "silent"),
+    });
+    const write = watched(client.POST("/projects", { body: { label: "Poste" }, parseAs: "text" }));
+    await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS - 1);
+    expect(await write()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await write()).toBeInstanceOf(Dropped);
+  });
+
+  it("gives the read sent again what is left of the delay, not a delay anew [US-3840]", async () => {
+    fakeDeadlines();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const sent: Request[] = [];
+    const send: Send = (request, { signal }) => {
+      sent.push(request);
+      return new Promise((_, reject) => {
+        if (sent.length === 1) {
+          // The first sending dropped at twenty-nine seconds.
+          setTimeout(() => {
+            reject(rejection("UND_ERR_SOCKET"));
+          }, READ_TIMEOUT_MS - 1_000);
+        }
+        signal.addEventListener("abort", () => {
+          reject(signal.reason as Error);
+        });
       });
-      return Promise.resolve(
-        new Response(body, { headers: { "content-type": "application/json" } }),
-      );
     };
     const client = createApiClient({ address: "http://localhost:4010", fetch: send });
     const read = watched(client.GET("/health"));
-    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS - 1);
+    expect(await read()).toBe("pending");
+    expect(sent).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
     expect(await read()).toBeInstanceOf(Unreachable);
+  });
+
+  it("gives the answer with its status, its headers and its url [US-3840]", async () => {
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: (request) => {
+        const answer = Response.json(
+          { status: "ok" },
+          { status: 200, headers: { "x-request-id": "abc" } },
+        );
+        Object.defineProperty(answer, "url", { value: request.url });
+        return Promise.resolve(answer);
+      },
+    });
+    const { data, response } = await client.GET("/health");
+    expect(data).toEqual({ status: "ok" });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-request-id")).toBe("abc");
+    expect(response.url).toBe(`http://localhost:4010${API_PREFIX}/health`);
+  });
+
+  it("gives the reason of a caller that aborts the call, a TypeError included [US-3840]", async () => {
+    fakeDeadlines();
+    const { send } = silent();
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    const caller = new AbortController();
+    const read = watched(client.GET("/health", { signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(0);
+    const reason = new TypeError("fetch failed", { cause: new Error("the caller left") });
+    caller.abort(reason);
+    const error = await read();
+    expect(error).toBe(reason);
+    expect(error).not.toBeInstanceOf(Unreachable);
   });
 
   it("keeps the reason of a caller that aborts the call itself, before the delay [US-3840]", async () => {

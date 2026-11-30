@@ -201,15 +201,17 @@ export class Dropped extends Unreachable {
 const READS = new Set(["GET", "HEAD"]);
 
 /**
- * How long a read waits for the API, its answer read whole, before it is the API out of reach
- * (`Unreachable`, US-3840): long past the slowest read of a screen, short of the five minutes
- * undici would wait for an answer that does not come.
+ * How long a read waits for the API to answer — both its sendings —, and how long its answer may
+ * stay silent once begun, before it is the API out of reach (`Unreachable`, US-3840): long past
+ * the slowest read of a screen, short of the five minutes undici would wait for an answer that
+ * does not come.
  */
 export const READ_TIMEOUT_MS = 30_000;
 
 /**
- * How long a write waits for the API, its answer read whole, before it is a write that may have
- * been done (`Dropped`, US-2240, US-3840): twice a read's, a write doing more on the API.
+ * How long a write waits for the API to answer, its request sent whole within it, and how long its
+ * answer may stay silent once begun, before it is a write that may have been done (`Dropped`,
+ * US-2240, US-3840): twice a read's, a write doing more on the API.
  */
 export const WRITE_TIMEOUT_MS = 60_000;
 
@@ -273,14 +275,60 @@ function marked(error: unknown, read: boolean): unknown {
 }
 
 /**
- * What an exchange with the API failed with, marked: the API out of reach for a read whose delay
- * ran out (`READ_TIMEOUT_MS`), a write that may have been done for a write whose delay ran out
- * (`WRITE_TIMEOUT_MS`) — it had left, and the API may be doing it still —, and the rejection of
- * `fetch` as `marked` says otherwise. An exchange the caller aborted itself, before its delay,
- * keeps the caller's reason: nothing failed.
+ * The delay of an exchange (US-3840). Armed when the request leaves, it bounds the wait for its
+ * answer — its status and headers —, both sendings of a read. Once they have come, it is armed
+ * again only while a part of the body is awaited, and starts over at each part that comes: it
+ * bounds a body that stays silent, never one that flows — a backup or the result of a task
+ * relayed to the browser takes the time it takes. Run out, it aborts the exchange with the
+ * reason `AbortSignal.timeout` gives.
  */
-function failure(error: unknown, read: boolean, deadline: AbortSignal): unknown {
-  if (deadline.aborted) {
+class Deadline {
+  private readonly controller = new AbortController();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private readonly delay: number) {
+    this.arm();
+  }
+
+  /** The signal the delay run out aborts. */
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+
+  /** Whether the delay ran out. */
+  get expired(): boolean {
+    return this.controller.signal.aborted;
+  }
+
+  /** Count the delay anew from now, unless it has run out. */
+  arm(): void {
+    this.stop();
+    if (!this.expired) {
+      this.timer = setTimeout(() => {
+        this.controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
+      }, this.delay);
+    }
+  }
+
+  /** Stop counting: nothing is awaited of the API. */
+  stop(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+}
+
+/**
+ * What an exchange with the API failed with, marked. An exchange its caller aborted gives the
+ * caller's reason, whatever it is — a `TypeError` included —: nothing failed, the caller left.
+ * Otherwise, the API out of reach for a read whose delay ran out (`READ_TIMEOUT_MS`), a write that
+ * may have been done for a write whose delay ran out (`WRITE_TIMEOUT_MS`) — it had left, and the
+ * API may be doing it still —, and the rejection of `fetch` as `marked` says otherwise.
+ */
+function failure(error: unknown, read: boolean, caller: AbortSignal, deadline: Deadline): unknown {
+  if (caller.aborted) {
+    return caller.reason;
+  }
+  if (deadline.expired) {
     return read ? new Unreachable(error) : new Dropped(error);
   }
   return marked(error, read);
@@ -290,11 +338,21 @@ function failure(error: unknown, read: boolean, deadline: AbortSignal): unknown 
 const NULL_BODY: ReadonlySet<number> = new Set([101, 103, 204, 205, 304]);
 
 /**
- * The answer of the API, its body failing as `failure` marks it: the delay of the exchange bounds
- * the reading of its body too, and a body cut short by it is the API out of reach — or a write
- * that may have been done —, never an `AbortError` the decoder would take for a defect.
+ * The answer of the API, its body bounded by the delay of the exchange as a silence (`Deadline`),
+ * and failing as `failure` marks it: a body cut short is the API out of reach — or a write that
+ * may have been done —, never an `AbortError` the decoder would take for a defect.
+ *
+ * The answer is a copy, its body read through the one given: it keeps the status, its text, the
+ * headers, and the `url`, `redirected` and `type` of the answer, set on the copy itself — a
+ * `Response` made anew has none of its own, and a clone of the copy has them no more.
  */
-function boundedAnswer(response: Response, read: boolean, deadline: AbortSignal): Response {
+function boundedAnswer(
+  response: Response,
+  read: boolean,
+  caller: AbortSignal,
+  deadline: Deadline,
+): Response {
+  deadline.stop();
   const source = response.body;
   if (source === null || NULL_BODY.has(response.status)) {
     return response;
@@ -302,6 +360,8 @@ function boundedAnswer(response: Response, read: boolean, deadline: AbortSignal)
   const reader = source.getReader();
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
+      // Armed while a part is awaited alone: a reader that takes its time is not the API silent.
+      deadline.arm();
       try {
         const chunk = await reader.read();
         if (chunk.done) {
@@ -310,15 +370,24 @@ function boundedAnswer(response: Response, read: boolean, deadline: AbortSignal)
           controller.enqueue(chunk.value);
         }
       } catch (error) {
-        controller.error(failure(error, read, deadline));
+        controller.error(failure(error, read, caller, deadline));
+      } finally {
+        deadline.stop();
       }
     },
     cancel(reason) {
+      deadline.stop();
       return reader.cancel(reason);
     },
   });
-  const { status, statusText, headers } = response;
-  return new Response(body, { status, statusText, headers });
+  const { status, statusText, headers, url, redirected, type } = response;
+  const copy = new Response(body, { status, statusText, headers });
+  Object.defineProperties(copy, {
+    url: { value: url },
+    redirected: { value: redirected },
+    type: { value: type },
+  });
+  return copy;
 }
 
 /**
@@ -331,10 +400,10 @@ function boundedAnswer(response: Response, read: boolean, deadline: AbortSignal)
  * the API out of reach, and the first drop is written to the log of the server — its method and
  * path, never its query —, never passed over in silence.
  *
- * Each exchange is bounded, the reading of its answer included, by a delay — `READ_TIMEOUT_MS`
- * for a read, both its sendings, `WRITE_TIMEOUT_MS` for a write — joined to the signal its caller
- * gave, if any: past it, a read is the API out of reach, a write one that may have been done
- * (US-3840).
+ * Each exchange is bounded by a delay (`Deadline`) — `READ_TIMEOUT_MS` for a read, both its
+ * sendings, `WRITE_TIMEOUT_MS` for a write —, joined to the signal its caller gave, if any: the
+ * wait for its answer, then each silence of its body. Past it, a read is the API out of reach, a
+ * write one that may have been done (US-3840).
  */
 function transport(send: Send, connections: Connections) {
   return async (request: Request): Promise<Response> => {
@@ -342,24 +411,29 @@ function transport(send: Send, connections: Connections) {
       request.headers.set("Connection", "close");
     }
     const read = READS.has(request.method);
-    const deadline = AbortSignal.timeout(read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+    const caller = request.signal;
+    const deadline = new Deadline(read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
     // Given to `fetch` itself, rather than followed by a request made anew.
-    const exchange = { signal: AbortSignal.any([request.signal, deadline]) };
+    const exchange = { signal: AbortSignal.any([caller, deadline.signal]) };
     try {
       // A read keeps its request whole, to be sent again.
-      return boundedAnswer(await send(read ? request.clone() : request, exchange), read, deadline);
+      const response = await send(read ? request.clone() : request, exchange);
+      return boundedAnswer(response, read, caller, deadline);
     } catch (error) {
-      if (!read || deadline.aborted || !failedWith(error, DROPPED)) {
-        throw failure(error, read, deadline);
+      if (!read || caller.aborted || deadline.expired || !failedWith(error, DROPPED)) {
+        deadline.stop();
+        throw failure(error, read, caller, deadline);
       }
       // The path alone: the query may carry what the log of the server has no need of.
       const { pathname } = new URL(request.url);
       console.warn(`The API dropped the connection of ${request.method} ${pathname}`, error);
     }
+    // The delay runs on, not anew: the read sent again has what is left of it.
     try {
-      return boundedAnswer(await send(request, exchange), read, deadline);
+      return boundedAnswer(await send(request, exchange), read, caller, deadline);
     } catch (error) {
-      throw failure(error, read, deadline);
+      deadline.stop();
+      throw failure(error, read, caller, deadline);
     }
   };
 }

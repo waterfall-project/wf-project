@@ -3073,12 +3073,15 @@ this list does not name, or none — makes it `Dropped`, which the decoder makes
 `unreachable` with `sent`: `OutcomeNotice` says that the operation may have gone through, and reads
 the screen anew (`router.refresh`), the command unavailable until the reading is back (US-2240). The
 list is that of the codes saying nothing left: telling to do again a write that may be done is the
-error avoided. Every exchange is bounded, the reading of its answer included, by
-`AbortSignal.timeout`, joined to the signal its caller gives, if any, and given to `fetch` itself:
-`READ_TIMEOUT_MS`, 30 seconds, for a read — both its sendings —, `WRITE_TIMEOUT_MS`, 60 seconds,
-for a write. A read past its delay is the API out of reach (`Unreachable`), a write past its delay
-is `Dropped`, as above: it had left (US-3840). Without them, undici's delays, five minutes, bounded
-the wait alone.
+error avoided. Every exchange is bounded by a delay (`Deadline`), joined to the signal its caller
+gives, if any, and given to `fetch` itself: `READ_TIMEOUT_MS`, 30 seconds, for a read — both its
+sendings, the second having only what is left —, `WRITE_TIMEOUT_MS`, 60 seconds, for a write, its
+sending included. It bounds the wait for the answer, up to its headers; the body is bounded only as
+a silence: cut if it stays silent for the same delay, which starts over at each part received — a
+backup or the result of a task relayed to the browser takes the time it takes. A read past its
+delay is the API out of reach (`Unreachable`), a write past its delay is `Dropped`, as above: it had
+left (US-3840). A caller that abandons the exchange gets its own reason, whatever it is. Without
+them, undici's delays, five minutes, bounded the wait alone.
 `WATERFALL_API_CONNECTIONS` says how the server holds its connections: `kept`, or nothing,
 in production as in development; `closed`, one connection per request, closed once answered
 (`Connection: close`), which only the harness sets (« An end-to-end path »), and which the server,
