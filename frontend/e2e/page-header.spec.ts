@@ -128,6 +128,8 @@ test("the title of a screen of a project does not move for a project of a long n
     throw new Error("no screen of a project");
   }
   const before = await measure(page, screen);
+  const list = page.locator('[data-slot="breadcrumb-list"]');
+  const oneLine = (await list.boundingBox())?.height ?? 0;
   // The fake back names its project once: the name is lengthened in the page, which is what the
   // bar lays out. A name that takes the line — and the crumb of the page under it — makes three
   // lines, and the bar, which keeps two (US-3780), grows: the title moves then, which this test
@@ -137,9 +139,13 @@ test("the title of a screen of a project does not move for a project of a long n
     .getByText(PROJECT_NAME)
     .first()
     .evaluate((crumb) => {
-      crumb.textContent = "A long name of a project that wraps ".repeat(3);
+      crumb.textContent = "A long name of a project that wraps ".repeat(2);
     });
   const after = await titleOf(page, screen.address);
+  // The name does wrap: the test would prove nothing on a crumb that stays on its line.
+  expect((await list.boundingBox())?.height ?? 0, "the crumb with a long name").toBeGreaterThan(
+    oneLine + 10,
+  );
   expect(
     Math.abs(after.top - before.top),
     `the title of ${screen.address} with a long name`,

@@ -131,6 +131,18 @@ function measureGrids(page: Page): Promise<Measure[]> {
         level = level.parentElement;
       }
       const line = lineOf(bar);
+      // The height a bar takes in the column of the screen: its box less its negative margins. A bar
+      // that scrolls pads its box by 4 points a side and pulls it back by as much (`-my-1 py-1`),
+      // room for the focus ring that it would otherwise clip (#3459); the box grows, the screen
+      // does not lose a point, and it is the point lost that this measures.
+      const occupied = (element: HTMLElement): number => {
+        const style = getComputedStyle(element);
+        return (
+          element.offsetHeight +
+          (Number.parseFloat(style.marginTop) || 0) +
+          (Number.parseFloat(style.marginBottom) || 0)
+        );
+      };
       const parts = Array.from(line.children).flatMap((child) => {
         const rect = child.getBoundingClientRect();
         return rect.width === 0
@@ -150,7 +162,7 @@ function measureGrids(page: Page): Promise<Measure[]> {
         covered,
         frame: frame.offsetWidth,
         bar: bar.offsetWidth,
-        barHeight: line.offsetHeight,
+        barHeight: occupied(line),
       };
       // A table narrower than the bar: the bar keeps what it needs for one line.
       bar.style.width = "100px";
@@ -161,7 +173,7 @@ function measureGrids(page: Page): Promise<Measure[]> {
       const narrowBar = {
         // A bar that scrolls keeps the width of its frame: what it holds is its scroll width.
         width: Math.max(line.offsetWidth, line.scrollWidth),
-        height: line.offsetHeight,
+        height: occupied(line),
         children: children.map((child) => child.offsetWidth),
         gap: Number.parseFloat(getComputedStyle(line).columnGap) || 0,
         search: searching instanceof HTMLElement ? searching.offsetWidth : undefined,
