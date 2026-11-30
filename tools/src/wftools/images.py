@@ -20,9 +20,11 @@ holds it for none, none takes it if it holds it for all three; anything else —
 registry does not say — publishes the tags of the commit and of the branch, poses the version on
 none, and fails naming the images. An epic branch never takes it — a demonstration would pass for
 the release —, and the label of the version of an image that does not take it says so
-(``0.1.0+epic-EP-03``, ``0.1.0+main``). The publication decides the version, never poses it: it
-writes it in ``DIGESTS`` (``version.env``), and ``wftools.release`` poses it on the digests pushed
-once the paths of the version passed on them (US-2990, WF-QUA-0050-A).
+(``0.1.0+epic-EP-03``, ``0.1.0+main``); an image built to take it carries it bare, though the tag
+is posed only after the paths: an image whose paths fail keeps that label. The publication decides
+the version, never poses it: it writes it in ``DIGESTS`` (``version.env``), and
+``wftools.release`` poses it on the digests pushed once the paths of the version passed on them
+(US-2990, WF-QUA-0050-A).
 
 The branch and the commit are those of the checkout, unless ``IMAGE_BRANCH`` and ``IMAGE_COMMIT``
 name them, as the chain does. Nothing is passed to a build but its context: no build argument, no
@@ -258,8 +260,10 @@ def labels(
     """Return the labels of an image: what it is, where it comes from, which version it is.
 
     They replace those of the base image, which name its own project — that of Keycloak does.
-    The version is bare on an image that takes its tag alone; on any other — outside main, or on
-    main once the version is published —, it says the branch the image is built from.
+    The version is bare on an image built on main to take it (``posed``). The tag itself is posed
+    only after the paths of the version, so an image whose paths fail keeps the bare label: the
+    label is part of the digest the paths played, and changing it would change that digest. On any
+    other image — outside main, or on main once the version is published —, it says the branch.
     """
     return {
         "org.opencontainers.image.title": image.package,

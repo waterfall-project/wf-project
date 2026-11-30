@@ -190,7 +190,8 @@ jobs:
     needs: publish
     if: >-
       !cancelled()
-      && (github.event_name == 'workflow_dispatch' || needs.publish.outputs.version != '')
+      && (github.event_name == 'workflow_dispatch'
+      || (needs.publish.result == 'success' && needs.publish.outputs.version != ''))
     runs-on: ubuntu-26.04
     # The images of the service platform, Keycloak's with its extension, then the set: most of an
     # hour on a workstation, not yet measured on a runner.

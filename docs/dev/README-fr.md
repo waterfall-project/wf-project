@@ -4016,7 +4016,8 @@ connexion au registre, et aucune construction ne reçoit d'argument ni de secret
   d'EPIC ou celle d'un lot : `gh workflow run images --ref <branche>`), le même flux éprouve une
   version avant de la poser : rien n'est publié, `paths` construit lui-même les images du dépôt
   (`make images`), que `make e2e-release` pousse dans un registre de l'exécution, et aucune
-  étiquette n'est posée. `tools/tests/test_release.py` tient l'ordre des travaux et la condition de
+  étiquette n'est posée. La pose contre ghcr.io ne s'éprouve pas hors de la chaîne : c'est le
+  premier passage réel sur `main` qui monte la version qui la prouve. `tools/tests/test_release.py` tient l'ordre des travaux et la condition de
   l'étiquette, sur un modèle de la façon dont GitHub saute un travail.
 - **L'étiquette de version est immuable.** Elle ne se pose que depuis `main`, une seule fois, et
   pour les trois images ensemble, qui viennent alors d'un même commit : avant de la décider,
@@ -4032,7 +4033,9 @@ connexion au registre, et aucune construction ne reçoit d'argument ni de secret
   la version se règle alors à la main, ou en la montant. Une branche d'EPIC, qui porte la même
   version, ne la pose jamais ; le label `org.opencontainers.image.version` d'une image qui ne
   prend pas l'étiquette de version le dit (`0.1.0+epic-EP-03` hors de `main`, `0.1.0+main` sur
-  `main` une fois la version publiée). Chaque image porte aussi son propre `title` et son `url`,
+  `main` une fois la version publiée) ; une image construite pour la prendre la porte nue, bien que
+  l'étiquette ne se pose qu'après les parcours : une image dont les parcours échouent garde ce
+  label, qu'on ne change pas après coup sans changer l'empreinte que les parcours ont jouée. Chaque image porte aussi son propre `title` et son `url`,
   qui remplacent ceux de son image de base. Cette immuabilité est tenue par l'outil, non par le
   registre : ghcr.io ne la garantit pas, et laisse réécrire une étiquette à tout jeton qui peut
   écrire les paquets du dépôt — celui d'`images.yml`, mais aussi celui du travail `mirror` d'une

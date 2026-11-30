@@ -384,6 +384,16 @@ def test_each_image_is_labelled_by_its_own_name_its_source_its_commit_and_its_ve
         }
 
 
+@pytest.mark.requirement("WF-QUA-0050-A")
+def test_an_image_built_to_take_the_version_is_labelled_with_it_before_the_tag_is_posed() -> None:
+    # The tag is posed after the paths; the label stays bare so that the digest the paths play is
+    # the one the tag names. An image whose paths fail keeps it (documented in the guide).
+    (command, *_) = images.commands("main", COMMIT, VERSION, push=False, posed=True)
+    assert f"org.opencontainers.image.version={VERSION}" in command
+    tagged = [command[i + 1] for i, word in enumerate(command) if word == "--tag"]
+    assert not any(tag.endswith(f":{VERSION}") for tag in tagged)
+
+
 def says(digest: str) -> str:
     """Return the end of a ``docker push``: the line that names the digest of the manifest."""
     return f"digest: {digest} size: 856"

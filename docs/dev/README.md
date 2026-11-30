@@ -3983,7 +3983,8 @@ to the registry, and no build receives an argument or a secret (WF-SEC-0010):
   branch or the branch of a lot: `gh workflow run images --ref <branch>`), the same flow tries a
   version before it is set: nothing is published, `paths` builds the images of the repository
   itself (`make images`), which `make e2e-release` pushes to a registry of the run, and no tag is
-  set. `tools/tests/test_release.py` holds the order of the jobs and the condition of the tag, on a
+  set. Setting a tag against ghcr.io cannot be tried outside the chain: the first real run on
+  `main` that raises the version is what proves it. `tools/tests/test_release.py` holds the order of the jobs and the condition of the tag, on a
   model of how GitHub skips a job.
 - **The version tag is immutable.** It is set only from `main`, once only, and for the three images
   together, which then come from one same commit: before deciding it, the tool asks the registry,
@@ -3998,7 +3999,10 @@ to the registry, and no build receives an argument or a secret (WF-SEC-0010):
   and what the registry said of it; the version is then settled by hand, or by raising it. An epic
   branch, which carries the same version, never sets it; the label
   `org.opencontainers.image.version` of an image that does not take the version tag says so
-  (`0.1.0+epic-EP-03` outside `main`, `0.1.0+main` on `main` once the version is published). Each
+  (`0.1.0+epic-EP-03` outside `main`, `0.1.0+main` on `main` once the version is published); an
+  image built to take it carries it bare, though the tag is set only after the paths: an image
+  whose paths fail keeps that label, which is not changed afterwards without changing the digest
+  the paths played. Each
   image also carries its own `title` and its `url`, which replace those of its base image. This
   immutability is held by the tool, not by the registry: ghcr.io does not guarantee it, and lets a
   tag be rewritten by any token that can write the packages of the repository — that of

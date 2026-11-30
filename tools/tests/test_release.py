@@ -40,10 +40,19 @@ TOKEN = re.compile(r"\s*('[^']*'|\(\)|[()]|&&|\|\||==|!=|!|[\w.-]+)")
 def evaluated(expression: str, values: Mapping[str, str]) -> bool:
     """Evaluate the `if` of a job as GitHub would, the names it reads given their values.
 
-    The expressions of the workflow alone: `||` over `&&` over `!`, a name compared to a string,
-    parentheses, ``cancelled()`` false (no run of the model is cancelled), ``true``.
+    Bounded to the operators the workflow uses, and refusing any other: `||` over `&&` over `!`,
+    `==` and `!=` between a name and a string, parentheses, the calls ``cancelled()`` (false: no
+    run of the model is cancelled) and the literal ``true``. A function (``success()``,
+    ``contains(...)``, ``failure()``), an operator (``<``, ``>=``) or a character outside these
+    fails the test, rather than being read as something else.
     """
-    words = TOKEN.findall(expression.strip().removeprefix("${{").removesuffix("}}"))
+    text = expression.strip().removeprefix("${{").removesuffix("}}").strip()
+    words: list[str] = []
+    while text:
+        found = TOKEN.match(text)
+        assert found, f"the model evaluates no such expression: {expression!r} at {text!r}"
+        words.append(found[1])
+        text = text[found.end() :].strip()
 
     def either() -> bool:
         found = both()
@@ -72,8 +81,9 @@ def evaluated(expression: str, values: Mapping[str, str]) -> bool:
             return False
         if word == "true":
             return True
+        assert word in values, f"the model knows no name {word!r}: {expression!r}"
         operator, other = words.pop(0), words.pop(0).strip("'")
-        assert operator in {"==", "!="}, expression
+        assert operator in {"==", "!="}, f"the model knows no operator {operator!r}: {expression!r}"
         return (values[word] == other) == (operator == "==")
 
     found = either()
@@ -101,7 +111,11 @@ def runs(event: str, version: str = "", failing: frozenset[str] = frozenset()) -
         condition = str(job.get("if", "true"))
         values = {
             "github.event_name": event,
-            "needs.publish.outputs.version": version if results.get("publish") == "success" else "",
+            # GitHub keeps the outputs of a job that failed, for the steps that ran: a publication
+            # that fails after its step `pending` still says its version.
+            "needs.publish.outputs.version": (
+                version if results.get("publish") in {"success", "failure"} else ""
+            ),
             **{f"needs.{need}.result": results[need] for need in needs(job)},
         }
         chosen = evaluated(condition, values)
@@ -141,11 +155,31 @@ def test_the_publication_orders_the_images_the_paths_then_the_tag_of_the_version
 def test_a_path_that_fails_stops_the_publication_and_no_tag_is_posed() -> None:
     # « L'échec de l'un empêche la publication. »
     assert not STATUS.search(jobs()["version"]["if"])
+    assert jobs()["version"]["if"] == (
+        "github.event_name == 'push' && needs.publish.outputs.version != ''"
+    )
     failed = runs("push", VERSION, frozenset({"paths"}))
     assert failed["version"] == "skipped"
     for stage in ("publish", "reference"):
         assert runs("push", VERSION, frozenset({stage}))["version"] == "skipped"
     assert runs("push", VERSION)["version"] == "success"
+
+
+@pytest.mark.requirement("WF-QUA-0050-A")
+def test_a_publication_that_fails_after_its_version_was_decided_plays_nothing_after_it() -> None:
+    # GitHub keeps the outputs of a failed job: its version is still said, and must not be read.
+    failed = runs("push", VERSION, frozenset({"publish"}))
+    assert failed["publish"] == "failure"
+    for stage in ("reference", "paths", "version"):
+        assert failed[stage] == "skipped"
+
+
+@pytest.mark.parametrize(
+    "expression", ["success()", "contains(a, 'b')", "a.b < 'c'", "a.b >= 'c'", "a.b == 'c' ; x"]
+)
+def test_the_model_refuses_an_expression_it_does_not_evaluate(expression: str) -> None:
+    with pytest.raises(AssertionError):
+        evaluated(expression, {"a.b": "c"})
 
 
 @pytest.mark.requirement("WF-QUA-0050-A")
@@ -375,7 +409,7 @@ def test_a_tag_refused_or_read_back_on_another_digest_fails() -> None:
                 self.held[command[5]] = holds(OTHER)
             return code, said
 
-    with pytest.raises(release.ReleaseError, match="does not name the images of the paths for"):
+    with pytest.raises(release.ReleaseError, match=r"is posed, but on another digest.*keycloak"):
         release.pose(VERSION, DIGESTS, Moved({}).read)
 
 

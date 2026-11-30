@@ -205,7 +205,10 @@ def pose(release: str, digests: Mapping[str, str], read: Read) -> list[str]:
     if wrong := [
         name for name, digest in holding(release, read).items() if digest != digests[name]
     ]:
-        message = f"the tag {release} does not name the images of the paths for {', '.join(wrong)}"
+        message = (
+            f"the tag {release} is posed, but on another digest than the paths played, "
+            f"for {', '.join(wrong)}"
+        )
         raise ReleaseError(message)
     return posed
 
