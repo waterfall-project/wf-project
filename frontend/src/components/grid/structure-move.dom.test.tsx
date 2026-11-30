@@ -17,6 +17,7 @@ import {
   type Problem,
   reached,
 } from "@/test/fixtures";
+import { allShown } from "@/test/grid-preferences";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { menuItemIn, queryMenuItemIn } from "@/test/menu";
 import { estimateReference } from "@/test/reference";
@@ -24,6 +25,7 @@ import { estimateReference } from "@/test/reference";
 import { EstimateGrid } from "./estimate-grid";
 import type { NodeList, NodeSortColumn } from "./nodes";
 import { breakdownItems, type WorkBreakdownReading } from "./planning-attachment";
+import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 import { RemainingGrid } from "./remaining-grid";
@@ -143,7 +145,7 @@ function nestedGrid(nodes: NodeList) {
         structureVersion={VERSION}
         filters={{ kinds: ["task"] }}
         query={NO_QUERY}
-        preferences={undefined}
+        preferences={allShown(PLANNING_GRID.columns)}
         undoable
         editable
         breakdown={breakdownItems(example("work_breakdown") as WorkBreakdownReading)}

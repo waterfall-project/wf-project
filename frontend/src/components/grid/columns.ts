@@ -461,6 +461,12 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   readonly handles?: boolean;
   readonly tree?: GridTree<Row>;
   /**
+   * The key of the column that carries the label — the tree, the fold keys, the caption of the
+   * totals, the cursor at the start —, when it is not the first: the planning puts the scheduling
+   * mode before the name, as Microsoft Project does (US-3720). By default, the first column.
+   */
+  readonly labelKey?: string;
+  /**
    * The difference a row bears with the structure it is read against, as the server marks it
    * (`Node.difference`, US-0500): given, the grid has a column of marks at its start, `+`, `-` or `M`
    * written on the row, tinted by it; none, and it has no such column. A row with none, or
@@ -654,4 +660,11 @@ export function offeredColumns<Row, Sort extends string, Totals>(
   return config.comparing === true || config.columns.every((column) => column.compared !== true)
     ? config
     : { ...config, columns: config.columns.filter((column) => column.compared !== true) };
+}
+
+/** The column of a grid that carries its label, and the tree: its `labelKey`, or the first. */
+export function labelColumn<Row, Sort extends string, Totals>(
+  config: GridConfig<Row, Sort, Totals>,
+): GridColumn<Row, Sort, Totals> | undefined {
+  return config.columns.find((column) => column.key === config.labelKey) ?? config.columns[0];
 }

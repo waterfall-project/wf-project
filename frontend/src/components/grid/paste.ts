@@ -51,13 +51,14 @@ import { useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedRead } from "@/components/commands/rejection";
 
 import type { CellWrites } from "./cell-writes";
-import type {
-  ColumnName,
-  GridColumn,
-  GridConfig,
-  PastedBlock,
-  PastePlan,
-  PasteRejection,
+import {
+  type ColumnName,
+  type GridColumn,
+  type GridConfig,
+  labelColumn,
+  type PastedBlock,
+  type PastePlan,
+  type PasteRejection,
 } from "./columns";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 
@@ -148,7 +149,7 @@ function landing<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   at: CellPosition,
 ): GridColumn<Row, Sort, Totals> | undefined {
-  return config.columns.find((column) => column.key === at.column) ?? config.columns[0];
+  return config.columns.find((column) => column.key === at.column) ?? labelColumn(config);
 }
 
 /**

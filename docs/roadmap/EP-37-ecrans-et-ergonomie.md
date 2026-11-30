@@ -690,7 +690,7 @@ de chaque nœud (#4947).
 
 ## US-3720 — Les colonnes du planning dans l'ordre de MS Project, et les colonnes par défaut rétablies
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`, `WF-PLA-0130-A`
 - **opérations** : `listNodes`, `getMe`, `updateMyPreferences`
 - **issue** : #5197
@@ -731,7 +731,16 @@ soit pas chargée avant la première tâche (#4954).
 - propre à l'US : les parcours qui lisent les colonnes du planning dans l'ancien ordre, ou saisissent
   dans une colonne désormais masquée, sont repris.
 
-**Notes de réalisation.** Attend #5181 dans la spécification de `main`.
+**Notes de réalisation.** Attend #5181 dans la spécification de `main`. Le nom reste la colonne de
+l'arbre (`GridConfig.labelKey`, `labelColumn`) bien que le mode le précède : le curseur, les touches
+de pli, la légende des totaux et le collage la lisent par là et non plus par `columns[0]`. Le mode et
+le nom sont figés (`pinned: true`), le mode ne se masque donc pas. « Colonnes par défaut » passe par
+`onSettings`, qui reçoit désormais une fonction des réglages courants, pour que la visibilité et les
+largeurs, changées l'une après l'autre, se composent ; les colonnes de différence à une base, que la
+grille masque aussi par défaut, sont écrites avec les autres dans `hidden_columns`. Un compte qui a des
+préférences de planning sans `known_columns` (enregistrées avant l'existence de cette liste) reçoit
+aussi les nouveaux défauts, conformément à `initialSettings` et à `docs/api/DECISIONS.md` : ce n'est
+pas une migration.
 
 ---
 

@@ -27,7 +27,7 @@ import { cn } from "@/components/ui/utils";
 import { useCurrency } from "@/currency/context";
 import type { Locale } from "@/i18n/locale";
 
-import { alignment, DIFF_MARK_KEY, formatCell, type GridConfig } from "./columns";
+import { alignment, DIFF_MARK_KEY, formatCell, type GridConfig, labelColumn } from "./columns";
 import { DiffMark, differenceTint } from "./diff-mark";
 import { configColumn, type GridFeatures, type GridTable } from "./grid-table";
 import { type Pinning, pinningOf } from "./pinning";
@@ -224,7 +224,7 @@ export function TotalsRow<Row extends RowData, Sort extends string, Totals>({
 }) {
   const t = useTranslations("grid.compared");
   const columns = table.getVisibleLeafColumns();
-  const at = columns.findIndex((column) => column.id === config.columns[0]?.key);
+  const at = columns.findIndex((column) => column.id === labelColumn(config)?.key);
   const spanned = at < 0 ? [] : columns.slice(at, at + captionSpan(columns, at, config));
   const modified = compared !== undefined && differ(config, totals, compared);
   const words =

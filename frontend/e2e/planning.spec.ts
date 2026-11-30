@@ -4,7 +4,7 @@ import { expect, type Locator } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { pngSize } from "./download";
 import { holdScripts, openHydrated } from "./hydration";
 import { test } from "./mode";
@@ -48,6 +48,20 @@ test("opens the grid of the planning: its icons named, the critical path marked,
   await openHydrated(page, `${IN_REVISION}/planning`);
   await expect(page).toHaveTitle("Planification · Modernisation du poste de commande — Waterfall");
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  // As it opens, the grid shows the columns of use alone, in the order of Microsoft Project, the
+  // Gantt last: the others are shown by the choice of the columns (US-3720, WF-PLA-0130-A).
+  await expect(grid.getByRole("columnheader")).toHaveCount(8);
+  for (const name of ["Calculé Marge", "Description", "Avancement", "Démarrée le", "Terminée le"]) {
+    await expect(grid.getByRole("columnheader", { name, exact: true })).toHaveCount(0);
+  }
+  await showColumns(page, [
+    "Description",
+    "Avancement",
+    "Avancement physique",
+    "Marge",
+    "Démarrée le",
+    "Terminée le",
+  ]);
   for (const name of [
     "N°",
     "Libellé",
@@ -101,11 +115,12 @@ test("opens the grid of the planning: its icons named, the critical path marked,
   await expect(follower.getByRole("img", { name: "Démarrée" })).toBeVisible();
   await expect(follower.getByRole("gridcell").nth(at.predecessors)).toHaveText(followed);
 
-  // Dans la grille de planning, aucun en-tête de colonne ne propose de tri: of its fifteen headers,
-  // the number and the fourteen columns, none holds a button but the three of the zoom and the export
-  // in that of the Gantt, none says a sort.
+  // Dans la grille de planning, aucun en-tête de colonne ne propose de tri: of its fourteen headers
+  // — the eight shown by default and the six `showColumns` shows above, the attachment and the
+  // timelines left hidden —, none holds a button but the three of the zoom and the export in that
+  // of the Gantt, none says a sort.
   const headers = grid.getByRole("columnheader");
-  await expect(headers).toHaveCount(15);
+  await expect(headers).toHaveCount(14);
   await expect(headers.getByRole("button")).toHaveCount(4);
   await expect(
     headers.getByRole("group", { name: "Zoom du Gantt" }).getByRole("button"),
@@ -123,9 +138,10 @@ test("shows the physical progress of a summary as a percentage the service compu
   // it bears none: its cell stays empty.
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Avancement physique"]);
   const at = await columnsOf(grid, { progress: "Calculé Avancement physique" });
   const summary = grid
-    .getByRole("row", { name: /Tâche récapitulative Études Automatique/ })
+    .getByRole("row", { name: /Automatique .*Tâche récapitulative Études/ })
     .and(grid.locator("[aria-expanded]"));
   const cell = summary.getByRole("gridcell").nth(at.progress);
   await expect(cell).toContainText(/100\s*%/);
@@ -252,6 +268,7 @@ test("attaches the leaf under the task of « Lot 1 » to its post « Poste 1.1 �
   await openHydrated(page, `${IN_REVISION}/planning`);
   await expect(page.getByRole("note")).toHaveCount(0);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Rattachement"]);
   const at = await columnsOf(grid, { attachment: "Rattachement" });
   const lot = grid.getByRole("row", { name: /^8 .*Poste de commande/ });
   await expect(lot.getByRole("gridcell").nth(at.attachment)).toHaveText("Lot 1");
@@ -278,12 +295,13 @@ test("enters the label of a task from the keyboard, traverses the dates its mode
 }) => {
   // Row 9, « Câblage des armoires », in automatic mode: the server names its start and its finish
   // among the fields it computes. Its label written, Tab goes along the cells it takes — the
-  // description, the mode, the duration —, past its dates, to its attachment, the last; validated,
+  // duration, the predecessors, the description —, past its dates, to its attachment, the last; validated,
   // that one places the cursor on row 13, at the label the row was started from. The fake back
   // answers `updateTaskFacet` by its first example: the task of row 9 renamed. What each other cell
   // sends is proven on the examples by `planning-entry.dom.test.tsx`.
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Description", "Rattachement"]);
   const at = await columnsOf(grid, {
     label: "Libellé",
     description: "Description",
@@ -308,7 +326,7 @@ test("enters the label of a task from the keyboard, traverses the dates its mode
   const sent = page.waitForRequest(isServerAction);
   await page.keyboard.press("Tab");
   await sent;
-  for (const column of [at.description, at.mode, at.duration, at.predecessors, at.attachment]) {
+  for (const column of [at.duration, at.predecessors, at.description, at.attachment]) {
     await expect(cell(column)).toBeFocused();
     await page.keyboard.press("F2");
     await page.keyboard.press("Tab");
@@ -474,6 +492,7 @@ test("shows the planning start date of the structure and the dates its tasks sta
 }) => {
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Démarrée le", "Terminée le"]);
   for (const name of ["Démarrée le", "Terminée le"]) {
     await expect(grid.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }

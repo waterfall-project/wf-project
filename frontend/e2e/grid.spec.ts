@@ -13,7 +13,7 @@ import {
   withinBox,
 } from "./scroll";
 import { closeMenu, menuButton, openMenu as openFilterMenu, pick } from "./check-menu";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { seedEstimate } from "./estimate-seed";
 import { holdRoute, openHydrated, openMenu, pause } from "./hydration";
 import { inService, test } from "./mode";
@@ -348,6 +348,8 @@ test.describe("on a narrow window", () => {
       : PLANNING;
     await openHydrated(page, shown);
     const planning = page.getByRole("treegrid", { name: "Grille de planning" });
+    // The columns hidden by default that the Gantt covers when it widens (US-3720).
+    await showColumns(page, ["Description", "Rattachement"]);
     const box = scroller(planning);
     const gantt = planning.getByRole("columnheader", { name: "Gantt" });
     const label = planning.getByRole("columnheader", { name: "Libellé" });
@@ -384,10 +386,12 @@ test.describe("on a narrow window", () => {
 
     // From the label of the first row, the arrows reach each column the Gantt covers: the grid
     // scrolls it out from under the Gantt, and nothing covers the active cell, the Gantt last.
+    // The pointer left over the header of the mode, whose help opens over the cells: closed.
+    await page.keyboard.press("Escape");
     await planning
       .getByRole("row", { name: /^1 .*Études/ })
       .getByRole("gridcell")
-      .nth(1)
+      .nth((await columnsOf(planning, { label: "Libellé" })).label)
       .click();
     const active = page.locator(":focus");
     const covered = () =>

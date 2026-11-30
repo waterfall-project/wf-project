@@ -66,14 +66,13 @@ const planning = example("nodes_planning") as NodeList;
 const nested = example("nodes_nested") as NodeList;
 const breakdown = breakdownItems(example("work_breakdown") as WorkBreakdownReading);
 
-// The columns the grid shows by itself but the Gantt, which no test here enters: drawn at each of
-// the renders an entry makes, it doubled the time of the slowest test, past a second under the
-// coverage (#1474).
+// Every column but the timelines and the Gantt, which no test here enters: drawn at each of the
+// renders an entry makes, the Gantt doubled the time of the slowest test, past a second under the
+// coverage (#1474). The columns hidden by default — the description, the attachment — show: the
+// account chose them (`known_columns`).
 const PREFERENCES = {
-  hidden_columns: [
-    ...PLANNING_GRID.columns.filter((column) => column.hidden === true).map((column) => column.key),
-    "gantt",
-  ],
+  hidden_columns: ["timelines", "gantt"],
+  known_columns: PLANNING_GRID.columns.map((column) => column.key),
 };
 
 /** The index of a row of a list, by the label of its task. */
@@ -350,20 +349,14 @@ describe("the cells of a task entered in the grid of the planning", () => {
   });
 
   it("goes on to the next row once the last cell of a row is validated, writing nothing unchanged", async () => {
-    // Libellé, description, mode, durée, prédécesseurs, rattachement: Tab along the row, the computed
+    // Libellé, durée, prédécesseurs, description, rattachement: Tab along the row, the computed
     // dates traversed; validated, the last places the cursor on the row below, at the cell the row
     // was started from.
     const client = serve({});
     render(grid(planning));
     const details = rowOf(planning, "Études de détail");
     await enter(details, "label");
-    for (const column of [
-      "description",
-      "scheduling_mode",
-      "duration",
-      "predecessors",
-      "work_breakdown",
-    ]) {
+    for (const column of ["duration", "predecessors", "description", "work_breakdown"]) {
       await userEvent.keyboard("{Tab}");
       expect(cellAt(details, column)).toHaveFocus();
       await userEvent.keyboard("{Enter}");
