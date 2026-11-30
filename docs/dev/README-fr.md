@@ -2595,7 +2595,11 @@ ligne », « Indenter », « Désindenter », « Monter », « Descendre », « 
 contextuel des cellules et aux touches Insert, Alt+Insert, Ctrl+Insert, Alt+Maj+→, Alt+Maj+←,
 Alt+Maj+↑, Alt+Maj+↓ et Ctrl+Suppr (`structure-gestures.tsx`, règles pures dans
 `structure-rules.ts`) ; la barre, tenue sur une ligne, n'offre que la première tâche d'une grille
-sans ligne. Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
+sans ligne. Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
+(`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
+ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
+leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
+Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
 (libellé ; pour une ligne, catégorie et quantité, que le contrat exige), `createNode` et
 `deleteNode` sont les actions de `src/api/actions/nodes.ts`. Une création désigne sa place par le
 nœud qu'elle suit parmi ses frères (`after_node_id`), jamais par un rang qu'une grille filtrée ne

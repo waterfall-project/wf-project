@@ -2585,7 +2585,11 @@ structure of an In progress project the estimate is read-only, the remaining to 
 line », « Indent », « Outdent », « Move up », « Move down », « Delete » — are in the context menu of
 the cells and on the keys Insert, Alt+Insert, Ctrl+Insert, Alt+Shift+→, Alt+Shift+←, Alt+Shift+↑,
 Alt+Shift+↓ and Ctrl+Delete (`structure-gestures.tsx`, pure rules in `structure-rules.ts`); the
-bar, held on one line, only offers the first task of a grid without a row. A creation goes through
+bar, held on one line, only offers the first task of a grid without a row. These gestures are the
+adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
+US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
+engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
+drops the rows the handles of `DenseGrid` drag. A creation goes through
 a dialog that names it, and names the row under which it acts (label; for a line, category and
 quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
 `src/api/actions/nodes.ts`. A creation designates its place by the node it follows among its
