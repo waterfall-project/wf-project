@@ -57,7 +57,7 @@ export interface Examples {
     200: "portfolio_cost_curve" | "portfolio_cost_curve_credit" | "portfolio_cost_curve_payment_delays";
   };
   "GET /portfolio/cost-structure": {
-    200: "volume/portfolio_cost_structure";
+    200: "volume/portfolio_cost_structure" | "volume/portfolio_cost_structure_hourly_rate_missing";
   };
   "GET /portfolio/performance": {
     200: "volume/portfolio_performance";

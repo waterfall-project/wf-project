@@ -1148,7 +1148,7 @@ pendant qu'il partait, **afin de** savoir pourquoi le fichier n'a pas été reç
 
 ## US-3870 — La structure des coûts du portefeuille dit partiel le montant d'une nature non calculée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — l'écran suit le contrat d'EP-11
 - **opérations** : `getPortfolioCostStructure`
 - **issue** : #5215

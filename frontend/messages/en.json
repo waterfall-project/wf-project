@@ -842,7 +842,10 @@
       "orgNode": "Organisation node",
       "amount": "Amount",
       "share": "Share",
-      "unnamed": "Unnamed"
+      "unnamed": "Unnamed",
+      "partial": "Partial",
+      "partialBecause": "Partial — {reason}",
+      "missingRate": "Missing hourly rate: {category} — {year}"
     },
     "risks": {
       "provisions": "Risk provisions",

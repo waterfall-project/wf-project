@@ -173,6 +173,47 @@ export function PerformanceView({
   );
 }
 
+/**
+ * The amount of a key whose share names missing hourly rates (`params.missing_rates`, #4349): the
+ * sum of what the projects it computes give, said partial, with the reason the share carries and
+ * the categories and the years without an hourly rate. A key whose share is not computable without
+ * those params has a complete amount: only its share falls, for want of a total. Nothing is
+ * computed here: the amount is the server's, shown as it is.
+ */
+function PartialAmount({
+  amount,
+  share,
+}: {
+  readonly amount: string;
+  readonly share: Schemas["Computable"];
+}) {
+  const t = useTranslations("portfolio.costStructure");
+  const reasons = useTranslations("enums.NotComputableReason");
+  const rates = share.params?.missing_rates ?? [];
+  return (
+    <>
+      <ComputedAmount amount={amount} />
+      <span className="block text-xs text-muted-foreground">
+        {share.reason === null
+          ? t("partial")
+          : t("partialBecause", { reason: reasons(share.reason) })}
+      </span>
+      {rates.length === 0 ? null : (
+        <ul className="text-xs text-muted-foreground">
+          {rates.map((rate) => (
+            <li key={`${rate.cost_category_id}-${rate.year.toString()}`}>
+              {t("missingRate", {
+                category: rate.label ?? t("unnamed"),
+                year: rate.year.toString(),
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** A breakdown by key — a nature of cost, a node of organisation —: amount and share of each. */
 function Breakdown({
   title,
@@ -193,7 +234,11 @@ function Breakdown({
           <TableRow key={part.key}>
             <TableCell className={CELL}>{part.label ?? t("unnamed")}</TableCell>
             <TableCell className={`${CELL} tabular-nums`}>
-              <ComputedAmount amount={part.amount} />
+              {(part.share.params?.missing_rates ?? []).length === 0 ? (
+                <ComputedAmount amount={part.amount} />
+              ) : (
+                <PartialAmount amount={part.amount} share={part.share} />
+              )}
             </TableCell>
             <TableCell className={`${CELL} tabular-nums`}>
               <ComputableValue
