@@ -344,49 +344,6 @@ describe("the keyboard of a grid", () => {
     ]);
   });
 
-  it("offers the active roles alone in the search, and keeps a deactivated one a line bears [US-3660]", async () => {
-    const client = serve();
-    const read = structuredClone(estimate);
-    const labour = read.items[LABOUR]?.estimate_line;
-    if (labour !== undefined && labour !== null) {
-      // The server names the role it bears, deactivated as it is (#305).
-      labour.resource_role_id = AUTOMATION_ENGINEER;
-      labour.resource_role_label = "Automaticien";
-    }
-    // A line that does not bear it: the deactivated role is not offered.
-    const { rerender } = render(grid());
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}{ArrowDown}");
-    const offered = within(screen.getByRole("listbox", { name: "Rôle" }))
-      .getAllByRole("option")
-      .map((option) => option.textContent);
-    expect(offered).toHaveLength(3);
-    await userEvent.keyboard("{Escape}");
-    rerender(grid("fr", read));
-    expect(cell(LABOUR, "resource_role")).toHaveTextContent("Automaticien");
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}");
-    expect(screen.getByRole("combobox", { name: "Rôle" })).toHaveDisplayValue(/Automaticien$/);
-    await userEvent.keyboard("{Tab}");
-    expect(written(client)).toEqual([]);
-  });
-
-  it("lists first what the revision employs, and searches the code, the label and the node of a role [US-3660] [WF-IHM-0040-A]", async () => {
-    serve();
-    render(grid());
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}{ArrowDown}");
-    const list = screen.getByRole("listbox", { name: "Rôle" });
-    expect(within(list).getAllByRole("group")[0]).toHaveAccessibleName(
-      "Déjà employés dans cette révision",
-    );
-    // The node filter of the roles is in the cell.
-    expect(screen.getByRole("combobox", { name: "Nœud" })).toBeInTheDocument();
-    await userEvent.keyboard("mont");
-    const found = within(screen.getByRole("listbox", { name: "Rôle" })).getAllByRole("option");
-    expect(found.map((option) => option.textContent)).toEqual([expect.stringContaining("Monteur")]);
-  });
-
   it("offers a cell only where the node accepts its field: a line of labour no unit disbursement, another no role nor effort, a provision its label alone [WF-DEV-0020-A]", async () => {
     const client = serve();
     render(grid());

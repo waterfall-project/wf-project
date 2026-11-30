@@ -381,6 +381,7 @@ function enteredColumns(
           resource_role: listEntered(
             roles,
             "estimate_line.resource_role_id",
+            // Nullable for the native list alone, whose « Aucun » is the one way to write no role.
             true,
             (node) => node.estimate_line?.resource_role_id,
             (value) => ({ resource_role_id: value }),

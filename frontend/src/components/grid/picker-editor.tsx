@@ -7,12 +7,15 @@
  * filtered, what the revision already employs first. It reads nothing: the lists are those the
  * screen reads for its cells.
  *
- * It keeps the keys of an entry (`CellEditor`): Enter in the search picks the option active, which
- * the cell then holds — a click does the same —; Enter once the list is closed, or elsewhere in the
- * cell, validates the value it holds, the cursor going to the row below, so that a Tab after the
- * pick goes along the row as it does from any cell; Tab validates it and goes along the row — from the last field of the cell, Shift+Tab from the
- * first, the fields between taking the focus as they do; Escape abandons the entry, the focus back
- * on the cell. Leaving it otherwise validates it where it is.
+ * It keeps the keys of an entry (`CellEditor`). The cell keeps the height of its row: the search is
+ * in it, the filter of node and the list are in popovers beside it.
+ * Enter in the search picks the option active, which the cell holds — a click does the same.
+ * Enter once the list is closed, or elsewhere in the cell, validates the value held, the cursor
+ * going to the row below.
+ * Tab validates it and goes along the row from the last field of the cell, Shift+Tab from the first;
+ * the fields between take the focus as they do.
+ * Escape abandons the entry, the focus back on the cell.
+ * Leaving the cell otherwise validates it where it is.
  */
 "use client";
 
@@ -71,6 +74,8 @@ export function PickerEditor({
   const done = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const finish = (value: string, move: EntryMove) => {
+    // Closed while it validates, so that the blur that follows validates nothing more; open again
+    // when the validation is refused.
     done.current = true;
     done.current = onValidate(value, move);
   };
@@ -100,7 +105,8 @@ export function PickerEditor({
       done.current ||
       (into instanceof Node && event.currentTarget.contains(into)) ||
       event.currentTarget.contains(document.activeElement) ||
-      (into instanceof Element && into.closest("[role='listbox']") !== null)
+      (into instanceof Element &&
+        into.closest("[role='listbox'], [data-slot='popover-content']") !== null)
     ) {
       return;
     }
@@ -115,7 +121,7 @@ export function PickerEditor({
       role="group"
       aria-label={label}
       aria-describedby={invalid}
-      className="py-1 text-xs"
+      className="text-xs"
       onKeyDown={onKeyDown}
       onBlur={onBlur}
     >

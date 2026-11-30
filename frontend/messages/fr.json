@@ -2548,6 +2548,7 @@
     "categories": "Catégories",
     "employed": "Déjà employés dans cette révision",
     "node": "Nœud",
+    "nodeShort": "Nœud…",
     "everyNode": "Tous les nœuds",
     "subnodes": "Sous-nœuds"
   },

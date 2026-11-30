@@ -99,6 +99,8 @@ export interface ComboboxProps<O extends ComboboxOption> {
   /** Where the list is drawn, the end of the body by default: an element inside a modal dialog. */
   readonly portalContainer?: HTMLElement | null | undefined;
   readonly className?: string | undefined;
+  /** The look of the field itself: a cell, whose row is shorter than a form field. */
+  readonly inputClassName?: string | undefined;
 }
 
 /** A text made comparable: lower case, without accents. */
@@ -318,6 +320,7 @@ export function Combobox<O extends ComboboxOption>({
   autoFocus,
   portalContainer,
   className,
+  inputClassName,
 }: ComboboxProps<O>) {
   const t = useTranslations("combobox");
   const own = useId();
@@ -406,6 +409,7 @@ export function Combobox<O extends ComboboxOption>({
             id={fieldId}
             role="combobox"
             aria-label={label}
+            className={inputClassName}
             {...listAria(expanded, listId, current === undefined ? undefined : optionId(current))}
             aria-autocomplete="list"
             autoComplete="off"
