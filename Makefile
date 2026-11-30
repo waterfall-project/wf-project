@@ -1206,7 +1206,7 @@ release-coverage: ## Write the report of coverage of the requirements (RELEASE_R
 	@$(WFTOOLS).coverage --output $(RELEASE_REPORTS)/coverage.md
 	@if [ "$$($(WFTOOLS).release refuses)" = yes ]; then $(MAKE) --no-print-directory requirements-release; else echo 'release-coverage: before the 1.0 the publication refuses no uncovered requirement'; fi
 
-release-kubernetes: ## Draw the list of the versions of Kubernetes maintained up again (tools/kubernetes-maintained.toml, kept in RELEASE_REPORTS), and refuse a chart whose kubeVersion is older than the oldest of them
+release-kubernetes: ## Draw the list of the versions of Kubernetes maintained up again into RELEASE_REPORTS (tools/kubernetes-maintained.toml is not touched), and refuse a chart whose kubeVersion is older than the oldest of them
 	@$(WFTOOLS).release kubernetes --into $(RELEASE_REPORTS)
 
 release-measures: ## Hold the report of the measures of the version (docs/measures/<version>.json, kept in RELEASE_REPORTS): it exists, is the latest, and holds against the objectives

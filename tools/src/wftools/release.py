@@ -264,12 +264,11 @@ def keep_kubernetes(
     read: Callable[[], str] = kubeversions.fetch,
 ) -> None:
     """Refuse a chart older than the oldest version of Kubernetes maintained, and keep the list."""
-    if kubeversions.main(chart, source, drawn_again=True, read=read) != 0:
+    written = folder / KUBERNETES
+    if kubeversions.main(chart, source, written=written, read=read) != 0:
         message = "the list of the versions of Kubernetes maintained could not be drawn up, or the"
         message += " chart declares a version the project no longer maintains"
         raise ReleaseError(message)
-    folder.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, folder / KUBERNETES)
 
 
 def keep_measures(release: str, folder: Path, directory: Path = measures.MEASURES) -> None:

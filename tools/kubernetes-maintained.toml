@@ -7,7 +7,8 @@
 # ancienne version de cette liste : `make lint-chart` le refuse (wftools.kubeversions). La liste est
 # versionnée ici et datée : la publication d'une version la redessine d'après le calendrier du projet
 # Kubernetes (`make release-kubernetes`, US-3000), refuse un chart plus ancien, et garde la liste
-# qu'elle a tirée avec la version ; une personne reporte ici la liste publiée.
+# qu'elle a tirée avec la version, sans toucher à ce fichier ; une personne reporte ici, à la main,
+# la liste publiée.
 #
 # `as_of`        la date à laquelle la liste a été relevée ;
 # `version`      la version mineure, « 1.35 » ;
