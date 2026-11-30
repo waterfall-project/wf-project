@@ -135,11 +135,16 @@ function sourceOf(from: string, specifier: string): string | undefined {
     : [`${base}.tsx`, `${base}.ts`, path.join(base, "index.tsx")].find((file) => existsSync(file));
 }
 
+/** The module specifiers a source names: `from "…"`, `import "…"` and `import("…")`. */
+function specifiersOf(source: string): string[] {
+  return Array.from(source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)).map(
+    (match) => match[1] ?? "",
+  );
+}
+
 /** The sources of ours that a file imports itself, one module deep. */
 function importsOf(file: string): string[] {
-  return Array.from(
-    readFileSync(file, "utf-8").matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g),
-  ).flatMap((match) => sourceOf(file, match[1] ?? "") ?? []);
+  return specifiersOf(readFileSync(file, "utf-8")).flatMap((each) => sourceOf(file, each) ?? []);
 }
 
 /** Whether a page reaches a source by its imports, however many modules they cross. */
@@ -155,10 +160,8 @@ function reaches(page: string, target: string): boolean {
     if (file === target) {
       return true;
     }
-    for (const match of readFileSync(file, "utf-8").matchAll(
-      /(?:from|import)\s*\(?\s*["']([^"']+)["']/g,
-    )) {
-      const next = sourceOf(file, match[1] ?? "");
+    for (const specifier of specifiersOf(readFileSync(file, "utf-8"))) {
+      const next = sourceOf(file, specifier);
       if (next !== undefined) {
         queue.push(next);
       }
@@ -200,16 +203,33 @@ describe("the help names the marks of its screen", () => {
   // The other way, for what a page imports itself: a renderer reached through ten modules is
   // reached by every grid, whether the page shows a Σ of it or not, but a page that names a view of
   // a renderer shows it (#5325, #5326).
-  it("declares every page that imports a renderer of Σ itself, unless it is known to show none [US-3780] [#5325]", () => {
-    const undeclared = pagesUnder(path.join(process.cwd(), "src", "app")).flatMap((file) =>
+  /** The pages that import a renderer of Σ themselves and are declared nowhere, bar `without`. */
+  function undeclaredPages(without: Readonly<Record<string, readonly string[]>>): string[] {
+    return pagesUnder(path.join(process.cwd(), "src", "app")).flatMap((file) =>
       Object.entries(SIGMA_RENDERERS).flatMap(([renderer, screens]) => {
-        const known = [...screens, ...(IMPORT_WITHOUT_SIGMA[renderer] ?? [])].map(pageOf);
+        const known = [...screens, ...(without[renderer] ?? [])].map(pageOf);
         return !known.includes(file) && importsOf(file).includes(path.join(process.cwd(), renderer))
           ? [`${path.relative(process.cwd(), file)} imports ${renderer}`]
           : [];
       }),
     );
-    expect(undeclared).toEqual([]);
+  }
+
+  it("declares every page that imports a renderer of Σ itself, unless it is known to show none [US-3780] [#5325]", () => {
+    expect(undeclaredPages(IMPORT_WITHOUT_SIGMA)).toEqual([]);
+  });
+
+  it("needs the screens known to import without showing Σ: without them, the pilot health and the workload are undeclared [US-3780] [#5326]", () => {
+    expect(undeclaredPages({}).map((each) => each.split(" ")[0])).toEqual([
+      expect.stringContaining("pilot-health"),
+      expect.stringContaining("workload"),
+    ]);
+  });
+
+  it("reads a dynamic import as an import, as the static ones [US-3780] [#5326]", () => {
+    expect(
+      specifiersOf('import { a } from "./a";\nconst b = await import("./b");\nimport "./c";'),
+    ).toEqual(["./a", "./b", "./c"]);
   });
 
   it.each(SIGMA_SCREENS)("says what Σ marks at %s, in both languages [US-3780]", (address) => {

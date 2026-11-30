@@ -35,7 +35,7 @@ import { defineConfig } from "vitest/config";
 
 // `server-only` refuses to load outside the server bundle of Next; every test empties it.
 const SERVER_ONLY = "src/test/setup.ts";
-const DOM = ["src/**/*.dom.test.{ts,tsx}", "e2e/**/*.dom.test.ts"];
+const DOM = ["src/**/*.dom.test.{ts,tsx}", "e2e/**/*.dom.test.{ts,tsx}"];
 const LINT = [
   "src/api/network-guard.test.ts",
   "src/i18n/text-guard.test.ts",

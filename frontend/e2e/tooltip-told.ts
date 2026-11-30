@@ -7,9 +7,10 @@
  *
  * Only a tooltip that is open counts (`delayed-open` or `instant-open`: one in its exit animation
  * is closed, and still in the document), and only the one the control of the box describes
- * (`aria-describedby`, which Radix sets to its hidden `role="tooltip"` while it is open): another
- * target's tooltip left in the document does not tell this box. Its text is compared by equality,
- * on the one copy Radix keeps for assistive technologies, never by a substring.
+ * (`aria-describedby`, which Radix sets to the id of its content, or of the hidden copy nested in
+ * it, while it is open): another
+ * target's tooltip left in the document does not tell this box. The box is told when a line of
+ * that tooltip (or one side of its "code — label") is its text, never by a substring of the lot.
  */
 export function toldByItsTooltip(el: Element): boolean {
   const norm = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
@@ -21,14 +22,24 @@ export function toldByItsTooltip(el: Element): boolean {
   if (el.closest("[title]") !== null) {
     return false;
   }
-  const described = (control.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-  return Array.from(
-    document.querySelectorAll(
-      '[data-slot="tooltip-content"][data-state="delayed-open"], [data-slot="tooltip-content"][data-state="instant-open"]',
-    ),
-  ).some((tip) =>
-    Array.from(tip.querySelectorAll('[role="tooltip"]')).some(
-      (said) => described.includes(said.id) && norm(said.textContent) === norm(el.textContent),
-    ),
+  // The tooltip the control describes: Radix gives its id to the content itself (no `aria-label`)
+  // or to a hidden copy of the `aria-label` nested in it.
+  const said = (control.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((id) => {
+      const tip = document.getElementById(id)?.closest('[data-slot="tooltip-content"]');
+      return tip === null || tip === undefined ? [] : [tip];
+    })
+    .filter((tip) =>
+      ["delayed-open", "instant-open"].includes(tip.getAttribute("data-state") ?? ""),
+    );
+  const whole = norm(el.textContent);
+  // The box is told when one line of the open tooltip, or one side of its "code — label", is it.
+  return said.some((tip) =>
+    [tip, ...Array.from(tip.querySelectorAll("*"))].some((line) => {
+      const text = norm(line.textContent);
+      return text === whole || text.split(" — ").some((part) => part === whole);
+    }),
   );
 }

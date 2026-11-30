@@ -283,6 +283,8 @@ const SERVICE_PATHS = /e2e\/service\/.+\.spec\.ts$/;
 // The paths of the reference set, which need the platform that holds it: `make e2e-reference` alone
 // plays them, the setup of its administrator with them.
 const REFERENCE_PATHS = /e2e\/reference\//;
+// The tests of the unit chain that sit beside the paths (`*.dom.test.ts`) are Vitest's: never played.
+const UNIT_TESTS = /\.dom\.test\.tsx?$/;
 // The paths that change a setting of the realm for the time they run — a lifetime —, which every
 // account of the realm reads: tagged, played alone.
 const REALM_WIDE = /@realm-wide/;
@@ -341,7 +343,7 @@ function pathProjects(): Project[] {
   return [
     {
       name: "chromium",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
       grepInvert: MOBILE,
       use: { ...devices["Desktop Chrome"], locale: "fr-FR" },
     },
@@ -361,7 +363,7 @@ function browserProjects(): Project[] {
   const viewport = { width: 1366, height: 768 };
   const desktop = (name: string, device: keyof typeof devices, channel?: string): Project => ({
     name,
-    testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS],
+    testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
     grep: BROWSERS,
     use: {
       ...devices[device],
@@ -377,7 +379,7 @@ function browserProjects(): Project[] {
     desktop("webkit", "Desktop Safari"),
     {
       name: "mobile",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
       grep: MOBILE,
       use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 }, locale: "fr-FR" },
     },
@@ -418,7 +420,7 @@ function serviceProjects(): Project[] {
       // (`e2e/mode.ts`): chosen by their tag in any file, the measure's and `e2e/service/`'s
       // left out (`service` plays those), beside the paths.
       name: "shared",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
       grep: SHARED,
       grepInvert: [SERIAL],
       dependencies: ["installation"],
@@ -428,7 +430,7 @@ function serviceProjects(): Project[] {
       // The shared paths that write an object unique to the installation: one at a time, once the
       // others are done, so that no worker reads it as it changes (US-1330).
       name: "shared-serial",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
       grep: SERIAL,
       // Waits for `shared` alone, not for `service`: the graph the full part has always drawn.
       dependencies: ["installation", ...beside("shared")],
