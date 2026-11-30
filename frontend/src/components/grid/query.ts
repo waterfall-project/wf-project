@@ -30,11 +30,13 @@ export interface GridSort<Sort extends string> {
 
 /**
  * The numbers of rows a page of a flat table may hold, as the contract admits them
- * (`GridPreferences.page_size`, WF-IHM-0060), and the one it holds by default (`limit`, C-351).
+ * (`GridPreferences.page_size`, WF-IHM-0060), and the one it holds when the account has chosen none:
+ * ten (WF-IHM-0060-A) — not the default of `limit`, fifty, which the table never relies on: it always
+ * sends its size.
  */
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
-export const DEFAULT_PAGE_SIZE: PageSize = 50;
+export const DEFAULT_PAGE_SIZE: PageSize = 10;
 
 /** The page size a value names, as the address writes it or the preferences keep it; none otherwise. */
 export function pageSizeOf(value: unknown): PageSize | undefined {
@@ -48,7 +50,7 @@ export interface GridQuery<Sort extends string> {
   /** The search on the labels; none when the address holds none. */
   readonly search: string | undefined;
   /**
-   * The rows of a page: the address asks it, else the account keeps it, else fifty; a query built by
+   * The rows of a page: the address asks it, else the account keeps it, else ten; a query built by
    * hand (a tree) says none, explicitly.
    */
   readonly size: PageSize | undefined;
@@ -169,7 +171,7 @@ function sortOf<Sort extends string>(
  * when the address says nothing of the sort (WF-IHM-0060). A grid among several reads them under
  * its own names (`names`). The size of a page follows the same rule as the sort: the address's, when it
  * is one of the sizes admitted (`PAGE_SIZES`), else the one the account keeps for the grid (`size`), else
- * fifty.
+ * ten (`DEFAULT_PAGE_SIZE`).
  */
 export function readGridQuery<Sort extends string>(
   search: SearchParameters,

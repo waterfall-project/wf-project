@@ -257,6 +257,51 @@ for (const screen of WALKED_SCREENS) {
     }
   }
 
+  // The row of the active cell bears the shade of the active row (`bg-accent`) instead of the tint
+  // of its difference (US-3690): the mark, coloured, is read on that shade (#5258).
+  if (screen.code === "estimate-differential") {
+    for (const mode of ["light", "dark"] as const) {
+      test.describe(`a workstation in ${mode} mode, the active row a difference`, () => {
+        test.use({ colorScheme: mode });
+
+        for (const word of ["Ajouté", "Retiré", "Modifié"]) {
+          test(`${screen.code} ${screen.route}, in ${mode} mode, the active row marked « ${word} »: its mark measured on the shade of the active row, no contrast below AA nor any other breach of axe's rules for WCAG A and AA [WF-IHM-0100-A]`, async ({
+            page,
+          }) => {
+            await open(page, screen);
+            await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
+            // The row is found by the word its mark column bears, not by a word of another cell.
+            const row = page
+              .getByRole("row")
+              .filter({
+                has: page.locator('[data-column="diff_mark"]', { hasText: word }),
+              })
+              .first();
+            await row.locator('[data-column="diff_mark"]').click();
+            // Out of the grid, so that no row is under the pointer.
+            await page.mouse.move(0, 0);
+            await expect(row).toHaveAttribute("data-active-row", "true");
+            // The shade painted is the one of the active row, not the tint of the difference.
+            await expect
+              .poll(() =>
+                row.locator('[data-column="diff_mark"]').evaluate((cell) => {
+                  const probe = document.createElement("div");
+                  probe.className = "bg-accent";
+                  document.body.append(probe);
+                  const shade = getComputedStyle(probe).backgroundColor;
+                  probe.remove();
+                  return getComputedStyle(cell).backgroundColor === shade;
+                }),
+              )
+              .toBe(true);
+            const { breaches } = await axeAudit(page);
+            expect.soft(breaches, "axe's rules for WCAG A and AA").toEqual([]);
+          });
+        }
+      });
+    }
+  }
+
   if (screen.route === "/projects/[projectId]/revisions/[revisionId]/risks") {
     for (const mode of ["light", "dark"] as const) {
       test.describe(`a workstation in ${mode} mode, the matrix drawn`, () => {

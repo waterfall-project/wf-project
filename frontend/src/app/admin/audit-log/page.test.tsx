@@ -576,7 +576,7 @@ describe("the audit log, the author chosen", () => {
 
 describe("the audit log, the size of the pages", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await journal(search);

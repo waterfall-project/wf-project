@@ -24,6 +24,8 @@ import { scrollToFoot, scrollToPosition, withinBox } from "./scroll";
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const COSTS = `/projects/${PROJECT}/revisions/${REVISION}/actual-costs`;
+// The address that names a page of a hundred lines, which holds the twenty-seven at once.
+const WHOLE = `${COSTS}?limit=100`;
 
 test("reads the actual costs of a project: the lines and their three totals, the last import, its journal, the sort and the filter asked of the server @shared [WF-CRE-0040-A]", async ({
   page,
@@ -31,7 +33,7 @@ test("reads the actual costs of a project: the lines and their three totals, the
   // The opening and the dense grid read anew by each click, each in the bound of a grid
   // (`WORKING`): more than the thirty seconds of a test.
   test.slow();
-  await openHydrated(page, COSTS);
+  await openHydrated(page, WHOLE);
   await expect(page).toHaveTitle("Coûts réels · Modernisation du poste de commande — Waterfall");
   const grid = page.getByRole("grid", { name: "Coûts réels" });
   for (const name of [
@@ -45,7 +47,9 @@ test("reads the actual costs of a project: the lines and their three totals, the
     await expect(grid.getByRole("columnheader", { name })).toBeVisible();
   }
   // The lines entered by hand are the oldest, sorted by date: at the foot of the grid, past the
-  // rows it renders as it opens, reached by scrolling as a user would.
+  // rows it renders as it opens, reached by scrolling as a user would — on a page that holds all
+  // the lines (the address names its size: a page of ten, the default, would leave them on the
+  // last one).
   await scrollToFoot(grid);
   await expect(grid.getByRole("row", { name: /FA-2026-0295/ })).toContainText("Exclue");
   await expect(grid.getByRole("row", { name: /AV-2026-0388/ })).toContainText("-200,00");
@@ -65,7 +69,7 @@ test("reads the actual costs of a project: the lines and their three totals, the
 
   // The sort by amount, and the filter on the excluded lines, asked of the server by the address.
   await grid.getByRole("columnheader", { name: "Montant" }).getByRole("button").click();
-  await expect(page).toHaveURL(`${COSTS}?sort_by=amount&sort_order=asc`, { timeout: WORKING });
+  await expect(page).toHaveURL(`${WHOLE}&sort_by=amount&sort_order=asc`, { timeout: WORKING });
   // The filters are folded into a panel, closed until the bar opens it (#2916).
   await openFilters(page);
   // The arrows only move the focus in a menu of one choice: nothing is chosen, the menu stays open (#2916).
@@ -74,10 +78,10 @@ test("reads the actual costs of a project: the lines and their three totals, the
   await page.keyboard.press("ArrowDown");
   await expect(scopeList.getByRole("radio", { name: "Suivies" })).toBeFocused();
   await expect(scopeList).toBeVisible();
-  await expect(page).toHaveURL(`${COSTS}?sort_by=amount&sort_order=asc`);
+  await expect(page).toHaveURL(`${WHOLE}&sort_by=amount&sort_order=asc`);
   await closeMenu(page);
   await pick(page, "Périmètre", "Exclues", "radio");
-  await expect(page).toHaveURL(`${COSTS}?sort_by=amount&sort_order=asc&in_tracked_scope=false`, {
+  await expect(page).toHaveURL(`${WHOLE}&sort_by=amount&sort_order=asc&in_tracked_scope=false`, {
     timeout: WORKING,
   });
   // A menu of one choice closes on the choice, and says it.
@@ -88,7 +92,7 @@ test("reads the actual costs of a project: the lines and their three totals, the
   await apply.fill("2026-04-01");
   await apply.press("Enter");
   await expect(page).toHaveURL(
-    `${COSTS}?sort_by=amount&sort_order=asc&in_tracked_scope=false&from=2026-04-01`,
+    `${WHOLE}&sort_by=amount&sort_order=asc&in_tracked_scope=false&from=2026-04-01`,
     { timeout: WORKING },
   );
   await expect(apply).toBeFocused();
@@ -101,7 +105,11 @@ test("chooses the number of rows per page of the actual costs, carried by the ad
   await openHydrated(page, `${COSTS}?sort_by=amount&sort_order=asc&offset=10`);
   const size = page.getByRole("combobox", { name: "Lignes par page", exact: true });
   await expect(size).toBeInViewport();
-  await expect(size).toHaveValue("50");
+  // No size chosen for the table: it asks ten rows per page, not the fifty of `limit`, and the
+  // choice shows the size the server read. The service answers ten; the fake back answers its
+  // example, whose `meta.limit` is fifty whatever is asked (the default itself is tested in
+  // `grid/query.test.ts`).
+  await expect(size).toHaveValue(inService ? "10" : "50");
   await expect(size.getByRole("option")).toHaveText(["10", "25", "50", "100"]);
   await size.selectOption("25");
   await expect(page).toHaveURL(`${COSTS}?sort_by=amount&sort_order=asc&limit=25`, {

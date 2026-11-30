@@ -3,7 +3,7 @@
 /**
  * The query of a call a page made to the fake back, as the tests of the pages read it: its
  * parameters by name, the size of the pages left aside only when it is present and the default one,
- * fifty — every reading of a flat table sends it (WF-IHM-0060), and the test of each screen's page
+ * ten — every reading of a flat table sends it (WF-IHM-0060), and the test of each screen's page
  * size ("the size of the pages") says so, on the raw calls; the many tests of the other parameters
  * need not repeat it. A size that is not the default stays in the query, as does the larger one of
  * the readings of every page.

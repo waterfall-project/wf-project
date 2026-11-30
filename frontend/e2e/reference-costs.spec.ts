@@ -71,9 +71,10 @@ const ENTERED = inService ? "85,00 €" : "85,48 €";
 /**
  * The categories of labour the grid of the rates holds in the answer it reads: the fake back
  * serves the hundred and fifty at once, whatever the size asked, and the service pages them by
- * fifty (the totals row, which counts all of them, says a hundred and fifty in both).
+ * ten, the size of a table whose account chose none (WF-IHM-0060-A; the totals row, which counts
+ * all of them, says a hundred and fifty in both).
  */
-const ROWS_READ = inService ? 50 : 150;
+const ROWS_READ = inService ? 10 : 150;
 /** The rows of the grid then: those read, its header and its totals row. */
 const ROW_COUNT = String(ROWS_READ + 2);
 /**
