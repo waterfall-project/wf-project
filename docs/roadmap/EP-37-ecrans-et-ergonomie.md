@@ -241,6 +241,10 @@ Constats tranchés par l'auteur le 2026-11-30 au soir (un lot ajouté) :
   effacé ; plutôt qu'un rattachement à US-3880b, retrait mécanique de fin d'EPIC ;
 - US-3740/L3b #5338 — #5321, la borne du séparateur du Gantt dérivée des colonnes du planning dans
   son test ; plutôt qu'US-3800b, en vol sur l'en-tête.
+- US-3700/L2b #5364 — #5354 et #5356, mineurs des revues d'US-3700/L2 : un seul compteur du compte
+  d'écriture, « Nouveau lot » après un geste éprouvé, le dépôt au pied du dernier frère montré
+  éprouvé au livrable ; #5358 : une touche de geste refusée pendant une écriture ou sa relecture
+  est dite, non rejouée. Gardés dans EP-37, plutôt que dans US-3880b ou dans EP-30.
 
 ## Conception
 
