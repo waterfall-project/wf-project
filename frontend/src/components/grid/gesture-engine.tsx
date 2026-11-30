@@ -97,14 +97,21 @@ export type KeyAsked<G extends string> =
   | { readonly offered: true; readonly gesture: G }
   | { readonly offered: false; readonly taken: boolean };
 
-/** A gesture open in a dialog: which, on what row, what opened it, and the how-many-th opening. */
-export interface Opened<Row, G extends string> {
+/**
+ * A gesture open in a dialog: which, on what row, what opened it, and the how-many-th opening.
+ * `After` is what a chain of creations writes — a node an answer wrote, which need not be a row of
+ * the grid —, `Payload` what the adapter handed the dialog when it asked for it (a drop's place, the
+ * links a deletion would cut): none for an adapter whose dialogs need nothing.
+ */
+export interface Opened<Row, G extends string, After = Row, Payload = undefined> {
   readonly gesture: G;
   readonly row: Row | undefined;
   readonly trigger: HTMLElement | undefined;
   readonly opening: number;
-  /** The last row a chain of creations wrote from this dialog: the focus goes to it on closing. */
-  readonly after?: Row;
+  /** What the adapter handed the dialog when it asked for it. */
+  readonly payload: Payload;
+  /** The last item a chain of creations wrote from this dialog: the focus goes to it on closing. */
+  readonly after?: After;
 }
 
 /** A write refused: the outcome, the row it was asked from — none for no row —, what it was about. */
@@ -116,15 +123,15 @@ export interface Refusal<Row> {
 }
 
 /** What the answer to a write of a chain does to its dialog. */
-export interface ChainAnswer<Row> {
-  /** The row written, the dialog staying open for the next; none, and the dialog closes. */
-  readonly stays: Row | undefined;
+export interface ChainAnswer<Row, After = Row> {
+  /** What was written, the dialog staying open for the next; none, and the dialog closes. */
+  readonly stays: After | undefined;
   /** The row the focus goes to, the dialog closed after a chain; none outside a chain. */
   readonly follows: Row | undefined;
 }
 
 /** A write of a gesture, and what its answer says and does. */
-export interface GestureWrite<Row, Answer> {
+export interface GestureWrite<Row, Answer, After = Row> {
   readonly call: () => Promise<Outcome<Answer>>;
   /** The row a refusal is told at, read once it is known. */
   readonly row: () => Row | undefined;
@@ -134,21 +141,25 @@ export interface GestureWrite<Row, Answer> {
   readonly done: string;
   /** The row the active cell follows through the reading anew, once done. */
   readonly moves?: Row;
-  /** The version the answer moved the account on to; none where the write told it itself. */
+  /**
+   * The version the answer moved the account on to — the counter of what the gestures write in
+   * (`account`), one per target: a work breakdown's `lock_version`, a structure's —; none where the
+   * write told it itself.
+   */
   readonly reached?: (answer: Answer) => number;
   /** What the answer does to a dialog of a chain of creations. */
-  readonly chain?: (outcome: Outcome<Answer>) => ChainAnswer<Row>;
+  readonly chain?: (outcome: Outcome<Answer>) => ChainAnswer<Row, After>;
 }
 
 /** What the engine lends an adapter to write and to open its own dialogs. */
-export interface GestureTools<Row> {
+export interface GestureTools<Row, After = Row> {
   /** Whether a write, or the reading anew that follows a gesture, is under way. */
   readonly busy: boolean;
   /** Whether a write of the gestures is under way, which holds a dialog open. */
   readonly writing: boolean;
   /** Send a write, from the dialog of an opening if it was asked from one, from a cell if any. */
   readonly send: <Answer>(
-    write: GestureWrite<Row, Answer>,
+    write: GestureWrite<Row, Answer, After>,
     opening?: number,
     cell?: HTMLElement,
   ) => void;
@@ -169,18 +180,32 @@ export interface MenuPlace<Row> {
 }
 
 /**
- * What a gesture does once asked: a dialog it opens, a write sent at once, or nothing — a move with
- * no place to go.
+ * What a gesture does once asked, or once a drop is made: a dialog it opens — with the payload it
+ * hands it, and, for a drop, which gesture and on what row; a gesture asked opens its own on the row
+ * it was asked from —, a write sent at once, or nothing — a move with no place to go.
  */
-export type Asked = "dialog" | "sent" | undefined;
+export type Asked<Row, G extends string, Payload = undefined> =
+  | "sent"
+  | undefined
+  | {
+      readonly dialog: Payload;
+      readonly gesture?: G;
+      readonly row?: Row;
+    };
 
 /** What a grid tells the engine of its gestures: which a row offers, and how each is written. */
-export interface GestureAdapter<Row, G extends string> {
+export interface GestureAdapter<Row, G extends string, After = Row, Payload = undefined> {
   /**
-   * What the gestures write in — a structure, a work breakdown, an organisation —, as the account
-   * names it: an answer, a refusal and a row followed belong to it.
+   * What the gestures write in — a structure, a work breakdown, an organisation —, one target per
+   * account (`StructureAccount`): the account counts the writes of that target, and an answer, a
+   * refusal and a row followed belong to it.
    */
   readonly target: string;
+  /**
+   * The row the grid follows for what a chain of creations wrote — a node an answer wrote, found by
+   * its key alone in the rows read anew — once its dialog closes.
+   */
+  readonly rowOf: (written: After) => Row;
   readonly look: (gesture: G) => GestureLook;
   readonly menu: (row: Row | undefined, acted: readonly Row[]) => GestureMenu<G>;
   /** The gesture the main button of the bar asks, on the row of the active cell or on none. */
@@ -197,20 +222,24 @@ export interface GestureAdapter<Row, G extends string> {
     row: Row | undefined,
     acted: readonly Row[],
     trigger: HTMLElement | undefined,
-    tools: GestureTools<Row>,
-  ) => Asked;
+    tools: GestureTools<Row, After>,
+  ) => Asked<Row, G, Payload>;
   /** The dialog of a gesture opened. */
-  readonly dialog: (opened: Opened<Row, G>, tools: GestureTools<Row>) => ReactNode;
+  readonly dialog: (
+    opened: Opened<Row, G, After, Payload>,
+    tools: GestureTools<Row, After>,
+  ) => ReactNode;
   /** Where rows dragged by their handles may go, and their move there; none, and nothing drags. */
   readonly drag?: {
     readonly accepts: (rows: readonly Row[], target: Row, place: DropPlace) => boolean;
+    /** Drop the rows — a write sent by `tools` — or open a dialog first, as `act` does. */
     readonly drop: (
       rows: readonly Row[],
       target: Row,
       place: DropPlace,
       cell: HTMLElement | undefined,
-      tools: GestureTools<Row>,
-    ) => void;
+      tools: GestureTools<Row, After>,
+    ) => Asked<Row, G, Payload>;
   };
   /** The sentence a refusal opens with, naming the row it was asked from. */
   readonly lead: (refusal: Refusal<Row>) => string | undefined;
@@ -222,10 +251,10 @@ export interface GestureAdapter<Row, G extends string> {
   readonly more?: (
     row: Row | undefined,
     place: MenuPlace<Row>,
-    tools: GestureTools<Row>,
+    tools: GestureTools<Row, After>,
   ) => ReactNode;
   /** What the adapter puts around the grid besides: the dialogs of its own. */
-  readonly around?: (tools: GestureTools<Row>) => ReactNode;
+  readonly around?: (tools: GestureTools<Row, After>) => ReactNode;
   /** Close the dialogs of the adapter's own, as an answer closes the one it was sent from. */
   readonly dismiss?: () => void;
 }
@@ -311,27 +340,28 @@ function GestureNotice<Row>({
 }
 
 /**
- * What an adapter draws around the grid with the tools the engine lends it: drawn as a component, the
- * tools — which write, and count the openings of the dialogs — handed as a prop.
+ * What an adapter draws around the grid with the tools the engine lends it. It is a component only
+ * because `react-hooks/refs` refuses the direct call (`draw(tools)` in the engine's render, the
+ * tools holding the count of the openings in a ref): drawn as a component, the tools are a prop.
  */
-function Drawn<Row>({
+function Drawn<Row, After>({
   draw,
   tools,
 }: {
-  readonly draw: (tools: GestureTools<Row>) => ReactNode;
-  readonly tools: GestureTools<Row>;
+  readonly draw: (tools: GestureTools<Row, After>) => ReactNode;
+  readonly tools: GestureTools<Row, After>;
 }) {
   return draw(tools);
 }
 
 /**
  * The gestures a grid gives its rows, as its adapter says them: none without an adapter. `account`
- * keeps the writes of what the gestures write in (`useStructureVersion`): it is told the version each
- * write answered, and counts the writes under way — the gestures', and those of the grid itself, a
+ * keeps the writes of what the gestures write in (`useStructureVersion`), the target the adapter
+ * names, one account per target: it is told the version each write answered, and counts the writes under way — the gestures', and those of the grid itself, a
  * cell entered or a block pasted (`RowCommands.writing`) —, the gestures waiting for all of them.
  */
-export function useGestureEngine<Row, G extends string>(
-  adapter: GestureAdapter<Row, G> | undefined,
+export function useGestureEngine<Row, G extends string, After = Row, Payload = undefined>(
+  adapter: GestureAdapter<Row, G, After, Payload> | undefined,
   account: StructureAccount,
 ): RowCommands<Row> | undefined {
   const t = useTranslations("grid.structure");
@@ -340,7 +370,7 @@ export function useGestureEngine<Row, G extends string>(
   const [reading, refresh] = useTransition();
   const [said, say] = useSaid();
   const noticeId = useId();
-  const [opened, setOpened] = useState<Opened<Row, G>>();
+  const [opened, setOpened] = useState<Opened<Row, G, After, Payload>>();
   const [writing, setWriting] = useState(false);
   const [told, setTold] = useState<Told<Row>>();
   // A gesture lost once sent: the gestures wait until the screen has been read anew (US-2240).
@@ -402,7 +432,7 @@ export function useGestureEngine<Row, G extends string>(
    */
   const settle = <Answer,>(
     outcome: Outcome<Answer>,
-    write: GestureWrite<Row, Answer>,
+    write: GestureWrite<Row, Answer, After>,
     opening: number | undefined,
     mine: boolean,
   ): boolean => {
@@ -424,7 +454,7 @@ export function useGestureEngine<Row, G extends string>(
   };
   /** Send a write, and take its answer: the grid read anew when done, the refusal told otherwise. */
   const send = <Answer,>(
-    write: GestureWrite<Row, Answer>,
+    write: GestureWrite<Row, Answer, After>,
     opening?: number,
     cell?: HTMLElement,
   ) => {
@@ -465,12 +495,12 @@ export function useGestureEngine<Row, G extends string>(
     // The dialog of a chain closed: the focus goes to the last row it created, once the grid has
     // been read anew with it.
     if (opened?.after !== undefined) {
-      follow(opened.after);
+      follow(adapter.rowOf(opened.after));
       readAnewFor(undefined);
     }
     setOpened(undefined);
   };
-  const tools: GestureTools<Row> = {
+  const tools: GestureTools<Row, After> = {
     busy,
     writing,
     send,
@@ -480,21 +510,44 @@ export function useGestureEngine<Row, G extends string>(
       return openings.current;
     },
   };
+  /**
+   * Open the dialog an answer asks for, whether to a gesture or to a drop: for the gesture and the
+   * row it names, by default those the gesture was asked on. Whether it did.
+   */
+  const open = (
+    asked: Asked<Row, G, Payload>,
+    gesture: G | undefined,
+    row: Row | undefined,
+    trigger: HTMLElement | undefined,
+  ): boolean => {
+    if (asked === undefined || asked === "sent") {
+      return false;
+    }
+    const named = asked.gesture ?? gesture;
+    if (named === undefined) {
+      return false;
+    }
+    setOpened({
+      gesture: named,
+      row: asked.row ?? row,
+      trigger,
+      opening: tools.opening(),
+      payload: asked.dialog,
+    });
+    return true;
+  };
   /** Do a gesture asked, unless the gestures wait: its write sent, or its dialog opened. */
   const start = (
     gesture: G,
     row: Row | undefined,
     acted: readonly Row[],
     trigger: HTMLElement | undefined,
-  ): Asked => {
+  ): "dialog" | "sent" | undefined => {
     if (busy) {
       return undefined;
     }
     const asked = adapter.act(gesture, row, acted, trigger, tools);
-    if (asked === "dialog") {
-      setOpened({ gesture, row, trigger, opening: tools.opening() });
-    }
-    return asked;
+    return open(asked, gesture, row, trigger) ? "dialog" : asked === "sent" ? "sent" : undefined;
   };
   const { drag } = adapter;
   return {
@@ -609,7 +662,8 @@ export function useGestureEngine<Row, G extends string>(
             accepts: drag.accepts,
             drop: (rows: readonly Row[], over: Row, place: DropPlace) => {
               const cell = document.activeElement?.closest("td[data-row]");
-              drag.drop(rows, over, place, cell instanceof HTMLElement ? cell : undefined, tools);
+              const trigger = cell instanceof HTMLElement ? cell : undefined;
+              open(drag.drop(rows, over, place, trigger, tools), undefined, over, trigger);
             },
           },
           busy,

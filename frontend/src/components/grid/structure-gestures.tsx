@@ -230,7 +230,9 @@ interface NodesContext<Row extends GridNode> {
  * `moveNodes`, `createNode` and `deleteNode`, and the submenus of the timelines of a task and of the
  * sub-project of a line (US-0480), written by `choices`.
  */
-function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapter<Row, Gesture> {
+function nodesAdapter<Row extends GridNode>(
+  at: NodesContext<Row>,
+): GestureAdapter<Row, Gesture, Written> {
   const { scope, account, choices, t, helps, naming, setNaming } = at;
   const names: Readonly<Record<Gesture, string>> = {
     first: t("insertFirst"),
@@ -244,7 +246,7 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
     delete: t("delete"),
   };
   const remove = (
-    tools: GestureTools<Row>,
+    tools: GestureTools<Row, Written>,
     row: Row,
     opening: number | undefined,
     cell?: HTMLElement,
@@ -267,13 +269,13 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
    * them, and read the grid anew: told by the first of the nodes that bear them, and how many others.
    */
   const move = (
-    tools: GestureTools<Row>,
+    tools: GestureTools<Row, Written>,
     body: ReturnType<typeof moveOf>,
     from: Row | undefined,
     acted: readonly Row[],
     done: Done,
     cell: HTMLElement | undefined,
-  ): Asked => {
+  ): Asked<Row, Gesture> => {
     const tops = topsOf(acted, scope.rows);
     const [first] = tops;
     if (body === undefined || first === undefined) {
@@ -295,8 +297,8 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
     return "sent";
   };
   const create = (
-    tools: GestureTools<Row>,
-    current: Opened<Row, Gesture>,
+    tools: GestureTools<Row, Written>,
+    current: Opened<Row, Gesture, Written>,
     entered: Entered,
     another: boolean,
   ) => {
@@ -314,7 +316,7 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
         ? undefined
         : {
             another,
-            after: current.after as Written | undefined,
+            after: current.after,
             parent: body.parent_id,
             remember: () => {
               if (entry !== undefined) {
@@ -322,7 +324,7 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
               }
             },
           };
-    const write: GestureWrite<Row, NodesWritten> = {
+    const write: GestureWrite<Row, NodesWritten, Written> = {
       call: () => createNode(scope.structure, body),
       row: () => current.row,
       label: named,
@@ -340,7 +342,7 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
               // A node an answer wrote is the row the grid follows, found by its key alone in the
               // rows read anew.
               return {
-                stays: step.stays ? (step.created as GridNode as Row | undefined) : undefined,
+                stays: step.stays ? step.created : undefined,
                 follows: step.follows as GridNode as Row | undefined,
               };
             },
@@ -355,7 +357,7 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
    * written. With `timeline`, the timeline is created first, named, and the rows are inscribed to it.
    */
   const choose = (
-    tools: GestureTools<Row>,
+    tools: GestureTools<Row, Written>,
     change: RowChange,
     acted: readonly Row[],
     applied: (written: RowsApplied<Row>) => void,
@@ -406,6 +408,9 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
   };
   return {
     target: scope.structure.structure_id,
+    // The rows are the nodes of the structure, and the node the chain wrote is found among them by
+    // its key.
+    rowOf: (written) => written as GridNode as Row,
     look: (gesture) => ({
       name: names[gesture],
       help: helps(`${HELPS[gesture]}.help`),
@@ -456,7 +461,7 @@ function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapt
         remove(tools, row, undefined, trigger);
         return "sent";
       }
-      return "dialog";
+      return { dialog: undefined };
     },
     drag: {
       accepts: (rows, target, place) => dropOf(rows, target, place, scope) !== undefined,

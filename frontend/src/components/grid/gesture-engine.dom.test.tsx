@@ -75,8 +75,25 @@ function firstOf(row: BreakdownRow): boolean {
   return ROWS.find((each) => each.parent === row.parent)?.id === row.id;
 }
 
+/** What an adapter of the tests does besides the plain: each a branch of the engine it proves. */
+interface Options {
+  /** A drop « under » opens a dialog first, handing it the row dragged. */
+  readonly confirming?: boolean;
+  /** A refusal of a stale write comes from a reading gone stale. */
+  readonly stale?: boolean;
+  /** The write of the dialog is one of a chain: its answer keeps the dialog open. */
+  readonly chained?: boolean;
+  /** Told the rows a gesture was asked on. */
+  readonly acted?: (rows: readonly BreakdownRow[]) => void;
+  /** Told when an answer closes the dialogs of the adapter's own. */
+  readonly dismissed?: () => void;
+}
+
 /** An adapter of typed levels, as the work breakdown will have one (US-3700/L2). */
-function typedLevels(write: Write): GestureAdapter<BreakdownRow, Move> {
+function typedLevels(
+  write: Write,
+  options: Options = {},
+): GestureAdapter<BreakdownRow, Move, BreakdownRow, BreakdownRow | undefined> {
   const writing = (
     gesture: Move,
     row: BreakdownRow,
@@ -87,9 +104,16 @@ function typedLevels(write: Write): GestureAdapter<BreakdownRow, Move> {
     done: `${NAMES[gesture]} : ${row.label}`,
     moves: row,
     reached: (answer) => answer.lock_version ?? 0,
+    ...(options.chained === true && gesture === "delete"
+      ? { chain: () => ({ stays: SECOND_ITEM, follows: undefined }) }
+      : {}),
   });
   return {
     target: "breakdown",
+    rowOf: (row) => row,
+    ...(options.stale === true
+      ? { stale: (outcome: Outcome<unknown>) => outcome.kind === "stale" }
+      : {}),
     look: (gesture) => ({ name: NAMES[gesture], help: NAMES[gesture], icon: null, keys: "" }),
     menu: (row) =>
       row === undefined
@@ -105,12 +129,13 @@ function typedLevels(write: Write): GestureAdapter<BreakdownRow, Move> {
         ? { offered: false, taken: true }
         : { offered: true, gesture };
     },
-    act: (gesture, row, _acted, trigger, tools) => {
+    act: (gesture, row, acted, trigger, tools) => {
+      options.acted?.(acted);
       if (row === undefined) {
         return undefined;
       }
       if (gesture === "delete") {
-        return "dialog";
+        return { dialog: undefined };
       }
       tools.send(writing(gesture, row), undefined, trigger);
       return "sent";
@@ -120,15 +145,20 @@ function typedLevels(write: Write): GestureAdapter<BreakdownRow, Move> {
         <button
           type="button"
           onClick={() => {
-            if (opened.row !== undefined) {
-              tools.send(writing("delete", opened.row), opened.opening);
+            const row = opened.payload ?? opened.row;
+            if (row !== undefined) {
+              tools.send(writing(opened.gesture, row), opened.opening);
             }
           }}
         >
           Confirmer
         </button>
+        <button type="button" onClick={tools.close}>
+          Fermer
+        </button>
       </div>
     ),
+    ...(options.dismissed === undefined ? {} : { dismiss: options.dismissed }),
     // Under a row of the level just above only, never under its own parent again: no indentation.
     drag: {
       accepts: (rows, target, place) =>
@@ -136,9 +166,15 @@ function typedLevels(write: Write): GestureAdapter<BreakdownRow, Move> {
         rows.every((row) => row.level === target.level + 1 && row.parent !== target.id),
       drop: (rows, _target, _place, cell, tools) => {
         const [first] = rows;
-        if (first !== undefined) {
-          tools.send(writing("under", first), undefined, cell);
+        if (first === undefined) {
+          return undefined;
         }
+        // The confirmation precedes the write: the dialog is asked for by the drop, as by a gesture.
+        if (options.confirming === true) {
+          return { dialog: first, gesture: "under" };
+        }
+        tools.send(writing("under", first), undefined, cell);
+        return "sent";
       },
     },
     lead: (refusal) =>
@@ -156,9 +192,13 @@ const given: { commands: RowCommands<BreakdownRow> | undefined; version: number 
 function Harness({
   adapter,
   row,
+  rows = [row],
 }: {
-  readonly adapter: GestureAdapter<BreakdownRow, Move> | undefined;
+  readonly adapter:
+    GestureAdapter<BreakdownRow, Move, BreakdownRow, BreakdownRow | undefined> | undefined;
   readonly row: BreakdownRow;
+  /** The rows selected, the row alone by default. */
+  readonly rows?: readonly BreakdownRow[];
 }) {
   const account = useStructureVersion("breakdown", 1);
   const commands = useGestureEngine(adapter, account);
@@ -178,7 +218,7 @@ function Harness({
           <button
             type="button"
             onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-              if (commands.keys?.(row, event, [row]) === true) {
+              if (commands.keys?.(row, event, rows) === true) {
                 event.preventDefault();
               }
             }}
@@ -190,7 +230,7 @@ function Harness({
           {commands.menu(row, {
             cell: undefined,
             took: () => undefined,
-            rows: [row],
+            rows,
             applied: () => undefined,
           })}
         </ContextMenuContent>
@@ -198,7 +238,7 @@ function Harness({
       <input
         aria-label="Champ"
         onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-          if (commands.keys?.(row, event, [row]) === true) {
+          if (commands.keys?.(row, event, rows) === true) {
             event.preventDefault();
           }
         }}
@@ -209,10 +249,15 @@ function Harness({
 }
 
 /** Render the row under the adapter, in French. */
-function show(write: Write, row: BreakdownRow = SECOND_ITEM) {
+function show(
+  write: Write,
+  row: BreakdownRow = SECOND_ITEM,
+  options: Options = {},
+  rows: readonly BreakdownRow[] = [row],
+) {
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      <Harness adapter={typedLevels(write)} row={row} />
+      <Harness adapter={typedLevels(write, options)} row={row} rows={rows} />
     </NextIntlClientProvider>,
   );
 }
@@ -333,6 +378,79 @@ describe("the engine of the gestures", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(write).toHaveBeenCalledExactlyOnceWith("delete", SECOND_ITEM);
+  });
+
+  it("asks a dialog of a drop, which precedes the write, and holds the keys while it is open [US-3700]", async () => {
+    const write = vi.fn(done);
+    show(write, SECOND_ITEM, { confirming: true });
+    act(() => {
+      given.commands?.drag?.drop([DELIVERABLE], SECOND_ITEM, "into");
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Placer sous" });
+    expect(write).not.toHaveBeenCalled();
+    const down = { key: "ArrowDown", altKey: true, shiftKey: true };
+    fireEvent.keyDown(screen.getByRole("button", { name: "Poste 1.2" }), down);
+    expect(write).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Confirmer" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(write).toHaveBeenCalledExactlyOnceWith("under", DELIVERABLE);
+    expect(router.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("reads the grid anew after a refusal that comes from a reading gone stale [US-3700]", async () => {
+    show(
+      vi.fn(() => Promise.resolve(STALE)),
+      SECOND_ITEM,
+      { stale: true },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Descendre" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Refusé sur « Poste 1.2 » :");
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("gives a gesture the rows of the selection the menu was opened on [US-3700]", async () => {
+    const acted = vi.fn();
+    show(vi.fn(done), SECOND_ITEM, { acted }, [FIRST_ITEM, SECOND_ITEM]);
+    const menu = await openMenu(SECOND_ITEM);
+    await userEvent.click(await menuItemIn(menu, "Descendre"));
+    expect(acted).toHaveBeenCalledExactlyOnceWith([FIRST_ITEM, SECOND_ITEM]);
+  });
+
+  it("keeps the dialog of a chain open for the next write, and follows the last row written on closing [US-3700]", async () => {
+    const write = vi.fn(done);
+    show(write, SECOND_ITEM, { chained: true });
+    const menu = await openMenu(SECOND_ITEM);
+    await userEvent.click(await menuItemIn(menu, "Supprimer"));
+    const dialog = await screen.findByRole("dialog", { name: "Supprimer" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Confirmer" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Supprimer : Poste 1.2");
+    });
+    expect(screen.getByRole("dialog", { name: "Supprimer" })).toBeInTheDocument();
+    // The write done reads the grid anew; the close of the chain reads it once more, for the row.
+    expect(router.refresh).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+    expect(given.commands?.moved?.row).toBe(SECOND_ITEM);
+  });
+
+  it("closes the dialogs of the adapter's own when an answer closes the one it was sent from [US-3700]", async () => {
+    const dismissed = vi.fn();
+    show(vi.fn(done), SECOND_ITEM, { dismissed });
+    const menu = await openMenu(SECOND_ITEM);
+    await userEvent.click(await menuItemIn(menu, "Supprimer"));
+    const dialog = await screen.findByRole("dialog", { name: "Supprimer" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Confirmer" }));
+    await waitFor(() => {
+      expect(dismissed).toHaveBeenCalledOnce();
+    });
   });
 
   it("gives no command without an adapter [US-3700]", () => {
