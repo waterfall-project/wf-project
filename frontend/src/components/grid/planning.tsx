@@ -7,9 +7,10 @@
  * marked by the icon of its nature; its label, its description, its scheduling mode, its duration,
  * its dates, its progress, the physical progress of a summary, its total float with the mark of the
  * critical path, the dates it was started and completed on, and its predecessors, with the link in
- * conflict named — the columns WF-PLA-0080 names —, and the post or the lot of the work breakdown the task bears, by the label the
- * server resolves (WF-PLA-0170); then the Gantt, row for row (`GanttCell`). The same component as the
- * grid of the estimate (`estimate.ts`): another configuration.
+ * conflict named — the columns WF-PLA-0080 names —, and the post or the lot of the work breakdown
+ * the task bears, by the label the server resolves (WF-PLA-0170); then the Gantt, row for row
+ * (`GanttCell`). The same component as the grid of the estimate (`estimate.ts`): another
+ * configuration.
  *
  * The columns come in the order of Microsoft Project (US-3720, #4954): the number of the row, the
  * scheduling mode, the name — the three pinned —, the duration, the start, the finish, the

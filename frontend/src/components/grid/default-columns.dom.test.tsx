@@ -17,9 +17,10 @@ import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 import type { GridPreferences } from "./settings";
 
-// « Colonnes par défaut » (US-3720): the menu of the columns of a grid, which rewrites the settings
-// of the grid — and nothing else of what the account keeps for it. The server of Next, as far as the
-// grid needs it: the fake back behind serverClient, which the action recording the settings calls.
+// « Colonnes par défaut » (US-3720): the menu of the columns of a grid, which rewrites the
+// settings of the grid — and nothing else of what the account keeps for it. The server of Next, as
+// far as the grid needs it: the fake back behind serverClient, which the action recording the
+// settings calls.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
@@ -39,7 +40,8 @@ const STRUCTURE = {
 const planning = example("nodes_planning") as NodeList;
 
 // An account that knows every column of the planning, shows them all, widened the name, and kept
-// filters, a size of pages and a panel of the filters open: what the default columns must not touch.
+// filters, a size of pages and a panel of the filters open: what the default columns must not
+// touch.
 const CUSTOM: GridPreferences = {
   hidden_columns: ["timelines"],
   known_columns: keysOf(PLANNING_GRID.columns),
@@ -78,13 +80,18 @@ describe("the default columns of a grid", () => {
     server.client = client;
     render(grid(CUSTOM, "fr"));
     expect(shown("Description")).toBe(true);
-    expect(shown("Marge")).toBe(false);
+    expect(shown("Calculé Marge")).toBe(true);
+    expect(shown("Avancement")).toBe(true);
+    expect(shown("Démarrée le")).toBe(true);
 
     await userEvent.click(screen.getByRole("button", { name: "Colonnes" }));
     await userEvent.click(
       within(screen.getByRole("menu")).getByRole("menuitem", { name: "Colonnes par défaut" }),
     );
     expect(shown("Description")).toBe(false);
+    expect(shown("Calculé Marge")).toBe(false);
+    expect(shown("Avancement")).toBe(false);
+    expect(shown("Démarrée le")).toBe(false);
     expect(shown("Durée")).toBe(true);
     expect(shown("Prédécesseurs")).toBe(true);
 
@@ -108,7 +115,9 @@ describe("the default columns of a grid", () => {
       .map((column) => column.key);
     expect(hidden.filter((key) => !key.startsWith("delta_"))).toEqual(byDefault);
     expect(hidden.filter((key) => key.startsWith("delta_"))).not.toEqual([]);
-    expect(known).toEqual(expect.arrayContaining(keysOf(PLANNING_GRID.columns)));
+    // Every column known, once: those of the config and the columns of difference the grid offers.
+    const differences = hidden.filter((key) => key.startsWith("delta_"));
+    expect([...known].sort()).toEqual([...keysOf(PLANNING_GRID.columns), ...differences].sort());
   });
 
   it("are offered in English too, after the columns", async () => {

@@ -710,7 +710,10 @@ de pli, la légende des totaux et le collage la lisent par là et non plus par `
 le nom sont figés (`pinned: true`), le mode ne se masque donc pas. « Colonnes par défaut » passe par
 `onSettings`, qui reçoit désormais une fonction des réglages courants, pour que la visibilité et les
 largeurs, changées l'une après l'autre, se composent ; les colonnes de différence à une base, que la
-grille masque aussi par défaut, sont écrites avec les autres dans `hidden_columns`.
+grille masque aussi par défaut, sont écrites avec les autres dans `hidden_columns`. Un compte qui a des
+préférences de planning sans `known_columns` (enregistrées avant l'existence de cette liste) reçoit
+aussi les nouveaux défauts, conformément à `initialSettings` et à `docs/api/DECISIONS.md` : ce n'est
+pas une migration.
 
 ---
 

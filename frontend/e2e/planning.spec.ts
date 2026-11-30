@@ -115,10 +115,10 @@ test("opens the grid of the planning: its icons named, the critical path marked,
   await expect(follower.getByRole("img", { name: "Démarrée" })).toBeVisible();
   await expect(follower.getByRole("gridcell").nth(at.predecessors)).toHaveText(followed);
 
-  // Dans la grille de planning, aucun en-tête de colonne ne propose de tri: of its fifteen headers,
-  // the number and the fourteen columns — the columns hidden by default shown above, but the
-  // attachment and the timelines —, none holds a button but the three of the zoom and the export
-  // in that of the Gantt, none says a sort.
+  // Dans la grille de planning, aucun en-tête de colonne ne propose de tri: of its fourteen headers
+  // — the eight shown by default and the six `showColumns` shows above, the attachment and the
+  // timelines left hidden —, none holds a button but the three of the zoom and the export in that
+  // of the Gantt, none says a sort.
   const headers = grid.getByRole("columnheader");
   await expect(headers).toHaveCount(14);
   await expect(headers.getByRole("button")).toHaveCount(4);
