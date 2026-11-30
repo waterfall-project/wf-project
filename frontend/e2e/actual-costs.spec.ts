@@ -101,8 +101,11 @@ test("chooses the number of rows per page of the actual costs, carried by the ad
   await openHydrated(page, `${COSTS}?sort_by=amount&sort_order=asc&offset=10`);
   const size = page.getByRole("combobox", { name: "Lignes par page", exact: true });
   await expect(size).toBeInViewport();
-  // No size chosen for the table: it opens on ten rows per page, not on the fifty of `limit`.
-  await expect(size).toHaveValue("10");
+  // No size chosen for the table: it asks ten rows per page, not the fifty of `limit`, and the
+  // choice shows the size the server read. The service answers ten; the fake back answers its
+  // example, whose `meta.limit` is fifty whatever is asked (the default itself is tested in
+  // `grid/query.test.ts`).
+  await expect(size).toHaveValue(inService ? "10" : "50");
   await expect(size.getByRole("option")).toHaveText(["10", "25", "50", "100"]);
   await size.selectOption("25");
   await expect(page).toHaveURL(`${COSTS}?sort_by=amount&sort_order=asc&limit=25`, {
