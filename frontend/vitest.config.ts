@@ -35,7 +35,7 @@ import { defineConfig } from "vitest/config";
 
 // `server-only` refuses to load outside the server bundle of Next; every test empties it.
 const SERVER_ONLY = "src/test/setup.ts";
-const DOM = "src/**/*.dom.test.{ts,tsx}";
+const DOM = ["src/**/*.dom.test.{ts,tsx}", "e2e/**/*.dom.test.ts"];
 const LINT = [
   "src/api/network-guard.test.ts",
   "src/i18n/text-guard.test.ts",
@@ -84,7 +84,7 @@ export default defineConfig({
           // The legs of the bench around Prism (bench/contract-proxy.ts) are tried with the logic,
           // and so is the arithmetic of the measure against the service (e2e/measure/report.ts).
           include: ["src/**/*.test.{ts,tsx}", "bench/**/*.test.ts", "e2e/measure/**/*.test.ts"],
-          exclude: [DOM, ...LINT],
+          exclude: [...DOM, ...LINT],
           environment: "node",
           setupFiles: [SERVER_ONLY],
         },
@@ -102,7 +102,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "dom",
-          include: [DOM],
+          include: DOM,
           environment: "happy-dom",
           // Fifteen seconds for a test of a component, not the five of Vitest. A scenario that
           // opens a form twice, runs axe on it and clicks through it takes a second alone

@@ -12,6 +12,7 @@ import { POINTER_REACHES, TOOLTIP_SHOWN, WORKING } from "./bounds";
 import { untilHydrated } from "./hydration";
 import { test } from "./mode";
 import { path } from "./routes";
+import { toldByItsTooltip } from "./tooltip-told";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -170,20 +171,11 @@ for (const screen of SCREENS) {
       const told = await expect
         .poll(
           () =>
-            handle.evaluate((el) => {
-              const whole = el.textContent.replace(/\s+/g, " ").trim();
-              if (el.closest("button, [role=button]") === null) {
-                // A box of the page: its own `title`, not one of an ancestor.
-                return el.getAttribute("title") === el.textContent;
-              }
-              // A box in a button: the tooltip of its command says the whole, and no `title` does.
-              return (
-                el.closest("[title]") === null &&
-                Array.from(document.querySelectorAll('[data-slot="tooltip-content"]')).some((tip) =>
-                  tip.textContent.replace(/\s+/g, " ").includes(whole),
-                )
-              );
-            }),
+            // A box of the page: its own `title`, not one of an ancestor. A box in a button: the
+            // tooltip of its command says the whole, and no `title` does (an open one, the
+            // control's own, by equality: `tooltip-told.ts`, #5326). Given whole, never wrapped:
+            // Playwright serialises the function, which holds no import.
+            handle.evaluate(toldByItsTooltip),
           { timeout: TOOLTIP_SHOWN },
         )
         .toBe(true)
