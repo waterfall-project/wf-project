@@ -29,12 +29,9 @@ import {
 
 import { cn } from "@/components/ui/utils";
 
-import { MAX_WIDTH, MIN_WIDTH } from "./columns";
+import { boundedWidth, MIN_WIDTH, RESIZE_STEP, widestOf } from "./columns";
 import type { GridTable } from "./grid-table";
 import { endPinnedWidth } from "./pinning";
-
-/** How far an arrow of the keyboard moves a separator, in pixels. */
-export const SEPARATOR_STEP = 16;
 
 /** The width of the zone that grasps a separator, in pixels: wider than the band it draws. */
 const GRASP = 10;
@@ -111,7 +108,7 @@ export function PaneSeparator({
       aria-valuenow={value}
       aria-valuemin={min}
       aria-valuemax={Math.max(max, value)}
-      tabIndex={-1}
+      tabIndex={0}
       data-dragging={dragging ? "" : undefined}
       style={style}
       onPointerDown={(event: PointerEvent<HTMLElement>) => {
@@ -136,12 +133,12 @@ export function PaneSeparator({
       onKeyDown={(event: KeyboardEvent) => {
         const toward = arrows[event.key];
         if (toward !== undefined) {
-          onSize(value + sign * toward * SEPARATOR_STEP);
+          onSize(value + sign * toward * RESIZE_STEP);
           event.preventDefault();
         }
       }}
       className={cn(
-        "group absolute z-40 touch-none select-none focus-visible:outline-none",
+        "group absolute z-40 touch-none select-none outline-ring focus-visible:outline-2",
         vertical ? "cursor-col-resize" : "cursor-row-resize",
       )}
     >
@@ -149,8 +146,8 @@ export function PaneSeparator({
         aria-hidden="true"
         data-slot="band"
         className={cn(
-          "pointer-events-none absolute bg-muted-foreground/35",
-          "group-hover:bg-muted-foreground/70 group-focus-visible:bg-ring group-data-dragging:bg-ring",
+          "pointer-events-none absolute bg-muted-foreground/80",
+          "group-hover:bg-muted-foreground group-focus-visible:bg-ring group-data-dragging:bg-ring",
           vertical
             ? "inset-y-0 left-1/2 w-1.5 -translate-x-1/2"
             : "inset-x-0 top-1/2 h-1.5 -translate-y-1/2",
@@ -230,7 +227,7 @@ export function EndPaneSeparator<Row extends RowData>({
   if (column === undefined || box === undefined) {
     return null;
   }
-  const max = column.columnDef.maxSize ?? MAX_WIDTH;
+  const max = widestOf(column);
   const value = column.getSize();
   const edge = box.right - endPinnedWidth(table);
   return (
@@ -243,7 +240,7 @@ export function EndPaneSeparator<Row extends RowData>({
       inverted
       style={{ top: box.top, height: box.height, left: edge - GRASP / 2, width: GRASP }}
       onSize={(size) => {
-        const bounded = Math.min(max, Math.max(MIN_WIDTH, Math.round(size)));
+        const bounded = boundedWidth(size, MIN_WIDTH, max);
         if (bounded !== value) {
           table.setColumnSizing((sizing) => ({ ...sizing, [column.id]: bounded }));
         }

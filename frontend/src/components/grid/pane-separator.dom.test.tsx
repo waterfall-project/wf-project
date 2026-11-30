@@ -93,7 +93,7 @@ describe("the separator of the table and of the Gantt", () => {
     expect(handle.closest("th")).toBeNull();
     // The grasp is wider (10 points) than the band it draws (6 points), centred on the edge.
     expect(handle.style.width).toBe("10px");
-    expect(handle.querySelector("[data-slot=band]")).toHaveClass("w-1.5", "bg-muted-foreground/35");
+    expect(handle.querySelector("[data-slot=band]")).toHaveClass("w-1.5", "bg-muted-foreground/80");
     expect(handle.querySelector("[data-slot=grip]")).not.toBeNull();
     expect(handle.style.left).toBe("995px");
   });
@@ -128,14 +128,50 @@ describe("the separator of the table and of the Gantt", () => {
     );
   });
 
-  it("is set by the arrows once it has the focus, which it shows [WF-IHM-0100-A]", async () => {
+  it("draws its band at rest in a grey that stands out at 3:1 (WCAG 1.4.11), stronger under the pointer [US-3730]", () => {
+    renderPlanning();
+    // /80 of the muted foreground over the background: 3.35:1 in the light theme, 5.2:1 in the dark.
+    const band = separator().querySelector("[data-slot=band]");
+    expect(band).toHaveClass("bg-muted-foreground/80", "group-hover:bg-muted-foreground");
+  });
+
+  it("is reached by Tab, shows its focus, and is set by the arrows [WF-IHM-0100-A]", async () => {
     renderPlanning();
     const handle = separator();
-    handle.focus();
+    expect(handle).toHaveAttribute("tabindex", "0");
+    for (let stops = 0; stops < 200 && document.activeElement !== handle; stops += 1) {
+      await userEvent.tab();
+    }
     expect(handle).toHaveFocus();
+    expect(handle).toHaveClass("focus-visible:outline-2", "outline-ring");
     expect(handle.querySelector("[data-slot=band]")).toHaveClass("group-focus-visible:bg-ring");
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
     expect(handle).toHaveAttribute("aria-valuenow", "416");
+  });
+
+  it("gives the Gantt the same width by the arrows of the separator as by Shift and the arrows of its header [US-3730]", async () => {
+    renderPlanning();
+    const handle = separator();
+    // One step, then the narrowest: the two paths bound alike.
+    handle.focus();
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
+    const byTheSeparator = handle.getAttribute("aria-valuenow");
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", "400");
+    const header = screen.getByRole("columnheader", { name: "Gantt" });
+    header.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{ArrowRight}{/Shift}");
+    expect(handle.getAttribute("aria-valuenow")).toBe(byTheSeparator);
+    for (let step = 0; step < 60; step += 1) {
+      await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    }
+    const narrowest = handle.getAttribute("aria-valuenow");
+    handle.focus();
+    for (let step = 0; step < 60; step += 1) {
+      await userEvent.keyboard("{ArrowRight}");
+    }
+    expect(handle.getAttribute("aria-valuenow")).toBe(narrowest);
+    expect(narrowest).toBe("40");
   });
 
   it("takes back the width by default on a double click, out of the preferences [US-3730]", async () => {
@@ -162,7 +198,7 @@ describe("the separator of the table and of the Gantt", () => {
     expect(recordedWidths()).toEqual([]);
   });
 
-  it("shows no accessibility defect with the grid, contrast included [WF-IHM-0100-A]", async () => {
+  it("shows no accessibility defect with the grid, the separator in its order of tabulation (the contrast is `e2e/accessibility.spec.ts`'s) [WF-IHM-0100-A]", async () => {
     const { container } = renderPlanning();
     await expectAccessible(container);
   });

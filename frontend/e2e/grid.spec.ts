@@ -194,6 +194,12 @@ async function expectFullHeight(handle: Locator, frame: Locator): Promise<void> 
   await expect(handle).toHaveCSS("cursor", "col-resize");
 }
 
+/** [US-3730] A double click on the separator gives the width by default back. */
+async function expectResetByDoubleClick(handle: Locator, initial: string | null): Promise<void> {
+  await handle.dblclick();
+  await expect(handle).toHaveAttribute("aria-valuenow", initial ?? "");
+}
+
 test.describe("on a low window", () => {
   test.use({ viewport: { width: 700, height: 300 } });
 
@@ -360,6 +366,7 @@ test.describe("on a narrow window", () => {
 
     // Dragged to the left as far as it goes, the Gantt takes its widest, against the right edge of
     // the frame: the row numbers and the label stay uncovered, and the widest column between them.
+    const initial = await handle.getAttribute("aria-valuenow");
     const grip = await handle.boundingBox();
     // [US-3730] The separator spans the whole height of the frame, header and rows.
     await expectFullHeight(handle, box);
@@ -401,6 +408,9 @@ test.describe("on a narrow window", () => {
     }
     expect(reached).toContain("description");
     expect(reached.at(-1)).toBe("gantt");
+
+    // [US-3730] A double click on the separator gives the Gantt its width by default back.
+    await expectResetByDoubleClick(handle, initial);
   });
 });
 

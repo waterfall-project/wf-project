@@ -45,18 +45,17 @@ import { cn } from "@/components/ui/utils";
 
 import {
   alignment,
+  boundedWidth,
   DIFF_MARK_KEY,
   type GridColumn,
   headingOf,
-  MAX_WIDTH,
   MIN_WIDTH,
+  RESIZE_STEP,
+  widestOf,
 } from "./columns";
 import type { CellPosition } from "./grid-keyboard";
 import type { GridHeader, GridTable } from "./grid-table";
 import type { Pinning } from "./pinning";
-
-/** How far an arrow of the keyboard moves the width of a column, in pixels. */
-export const RESIZE_STEP = 16;
 
 /** The value of `aria-sort` for each state of the sort of a column. */
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
@@ -139,11 +138,6 @@ function hasHandle<Row extends RowData>(header: GridHeader<Row>): boolean {
   return header.column.getCanResize() && !endPinned(header);
 }
 
-/** The widest a column gets: the room of the frame, for the column pinned at the end. */
-function widestOf<Row extends RowData>(header: GridHeader<Row>): number {
-  return header.column.columnDef.maxSize ?? MAX_WIDTH;
-}
-
 /** The width chosen for a column, the width it shows, and the narrowest its handle takes it to. */
 interface Span {
   readonly chosen: number;
@@ -171,7 +165,7 @@ function sizeTo<Row extends RowData>(
   span: Span,
   width: number,
 ): void {
-  const bounded = Math.min(widestOf(header), Math.max(span.least, Math.round(width)));
+  const bounded = boundedWidth(width, span.least, widestOf(header.column));
   if (Math.max(bounded, span.least) === span.shown) {
     return;
   }
@@ -267,7 +261,7 @@ function ResizeHandle<Row extends RowData>({
       aria-label={t("resize", { column: label })}
       aria-valuenow={span.shown}
       aria-valuemin={span.least}
-      aria-valuemax={Math.max(widestOf(header), span.shown)}
+      aria-valuemax={Math.max(widestOf(header.column), span.shown)}
       tabIndex={-1}
       {...(stretched ? drag : { onMouseDown: start, onTouchStart: start })}
       onKeyDown={resize}

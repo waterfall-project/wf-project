@@ -548,6 +548,19 @@ export const MIN_WIDTH = 40;
 /** The widest a column gets. */
 export const MAX_WIDTH = 800;
 
+/** How far an arrow of the keyboard moves the width of a column or of a pane, in pixels. */
+export const RESIZE_STEP = 16;
+
+/** The widest a column gets: that its configuration allows, else `MAX_WIDTH`. */
+export function widestOf(column: { readonly columnDef: { readonly maxSize?: number } }): number {
+  return column.columnDef.maxSize ?? MAX_WIDTH;
+}
+
+/** A width kept within its bounds — never under `least`, never over `widest` — in whole pixels. */
+export function boundedWidth(width: number, least: number, widest: number): number {
+  return Math.min(widest, Math.max(least, Math.round(width)));
+}
+
 /**
  * The widest a column pinned at the end gets, the room of its frame unknown: that of a window of
  * 4K. The room, once measured, bounds it.
