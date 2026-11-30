@@ -13,6 +13,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 
+import { PLANNING_GRID } from "./planning";
 import { PaneSeparator } from "./pane-separator";
 import { WRITE_DELAY } from "./settings";
 
@@ -36,6 +37,14 @@ const STRUCTURE = {
   structure_id: "01926f3a-7c00-7000-8000-000000000201",
 };
 const planning = example("nodes_planning") as NodeList;
+
+// The room of the frame, and the width of the row numbers pinned before the columns of the grid.
+const FRAME = 1200;
+const ROW_NUMBERS = 48;
+
+function sum(widths: readonly number[]): number {
+  return widths.reduce((total, width) => total + width, 0);
+}
 
 function renderPlanning() {
   return render(
@@ -87,10 +96,18 @@ describe("the separator of the table and of the Gantt", () => {
     expect(handle).toHaveAttribute("aria-orientation", "vertical");
     expect(handle).toHaveAttribute("aria-valuenow", "400");
     expect(handle).toHaveAttribute("aria-valuemin", "40");
-    // The bound is the room of the frame (1 200 points, as in the Gantt test: the holder less its
-    // borders and its scroll bar), less the row numbers (48), the mode (44) and the label (240) pinned at the start,
-    // and the widest column shown between them: with the columns by default, the predecessors (104).
-    expect(handle).toHaveAttribute("aria-valuemax", "764");
+    // The bound is the room of the frame (1 200 points: the holder less its borders and its scroll
+    // bar), less the row numbers and the columns pinned at the start, and the widest column shown
+    // between them by default.
+    const columns = PLANNING_GRID.columns;
+    const frozen = columns.filter((column) => column.pinned === true);
+    const between = columns.filter((column) => column.pinned === undefined && !column.hidden);
+    const room =
+      FRAME -
+      ROW_NUMBERS -
+      sum(frozen.map((column) => column.width)) -
+      Math.max(...between.map((column) => column.width));
+    expect(handle).toHaveAttribute("aria-valuemax", room.toString());
     expect(handle).toHaveClass("cursor-col-resize");
     expect(handle.style.height).toBe("520px");
     expect(handle.closest("th")).toBeNull();

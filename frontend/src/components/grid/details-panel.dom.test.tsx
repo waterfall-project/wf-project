@@ -434,6 +434,92 @@ describe("the pane « Détails » of the planning", () => {
     expect(await within(pane).findByText("Enregistré")).toBeInTheDocument();
   });
 
+  it("reads the task again: the refusal goes, the editor shows the text of the server, nothing is written more [US-3740]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    const client = serve({ [TASK]: { problem } });
+    const view = render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Refusé");
+    await user.keyboard("{Escape}");
+    const alert = await within(pane).findByRole("alert");
+    typed(text, " et retapé");
+    // The server holds a text of its own by the time the plan is read again.
+    router.refresh.mockImplementationOnce(() => {
+      view.rerender(grid(described(SECOND)));
+    });
+    await user.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
+    await waitFor(() => {
+      expect(within(pane).queryByRole("alert")).toBeNull();
+    });
+    expect(
+      await within(pane).findByRole("textbox", { name: "Description de la tâche" }),
+    ).toHaveTextContent("Contexte des études");
+    expect(written(client)).toHaveLength(1);
+  });
+
+  it("goes on reading the task when the pane is closed meanwhile [US-3740]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    const client = serve({ [TASK]: { problem } });
+    const view = render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Refusé");
+    await user.keyboard("{Escape}");
+    const alert = await within(pane).findByRole("alert");
+    // The plan is read again as the pane is closed: the refresh answers after the click.
+    router.refresh.mockImplementationOnce(() => {
+      view.rerender(grid(described(SECOND)));
+    });
+    await user.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
+    await user.click(screen.getByRole("button", { name: "Détails" }));
+    const again = await open(user);
+    await waitFor(() => {
+      expect(within(again).queryByRole("alert")).toBeNull();
+    });
+    expect(
+      await within(again).findByRole("textbox", { name: "Description de la tâche" }),
+    ).toHaveTextContent("Contexte des études");
+    expect(written(client)).toHaveLength(1);
+  });
+
+  it("gives up only the refusal of the task read again [US-3740]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    serve({ [TASK]: { problem } });
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const first = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(first);
+    typed(first, "A refusé");
+    await user.click(nameAt(FIRST));
+    await within(pane).findByRole("alert");
+    const second = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(second);
+    typed(second, "B refusé");
+    await user.click(nameAt(SECOND));
+    await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(nameAt(FIRST));
+    const alert = await within(pane).findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
+    // The refusal of the task read goes; the one of the other task is still told, and its text kept.
+    await waitFor(() => {
+      expect(within(pane).getByRole("alert")).toHaveTextContent("n’est pas enregistrée");
+      expect(within(pane).getByRole("alert")).toHaveTextContent("Dossier de conception");
+    });
+    await user.click(nameAt(SECOND));
+    expect(
+      await within(pane).findByRole("textbox", { name: "Description de la tâche" }),
+    ).toHaveTextContent("A refusé");
+  });
+
   it("keeps the refusal and the text of each task refused [US-3740] [WF-PLA-0130-A]", async () => {
     const user = userEvent.setup();
     const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
