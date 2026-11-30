@@ -138,11 +138,11 @@ describe("the number of rows per page of the imports of a project", () => {
   });
 
   it("is kept apart from the other journal's, in the address and in the settings of the grids, when both are shown [WF-IHM-0060-A]", async () => {
-    page.search = "imports_limit=25&limit=10";
+    page.search = "imports_limit=25&limit=100";
     render(
       <>
         {costJournal(25)}
-        {projectImports(10)}
+        {projectImports(100)}
       </>,
     );
     await userEvent.selectOptions(
@@ -151,11 +151,11 @@ describe("the number of rows per page of the imports of a project", () => {
       }),
       "50",
     );
-    expect(router.push).toHaveBeenLastCalledWith("/screen?imports_limit=50&limit=10", {
+    expect(router.push).toHaveBeenLastCalledWith("/screen?imports_limit=50&limit=100", {
       scroll: false,
     });
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Lignes par page" }), "100");
-    expect(router.push).toHaveBeenLastCalledWith("/screen?imports_limit=25&limit=100", {
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Lignes par page" }), "50");
+    expect(router.push).toHaveBeenLastCalledWith("/screen?imports_limit=25&limit=50", {
       scroll: false,
     });
     await waitFor(() => {
@@ -164,17 +164,17 @@ describe("the number of rows per page of the imports of a project", () => {
     expect(writes().map(({ body }) => body)).toEqual(
       expect.arrayContaining([
         { grids: { [COST_IMPORT_GRID_KEY]: { page_size: 25 } } },
-        { grids: { [IMPORT_GRID_KEY]: { page_size: 10 } } },
+        { grids: { [IMPORT_GRID_KEY]: { page_size: 100 } } },
       ]),
     );
   });
 
-  it("is recorded under the key of the imports once the address shows it [WF-IHM-0060-A]", async () => {
-    page.search = "limit=10";
-    render(projectImports(10));
+  it("is recorded under the key of the imports once the address shows it, fifty as any size that is not the default of ten [WF-IHM-0060-A]", async () => {
+    page.search = "limit=50";
+    render(projectImports(50));
     await waitFor(() => {
       expect(writes()).toHaveLength(1);
     });
-    expect(writes()[0]?.body).toEqual({ grids: { [IMPORT_GRID_KEY]: { page_size: 10 } } });
+    expect(writes()[0]?.body).toEqual({ grids: { [IMPORT_GRID_KEY]: { page_size: 50 } } });
   });
 });
