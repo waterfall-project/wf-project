@@ -117,7 +117,8 @@ test("a project created, a revision opened, marked by the worker, the designatio
   const description = marking.getByRole("textbox", { name: "Description (facultative)" });
   await expect(description).toBeVisible({ timeout: WORKING });
   await description.click();
-  await page.keyboard.type("# Reprise des taux\n- taux 2026\n- indice 2025");
+  // The first "- " opens the list, and Enter in it opens the next item: a second "- " would nest one.
+  await page.keyboard.type("# Reprise des taux\n- taux 2026\nindice 2025");
   // And a link, by the form of the editor, on the words selected: Enter in its address applies it
   // and sends nothing.
   await page.keyboard.type(" la note");
