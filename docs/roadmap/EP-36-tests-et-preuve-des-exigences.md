@@ -331,8 +331,11 @@ qui en établit la cause, sans élargir un délai :
 
 - #5177 — test : `risks-service.spec.ts:16` dépasse son délai quand la base du job de service
   n'accepte plus de connexion ;
-- #5220 — instabilité : `exchanges.spec.ts:375`, la préparation de l'estimation coupée par
-  `ECONNRESET` dans `service / paths`.
+- ~~#5220~~ — instabilité : `exchanges.spec.ts:375`, la préparation de l'estimation coupée par
+  `ECONNRESET` dans `service / paths` — vue une seconde fois, dans la file d'EP-37 : corrigée par
+  US-3840b #5300 dans `epic/EP-37` (décision de l'auteur du 2026-11-30) ;
+- #5355 — test : une moitié de `front / tests` dépasse la borne de 10 min du job dans la file
+  (passage 46446983383, EP-13 ; ajoutée le 2026-11-30).
 
 ## Conception
 
