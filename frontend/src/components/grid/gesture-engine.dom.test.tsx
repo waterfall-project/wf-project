@@ -368,6 +368,31 @@ describe("the engine of the gestures", () => {
     expect(write).toHaveBeenCalledOnce();
   });
 
+  it("says a key of a gesture typed while a write is under way, and does not keep it to play it again [US-3700]", async () => {
+    let resolve: (outcome: Outcome<WorkBreakdown>) => void = () => undefined;
+    const write = vi.fn(
+      () =>
+        new Promise<Outcome<WorkBreakdown>>((settle) => {
+          resolve = settle;
+        }),
+    );
+    show(write);
+    const cell = screen.getByRole("button", { name: "Poste 1.2" });
+    const down = { key: "ArrowDown", altKey: true, shiftKey: true };
+    fireEvent.keyDown(cell, down);
+    expect(screen.getByRole("status")).not.toHaveTextContent("Attend la fin");
+    fireEvent.keyDown(cell, down);
+    expect(screen.getByRole("status")).toHaveTextContent("Attend la fin de l’écriture en cours.");
+    await act(async () => {
+      resolve(await done());
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(given.commands?.busy).toBe(false);
+    });
+    expect(write).toHaveBeenCalledOnce();
+  });
+
   it("takes a key the row does not offer, doing nothing, and leaves a key typed in a field [US-3700]", () => {
     const write = vi.fn(done);
     show(write, FIRST_ITEM);

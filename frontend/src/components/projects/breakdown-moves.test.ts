@@ -78,7 +78,7 @@ function order(sent: ReturnType<typeof placed>): string[][] {
 describe("the moves of the work breakdown", () => {
   it("takes a rank among the siblings shown, passing the hidden ones, which keep their places [US-3700]", () => {
     // Lot 1 holds Poste 1.1, Poste 1.2; Lot 2 hides nothing. Hide Poste 1.1 from the grid.
-    const shown = new Set(ROWS.filter((row) => row !== ITEM_1).map((row) => row.id));
+    const shown = new Map(ROWS.filter((row) => row !== ITEM_1).map((row) => [row.id, row]));
     expect(rankOf(FROM, ITEM_2, shown)).toEqual({ first: true, last: true });
     expect(placed(FROM, 2, ITEM_2, { kind: "rank", by: -1 }, shown)).toBeUndefined();
     // Poste 1.1 hidden between two shown siblings: the rank passes it.
@@ -94,7 +94,7 @@ describe("the moves of the work breakdown", () => {
         ...FROM.work_packages.slice(1),
       ],
     };
-    const visible = new Set(ROWS.map((row) => row.id));
+    const visible = new Map(ROWS.map((row) => [row.id, row]));
     expect(rankOf(whole, ITEM_1, visible)).toEqual({ first: true, last: false });
     const down = placed(whole, 2, ITEM_1, { kind: "rank", by: 1 }, visible);
     expect(order(down)[0]).toEqual(["Lot 1", "Poste caché:0", "Poste 1.2:1", "Poste 1.1:1"]);

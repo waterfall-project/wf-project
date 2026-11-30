@@ -195,7 +195,7 @@ function newer(read: WorkBreakdown, answered: WorkBreakdown | undefined) {
 }
 
 /** The reading whole a gesture starts from, the newer one answered; none before the page read it. */
-function wholeOf(commands: Commands): WorkBreakdown | undefined {
+function wholeOf(commands: Pick<Commands, "editing" | "answered">): WorkBreakdown | undefined {
   const { whole } = commands.editing;
   return whole === undefined ? undefined : newer(whole, commands.answered);
 }
@@ -244,7 +244,7 @@ export function BreakdownCommands({
   // The counter of the reading whole, the newer one answered, for the account of the gestures.
   const account = useStructureVersion(
     editing?.project ?? "",
-    (editing?.whole === undefined ? undefined : newer(editing.whole, answered))?.lock_version ?? 0,
+    (editing && wholeOf({ editing, answered }))?.lock_version ?? 0,
   );
   // A write lost once sent, told above the grid: the commands wait until the screen is read anew.
   const reading = useReadAnew(refusal?.outcome);
@@ -268,7 +268,7 @@ export function BreakdownCommands({
         say,
         open: (gesture, trigger) => {
           // A gesture is made on the reading whole, the newer one answered after it.
-          const from = editing.whole === undefined ? undefined : newer(editing.whole, answered);
+          const from = wholeOf({ editing, answered });
           if (from?.lock_version == null) {
             return;
           }
@@ -495,7 +495,7 @@ export function useBreakdownCommands(
     offered && {
       project: offered.commands.editing.project,
       from: wholeOf(offered.commands),
-      shown: new Set(shown.map((row) => row.id)),
+      shown: new Map(shown.map((row) => [row.id, row])),
       held: !offered.offer.is_available
         ? unmet(offered.offer)
         : offered.waiting
