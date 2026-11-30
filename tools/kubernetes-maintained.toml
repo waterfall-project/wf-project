@@ -5,13 +5,15 @@
 #
 # `kubeVersion` du chart (deploy/helm/waterfall/Chart.yaml) ne peut pas être plus ancien que la plus
 # ancienne version de cette liste : `make lint-chart` le refuse (wftools.kubeversions). La liste est
-# versionnée ici et datée : la publication la met à jour (US-3000, pas encore livrée) ; d'ici là, une
-# personne la relit contre https://kubernetes.io/releases/ à chaque version mineure.
+# versionnée ici et datée : la publication d'une version la redessine d'après le calendrier du projet
+# Kubernetes (`make release-kubernetes`, US-3000), refuse un chart plus ancien, et garde la liste
+# qu'elle a tirée avec la version, sans toucher à ce fichier ; une personne reporte ici, à la main,
+# la liste publiée.
 #
 # `as_of`        la date à laquelle la liste a été relevée ;
 # `version`      la version mineure, « 1.35 » ;
-# `end_of_life`  la fin de la maintenance, estimée (sortie + environ quatorze mois), non relevée ;
-#                à relire contre https://kubernetes.io/releases/. Elle doit suivre `as_of`, sans
+# `end_of_life`  la fin de la maintenance, relevée dans le calendrier du projet Kubernetes
+#                (https://kubernetes.io/releases/). Elle doit suivre `as_of`, sans
 #                quoi la liste est périmée. Seule la plus ancienne version de la liste sert au
 #                contrôle de `kubeVersion` ; les dates ne servent qu'à refuser une liste périmée.
 

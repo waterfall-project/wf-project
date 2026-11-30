@@ -71,6 +71,15 @@
  * has set; the paths then sign in as the manager of their worker, as the shared ones do. They affirm
  * of the set what holds whatever its values: no example of the contract stands in them.
  *
+ * `release` plays the seven flows and the three paths of the actors — every path that cites
+ * WF-QUA-0050-A, `e2e/service/`'s and the shared ones of `e2e/` — on the Compose of production of
+ * the images of a version, the reference set restored on it (`make e2e-release`, US-2990): no
+ * server is started, the platform is up already. The paths go through its door, Caddy, as a user
+ * does — the `baseURL` —, at `waterfall.localhost`, which the browser resolves at the loopback and
+ * whose certificate, of the authority of Caddy, it accepts by its key alone; the preparation and the
+ * guard of the contract use the accesses `compose.paths.yaml` adds (`e2e/service/realm.ts`). The
+ * administrator of the restored set is given the password of the paths first, as for `reference`.
+ *
  * `measure-service` plays the measure of the journey of the grids against the service alone
  * (`make measure`, US-2210), in its project of the same name, which no other part and no goal of
  * the chain plays: its file, `e2e/measure/grids.measure.ts`, is no path (`*.measure.ts`), and the
@@ -210,6 +219,7 @@ const PARTS = [
   "measure",
   "service",
   "reference",
+  "release",
   "measure-service",
   "measure-version",
   "measure-scale",
@@ -235,6 +245,9 @@ const PLAYS_SERVICE = PART === "service";
 // The paths of the reference set (`make e2e-reference`, US-2950/L3): the platform of the service,
 // restored from the set and not installed again, the front and the proxy as for the service.
 const PLAYS_REFERENCE = PART === "reference";
+// The flows and the paths of a version on the Compose of production of its images (`make
+// e2e-release`, US-2990): the platform up already, reached through its door.
+const PLAYS_RELEASE = PART === "release";
 // The measure of the journey of the grids against the service (`make measure`, US-2210), and the
 // report of a version under the load of fifty users (`make measure-version`, US-2300): the same
 // harness, each its file.
@@ -251,7 +264,7 @@ const PLAYS_BROWSERS = PART === "browsers";
 // measure out, and the measure asked alone plays against the built front.
 const DEVELOPMENT = DEVELOPMENT_ASKED && PART !== "measure" && !MEASURES_SERVICE;
 const PLAYS_MEASURE = (PART === undefined && !DEVELOPMENT) || PART === "measure";
-if ((PLAYS_SERVICE || PLAYS_REFERENCE) && NAMED_API === undefined) {
+if ((PLAYS_SERVICE || PLAYS_REFERENCE || PLAYS_RELEASE) && NAMED_API === undefined) {
   throw new Error(`E2E_PART=${PART} plays against the service WATERFALL_API_ADDRESS names`);
 }
 // The paths against the service that play one at a time, alone on a platform of their own.
@@ -273,6 +286,31 @@ if (SERIAL_ALONE && !PLAYS_SERVICE) {
 const FRONTS = (PLAYS_PATHS || PLAYS_BROWSERS) && !PLAYS_SERVICE && !DEVELOPMENT ? WORKERS : 1;
 const frontAt = (index: number) => `http://127.0.0.1:${String(FRONT_PORT + index)}`;
 const FRONT = frontAt(Number(process.env.TEST_PARALLEL_INDEX ?? "0") % FRONTS);
+
+/** A setting of the part `release`, which `make e2e-release` gives; none, the run refused. */
+function released(variable: string): string {
+  const named = process.env[variable];
+  if (named === undefined || named === "") {
+    throw new Error(`E2E_PART=release needs ${variable}: run make e2e-release`);
+  }
+  return named;
+}
+
+/**
+ * The door of the platform of a version and how the browser reaches it, for the part `release`:
+ * its address, the `baseURL`; its local name resolved at the loopback, where the door listens —
+ * the workstation may resolve it at `::1` —; its certificate accepted by the key it serves, and by
+ * nothing else of an authority the browser does not know.
+ */
+const DOOR = PLAYS_RELEASE
+  ? {
+      address: released("E2E_RELEASE_BASE_URL"),
+      args: [
+        `--host-resolver-rules=MAP ${released("E2E_RELEASE_DOMAIN")} ${released("E2E_RELEASE_RESOLVE")}`,
+        `--ignore-certificate-errors-spki-list=${released("E2E_RELEASE_DOOR_SPKI")}`,
+      ],
+    }
+  : undefined;
 // From the root of the repository, where `make -C ..` runs; ignored by git.
 const MOCK_SPEC = "frontend/.e2e/waterfall.mock.json";
 const MEASURES = /(opening|departure)\.spec\.ts$/;
@@ -308,7 +346,7 @@ const MOBILE = /@mobile/;
 // proxy from it (`e2e/service/contract.ts`). The last line the proxy wrote before the run, on the
 // clock of Docker that stamps its log, never the workstation's (`e2e/service/proxy-log.ts`). Kept
 // by a worker, which loads this file again.
-if (PLAYS_SERVICE || PLAYS_REFERENCE) {
+if (PLAYS_SERVICE || PLAYS_REFERENCE || PLAYS_RELEASE) {
   process.env.E2E_SERVICE_STARTED ??= lastLogged();
 }
 
@@ -501,6 +539,75 @@ function referenceProjects(): Project[] {
   ];
 }
 
+// The paths that carry WF-QUA-0050-A, a flow or the path of an actor each; the witness read against
+// the fake back alone, whose identifiers no restored set holds, left out.
+const VERSION_PATHS = /\[WF-QUA-0050-A\]/;
+const FAKE_BACK_ALONE = /e2e\/witness\.spec\.ts$/;
+// The path that takes a backup of the whole platform (FBS-1.4): on the reference set restored, some
+// 200 MB that the one worker of the platform dumps for about fifteen seconds, its tasks queued behind
+// it — the analysis of an import the paths beside wait for a bounded time (`WORKING`) among them
+// (#4122). Played once the others are done, it delays none of them.
+const BACKS_UP_THE_PLATFORM = /e2e\/service\/administrator-path\.spec\.ts$/;
+
+/**
+ * The flows and the paths of a version on the Compose of production, in a French browser — when
+ * they are the part played (US-2990): the administrator of the restored set given the password of
+ * the paths first (`e2e/reference/administrator.setup.ts`), then every path that cites WF-QUA-0050-A
+ * on several workers, the shared ones as the manager of their worker (`e2e/mode.ts`), the one that
+ * backs the platform up after them, and the guard of the run last. The browser reaches the door alone, by its name.
+ */
+function releaseProjects(): Project[] {
+  if (DOOR === undefined) {
+    return [];
+  }
+  const use = {
+    ...devices["Desktop Chrome"],
+    locale: "fr-FR",
+    baseURL: DOOR.address,
+    launchOptions: { args: DOOR.args },
+  };
+  return [
+    {
+      name: "release-administrator",
+      testMatch: /e2e\/reference\/administrator\.setup\.ts$/,
+      teardown: "contract",
+      use,
+    },
+    {
+      // On several workers, side by side: a path that changes the realm, the whole platform or an
+      // object unique to the installation would reach the paths beside it, as against the service
+      // (`serviceProjects`). None of them carries WF-QUA-0050-A; the harness fails on the first
+      // that would (`src/test/harness.test.ts`), rather than leave it out unseen.
+      name: "release",
+      testIgnore: [
+        MEASURES,
+        SERVICE_MEASURE,
+        REFERENCE_PATHS,
+        FAKE_BACK_ALONE,
+        BACKS_UP_THE_PLATFORM,
+      ],
+      grep: VERSION_PATHS,
+      grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],
+      dependencies: ["release-administrator"],
+      use,
+    },
+    {
+      // The backup of the whole platform, once the paths beside are done (`BACKS_UP_THE_PLATFORM`).
+      name: "release-backup",
+      testMatch: BACKS_UP_THE_PLATFORM,
+      grep: VERSION_PATHS,
+      grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],
+      dependencies: ["release-administrator", "release"],
+      use,
+    },
+    {
+      name: "contract",
+      testMatch: /e2e\/service\/contract\.teardown\.ts$/,
+      use,
+    },
+  ];
+}
+
 /** The measure, against the front built for production — unless the paths are played alone. */
 function measureProjects(): Project[] {
   if (!PLAYS_MEASURE) {
@@ -618,8 +725,10 @@ export default defineConfig({
     ...browserProjects(),
     ...serviceProjects(),
     ...referenceProjects(),
+    ...releaseProjects(),
     ...measureProjects(),
     ...serviceMeasureProjects(),
   ],
-  webServer: [...fakeBack(), ...fronts()],
+  // The platform of a version serves its own front, behind its door: nothing to start.
+  webServer: PLAYS_RELEASE ? [] : [...fakeBack(), ...fronts()],
 });

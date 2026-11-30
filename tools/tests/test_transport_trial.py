@@ -375,7 +375,7 @@ def test_every_client_reaches_its_server_encrypted_and_checks_it_against_the_roo
     door = (COMPOSE / "Caddyfile.prod").read_text(encoding="utf-8")
     # The door reaches Keycloak, the front and Grafana in TLS, each checked against the root.
     assert re.search(
-        r"^\(trusted\) \{\s*header_up Host \{host\}\s*transport http \{\s*"
+        r"^\(trusted\) \{\s*header_up Host \{hostport\}\s*transport http \{\s*"
         rf"tls_trust_pool file {ROOT}\s*\}}",
         door,
         re.MULTILINE,

@@ -783,21 +783,25 @@ def environment_of(
 
 
 def local_images(
-    given: Mapping[str, str], tag: str, run: Run, read: Read
+    given: Mapping[str, str],
+    tag: str,
+    run: Run,
+    read: Read,
+    project: str = trialregistry.PROJECT,
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Return what the trial adds to its environment, and the digest of each image it pushed.
 
     Digests given: nothing is added, they are those of ghcr.io's. None: the images of the tag,
-    built here, are pushed to a registry of the trial (``trialregistry``), which Compose reads them
-    from by the digests the pushes said.
+    built here, are pushed to a registry of the trial (``trialregistry``), under ``project``, which
+    Compose reads them from by the digests the pushes said.
     """
     if any(given.get(digest_variable(image)) for image in IMAGES):
         return {}, {}
-    address = trialregistry.start(run, read)
+    address = trialregistry.start(run, read, project)
     try:
         digests = trialregistry.publish(tag, address, read)
     except RegistryError:
-        trialregistry.stop(run)
+        trialregistry.stop(run, project)
         raise
     return {"WATERFALL_REGISTRY": trialregistry.location(address)}, digests
 
