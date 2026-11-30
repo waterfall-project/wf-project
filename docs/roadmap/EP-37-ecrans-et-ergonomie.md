@@ -710,7 +710,7 @@ soit pas chargée avant la première tâche (#4954).
 
 ## US-3730 — Le séparateur de la table et du Gantt se voit sur toute la hauteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`
 - **opérations** : `updateMyPreferences`
 - **issue** : #5198

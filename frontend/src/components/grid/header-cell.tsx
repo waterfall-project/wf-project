@@ -6,11 +6,11 @@
  * computes whole (WF-IHM-0030), as each of its cells bears it; the sort, when the server sorts
  * it — a button; `aria-sort` on the column sorted, and on it alone —; and the handle that widens
  * it, by the pointer or by the arrows of the keyboard, a separator whose value is the width. The
- * column pinned at the end, the Gantt, has it on its left edge, where it splits the table from the
- * Gantt: dragged to the left, or moved by the left arrow, it widens the Gantt over the columns
- * before it, up to the room of the frame less the columns pinned at the start (US-0530) and the
- * widest column between, where an active cell shows (`endMaxOf`). It
- * changes a display preference alone, never a task (WF-PLA-0090).
+ * column pinned at the end, the Gantt, has none: the separator of the panes sets its width, over
+ * the whole height of the grid (US-3730); Shift and the arrows on its header still move it, up to
+ * the room of the frame less the columns pinned at the start (US-0530) and the widest column
+ * between, where an active cell shows (`endMaxOf`). Each changes a display preference alone,
+ * never a task (WF-PLA-0090).
  *
  * The column that takes the rest of the card (`table-width.ts`, #3075) shows wider than its width
  * chosen when the others leave it more: its handle announces the width it shows, drags or steps from
@@ -134,6 +134,11 @@ function endPinned<Row extends RowData>(header: GridHeader<Row>): boolean {
   return header.column.getIsPinned() === "end";
 }
 
+/** Whether a column has a handle of its own in its header: not the one pinned at the end. */
+function hasHandle<Row extends RowData>(header: GridHeader<Row>): boolean {
+  return header.column.getCanResize() && !endPinned(header);
+}
+
 /** The widest a column gets: the room of the frame, for the column pinned at the end. */
 function widestOf<Row extends RowData>(header: GridHeader<Row>): number {
   return header.column.columnDef.maxSize ?? MAX_WIDTH;
@@ -193,16 +198,14 @@ function resizeBy<Row extends RowData>(
 }
 
 /**
- * The drag of a handle from the width its column shows: that of the column pinned at the end, on
- * its left edge, widens it by as much as the pointer goes left of where it was pressed (`sign` -1);
- * that of the column that takes the rest, by as much as it goes right (`sign` 1). The pointer is
- * captured, so that the drag goes on over the rows.
+ * The drag of the handle of the column that takes the rest, from the width it shows: it widens by
+ * as much as the pointer goes right of where it was pressed. The pointer is captured, so that the
+ * drag goes on over the rows.
  */
 function useHandleDrag<Row extends RowData>(
   table: GridTable<Row>,
   header: GridHeader<Row>,
   span: Span,
-  sign: 1 | -1,
 ) {
   const from = useRef<{ readonly x: number; readonly width: number } | undefined>(undefined);
   return {
@@ -218,7 +221,7 @@ function useHandleDrag<Row extends RowData>(
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const start = from.current;
       if (start !== undefined) {
-        sizeTo(table, header, span, start.width + sign * (event.clientX - start.x));
+        sizeTo(table, header, span, start.width + (event.clientX - start.x));
       }
     },
     onPointerUp: () => {
@@ -232,8 +235,8 @@ function useHandleDrag<Row extends RowData>(
 
 /**
  * The handle that widens a column: dragged, or moved by the arrows once it has the focus — which
- * the pointer gives it; out of the order of tabulation, the header widening its column itself. That
- * of the column pinned at the end is on its left edge, and splits the table from it.
+ * the pointer gives it; out of the order of tabulation, the header widening its column itself. The
+ * column pinned at the end has none: the separator of the panes (`pane-separator.tsx`) is its own.
  */
 function ResizeHandle<Row extends RowData>({
   table,
@@ -251,8 +254,7 @@ function ResizeHandle<Row extends RowData>({
 }) {
   const t = useTranslations("grid");
   const start = header.getResizeHandler();
-  const end = endPinned(header);
-  const drag = useHandleDrag(table, header, span, end ? -1 : 1);
+  const drag = useHandleDrag(table, header, span);
   const resize = (event: KeyboardEvent) => {
     if (resizeBy(table, header, span, event.key)) {
       event.preventDefault();
@@ -267,11 +269,10 @@ function ResizeHandle<Row extends RowData>({
       aria-valuemin={span.least}
       aria-valuemax={Math.max(widestOf(header), span.shown)}
       tabIndex={-1}
-      {...(end || stretched ? drag : { onMouseDown: start, onTouchStart: start })}
+      {...(stretched ? drag : { onMouseDown: start, onTouchStart: start })}
       onKeyDown={resize}
       className={cn(
-        "absolute top-0 h-full w-1.5 cursor-col-resize touch-none select-none",
-        end ? "left-0" : "right-0",
+        "absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none select-none",
         "hover:bg-border focus-visible:bg-ring focus-visible:outline-none",
         header.column.getIsResizing() ? "bg-ring" : null,
       )}
@@ -508,7 +509,7 @@ export function HeaderCell<Row extends RowData>({
         stateId={stateId}
       />
       {cornerOf(column)}
-      {resizes ? (
+      {hasHandle(header) ? (
         <ResizeHandle
           table={table}
           header={header}

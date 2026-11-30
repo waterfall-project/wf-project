@@ -297,6 +297,7 @@
       "unresolvedRow": "One of these numbers could not be checked: validate again in a moment."
     },
     "resize": "Width of the column {column}",
+    "resizeGantt": "Width of the Gantt",
     "empty": "No row matches the request.",
     "search": {
       "label": "Search a label",
