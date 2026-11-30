@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { TruncatedLabel } from "./dense-grid-cell";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 import { useOpenDetails } from "./details-pane";
 import type { PlanningNode } from "./planning";
 
