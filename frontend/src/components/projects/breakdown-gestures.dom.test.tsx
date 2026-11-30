@@ -125,6 +125,38 @@ const WITH_HIDDEN: WorkBreakdown = {
 };
 const FILTERED: WorkBreakdown = { ...TWO, lock_version: null, work_packages: [LOT_ONE] };
 
+// Poste 1.1 holds a second deliverable, and a third that a filter hides: the deliverables a drop at
+// the foot of the last one of a post is made among (US-3700).
+const SOME = defined(LOT_ONE.order_items[0]);
+const SECOND = {
+  deliverable_id: id(718),
+  label: "Procès-verbal de mise en service",
+  is_match: true,
+  attached_task: null,
+};
+const HIDDEN_LAST = {
+  deliverable_id: id(719),
+  label: "Procès-verbal de mise en service",
+  is_match: false,
+  attached_task: null,
+};
+/** The witness whose Poste 1.1 holds the deliverables given, after its own. */
+function withDeliverables(...more: (typeof SECOND)[]): WorkBreakdown {
+  return {
+    ...TWO,
+    work_packages: [
+      {
+        ...LOT_ONE,
+        order_items: [
+          { ...SOME, deliverables: [...SOME.deliverables, ...more] },
+          ...LOT_ONE.order_items.slice(1),
+        ],
+      },
+      ...TWO.work_packages.slice(1),
+    ],
+  };
+}
+
 /** Serve the fake back, which answers a write with the work breakdown saved. */
 function serve(answers: FakeAnswers = {}): FakeClient {
   const client = fakeClient({ [SET]: "work_breakdown_saved", ...answers });
@@ -567,6 +599,56 @@ describe("the gestures of the work breakdown", () => {
     });
   });
 
+  it("drops a deliverable last of its order item at the foot of the last deliverable of it, the row below being another level [US-3700]", async () => {
+    const client = serve();
+    const whole = withDeliverables(SECOND);
+    render(list(AVAILABLE, whole, whole));
+    // Rows: Lot 1, Poste 1.1, its two deliverables, Poste 1.2: the foot of the second says "before
+    // Poste 1.2", an order item; the first goes after the second, which is shown.
+    const first = ITEM_1 + 1;
+    expect(dragOver(first, ITEM_2 + 1, 2)).toHaveAttribute("data-drop", "before");
+    dragOver(first, ITEM_2 + 1, 2, true);
+    await vi.waitFor(() => {
+      expect(written(client)).toEqual([
+        sent([
+          [
+            711,
+            "Lot 1",
+            [
+              [712, "Poste 1.1", [718, 713]],
+              [716, "Poste 1.2", [717]],
+            ],
+          ],
+          [721, "Lot 2", [[722, "Poste 2.1", []]]],
+        ]),
+      ]);
+    });
+  });
+
+  it("drops a deliverable after the last sibling the filtered grid shows, the one it hides coming last [US-3700]", async () => {
+    const client = serve();
+    const whole = withDeliverables(SECOND, HIDDEN_LAST);
+    const filtered = withDeliverables(SECOND);
+    render(list(AVAILABLE, whole, { ...filtered, lock_version: null }));
+    const first = ITEM_1 + 1;
+    dragOver(first, ITEM_2 + 1, 2, true);
+    await vi.waitFor(() => {
+      expect(written(client)).toEqual([
+        sent([
+          [
+            711,
+            "Lot 1",
+            [
+              [712, "Poste 1.1", [718, 713, 719]],
+              [716, "Poste 1.2", [717]],
+            ],
+          ],
+          [721, "Lot 2", [[722, "Poste 2.1", []]]],
+        ]),
+      ]);
+    });
+  });
+
   it("drops a work package last at the foot of the last row of the grid, a row of another level [US-3700]", async () => {
     const client = serve();
     render(list());
@@ -651,6 +733,39 @@ describe("the gestures of the work breakdown", () => {
     await vi.waitFor(() => {
       expect(written(client)[1]).toMatchObject({ lock_version: 2 });
     });
+  });
+
+  it("sends the same counter to the creation of a work package and to the next gesture, the one a gesture answered [US-3700]", async () => {
+    const client = serve();
+    render(list(AVAILABLE, ONE, ONE));
+    await activate(ITEM_2);
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
+    await vi.waitFor(() => {
+      expect(told("Poste « Poste 1.2 » monté d’un rang.")).toBeInTheDocument();
+    });
+    const create = screen.getByRole("button", { name: "Nouveau lot" });
+    await vi.waitFor(() => {
+      expect(create).not.toHaveAttribute("aria-disabled");
+    });
+    await userEvent.click(create);
+    const dialog = await screen.findByRole("dialog", { name: "Nouveau lot" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Libellé" }), "Essais");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(2);
+    });
+    // The answer of the gesture brought 2: the creation leaves with it, as a gesture would.
+    expect(written(client)[1]).toMatchObject({ lock_version: 2 });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await activate(ITEM_1);
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}");
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(3);
+    });
+    expect(written(client)[2]).toMatchObject({ lock_version: 2 });
   });
 
   it("says the element gone when the reading read anew since no longer holds it at the confirmation, and sends nothing [WF-PLA-0170-A]", async () => {

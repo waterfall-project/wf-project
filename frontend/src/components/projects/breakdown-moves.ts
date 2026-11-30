@@ -20,6 +20,9 @@ export type Placement =
   | { readonly kind: "beside"; readonly target: BreakdownRow; readonly place: "before" | "after" }
   | { readonly kind: "under"; readonly target: BreakdownRow };
 
+/** The rows the grid shows, by their identifiers: a filtered grid hides siblings. */
+export type ShownRows = ReadonlyMap<string, BreakdownRow>;
+
 /** The kind of the level just above an element, none for a work package. */
 const ABOVE: Readonly<Record<BreakdownKind, BreakdownKind | undefined>> = {
   work_package: undefined,
@@ -47,7 +50,7 @@ function neighbour(
 }
 
 /** Whether each element of what is sent is shown, by its identifier; all, when the grid shows all. */
-function shownIn(all: readonly Slot[], shown: ReadonlySet<string> | undefined) {
+function shownIn(all: readonly Slot[], shown: ShownRows | undefined) {
   const ids = new Map<object, string | undefined>(all.map((slot) => [slot.element, slot.id]));
   return (element: object) => {
     const id = ids.get(element);
@@ -62,7 +65,7 @@ function shownIn(all: readonly Slot[], shown: ReadonlySet<string> | undefined) {
 export function rankOf(
   from: WorkBreakdown,
   row: BreakdownRow,
-  shown?: ReadonlySet<string>,
+  shown?: ShownRows,
 ): { readonly first: boolean; readonly last: boolean } | undefined {
   const all = slots(written(from));
   const slot = all.find((each) => each.id === row.id);
@@ -89,7 +92,7 @@ export function placed(
   counter: number,
   row: BreakdownRow,
   placement: Placement,
-  shown?: ReadonlySet<string>,
+  shown?: ShownRows,
 ): BreakdownWrite | undefined {
   const packs = written(from);
   const all = slots(packs);
@@ -145,15 +148,16 @@ const DEPTH: Readonly<Record<BreakdownKind, number>> = {
  * grid says "before the next row" at the foot of a row, which is the first of the next list when the
  * element is the last of its own. Before a row of a level above, it is the last sibling shown that
  * precedes the row, its own sub-tree between; after the last row of the grid, the last sibling shown.
- * None when the place is not at the end of the list of the element — another parent, a row below —, or
- * when that sibling is the element itself: the order would not change.
+ * It is the row the grid shows, not one made from the target. None when the place is not at the end
+ * of the list of the element — another parent, a row below —, or when that sibling is the element
+ * itself: the order would not change.
  */
 export function endBeside(
   from: WorkBreakdown,
   row: BreakdownRow,
   target: BreakdownRow,
   place: "before" | "after",
-  shown: ReadonlySet<string>,
+  shown: ShownRows,
 ): BreakdownRow | undefined {
   const all = slots(written(from));
   const slot = all.find((each) => each.id === row.id);
@@ -180,5 +184,5 @@ export function endBeside(
   ) {
     return undefined;
   }
-  return { ...target, id: last.id, kind: last.kind };
+  return shown.get(last.id);
 }

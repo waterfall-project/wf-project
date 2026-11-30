@@ -554,7 +554,11 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     });
     return true;
   };
-  /** Do a gesture asked, unless the gestures wait: its write sent, or its dialog opened. */
+  /**
+   * Do a gesture asked, unless the gestures wait: its write sent, or its dialog opened. A key
+   * pressed while they wait is said, as the menu says it, and not kept: on the grid read anew it
+   * might act on another row than the one it was aimed at.
+   */
   const start = (
     gesture: G,
     row: Row | undefined,
@@ -562,6 +566,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     trigger: HTMLElement | undefined,
   ): "dialog" | "sent" | undefined => {
     if (busy) {
+      say(t("busy"), { noted: false });
       return undefined;
     }
     const asked = adapter.act(gesture, row, acted, trigger, tools);

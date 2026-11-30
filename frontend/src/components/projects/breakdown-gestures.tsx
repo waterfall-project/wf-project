@@ -51,7 +51,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { type Placement, endBeside, placed, rankOf } from "./breakdown-moves";
+import { type Placement, type ShownRows, endBeside, placed, rankOf } from "./breakdown-moves";
 import type { BreakdownRow, WorkBreakdown } from "./settings-grids";
 
 /**
@@ -95,7 +95,7 @@ export interface GestureSource {
   /** The reading whole, the newer one answered; none when the page has not read it. */
   readonly from: WorkBreakdown | undefined;
   /** The elements the grid shows, by their identifiers: a filtered one hides siblings. */
-  readonly shown: ReadonlySet<string>;
+  readonly shown: ShownRows;
   /** Why the gestures wait — the project's condition, a write of the commands under way; none, they do not. */
   readonly held: string | undefined;
   /** Take the work breakdown a write answered in place of the rows read. */

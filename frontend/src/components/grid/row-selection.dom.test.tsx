@@ -426,7 +426,10 @@ describe("the moves through the reading anew they ask", () => {
     await focus(cellAt(REVIEW, "label"));
     await userEvent.keyboard(UP);
     await screen.findByText("« Revue de conception » montée d’un rang.");
-    await userEvent.keyboard(DOWN);
+    // The key is said refused (US-3700), which renders while the reading suspends: it is awaited.
+    await act(async () => {
+      await userEvent.keyboard(DOWN);
+    });
     expect(moved(client)).toHaveLength(1);
     // The key is taken, and the active cell stays where it was; the grid says it is busy.
     expect(cellAt(REVIEW, "label")).toHaveFocus();
