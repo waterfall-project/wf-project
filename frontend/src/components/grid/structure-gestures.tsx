@@ -10,7 +10,9 @@
  * grid, kept to one line, offers only the first task of a grid with no row to act on. The same
  * writes from the planning, the estimate and the remaining to commit (`createNode`, `deleteNode`):
  * which grid offers them is the command of the structure it reads, never a phase the front deduces
- * — the screen hands the gestures what the structure lists available (`tasks`, `lines`).
+ * — the screen hands the gestures what the structure lists available (`tasks`, `lines`). This is the
+ * adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`, US-3700),
+ * which offers them, sends their writes and tells their answers as it does for every grid.
  *
  * An indentation moves the tasks under the one that precedes the first, in the last place, an
  * outdentation after their parent, under the parent of that one, as MS Project does; up and down
@@ -34,17 +36,10 @@
  *
  * A refusal — a task completed, for one — is told above the grid as any outcome, in the alert,
  * naming the row it was asked from, and that row is marked and described by it; that of a task
- * created from the bar, with no row, names the task tried. What was done is said in a status of its
- * own (`useSaid`). A write under way — a gesture's, a cell entered, a block pasted (#1224) —, and the
- * reading anew that follows a gesture, hold the commands, inactive and saying so, and accept no drop:
- * the next move starts from the neighbours that reading shows, never from those before it with a
- * version already moved on. An answer closes only the dialog it was sent from (défaut n° 24), and
- * belongs to the structure it was written in (défaut n° 1): its version, the row it moved and the
- * reading anew are that structure's, and nothing is read anew, nor a row followed, once the grid
- * shows another. The row a
- * move was asked from — the first of the rows dropped — is told the grid
- * (`moved`), whose active cell follows it through the reading; the grid says it is busy as long as
- * the gestures wait (`busy`).
+ * created from the bar, with no row, names the task tried; that of the deletion of a task started
+ * links to its line in the grid of the remaining to commit. The rest — the writes under way that
+ * hold the commands, the answer that closes only its dialog and belongs to its structure, the row
+ * a move was asked from that the active cell follows — is the engine's.
  */
 "use client";
 
@@ -60,49 +55,30 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  type MouseEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { type ReactNode, useState } from "react";
 
 import { createNode, deleteNode, moveNodes } from "@/api/actions/nodes";
 import { createTimeline } from "@/api/actions/projects";
 import type { Outcome } from "@/api/problem";
-import { type CommandHelp, CommandTooltip } from "@/components/commands/command-tooltip";
-import { MenuCommand } from "@/components/commands/menu-command";
-import { useHeldCommand } from "@/components/commands/held";
-import { UNAVAILABLE } from "@/components/commands/offer";
-import {
-  OutcomeNotice,
-  refusalDescription,
-  useReadAnew,
-} from "@/components/commands/outcome-notice";
+import type { CommandHelp } from "@/components/commands/command-tooltip";
 import { taskRemainingHref } from "@/components/remaining/address";
-import { type Said, useSaid } from "@/components/notices/said";
-import { Button } from "@/components/ui/button";
-import {
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-} from "@/components/ui/context-menu";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import type { GridNode, NodesWritten } from "./nodes";
-import { byField } from "./cell-writes";
 import { GestureDialog, refocus } from "./gesture-dialog";
+import {
+  type Asked,
+  type GestureAdapter,
+  type GestureTools,
+  type GestureWrite,
+  type Opened,
+  type Refusal,
+  useGestureEngine,
+} from "./gesture-engine";
 import type { RowChange, RowChoices, RowsApplied } from "./row-choices";
 import { ChoiceMenuItems, targetsOf, TimelineForm, writeChange } from "./choice-menu";
-import type { DropPlace } from "./row-selection";
-import { type LineChain, stepOf } from "./structure-chain";
+import { type LineChain, stepOf, type Written } from "./structure-chain";
 import { rememberEntry } from "./structure-entry";
 import {
   bodyOf,
@@ -114,7 +90,6 @@ import {
   keysOf,
   labelOf,
   menuOn,
-  type MilestoneRefusal,
   moveOf,
   type Moving,
   moves,
@@ -123,7 +98,7 @@ import {
   topsOf,
 } from "./structure-rules";
 import type { StructureAccount } from "./structure-version";
-import type { RowCommands, RowMoved } from "./undo-commands";
+import type { RowCommands } from "./undo-commands";
 
 /** The icon of each gesture. */
 const ICONS: Readonly<Record<Gesture, ReactNode>> = {
@@ -155,19 +130,6 @@ const HELPS: Readonly<Record<Gesture, CommandHelp>> = {
 const DONE = { indent: "indented", outdent: "outdented", up: "up", down: "down" } as const;
 type Done = (typeof DONE)[Moving] | "dropped";
 
-/** A gesture open in a dialog: which, on what row, what opened it, and the how-many-th opening. */
-interface Opened<Row extends GridNode> {
-  readonly gesture: Gesture;
-  readonly row: Row | undefined;
-  readonly trigger: HTMLElement | undefined;
-  readonly opening: number;
-  /**
-   * The last line « Insérer, puis une autre » created from this dialog: the next goes after it, and
-   * the focus goes to it when the dialog closes.
-   */
-  readonly after?: NodesWritten["nodes"][number];
-}
-
 /** The timeline being named, and the rows it is inscribed to once it exists. */
 interface Naming<Row extends GridNode> {
   readonly rows: readonly Row[];
@@ -176,50 +138,9 @@ interface Naming<Row extends GridNode> {
   readonly opening: number;
 }
 
-/** What the last write answered, for the structure it was written in. */
-interface Told<Row extends GridNode> {
-  readonly structure: string;
-  readonly refusal: Refusal<Row>;
-}
-
-/** The row the last move was asked from, the how-many-th, for the structure it was written in. */
-interface Moved<Row extends GridNode> {
-  readonly structure: string;
-  readonly row: Row;
-  readonly count: number;
-}
-
-/**
- * The row the grid's active cell follows through the reading anew: the one the last move was asked
- * from, if it was asked in the structure shown; whether that reading is over.
- */
-function followed<Row extends GridNode>(
-  moved: Moved<Row> | undefined,
-  structure: string,
-  reading: boolean,
-): RowMoved<Row> | undefined {
-  return moved?.structure === structure
-    ? { row: moved.row, count: moved.count, settled: !reading }
-    : undefined;
-}
-
-/**
- * A write refused: the outcome, the row it was asked from — none for the first task of a grid with
- * no row —, and the node it was about, by its label.
- */
-interface Refusal<Row extends GridNode> {
-  readonly outcome: Outcome<unknown>;
-  readonly row: Row | undefined;
-  /** The name of what was written; none for a line created without one, the server naming it. */
-  readonly subject: string | undefined;
-}
-
-/** Whether a key was pressed in a field being entered, whose keys are its own. */
-function entering(target: EventTarget): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
+/** The version of the structure an answer moved it on to. */
+function reached(written: NodesWritten): number {
+  return written.structure_lock_version;
 }
 
 /**
@@ -253,15 +174,15 @@ function refusesStarted(outcome: Outcome<unknown> | undefined): boolean {
  * estimate and of the remaining to commit all tell it.
  */
 function startedRefusal<Row extends GridNode>(
-  refusal: Refusal<Row> | undefined,
+  refusal: Refusal<Row>,
   structure: { readonly project_id: string; readonly revision_id: string },
   label: string,
 ): ReactNode {
-  const subject = refusal?.subject;
-  if (subject === undefined || !refusesStarted(refusal?.outcome)) {
+  const { subject } = refusal;
+  if (subject === undefined || !refusesStarted(refusal.outcome)) {
     return undefined;
   }
-  const task = refusal?.row?.task;
+  const task = refusal.row?.task;
   const summary = task?.is_summary === true;
   if (!summary && task != null && "progress" in task && task.progress === "completed") {
     return undefined;
@@ -281,65 +202,6 @@ function startedRefusal<Row extends GridNode>(
 }
 
 /**
- * What the gestures put around the grid: the refusal as any outcome says it, in an alert that names
- * the row it was asked from — or the task tried, for a first task —; what the last write did, said
- * in a status.
- */
-function GestureNotice<Row extends GridNode>({
-  told,
-  said,
-  id,
-  structure,
-  reading,
-  onClear,
-}: {
-  readonly told: Told<Row> | undefined;
-  /** Whether the grid is read anew after a gesture lost once sent (US-2240). */
-  readonly reading: boolean;
-  readonly structure: { readonly project_id: string; readonly revision_id: string };
-  readonly said: Said | undefined;
-  readonly id: string;
-  readonly onClear: () => void;
-}) {
-  const t = useTranslations("grid.structure");
-  const refusal = told?.refusal;
-  const lead = (): string | undefined => {
-    if (refusal === undefined) {
-      return undefined;
-    }
-    if (refusal.row === undefined) {
-      // A creation beside no row is always named (`create`): the `?? ""` only satisfies the type.
-      return t("refusedCreating", { label: refusal.subject ?? "" });
-    }
-    // A line created without a label has no subject: the row is only the place the line was asked
-    // at, told by its number and never by its label, which is not the line's (#1701).
-    return refusal.subject === undefined
-      ? t("refusedAtRow", { number: refusal.row.row_number })
-      : t("refusedAt", { number: refusal.row.row_number, label: labelOf(refusal.row) });
-  };
-  return (
-    <>
-      <OutcomeNotice
-        id={id}
-        follow={startedRefusal(refusal, structure, t("toRemaining"))}
-        outcome={refusal?.outcome}
-        subject={refusal?.subject}
-        reading={reading}
-        lead={lead()}
-        onClear={onClear}
-        onDismissed={() => {
-          refocus(undefined);
-        }}
-        dismissible
-      />
-      <p role="status" aria-live="polite" className="text-sm empty:sr-only">
-        {said === undefined ? null : <span key={said.count}>{said.text}</span>}
-      </p>
-    </>
-  );
-}
-
-/**
  * The gesture the main button of the bar asks: what Insert inserts — a line where the grid leads with
  * lines — on the row to act on if it takes it, the first task where there is no row.
  */
@@ -352,67 +214,24 @@ function barGesture(row: GridNode | undefined, scope: StructureGestures): Gestur
     : undefined;
 }
 
+/** What the adapter of the nodes is made of: the structure, its account, its texts, its state. */
+interface NodesContext<Row extends GridNode> {
+  readonly scope: StructureGestures;
+  readonly account: StructureAccount;
+  readonly choices: RowChoices<Row> | undefined;
+  readonly t: ReturnType<typeof useTranslations<"grid.structure">>;
+  readonly helps: ReturnType<typeof useTranslations<"commands">>;
+  readonly naming: Naming<Row> | undefined;
+  readonly setNaming: (naming: Naming<Row> | undefined) => void;
+}
+
 /**
- * The gestures of structure a grid gives its rows, as the structure it reads lists its commands:
- * none for a grid that offers none. `account` keeps the writes of the structure
- * (`useStructureVersion`): it is told the version each write answered, which it brings back in
- * `scope.version` for the next move, and counts the writes under way — the gestures', and those of
- * the grid itself, a cell entered or a block pasted (`RowCommands.writing`) —, the gestures waiting
- * for all of them (#1224). What an answer does — the version told, the row followed, the reading
- * anew — is done for the structure it was sent in, the reading only while the grid still shows it.
- * `choices` gives the menu of the cells the submenus of the timelines of a task and of the sub-project
- * of a line (US-0480): the same writes, the same reading anew, the same refusals told at the row.
+ * The adapter of the nodes of a structure: the gestures `structure-rules.ts` gives a row, written by
+ * `moveNodes`, `createNode` and `deleteNode`, and the submenus of the timelines of a task and of the
+ * sub-project of a line (US-0480), written by `choices`.
  */
-export function useStructureGestures<Row extends GridNode>(
-  scope: StructureGestures | undefined,
-  account: StructureAccount,
-  choices?: RowChoices<Row>,
-): RowCommands<Row> | undefined {
-  const t = useTranslations("grid.structure");
-  const helps = useTranslations("commands");
-  const router = useRouter();
-  const held = useHeldCommand();
-  const [reading, refresh] = useTransition();
-  const [said, say] = useSaid();
-  const noticeId = useId();
-  const [opened, setOpened] = useState<Opened<Row>>();
-  const [writing, setWriting] = useState(false);
-  const [told, setTold] = useState<Told<Row>>();
-  // A gesture lost once sent: the gestures wait until the screen has been read anew (US-2240).
-  const lostReading = useReadAnew(told?.refusal.outcome);
-  const [moved, setMoved] = useState<Moved<Row>>();
-  const [naming, setNaming] = useState<Naming<Row>>();
-  const openings = useRef(0);
-  // The cell that had the focus when a row was deleted with no dialog: once the grid is read anew
-  // without it, the focus goes back to the active cell, not to the page. It is forgotten as soon as
-  // that reading is over, whether the cell was removed or not, and the focus is only given back
-  // when it is on the page, never taken from a field the user went to.
-  const lost = useRef<HTMLElement>(undefined);
-  useEffect(() => {
-    const cell = lost.current;
-    if (cell === undefined) {
-      return;
-    }
-    if (!cell.isConnected) {
-      lost.current = undefined;
-      if (document.activeElement === null || document.activeElement === document.body) {
-        refocus(undefined);
-      }
-    } else if (!reading) {
-      // The reading that follows a write shows as pending from the first render after it: a render
-      // that finds it not pending is one the transition was not seen in, and the cell is
-      // forgotten, not kept for a removal that has nothing to do with the write.
-      lost.current = undefined;
-    }
-  });
-  if (scope === undefined) {
-    return undefined;
-  }
-  const structure = scope.structure.structure_id;
-  // A gesture waits for any write of the structure shown — its own counted with the others' —, and
-  // for the reading anew that follows a gesture's.
-  const busy = account.busy || reading || lostReading;
-  const shown = told?.structure === structure ? told : undefined;
+function nodesAdapter<Row extends GridNode>(at: NodesContext<Row>): GestureAdapter<Row, Gesture> {
+  const { scope, account, choices, t, helps, naming, setNaming } = at;
   const names: Readonly<Record<Gesture, string>> = {
     first: t("insertFirst"),
     below: t("insertBelow"),
@@ -424,120 +243,21 @@ export function useStructureGestures<Row extends GridNode>(
     down: t("down"),
     delete: t("delete"),
   };
-  /** The condition a gesture lacks, said where it is shown unavailable. */
-  const refusal = (why: MilestoneRefusal | undefined) => (why === undefined ? undefined : t(why));
-  /**
-   * What an answer does to the dialog it was sent from — only the one it was sent from: the session
-   * remembers the line written, never one refused; a line of a chain keeps the dialog open for the
-   * next, any other answer closes it; the cell follows the last line the chain did write. Whether
-   * a line is followed, the grid to be read anew for it.
-   */
-  const settleDialog = (
-    outcome: Outcome<NodesWritten>,
-    line: LineChain | undefined,
-    opening: number | undefined,
-    mine: boolean,
-  ): boolean => {
-    const step = line === undefined ? undefined : stepOf(outcome, line);
-    // Only a line the answer holds is remembered: a done answer that names none wrote nothing the
-    // session could pick again.
-    if (step?.created !== undefined) {
-      line?.remember();
-    }
-    const created = step?.stays === true ? step.created : undefined;
-    if (created !== undefined) {
-      setOpened((now) =>
-        now !== undefined && now.opening === opening ? { ...now, after: created } : now,
-      );
-    } else if (mine) {
-      setOpened(undefined);
-      setNaming(undefined);
-    }
-    if (step?.follows === undefined || !mine) {
-      return false;
-    }
-    follow(step.follows);
-    return true;
-  };
-  /** Send a write, and take its answer: the grid read anew when done, the refusal told otherwise. */
-  const send = (
-    call: () => Promise<Outcome<NodesWritten>>,
-    row: () => Row | undefined,
-    node: {
-      /** What the write is about, by name; none for a line created without one. */
-      readonly label: string | undefined;
-      readonly done: string;
-      readonly moves?: Row;
-      /** The answers were told to `onWritten` one by one, as they came. */
-      readonly reported?: true;
-      /** A line created from a dialog: it stays open for the next, or closes a chain. */
-      readonly line?: LineChain;
-    },
+  const remove = (
+    tools: GestureTools<Row>,
+    row: Row,
     opening: number | undefined,
     cell?: HTMLElement,
   ) => {
-    setWriting(true);
-    // A refusal by field is told by the reason of its field — a node to follow that is no sibling —,
-    // the envelope saying only that the entry is invalid.
-    const sent = call().then(byField);
-    account.writing(sent);
-    void held(sent).then((outcome) => {
-      setWriting(false);
-      const mine = opening === undefined || opening === openings.current;
-      const followed = settleDialog(outcome, node.line, opening, mine);
-      const stale = readsStale(outcome);
-      if (outcome.kind === "done") {
-        if (node.reported !== true) {
-          account.reach(outcome.data.structure_lock_version);
-        }
-        setTold(undefined);
-        say(node.done, node.label === undefined ? undefined : { object: node.label });
-        // The row followed is one of the structure shown: an answer of a structure left since would
-        // keep its row, which the grid would follow anew on coming back to that structure.
-        const { moves: bore } = node;
-        if (bore !== undefined && account.shows(structure)) {
-          setMoved((before) => ({
-            structure,
-            row: bore,
-            count: (before?.count ?? 0) + 1,
-          }));
-        }
-      } else {
-        setTold({ structure, refusal: { outcome, row: row(), subject: node.label } });
-      }
-      if (outcome.kind === "done" || stale || followed) {
-        readAnewFor(cell);
-      }
-    });
-  };
-  /**
-   * Read the grid anew, unless it shows another structure since: the reading would be that one's,
-   * and the cell to give the focus back to went with the structure it was in.
-   */
-  const readAnewFor = (cell: HTMLElement | undefined) => {
-    if (account.shows(structure)) {
-      lost.current = cell;
-      refresh(() => {
-        router.refresh();
-      });
-    }
-  };
-  /**
-   * Have the active cell follow a row the reading anew brings, as for the row of a move: a node an
-   * answer wrote is found by its key alone, in the rows read.
-   */
-  const follow = (written: NodesWritten["nodes"][number]) => {
-    if (account.shows(structure)) {
-      const row = written as GridNode as Row;
-      setMoved((before) => ({ structure, row, count: (before?.count ?? 0) + 1 }));
-    }
-  };
-  const remove = (row: Row, opening: number | undefined, cell?: HTMLElement) => {
     const label = labelOf(row);
-    send(
-      () => deleteNode(scope.structure, row.node_id, row.lock_version),
-      () => row,
-      { label, done: t("deleted", { label }) },
+    tools.send(
+      {
+        call: () => deleteNode(scope.structure, row.node_id, row.lock_version),
+        row: () => row,
+        label,
+        done: t("deleted", { label }),
+        reached,
+      },
       opening,
       cell,
     );
@@ -547,59 +267,39 @@ export function useStructureGestures<Row extends GridNode>(
    * them, and read the grid anew: told by the first of the nodes that bear them, and how many others.
    */
   const move = (
+    tools: GestureTools<Row>,
     body: ReturnType<typeof moveOf>,
     from: Row | undefined,
     acted: readonly Row[],
     done: Done,
     cell: HTMLElement | undefined,
-  ) => {
+  ): Asked => {
     const tops = topsOf(acted, scope.rows);
     const [first] = tops;
     if (body === undefined || first === undefined) {
-      return;
+      return undefined;
     }
     const label = labelOf(first);
-    send(
-      () => moveNodes(scope.structure, body),
-      () => first,
-      { label, done: t(`moved.${done}`, { label, others: tops.length - 1 }), moves: from ?? first },
+    tools.send(
+      {
+        call: () => moveNodes(scope.structure, body),
+        row: () => first,
+        label,
+        done: t(`moved.${done}`, { label, others: tops.length - 1 }),
+        moves: from ?? first,
+        reached,
+      },
       undefined,
       cell,
     );
+    return "sent";
   };
-  const open = (
-    gesture: Gesture,
-    row: Row | undefined,
-    acted: readonly Row[],
-    trigger: HTMLElement | undefined,
+  const create = (
+    tools: GestureTools<Row>,
+    current: Opened<Row, Gesture>,
+    entered: Entered,
+    another: boolean,
   ) => {
-    if (busy) {
-      return;
-    }
-    if (moves(gesture)) {
-      move(moveOf(gesture, acted, scope), row, acted, DONE[gesture], trigger);
-      return;
-    }
-    if (gesture === "delete" && row !== undefined && row.task?.is_summary !== true) {
-      remove(row, undefined, trigger);
-      return;
-    }
-    openings.current += 1;
-    setOpened({ gesture, row, trigger, opening: openings.current });
-  };
-  const close = () => {
-    if (writing) {
-      return;
-    }
-    // The dialog of a chain closed: the focus goes to the last line it created, once the grid has
-    // been read anew with it.
-    if (opened?.after !== undefined) {
-      follow(opened.after);
-      readAnewFor(undefined);
-    }
-    setOpened(undefined);
-  };
-  const create = (current: Opened<Row>, entered: Entered, another: boolean) => {
     // A line created without a label is named by the server, after a task or a role the front does
     // not compose: told without a name, and sent with none — the history of the messages and the
     // subject of a refusal never name the line it was created beside (#1701).
@@ -608,29 +308,45 @@ export function useStructureGestures<Row extends GridNode>(
     const body = bodyOf(current.gesture, current.row, entered, current.after?.node_id);
     const { entry } = scope;
     const made = entered.line?.entry;
-    send(
-      () => createNode(scope.structure, body),
-      () => current.row,
-      {
-        label: named,
-        done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
-        ...(made === undefined
-          ? {}
-          : {
-              line: {
-                another,
-                after: current.after,
-                parent: body.parent_id,
-                remember: () => {
-                  if (entry !== undefined) {
-                    rememberEntry(entry, made);
-                  }
-                },
-              },
-            }),
-      },
-      current.opening,
-    );
+    // The last line the chain wrote is a node an answer wrote, kept as the row the grid follows.
+    const line: LineChain | undefined =
+      made === undefined
+        ? undefined
+        : {
+            another,
+            after: current.after as Written | undefined,
+            parent: body.parent_id,
+            remember: () => {
+              if (entry !== undefined) {
+                rememberEntry(entry, made);
+              }
+            },
+          };
+    const write: GestureWrite<Row, NodesWritten> = {
+      call: () => createNode(scope.structure, body),
+      row: () => current.row,
+      label: named,
+      done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
+      reached,
+      // The session remembers the line written, never one refused: only a line the answer holds.
+      ...(line === undefined
+        ? {}
+        : {
+            chain: (outcome: Outcome<NodesWritten>) => {
+              const step = stepOf(outcome, line);
+              if (step.created !== undefined) {
+                line.remember();
+              }
+              // A node an answer wrote is the row the grid follows, found by its key alone in the
+              // rows read anew.
+              return {
+                stays: step.stays ? (step.created as GridNode as Row | undefined) : undefined,
+                follows: step.follows as GridNode as Row | undefined,
+              };
+            },
+          }),
+    };
+    tools.send(write, current.opening);
   };
   /**
    * Write a change of the submenus on the rows it applies to, one write per row with its version,
@@ -639,13 +355,14 @@ export function useStructureGestures<Row extends GridNode>(
    * written. With `timeline`, the timeline is created first, named, and the rows are inscribed to it.
    */
   const choose = (
+    tools: GestureTools<Row>,
     change: RowChange,
     acted: readonly Row[],
     applied: (written: RowsApplied<Row>) => void,
     timeline?: { readonly label: string; readonly opening: number },
   ) => {
     const [first, ...others] = choices === undefined ? [] : targetsOf(change, acted, choices);
-    if (choices === undefined || first === undefined || busy) {
+    if (choices === undefined || first === undefined || tools.busy) {
       return;
     }
     let refused: Row = first;
@@ -663,237 +380,204 @@ export function useStructureGestures<Row extends GridNode>(
         }
         made = { kind: "timeline", id: created.data.timeline_id, on: true };
       }
-      const { outcome, at } = await writeChange(
+      const { outcome, at: where } = await writeChange(
         scope.structure,
         choices,
         made,
         [first, ...others],
         wrote,
       );
-      refused = at ?? first;
+      refused = where ?? first;
       return outcome;
     };
-    send(
-      call,
-      () => refused,
+    // The answers were told the account one by one, as they came (`wrote`): none is reached here.
+    tools.send(
       {
+        call,
+        row: () => refused,
         label,
         done: t(change.kind === "subproject" ? "subprojectSet" : "tracked", {
           label,
           others: others.length,
         }),
-        reported: true,
       },
       timeline?.opening,
     );
   };
-  // A dialog asks only a creation and the deletion of a summary, which carries others away: a leaf
-  // is deleted at once, and a move asks nothing.
-  const confirms = (gesture: Gesture, row: Row | undefined) =>
-    gesture === "delete" ? row?.task?.is_summary === true : !moves(gesture);
   return {
+    target: scope.structure.structure_id,
+    look: (gesture) => ({
+      name: names[gesture],
+      help: helps(`${HELPS[gesture]}.help`),
+      icon: ICONS[gesture],
+      keys: keysOf(gesture, scope.layout),
+    }),
+    menu: (row, acted) => {
+      const { body, submenu } = menuOn(row, scope, acted);
+      const refused = refusalsOn(row, scope, acted);
+      return {
+        body,
+        submenu: {
+          label: t("taskStructure"),
+          icon: <ListTree aria-hidden="true" />,
+          gestures: submenu,
+        },
+        refused: Object.fromEntries(
+          Object.entries(refused).map(([gesture, why]) => [gesture, t(why)]),
+        ),
+      };
+    },
     // The bar keeps to one line: its main button inserts what Insert inserts — a line, in the grids
     // that lead with lines, on the row to act on —, and a first task where there is no row, which a
     // line needs; the other gestures are offered by the menu of a cell and by the keys.
-    bar: (row) => {
-      const gesture = barGesture(row, scope);
-      return gesture === undefined ? null : (
-        <CommandTooltip
-          label={names[gesture]}
-          help={helps(`${HELPS[gesture]}.help`)}
-          keys={keysOf(gesture, scope.layout)}
-          unavailable={busy ? t("busy") : undefined}
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={names[gesture]}
-            aria-busy={busy}
-            className={`size-7 shrink-0 ${UNAVAILABLE}`}
-            onClick={(event: MouseEvent<HTMLElement>) => {
-              open(gesture, row, row === undefined ? [] : [row], event.currentTarget);
-            }}
-          >
-            {ICONS[gesture]}
-          </Button>
-        </CommandTooltip>
-      );
-    },
-    menu: (row, { cell, took, rows, applied }) => {
-      const { body, submenu } = menuOn(row, scope, rows);
-      const refused = refusalsOn(row, scope, rows);
-      const entry = (gesture: Gesture) => (
-        <MenuCommand
-          key={gesture}
-          item={ContextMenuItem}
-          label={names[gesture]}
-          help={helps(`${HELPS[gesture]}.help`)}
-          keys={keysOf(gesture, scope.layout)}
-          unavailable={refusal(refused[gesture]) ?? (busy ? t("busy") : undefined)}
-          icon={ICONS[gesture]}
-          className={UNAVAILABLE}
-          onSelect={(event) => {
-            // Pressed while a write or its reading is under way, or unavailable by its condition,
-            // it does nothing, and the menu stays open.
-            if (busy || refused[gesture] !== undefined) {
-              event.preventDefault();
-              return;
-            }
-            // A dialog takes the focus; a deletion with nothing to confirm leaves it to the cell.
-            if (confirms(gesture, row)) {
-              took();
-            }
-            open(gesture, row, rows, cell);
-          }}
-        />
-      );
-      return (
-        <>
-          {body.map(entry)}
-          {submenu.length === 0 ? null : (
-            <>
-              {body.length > 0 ? <ContextMenuSeparator /> : null}
-              <ContextMenuSub>
-                <ContextMenuSubTrigger>
-                  <ListTree aria-hidden="true" />
-                  {t("taskStructure")}
-                </ContextMenuSubTrigger>
-                <ContextMenuSubContent aria-label={t("taskStructure")}>
-                  {submenu.map(entry)}
-                </ContextMenuSubContent>
-              </ContextMenuSub>
-            </>
-          )}
-          {row === undefined || choices === undefined ? null : (
-            <ChoiceMenuItems
-              choices={choices}
-              row={row}
-              busy={busy}
-              separated={body.length + submenu.length > 0}
-              change={(change) => {
-                choose(change, rows, applied);
-              }}
-              create={() => {
-                took();
-                openings.current += 1;
-                setNaming({ rows, applied, trigger: cell, opening: openings.current });
-              }}
-            />
-          )}
-        </>
-      );
-    },
-    keys: (row, event, rows) => {
+    bar: (row) => barGesture(row, scope),
+    key: (row, event, rows) => {
       const gesture = gestureOfKey(row, event, scope.layout);
-      if (gesture === undefined || opened !== undefined || entering(event.target)) {
-        return false;
+      if (gesture === undefined) {
+        return undefined;
       }
       // A move not offered on a row — the first of its siblings asked up — is taken, and does
-      // nothing: Alt, Shift and an arrow would otherwise move the active cell as the arrow alone does.
-      if (!gesturesOn(row, scope, rows).includes(gesture)) {
-        // A gesture a milestone makes unavailable is taken likewise, as the menu shows it so.
-        return row !== undefined && (moves(gesture) || gesture in refusalsOn(row, scope, rows));
-      }
-      open(gesture, row, rows, event.target instanceof HTMLElement ? event.target : undefined);
-      return true;
+      // nothing: Alt, Shift and an arrow would otherwise move the active cell as the arrow alone
+      // does. A gesture a milestone makes unavailable is taken likewise, as the menu shows it so.
+      return gesturesOn(row, scope, rows).includes(gesture)
+        ? { offered: true, gesture }
+        : {
+            offered: false,
+            taken: row !== undefined && (moves(gesture) || gesture in refusalsOn(row, scope, rows)),
+          };
     },
-    // The grid drops nothing while the gestures wait (`busy`). The cell that has the focus — the
-    // handle the drag started from — is given back its focus, should the reading anew no longer
-    // show the rows dropped, under a summary folded for one.
+    // A dialog asks only a creation and the deletion of a summary, which carries others away: a leaf
+    // is deleted at once, and a move asks nothing.
+    act: (gesture, row, acted, trigger, tools) => {
+      if (moves(gesture)) {
+        return move(tools, moveOf(gesture, acted, scope), row, acted, DONE[gesture], trigger);
+      }
+      if (gesture === "delete" && row !== undefined && row.task?.is_summary !== true) {
+        remove(tools, row, undefined, trigger);
+        return "sent";
+      }
+      return "dialog";
+    },
     drag: {
-      accepts: (rows, target, place: DropPlace) => dropOf(rows, target, place, scope) !== undefined,
-      drop: (rows, target, place) => {
-        const cell = document.activeElement?.closest("td[data-row]");
-        move(
-          dropOf(rows, target, place, scope),
-          undefined,
-          rows,
-          "dropped",
-          cell instanceof HTMLElement ? cell : undefined,
-        );
+      accepts: (rows, target, place) => dropOf(rows, target, place, scope) !== undefined,
+      drop: (rows, target, place, cell, tools) => {
+        move(tools, dropOf(rows, target, place, scope), undefined, rows, "dropped", cell);
       },
     },
-    moved: followed(moved, structure, reading),
-    busy,
-    writing: account.writing,
-    around: (
-      <>
-        <GestureNotice
-          told={shown}
-          reading={lostReading}
-          said={said}
-          id={noticeId}
-          structure={scope.structure}
-          onClear={() => {
-            setTold(undefined);
+    lead: (refusal) => {
+      if (refusal.row === undefined) {
+        // A creation beside no row is always named (`create`): the `?? ""` only satisfies the type.
+        return t("refusedCreating", { label: refusal.subject ?? "" });
+      }
+      // A line created without a label has no subject: the row is only the place the line was
+      // asked at, told by its number and never by its label, which is not the line's (#1701).
+      return refusal.subject === undefined
+        ? t("refusedAtRow", { number: refusal.row.row_number })
+        : t("refusedAt", { number: refusal.row.row_number, label: labelOf(refusal.row) });
+    },
+    follow: (refusal) => startedRefusal(refusal, scope.structure, t("toRemaining")),
+    stale: readsStale,
+    more: (row, { cell, took, rows, applied, separated }, tools) =>
+      row === undefined || choices === undefined ? null : (
+        <ChoiceMenuItems
+          choices={choices}
+          row={row}
+          busy={tools.busy}
+          separated={separated}
+          change={(change) => {
+            choose(tools, change, rows, applied);
+          }}
+          create={() => {
+            took();
+            setNaming({ rows, applied, trigger: cell, opening: tools.opening() });
           }}
         />
-        {naming === undefined ? null : (
-          <Dialog
-            key={naming.opening}
-            open
-            onOpenChange={(next) => {
-              if (!next && !writing) {
-                setNaming(undefined);
-              }
+      ),
+    around: (tools) =>
+      naming === undefined ? null : (
+        <Dialog
+          key={naming.opening}
+          open
+          onOpenChange={(next) => {
+            if (!next && !tools.writing) {
+              setNaming(undefined);
+            }
+          }}
+        >
+          <DialogContent
+            aria-busy={tools.writing}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              refocus(naming.trigger);
             }}
           >
-            <DialogContent
-              aria-busy={writing}
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                refocus(naming.trigger);
+            <TimelineForm
+              pending={tools.writing}
+              onCreate={(label) => {
+                choose(tools, { kind: "timeline", id: "", on: true }, naming.rows, naming.applied, {
+                  label,
+                  opening: naming.opening,
+                });
               }}
-            >
-              <TimelineForm
-                pending={writing}
-                onCreate={(label) => {
-                  choose({ kind: "timeline", id: "", on: true }, naming.rows, naming.applied, {
-                    label,
-                    opening: naming.opening,
-                  });
-                }}
-                onCancel={() => {
-                  setNaming(undefined);
-                }}
-              />
-            </DialogContent>
-          </Dialog>
-        )}
-        {opened === undefined ? null : (
-          <GestureDialog
-            gesture={opened.gesture}
-            row={opened.row}
-            trigger={opened.trigger}
-            chained={opened.after?.node_id}
-            scope={scope}
-            title={names[opened.gesture]}
-            under={
-              opened.row === undefined || opened.gesture === "delete"
-                ? undefined
-                : t("onRow", { number: opened.row.row_number, label: labelOf(opened.row) })
-            }
-            writing={writing}
-            onCreate={(entered, another) => {
-              create(opened, entered, another);
-            }}
-            onDelete={() => {
-              if (opened.row !== undefined) {
-                remove(opened.row, opened.opening, opened.trigger);
-              }
-            }}
-            onClose={close}
-          />
-        )}
-      </>
+              onCancel={() => {
+                setNaming(undefined);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      ),
+    dismiss: () => {
+      setNaming(undefined);
+    },
+    dialog: (opened, tools) => (
+      <GestureDialog
+        gesture={opened.gesture}
+        row={opened.row}
+        trigger={opened.trigger}
+        chained={opened.after?.node_id}
+        scope={scope}
+        title={names[opened.gesture]}
+        under={
+          opened.row === undefined || opened.gesture === "delete"
+            ? undefined
+            : t("onRow", { number: opened.row.row_number, label: labelOf(opened.row) })
+        }
+        writing={tools.writing}
+        onCreate={(entered, another) => {
+          create(tools, opened, entered, another);
+        }}
+        onDelete={() => {
+          if (opened.row !== undefined) {
+            remove(tools, opened.row, opened.opening, opened.trigger);
+          }
+        }}
+        onClose={tools.close}
+      />
     ),
-    refused:
-      shown?.refusal.row === undefined
-        ? undefined
-        : {
-            row: shown.refusal.row,
-            described: refusalDescription(shown.refusal.outcome, noticeId),
-          },
   };
+}
+
+/**
+ * The gestures of structure a grid gives its rows, as the structure it reads lists its commands:
+ * none for a grid that offers none. `account` keeps the writes of the structure
+ * (`useStructureVersion`): it is told the version each write answered, which it brings back in
+ * `scope.version` for the next move, and counts the writes under way — the gestures', and those of
+ * the grid itself, a cell entered or a block pasted (`RowCommands.writing`) —, the gestures waiting
+ * for all of them (#1224). `choices` gives the menu of the cells the submenus of the timelines of a
+ * task and of the sub-project of a line (US-0480): the same writes, the same reading anew, the same
+ * refusals told at the row.
+ */
+export function useStructureGestures<Row extends GridNode>(
+  scope: StructureGestures | undefined,
+  account: StructureAccount,
+  choices?: RowChoices<Row>,
+): RowCommands<Row> | undefined {
+  const t = useTranslations("grid.structure");
+  const helps = useTranslations("commands");
+  const [naming, setNaming] = useState<Naming<Row>>();
+  const adapter =
+    scope === undefined
+      ? undefined
+      : nodesAdapter({ scope, account, choices, t, helps, naming, setNaming });
+  return useGestureEngine(adapter, account);
 }

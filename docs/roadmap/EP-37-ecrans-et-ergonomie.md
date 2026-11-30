@@ -629,7 +629,7 @@ commandes de la barre, **afin de** ne pas supprimer ou créer au mauvais endroit
 
 ## US-3700 — Le lotissement se réorganise dans sa grille
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PLA-0170-A`
 - **opérations** : `getWorkBreakdown`, `setWorkBreakdown`
 - **issue** : #5193
