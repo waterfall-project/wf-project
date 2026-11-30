@@ -601,7 +601,7 @@ describe("the witness path", () => {
   it("titles the tab with the screen, and with the project read", async () => {
     const params = Promise.resolve({ projectId: PROJECT });
     expect((await projectMetadata({ params })).title).toBe(
-      "Projects · Modernisation du poste de commande — Waterfall",
+      "Project · Modernisation du poste de commande — Waterfall",
     );
   });
 });
@@ -673,13 +673,8 @@ describe("the grid of the planning", () => {
     });
     expect(html).toMatch(/<th[^>]*>(?:(?!<\/th>).)*Float/);
     expect(html).not.toContain("aria-sort");
-    // Its head leads to the imports and exports of the project, a leaf of the planning, in the
-    // same context.
-    expect(html).toMatch(
-      new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/exchanges\\?subproject_id=unassigned"[^>]*>.*?Imports and exports</a>`,
-      ),
-    );
+    // [US-3790] Its head carries no button for the imports and exports: the menu leads there.
+    expect(html).not.toContain(`/projects/${PROJECT}/revisions/${REVISION}/exchanges`);
   });
 
   it("asks no sort the planning does not offer, such as an amount of the estimate", async () => {

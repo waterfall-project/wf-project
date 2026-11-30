@@ -2,7 +2,8 @@
   "app": {
     "name": "Waterfall",
     "title": "{screen} — Waterfall",
-    "projectTitle": "{screen} · {project} — Waterfall"
+    "projectTitle": "{screen} · {project} — Waterfall",
+    "projectScreen": "Project"
   },
   "languageSelector": {
     "label": "Language"
@@ -34,7 +35,8 @@
   },
   "breadcrumbs": {
     "label": "Breadcrumb",
-    "revision": "Revision"
+    "revision": "Revision",
+    "project": "{code} — {label}"
   },
   "search": {
     "label": "Search",
@@ -1313,17 +1315,11 @@
     "startedOnly": {
       "help": "Shows or hides the tasks not started."
     },
-    "timelines": {
-      "help": "Opens the timelines of the project, as a frieze."
-    },
     "exportRequest": {
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
     "exchanges": {
       "help": "Opens the imports and exports of the revision."
-    },
-    "taskTree": {
-      "help": "Opens the task tree of the revision."
     },
     "workload": {
       "help": "Opens the workload of the revision, by role."
@@ -3138,7 +3134,7 @@
     "administration": "Administration",
     "portfolio": "Portfolio",
     "applicationSettings": "Application settings",
-    "projects": "Projects"
+    "projectList": "List of projects"
   },
   "installation": {
     "title": "Installation",

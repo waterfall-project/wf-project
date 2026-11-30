@@ -153,11 +153,17 @@ test("imports a file in two steps: the report lists the lines rejected with thei
     }
     await route.fallback();
   });
-  // The screen reached by a click, compiled first; the head of the planning leads to it, the
-  // context kept.
+  // The screen reached by a click, compiled first; the menu leads to it, under the planning, the
+  // context kept (US-3790: the head of the planning carries no button for it).
   await compile(page.request, START);
   await openHydrated(page, PLANNING);
-  await page.getByRole("main").getByRole("link", { name: "Imports et exports" }).click();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Imports et exports" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Fonctions" })
+    .getByRole("link", { name: "Imports et exports", exact: true })
+    .click();
   await expect(page).toHaveURL(START);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imports et exports");
   const imports = page.getByRole("region", { name: "Importer un fichier" });
@@ -736,7 +742,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
   await held;
   await page
     .getByRole("navigation", { name: "Fonctions" })
-    .getByRole("link", { name: "Projets", exact: true })
+    .getByRole("link", { name: "Liste des projets", exact: true })
     .click();
   await expect(page).not.toHaveURL(/\/exchanges/);
   await expect(report).toHaveCount(0);

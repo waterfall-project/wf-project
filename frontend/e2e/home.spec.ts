@@ -16,7 +16,7 @@ test("the home of a signed-in session renders against the service: its title, th
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste des projets");
   await expect(page.getByRole("list", { name: "Filtres actifs" })).toContainText(
     "Projets : Mes projets (par défaut)",
   );

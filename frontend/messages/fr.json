@@ -2,7 +2,8 @@
   "app": {
     "name": "Waterfall",
     "title": "{screen} — Waterfall",
-    "projectTitle": "{screen} · {project} — Waterfall"
+    "projectTitle": "{screen} · {project} — Waterfall",
+    "projectScreen": "Projet"
   },
   "languageSelector": {
     "label": "Langue"
@@ -34,7 +35,8 @@
   },
   "breadcrumbs": {
     "label": "Fil d’Ariane",
-    "revision": "Révision"
+    "revision": "Révision",
+    "project": "{code} — {label}"
   },
   "search": {
     "label": "Rechercher",
@@ -1313,17 +1315,11 @@
     "startedOnly": {
       "help": "Montre ou masque les tâches qui n’ont pas démarré."
     },
-    "timelines": {
-      "help": "Ouvre les chronologies du projet, en frise."
-    },
     "exportRequest": {
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
     "exchanges": {
       "help": "Ouvre les imports et exports de la révision."
-    },
-    "taskTree": {
-      "help": "Ouvre l’arbre des tâches de la révision."
     },
     "workload": {
       "help": "Ouvre le plan de charge de la révision, par rôle."
@@ -3138,7 +3134,7 @@
     "administration": "Administration",
     "portfolio": "Portefeuille",
     "applicationSettings": "Paramètres applicatifs",
-    "projects": "Projets"
+    "projectList": "Liste des projets"
   },
   "installation": {
     "title": "Installation",

@@ -23,7 +23,7 @@ export function BreadcrumbList({ className, ...props }: ComponentProps<"ol">) {
     <ol
       data-slot="breadcrumb-list"
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-1.5 text-sm break-words text-muted-foreground",
+        "flex min-w-0 flex-wrap items-center gap-1.5 text-sm break-words text-muted-foreground min-[1440px]:block",
         className,
       )}
       {...props}
@@ -36,7 +36,7 @@ export function BreadcrumbItem({ className, ...props }: ComponentProps<"li">) {
   return (
     <li
       data-slot="breadcrumb-item"
-      className={cn("inline-flex min-w-0 items-center gap-1.5", className)}
+      className={cn("inline-flex min-w-0 items-center gap-1.5 min-[1440px]:inline", className)}
       {...props}
     />
   );
@@ -77,7 +77,10 @@ export function BreadcrumbSeparator({ className, ...props }: ComponentProps<"li"
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("shrink-0 [&>svg]:size-3.5", className)}
+      className={cn(
+        "shrink-0 [&>svg]:size-3.5 min-[1440px]:mx-1.5 min-[1440px]:inline-block min-[1440px]:align-middle",
+        className,
+      )}
       {...props}
     >
       <ChevronRight />

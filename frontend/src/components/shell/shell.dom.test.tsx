@@ -118,7 +118,7 @@ describe("the shell", () => {
       const { container } = shell({ locale });
       expect(bar().getByRole("button", { name: fold })).toHaveAttribute("aria-expanded", "true");
       expect(bar().getByRole("navigation")).toHaveTextContent(
-        locale === "fr" ? "Projets" : "Projects",
+        locale === "fr" ? "Liste des projets" : "List of projects",
       );
       expect(bar().getByRole("searchbox", { name: search })).toBeInTheDocument();
       expect(
@@ -179,11 +179,11 @@ describe("the shell", () => {
     );
     expect(document.cookie).toContain(`${SIDEBAR_COOKIE}=false`);
     const nav = screen.getByRole("navigation", { name: "Fonctions" });
-    const link = within(nav).getByRole("link", { name: "Projets" });
+    const link = within(nav).getByRole("link", { name: "Liste des projets" });
     act(() => {
       link.focus();
     });
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Projets");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Liste des projets");
     await userEvent.keyboard("{Escape}");
 
     // A block of the FBS, pressed in the rail, unfolds the bar on its functions.
@@ -279,6 +279,48 @@ describe("the shell", () => {
     expect(bar().getByRole("link", { name: "Waterfall" })).toHaveAttribute("href", "/");
   });
 
+  it("names a project without a code by its name alone, in the breadcrumb and in the rail [US-3790]", async () => {
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
+    shell(
+      {},
+      <main>
+        <ShowProject project={{ ...project, code: null }} />
+      </main>,
+    );
+    const crumbs = bar().getByRole("navigation", { name: "Fil d’Ariane" });
+    expect(
+      await within(crumbs).findByRole("link", { name: "Modernisation du poste de commande" }),
+    ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}&as_of=2026-05-31`);
+    await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    const choice = screen.getByRole("button", { name: /^Modernisation du poste de commande/ });
+    act(() => {
+      choice.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      /^Modernisation du poste de commande$/,
+    );
+  });
+
+  it("says the code and the name of the project open in the tooltip of the rail [US-3790]", async () => {
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
+    shell(
+      {},
+      <main>
+        <ShowProject project={project} />
+      </main>,
+    );
+    await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    const choice = await screen.findByRole("button", {
+      name: /^Modernisation du poste de commande/,
+    });
+    act(() => {
+      choice.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "PRJ-001 — Modernisation du poste de commande",
+    );
+  });
+
   it("says no project is open outside any project, and leads to the list of projects", async () => {
     visit("/portfolio/projects");
     shell();
@@ -294,7 +336,7 @@ describe("the shell", () => {
     ).toEqual(["/?is_contributor=false"]);
   });
 
-  it("names the project its screen hands on, in the side bar and in the breadcrumb", async () => {
+  it("names the project its screen hands on, by its code and its name, in the side bar and in the breadcrumb [US-3790]", async () => {
     visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
     shell(
       {},
@@ -309,9 +351,12 @@ describe("the shell", () => {
     // classes of its style (#2279).
     expect(within(choice).getByRole("img", { name: "En cours" })).toBeInTheDocument();
     const crumbs = bar().getByRole("navigation", { name: "Fil d’Ariane" });
-    expect(within(crumbs).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/");
+    expect(within(crumbs).getByRole("link", { name: "Liste des projets" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(
-      within(crumbs).getByRole("link", { name: "Modernisation du poste de commande" }),
+      within(crumbs).getByRole("link", { name: "PRJ-001 — Modernisation du poste de commande" }),
     ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}&as_of=2026-05-31`);
     expect(within(crumbs).getByText("Gestion des risques")).toHaveAttribute("aria-current", "page");
 
@@ -452,7 +497,7 @@ describe("the shell", () => {
       event.preventDefault();
     };
     document.addEventListener("click", keep, { capture: true });
-    await userEvent.click(within(sheet).getByRole("link", { name: "Projets" }));
+    await userEvent.click(within(sheet).getByRole("link", { name: "Liste des projets" }));
     document.removeEventListener("click", keep, { capture: true });
 
     await waitFor(() => {

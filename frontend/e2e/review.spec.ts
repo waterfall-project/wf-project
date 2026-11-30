@@ -80,7 +80,7 @@ const FRENCH: Language = {
   timezoneId: "Europe/Paris",
   names: {
     functions: "Fonctions",
-    projects: "Projets",
+    projects: "Liste des projets",
     revisionTerm: "Révision",
     draft: "En cours d’élaboration",
     planningGrid: "Grille de planning",
@@ -121,7 +121,7 @@ const ENGLISH: Language = {
   timezoneId: "America/New_York",
   names: {
     functions: "Functions",
-    projects: "Projects",
+    projects: "List of projects",
     revisionTerm: "Revision",
     draft: "Draft",
     planningGrid: "Planning grid",

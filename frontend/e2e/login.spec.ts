@@ -46,7 +46,7 @@ test("`/login` leads to the screen aimed at, then signing out closes the session
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste des projets");
   expect((await context.cookies()).map(({ name }) => name)).not.toContain("wf_last_project");
   expect(
     await page.evaluate(() => window.sessionStorage.getItem("wf_background_tasks")),
@@ -59,7 +59,7 @@ test("`/login` follows a path of the front only: no screen aimed at, or another 
   await compile(page.request, "/");
   await page.goto("/login");
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste des projets");
 
   await page.goto(`/login?next=${encodeURIComponent("https://elsewhere.example/")}`);
   await expect(page).toHaveURL("/");

@@ -417,13 +417,13 @@ et exports, FBS-4.3.4, et l'arborescence de tâches, FBS-4.3.5, sous le planning
 de charge du projet, FBS-4.4.4, sous le devis (`…/workload`), et le Kanban, FBS-4.5.3, sous le
 reste à engager (`…/kanban`). La navigation la montre, en retrait sous sa fonction, dans une liste
 imbriquée dans l'élément de celle-ci, avec la garde de la feuille et dans le même contexte ; l'écran
-de sa fonction y mène aussi. Le menu de plateforme rend de même les feuilles de ses fonctions, la
-feuille courante marquée `aria-current`. Le lien courant, `aria-current="page"`, est celui de la
-feuille ; sa fonction, qui est le chemin, porte `aria-current="true"`. Repliée en icônes, la barre
-ne montre que la fonction, marquée ainsi quand la page est l'une de ses feuilles. `readContext` la
-lit comme sa fonction, et le fil d'Ariane la place après elle, y compris une feuille de portée
-`platform`, dans son bloc de la FBS. Une feuille
-que l'écran de sa fonction montre lui-même, là où l'ergonomie l'a rangée, est une section
+de sa fonction y mène aussi, sauf pour les trois feuilles de la planification.
+Le menu de plateforme rend de même les feuilles de ses fonctions, la feuille courante marquée
+`aria-current`. Le lien courant, `aria-current="page"`, est celui de la feuille ; sa fonction, qui
+est le chemin, porte `aria-current="true"`. Repliée en icônes, la barre ne montre que la fonction,
+marquée ainsi quand la page est l'une de ses feuilles. `readContext` la lit comme sa fonction, et
+le fil d'Ariane la place après elle, y compris une feuille de portée `platform`, dans son bloc de
+la FBS. Une feuille que l'écran de sa fonction montre lui-même, là où l'ergonomie l'a rangée, est une section
 (`sections`) de sa fonction, adressée par la route de celle-ci : son `code`, le rôle de ce qui la
 montre (`role` : `region`, `grid`, `treegrid`, `columnheader` ou `heading`) et la clé de son nom
 (`name`) — le lotissement, FBS-4.2.1, est la région « Lotissement » des paramètres du projet ; le
@@ -442,15 +442,21 @@ en nommant la feuille ou la route, sur une feuille sans route dans la table, sur
 qui n'est pas une fonction de la FBS ou une feuille rangée sous une autre fonction que la sienne,
 sur une route à laquelle aucune page ne répond — la page de `[...path]`, qui dit « introuvable », ne
 répond à aucune —, et sur une feuille à écran propre que la page de sa fonction ne nomme pas par
-`leafOf("FBS-…")`, et ne peut donc pas mener. Une feuille qui n'a pas encore d'écran se déclarerait,
-avec sa raison et l'issue qui la suit, dans `WITHOUT_SCREEN` de `tools/src/wftools/screens.py`, vide
-aujourd'hui ; la déclaration échoue dès que la table adresse la feuille. Le parcours
+`leafOf("FBS-…")`, et ne peut donc pas mener — hors `LED_BY_THE_MENU`, les trois feuilles de la
+planification (chronologies, imports et exports, arborescence de tâches), que le menu atteint seul
+(US-3790, #3544). Cette liste est vérifiée contre l'arbre de la FBS, la table et la page : elle
+échoue sur un code qui n'est pas une feuille de la FBS ni une feuille à écran propre de la table, et
+sur une feuille que la page de sa fonction nomme par `leafOf`, qu'il faut alors en retirer ; un test
+la compare à celle de `frontend/e2e/screens.spec.ts`. Une feuille qui n'a pas encore d'écran se
+déclarerait, avec sa raison et l'issue qui la suit, dans `WITHOUT_SCREEN` de
+`tools/src/wftools/screens.py`, vide aujourd'hui ; la déclaration échoue dès que la table adresse la
+feuille. Le parcours
 `frontend/e2e/screens.spec.ts` (`make e2e`, palier complet) prouve les liens dans un navigateur, un
 parcours par route, tiré de la table : une fonction s'atteint par un clic sur un lien de la
 navigation — depuis l'écran d'une autre fonction de son bloc, ou d'une révision pour une fonction
-d'un projet —, une feuille à écran propre par un clic sur un lien de l'écran de sa fonction ; le
-lien doit être visible, la route est compilée d'avance (`compile`), et un écran de projet de départ
-s'ouvre hydraté (`openHydrated`). Chaque écran atteint nomme sa fonction et montre ses sections. Une
+d'un projet —, une feuille à écran propre par un clic sur un lien de l'écran de sa fonction, hors
+celles que le menu atteint seul ; le lien doit être visible, la route est compilée d'avance
+(`compile`), et un écran de projet de départ s'ouvre hydraté (`openHydrated`). Chaque écran atteint nomme sa fonction et montre ses sections. Une
 route ajoutée à la table a donc son parcours. Trois portées : hors projet ; `project`, les fonctions
 du projet lui-même — révisions, paramètres, cycle de vie —, sous `/projects/[projectId]/…`, qu'un
 projet sans révision offre ; `revision`, les autres, sous
