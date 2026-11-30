@@ -193,13 +193,18 @@ function PartialAmount({
     <>
       <ComputedAmount amount={amount} />
       <span className="block text-xs text-muted-foreground">
-        {share.reason === null ? t("partial") : t("partialBecause", { reason: reasons(share.reason) })}
+        {share.reason === null
+          ? t("partial")
+          : t("partialBecause", { reason: reasons(share.reason) })}
       </span>
       {rates.length === 0 ? null : (
         <ul className="text-xs text-muted-foreground">
           {rates.map((rate) => (
             <li key={`${rate.cost_category_id}-${rate.year.toString()}`}>
-              {t("missingRate", { category: rate.label ?? t("unnamed"), year: rate.year.toString() })}
+              {t("missingRate", {
+                category: rate.label ?? t("unnamed"),
+                year: rate.year.toString(),
+              })}
             </li>
           ))}
         </ul>
