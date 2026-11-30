@@ -7,7 +7,10 @@
  * content changes included. The character says it, in a column at the start of the grid; the colour
  * doubles it — the mark in a green, a red or a yellow, and the row tinted of the same —, never alone,
  * and the word of the difference is read by who does not see either. A node unchanged bears nothing.
- * The tints and the marks are tokens of the charter, with their dark values, measured in both modes.
+ * The tints and the marks are tokens of the charter, with their dark values, measured in both modes,
+ * each mark against its own tint (`contrast.test.ts`) and against `bg-accent`, the shade of the row of
+ * the active cell, which replaces the tint there (US-3690): axe measures the three on an active row
+ * (`accessibility.spec.ts`, WF-IHM-0100).
  */
 "use client";
 
