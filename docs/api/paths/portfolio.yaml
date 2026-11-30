@@ -313,6 +313,7 @@
             schema: { $ref: ../components/schemas/portfolio.yaml#/PortfolioCostStructure }
             examples:
               volume: { $ref: ../../../fixtures/api/volume/portfolio_cost_structure.json }
+              hourly_rate_missing: { $ref: ../../../fixtures/api/volume/portfolio_cost_structure_hourly_rate_missing.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/PortfolioPeriodRefused }

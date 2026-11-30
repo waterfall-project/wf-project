@@ -164,6 +164,7 @@ def test_every_volume_is_an_example_of_the_contract(volumes: dict[str, Any]) -> 
         "hourly_rates.json",
         "nodes_thousand.json",
         "portfolio_cost_structure.json",
+        "portfolio_cost_structure_hourly_rate_missing.json",
         "portfolio_performance.json",
         "portfolio_projects.json",
         "portfolio_projects_filtered.json",

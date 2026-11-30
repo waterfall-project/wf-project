@@ -1,0 +1,20 @@
+{
+  "summary": "La structure des coûts du même portefeuille au 3 juin 2026 si le projet témoin n'avait pas de taux horaire pour l'ingénierie électrique en 2026, l'année de référence de sa révision : sa main-d'œuvre n'entre dans aucun montant, et la nature « Main-d'œuvre » et l'atelier de câblage, qu'elle touche, ont une part non calculable, qui nomme la catégorie et l'année qui manquent, et un montant partiel, la somme de ce que les autres projets calculent ; toute autre part de la même ventilation, dont le total ne se calcule pas, ne se calcule pas non plus, sans paramètre (WF-DEV-0010, WF-PTF-0080).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "scope": {"states":["in_progress"],"as_of":"2026-06-03","from":"2025-06-04","to":"2026-06-03","org_node_id":null,"org_node_label":null,"project_count":269},
+    "budget_by_cost_type": [
+      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"1466004477.19","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing","params":{"missing_rates":[{"cost_category_id":"01926f3a-7c00-7000-8000-000000000402","label":"Ingénierie électrique","year":2026}]}}},
+      {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"1200377653.45","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing"}}
+    ],
+    "remaining_by_cost_type": [
+      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"754657013.31","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing","params":{"missing_rates":[{"cost_category_id":"01926f3a-7c00-7000-8000-000000000402","label":"Ingénierie électrique","year":2026}]}}},
+      {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"604188396.60","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing"}},
+      {"key":"01926f3a-7c00-7000-8000-000000000463","label":"Provision","amount":"151047099.15","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing"}}
+    ],
+    "labor_by_org_node": [
+      {"key":"01926f3a-7c00-7000-8000-000000000471","label":"Bureau d'études électricité","amount":"1466004477.19","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing"}},
+      {"key":"01926f3a-7c00-7000-8000-000000000472","label":"Atelier de câblage","amount":"0.00","share":{"is_computable":false,"value":null,"reason":"hourly_rate_missing","params":{"missing_rates":[{"cost_category_id":"01926f3a-7c00-7000-8000-000000000402","label":"Ingénierie électrique","year":2026}]}}}
+    ]
+  }
+}

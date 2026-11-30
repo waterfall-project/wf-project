@@ -18,6 +18,7 @@ from typing import Any, cast
 
 from wftools import mockcore, mockhistory, mocktext, mocktoday
 from wftools.mockids import PROJECTS, RISKS, identifier, universe
+from wftools.mockindicators import missing_rates, not_computable
 from wftools.mockstructure import (
     CENT,
     LABOR,
@@ -37,6 +38,7 @@ from wftools.mocktext import PAGE
 from wftools.mockwitness import (
     AMENDMENT_MERGED,
     CABLE_FITTER,
+    ELECTRICAL_ENGINEERING,
     TODAY,
     by_identifier,
     fixture,
@@ -683,6 +685,48 @@ def portfolio_cost_structure(rows: list[JsonObject]) -> JsonObject:
             [(node, named[node]) for node in by_node], by_node, budgets[LABOR]
         ),
     }
+
+
+def portfolio_cost_structure_missing_rate(rows: list[JsonObject]) -> JsonObject:
+    """Return the same answer if the witness lacked the hourly rate of its labour (#4283, #4349).
+
+    The labour of the witness, that of the cable fitter, is not computed: it enters no amount, and
+    the nature and the node it falls under are not computed — their ``share`` not computable,
+    reason ``hourly_rate_missing``, ``params.missing_rates`` naming the category and the year,
+    their ``amount`` the sum of what the other projects compute. Every other share of the same
+    breakdown, whose total is not computed, is not computable either, without ``params``
+    (``getPortfolioCostStructure``, WF-DEV-0010).
+    """
+    answer = portfolio_cost_structure(rows)
+    found = mocktoday.witness().today
+    absent = missing_rates(found, found.lines, frozenset({ELECTRICAL_ENGINEERING}))
+    missing = not_computable("hourly_rate_missing", {"missing_rates": absent})
+    others = not_computable("hourly_rate_missing")
+    cabling = cable_fitter_labour()
+    node = next(
+        role["org_node_id"]
+        for role in fixture("resource_roles")["items"]
+        if role["resource_role_id"] == CABLE_FITTER
+    )
+    budgeted = next(
+        Decimal(cast("str", part["amount"]))
+        for part in cast("list[JsonObject]", answer["budget_by_cost_type"])
+        if part["key"] == LABOR
+    )
+    # The witness bears the same share of the labour of the remaining as of that of the budget.
+    for name, concerned, ratio in (
+        ("budget_by_cost_type", LABOR, cabling / budgeted),
+        ("remaining_by_cost_type", LABOR, cabling / budgeted),
+        ("labor_by_org_node", node, Decimal(1)),
+    ):
+        for part in cast("list[JsonObject]", answer[name]):
+            if part["key"] == concerned:
+                amount = Decimal(cast("str", part["amount"]))
+                part["amount"] = money(amount - (amount * ratio).quantize(CENT))
+                part["share"] = missing
+            else:
+                part["share"] = others
+    return answer
 
 
 def _parts(total: Decimal, shares: tuple[Decimal, Decimal]) -> dict[str, Decimal]:

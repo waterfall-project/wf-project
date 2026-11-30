@@ -844,7 +844,10 @@
       "orgNode": "Nœud d’organisation",
       "amount": "Montant",
       "share": "Part",
-      "unnamed": "Sans nom"
+      "unnamed": "Sans nom",
+      "partial": "Partiel",
+      "partialBecause": "Partiel — {reason}",
+      "missingRate": "Taux horaire manquant : {category} — {year}"
     },
     "risks": {
       "provisions": "Provisions des risques",

@@ -265,6 +265,21 @@ describe("the screens of the portfolio", () => {
     );
   });
 
+  it("says partial the amount of a key whose share is not computable, with the reason and the missing rates, and shows no percentage [US-3870]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /portfolio/cost-structure": "volume/portfolio_cost_structure_hourly_rate_missing",
+    };
+    const page = text(await render(CostStructurePage));
+    // The labour: the partial sum the server gives, the reason, the category and the year.
+    expect(page).toMatch(
+      /Reference budget by cost type .*Main-d'œuvre 1,466,004,477\.19 Partial — Hourly rate missing for the reference year\. Missing hourly rate: Ingénierie électrique — 2026 Not computable/,
+    );
+    // The cabling workshop computes nothing of its own: zero is the partial sum, never a share.
+    expect(page).toMatch(/Atelier de câblage 0\.00 Partial — .* Missing hourly rate: .* — 2026/);
+    expect(page).not.toMatch(/\d %|\d\s?%/);
+  });
+
   it("opens the project of each of the heaviest risks the caller can open, names the other without a link, and fills the matrix [WF-PTF-0030-A]", async () => {
     const markup = await render(RisksPage);
     const page = text(markup);
