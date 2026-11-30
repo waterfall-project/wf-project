@@ -306,6 +306,39 @@ describe("the cells of a task entered in the grid of the planning", () => {
     });
   });
 
+  it("opens a cell of duration on the separator of the language at the decimal key of the pad [US-3680]", async () => {
+    serve({});
+    render(grid(planning));
+    const details = rowOf(planning, "Études de détail");
+    cellAt(details, "duration").focus();
+    pressPadDecimal(cellAt(details, "duration"));
+    expect(await screen.findByRole("textbox")).toHaveValue(",");
+  });
+
+  it("opens a cell of predecessors on the native point at the decimal key of the pad, and types the separator of the language once it is open [US-3680] [#5250]", async () => {
+    serve({});
+    render(grid(planning));
+    const reception = rowOf(planning, "Réception des études");
+    cellAt(reception, "predecessors").focus();
+    pressPadDecimal(cellAt(reception, "predecessors"));
+    const field = await screen.findByRole("textbox");
+    expect(field).toHaveValue(".");
+    pressPadDecimal(field);
+    expect(field).toHaveValue(".,");
+  });
+
+  it("opens nothing at the decimal key of the pad that gives Delete, NumLock off [US-3680]", () => {
+    const client = serve({});
+    render(grid(planning));
+    const details = rowOf(planning, "Études de détail");
+    const before = cellAt(details, "duration").textContent;
+    cellAt(details, "duration").focus();
+    pressPadDecimal(cellAt(details, "duration"), { key: "Delete" });
+    expect(within(screen.getByRole("treegrid")).queryByRole("textbox")).toBeNull();
+    expect(cellAt(details, "duration").textContent).toBe(before);
+    expect(written(client)).toEqual([]);
+  });
+
   it("writes the label and the description, emptied to none, each alone with the version read", async () => {
     const client = serve({ [TASK]: ["task_description_entered", "task_description_entered"] });
     render(grid(planning));

@@ -234,6 +234,14 @@ Constats des livreurs tranchés par l'auteur le 2026-11-30 (huit lots ajoutés, 
 - #5272 — la borne de poids de la projection du reste à engager à 0,71, acceptée ;
 - #5273 — fermé sans suite (un doublon de `make screens`, non faux).
 
+Constats tranchés par l'auteur le 2026-11-30 au soir (un lot ajouté) :
+
+- US-3740/L3b #5338 — #5328, la relecture du volet « Détails » : un test, l'état « en lecture »
+  tenu dans le registre pour survivre à la fermeture du volet, et seul le refus de la tâche relue
+  effacé ; plutôt qu'un rattachement à US-3880b, retrait mécanique de fin d'EPIC ;
+- US-3740/L3b #5338 — #5321, la borne du séparateur du Gantt dérivée des colonnes du planning dans
+  son test ; plutôt qu'US-3800b, en vol sur l'en-tête.
+
 ## Conception
 
 Écrite le 2026-11-28, après la validation des US par l'auteur le même jour, contre `main`

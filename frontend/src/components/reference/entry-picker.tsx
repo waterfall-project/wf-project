@@ -25,9 +25,11 @@
  * labels — the fields keep their names —, `autoFocus` to put the focus in the search, and `onCancel`,
  * which Escape calls once wherever the focus is in the picker — the search, the filter of node, the
  * box of the sub-nodes. A cell keeps the height of its row: the filter of node is in a popover
- * beside the search, behind a button, not in the cell. Enter in the search picks the active option (`onPick`, `via` "enter"); Enter
- * in a search that found nothing is held; elsewhere, Enter goes on to the cell, which validates the
- * value it holds.
+ * beside the search, behind a button, not in the cell. In the popover, Escape closes it alone,
+ * Enter stays in it, and Tab from its last field, or Shift+Tab from its first, closes it, the
+ * focus back on its button.
+ * Enter in the search picks the active option (`onPick`, `via` "enter"); Enter in a search that
+ * found nothing is held; elsewhere, Enter goes on to the cell, which validates the value it holds.
  */
 "use client";
 
@@ -316,8 +318,9 @@ function NodeFilter({
 /** The filter of node of a cell: a button the height of the row, the filter itself in a popover. */
 function NodeFilterPopover(props: Parameters<typeof NodeFilter>[0]) {
   const t = useTranslations("entryPicker");
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -332,10 +335,22 @@ function NodeFilterPopover(props: Parameters<typeof NodeFilter>[0]) {
       <PopoverContent
         align="start"
         className="w-80"
-        // Escape closes the popover alone: the entry of the cell is not abandoned with it.
+        // The popover is in a portal, but its keys travel the tree of React to the cell: Escape
+        // closes it alone, the entry is not abandoned with it; Enter stays in it, the cell is not
+        // validated under it; Tab from its last field, or Shift+Tab from its first, closes it, the
+        // focus back on its button in the cell — not at the end of the document, where the blur
+        // would validate the cell.
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (event.key === "Escape" || event.key === "Enter") {
             event.stopPropagation();
+          } else if (event.key === "Tab") {
+            const fields = event.currentTarget.querySelectorAll("select, button, input");
+            const edge = event.shiftKey ? fields[0] : fields[fields.length - 1];
+            if (event.target === edge) {
+              event.preventDefault();
+              event.stopPropagation();
+              setOpen(false);
+            }
           }
         }}
       >

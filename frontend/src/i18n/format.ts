@@ -290,7 +290,8 @@ const PAD_KEYS: readonly string[] = [".", ",", "Decimal"];
 export interface PadKeyEvent {
   readonly key: string;
   readonly code: string;
-  readonly nativeEvent: { readonly isComposing: boolean };
+  /** Absent from a native event, which carries `isComposing` itself: `isPadDecimal` reads both. */
+  readonly nativeEvent?: { readonly isComposing: boolean };
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
   readonly altKey: boolean;
@@ -311,7 +312,8 @@ export function isPadDecimal(
     !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
-    !event.nativeEvent.isComposing
+    // A React event carries it in `nativeEvent`; a native one, on itself.
+    !(event.nativeEvent?.isComposing ?? ("isComposing" in event && event.isComposing === true))
   );
 }
 
