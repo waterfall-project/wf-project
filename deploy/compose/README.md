@@ -565,6 +565,79 @@ il demande à l'API une sauvegarde puis sa restauration, qu'il suit par la sonde
 `ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; puis il retire la
 plateforme et ses volumes. Ses secrets viennent de l'environnement, comme `production.env.example` les nomme.
 
+## Les parcours d'une version
+
+`make e2e-release` (US-2990, `wftools.releasepaths`) joue les parcours de bout en bout d'une version
+sur ce Compose de production, démarré des images de la version désignées par leur empreinte — les
+trois `WATERFALL_DIGEST_…` donnés, ou celles des images de `WATERFALL_IMAGE_TAG` construites ici,
+poussées dans un registre de l'exécution comme le fait `make production-trial` —, sous le nom local
+`waterfall.localhost`, sur les réseaux sans sortie de `compose.isolated.yaml`. Le jeu de données de
+référence de `REFERENCE_ARCHIVES` (`make service-reference-backup`) y est restauré avant le
+démarrage de Keycloak et de l'API, comme le fait `make service-reference-restore` ; puis Playwright
+joue la partie `E2E_PART=release`, et l'exécution échoue si un composant a demandé un nom hors de la
+plateforme. La plateforme est retirée à la fin, volumes compris ; après une interruption,
+`make e2e-down` la retire. Les secrets sont ceux de `make service-up`, ceux de la plateforme qui a
+fait l'archive : l'administrateur du royaume `master` restauré est le sien.
+
+La chaîne la joue à la publication d'une version (`images.yml`, US-2990/L4) : sur les images que la
+fusion qui monte la version vient de publier, avec l'archive que la chaîne engendre elle-même sur sa
+plateforme de service, à ses secrets publics, et garde dans le cache d'Actions ; l'étiquette de
+version n'est posée qu'après elle (`make release-version`), et son échec la laisse sans version.
+
+La cible prend le poste pour elle seule (le tour exclusif, US-2210/L2), une fois les tours lourds en
+cours finis : les parcours passent par une porte de l'hôte (`*.localhost`) et Chromium lève
+`net::ERR_NETWORK_CHANGED` quand un autre créneau crée ou retire un réseau Docker. Sur un runner de
+la chaîne, le tour est immédiat.
+
+La surcharge `compose.paths.yaml`, donnée après `compose.isolated.yaml`, n'ajoute que des accès :
+aucune image ni aucun réglage des services de production ne change, hormis l'amont de l'API que
+joint le front, qui devient Prism (`contract-proxy`, `prism proxy --errors`, avec les deux jambes de
+`frontend/bench/contract-proxy.ts`), dans le réseau interne. Un relais, `access`, publie sur la
+boucle locale, aux ports du créneau, l'API, l'administration de Keycloak — dont le royaume `master`,
+que la porte cache —, PostgreSQL et Prism ; la porte elle-même n'écoute que sur la boucle locale.
+Les parcours passent par la porte, Caddy, comme un utilisateur ; les accès directs servent à leur
+préparation et à la garde du contrat, jamais au parcours lui-même.
+
+`E2E_PART=release` (`frontend/playwright.config.ts`) ne démarre aucun serveur. Il donne d'abord à
+l'administrateur du jeu restauré le mot de passe des parcours, par l'administration de Keycloak
+(`e2e/reference/administrator.setup.ts`, comme `make e2e-reference`), puis joue chaque parcours qui
+cite `WF-QUA-0050-A` — les sept flux et les parcours du chef de projet, du manager et de
+l'administrateur, ceux d'`e2e/service/` et ceux, partagés, d'`e2e/` —, sur plusieurs workers, sans
+ceux qui changent le royaume, la plateforme entière ou un objet unique de l'installation
+(`@realm-wide`, `@platform-wide`, `@serial`, dont aucun ne cite l'exigence) ; le parcours de
+l'administrateur après les autres, parce que sa sauvegarde du jeu restauré tient l'unique worker de
+la plateforme une quinzaine de secondes et retarderait les tâches qu'ils attendent ; et la garde du
+contrat en dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
+clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
+(`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
+l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
+garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
+fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism sort vers l'API en TLS. Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
+accepte une adresse `https://`, et se fie à la racine de la plateforme.
+
+L'environnement que Playwright reçoit, en plus de celui de l'exécution (les secrets de
+`service-up` compris) ; `<…_PORT>` sont les `WATERFALL_RELEASE_…_PORT` du créneau
+(`make slot`, bloc + 90 à 95) :
+
+| Variable | Valeur |
+|---|---|
+| `E2E_PART` | `release` |
+| `E2E_RELEASE_BASE_URL` | `https://waterfall.localhost:<HTTPS_PORT>` : la porte, la `baseURL` des parcours |
+| `E2E_RELEASE_DOMAIN`, `E2E_RELEASE_RESOLVE` | `waterfall.localhost`, résolu sur `127.0.0.1` (Chromium : `--host-resolver-rules=MAP waterfall.localhost 127.0.0.1` ; le poste peut le résoudre en `::1`, où rien n'écoute) |
+| `E2E_RELEASE_DOOR_SPKI` | l'empreinte SHA-256, en base64, de la clé publique du certificat que sert la porte, de l'autorité propre de Caddy : ce que Chromium accepte par `--ignore-certificate-errors-spki-list` |
+| `NODE_EXTRA_CA_CERTS` | `frontend/.e2e/release/roots.crt` : la racine de la plateforme, puis celle de la porte, auxquelles Node se fie |
+| `E2E_RELEASE_PLATFORM_AUTHORITY` | `frontend/.e2e/release/platform.crt` : la racine de la plateforme seule, qui certifie l'API, Keycloak et PostgreSQL, pour `localhost` et `127.0.0.1` aussi |
+| `WATERFALL_FRONT_ADDRESS` | la porte, comme `E2E_RELEASE_BASE_URL` |
+| `WATERFALL_KEYCLOAK_ADDRESS` | `https://waterfall.localhost:<HTTPS_PORT>/auth` : Keycloak tel que le navigateur le joint, l'émetteur des jetons |
+| `E2E_RELEASE_KEYCLOAK_ADMIN` | `https://127.0.0.1:<KEYCLOAK_PORT>/auth` : Keycloak en direct, son administration et le royaume `master` (`admin`, `WATERFALL_KEYCLOAK_ADMIN_PASSWORD`) |
+| `WATERFALL_API_ADDRESS` | `http://127.0.0.1:<PROXY_PORT>` : l'API par Prism, comme pour `make e2e-service` |
+| `E2E_RELEASE_API` | `https://127.0.0.1:<API_PORT>` : l'API en direct, en TLS |
+| `E2E_RELEASE_DATABASE` | `postgresql://waterfall@127.0.0.1:<POSTGRES_PORT>/waterfall?sslmode=verify-full&sslrootcert=…` : la base, en TLS, mot de passe `WATERFALL_POSTGRES_PASSWORD` |
+| `E2E_SERVICE_DATABASE` | le conteneur de PostgreSQL, où `docker exec … psql -U waterfall` passe par le socket local |
+| `E2E_CONTRACT_PROXY` | le conteneur de Prism, dont les parcours lisent le journal |
+| `E2E_ADMIN_EMAIL` | l'administrateur du jeu restauré, `administrateur@waterfall.test` sauf `E2E_ADMIN_EMAIL` donné |
+| `E2E_WORKERS`, `TESTS` | comme pour `make e2e-reference` |
+
 ## Déployer la démonstration publique
 
 `compose.demo.yaml` sert une maquette ouverte aux utilisateurs, sans rien de la plateforme

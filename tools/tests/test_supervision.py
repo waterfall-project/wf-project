@@ -46,10 +46,18 @@ DEFAULTED = re.compile(r"^\$\{(WATERFALL_[A-Z0-9_]+):-([^}]*)\}$")
 
 
 class ComposeLoader(yaml.SafeLoader):
-    """A safe loader that knows Compose's `!reset` tag (compose.keycloak-loaded.yaml)."""
+    """A safe loader that knows Compose's `!reset` and `!override` tags.
+
+    `!reset` is read as None (compose.keycloak-loaded.yaml), `!override` of a list as the list
+    (compose.paths.yaml).
+    """
 
 
 ComposeLoader.add_constructor("!reset", lambda _loader, _node: None)
+ComposeLoader.add_constructor(
+    "!override",
+    lambda loader, node: loader.construct_sequence(cast("yaml.SequenceNode", node), deep=True),
+)
 
 
 def services(path: Path = PRODUCTION) -> dict[str, Any]:

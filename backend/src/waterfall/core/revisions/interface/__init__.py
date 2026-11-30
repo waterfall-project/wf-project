@@ -45,6 +45,7 @@ from waterfall.core.revisions.interface.bases import (
     differential_base,
     differential_up_to_date,
     holds_its_lineages,
+    in_no_base,
     not_a_base,
 )
 
@@ -281,6 +282,7 @@ __all__ = [
     "differential_up_to_date",
     "hold_current_revision",
     "holds_its_lineages",
+    "in_no_base",
     "keep_project_ratios",
     "last_marked_at_instant",
     "last_marked_revision",

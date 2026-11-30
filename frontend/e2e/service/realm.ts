@@ -14,7 +14,6 @@
  * `deploy/keycloak/development/`, with their development passwords.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,14 +22,35 @@ import { type APIRequestContext, type Browser, expect, type Page, test } from "@
 
 import type { components } from "../../src/api/generated/schema";
 
+import { removeFromWaterfall } from "./database";
+
+export {
+  closeSessionsMissedByTheRealm,
+  gridPreferences,
+  grantRole,
+  sql,
+  waterfallAccount,
+  withdrawRoles,
+} from "./database";
+
 type Schemas = components["schemas"];
 
 /** Where the browser reaches Keycloak, as `make e2e-service` says it. */
 export const KEYCLOAK = process.env.WATERFALL_KEYCLOAK_ADDRESS ?? "https://localhost:8443/auth";
 /** The realm of Waterfall, under it. */
 export const REALM = `${KEYCLOAK}/realms/waterfall`;
-/** The API, through the proxy of the contract: the service the environment names, under `/api/v1`. */
-export const API = `${process.env.WATERFALL_API_ADDRESS ?? ""}/api/v1`;
+/**
+ * Where the paths reach the administration of Keycloak and its realm `master`: Keycloak itself on
+ * the Compose of production (`E2E_RELEASE_KEYCLOAK_ADMIN`, `make e2e-release`), whose door hides
+ * them; elsewhere, where the browser reaches it.
+ */
+const ADMINISTRATION_OF_KEYCLOAK = process.env.E2E_RELEASE_KEYCLOAK_ADMIN ?? KEYCLOAK;
+/**
+ * The API the paths prepare with and read by, under `/api/v1`: the API itself on the Compose of
+ * production (`E2E_RELEASE_API`), Prism standing for the front alone there, whose requests it holds
+ * to the contract; elsewhere, through the proxy of the contract the environment names.
+ */
+export const API = `${process.env.E2E_RELEASE_API ?? process.env.WATERFALL_API_ADDRESS ?? ""}/api/v1`;
 
 /** A person who signs in at the realm: by her address and her password, or by a provider. */
 export interface Person {
@@ -220,14 +240,17 @@ export function accountButton(page: Page, person: Person) {
 async function administrator(request: APIRequestContext): Promise<Record<string, string>> {
   const password = process.env.WATERFALL_KEYCLOAK_ADMIN_PASSWORD;
   expect(password, "WATERFALL_KEYCLOAK_ADMIN_PASSWORD, a secret of the platform").toBeTruthy();
-  const answer = await request.post(`${KEYCLOAK}/realms/master/protocol/openid-connect/token`, {
-    form: {
-      grant_type: "password",
-      client_id: "admin-cli",
-      username: "admin",
-      password: password ?? "",
+  const answer = await request.post(
+    `${ADMINISTRATION_OF_KEYCLOAK}/realms/master/protocol/openid-connect/token`,
+    {
+      form: {
+        grant_type: "password",
+        client_id: "admin-cli",
+        username: "admin",
+        password: password ?? "",
+      },
     },
-  });
+  );
   expect(answer.ok()).toBe(true);
   const { access_token: token } = (await answer.json()) as TokenAnswer;
   return { Authorization: `Bearer ${token}` };
@@ -241,7 +264,7 @@ interface TokenAnswer {
 /** The administration API of a realm — that of Waterfall by default —, as its administrator. */
 async function administering(request: APIRequestContext, realm = "waterfall") {
   const headers = await administrator(request);
-  const admin = `${KEYCLOAK}/admin/realms/${realm}`;
+  const admin = `${ADMINISTRATION_OF_KEYCLOAK}/admin/realms/${realm}`;
   return {
     get: (path: string, params?: Record<string, string>) =>
       request.get(`${admin}${path}`, { headers, ...(params === undefined ? {} : { params }) }),
@@ -410,135 +433,6 @@ export async function withRealm<T>(
     const restored = await (await administering(request)).put("", kept);
     expect(restored.status()).toBe(204);
   }
-}
-
-/**
- * Run SQL on the database of the platform, its values given as variables of psql, which quotes
- * them (`:'name'`); a statement refused fails the path, rather than leave it half done.
- */
-export function sql(script: string, values: Readonly<Record<string, string>>): string {
-  const container = process.env.E2E_SERVICE_DATABASE;
-  if (container === undefined || container === "") {
-    throw new Error(
-      "E2E_SERVICE_DATABASE must name the database of the platform: run make e2e-service",
-    );
-  }
-  const variables = Object.entries(values).flatMap(([name, value]) => ["-v", `${name}=${value}`]);
-  const psql = ["psql", "-U", "waterfall", "-d", "waterfall", "-q", "-At", "-v", "ON_ERROR_STOP=1"];
-  return execFileSync("docker", ["exec", "-i", container, ...psql, ...variables], {
-    input: script,
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"],
-  }).trim();
-}
-
-/** The origin of the account of an address in Waterfall, and the roles it holds; none unknown. */
-export function waterfallAccount(email: string): { origin: string; roles: number } | undefined {
-  const row = sql(
-    `select origin, (select count(*) from user_access_role where user_account_id = account.id)
-  from user_account account where account.email = :'email';
-`,
-    { email },
-  );
-  const [origin, roles] = row.split("|");
-  return origin === undefined || origin === "" ? undefined : { origin, roles: Number(roles) };
-}
-
-/** The settings an account keeps for a grid (`display_preferences.grids`), none if it keeps none. */
-export function gridPreferences(email: string, grid: string): unknown {
-  const kept = sql(
-    `select coalesce(display_preferences -> 'grids' -> :'grid', 'null') from user_account
-  where email = :'email';
-`,
-    { email, grid },
-  );
-  return JSON.parse(kept === "" ? "null" : kept) as unknown;
-}
-
-/**
- * Give the person of the directory, or the one of the external provider, a role of the permissions
- * given — the same role each time, made once —, as the administrator of the installation would by
- * the service (`setUserAccessRoles`): written in the database, these people being shared by the
- * paths of a run and by the runs on a platform kept, where Waterfall knows them only once they have
- * signed in. The account must exist — Waterfall creates it at the first request of the person,
- * which the path has seen answered (`GET /me`, the screen of her account shown) —: a role given to
- * none fails the path, rather than leave it without the role. A local account of the paths is
- * given its role by the administrator (`Administrator.give`); the administrator itself is given
- * back « Administrateur » so, should the server accept the withdrawal it must refuse
- * (`roles.spec.ts`).
- */
-export function grantRole(email: string, label: string, permissions: readonly string[]): void {
-  const held = sql(
-    `insert into access_role (id, label, is_predefined, created_at, updated_at)
-  select gen_random_uuid(), :'label', false, now(), now()
-  where not exists (select 1 from access_role where label = :'label' and deleted_at is null);
-insert into access_role_permission (access_role_id, permission_id)
-  select role.id, permission.id from access_role role, permission
-  where role.label = :'label' and role.deleted_at is null and permission.code = any(string_to_array(:'permissions', ','))
-  on conflict do nothing;
-insert into user_access_role (user_account_id, access_role_id)
-  select account.id, role.id from user_account account, access_role role
-  where account.email = :'email' and role.label = :'label' and role.deleted_at is null
-  on conflict do nothing;
-select count(*) from user_access_role held
-  join user_account account on account.id = held.user_account_id
-  join access_role role on role.id = held.access_role_id
-  where account.email = :'email' and role.label = :'label' and role.deleted_at is null;
-`,
-    { label, email, permissions: permissions.join(",") },
-  );
-  if (held !== "1") {
-    throw new Error(
-      `${email} holds ${held} roles ${label}, not one: has Waterfall created its account?`,
-    );
-  }
-}
-
-/**
- * Remove the account of an address from Waterfall, if any, with the roles it holds: what a path
- * made, and that the service offers no way to delete. An account another references — one it
- * created, a task it asked — is refused, and the path fails rather than leave it half done: both
- * deletions are one transaction, the roles kept when the account is.
- */
-function removeFromWaterfall(email: string): void {
-  sql(
-    `begin;
-delete from user_access_role
-  where user_account_id in (select id from user_account where email = :'email');
-delete from user_account where email = :'email';
-commit;
-`,
-    { email },
-  );
-}
-
-/**
- * Close the sessions of an account in Waterfall, as a sign-out or a deactivation notes it, while the
- * realm misses it — its sessions left alive, as when Keycloak fails to close them (#855): the moment
- * noted, in milliseconds since the epoch. The account must exist: Waterfall creates it at its first
- * request.
- */
-export function closeSessionsMissedByTheRealm(email: string): number {
-  const moment = sql(
-    `update user_account set sessions_closed_at = now() where email = :'email'
-  returning (extract(epoch from sessions_closed_at) * 1000)::bigint;
-`,
-    { email },
-  );
-  if (moment === "") {
-    throw new Error(`${email} has no account in Waterfall: has it made its first request?`);
-  }
-  return Number(moment);
-}
-
-/** Withdraw the roles of an account, as an administrator would. */
-export function withdrawRoles(email: string): void {
-  sql(
-    `delete from user_access_role
-  where user_account_id in (select id from user_account where email = :'email');
-`,
-    { email },
-  );
 }
 
 /** A PKCE verifier, and its challenge. */

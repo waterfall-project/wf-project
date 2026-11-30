@@ -19,10 +19,11 @@ Declared by US-1490/L1; filled and registered by US-1490/L4.
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select, update
+from sqlalchemy import ARRAY, Uuid, bindparam, func, literal, select, update
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
+    line_outside_bases,
     node_revisions,
     node_rows,
     outside_bases,
@@ -42,23 +43,33 @@ if TYPE_CHECKING:
 def category_is_employed(session: Session, category_ids: Collection[UUID]) -> frozenset[UUID]:
     """Give, of the categories given, those a line of an estimate employs, in any revision.
 
-    A line of the base of a differential employs nothing (US-3050).
+    A line of the base of a differential employs nothing (US-3050). One statement whatever the
+    number of projects that employ them: for each category, an ``EXISTS`` on the lines that name it
+    and that no base holds, which stops at the first (US-2990/L5, #4486).
     """
     if not category_ids:
         return frozenset()
-    rows = session.execute(
-        select(EstimateLine.project_id, EstimateLine.node_id, EstimateLine.cost_category_id).where(
-            EstimateLine.cost_category_id.in_(list(category_ids))
-        )
-    ).all()
-    by_project: dict[UUID, list[tuple[UUID, UUID]]] = {}
-    for project_id, node, category in rows:
-        by_project.setdefault(project_id, []).append((node, category))
-    found: set[UUID] = set()
-    for project_id, held in by_project.items():
-        kept = outside_bases(session, project_id, [node for node, _ in held])
-        found |= {category for node, category in held if node in kept}
-    return frozenset(found)
+    asked = func.unnest(
+        bindparam(None, list(set(category_ids)), type_=ARRAY(Uuid()))
+    ).column_valued("category_id")
+    # The lines of the category, behind ``OFFSET 0``: a fence that keeps the planner from folding
+    # the question into one join of every line with every node, which hashes millions of rows (and
+    # fails where the shared memory of the database is small), or from reading the whole table for
+    # each category no line names; the lines are read by the index of the category, and the first
+    # that no base holds ends the question (#4486).
+    named = (
+        select(EstimateLine.project_id, EstimateLine.node_id)
+        .where(EstimateLine.cost_category_id == asked)
+        .offset(0)
+        .correlate_except(EstimateLine)
+        .subquery("named")
+    )
+    employing = (
+        select(literal(1))
+        .select_from(named)
+        .where(line_outside_bases(named.c.project_id, named.c.node_id))
+    )
+    return frozenset(session.scalars(select(asked).where(employing.exists())))
 
 
 def _bearing(

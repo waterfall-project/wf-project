@@ -21,7 +21,7 @@ Written by US-3050/L2.
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 
 from waterfall.core.revisions.interface.shared import MAIN
 from waterfall.core.revisions.interface.structures import AMENDMENT, BASE, RISK
@@ -77,6 +77,27 @@ def not_a_base(
     if revision is not None:
         criteria.append(CostStructure.revision_id == revision)
     return structure.not_in(select(CostStructure.id).where(*criteria))
+
+
+def in_no_base(
+    structure: SQLColumnExpression[UUID], project: SQLColumnExpression[UUID]
+) -> ColumnElement[bool]:
+    """Say of a column of structures that it names no base, the project being a column of the row.
+
+    ``not_a_base`` for a statement that reads the lines of many projects: its ``NOT IN`` is
+    correlated on the project of each row, so the database runs it once for each row — two minutes,
+    on the 2.7 million lines of the reference set —, where this ``NOT EXISTS`` is a join
+    (US-2990/L5, #4486).
+    """
+    return ~(
+        exists()
+        .where(
+            CostStructure.project_id == project,
+            CostStructure.id == structure,
+            CostStructure.kind == BASE,
+        )
+        .correlate_except(CostStructure)
+    )
 
 
 def holds_its_lineages(

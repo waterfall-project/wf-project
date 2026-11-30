@@ -45,14 +45,19 @@ def _truncated(part: str) -> bytes:
 
 
 def _altered() -> bytes:
-    """Give the workbook with the middle of the deflate stream of its first tab overwritten."""
-    raw = bytearray(_workbook())
-    with zipfile.ZipFile(BytesIO(_workbook())) as source:
+    """Give the workbook whose deflate stream of its first tab opens on a reserved block type.
+
+    The three first bits of a deflate stream are ``BFINAL`` then the two of ``BTYPE``; ``BTYPE``
+    ``11`` is reserved and no decoder accepts it, whatever the content: overwriting bytes in the
+    middle of the stream could leave it decodable.
+    """
+    book = _workbook()
+    raw = bytearray(book)
+    with zipfile.ZipFile(BytesIO(book)) as source:
         info = source.getinfo("xl/worksheets/sheet1.xml")
     extra = int.from_bytes(raw[info.header_offset + 28 : info.header_offset + 30], "little")
     start = info.header_offset + 30 + len(info.filename.encode()) + extra
-    middle = start + info.compress_size // 2
-    raw[middle : middle + 4] = b"\xff\xff\xff\xff"
+    raw[start] |= 0b111
     return bytes(raw)
 
 
