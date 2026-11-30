@@ -105,7 +105,11 @@ def needs(job: Mapping[str, Any]) -> list[str]:
 
 
 def runs(event: str, version: str = "", failing: frozenset[str] = frozenset()) -> dict[str, str]:
-    """Play the jobs of the workflow as GitHub would: the result of each, a failure as told."""
+    """Play the jobs of the workflow as GitHub would: the result of each, a failure as told.
+
+    The steps are not run: a job is a success unless ``failing`` names it, whatever its ``make``
+    would say. What a recipe does is the test of that recipe's.
+    """
     results: dict[str, str] = {}
     for name, job in jobs().items():
         condition = str(job.get("if", "true"))
@@ -199,6 +203,9 @@ def test_a_merge_that_raises_no_version_plays_no_paths() -> None:
 
 @pytest.mark.requirement("WF-QUA-0050-A")
 def test_by_hand_the_same_flow_is_played_on_images_built_here_and_no_tag_is_posed() -> None:
+    # The model plays each job as the success it is told to be: it says which jobs are played by
+    # hand, not that they pass. The measures do not, on the repository as it stands: it is at 0.3.0
+    # (backend/pyproject.toml) and docs/measures/ holds the report of 0.4.0 alone (US-3000).
     played = runs("workflow_dispatch")
     assert played == {
         "publish": "skipped",
@@ -220,6 +227,9 @@ def test_by_hand_the_same_flow_is_played_on_images_built_here_and_no_tag_is_pose
     assert dispatched == ["make images"]
     published = [step for step in steps("paths") if step.get("if") == "github.event_name == 'push'"]
     assert published[-1]["run"].startswith("grep '^WATERFALL_DIGEST_' .waterfall/digests/")
+    # A job that fails by hand stops what follows it, the measures as the others.
+    failed = runs("workflow_dispatch", failing=frozenset({"measures"}))
+    assert (failed["measures"], failed["version"]) == ("failure", "skipped")
 
 
 def test_the_version_the_publication_decided_is_what_the_jobs_after_it_read() -> None:

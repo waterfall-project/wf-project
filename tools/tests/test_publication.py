@@ -3,13 +3,16 @@
 """Tests of the publication of a version: coverage, measures, Kubernetes floor, reports (US-3000).
 
 « Une tentative de publication avec une exigence F0 non couverte, ou dont le procès-verbal est
-périmé, échoue en la nommant. » (WF-QUA-0010-A) The order is images, paths on the platform of those
-images, coverage, measures, version: the failure of one stops what follows. The reports are kept
-with the version, with the digests of its images (#4982).
+périmé, échoue en la nommant. » (WF-QUA-0010-A, cited by the tests of coverage alone) The order is
+images, paths on the platform of those images, coverage, measures, version: the failure of one stops
+what follows. The measures cite WF-QUA-0060-A; the floor of Kubernetes and the reports kept with
+the version, with the digests of their images (#4982), are of the story alone.
 """
 
 import json
+import os
 import shutil
+import subprocess
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -22,7 +25,7 @@ from wftools import REPOSITORY, images, kubeversions, measures, release
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-pytestmark = [pytest.mark.requirement("WF-QUA-0010-A"), pytest.mark.story("US-3000")]
+pytestmark = pytest.mark.story("US-3000")
 
 GOOD = (
     "schedules:\n"
@@ -60,6 +63,7 @@ def test_the_failure_of_one_stage_stops_the_version(failing: str) -> None:
     assert runs("push", VERSION)["version"] == "success"
 
 
+@pytest.mark.requirement("WF-QUA-0010-A")
 def test_a_coverage_that_refuses_the_version_stops_the_measures_and_the_tag() -> None:
     played = runs("push", VERSION, frozenset({"coverage"}))
     assert played["paths"] == "success"
@@ -101,6 +105,34 @@ def test_the_version_keeps_the_reports_and_the_digests_once_its_tag_is_posed() -
         assert upload["with"]["path"] == ".waterfall/release/"
 
 
+def test_the_measures_run_on_the_implicit_condition_the_others_keep_theirs_for_a_reason() -> None:
+    found = jobs()
+    # No function of status without a reason (US-2990): the measures need the coverage, and run
+    # when it succeeded. The coverage and the floor read a `publish` that is skipped by hand.
+    assert "if" not in found["measures"]
+    assert "!cancelled()" in found["coverage"]["if"]
+    assert "!cancelled()" in found["floor"]["if"]
+
+
+def test_the_files_kept_between_jobs_include_the_hidden_folders_they_are_in() -> None:
+    # .waterfall/ is hidden: without include-hidden-files, upload-artifact@v7 skips it.
+    uploads = [
+        (name, step)
+        for name in jobs()
+        for step in steps(name)
+        if step.get("uses", "").startswith("actions/upload-artifact@")
+        and str(step["with"]["path"]).startswith(".waterfall/")
+    ]
+    assert {name for name, _ in uploads} >= {"publish", "floor", "coverage", "measures"}
+    assert all(step["with"].get("include-hidden-files") is True for _, step in uploads)
+
+
+def test_the_report_of_coverage_is_kept_even_when_the_coverage_refuses_the_version() -> None:
+    # The report is what names the requirement the coverage refuses.
+    (upload,) = [s for s in steps("coverage") if s.get("uses", "").startswith("actions/upload-art")]
+    assert upload["if"] == "${{ !cancelled() }}"
+
+
 def test_only_the_version_writes_the_contents_of_the_repository() -> None:
     writing = [
         name for name, job in jobs().items() if job["permissions"].get("contents") == "write"
@@ -111,6 +143,7 @@ def test_only_the_version_writes_the_contents_of_the_repository() -> None:
 # The refusal of the uncovered requirements, from the 1.0.
 
 
+@pytest.mark.requirement("WF-QUA-0010-A")
 def test_the_publication_refuses_an_uncovered_requirement_from_the_1_0_only() -> None:
     assert [release.refuses_uncovered(v) for v in ("0.9.12", "1.0.0", "1.2.3", "2.0.0")] == [
         False,
@@ -122,6 +155,7 @@ def test_the_publication_refuses_an_uncovered_requirement_from_the_1_0_only() ->
         release.refuses_uncovered("v1")
 
 
+@pytest.mark.requirement("WF-QUA-0010-A")
 def test_requirements_release_is_what_the_publication_calls_from_the_1_0() -> None:
     makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
     assert "requirements-release: ## Same, and fail on an F0 requirement no test covers" in makefile
@@ -133,7 +167,57 @@ def test_requirements_release_is_what_the_publication_calls_from_the_1_0() -> No
     assert "requirements-release" in recipe
 
 
+def played(tmp_path: Path, target: str, refuses: str = "no") -> list[str]:
+    """Play a target of the Makefile with ``wftools`` replaced by scripts that only say their call.
+
+    ``WFTOOLS`` is the prefix of the modules (``… python -m wftools``, then ``.release``): a path
+    makes ``<path>.release`` and ``<path>.coverage`` the scripts below. The ``release refuses`` one
+    answers ``refuses``. Returns the calls, in order, each « module arguments ».
+    """
+    log = tmp_path / "calls.log"
+    log.write_text("", encoding="utf-8")
+    for module in ("coverage", "release", "kubeversions"):
+        script = tmp_path / f"wftools.{module}"
+        script.write_text(
+            f'#!/bin/sh\necho "{module} $*" >> "$CALLS"\n'
+            f'[ "{module} $1" = "release refuses" ] && echo "$REFUSES"\nexit 0\n',
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+    environment = {**os.environ, "CALLS": str(log), "REFUSES": refuses}
+    done = subprocess.run(
+        ["make", target, f"WFTOOLS={tmp_path}/wftools", f"RELEASE_REPORTS={tmp_path}/reports"],
+        cwd=REPOSITORY,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    return log.read_text(encoding="utf-8").splitlines()
+
+
+@pytest.mark.requirement("WF-QUA-0010-A")
+def test_the_coverage_calls_requirements_release_from_the_1_0_and_not_before(
+    tmp_path: Path,
+) -> None:
+    report = f"coverage --output {tmp_path}/reports/coverage.md"
+    refusing = played(tmp_path, "release-coverage", "yes")
+    assert refusing == [report, "release refuses", "coverage --release"]
+    assert played(tmp_path, "release-coverage", "no") == [report, "release refuses"]
+
+
+def test_the_floor_the_measures_and_the_assets_call_the_tool_into_the_folder_of_the_reports(
+    tmp_path: Path,
+) -> None:
+    for command in ("kubernetes", "measures", "assets"):
+        assert played(tmp_path, f"release-{command}") == [
+            f"release {command} --into {tmp_path}/reports"
+        ]
+
+
 @pytest.mark.parametrize(("version", "said"), [("0.9.0", "no"), ("1.0.0", "yes")])
+@pytest.mark.requirement("WF-QUA-0010-A")
 def test_the_decision_of_the_version_is_told_on_the_command_line(
     version: str, said: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -157,22 +241,41 @@ def reports(tmp_path: Path, *versions: str) -> Path:
     return folder
 
 
+@pytest.mark.requirement("WF-QUA-0060-A")
 def test_the_report_of_the_measures_of_the_version_is_kept_with_the_reports(tmp_path: Path) -> None:
     folder = reports(tmp_path, "0.4.0")
     release.keep_measures("0.4.0", tmp_path / "kept", folder)
     assert (tmp_path / "kept" / "0.4.0.json").is_file()
 
 
+@pytest.mark.requirement("WF-QUA-0060-A")
+def test_by_hand_the_report_asked_is_that_of_the_version_of_the_repository_and_none_is_spared(
+    tmp_path: Path,
+) -> None:
+    # Run by hand, images.yml asks the report of the version of backend/pyproject.toml (0.3.0), not
+    # of one the run wrote; docs/measures/ holds the report of the next version (0.4.0) alone, and
+    # the measures fail: the version the repository is at has no report yet, and a trial says so.
+    with pytest.raises(release.ReleaseError, match=r"0\.3\.0\.json is missing"):
+        release.keep_measures("0.3.0", tmp_path / "kept", reports(tmp_path, "0.4.0"))
+    assert not (tmp_path / "kept").exists()
+    # The version of the repository, once it is raised and its report written, is held.
+    (tmp_path / "second").mkdir()
+    release.keep_measures("0.4.0", tmp_path / "kept", reports(tmp_path / "second", "0.4.0"))
+
+
+@pytest.mark.requirement("WF-QUA-0060-A")
 def test_a_version_without_a_report_of_measures_is_refused(tmp_path: Path) -> None:
     with pytest.raises(release.ReleaseError, match="is missing: a version is published with"):
         release.keep_measures("0.5.0", tmp_path / "kept", reports(tmp_path, "0.4.0"))
 
 
+@pytest.mark.requirement("WF-QUA-0060-A")
 def test_a_report_that_is_not_the_latest_is_refused(tmp_path: Path) -> None:
     with pytest.raises(release.ReleaseError, match=r"the latest report of measures is 0\.5\.0"):
         release.keep_measures("0.4.0", tmp_path / "kept", reports(tmp_path, "0.4.0", "0.5.0"))
 
 
+@pytest.mark.requirement("WF-QUA-0060-A")
 def test_a_report_of_measures_that_cannot_be_read_is_refused(tmp_path: Path) -> None:
     folder = reports(tmp_path, "0.4.0")
     (folder / "0.5.0.json").write_text("{}", encoding="utf-8")
@@ -180,6 +283,7 @@ def test_a_report_of_measures_that_cannot_be_read_is_refused(tmp_path: Path) -> 
         release.keep_measures("0.4.0", tmp_path / "kept", folder)
 
 
+@pytest.mark.requirement("WF-QUA-0060-A")
 def test_a_degradation_the_report_does_not_document_refuses_the_version(
     tmp_path: Path,
 ) -> None:
@@ -218,18 +322,35 @@ def test_a_schedule_that_names_no_version_or_is_not_the_expected_form_is_refused
         kubeversions.schedule(text, TODAY)
 
 
-def test_the_list_is_drawn_up_again_from_the_schedule_and_dated_the_day_of_the_publication(
+def test_the_list_is_drawn_up_again_from_the_schedule_into_another_file_and_dated_the_day(
     tmp_path: Path,
 ) -> None:
     chart, listed = chart_and_list(tmp_path, ">=1.35.0-0")
-    drawn = kubeversions.refresh(listed, lambda: GOOD, TODAY)
+    before = listed.read_text(encoding="utf-8")
+    drawn = kubeversions.refresh(listed, tmp_path / "kept" / "list.toml", lambda: GOOD, TODAY)
     assert drawn.as_of == TODAY
     assert drawn.versions == ((1, 35), (1, 37))
-    written = listed.read_text(encoding="utf-8")
+    written = (tmp_path / "kept" / "list.toml").read_text(encoding="utf-8")
     assert "as_of = 2026-11-30" in written
     assert written.startswith("# SPDX-FileCopyrightText")
     assert '[[maintained]]\nversion = "1.37"\nend_of_life = 2027-10-28' in written
-    assert kubeversions.main(chart, listed, read=lambda: GOOD, today=TODAY, drawn_again=True) == 0
+    # The list the publication reads is not touched: it leaves the tree clean.
+    assert listed.read_text(encoding="utf-8") == before
+    target = tmp_path / "again.toml"
+    assert kubeversions.main(chart, listed, written=target, read=lambda: GOOD, today=TODAY) == 0
+    assert "as_of = 2026-11-30" in target.read_text(encoding="utf-8")
+
+
+def test_a_release_written_without_quotes_is_read_as_it_is_meant() -> None:
+    # YAML reads 1.30 as the number 1.3: the minor version is 30, not 3.
+    text = (
+        "schedules:\n- endOfLifeDate: 2027-10-28\n  release: 1.30\n"
+        "- {endOfLifeDate: 2027-02-28, release: 1.35}\n"
+    )
+    assert kubeversions.schedule(text, TODAY) == [
+        ((1, 30), date(2027, 10, 28)),
+        ((1, 35), date(2027, 2, 28)),
+    ]
 
 
 def test_a_chart_older_than_the_oldest_version_maintained_refuses_the_publication(
@@ -239,17 +360,42 @@ def test_a_chart_older_than_the_oldest_version_maintained_refuses_the_publicatio
     with pytest.raises(release.ReleaseError, match="no longer maintains"):
         release.keep_kubernetes(tmp_path / "kept", chart, listed, lambda: GOOD)
     assert "older than 1.35" in capsys.readouterr().err
-    assert not (tmp_path / "kept").exists()
 
 
 def test_a_floor_that_is_still_maintained_keeps_the_list_drawn_up_with_the_version(
     tmp_path: Path,
 ) -> None:
     chart, listed = chart_and_list(tmp_path, ">=1.35.0-0")
+    before = listed.read_text(encoding="utf-8")
     release.keep_kubernetes(tmp_path / "kept", chart, listed, lambda: GOOD)
     kept = (tmp_path / "kept" / release.KUBERNETES).read_text(encoding="utf-8")
-    assert kept == listed.read_text(encoding="utf-8")
     assert 'version = "1.37"' in kept
+    assert "as_of = " in kept
+    assert listed.read_text(encoding="utf-8") == before
+
+
+def test_the_publication_of_the_floor_leaves_the_list_of_the_repository_as_it_is(
+    tmp_path: Path,
+) -> None:
+    before = kubeversions.MAINTAINED.read_text(encoding="utf-8")
+    chart = tmp_path / "Chart.yaml"
+    chart.write_text('name: x\nkubeVersion: ">=1.35.0-0"\n', encoding="utf-8")
+    release.keep_kubernetes(tmp_path / "kept", chart, kubeversions.MAINTAINED, lambda: GOOD)
+    assert kubeversions.MAINTAINED.read_text(encoding="utf-8") == before
+    assert (tmp_path / "kept" / release.KUBERNETES).is_file()
+
+
+def test_the_command_line_of_the_versions_checks_by_default_and_refuses_an_unknown_word(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert kubeversions.command([]) == 0
+    assert kubeversions.command(["check"]) == 0
+    with pytest.raises(SystemExit) as refused:
+        kubeversions.command(["refrsh"])
+    assert refused.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        kubeversions.command(["refresh"])  # no folder to write in
 
 
 def test_a_floor_whose_list_cannot_be_drawn_up_refuses_the_publication(tmp_path: Path) -> None:
@@ -267,7 +413,7 @@ def test_a_list_without_its_day_to_write_over_is_refused(tmp_path: Path) -> None
     source = tmp_path / "list.toml"
     source.write_text("# nothing\n", encoding="utf-8")
     with pytest.raises(kubeversions.VersionError, match="no as_of to write over"):
-        kubeversions.refresh(source, lambda: GOOD, TODAY)
+        kubeversions.refresh(source, tmp_path / "out.toml", lambda: GOOD, TODAY)
 
 
 def test_the_schedule_is_read_by_curl_and_an_address_that_answers_nothing_is_said() -> None:

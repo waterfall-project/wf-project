@@ -125,7 +125,12 @@ def test_the_digests_published_are_kept_and_the_trial_runs_the_images_by_them() 
     kept = jobs["publish"]["steps"][-1]
     assert kept["uses"].startswith("actions/upload-artifact@")
     folder = KEPT
-    assert kept["with"] == {"name": "digests", "path": folder, "if-no-files-found": "error"}
+    assert kept["with"] == {
+        "name": "digests",
+        "path": folder,
+        "if-no-files-found": "error",
+        "include-hidden-files": True,
+    }
     steps = jobs["trial"]["steps"]
     given, exported, trial = steps[-3:]
     assert given["uses"].startswith("actions/download-artifact@")

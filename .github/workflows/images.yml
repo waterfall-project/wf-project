@@ -94,6 +94,7 @@ jobs:
           name: digests
           path: .waterfall/digests/
           if-no-files-found: error
+          include-hidden-files: true
 
   # The production platform on the images the job above published, pulled from the registry by the
   # digests it wrote, under a public name whose certificate the trial gives (US-3010): bootstrapped,
@@ -352,7 +353,8 @@ jobs:
   # The floor of Kubernetes of the chart (US-3000, #5069): the list of the versions the Kubernetes
   # project maintains, drawn up again from its schedule (make release-kubernetes); a chart whose
   # kubeVersion is older than the oldest of them is refused, and the list is kept with the version.
-  # It needs no image, and plays beside the paths: the version needs it too.
+  # It needs no image, and plays beside the paths: the version needs it too. Its `if` holds a
+  # function of status for the same reason as `reference`: `publish` is skipped by hand.
   floor:
     needs: publish
     if: >-
@@ -379,12 +381,15 @@ jobs:
           name: release-kubernetes
           path: .waterfall/release/
           if-no-files-found: error
+          include-hidden-files: true
 
   # The coverage of the requirements (US-3000, WF-QUA-0010-A), after the paths: the report of
   # coverage, which cites each F0 requirement with the tests or the record of acceptance of
   # docs/recette that cover it, and from the 1.0 the refusal, by make requirements-release, of a
   # version with an F0 requirement uncovered or whose record is out of date, named. Before the 1.0
   # it refuses nothing (decision of the author of 2026-11-16). By hand, it tries the same.
+  # Its `if` holds a function of status because `publish` is skipped by hand, and a job whose needs
+  # include a skipped one is skipped without it: `paths` alone says whether the images were tried.
   coverage:
     needs: [publish, paths]
     if: ${{ !cancelled() && needs.paths.result == 'success' }}
@@ -403,17 +408,23 @@ jobs:
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: tools/uv.lock
       - run: make release-coverage
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # Also when the coverage refuses the version: the report is then what names the requirement.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-coverage
           path: .waterfall/release/
           if-no-files-found: error
+          include-hidden-files: true
 
   # The measures of the version (US-3000, WF-QUA-0060-A), after the coverage: the report of
-  # docs/measures/<version>.json exists, is the latest, and holds against the objectives.
+  # docs/measures/<version>.json exists, is the latest, and holds against the objectives. Its `if`
+  # is the implicit one: it runs when the coverage succeeded. By hand, the version is that of the
+  # repository (backend/pyproject.toml), not one this run wrote: the report of its measures must
+  # exist, and the job fails while docs/measures/ holds none for it (0.3.0 against a report of
+  # 0.4.0). Nothing is relaxed for a trial: the job says what a publication of that version lacks.
   measures:
     needs: coverage
-    if: ${{ !cancelled() && needs.coverage.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -434,6 +445,7 @@ jobs:
           name: release-measures
           path: .waterfall/release/
           if-no-files-found: error
+          include-hidden-files: true
 
   # The tag of the version, posed on the three images published, by their digests, once their paths,
   # their coverage, their measures and the floor of Kubernetes of their chart passed
