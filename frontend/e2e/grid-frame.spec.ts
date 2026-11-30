@@ -119,14 +119,17 @@ function measureGrids(page: Page): Promise<Measure[]> {
       }
       const box = frame.getBoundingClientRect();
       const covered: string[] = [];
+      // The separator of the Gantt lies over the frame by design (US-3730): it is its handle.
+      const covers = (next: Element): boolean => {
+        if (next.getAttribute("role") === "separator") return false;
+        const rect = next.getBoundingClientRect();
+        const across = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+        const down = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
+        return rect.height > 0 && across > 1 && down > 1;
+      };
       for (let level: Element | null = frame; level !== null && level !== main;) {
         for (let next = level.nextElementSibling; next !== null; next = next.nextElementSibling) {
-          const rect = next.getBoundingClientRect();
-          const across = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
-          const down = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
-          if (rect.height > 0 && across > 1 && down > 1) {
-            covered.push(`${next.tagName} ${next.className}`.slice(0, 80));
-          }
+          if (covers(next)) covered.push(`${next.tagName} ${next.className}`.slice(0, 80));
         }
         level = level.parentElement;
       }

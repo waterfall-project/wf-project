@@ -351,7 +351,8 @@ test.describe("on a narrow window", () => {
     const box = scroller(planning);
     const gantt = planning.getByRole("columnheader", { name: "Gantt" });
     const label = planning.getByRole("columnheader", { name: "Libellé" });
-    const handle = planning.getByRole("separator", { name: "Largeur du Gantt" });
+    // The separator is beside the frame, over it, not in the grid: a separator is no part of a grid.
+    const handle = page.getByRole("separator", { name: "Largeur du Gantt" });
     // The right edge of the rows of the frame, and that of a cell.
     const edge = () =>
       box.evaluate(
