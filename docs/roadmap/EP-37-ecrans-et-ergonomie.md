@@ -1066,7 +1066,7 @@ cinq minutes ni lire un chemin de clé (#4460).
 
 ## US-3850 — La coquille sans recherche inerte, et le poids du catalogue mesuré
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — coquille du front (revue du 2026-11-14)
 - **opérations** : aucune
 - **issue** : #5213
