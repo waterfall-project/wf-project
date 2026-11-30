@@ -299,4 +299,30 @@ describe("the banner of the reading context", () => {
     expect(within(region).queryByText("Révision")).toBeNull();
     expect(within(region).queryByRole("list")).toBeNull();
   });
+
+  it("shows the description of the revision read formatted, at the head of the revision, and none without one [US-3750] [WF-REV-0090-A]", async () => {
+    const read = reading(REMAINING, "revision");
+    const written =
+      "## Changements\n\n- reprise des **taux**\n- [la note](https://example.com/note)";
+    const { container } = banner({
+      ...read,
+      revision: { ...(example("revision") as Revision), description: written },
+    });
+    const region = screen.getByRole("region", { name: "Contexte de lecture" });
+    expect(within(region).getByText("Description de la révision")).toBeInTheDocument();
+    expect(
+      within(region).getByRole("heading", { level: 4, name: "Changements" }),
+    ).toBeInTheDocument();
+    expect(within(region).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(region).getByRole("link", { name: "la note" })).toHaveAttribute(
+      "href",
+      "https://example.com/note",
+    );
+    expect(region).not.toHaveTextContent("##");
+    await expectAccessible(container);
+    cleanup();
+
+    banner(reading(REMAINING, "revision"));
+    expect(screen.queryByText("Description de la révision")).toBeNull();
+  });
 });

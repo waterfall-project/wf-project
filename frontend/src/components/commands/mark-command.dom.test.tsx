@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -73,7 +75,7 @@ function open(name = "revision", beside?: ReactNode) {
 }
 
 /** What `open` renders, within the reading the tests may hold (`held-reading.tsx`). */
-function revisionCommands(name: string, beside?: ReactNode) {
+function revisionCommands(name: string, beside?: ReactNode, description?: string) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
@@ -81,7 +83,13 @@ function revisionCommands(name: string, beside?: ReactNode) {
         <TaskPanel />
         <main>
           {beside}
-          <RevisionCommands revision={example(name) as Revision} context={CONTEXT} />
+          <RevisionCommands
+            revision={{
+              ...(example(name) as Revision),
+              ...(description === undefined ? {} : { description }),
+            }}
+            context={CONTEXT}
+          />
         </main>
       </TaskTracker>
     </NextIntlClientProvider>
@@ -100,6 +108,18 @@ async function mark(versionName: string) {
     await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), versionName);
   }
   await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+}
+
+/**
+ * Write a text in the editor of Markdown named so, in one transaction of the writer (happy-dom has
+ * no caret to type with); the editor is loaded on demand, so it is waited for.
+ */
+async function write(name: string, text: string) {
+  const field = await screen.findByRole("textbox", { name });
+  const { editor } = field as unknown as { editor: Editor };
+  act(() => {
+    editor.view.dispatch(editor.state.tr.insertText(text, Selection.atEnd(editor.state.doc).from));
+  });
 }
 
 /** Let the time of one read of the task go by, and the read be answered. */
@@ -293,7 +313,7 @@ describe("the marking of a revision", () => {
     expect(client.calls).toEqual([]);
   });
 
-  it("sends the description the user joins to the marking", async () => {
+  it("takes the description in the editor of Markdown, and sends it as written with the marking [WF-REV-0090-A]", async () => {
     const client = serve({
       [MARK]: { example: "task_mark_queued", status: 202 },
       [TASK]: "task_running",
@@ -301,14 +321,48 @@ describe("the marking of a revision", () => {
     open();
     await userEvent.click(markCommand());
     await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Description (facultative)" }),
-      "Taux 2026",
-    );
+    await write("Description (facultative)", "Taux 2026");
+    expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
     expect(marks(client)).toEqual([
       { version_name: "V2", lock_version: 4, description: "Taux 2026" },
     ]);
+  });
+
+  it("writes back, with the marking, the title, the list and the link the description kept holds, once it is modified [WF-REV-0090-A]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(
+      <Reading>
+        {revisionCommands(
+          "revision",
+          undefined,
+          "## Taux\n\n- [la note](https://example.com/note)",
+        )}
+      </Reading>,
+    );
+    await userEvent.click(markCommand());
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await write("Description (facultative)", "!");
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    const [body] = marks(client) as { description?: string }[];
+    expect(body?.description).toBe("## Taux\n\n- [la note](https://example.com/note)!");
+  });
+
+  it("starts the editor on the description kept at the opening, and sends none when it is left as it was, so that the marking carries it over [WF-REV-0090-A]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des **taux**")}</Reading>);
+    await userEvent.click(markCommand());
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    expect(field.querySelector("strong")).toHaveTextContent("taux");
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
   });
 
   it("tells a version name already taken, and follows no task", async () => {

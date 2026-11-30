@@ -32,9 +32,9 @@ import type { Outcome } from "@/api/problem";
 import type { Revision } from "@/components/context/read-only";
 import { useRunningTask, useTaskRunning, useTrackTask } from "@/components/tasks/task-tracker";
 import { taskAim } from "@/components/tasks/tracking";
+import { LazyMarkdownEditor } from "@/components/markdown/lazy-markdown-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 
 import { Command } from "./command";
 import { answerTo, askedBy, closeForm, NO_FORM, openForm } from "./form-answer";
@@ -78,7 +78,7 @@ function markAim(revision: Revision): string {
 
 /**
  * Ask the version name of the marking — and, if the user wishes, a description of the
- * revision —, mark, and hand the task over to the tracker.
+ * revision, written in the editor of Markdown (US-3750), which the history shows formatted —, mark, and hand the task over to the tracker.
  */
 function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProps) {
   const t = useTranslations();
@@ -87,7 +87,10 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
   const track = useTrackTask();
   const field = useId();
   const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  // The description kept at the opening of the revision, which the marking carries over if it is
+  // not written again (`RevisionMark.description`): the editor starts on it.
+  const kept = revision.description ?? "";
+  const [description, setDescription] = useState(kept);
   const [missing, setMissing] = useState(false);
   const waiting = busy || reading;
   const input = useRef<HTMLInputElement>(null);
@@ -110,7 +113,7 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
     const mark = {
       version_name: name,
       lock_version: revision.lock_version,
-      ...(description === "" ? {} : { description }),
+      ...(description === kept ? {} : { description: description === "" ? null : description }),
     };
     onSend(mark, track);
   };
@@ -122,7 +125,7 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
       aria-busy={busy}
       noValidate
       onSubmit={submit}
-      className="space-y-2 rounded-md border p-3"
+      className="max-w-xl space-y-2 rounded-md border p-3"
     >
       <label htmlFor={field} className={LABEL}>
         {t("markRevision.versionName")}
@@ -146,17 +149,11 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
           {t("markRevision.versionNameRequired")}
         </p>
       ) : null}
-      <label htmlFor={`${field}-description`} className={LABEL}>
-        {t("markRevision.description")}
-      </label>
-      <Textarea
-        id={`${field}-description`}
-        value={description}
-        rows={3}
-        onChange={(event) => {
-          setDescription(event.target.value);
-        }}
-        className={FIELD}
+      <p className={LABEL}>{t("markRevision.description")}</p>
+      <LazyMarkdownEditor
+        markdown={description}
+        label={t("markRevision.description")}
+        onChange={setDescription}
       />
       <div className="flex gap-2">
         <Button type="submit" size="sm" {...waitingAttributes(waiting)}>

@@ -989,6 +989,7 @@
     "busy": "Attend la fin du geste en cours."
   },
   "contextBanner": {
+    "revisionDescription": "Description de la révision",
     "label": "Contexte de lecture",
     "project": "Projet",
     "revision": "Révision",
@@ -2200,6 +2201,10 @@
   },
   "revisionCommands": {
     "create": "Ouvrir une révision en cours",
+    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Vous pouvez en écrire la description : le marquage la reprend, sauf si vous la réécrivez.",
+    "createDescription": "Description de la révision (facultative)",
+    "createSubmit": "Ouvrir la révision",
+    "createDone": "La révision en cours est ouverte.",
     "amendment": {
       "label": "Préparer un avenant",
       "statement": "Un différentiel de la structure principale est créé sous le libellé donné, et s’ouvre dans la grille de planning, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",

@@ -55,6 +55,7 @@ import {
   isDifferencesOnly,
 } from "@/components/grid/difference-filter";
 import { PendingAddress } from "@/components/grid/pending-address";
+import { MarkdownView } from "@/components/markdown/markdown-view";
 import { ShowProject } from "@/components/shell/shown-project";
 import { Badge } from "@/components/ui/badge";
 import { formatPlanningDate } from "@/i18n/format";
@@ -306,7 +307,8 @@ function BaseFacts({
  * (`source_version_name`, WF-IHM-0020), whether it is the reference; and, when the project has
  * others, the choice of the revision to read instead (US-2330), whose button says the revision read
  * to a screen reader, each revision named in its menu, the reference said so. The source is shown
- * whole at every width, never hidden nor cut: on a narrow window the banner wraps onto a second
+ * whole at every width, never hidden nor cut; the description of the revision, formatted, is under a
+ * fold the banner opens (WF-REV-0090, US-3750). On a narrow window the banner wraps onto a second
  * row, the facts of the revision wrap within it at 360 points, and the page scrolls when the window is too low for the floor of the grid under it (US-0560).
  */
 function RevisionFacts({
@@ -349,6 +351,17 @@ function RevisionFacts({
           <Badge variant="outline">{t("contextBanner.reference")}</Badge>
         </dd>
       ) : null}
+      {revision.description == null || revision.description === "" ? null : (
+        // Folded, so that a long description does not push the screen under the banner down.
+        <dd className="w-full max-w-prose">
+          <details>
+            <summary className="w-fit cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
+              {t("contextBanner.revisionDescription")}
+            </summary>
+            <MarkdownView text={revision.description} />
+          </details>
+        </dd>
+      )}
     </div>
   );
 }

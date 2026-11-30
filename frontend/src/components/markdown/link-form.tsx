@@ -5,12 +5,15 @@
  * of the link the selection is in, or an empty field. Only an address `isSafeHref` admits is applied —
  * `http`, `https` or `mailto`, written in full —; any other is refused, said under the field, and the
  * text stays as it was. Applied without a selection, the address is written as its own text.
+ *
+ * It is a group, not a `<form>`: the editor is set in the forms of a revision (US-3750), and a form
+ * within a form is not HTML — its submission would send the one around it.
  */
 "use client";
 
 import type { Editor } from "@tiptap/react";
 import { useTranslations } from "next-intl";
-import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,8 +57,7 @@ export function LinkForm({
     field.current?.focus();
   }, []);
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const apply = () => {
     const href = typedHref(address);
     if (!isSafeHref(href)) {
       setRefused(true);
@@ -67,15 +69,21 @@ export function LinkForm({
   };
 
   return (
-    <form
+    <div
       id={id}
+      role="group"
       className="flex flex-wrap items-center gap-2"
-      onSubmit={onSubmit}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
           onClose();
+        }
+        // Enter in the field applies the link, and submits no form around the editor.
+        if (event.key === "Enter" && event.target === field.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          apply();
         }
       }}
     >
@@ -94,7 +102,7 @@ export function LinkForm({
           setRefused(false);
         }}
       />
-      <Button type="submit" size="sm">
+      <Button type="button" size="sm" onClick={apply}>
         {t("linkApply")}
       </Button>
       {linked ? (
@@ -118,6 +126,6 @@ export function LinkForm({
           {t("linkRefused")}
         </p>
       ) : null}
-    </form>
+    </div>
   );
 }
