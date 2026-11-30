@@ -471,8 +471,8 @@ cause = "hypothèse : la construction d'une image tire apt faute de cache de cou
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, et du job `production / trial`, dont `make check-production` construit la même
-# image par `make images` (la première entrée suit la cause, ouverte, de #5240 : la couche de
-# préchauffage jamais reprise du cache ; #5145 est fermée). Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
+# image par `make images` (la première entrée suit la cause, établie, de #5240 : la couche de
+# préchauffage est rejouée dans la file, qui ne lit que le cache gha de sa réf et de main ; #5145 est fermée). Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
 # « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
 # reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
 # commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
