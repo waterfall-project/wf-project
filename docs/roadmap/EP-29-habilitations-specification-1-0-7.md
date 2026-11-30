@@ -1,10 +1,10 @@
 ---
 id: EP-29
 titre: Les habilitations et les comptes suivent la spécification 1.0.7 — le référentiel sous permission, la visibilité d'un projet, le catalogue, les chefs de projet, les administrateurs, le lien de mot de passe
-statut: prêt
+statut: en cours
 depend_de: EP-08
 famille: front, back
-issue:
+issue: 5383
 ---
 
 # EP-29 — Habilitations et comptes : suites de la spécification 1.0.7
@@ -149,6 +149,9 @@ ventilation n'est pas changée.
 US-3580 touche `set_contributors`, qu'US-2980 d'EP-13 retouche : son lot se tire après la fusion
 d'EP-13, ou reprend sa version à la reprise de `main`.
 
+Au plan de lots (2026-11-30), l'auteur précise qu'EP-13 et EP-37 seront fusionnés dans `main`
+quand `epic/EP-29` en sera tirée : ces attentes ne deviennent aucune dépendance d'un lot.
+
 ## Définition de fini
 
 - un compte sans rôle reçoit 404 sur les cinq listes du référentiel, les unités de durée et les
@@ -236,9 +239,14 @@ la qualité de chef de projet, à #3973.
 
 Vague 1 de la ventilation du 2026-11-21. Créneaux utiles sur le poste, qui porte six livreurs : 2.
 
-L'EPIC est `prêt` : ses US et sa conception sont validées (2026-11-21). Par décision de l'auteur du
-même jour, il y reste : le plan de lots n'est pas établi et aucune issue n'est ouverte ; le cadrage
-reprend à l'étape 3 de « Démarrer un EPIC » quand l'auteur le demande.
+Ses US et sa conception sont validées le 2026-11-21, son plan de lots le 2026-11-30 : dix-sept lots,
+suivis dans l'issue de l'EPIC (#5383). `epic/EP-29` se tire de `main` au premier lot ; EP-13 et
+EP-37 y seront alors fusionnés (« Préalables »).
+
+Les constats reçus sont rattachés, au cadrage, à l'US ou au lot qui les corrige, avec leur décision
+dans le tableau de l'issue de l'EPIC ; #3961 est fermée par sa décision. Ouverts au cadrage : quatre
+issues de contrat, une par modification qui n'en avait pas (#5404 à #5407), et le constat de
+spécification de BAC-04 (#5408).
 
 ## Conception
 
@@ -417,6 +425,20 @@ gardent `info.version` à `1.0.0` pour des ajouts ; celles-ci retirent deux vale
 énumération et rendent des champs facultatifs : l'issue de contrat pose la question de la version
 à l'auteur.
 
+Deux décisions du plan de lots (2026-11-30), contre ce qui précède :
+
+- **La troisième modification ne part pas avec les autres** : `PermissionCode` perd ses deux codes
+  par le lot d'US-3530, avec la migration qui les retire du catalogue. Le service lit chaque code du
+  catalogue par l'énumération du contrat, et répond 500 sur un code qu'elle ne connaît pas (#5142,
+  #5159) : retirés du contrat avant la base, ils rendraient `listPermissions` refusé, et le lot du
+  contrat ne se fusionnerait pas seul. Écarté : la migration du catalogue dans le lot du contrat,
+  qui y mêlerait un schéma de la base. Les neuf autres restent d'un bloc.
+- **`info.version` passe à `1.1.0`** (décision de l'auteur du 2026-11-30), par le lot du contrat :
+  pour la première fois depuis le gel, des valeurs sont retirées et des propriétés exigées d'une
+  réponse deviennent facultatives. Écartés : `1.0.0`, que les précédents gardaient en disant
+  qu'aucune forme n'était retirée ; `2.0.0`, quand le front et le service se livrent ensemble et
+  que le contrat n'a aucun client extérieur.
+
 1. **Le référentiel sous permission (#3960, #3962).** Les sept lectures déclarent leur permission
    et leur 404, avec un exemple de refus ; les phrases « readable by any open session » tombent.
    `ReferenceSettings` ne requiert plus que `currency_code`, `default_language` et `lock_version` ;
@@ -483,8 +505,9 @@ gardent `info.version` à `1.0.0` pour des ajouts ; celles-ci retirent deux vale
 
 ### L'ordre de construction
 
-1. Le contrat, d'un bloc : les dix modifications, le client et les modèles engendrés, le faux back
-   et ses exemples. Tout ce qui le consomme le suit.
+1. Le contrat, d'un bloc : les dix modifications — la troisième exceptée, qui part avec la
+   migration du catalogue (« Le contrat ») —, le client et les modèles engendrés, le faux back et
+   ses exemples. Tout ce qui le consomme le suit.
 2. Sans attendre le contrat, parce qu'aucune forme n'y change : US-3610 (annuler et rétablir) et
    le noyau d'US-3620 (l'avatar décodé).
 3. Les migrations et le noyau, en parallèle une fois le contrat posé : le catalogue (US-3530) ; le
@@ -496,7 +519,7 @@ gardent `info.version` à `1.0.0` pour des ajouts ; celles-ci retirent deux vale
    après US-3500 ; un projet (US-3520) ; les contributeurs (US-3580, US-3590) ; l'écran des comptes
    (US-3600) après US-3560 et US-3500.
 5. Quand EP-13 est fusionné : la lecture des comptes (US-3570) et le bouton « Restaurer »
-   d'US-3600.
+   d'US-3600 — EP-13 l'étant quand la branche se tire (« Préalables »), ils ne l'attendent pas.
 
 ### Les EPIC voisins
 
@@ -541,7 +564,7 @@ gardent `info.version` à `1.0.0` pour des ajouts ; celles-ci retirent deux vale
 - **opérations** : `listOrgNodes`, `listResourceRoles`, `listCalendars`, `getDurationUnits`,
   `listCostTypes`, `listCostCategories`, `getReferenceSettings`, `getReferenceReadiness`,
   `listPermissions`, `listAccessRoles`
-- **issue** :
+- **issue** : #5390
 
 **En tant qu'** administrateur, **je veux** qu'un compte sans rôle ne lise rien du référentiel, et
 que chaque permission de consulter une fonction du référentiel garde ses lectures, **afin que** «
@@ -595,7 +618,7 @@ catalogue lui-même, qui garde ses quatre permissions de consultation du référ
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `getReferenceSettings`, `listOrgNodes`, `listResourceRoles`, `listCalendars`,
   `getDurationUnits`, `listCostTypes`, `listCostCategories`, `getMe`
-- **issue** :
+- **issue** : #5391
 
 **En tant qu'** utilisateur dont le rôle ne porte pas la consultation du référentiel, **je veux**
 que ses écrans me soient introuvables et que ceux de mes projets s'ouvrent tout de même, **afin
@@ -632,7 +655,7 @@ chaque écran d'un projet montre à la place d'un libellé illisible est à la c
 - **statut** : à faire
 - **exigences** : `WF-ADM-0110-A`, `WF-ADM-0020-A`
 - **opérations** : `listProjects`, `getProject`, `getMe`
-- **issue** :
+- **issue** : #5394
 
 **En tant que** planificateur dont le rôle ne porte que le planning, **je veux** lister mes projets
 et ouvrir leur planning, **afin de** travailler sans que mon rôle reçoive la consultation du
@@ -682,7 +705,7 @@ La règle « qui voit le projet » est celle de `Viewer.sees_all` et de `can_ope
 - **exigences** : `WF-ADM-0100-A`
 - **opérations** : `listPermissions`, `listAccessRoles`, `getAccessRole`, `createAccessRole`,
   `updateAccessRole`, `getMe`
-- **issue** :
+- **issue** : #5389
 
 **En tant qu'** administrateur, **je veux** que la matrice des rôles ne me propose pas deux cases
 sans effet, **afin de** composer des rôles dont chaque permission ouvre quelque chose (#3975 ;
@@ -718,7 +741,7 @@ migrations changent ensemble.
 - **statut** : à faire
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `setActualCostTrackedScope`, `declareRiskOccurrence`, `getProject`, `listRisks`
-- **issue** :
+- **issue** : #5397
 
 **En tant que** chef de projet, **je veux** que les actions structurantes de mon projet me soient
 réservées, quel que soit le rôle d'habilitation d'un participant, **afin que** le périmètre suivi et
@@ -765,7 +788,7 @@ conception. EP-30, qui fait de la survenance une fusion, reprend cette garde en 
 - **exigences** : `WF-ADM-0120-A`
 - **opérations** : `setUserActivation`, `setUserAccessRoles`, `updateAccessRole`,
   `deleteAccessRole`, `listUsers`, `getUser`, `startIdentitySync`
-- **issue** :
+- **issue** : #5387
 
 **En tant qu'** administrateur, **je veux** que la plateforme refuse de me laisser partir tant que
 mon successeur ne s'est pas connecté, et de me retirer la consultation sans laquelle mes écrans
@@ -807,7 +830,7 @@ le sens des 404 partout.
 - **exigences** : `WF-ADM-0090-A`
 - **opérations** : `createPasswordSetupLink`, `resendInvitation`, `updateUser`, `listUsers`,
   `getUser`
-- **issue** :
+- **issue** : #5398
 
 **En tant qu'** administrateur, **je veux** qu'un gestionnaire de comptes ne puisse ni obtenir le
 lien de mot de passe de mon compte, ni changer mon adresse, **afin qu'** il ne prenne pas mon compte
@@ -854,7 +877,7 @@ Keycloak), qui reste voulu : c'est la réinitialisation. La garde du dernier adm
 - **statut** : à faire
 - **exigences** : `WF-ADM-0070-A`
 - **opérations** : `startIdentitySync`, `getLatestIdentitySync`, `listUsers`
-- **issue** :
+- **issue** : #5388
 
 **En tant qu'** administrateur, **je veux** que le compte d'un salarié parti, désactivé et non
 supprimé dans l'annuaire, soit désactivé dans Waterfall, **afin qu'** il ne soit plus proposé comme
@@ -892,7 +915,7 @@ compte local, que Waterfall désactive lui-même, est à la conception.
 - **statut** : à faire
 - **exigences** : `WF-CYC-0100-A`
 - **opérations** : `setContributors`, `listContributors`, `getProject`
-- **issue** :
+- **issue** : #5399
 
 **En tant que** chef de projet, **je veux** inscrire sur une affaire close celui qui chiffre la
 suivante, **afin qu'** il la relise sans recevoir « consulter tous les projets » (#3990 ;
@@ -924,7 +947,7 @@ par un non-contributeur, qui ne vaut que pour un projet non terminal.
 - **statut** : à faire
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `listContributorSuggestions`, `setContributors`, `listContributors`
-- **issue** :
+- **issue** : #5400
 
 **En tant que** chef de projet, **je veux** inscrire sur mon projet un compte que le serveur ne me
 propose pas, **afin d'** y faire travailler le planificateur et le chiffreur avant qu'aucune ligne
@@ -966,7 +989,7 @@ sont à la conception.
 - **statut** : à faire
 - **exigences** : `WF-IHM-0100-A`, `WF-IHM-0090-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `updateUser`, `setUserAccessRoles`, `listOrgNodes`
-- **issue** :
+- **issue** : #5403
 
 **En tant qu'** administrateur, **je veux** rattacher un compte sans souris, ne pas me voir offrir
 une action que le serveur me refusera, et corriger une adresse mal saisie, **afin de** tenir les
@@ -1010,7 +1033,7 @@ conception.
 - **statut** : à faire
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `undoLastChange`, `redoLastUndo`
-- **issue** :
+- **issue** : #5385
 
 **En tant que** chef de projet, **je veux** qu'aucune réponse ne dise à un tiers si une révision de
 mon projet existe, ni son état, **afin que** l'inexistant et le non consultable ne se distinguent
@@ -1041,7 +1064,7 @@ constat de spécification, sans code dans cet EPIC (décision de l'auteur du 202
 - **statut** : à faire
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `putMyAvatar`, `getUserAvatar`
-- **issue** :
+- **issue** : #5386
 
 **En tant qu'** utilisateur, **je veux** que la photo que je pose soit bien une image, et qu'elle ne
 garde pas ce que mon téléphone y a écrit, **afin que** la plateforme ne serve ni un contenu
@@ -1071,7 +1094,7 @@ Helm (EP-13).
 - **statut** : à faire
 - **exigences** : `WF-ADM-0200-A`
 - **opérations** : `getInstallation`, `getReferenceSettings`, `updateReferenceSettings`
-- **issue** :
+- **issue** : #5384
 
 **En tant que** développeur, **je veux** que le contrat nomme l'exigence que ces trois opérations
 servent, **afin que** `make inventory` la couvre sans raison déclarée (#3993).

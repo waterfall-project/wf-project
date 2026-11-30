@@ -850,6 +850,8 @@ préférence d'affichage (WF-ADM-0040), donc personnels et sans effet sur les do
   ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : le panneau repliable des
   filtres vient après la livraison (#2916 ; spécification 1.0.5, #2921) ; EP-24 le vérifie
   (US-1850).
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770).
 - écart : `WF-ADM-0040-A` — « Deux utilisateurs ouvrant le même projet voient les mêmes
   données présentées selon leurs réglages respectifs. » demande deux comptes réels et un projet
   — EP-04.
