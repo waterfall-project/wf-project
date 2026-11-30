@@ -72,6 +72,8 @@ export interface GestureLook {
   readonly icon: ReactNode;
   /** The keys, as `aria-keyshortcuts` names them. */
   readonly keys: string;
+  /** Whether the gesture may open a dialog: the button of the bar that carries it says so. */
+  readonly opens?: boolean;
 }
 
 /**
@@ -193,6 +195,19 @@ export type Asked<Row, G extends string, Payload = undefined> =
       readonly row?: Row;
     };
 
+/**
+ * What a drop does once made: as a gesture asked does, but for the dialog it opens, which names its
+ * gesture — a drop is asked from no gesture, and a dialog with none would be lost without a sign.
+ */
+export type Dropped<Row, G extends string, Payload = undefined> =
+  | "sent"
+  | undefined
+  | {
+      readonly dialog: Payload;
+      readonly gesture: G;
+      readonly row?: Row;
+    };
+
 /** What a grid tells the engine of its gestures: which a row offers, and how each is written. */
 export interface GestureAdapter<Row, G extends string, After = Row, Payload = undefined> {
   /**
@@ -239,7 +254,7 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
       place: DropPlace,
       cell: HTMLElement | undefined,
       tools: GestureTools<Row, After>,
-    ) => Asked<Row, G, Payload>;
+    ) => Dropped<Row, G, Payload>;
   };
   /** The sentence a refusal opens with, naming the row it was asked from. */
   readonly lead: (refusal: Refusal<Row>) => string | undefined;
@@ -253,6 +268,8 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
     place: MenuPlace<Row>,
     tools: GestureTools<Row, After>,
   ) => ReactNode;
+  /** Whether a dialog of the adapter's own is open: the keys of the gestures wait until it is not. */
+  readonly asking?: boolean;
   /** What the adapter puts around the grid besides: the dialogs of its own. */
   readonly around?: (tools: GestureTools<Row, After>) => ReactNode;
   /** Close the dialogs of the adapter's own, as an answer closes the one it was sent from. */
@@ -357,8 +374,9 @@ function Drawn<Row, After>({
 /**
  * The gestures a grid gives its rows, as its adapter says them: none without an adapter. `account`
  * keeps the writes of what the gestures write in (`useStructureVersion`), the target the adapter
- * names, one account per target: it is told the version each write answered, and counts the writes under way — the gestures', and those of the grid itself, a
- * cell entered or a block pasted (`RowCommands.writing`) —, the gestures waiting for all of them.
+ * names, one account per target: it is told the version each write answered, and counts the writes
+ * under way — the gestures', and those of the grid itself, a cell entered or a block pasted
+ * (`RowCommands.writing`) —, the gestures waiting for all of them.
  */
 export function useGestureEngine<Row, G extends string, After = Row, Payload = undefined>(
   adapter: GestureAdapter<Row, G, After, Payload> | undefined,
@@ -515,7 +533,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
    * row it names, by default those the gesture was asked on. Whether it did.
    */
   const open = (
-    asked: Asked<Row, G, Payload>,
+    asked: Asked<Row, G, Payload> | Dropped<Row, G, Payload>,
     gesture: G | undefined,
     row: Row | undefined,
     trigger: HTMLElement | undefined,
@@ -569,6 +587,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
             variant="outline"
             size="icon"
             aria-label={look.name}
+            aria-haspopup={look.opens === true ? "dialog" : undefined}
             aria-busy={busy}
             className={`size-7 shrink-0 ${UNAVAILABLE}`}
             onClick={(event: MouseEvent<HTMLElement>) => {
@@ -638,7 +657,13 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     },
     keys: (row, event, rows) => {
       const asked = adapter.key(row, event, rows);
-      if (asked === undefined || opened !== undefined || entering(event.target)) {
+      // The keys wait while a dialog is open, the engine's or the adapter's own.
+      if (
+        asked === undefined ||
+        opened !== undefined ||
+        adapter.asking === true ||
+        entering(event.target)
+      ) {
         return false;
       }
       if (!asked.offered) {

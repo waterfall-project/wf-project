@@ -2429,7 +2429,22 @@
       "renamed": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} renommé « {label} ».",
       "deleted": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » supprimé.",
       "refusedFor": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » : {problem}",
-      "gone": "{kind, select, order_item {Le poste} work_package {Le lot} other {Le livrable}} « {label} » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page."
+      "gone": "{kind, select, order_item {Le poste} work_package {Le lot} other {Le livrable}} « {label} » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "firstAlready": "Il est déjà le premier de ses frères.",
+      "lastAlready": "Il est déjà le dernier de ses frères.",
+      "oneRowOnly": "Sélectionnez une seule ligne : le lotissement déplace un élément à la fois.",
+      "moved": {
+        "up": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » monté d’un rang.",
+        "down": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » descendu d’un rang.",
+        "beside": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » déplacé.",
+        "under": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » placé sous « {target} »."
+      },
+      "underTitle": "Placer {element} sous « {target} » ?",
+      "underHint": "Le poste et ses livrables passent sous le lot. La tâche qui porte le poste ne garde son rattachement que si elle est dans le sous-arbre de la tâche du nouveau lot ; sinon son rattachement est retiré, la tâche restant.",
+      "underConfirm": "Placer sous",
+      "refusedAt": "Refus pour {element} :"
     },
     "transitions": {
       "title": "Historique des états",

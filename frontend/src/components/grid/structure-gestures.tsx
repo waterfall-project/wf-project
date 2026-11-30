@@ -416,7 +416,10 @@ function nodesAdapter<Row extends GridNode>(
       help: helps(`${HELPS[gesture]}.help`),
       icon: ICONS[gesture],
       keys: keysOf(gesture, scope.layout),
+      // A creation asks its form, a deletion may ask a confirmation; a move asks nothing.
+      opens: !moves(gesture),
     }),
+    asking: naming !== undefined,
     menu: (row, acted) => {
       const { body, submenu } = menuOn(row, scope, acted);
       const refused = refusalsOn(row, scope, acted);

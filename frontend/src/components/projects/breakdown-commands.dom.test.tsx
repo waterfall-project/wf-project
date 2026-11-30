@@ -133,6 +133,15 @@ function grid(): HTMLElement {
   return screen.getByRole("treegrid", { name: "Lotissement" });
 }
 
+/** The status that says what the last write did: the commands' and the gestures' each have one. */
+function told(): HTMLElement {
+  const said = screen.getAllByRole("status").find((status) => status.textContent !== "");
+  if (said === undefined) {
+    throw new Error("no status says anything");
+  }
+  return said;
+}
+
 /** The labels of the rows of the grid, and its totals. */
 function shown(): string[] {
   const rows = within(grid()).getAllByRole("row");
@@ -260,7 +269,7 @@ describe("the work breakdown edited in its grid", () => {
       "Procès-verbal de mise en service",
       "1 lot, 2 postes et 2 livrables",
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent(`Poste ${read(ADDED)} ajouté.`);
+    expect(told()).toHaveTextContent(`Poste ${read(ADDED)} ajouté.`);
     expect(within(grid()).getByText(PACKAGE).closest("td")).toHaveFocus();
   });
 
@@ -317,9 +326,7 @@ describe("the work breakdown edited in its grid", () => {
         lock_version: 2,
       },
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      `Poste renommé ${read("Armoires de commande")}.`,
-    );
+    expect(told()).toHaveTextContent(`Poste renommé ${read("Armoires de commande")}.`);
   });
 
   it("marks the row of the active cell by data-active-row, and the bar acts on that row, the focus on the bar [US-3690]", async () => {
@@ -403,7 +410,7 @@ describe("the work breakdown edited in its grid", () => {
       expect(client.calls).toEqual([]);
       await userEvent.click(within(confirmation).getByRole("button", { name: "Supprimer" }));
       await vi.waitFor(() => {
-        expect(screen.getByRole("status")).toHaveTextContent(said);
+        expect(told()).toHaveTextContent(said);
       });
       expect(written(client)).toEqual([{ ...sent, lock_version: 1 }]);
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -622,7 +629,7 @@ describe("the work breakdown edited in its grid", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(client.calls).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent(
+    expect(told()).toHaveTextContent(
       `Le poste ${read(ITEM)} n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page.`,
     );
   });

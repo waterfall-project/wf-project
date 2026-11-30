@@ -349,8 +349,9 @@ family = "parcours des désactivés : la borne du parcours"
 issue = "#5334"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/reference-costs\.spec\.ts:641\b'
+runs = [46397335513, 46461269854]
 message = "Test timeout of 90000ms exceeded"
-frequency = "1 passage : 46397335513 (2026-11-30, pr-5323, file d'`epic/EP-37`)"
+frequency = "2 passages : 46397335513 (2026-11-30, pr-5323, file d'`epic/EP-37`) et 46461269854 (2026-11-30, pr-5357, file d'`epic/EP-37`)"
 cause = "hypothèse : le parcours enchaîne désactivations, réactivations et le formulaire du rôle près de sa borne de 90 s sous la charge de la file ; cinq passages de la file d'`epic/EP-37` le jouent au vert depuis US-3770 (ec6095d27), qui l'a modifié en dernier"
 
 [[known]]

@@ -765,7 +765,20 @@ the menu of a cell on its row or from the bar on the row of the active cell (`Ro
 the grid reads it filtered, the added element without an identifier; a deletion is confirmed, that
 of a work package or a work item saying that the tasks that carry it remain and lose their
 attachment (WF-PLA-0170); a refusal by field that targets the element of the dialog is said at its
-field, one that targets another names it; the subprojects, searched by the server on their code
+field, one that targets another names it; it is also reorganised in its grid (US-3700,
+WF-PLA-0170-A; `breakdown-gestures.tsx`, the adapter of the work breakdown for the engine of the
+gestures of `grid/`, and `breakdown-moves.ts`, the places): an element goes up or down by a rank
+among its siblings, from the menu of a cell and by Alt+Shift+↑/↓ — the rank is counted among the
+siblings the grid shows, those it hides, filtered, keeping their place in the tree sent —, and the
+handle of its row drags it before or after a sibling of its parent, or under an element of the
+level above (a work item under another work package, a deliverable under another work item);
+changing the parent is reserved to the handle, and no gesture changes the level of an element;
+each gesture sends the whole work breakdown with its identifiers — the tasks attached keep their
+attachment — and the counter read, waits for the writes of the commands and makes them wait for
+it (a single account, `StructureAccount`); a work item dragged under another work package is
+confirmed first, the dialog saying that the attachment of its task is removed outside the sub-tree
+of the task of the new work package, and a refusal of the server is told at the row it targeted;
+the subprojects, searched by the server on their code
 and their label (`subproject_search`), sorted by it on each column (`subproject_sort_by`) and
 filtered on their actual costs (`subproject_has_actual_costs`); the contributors, searched by the
 server on the name of the account (`contributor_search`), sorted by it on each column

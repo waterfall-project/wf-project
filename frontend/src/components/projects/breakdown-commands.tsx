@@ -26,6 +26,10 @@
  * Every gesture writes from the counter of the reading its dialog opened on: while a write is under
  * way, the commands wait, inactive and saying why, for the dialog to open on the counter its answer
  * brings (#661, #734); an answer closes only the dialog it was sent from (#660, #672).
+ *
+ * The moves of an element — up, down, before or after a sibling, under an element of the level above
+ * — are the gestures of the engine of the grids (`breakdown-gestures.tsx`, US-3700): the bar and the
+ * menu of the commands carry them, the commands and the gestures wait for each other's writes.
  */
 "use client";
 
@@ -55,11 +59,16 @@ import { heldAttributes } from "@/components/commands/held-attributes";
 import { OutcomeNotice, useNoteRefusal, useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedWrite } from "@/components/commands/rejection";
 import { WritingNote } from "@/components/commands/writing-note";
+import { type StructureAccount, useStructureVersion } from "@/components/grid/structure-version";
 import type { RowCommands } from "@/components/grid/undo-commands";
 import { type Said, type Say, useSaid } from "@/components/notices/said";
 import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
-import { ContextMenuItem, ContextMenuLabel } from "@/components/ui/context-menu";
+import {
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+} from "@/components/ui/context-menu";
 import {
   Dialog,
   DialogContent,
@@ -73,6 +82,7 @@ import { Label } from "@/components/ui/label";
 import { problemMessage } from "@/i18n/problem";
 
 import { type BreakdownWrite, edited, elementAt, type Gesture } from "./breakdown-edits";
+import { useBreakdownGestures } from "./breakdown-gestures";
 import {
   type BreakdownKind,
   type BreakdownRow,
@@ -139,6 +149,11 @@ interface Commands {
   /** What names the regions of the card and of the bar of its grid, which say the same write. */
   readonly id: string;
   readonly answered: WorkBreakdown | undefined;
+  /**
+   * The account of the writes of the project's work breakdown, which the gestures of its grid
+   * (`breakdown-gestures.tsx`) count theirs in: the commands wait for them as those wait for the commands'.
+   */
+  readonly account: StructureAccount;
   readonly said: Said | undefined;
   /** A refusal answered once the dialog is gone, or of a deletion, told above the grid. */
   readonly refusal: Refusal | undefined;
@@ -161,6 +176,15 @@ interface Commands {
 /** The commands of the work breakdown of a project; none outside it. */
 const BreakdownContext = createContext<Commands | undefined>(undefined);
 
+/** The account of a grid without commands, whose gestures are none: nothing is written, nothing waits. */
+const NO_ACCOUNT: StructureAccount = {
+  version: 0,
+  reach: () => undefined,
+  writing: () => undefined,
+  busy: false,
+  shows: () => false,
+};
+
 /** The newer of two readings, by their counters; the first when neither is newer. */
 function newer(read: WorkBreakdown, answered: WorkBreakdown | undefined) {
   return answered?.lock_version != null &&
@@ -168,6 +192,12 @@ function newer(read: WorkBreakdown, answered: WorkBreakdown | undefined) {
     answered.lock_version > read.lock_version
     ? answered
     : read;
+}
+
+/** The reading whole a gesture starts from, the newer one answered; none before the page read it. */
+function wholeOf(commands: Commands): WorkBreakdown | undefined {
+  const { whole } = commands.editing;
+  return whole === undefined ? undefined : newer(whole, commands.answered);
 }
 
 /** Give the focus to the active cell of the grid of a section, or to the section. */
@@ -211,6 +241,11 @@ export function BreakdownCommands({
   const current = useRef<number | undefined>(undefined);
   const [writing, write] = useState(false);
   const id = useId();
+  // The counter of the reading whole, the newer one answered, for the account of the gestures.
+  const account = useStructureVersion(
+    editing?.project ?? "",
+    (editing?.whole === undefined ? undefined : newer(editing.whole, answered))?.lock_version ?? 0,
+  );
   // A write lost once sent, told above the grid: the commands wait until the screen is read anew.
   const reading = useReadAnew(refusal?.outcome);
   const commands = useMemo<Commands | undefined>(
@@ -219,6 +254,7 @@ export function BreakdownCommands({
         editing,
         id,
         answered,
+        account,
         said,
         refusal,
         opened,
@@ -259,7 +295,7 @@ export function BreakdownCommands({
           );
         },
       },
-    [editing, id, answered, said, say, refusal, opened, writing, reading],
+    [editing, id, answered, account, said, say, refusal, opened, writing, reading],
   );
   return <BreakdownContext value={commands}>{children}</BreakdownContext>;
 }
@@ -357,10 +393,15 @@ function useRowCommands(): (row: BreakdownRow | undefined) => readonly RowComman
  * Whether the commands are offered, and in which state: none when the project does not list
  * `update_work_breakdown`, or lists it available before the work breakdown is read whole;
  * otherwise the commands, its offer, and whether they wait — a write under way, the screen read
- * anew, the command unavailable.
+ * anew, the command unavailable — and whether a gesture of the grid writes, which they wait for too.
  */
 function useOffered():
-  | { readonly commands: Commands; readonly offer: CommandOffer; readonly waiting: boolean }
+  | {
+      readonly commands: Commands;
+      readonly offer: CommandOffer;
+      readonly waiting: boolean;
+      readonly gesturing: boolean;
+    }
   | undefined {
   const commands = useContext(BreakdownContext);
   const offer = commands?.editing.offer;
@@ -374,6 +415,7 @@ function useOffered():
     commands,
     offer,
     waiting: commands.writing || commands.reading || !offer.is_available,
+    gesturing: commands.account.busy,
   };
 }
 
@@ -393,7 +435,9 @@ export function WorkPackageCommand({ variant }: { readonly variant: PrincipalVar
   if (offered === undefined) {
     return null;
   }
-  const { commands, offer, waiting } = offered;
+  const { commands, offer, gesturing } = offered;
+  // A gesture under way is written from the counter this command would open on: it waits for it.
+  const waiting = offered.waiting || gesturing;
   const { writing } = commands;
   return (
     <div className="flex flex-col items-end gap-1">
@@ -436,7 +480,9 @@ export function WorkPackageCommand({ variant }: { readonly variant: PrincipalVar
  * breakdown is read whole; unavailable, with the conditions it lacks; waiting, inactive and saying
  * why, while a write is under way, whose answer brings the counter (#661, #734).
  */
-export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
+export function useBreakdownCommands(
+  shown: readonly BreakdownRow[],
+): RowCommands<BreakdownRow> | undefined {
   const form = useTranslations("reference.form");
   const t = useTranslations("projectLists.workBreakdown");
   const unmet = useUnmet();
@@ -444,10 +490,27 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
   // The presses of a command while the work breakdown is unavailable: each says what it lacks.
   const [presses, setPresses] = useState(0);
   const offered = useOffered();
+  // The gestures of rank and of place (US-3700), which wait for the commands as those wait for them.
+  const gestures = useBreakdownGestures(
+    offered && {
+      project: offered.commands.editing.project,
+      from: wholeOf(offered.commands),
+      shown: new Set(shown.map((row) => row.id)),
+      held: !offered.offer.is_available
+        ? unmet(offered.offer)
+        : offered.waiting
+          ? form("writing")
+          : undefined,
+      answer: offered.commands.answer,
+      say: offered.commands.say,
+    },
+    offered?.commands.account ?? NO_ACCOUNT,
+  );
   if (offered === undefined) {
     return undefined;
   }
-  const { commands, offer, waiting } = offered;
+  const { commands, offer } = offered;
+  const waiting = offered.waiting || gestures?.busy === true;
   const { writing, id: base } = commands;
   const id = `${base}-bar`;
   const why = writing ? `${base}-writing` : unmetId(offer, id);
@@ -462,6 +525,9 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
     return rowless ? t("selectRow") : undefined;
   };
   return {
+    ...gestures,
+    // The grid drops nothing while the commands write either, nor while the gestures wait.
+    ...(gestures?.drag === undefined ? { busy: waiting } : { drag: gestures.drag, busy: waiting }),
     bar: (row) => (
       <div className="flex flex-wrap items-center gap-1 xl:shrink-0 xl:flex-nowrap">
         {on(row)
@@ -507,7 +573,7 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
         <WritingNote id={`${base}-writing`} writing={writing} />
       </div>
     ),
-    menu: (row, { cell, took }) => (
+    menu: (row, place) => (
       <>
         {why === undefined ? null : (
           <ContextMenuLabel id={`${id}-menu`} className="text-xs font-normal text-muted-foreground">
@@ -526,14 +592,16 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
                 event.preventDefault();
                 return;
               }
-              took();
-              commands.open(command.gesture, cell);
+              place.took();
+              commands.open(command.gesture, place.cell);
             }}
           >
             {command.icon}
             {command.name}
           </ContextMenuItem>
         ))}
+        {row === undefined ? null : <ContextMenuSeparator />}
+        {gestures?.menu(row, place)}
       </>
     ),
   };

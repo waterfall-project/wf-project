@@ -764,7 +764,20 @@ cellule active (`RowCommands` de `DenseGrid`) — envoie le lotissement entier d
 entière, que la page relit quand la grille le lit filtré, l'élément ajouté sans identifiant ; une
 suppression se confirme, celle d'un lot ou d'un poste en disant que les tâches qui le portent
 restent et perdent leur rattachement (WF-PLA-0170) ; un refus par champ qui vise l'élément du
-dialogue est dit à son champ, celui qui en vise un autre le nomme ; les sous-projets, cherchés par
+dialogue est dit à son champ, celui qui en vise un autre le nomme ; il se réorganise aussi dans
+sa grille (US-3700, WF-PLA-0170-A ; `breakdown-gestures.tsx`, l'adaptateur du lotissement pour
+le moteur des gestes de `grid/`, et `breakdown-moves.ts`, les places) : un élément monte ou
+descend d'un rang parmi ses frères, au menu d'une cellule et par Alt+Maj+↑/↓ — le rang se compte
+parmi les frères que la grille montre, ceux qu'elle cache, filtrée, gardant leur place dans
+l'arbre envoyé —, et la poignée de sa ligne le glisse avant ou après un frère de son parent, ou
+sous un élément du niveau au-dessus (un poste sous un autre lot, un livrable sous un autre
+poste) ; le changement de parent est réservé à la poignée, et aucun geste ne change le niveau
+d'un élément ; chaque geste envoie le lotissement entier avec ses identifiants — les tâches
+rattachées gardent leur rattachement — et le compteur lu, attend les écritures des commandes et
+les leur fait attendre (un seul compte, `StructureAccount`) ; un poste glissé sous un autre lot se
+confirme d'abord, le dialogue disant que le rattachement de sa tâche est retiré hors du
+sous-arbre de la tâche du nouveau lot, et un refus du serveur est dit à la ligne qu'il visait ;
+les sous-projets, cherchés par
 le serveur sur leur code et leur libellé (`subproject_search`), triés par lui sur chaque colonne
 (`subproject_sort_by`) et filtrés sur leurs coûts réels (`subproject_has_actual_costs`) ; les
 contributeurs, cherchés par le serveur sur le nom du compte (`contributor_search`), triés par lui

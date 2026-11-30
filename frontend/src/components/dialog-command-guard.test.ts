@@ -31,6 +31,8 @@ const OTHERWISE_OPENED: Readonly<Record<string, string>> = {
     "the dialog that names a timeline is opened by a gesture of the grid, not by a button of this source",
   "components/grid/gesture-dialog.tsx":
     "the dialog of a gesture of structure is opened by the gestures of gesture-engine.tsx — the menu and the keys of a cell —, not by a button of this source",
+  "components/projects/breakdown-gestures.tsx":
+    "the confirmation of an order item put under another work package is opened by a drop of the handles of the grid, never by a button",
   "components/reference/org-gestures.tsx":
     "the dialog of the node of arrival is opened by the gestures of gesture-engine.tsx — the menu and the keys of a row —, not by a button of this source",
   "components/grid/completion-date.tsx":

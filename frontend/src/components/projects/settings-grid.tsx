@@ -25,6 +25,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { DenseGrid } from "@/components/grid/dense-grid";
+import type { GridConfig } from "@/components/grid/columns";
 import type { GridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
 import { formatConjunction } from "@/i18n/format";
@@ -91,6 +92,15 @@ export type SettingsGridProps =
 /** The grid of the sub-projects, with the columns of the commands of its rows. */
 const EDITABLE_SUBPROJECT_GRID = subprojectGrid(true);
 
+/**
+ * The grid of the work breakdown once its commands give its rows handles (US-3700): the column of the
+ * handles numbers the rows by their place among those shown, as the API numbers none of them.
+ */
+const EDITED_BREAKDOWN_GRID: GridConfig<BreakdownRow, never, null> = {
+  ...BREAKDOWN_GRID,
+  handles: true,
+};
+
 /** Render the grid of the sub-projects, each row as the server last answered it. */
 function SubprojectGrid({
   rows,
@@ -133,7 +143,7 @@ function BreakdownGrid({
   const chips = useBreakdownChips(kinds);
   const locale = useLocale();
   const shown = useBreakdownRows(rows);
-  const commands = useBreakdownCommands();
+  const commands = useBreakdownCommands(shown);
   const retained = BREAKDOWN_KINDS.map((kind) => ({
     kind,
     count: shown.filter((row) => row.matched && row.kind === kind).length,
@@ -142,7 +152,7 @@ function BreakdownGrid({
     .map((counted) => t("retained", counted));
   return (
     <DenseGrid
-      config={BREAKDOWN_GRID}
+      config={commands?.drag === undefined ? BREAKDOWN_GRID : EDITED_BREAKDOWN_GRID}
       rows={shown}
       totals={null}
       totalsCaption={() =>
