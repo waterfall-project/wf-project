@@ -23,10 +23,14 @@ COPY extension/pom.xml ./
 # repository of Maven (/root/.m2) is a layer of the image, not a cache mount: a mount is never exported
 # to the build cache of GitHub Actions (`mode=max` exports layers), so a fresh runner found it empty,
 # while this layer came back CACHED, and `mvn package` downloaded everything again, with no retry, and
-# took a 429 (#4790, runs 45722567147 and 45876627630). The layer is replayed only when pom.xml changes;
-# the first run after such a change, after the merge of this change, or after the cache of GitHub
-# Actions evicted the layer, is the one still exposed to Central. The price: locally, the repository
-# is no longer kept from one pom.xml to the next, as the old cache mount kept it.
+# took a 429 (#4790, runs 45722567147 and 45876627630). The layer is replayed, and exposed to Central,
+# when pom.xml changes, when the cache of GitHub Actions evicted it, and wherever that cache does not
+# hold it (#5240). The merge queue reads only the cache of its own ref and of main, where the index of
+# `keycloak` holds the old layer with the cache mount: it replays this one on every run of a branch
+# that changed it, and finds it CACHED only once this Dockerfile and this pom.xml are in main, for the
+# branches level with main. On the branch itself, the job `cache` of images.yml replays it too from one
+# run to the next, by a mechanism of BuildKit not established. The price: locally, the repository is
+# no longer kept from one pom.xml to the next, as the old cache mount kept it.
 # Resolver 2 settings (Maven 3.10, native HTTP transport): connection twenty seconds, request sixty;
 # a failed or refused (429, 502, 503, 504) request is retried six times, the pause growing from ten
 # seconds to two minutes. The loop below starts the whole resolution again, three times at most, thirty
