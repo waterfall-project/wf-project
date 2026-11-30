@@ -246,6 +246,17 @@ Constats tranchés par l'auteur le 2026-11-30 au soir (un lot ajouté) :
   éprouvé au livrable ; #5358 : une touche de geste refusée pendant une écriture ou sa relecture
   est dite, non rejouée. Gardés dans EP-37, plutôt que dans US-3880b ou dans EP-30.
 
+Constats tranchés par l'auteur le 2026-11-30, tard le soir (un lot ajouté) :
+
+- US-3750b #5379 — #5016, `revisions.spec.ts:204` : l'adresse de la comparaison sur le devis
+  n'arrive pas sous la borne `WORKING` dans la file. Vue une fois dans la file d'EP-13, puis deux
+  fois dans celle d'EP-37 (pr-5323, pr-5375). Le parcours est celui d'US-0210, fusionné : le lot va
+  dans la branche où il a été vu la seconde fois. Il mesure, puis corrige, avant les autres lots ;
+- US-3880b #5307 — #5370 et #5372, les parcours des désactivés de `reference-costs.spec.ts` : les
+  durées relevées dans la file après US-3770b, l'état chargé de la grille avant de compter zéro ;
+  #5373, le commentaire de `UNIT_TESTS` et la fermeture réelle de l'infobulle ;
+- #5378 — `projects.spec.ts:403`, vu une fois : en observation.
+
 ## Conception
 
 Écrite le 2026-11-28, après la validation des US par l'auteur le même jour, contre `main`
