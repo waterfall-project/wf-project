@@ -12,15 +12,19 @@ import {
   type FakeAnswers,
   type FakeClient,
   fakeClient,
+  type FakeTiming,
   type Problem,
 } from "@/test/fixtures";
 
 import WorkloadPage, { generateMetadata } from "./page";
 
-const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
-  answers: {},
-  clients: [],
-}));
+const server = vi.hoisted(
+  (): { answers: FakeAnswers; clients: FakeClient[]; timing: FakeTiming } => ({
+    answers: {},
+    clients: [],
+    timing: {},
+  }),
+);
 
 // One client for the whole of a page, made at its first call.
 vi.mock("@/api/server", () => ({
@@ -29,7 +33,7 @@ vi.mock("@/api/server", () => ({
     if (made !== undefined) {
       return made;
     }
-    const client = fakeClient(server.answers);
+    const client = fakeClient(server.answers, server.timing);
     server.clients.push(client);
     return client;
   },
@@ -106,6 +110,7 @@ function selected(page: string, id: string): string {
 
 beforeEach(() => {
   server.clients = [];
+  server.timing = {};
   server.answers = {
     "GET /me": "me",
     "GET /projects/{project_id}": "project",
@@ -176,6 +181,52 @@ describe("the screen of the workload of a project", () => {
     expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "marked_remaining", revision_id: first });
     expect(selected(page, "revision")).toBe(first);
   });
+
+  /**
+   * Whether the workload was asked while the list of the marked revisions was still held: the
+   * order of the two reads, which the answer alone does not tell.
+   */
+  async function workloadAskedBeforeTheMarkedListAnswers(
+    search: Record<string, string>,
+  ): Promise<boolean> {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.timing = {
+      hold: (route) => (route === "GET /projects/{project_id}/revisions" ? gate : undefined),
+    };
+    const page = WorkloadPage(at(search));
+    await new Promise((resolve) => setImmediate(resolve));
+    const early = server.clients
+      .flatMap((client) => client.calls)
+      .some((call) => call.route === WORKLOAD_ROUTE);
+    release();
+    await page;
+    return early;
+  }
+
+  it("waits for the marked revisions to read the first one only on the basis of a marked revision the address names none of [US-3820] [WF-DEV-0070-A]", async () => {
+    server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+    expect(await workloadAskedBeforeTheMarkedListAnswers({ basis: "marked_remaining" })).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    [
+      "the basis of a marked revision the address names one of",
+      { basis: "marked_remaining", workload_revision: MARKED },
+    ],
+    ["the revision under way", {}],
+    ["the budget of the reference", { basis: "reference_budget" }],
+  ])(
+    "reads the workload with the other reads, not after the marked revisions, on %s [US-3820] [WF-DEV-0070-A]",
+    async (_, search) => {
+      server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+      expect(await workloadAskedBeforeTheMarkedListAnswers(search)).toBe(true);
+    },
+  );
 
   it("reads the remaining of the revision under way when the address names no basis [US-3820] [WF-DEV-0070-A]", async () => {
     const page = html(await WorkloadPage(at({ workload_revision: MARKED })));

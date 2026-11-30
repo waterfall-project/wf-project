@@ -618,6 +618,59 @@ describe("an API that does not answer (FSO-07)", () => {
     expect(await read()).toBe(reason);
   });
 
+  it("stops the delay of a part awaited when the stream is cancelled meanwhile [US-3840]", async () => {
+    fakeDeadlines();
+    // The body is silent, and a reader asks for a part: one is awaited, the delay is armed.
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: () =>
+        Promise.resolve(
+          new Response(new ReadableStream<Uint8Array>({}), {
+            headers: { "content-type": "text/plain" },
+          }),
+        ),
+    });
+    const { response } = await client.GET("/health", { parseAs: "stream" });
+    const reader = response.body?.getReader();
+    const awaited = reader?.read().catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(1);
+    // Cancelled while the part is awaited, the delay is stopped with it: it never runs out.
+    const cancelled = reader?.cancel();
+    // At once, before the part awaited gives up: the pull would stop the delay only afterwards.
+    expect(vi.getTimerCount()).toBe(0);
+    await cancelled;
+    await awaited;
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("arms no delay for a body left unread: nothing is awaited of the API [US-3840]", async () => {
+    fakeDeadlines();
+    // One part comes, then the body stays silent: the reader has not asked for more. The source
+    // arms no timer itself, so the only one counted is the client's.
+    const client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: () =>
+        Promise.resolve(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(new TextEncoder().encode("a"));
+              },
+            }),
+            { headers: { "content-type": "text/plain" } },
+          ),
+        ),
+    });
+    const { response } = await client.GET("/health", { parseAs: "stream" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(0);
+    await response.body?.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("answers as before within the delay, a body read whole and an answer without one [US-3840]", async () => {
     const answers = [Response.json({ status: "ok" }), new Response(null, { status: 204 })];
     const client = createApiClient({

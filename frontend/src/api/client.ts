@@ -279,8 +279,9 @@ function marked(error: unknown, read: boolean): unknown {
  * answer — its status and headers —, both sendings of a read. Once they have come, it is armed
  * again only while a part of the body is awaited, and starts over at each part that comes: it
  * bounds a body that stays silent, never one that flows — a backup or the result of a task
- * relayed to the browser takes the time it takes. Run out, it aborts the exchange with the
- * reason `AbortSignal.timeout` gives.
+ * relayed to the browser takes the time it takes. Run out, it aborts the exchange with a reason
+ * made by hand, identical to the one `AbortSignal.timeout` gives (a `DOMException` named
+ * `TimeoutError`, the same message).
  */
 class Deadline {
   private readonly controller = new AbortController();
