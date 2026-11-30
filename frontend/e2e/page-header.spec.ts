@@ -139,7 +139,7 @@ test("the title of a screen of a project does not move for a project of a long n
     .getByText(PROJECT_NAME)
     .first()
     .evaluate((crumb) => {
-      crumb.textContent = "A long name of a project that wraps ".repeat(2);
+      crumb.textContent = "A long name of a project that wraps ".repeat(3);
     });
   const after = await titleOf(page, screen.address);
   // The name does wrap: the test would prove nothing on a crumb that stays on its line.
