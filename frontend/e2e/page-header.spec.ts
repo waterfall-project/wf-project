@@ -16,7 +16,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { untilHydrated } from "./hydration";
-import { type AppScreen, tableScreens } from "./routes";
+import { type AppScreen, LEADING_SCREENS, tableScreens } from "./routes";
 
 test.describe.configure({ mode: "parallel" });
 test.slow();
@@ -27,24 +27,54 @@ const WINDOW = { width: 1440, height: 900 } as const;
 /** The most the top of two titles of a zone may differ, in pixels: a rounding. */
 const SAME = 1;
 
-/** Where the title of the screen stands, in the window, and at what size. */
+/** Where the title of a screen stands, in the window, and at what size. */
 interface Title {
+  readonly address: string;
   readonly top: number;
   readonly size: string;
 }
 
-/** Open a screen and measure its title, once the page is hydrated. */
+/** The crumb of the page, where it names the page shown. */
+const CRUMB = '[data-slot="breadcrumb"] [data-slot="breadcrumb-page"]';
+
+/** Wait for the crumb of the page to say where it sits, the project named when it has one. */
+async function untilCrumbed(page: Page, screen: AppScreen): Promise<void> {
+  await expect(page.locator(CRUMB).last(), `the crumb of ${screen.address}`).toBeVisible({
+    timeout: WORKING,
+  });
+  if (screen.address.startsWith("/projects/")) {
+    await expect(
+      page.locator('[data-slot="breadcrumb"]').getByText(PROJECT_NAME).first(),
+      `the project named in the crumb of ${screen.address}`,
+    ).toBeVisible({ timeout: WORKING });
+  }
+}
+
+/** Where the title of the open page stands. */
+function titleOf(page: Page, address: string): Promise<Title> {
+  return page
+    .getByRole("heading", { level: 1 })
+    .first()
+    .evaluate((element, where) => ({
+      address: where,
+      top: element.getBoundingClientRect().top,
+      size: getComputedStyle(element).fontSize,
+    }), address);
+}
+
+/** Open a screen and measure its title, once the page is hydrated and its crumb said. */
 async function measure(page: Page, screen: AppScreen): Promise<Title> {
   await compile(page.request, screen.address);
   await page.goto(screen.address);
   const title = page.getByRole("heading", { level: 1 }).first();
   await expect(title, `the title of ${screen.address}`).toBeVisible({ timeout: WORKING });
   await untilHydrated(page);
-  return title.evaluate((element) => ({
-    top: element.getBoundingClientRect().top,
-    size: getComputedStyle(element).fontSize,
-  }));
+  await untilCrumbed(page, screen);
+  return titleOf(page, screen.address);
 }
+
+/** The name of the project, which the crumb of a screen of a project shows. */
+const PROJECT_NAME = LEADING_SCREENS[0]?.name ?? "";
 
 const SCREENS = tableScreens();
 
@@ -71,18 +101,44 @@ for (const { zone, screens } of ZONES) {
       throw new Error(`no screen of ${zone}`);
     }
     const reference = await measure(page, first);
-    const apart: string[] = [`${first.address} ${String(reference.top)} ${reference.size}`];
+    const measured: Title[] = [];
     for (const screen of others) {
-      const title = await measure(page, screen);
-      apart.push(`${screen.address} ${String(title.top)} ${title.size}`);
+      measured.push(await measure(page, screen));
     }
-    for (const line of apart.slice(1)) {
-      const [address = "", top = "", size = ""] = line.split(" ");
+    for (const title of measured) {
       expect(
-        Math.abs(Number(top) - reference.top),
-        `the title of ${address} against that of ${first.address}`,
+        Math.abs(title.top - reference.top),
+        `the title of ${title.address} against that of ${first.address}`,
       ).toBeLessThanOrEqual(SAME);
-      expect(size, `the size of the title of ${address}`).toBe(reference.size);
+      expect(title.size, `the size of the title of ${title.address}`).toBe(reference.size);
     }
   });
 }
+
+test("the title of a screen of a project does not move for a project of a long name, wrapped on two lines [US-3800]", async ({
+  page,
+}) => {
+  test.setTimeout(WORKING * 4);
+  await page.setViewportSize(WINDOW);
+  const [screen] = SCREENS.filter((one) => one.address.startsWith("/projects/"));
+  if (screen === undefined) {
+    throw new Error("no screen of a project");
+  }
+  const before = await measure(page, screen);
+  // The fake back names its project once: the name is lengthened in the page, which is what the
+  // bar lays out. A name that takes the line — and the crumb of the page under it — makes three
+  // lines, and the bar, which keeps two (US-3780), grows: the title moves then, which this test
+  // does not claim to prevent.
+  await page
+    .locator('[data-slot="breadcrumb"]')
+    .getByText(PROJECT_NAME)
+    .first()
+    .evaluate((crumb) => {
+      crumb.textContent = "A long name of a project that wraps ".repeat(3);
+    });
+  const after = await titleOf(page, screen.address);
+  expect(
+    Math.abs(after.top - before.top),
+    `the title of ${screen.address} with a long name`,
+  ).toBeLessThanOrEqual(SAME);
+});
