@@ -33,20 +33,27 @@ HISTORY = """\
 """
 
 
-def folder_of(tmp_path: Path, *names: str) -> Path:
+DAY = date(2026, 12, 31)
+"""The day the records are read on: after every one of them, unless a test says otherwise."""
+MENTION = "Vérifiée en recette. Un test."
+
+
+def folder_of(tmp_path: Path, *names: str, text: str = "# Procès-verbal\n") -> Path:
     """Make a ``docs/recette`` that holds these files, and a specification telling the history."""
     folder = tmp_path / "recette"
     folder.mkdir()
     for name in names:
-        (folder / name).write_text("# Procès-verbal\n", encoding="utf-8")
+        (folder / name).write_text(text, encoding="utf-8")
     (tmp_path / "spec.md").write_text(HISTORY, encoding="utf-8")
     return folder
 
 
-def read(tmp_path: Path, *names: str) -> records.Records:
-    folder = folder_of(tmp_path, *names)
-    requirements = document((RECORDED, "F0"), ("WF-DAT-0100-A", "F0"))
-    return records.read(requirements, folder, tmp_path / "spec.md")
+def read(
+    tmp_path: Path, *names: str, verification: str = MENTION, text: str = "# Procès-verbal\n"
+) -> records.Records:
+    folder = folder_of(tmp_path, *names, text=text)
+    requirements = document((RECORDED, "F0"), ("WF-DAT-0100-A", "F0"), verification=verification)
+    return records.read(requirements, folder, tmp_path / "spec.md", DAY)
 
 
 def test_the_revisions_of_a_requirement_are_the_rows_of_the_history_that_name_it() -> None:
@@ -99,21 +106,69 @@ def test_the_latest_record_of_a_requirement_counts(tmp_path: Path) -> None:
     assert found.outdated == {}
 
 
-def test_a_record_that_names_a_revision_the_document_moved_past_is_out_of_date(
+def test_a_record_that_names_a_revision_after_the_current_one_is_an_error_naming_the_file(
     tmp_path: Path,
 ) -> None:
     found = read(tmp_path, "WF-EXP-0060-B-2026-12-03.md")
-    assert found.current == {}
-    assert found.outdated[RECORDED].held == date(2026, 12, 3)
+    assert (found.current, found.outdated) == ({}, {})
+    assert len(found.errors) == 1
+    assert "WF-EXP-0060-B-2026-12-03.md" in found.errors[0]
+    assert "after the current one" in found.errors[0]
+
+
+def test_a_record_of_the_revision_before_the_current_one_stands_by_its_date_alone(
+    tmp_path: Path,
+) -> None:
+    # « -A- » facing a requirement in « -B », dated between the last two revisions of the document.
+    folder = folder_of(tmp_path, "WF-EXP-0060-A-2026-11-10.md")
+    requirements = document(("WF-EXP-0060-B", "F0"), verification=MENTION)
+    found = records.read(requirements, folder, tmp_path / "spec.md", DAY)
+    assert found.current["WF-EXP-0060-B"].held == date(2026, 11, 10)
+    assert (found.outdated, found.errors) == ({}, ())
+    # Before the previous version it is out of date, by its date, not by its letter.
+    (folder / "WF-EXP-0060-A-2026-11-10.md").rename(folder / "WF-EXP-0060-A-2026-11-07.md")
+    found = records.read(requirements, folder, tmp_path / "spec.md", DAY)
+    assert (found.current, found.errors) == ({}, ())
+    assert found.outdated["WF-EXP-0060-B"].held == date(2026, 11, 7)
 
 
 def test_a_record_of_the_current_revision_stands(tmp_path: Path) -> None:
     assert RECORDED in read(tmp_path, "WF-EXP-0060-A-2026-12-03.md").current
 
 
-def test_the_template_of_a_record_is_no_record(tmp_path: Path) -> None:
-    found = read(tmp_path, "WF-EXP-0060-AAAA-MM-JJ.md")
+@pytest.mark.parametrize("name", ["WF-EXP-0060-AAAA-MM-JJ.md", "WF-EXP-0060-A-AAAA-MM-JJ.md"])
+def test_the_template_of_a_record_is_no_record(tmp_path: Path, name: str) -> None:
+    found = read(tmp_path, name)
     assert (found.current, found.outdated, found.errors) == ({}, {}, ())
+
+
+def test_a_record_that_still_holds_the_box_of_the_template_is_an_error_naming_the_file(
+    tmp_path: Path,
+) -> None:
+    found = read(tmp_path, "WF-EXP-0060-2026-12-03.md", text="> **Gabarit, non rempli.** Copier.\n")
+    assert found.current == {}
+    assert len(found.errors) == 1
+    assert "WF-EXP-0060-2026-12-03.md" in found.errors[0]
+    assert "Gabarit, non rempli" in found.errors[0]
+
+
+def test_a_record_dated_after_the_day_is_an_error_naming_the_file(tmp_path: Path) -> None:
+    found = read(tmp_path, "WF-EXP-0060-2027-01-01.md")
+    assert found.current == {}
+    assert "WF-EXP-0060-2027-01-01.md" in found.errors[0]
+    assert "a day to come" in found.errors[0]
+    (tmp_path / "again").mkdir()
+    assert RECORDED in read(tmp_path / "again", "WF-EXP-0060-2026-12-31.md").current
+
+
+def test_a_record_of_a_requirement_not_verified_at_acceptance_is_an_error_naming_the_file(
+    tmp_path: Path,
+) -> None:
+    found = read(tmp_path, "WF-EXP-0060-2026-12-03.md", verification="Un test automatisé.")
+    assert (found.current, found.outdated) == ({}, {})
+    assert len(found.errors) == 1
+    assert "WF-EXP-0060-2026-12-03.md" in found.errors[0]
+    assert "no record covers it" in found.errors[0]
 
 
 @pytest.mark.parametrize(
@@ -182,8 +237,23 @@ def test_a_record_out_of_date_covers_nothing_and_the_report_says_so(tmp_path: Pa
     )
 
 
+def test_a_record_of_a_requirement_without_the_mention_covers_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # An F0 requirement with no test and no « Vérifiée en recette », and a record: uncovered, and
+    # the report fails naming the useless file.
+    held = read(tmp_path, "WF-EXP-0060-2026-12-03.md", verification="Un test.")
+    requirements = document(("WF-EXP-0060-A", "F0"), verification="Un test.")
+    result = coverage.with_records(coverage.report(requirements, [], DECLARATION), held)
+    assert result.uncovered == ["WF-EXP-0060-A"]
+    assert result.covering_records == {}
+    prepared(monkeypatch, held, "Un test.")
+    assert coverage.main(["--release"]) == 1
+    assert "WF-EXP-0060-2026-12-03.md" in capsys.readouterr().err
+
+
 def test_a_requirement_covered_by_a_test_and_a_record_lists_both(tmp_path: Path) -> None:
-    requirements = document(("WF-EXP-0060-A", "F0"))
+    requirements = document(("WF-EXP-0060-A", "F0"), verification=MENTION)
     held = read(tmp_path, "WF-EXP-0060-2026-12-03.md")
     cited = [Citation("WF-EXP-0060-A", "backend/tests/test_a.py::test_a", "back")]
     table = coverage.with_records(coverage.report(requirements, cited, DECLARATION), held).markdown(

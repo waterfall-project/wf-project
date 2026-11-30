@@ -68,10 +68,7 @@ from typing import TypeGuard
 
 from wftools import REPOSITORY, paths, projection, records, roadmap, titles
 from wftools.marks import MARK, STORY
-from wftools.records import Record
-
-ACCEPTANCE = "Vérifiée en recette"
-"""What opens the Vérif field of a requirement an acceptance report covers (WF-QUA-0010)."""
+from wftools.records import ACCEPTANCE, Record
 
 FRONT_FAMILIES = frozenset({"front", "end-to-end"})
 """The families of ``tools/paths.toml`` whose tests run the front, against a fake back.

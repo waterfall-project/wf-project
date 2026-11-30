@@ -14,33 +14,37 @@ identifier of its requirement and dated: ``WF-EXP-0060-2026-12-03.md``, or with 
 letter, ``WF-EXP-0060-A-2026-12-03.md``. The template of a record, ``WF-EXP-0060-AAAA-MM-JJ.md``,
 is no record: it is dated by no day, and it covers nothing.
 
+A record covers a requirement whose Vérif opens with « Vérifiée en recette » and no other: a
+record of a requirement without that mention is an error, which names the file, and covers nothing.
+
 A record is out of date when it precedes the previous version of its requirement: « La publication
 d'une version est refusée s'il reste une exigence F0 […] dont le procès-verbal est absent ou
 antérieur à la version précédente de l'exigence. » The versions of a requirement are the revisions
 of the document that name it, in the table « Historique des modifications » of the specification,
 each with its date; the previous version is the one before the revision that wrote the current
 text, so that a record taken between the two still stands. A requirement named by one revision
-alone, or by none, has no previous version: no record of it is out of date, but for one that names
-a revision letter the document has moved past. Of several records of a requirement, the latest
-counts.
+alone, or by none, has no previous version: no record of it is out of date. The date alone says
+it: the revision letter of the name is no measure of age, and a record of the revision before the
+current one stands if it is dated within the previous version. Of several records of a requirement,
+the latest counts.
 
-A file of ``docs/recette/`` named like a record that no requirement of the document owns, or dated
-by a day the calendar lacks, is an error: it covers nothing and is named, as an unknown citation
-of a test is.
+A file of ``docs/recette/`` is an error, which names it and covers nothing, as an unknown citation
+of a test is, when it is named like a record that no requirement of the document owns, or for a
+requirement that no acceptance covers, or dated by a day the calendar lacks or a day to come, or
+by a revision letter after the current one, or when it still holds the box « Gabarit, non rempli »
+of the template.
 """
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, projection
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
-
-    from wftools import projection
 
 RECORDS = REPOSITORY / "docs" / "recette"
 """Where the records of acceptance are versioned."""
@@ -48,7 +52,11 @@ SPECIFICATION = REPOSITORY / "docs" / "spec" / "waterfall-spec.md"
 _NAME = re.compile(
     r"(?P<key>WF-[A-Z]+-\d{4})(?:-(?P<revision>[A-Z]))?-(?P<date>\d{4}-\d{2}-\d{2})\.md"
 )
-_TEMPLATE = re.compile(r"WF-[A-Z]+-\d{4}-AAAA-MM-JJ\.md")
+_TEMPLATE = re.compile(r"WF-[A-Z]+-\d{4}(?:-[A-Z])?-AAAA-MM-JJ\.md")
+ACCEPTANCE = "Vérifiée en recette"
+"""What opens the Vérif field of a requirement an acceptance record covers (WF-QUA-0010)."""
+UNFILLED = "Gabarit, non rempli"
+"""What the box of the template says, and a record that is filled in no longer does."""
 _REVISION_ROW = re.compile(r"^\|\s*[\d.]+\s*\|\s*(\d{2})/(\d{2})/(\d{4})\s*\|(.*)$", re.MULTILINE)
 _KEY = re.compile(r"WF-[A-Z]+-\d{4}")
 
@@ -90,12 +98,29 @@ def previous_version(days: Iterable[date]) -> date | None:
     return ordered[-2] if len(ordered) > 1 else None
 
 
+def _problem(
+    file: Path, requirement: projection.Requirement, revision: str | None, held: date, day: date
+) -> str:
+    """Tell what keeps a file of the folder from being a record of its requirement, or ``""``."""
+    if not projection.normalize(requirement.verification).startswith(ACCEPTANCE):
+        return f"{requirement.identifier} is not « {ACCEPTANCE} »: no record covers it"
+    if revision is not None and revision > requirement.revision:
+        return f"the revision {revision} is after the current one, {requirement.revision}"
+    if held > day:
+        return f"{held.isoformat()} is a day to come"
+    if UNFILLED in file.read_text(encoding="utf-8"):
+        return f"the box « {UNFILLED} » of the template is still there"
+    return ""
+
+
 def read(
     requirements: Iterable[projection.Requirement],
     directory: Path = RECORDS,
     specification: Path = SPECIFICATION,
+    today: date | None = None,
 ) -> Records:
     """Read the records of a folder and tell, for each requirement, whether its record stands."""
+    day = today or datetime.now(UTC).date()
     by_key = {requirement.key: requirement for requirement in requirements}
     history = (
         revisions(specification.read_text(encoding="utf-8")) if specification.is_file() else {}
@@ -116,11 +141,12 @@ def read(
         except ValueError:
             errors.append(f"{file.name}: {named['date']} is no day of the calendar")
             continue
+        if problem := _problem(file, requirement, named["revision"], held, day):
+            errors.append(f"{file.name}: {problem}")
+            continue
         record = Record(f"{directory.name}/{file.name}", requirement.identifier, held)
         previous = previous_version(history.get(requirement.key, ()))
-        moved = named["revision"] not in (None, requirement.revision)
-        stands = not moved and (previous is None or held >= previous)
-        target = current if stands else outdated
+        target = current if previous is None or held >= previous else outdated
         if record.identifier not in target or target[record.identifier].held < held:
             target[record.identifier] = record
     for identifier in current:
