@@ -591,9 +591,8 @@ describe("the layout a grid gives its gestures [US-3670]", () => {
     expect(submenu).toEqual([]);
   });
 
-  it("asks a line of a summary or a milestone on Insert, which takes none: nothing happens [US-3670]", () => {
-    const milestone = { ...LEAF, task: { ...LEAF.task, is_milestone: true } } as typeof LEAF;
-    for (const row of [SUMMARY, milestone]) {
+  it("asks a line of a summary or a milestone on Insert, which takes none: the gesture is not offered [US-3670]", () => {
+    for (const row of [SUMMARY, MILESTONE]) {
       expect(gestureOfKey(row, PRESSED, LINES_FIRST)).toBe("line");
       expect(gesturesOn(row, lines)).not.toContain("line");
     }

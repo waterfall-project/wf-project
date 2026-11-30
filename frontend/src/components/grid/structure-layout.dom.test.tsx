@@ -127,6 +127,20 @@ describe("the layout of the gestures a grid gives", () => {
     expect(screen.getByRole("dialog", { name: "Insérer au-dessous" })).toBeInTheDocument();
   });
 
+  it("does nothing on Insert on a summary or a milestone of the estimate, which take no line [US-3670]", async () => {
+    const client = fakeClient({});
+    server.client = client;
+    render(estimateGrid());
+    for (const label of ["Poste de commande", "Réception usine"]) {
+      const at = estimate.items.findIndex((node) => node.task?.label === label);
+      await activate(at);
+      await userEvent.keyboard("{Insert}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(labelAt(at)).toHaveFocus();
+    }
+    expect(client.calls.filter((call) => !call.route.startsWith("GET "))).toEqual([]);
+  });
+
   it("keeps Insert for the task below in the planning [US-3670]", async () => {
     render(planningGrid());
     await activate(0);
