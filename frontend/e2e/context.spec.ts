@@ -274,6 +274,37 @@ test("from the estimate of the revision under way, a marked revision is chosen f
   await expect(banner(page).getByRole("button", { name: CHOOSE_BASE })).toBeVisible();
 });
 
+test("at 360 points the fact of the revision, wrapped, keeps a vertical gap between its lines [US-3790]", async ({
+  page,
+}) => {
+  await compile(page.request, `${IN_REVISION}/planning`);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openHydrated(page, `${IN_REVISION}/planning`);
+  // The container of the fact is the parent of its term.
+  const fact = banner(page)
+    .getByRole("term")
+    .filter({ hasText: /^Révision$/ })
+    .locator("xpath=..");
+  const lines = await fact.evaluate((element) => {
+    const rows = [...element.children].map((child) => child.getBoundingClientRect());
+    const style = getComputedStyle(element);
+    return {
+      gap: Number.parseFloat(style.rowGap),
+      // The distance from the bottom of a line to the top of the next, over the lines the fact has.
+      between: rows
+        .slice(1)
+        .map((box, index) => box.top - (rows[index]?.bottom ?? 0))
+        .filter((distance) => distance > 0),
+      lines: new Set(rows.map((box) => Math.round(box.top))).size,
+    };
+  });
+  expect(lines.gap, "the vertical gap of the fact of the revision").toBeGreaterThanOrEqual(4);
+  expect(lines.lines, "the fact of the revision wraps at 360 points").toBeGreaterThan(1);
+  for (const distance of lines.between) {
+    expect(distance, "the gap between two lines of the fact").toBeGreaterThanOrEqual(3.5);
+  }
+});
+
 test("a comparison active on the planning is still active on the estimate, then on the remaining to commit, with the same base [WF-IHM-0010-A]", async ({
   page,
 }) => {

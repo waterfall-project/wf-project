@@ -24,9 +24,21 @@ import {
 import { Separator } from "@/components/ui/separator";
 import type { components } from "@/api/generated/schema";
 import { type Crumb, type CrumbLabel, crumbsOf } from "@/navigation/breadcrumbs";
+import { cn } from "@/components/ui/utils";
 import { readContext } from "@/navigation/context";
 
 import { type ShownProject, useShownProject } from "./shown-project";
+
+/**
+ * The rule of the shell, which the generic breadcrumb (`ui/breadcrumb.tsx`) does not carry: a line
+ * of steps cut by the width below the breakpoint `wide` of the theme (1440 points, `theme/globals.css`),
+ * and from it the crumb read whole, wrapped as a text. `TopBar` reads the same breakpoint for the
+ * height of its bar.
+ */
+const LIST = "flex-nowrap wide:block";
+const ITEM = "wide:inline";
+const STEP = "wide:overflow-visible wide:break-words wide:whitespace-normal";
+const SEPARATOR = "wide:mx-1.5 wide:inline-block wide:align-middle";
 
 /** Render where the page shown sits, for a session of the permissions given. */
 export function Breadcrumbs({
@@ -59,24 +71,23 @@ export function Breadcrumbs({
     <>
       <Separator orientation="vertical" className="h-4!" />
       <Breadcrumb aria-label={t("breadcrumbs.label")} className="min-w-0 flex-1">
-        {/* 1440: the same threshold as the height of the bar (`TopBar`) and of the steps (`ui/breadcrumb.tsx`). */}
-        <BreadcrumbList className="flex-nowrap min-[1440px]:flex-wrap">
+        <BreadcrumbList className={LIST}>
           {crumbs.map((crumb, index) => {
             const last = index === crumbs.length - 1;
             return (
               <Fragment key={crumb.kind === "label" ? crumb.label : crumb.projectId}>
-                {index === 0 ? null : <BreadcrumbSeparator />}
-                <BreadcrumbItem>
+                {index === 0 ? null : <BreadcrumbSeparator className={SEPARATOR} />}
+                <BreadcrumbItem className={ITEM}>
                   {crumb.href === undefined || last ? (
                     <BreadcrumbPage
                       title={text(crumb)}
                       aria-current={last ? "page" : undefined}
-                      className={last ? "font-medium" : "text-muted-foreground"}
+                      className={cn(STEP, last ? "font-medium" : "text-muted-foreground")}
                     >
                       {text(crumb)}
                     </BreadcrumbPage>
                   ) : (
-                    <BreadcrumbLink href={crumb.href} title={text(crumb)}>
+                    <BreadcrumbLink href={crumb.href} title={text(crumb)} className={STEP}>
                       {text(crumb)}
                     </BreadcrumbLink>
                   )}
