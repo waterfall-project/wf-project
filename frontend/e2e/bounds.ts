@@ -49,7 +49,8 @@ export const WORKING = 15_000;
  * How long a slow read is waited for, in milliseconds: the measure waits so for a grid, a page
  * settled, an answer, under the load of eight users at once, where the estimate took past fifteen
  * seconds to show (`measure/steps.ts`); and a path of the service waits so for the remaining to
- * commit compared, the heaviest read of PRJ-001 (#4326).
+ * commit compared, the heaviest read of PRJ-001 (#4326), and for the address of any comparison of
+ * PRJ-001, which the browser shows only with the payload of the screen compared (#5016).
  *
  * Measured on 2026-11-21 by `make e2e-service` on a quiet slot (`revisions.spec.ts`, the comparison
  * of the current revision of PRJ-001 to its reference): the address of the remaining to commit

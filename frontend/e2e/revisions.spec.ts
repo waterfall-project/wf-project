@@ -21,6 +21,7 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { SECOND_TASK_DAYS, seedPlanning } from "./planning-seed";
 import { rowAt, scrollToFoot } from "./scroll";
+import { ScreenSteps } from "./screen-steps";
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -188,11 +189,24 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
   // the fake back, the offer v1.0 designated in the witness of the service.
   const reference = page.getByRole("menuitemradio", { name: /\(référence\)$/ });
   const named = (await reference.innerText()).replace(/\s*\(référence\)$/, "");
-  await reference.click();
-  await expect(page).toHaveURL(new RegExp(`${BASE}/${screen}\\?${REFERENCE_PARAMETER}$`), {
-    timeout: WORKING,
+  // The address of the comparison comes with the payload of the screen compared, which the server
+  // renders once the read of the comparison is answered (`router.push` of Next commits the address
+  // with its payload): the wait is that of the read, `LOADED`, not `WORKING` (#5016). Measured on a
+  // quiet slot (2026-11-30): the read of the comparison, the only one of the click, 2.0 s at the
+  // API, the address 3.0 s after the click on the estimate, 2.6 s on the planning; in the queue the
+  // same read took 12.5 to 24.3 s (`bounds.ts`), and the estimate overran `WORKING` three times
+  // (runs 45765660534, 46383753405, 46501787494). Each step is written in the log of the run, with
+  // the payload under way (`ScreenSteps`), for the next passage to measure.
+  const steps = new ScreenSteps(page, `comparison on the ${screen}`);
+  await steps.timed("base chosen, address shown", async () => {
+    await reference.click();
+    await expect(page).toHaveURL(new RegExp(`${BASE}/${screen}\\?${REFERENCE_PARAMETER}$`), {
+      timeout: LOADED,
+    });
   });
-  await expect(comparedTo).toContainText(named);
+  await steps.timed("base named in the banner", () =>
+    expect(comparedTo).toContainText(named, { timeout: WORKING }),
+  );
   return { comparedTo, named, compared: new URL(page.url()).search };
 }
 
