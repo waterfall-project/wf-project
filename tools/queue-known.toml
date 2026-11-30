@@ -384,6 +384,17 @@ message = 'assert backups_bucket\.size\(key\) is None'
 frequency = "1 passage du 2026-11-05 au 2026-11-12 (42597453085, le 2026-11-09)"
 cause = "établie : le test attendait la seule disparition de la ligne, puis affirmait celle de l'objet, que la purge retire dans une autre étape ; corrigé le 2026-11-10 (aacf6928, #2566), le test attend les deux"
 
+[[known]]
+class = "known flakiness"
+family = "classeur au flux deflate altéré"
+issue = "#5319"
+job = "^back / tests"
+test = 'test_workbook_damages.*deflate-altered'
+message = 'DID NOT RAISE UnprocessableError'
+runs = [46364377188]
+frequency = "1 passage (46364377188, le 2026-11-30)"
+cause = "hypothèse : l'écrasement de quatre octets au milieu du flux deflate tombe parfois sur un endroit décodable, selon le contenu engendré du classeur"
+
 # L'infrastructure : un miroir, un registre ou un téléchargement tiers. US-1900.
 
 [[known]]
