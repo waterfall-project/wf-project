@@ -7,9 +7,9 @@
  * task that analyses it goes to the tracker of the shell (WF-ARC-0090), and the screen shows the
  * report of the import — its analysis under way, until the tracker offers to read the screen anew.
  * Nothing is judged of the content of the file here: its format and its version are the
- * analysis' to check (WF-INTF-0070), and a refusal is told under the form (`OutcomeNotice`) — or, the form cancelled while the
- * file was sent, under the commands (#4902); its
- * size only, past the largest an import takes (§4.6.2), is refused at once. An extraction of
+ * analysis' to check (WF-INTF-0070), and a refusal is told under the form (`OutcomeNotice`) —
+ * or, the form cancelled while the file was sent, under the commands (#4902); its size only, past
+ * the largest an import takes (§4.6.2), is refused at once. An extraction of
  * actual costs declares the period it covers, if the user gives it.
  */
 "use client";
