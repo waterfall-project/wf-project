@@ -3088,7 +3088,17 @@ injoignable ; réessayez dans un instant. ». Tout autre rejet d'une écriture �
 liste ne nomme pas, ou aucun — la fait `Dropped`, dont le décodeur fait une issue `unreachable` avec
 `sent` : `OutcomeNotice` dit que l'opération a pu aboutir, et relit l'écran (`router.refresh`), la
 commande indisponible jusqu'au retour de la relecture (US-2240). La liste est celle des codes qui
-disent que rien n'est parti : dire de recommencer une écriture peut-être faite est l'erreur évitée. `WATERFALL_API_CONNECTIONS` dit
+disent que rien n'est parti : dire de recommencer une écriture peut-être faite est l'erreur évitée.
+Chaque échange est borné par un délai (`Deadline`), joint au signal que son appelant donne, s'il en
+donne un, et remis à `fetch` lui-même : `READ_TIMEOUT_MS`, 30 secondes, pour une lecture — ses deux
+envois, la seconde n'ayant que le reste —, `WRITE_TIMEOUT_MS`, 60 secondes, pour une écriture, son
+envoi compris. Il borne l'attente de la réponse, jusqu'à ses en-têtes ; le corps, lui, n'est borné
+que comme une inactivité : coupé s'il reste muet pendant le même délai, qui repart à chaque morceau
+reçu — une sauvegarde ou le résultat d'une tâche relayés au navigateur prennent le temps qu'il faut.
+Une lecture qui dépasse son délai est l'API hors d'atteinte (`Unreachable`), une écriture qui dépasse
+le sien est `Dropped`, comme ci-dessus : elle était partie (US-3840). Un appelant qui abandonne
+l'échange reçoit sa propre raison, quelle qu'elle soit. Sans eux, seuls les délais d'undici, cinq
+minutes, bornaient l'attente. `WATERFALL_API_CONNECTIONS` dit
 comment le serveur tient ses connexions : `kept`, ou rien, en production comme en développement ;
 `closed`, une connexion par requête, fermée une fois répondue (`Connection: close`), que seul le
 harnais pose (« Un parcours de bout en bout »), et que le serveur, démarré ainsi hors du harnais du
@@ -5841,7 +5851,9 @@ ses paramètres, jamais une phrase.
   tombé. Une réponse d'erreur sans enveloppe, ou dont le `code` manque au catalogue — un
   service plus récent que le front —, vaut `INTERNAL_ERROR`, « erreur inattendue », au
   statut reçu, avec le `correlation_id` de l'enveloppe quand il a la forme du contrat, que l'avis
-  présente en référence (WF-OBS-0020, #2264) : l'écran n'affiche jamais une clé brute. Le composant le dit par
+  présente en référence (WF-OBS-0020, #2264) : l'écran n'affiche jamais une clé brute. Le code d'un
+  refus par champ (`fields[].code`) que le catalogue ne connaît pas vaut de même
+  `VALIDATION_FAILED`, sans ses paramètres, son pointeur gardé (US-3840). Le composant le dit par
   `OutcomeNotice` (`frontend/src/components/commands/`), en alerte : la phrase de
   `problemMessage`, qui nomme aussi les objets que le refus ne donne que par leurs identifiants
   quand l'écran les a lus (`names`) ; les lignes ou les projets nommés au-delà de la phrase, hors de
