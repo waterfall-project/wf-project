@@ -7,11 +7,12 @@
  * version without losing the text, and the note icon of a described task previews it and opens the
  * pane on it.
  */
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Selection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { type ReactNode, use, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
@@ -120,6 +121,50 @@ function written(client: FakeClient) {
   return client.calls
     .filter((call) => call.route === TASK)
     .map((call) => ({ node: call.path.split("/").at(-2), body: call.body }));
+}
+
+// The reading of the plan the test holds: a transition that suspends until `release`.
+const gate: {
+  hold: ((reading: Promise<void>) => void) | undefined;
+  release: (() => void) | undefined;
+} = { hold: undefined, release: undefined };
+
+/** Above the grid: suspends, in the transition of the refresh, while the test holds it. */
+function Gate({ children }: { readonly children: ReactNode }) {
+  const [held, setHeld] = useState<Promise<void> | undefined>(undefined);
+  useEffect(() => {
+    gate.hold = setHeld;
+  }, []);
+  if (held !== undefined) {
+    use(held);
+  }
+  return children;
+}
+
+/** The refresh that does not end until `release`. */
+function hold() {
+  gate.hold?.(
+    new Promise<void>((resolve) => {
+      gate.release = resolve;
+    }),
+  );
+}
+
+/** Run the gestures during the held reading: React tells a suspense inside a sync `act` a fault. */
+async function holding(gestures: () => void) {
+  await act(async () => {
+    gestures();
+    await Promise.resolve();
+  });
+}
+
+/** Let the held reading end, the plan being what `answer` renders. */
+async function release(answer: () => void) {
+  await act(async () => {
+    answer();
+    gate.release?.();
+    await Promise.resolve();
+  });
 }
 
 /** Open the pane by the button of the bar. */
@@ -465,7 +510,7 @@ describe("the pane « Détails » of the planning", () => {
     const user = userEvent.setup();
     const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
     const client = serve({ [TASK]: { problem } });
-    const view = render(grid(studies));
+    const view = render(<Gate>{grid(studies)}</Gate>);
     await user.click(nameAt(SECOND));
     const pane = await open(user);
     const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
@@ -473,12 +518,16 @@ describe("the pane « Détails » of the planning", () => {
     typed(text, "Refusé");
     await user.keyboard("{Escape}");
     const alert = await within(pane).findByRole("alert");
-    // The plan is read again as the pane is closed: the refresh answers after the click.
-    router.refresh.mockImplementationOnce(() => {
-      view.rerender(grid(described(SECOND)));
+    // The reading lasts until the test lets it end.
+    router.refresh.mockImplementationOnce(hold);
+    await holding(() => {
+      fireEvent.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
+      fireEvent.click(screen.getByRole("button", { name: "Détails" }));
     });
-    await user.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
-    await user.click(screen.getByRole("button", { name: "Détails" }));
+    expect(screen.queryByRole("region", { name: "Détails" })).toBeNull();
+    await release(() => {
+      view.rerender(<Gate>{grid(described(SECOND))}</Gate>);
+    });
     const again = await open(user);
     await waitFor(() => {
       expect(within(again).queryByRole("alert")).toBeNull();
@@ -486,6 +535,35 @@ describe("the pane « Détails » of the planning", () => {
     expect(
       await within(again).findByRole("textbox", { name: "Description de la tâche" }),
     ).toHaveTextContent("Contexte des études");
+    expect(written(client)).toHaveLength(1);
+  });
+
+  it("does not save the text typed on a task whose reading ends with the pane closed [US-3740]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    const client = serve({ [TASK]: { problem } });
+    const view = render(<Gate>{grid(studies)}</Gate>);
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Refusé");
+    await user.keyboard("{Escape}");
+    const alert = await within(pane).findByRole("alert");
+    typed(text, " et retapé");
+    router.refresh.mockImplementationOnce(hold);
+    await holding(() => {
+      fireEvent.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
+      fireEvent.click(screen.getByRole("button", { name: "Détails" }));
+    });
+    await release(() => {
+      view.rerender(<Gate>{grid(described(SECOND))}</Gate>);
+    });
+    const again = await open(user);
+    expect(
+      await within(again).findByRole("textbox", { name: "Description de la tâche" }),
+    ).toHaveTextContent("Contexte des études");
+    expect(within(again).queryByRole("alert")).toBeNull();
     expect(written(client)).toHaveLength(1);
   });
 

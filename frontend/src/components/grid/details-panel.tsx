@@ -19,7 +19,8 @@
  * it refused — is kept by the ledger (`DescriptionLedger`), above the pane and the task shown: a
  * save left by the change of row or the closing of the pane is answered after the task has gone,
  * and its refusal is still told, its text given back to the editor on the return to the task
- * (#5202).
+ * (#5202). The reading of a task again is carried by the ledger too (`useDescriptionLedger`): it
+ * ends, and gives up the refusal, even if the pane was closed meanwhile (#5328).
  */
 "use client";
 
@@ -64,6 +65,8 @@ export class DescriptionLedger {
   // How many times each task was read again, and the tasks being read now.
   private readonly rereadCounts = new Map<string, number>();
   private readonly waiting = new Set<string>();
+  // The tasks the reading under way is for: the ones asked meanwhile wait for the next.
+  private readonly inFlight = new Set<string>();
   private refresh: () => void = () => undefined;
 
   /** How the holder reads the plan again: given by `useDescriptionLedger`. */
@@ -119,20 +122,36 @@ export class DescriptionLedger {
   /** The reading of a task is asked: marked now, resolved by `settle` once the server answered. */
   reread(nodeId: string) {
     this.waiting.add(nodeId);
+    if (this.inFlight.size === 0) {
+      this.start();
+    }
+  }
+
+  private start() {
+    this.waiting.forEach((nodeId) => {
+      this.inFlight.add(nodeId);
+    });
     this.refresh();
   }
 
-  /** The reading ended: the refusals of the tasks read are given up, their editors start over. */
+  /**
+   * The reading ended: the refusals of the tasks it was for are given up, their editors start over.
+   * A task asked while it ran is read by a reading of its own.
+   */
   settle() {
-    if (this.waiting.size === 0) {
+    if (this.inFlight.size === 0) {
       return;
     }
-    this.waiting.forEach((nodeId) => {
+    this.inFlight.forEach((nodeId) => {
+      this.waiting.delete(nodeId);
       this.refusals.delete(nodeId);
       this.rereadCounts.set(nodeId, this.rereadsOf(nodeId) + 1);
     });
-    this.waiting.clear();
+    this.inFlight.clear();
     this.notify();
+    if (this.waiting.size > 0) {
+      this.start();
+    }
   }
 
   /** The text typed again: « Enregistré » is no longer true. */

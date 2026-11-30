@@ -13,6 +13,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 
+import { ROW_NUMBER_WIDTH } from "./grid-table";
 import { PLANNING_GRID } from "./planning";
 import { PaneSeparator } from "./pane-separator";
 import { WRITE_DELAY } from "./settings";
@@ -40,7 +41,7 @@ const planning = example("nodes_planning") as NodeList;
 
 // The room of the frame, and the width of the row numbers pinned before the columns of the grid.
 const FRAME = 1200;
-const ROW_NUMBERS = 48;
+const ROW_NUMBERS = ROW_NUMBER_WIDTH;
 
 function sum(widths: readonly number[]): number {
   return widths.reduce((total, width) => total + width, 0);
