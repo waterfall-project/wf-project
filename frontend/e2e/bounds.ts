@@ -50,7 +50,10 @@ export const WORKING = 15_000;
  * settled, an answer, under the load of eight users at once, where the estimate took past fifteen
  * seconds to show (`measure/steps.ts`); and a path of the service waits so for the remaining to
  * commit compared, the heaviest read of PRJ-001 (#4326), and for the address of any comparison of
- * PRJ-001, which the browser shows only with the payload of the screen compared (#5016).
+ * PRJ-001, which the browser shows only with the payload of the screen compared (#5016: the address
+ * overran `WORKING` in runs 45765660534, 46383753405 and 46501787494; the whole paths of the
+ * comparison took 19.2 to 49.4 s in the eight passages of the queue of 2026-11-30, runs 46463194829
+ * to 46509212817, no passage measuring the address alone).
  *
  * Measured on 2026-11-21 by `make e2e-service` on a quiet slot (`revisions.spec.ts`, the comparison
  * of the current revision of PRJ-001 to its reference): the address of the remaining to commit
@@ -60,7 +63,7 @@ export const WORKING = 15_000;
  * a read slowed by the load, not an error: the quiet measure is under a quarter of `WORKING`, and the
  * queue took it past it. The read is not accelerated, nothing in the measure asks it. Forty
  * seconds, eleven times the quiet measure, and less than what `test.slow` leaves of the budget of
- * the path when the wait comes: a read really degraded fails on this wait, which names the grid,
+ * the path when the first wait comes: a read really degraded fails on this wait, which names the grid,
  * and not on the « Test timeout » of the whole path.
  */
 export const LOADED = 40_000;

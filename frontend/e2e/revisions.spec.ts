@@ -193,10 +193,15 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
   // renders once the read of the comparison is answered (`router.push` of Next commits the address
   // with its payload): the wait is that of the read, `LOADED`, not `WORKING` (#5016). Measured on a
   // quiet slot (2026-11-30): the read of the comparison, the only one of the click, 2.0 s at the
-  // API, the address 3.0 s after the click on the estimate, 2.6 s on the planning; in the queue the
-  // same read took 12.5 to 24.3 s (`bounds.ts`), and the estimate overran `WORKING` three times
-  // (runs 45765660534, 46383753405, 46501787494). Each step is written in the log of the run, with
-  // the payload under way (`ScreenSteps`), for the next passage to measure.
+  // API, the address 3.0 s after the click on the estimate, 2.6 s on the planning. In the queue
+  // (`service / paths`, epic/EP-37 and epic/EP-13, 2026-11-30, runs 46463194829 to 46509212817) the
+  // whole path of the estimate, address included, took 28.6 to 49.4 s over eight passages, that of
+  // the planning 19.2 to 36.3 s; and the address overran `WORKING` three times, the estimate
+  // failing in 26.3 to 30.5 s (runs 45765660534 on 2026-11-26, 46383753405 and 46501787494 on
+  // 2026-11-30): the log says the address still absent at fifteen seconds, not how long the read
+  // took, nothing then measured it. No passage of the queue measures the address alone, so `LOADED`
+  // is a bound under what the whole paths took, not a measured duration: each step is written in
+  // the log of the run, with the payload under way (`ScreenSteps`), for the next passage to measure.
   const steps = new ScreenSteps(page, `comparison on the ${screen}`);
   await steps.timed("base chosen, address shown", async () => {
     await reference.click();
@@ -204,17 +209,17 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
       timeout: LOADED,
     });
   });
-  await steps.timed("base named in the banner", () =>
-    expect(comparedTo).toContainText(named, { timeout: WORKING }),
-  );
+  await steps.timed("base named in the banner", () => expect(comparedTo).toContainText(named));
   return { comparedTo, named, compared: new URL(page.url()).search };
 }
 
 // The comparison of PRJ-001 is played in two paths, the estimate in one, the planning and the
-// remaining to commit in the other. Each read of it compared took 11 to 24 s in the queue, where the
-// quiet measure is 3.5 s (`LOADED`): the six of a single path, each under its own bound, overran its
-// ninety seconds together (run 45006353429, 92 s, #4678). Each path keeps the margin of `test.slow`
-// for three or four of them.
+// remaining to commit in the other: the six of a single path, each under its own bound, overran its
+// ninety seconds together (run 45006353429, 92 s, #4678). In the queue on 2026-11-30 (runs 46463194829
+// to 46509212817) the estimate took 28.6 to 49.4 s, the planning with the remaining 19.2 to 36.3 s,
+// where `test.slow` gives ninety: the margin holds with the address now waited for under `LOADED`.
+// The bounds of one path added (`LOADED` for the address, `WORKING` for that of the remaining,
+// `LOADED` for each grid) exceed ninety seconds, but no passage came near them together.
 test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A]", async ({
   page,
 }) => {
@@ -278,8 +283,8 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
   test.slow();
   const { comparedTo, named, compared } = await compareToReference(page, "planning");
   const planning = page.getByRole("treegrid", { name: "Grille de planning" });
-  // The planning compared is a read slowed by the queue: past 15 s, the screen still « Chargement
-  // de l'écran », where the quiet measure is far under (`LOADED`, #4326, #4678).
+  // The grid of the planning comes with the payload whose arrival the address awaited: it is shown
+  // at once, the bound is that of a read slowed by the queue (`LOADED`, #4326, #4678).
   await expect(planning).toBeVisible({ timeout: LOADED });
 
   // The branches without difference fold, each run said in its place with its number of rows, and
