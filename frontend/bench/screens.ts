@@ -144,6 +144,7 @@ export const REMAINING: Fields = {
     "uses_inactive_object",
     "subproject_id",
     "subproject_label",
+    "cost_category_id",
   ],
 };
 

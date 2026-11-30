@@ -61,7 +61,7 @@ describe("the screen not found", () => {
     async (_, me) => {
       const html = await notFound(me);
       expect(html.startsWith(`<main class="${SCREEN.airy}">`)).toBe(true);
-      expect(/<div class="([^"]*)"><h1/.exec(html)?.[1]?.split(" ")).toContain("text-2xl");
+      expect(/<div class="([^"]*)"><h1/.exec(html)?.[1]?.split(" ")).toContain("text-xl");
       expect(html).not.toContain("bg-primary");
     },
   );

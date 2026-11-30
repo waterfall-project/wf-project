@@ -432,7 +432,7 @@ Une remarque de règle ou de calcul va à l'EPIC qui touche son code.
 
 ## US-3650 — « Insérer une ligne » : la nature d'abord, un sélecteur avec recherche, les rôles par nœud
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `createNode`, `listCostTypes`, `listCostCategories`, `listResourceRoles`,
   `listOrgNodes`, `listNodes`
@@ -920,7 +920,7 @@ perdre entre les écrans d'un projet (#3543, #3544).
 
 ## US-3800 — Un même en-tête pour tous les écrans, et des boutons à la règle d'EP-25
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation commune des écrans
 - **opérations** : aucune
 - **issue** : #5208

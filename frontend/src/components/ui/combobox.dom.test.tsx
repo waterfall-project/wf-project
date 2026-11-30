@@ -201,12 +201,36 @@ describe("Combobox", () => {
     expect(shownOptions()).toEqual(["TECH-MES · Technicien de mise en service"]);
   });
 
-  it("takes what is typed after the value picked, the caret at its end, as the search [US-3650]", () => {
+  it("takes the character typed after the value picked, the caret at its end, as the search [US-3650]", () => {
+    renderPicking({ value: optionOf("ING-ELEC").value });
+    const input = field();
+    fireEvent.change(input, { target: { value: "ING-ELEC · Ingénieur électricienz" } });
+    expect(input).toHaveValue("z");
+  });
+
+  it("searches a text pasted over the value picked whole, not what follows the text shown [US-3650]", () => {
     renderPicking({ value: optionOf("ING-ELEC").value });
     const input = field();
     fireEvent.change(input, { target: { value: "ING-ELEC · Ingénieur électricientech" } });
-    expect(input).toHaveValue("tech");
-    expect(shownOptions()).toEqual(["TECH-MES · Technicien de mise en service"]);
+    expect(input).toHaveValue("ING-ELEC · Ingénieur électricientech");
+    expect(screen.queryAllByRole("option")).toEqual([]);
+  });
+
+  it("does not scroll under the pointer to options that came to a list opened empty [US-3650]", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      const view = renderPicking({ groups: [] });
+      await userEvent.click(screen.getByRole("combobox", { name: "Rôle" }));
+      view.rerender(
+        <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+          <Picking groups={GROUPS} />
+        </NextIntlClientProvider>,
+      );
+      await userEvent.hover(await screen.findByRole("option", { name: /MONT-CAB/u }));
+      expect(scroll).not.toHaveBeenCalled();
+    } finally {
+      scroll.mockRestore();
+    }
   });
 
   it("scrolls to the active option by the keyboard, not under the pointer [US-3650]", async () => {

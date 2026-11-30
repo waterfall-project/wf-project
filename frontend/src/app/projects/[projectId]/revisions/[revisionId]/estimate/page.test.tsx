@@ -146,6 +146,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/estimate-indicators/missing-rates": "missing_rates_none",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/risks": "risks",
@@ -169,6 +171,22 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     server.answers = { ...server.answers, [STRUCTURES]: "structures_without_tasks" };
     const inPricing = await estimateFor("me");
     expect([inPricing?.editable, inPricing?.tasksEditable]).toEqual([true, true]);
+  });
+
+  it("reads the natures and the tree of the organisation for « Insérer une ligne » only where the estimate is entered, and hands them to its grid alone [US-3650]", async () => {
+    const routes = () => server.clients.flatMap((client) => client.calls.map((call) => call.route));
+    const readOnly = await estimateFor("me");
+    expect(readOnly?.editable).toBe(false);
+    expect(routes()).not.toContain("GET /reference/cost-types");
+    expect(routes()).not.toContain("GET /reference/org-nodes");
+    expect(readOnly?.reference.entry).toBeUndefined();
+    server.clients = [];
+    server.answers = { ...server.answers, [STRUCTURES]: "structures_without_tasks" };
+    const entered = await estimateFor("me");
+    expect(entered?.editable).toBe(true);
+    expect(routes()).toContain("GET /reference/cost-types");
+    expect(routes()).toContain("GET /reference/org-nodes");
+    expect(entered?.reference.entry?.costTypes.length).toBeGreaterThan(0);
   });
 
   /** The version of a structure, as the example of the list of the structures gives it. */
