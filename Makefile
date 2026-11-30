@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
 	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
-	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference check-service images \
+	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
@@ -113,7 +113,7 @@ SHARD ?=
 # Refused as the Makefile is read, before the installation and the build of the front, which the
 # recipe would otherwise wait for to say so (#3026). Every goal that reaches the paths is named,
 # the families that run them included.
-E2E_PATH_GOALS := e2e e2e-service e2e-reference check-service check-front-e2e check-front check-all check
+E2E_PATH_GOALS := e2e e2e-service e2e-reference e2e-release check-service check-front-e2e check-front check-all check
 ifneq ($(and $(SHARD),$(TESTS),$(filter $(E2E_PATH_GOALS),$(MAKECMDGOALS))),)
 $(error SHARD and TESTS do not combine for the end-to-end paths: the file may be in another part)
 endif
@@ -196,6 +196,12 @@ $(call slot-export,service-up service-install service-witness service-reference 
 # no load container (named after the slot's project) to stop — nothing was started by this worktree.
 # Being tolerant for the container alone would hide the same refusal one command later (#3429).
 $(call slot-export,e2e-down,WATERFALL_SERVICE_PROJECT)
+# The production platform of the paths of a version (make e2e-release, US-2990): its projects of
+# Compose, its networks and its ports, which e2e-down removes too.
+SLOT_RELEASE := WATERFALL_RELEASE_PROJECT WATERFALL_RELEASE_REGISTRY_PROJECT WATERFALL_RELEASE_NETWORK \
+	WATERFALL_RELEASE_HTTP_PORT WATERFALL_RELEASE_HTTPS_PORT WATERFALL_RELEASE_API_PORT \
+	WATERFALL_RELEASE_KEYCLOAK_PORT WATERFALL_RELEASE_POSTGRES_PORT WATERFALL_RELEASE_PROXY_PORT
+$(call slot-export,e2e-release e2e-down,$(SLOT_RELEASE))
 $(call slot-export,build-keycloak save-keycloak load-keycloak,WATERFALL_KEYCLOAK_IMAGE)
 $(call slot-export,test-services test-services-down,WATERFALL_TEST_PROJECT \
 	WATERFALL_TEST_POSTGRES_PORT WATERFALL_TEST_REDIS_PORT WATERFALL_TEST_STORAGE_PORT)
@@ -575,7 +581,9 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_INSTALLATION_CLIENT_SECRET=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_STORAGE_RPC_SECRET=stand-in \
 		WATERFALL_GRAFANA_ADMIN_PASSWORD=stand-in \
-		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml --profile install config --quiet
+		PRISM_VERSION=$(PRISM_VERSION) WATERFALL_RELEASE_API_PORT=1 WATERFALL_RELEASE_KEYCLOAK_PORT=1 \
+		WATERFALL_RELEASE_POSTGRES_PORT=1 WATERFALL_RELEASE_PROXY_PORT=1 WATERFALL_HTTP_PORT=1 WATERFALL_HTTPS_PORT=1 \
+		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml --profile install config --quiet
 	@WATERFALL_DOMAIN=waterfall.localhost $(STAND_IN_DIGESTS) WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_RESTORE_TEST_PASSWORD=stand-in \
 		docker compose -f deploy/compose/compose.restore-test.yaml --profile restore-test config --quiet
@@ -1030,7 +1038,7 @@ E2E_SERVICE_WORKERS = $(shell workers=$$(($(E2E_SERVICE_PROCESSORS) * 3 / 4)); e
 # make of its own and only if the change touches it, is not covered: it would pay a $(shell) in
 # the fast tier, which does not play the paths. The target-specific override below keeps an empty
 # E2E_WORKERS= of the command line, which would win with its empty value, from reaching Playwright.
-$(if $(or $(filter e2e-service e2e-reference,$(MAKECMDGOALS)),$(and $(filter full,$(TIER)),$(filter check-service check-all,$(MAKECMDGOALS)))),$(if $(E2E_SERVICE_PROCESSORS),))
+$(if $(or $(filter e2e-service e2e-reference e2e-release,$(MAKECMDGOALS)),$(and $(filter full,$(TIER)),$(filter check-service check-all,$(MAKECMDGOALS)))),$(if $(E2E_SERVICE_PROCESSORS),))
 # The workers the paths against the service take here, written in the log of the chain beside the
 # processors of its runner (service.yml, US-2290): four processors give three workers, beside the
 # four processes of the API.
@@ -1121,6 +1129,40 @@ e2e-reference: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end p
 		$(service-harness-env) && \
 		part= && \
 		$(service-harness-play)
+
+# The paths of a version (US-2990, WF-QUA-0050-A): the Compose of production of its images, on
+# networks without a way out (compose.isolated.yaml, #4123), with the accesses of the paths
+# (compose.paths.yaml: Prism between the front and the API, the API, the administration of Keycloak,
+# PostgreSQL and Prism on the loopback), under the project and on the ports of the slot. The images
+# are designated by their digests: the three WATERFALL_DIGEST_* given (WATERFALL_REGISTRY, ghcr.io by
+# default), or else those of the images of WATERFALL_IMAGE_TAG built here (make images first), pushed
+# to a registry of the run, as make production-trial does. The reference set of REFERENCE_ARCHIVES
+# (same REFERENCE_* as service-reference-restore) is restored on it before Keycloak and the API start,
+# then the paths of E2E_PART=release are played through the door, Caddy, at
+# https://waterfall.localhost:<WATERFALL_RELEASE_HTTPS_PORT>, given the environment that
+# deploy/compose/README.md, « Les parcours d'une version », describes; then the sink of the names
+# fails the run if a component asked for a name outside the platform. The platform is removed at the
+# end, its volumes with it, whatever the outcome (wftools.releasepaths); after an interruption, make
+# e2e-down removes it. Needs the secrets of service-up, the very ones of the platform that made the
+# archive, and a browser (make e2e-browsers). It takes the workstation for itself alone (the exclusive
+# turn, US-2210/L2), once the heavy runs in progress have ended: the paths go through a door of the
+# host (*.localhost), and Chromium raises net::ERR_NETWORK_CHANGED when another slot creates or
+# removes a Docker network. On a runner of the chain, the turn is immediate.
+e2e-release: override export E2E_WORKERS = $(or $(E2E_WORKERS_GIVEN),$(E2E_SERVICE_WORKERS))
+e2e-release: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
+e2e-release: export PRISM_VERSION := $(PRISM_VERSION)
+e2e-release: export REFERENCE_ARCHIVES := $(REFERENCE_ARCHIVES)
+e2e-release: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+e2e-release: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+e2e-release: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+e2e-release: export TESTS := $(TESTS)
+e2e-release: install-front ## The paths of E2E_PART=release on the Compose of production of the images by their digests (WATERFALL_DIGEST_*, or those of WATERFALL_IMAGE_TAG built here, make images first), isolated, with the accesses of compose.paths.yaml, the reference set of REFERENCE_ARCHIVES restored on it; fails on a path that fails or on a name asked outside the platform, then removes it; the workstation for itself alone (needs the secrets of service-up and a browser); TESTS=<arguments of playwright test>
+	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
+	@$(exclusive) $(WFTOOLS).releasepaths
+
+# Playwright, as wftools.releasepaths runs it, the platform up and its environment given: never alone.
+e2e-release-play:
+	@cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $(TESTS); }
 
 # The measure of the journey of the grids against the service (US-2210, frontend/e2e/measure/): the
 # platform started as e2e-service starts it — its realm told the address of the front of the
@@ -1279,9 +1321,11 @@ slot: ## Take a slot of 1 to N for this worktree of a lot — its ports and its 
 slot-release: ## Stop the servers of the e2e paths, remove the containers and volumes of the slot of this worktree — the service platform, the services of the tests —, then free it
 	@$(SLOTS) release
 
-e2e-down: ## Stop the servers of the end-to-end paths of the slot of this worktree — the fake back, the fronts —, found by their ports and stopped by PID, and the load of make measure-version; after an interrupted e2e, e2e-service or check-front (US-1300)
+e2e-down: ## Stop the servers of the end-to-end paths of the slot of this worktree — the fake back, the fronts —, found by their ports and stopped by PID, the load of make measure-version, and remove the platform of make e2e-release and its registry; after an interrupted e2e, e2e-service, e2e-release or check-front (US-1300)
 	@$(SLOTS) stop-servers
 	@docker stop --time 60 $(LOAD_CONTAINER) > /dev/null 2>&1 || true
+	@docker compose -p $(WATERFALL_RELEASE_PROJECT) down --volumes --remove-orphans > /dev/null 2>&1 || true
+	@docker compose -p $(WATERFALL_RELEASE_REGISTRY_PROJECT) down --volumes > /dev/null 2>&1 || true
 
 slots: ## Print N, then the slots taken on the workstation, their worktrees and their lots
 	@$(SLOTS) list
