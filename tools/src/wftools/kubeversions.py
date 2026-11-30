@@ -10,14 +10,21 @@ declares.)
 reads it; the node of kind the trial makes is that of this minor version (:func:`node`), so that
 changing ``kubeVersion`` changes the version tried, and a minor version without a pinned node is
 refused rather than guessed. :func:`check` refuses a ``kubeVersion`` older than the oldest version
-of ``tools/kubernetes-maintained.toml``, a dated list that the publication will update (US-3000,
-not yet delivered): ``make lint-chart`` runs it.
+of ``tools/kubernetes-maintained.toml``, a dated list: ``make lint-chart`` runs it.
+
+The publication of a version (US-3000, #5069, #5070) draws the list up again from the schedule the
+Kubernetes project keeps (:func:`refresh`, ``make release-kubernetes``), and refuses a chart whose
+``kubeVersion`` is older than the oldest version that list names: a version published declares a
+floor that is still maintained on the day it is published. The list it drew up is kept with the
+version; the file of the repository is read again by a person, who commits the new one.
 """
 
 import re
+import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 import yaml
@@ -25,12 +32,16 @@ import yaml
 from wftools import REPOSITORY
 
 if TYPE_CHECKING:
-    from datetime import date
+    from collections.abc import Callable
     from pathlib import Path
 
 TOOL = "wftools.kubeversions"
 CHART = REPOSITORY / "deploy" / "helm" / "waterfall" / "Chart.yaml"
 MAINTAINED = REPOSITORY / "tools" / "kubernetes-maintained.toml"
+SCHEDULE = "https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml"
+"""The schedule the Kubernetes project keeps: the versions it maintains, and their end of life."""
+FETCH_BOUND = "30"
+"""The seconds the schedule is waited for."""
 CONSTRAINT = re.compile(r"^>=\s*v?(\d+)\.(\d+)\.\d+(?:-0)?$")
 """The only form the chart declares: ``>=1.35.0-0``, an oldest version and no other bound."""
 Version = tuple[int, int]
@@ -124,9 +135,85 @@ def check(chart: Path = CHART, source: Path = MAINTAINED) -> None:
         raise VersionError(message)
 
 
-def main(chart: Path = CHART, source: Path = MAINTAINED) -> int:
-    """Check the ``kubeVersion`` of the chart against the list of the maintained versions."""
+def fetch(url: str = SCHEDULE) -> str:
+    """Read the schedule of the Kubernetes project, by ``curl``, which fails on an HTTP error."""
+    command = [
+        "curl",
+        "--fail",
+        "--silent",
+        "--show-error",
+        "--location",
+        "--max-time",
+        FETCH_BOUND,
+    ]
+    done = subprocess.run([*command, url], capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        message = f"{url} could not be read: {done.stderr.strip() or done.returncode}"
+        raise VersionError(message)
+    return done.stdout
+
+
+def schedule(text: str, today: date) -> list[tuple[Version, date]]:
+    """Return the versions the schedule says are maintained on this day, with their end of life."""
+    found: list[tuple[Version, date]] = []
     try:
+        for entry in yaml.safe_load(text)["schedules"]:
+            major, minor = str(entry["release"]).split(".")
+            end = date.fromisoformat(str(entry["endOfLifeDate"]))
+            if end >= today:
+                found.append(((int(major), int(minor)), end))
+    except (KeyError, TypeError, ValueError, yaml.YAMLError) as error:
+        message = f"the schedule of Kubernetes is not of the form this reads ({error!r})"
+        raise VersionError(message) from error
+    if not found:
+        message = f"the schedule of Kubernetes names no version maintained on {today}"
+        raise VersionError(message)
+    return sorted(found)
+
+
+def refresh(
+    source: Path = MAINTAINED,
+    read: Callable[[], str] = fetch,
+    today: date | None = None,
+) -> Maintained:
+    """Draw the list of the maintained versions up again from the schedule, and write it.
+
+    The comment that opens the file stays; the day and the versions are written anew, the end of
+    life being the schedule's.
+    """
+    day = today or datetime.now(UTC).date()
+    entries = schedule(read(), day)
+    kept = source.read_text(encoding="utf-8")
+    start = kept.find("\nas_of =")
+    if start < 0:
+        message = f"{source} has no as_of to write over"
+        raise VersionError(message)
+    lines = [f"as_of = {day.isoformat()}"]
+    for (major, minor), end in entries:
+        lines += ["", "[[maintained]]", f'version = "{major}.{minor}"', f"end_of_life = {end}"]
+    source.write_text(kept[: start + 1] + "\n".join(lines) + "\n", encoding="utf-8")
+    return maintained(source)
+
+
+def main(
+    chart: Path = CHART,
+    source: Path = MAINTAINED,
+    *,
+    drawn_again: bool = False,
+    read: Callable[[], str] = fetch,
+    today: date | None = None,
+) -> int:
+    """Check the ``kubeVersion`` of the chart against the list of the maintained versions.
+
+    With ``drawn_again``, the list is first drawn up again from the schedule of Kubernetes.
+    """
+    try:
+        if drawn_again:
+            listed = refresh(source, read, today)
+            print(
+                f"{TOOL}: Kubernetes maintains "
+                f"{', '.join(text(v) for v in listed.versions)} on {listed.as_of}"
+            )
         check(chart, source)
     except (VersionError, OSError, KeyError, ValueError) as error:
         print(f"{TOOL}: {error}", file=sys.stderr)
@@ -135,4 +222,4 @@ def main(chart: Path = CHART, source: Path = MAINTAINED) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(drawn_again=sys.argv[1:] == ["refresh"]))

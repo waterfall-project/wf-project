@@ -43,23 +43,32 @@ added to the summary of the chain's job when it runs there. A citation of an unk
 identifier, or of a revision the document has moved past, always fails. With
 ``--release``, an F0 requirement no test covers — the front alone covers, or tests not run
 alone cite — fails too, and is named: a release is refused while one is uncovered. A
-requirement whose Vérif opens with « Vérifiée en recette » awaits an acceptance report; the
-report says so, until the form of such a report is defined.
+requirement whose Vérif opens with « Vérifiée en recette » awaits its record of acceptance, a file
+of ``docs/recette/`` that covers it in place of a test (``wftools.records``, US-3000): the report
+lists the record with the tests, names the one that precedes the previous version of its
+requirement as out of date, which covers nothing, and says « procès-verbal attendu » of the
+requirement that has none. The retirement of a test, or of a record, makes its requirement appear
+among those uncovered.
+
+``--output FILE`` also writes the report to a file, the report a publication keeps with its
+version (``make release-coverage``, US-3000).
 """
 
 import argparse
 import ast
+import dataclasses
 import os
 import re
 import subprocess
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypeGuard
 
-from wftools import REPOSITORY, paths, projection, roadmap, titles
+from wftools import REPOSITORY, paths, projection, records, roadmap, titles
 from wftools.marks import MARK, STORY
+from wftools.records import Record
 
 ACCEPTANCE = "Vérifiée en recette"
 """What opens the Vérif field of a requirement an acceptance report covers (WF-QUA-0010)."""
@@ -259,7 +268,10 @@ class Report:
     ``covered`` holds the citations of the tests that run, ``unexecuted`` those of the tests that
     do not, which cover nothing: a requirement only they cite is uncovered. ``stories`` holds the
     citations of a story, apart from the requirements and out of their count, and
-    ``unknown_stories`` those of a story no file of the roadmap holds.
+    ``unknown_stories`` those of a story no file of the roadmap holds. ``covering_records`` holds,
+    by requirement, the record of acceptance that covers it in place of a test,
+    ``outdated_records`` the one that precedes the previous version of its requirement, which
+    covers nothing.
     """
 
     order: tuple[str, ...]
@@ -272,6 +284,8 @@ class Report:
     unexecuted: dict[str, list[Citation]]
     stories: dict[str, list[Citation]]
     unknown_stories: list[Citation]
+    covering_records: dict[str, Record] = field(default_factory=dict[str, Record])
+    outdated_records: dict[str, Record] = field(default_factory=dict[str, Record])
 
     @property
     def missing(self) -> list[str]:
@@ -328,12 +342,21 @@ class Report:
             f"<br>`{citation.test}` (non exécuté)"
             for citation in self.unexecuted.get(identifier, [])
         )
+        record = self.covering_records.get(identifier)
+        held = f"<br>procès-verbal `{record.path}`, du {record.held.isoformat()}" if record else ""
         if identifier in self.front_only:
             listed = "<br>".join(f"`{c.test}`" for c in tests)
-            return f"**front seul** : {listed}{not_run}"
+            return f"**front seul** : {listed}{not_run}{held}"
         if tests:
-            return "<br>".join(f"`{citation.test}`" for citation in tests) + not_run
-        if identifier in self.acceptance:
+            return "<br>".join(f"`{citation.test}`" for citation in tests) + not_run + held
+        if record:
+            return f"procès-verbal `{record.path}`, du {record.held.isoformat()}{not_run}"
+        if stale := self.outdated_records.get(identifier):
+            verdict = (
+                f"**non couverte** — procès-verbal `{stale.path}` périmé, "
+                "antérieur à la version précédente de l'exigence"
+            )
+        elif identifier in self.acceptance:
             verdict = "**non couverte** — vérifiée en recette, procès-verbal attendu"
         else:
             verdict = "**non couverte**" if requirement.is_mandatory else "non couverte"
@@ -414,6 +437,21 @@ def report(
     )
 
 
+def with_records(result: Report, held: records.Records) -> Report:
+    """Cover each requirement a record of acceptance stands for, in place of a test (US-3000).
+
+    The requirement leaves those uncovered and those awaiting their record, and the report lists the
+    record, or the one that is out of date, which covers nothing.
+    """
+    return dataclasses.replace(
+        result,
+        uncovered=[i for i in result.uncovered if i not in held.current],
+        acceptance=[i for i in result.acceptance if i not in held.current],
+        covering_records=held.current,
+        outdated_records=held.outdated,
+    )
+
+
 def _print(result: Report, mandatory: list[projection.Requirement]) -> None:
     """Print the families that cite each covered F0 requirement, then the count."""
     for requirement in mandatory:
@@ -435,8 +473,10 @@ def _print(result: Report, mandatory: list[projection.Requirement]) -> None:
 def _reason(result: Report, identifier: str) -> str:
     if identifier in result.front_only:
         return " (front alone)"
+    if identifier in result.outdated_records:
+        return " (record of acceptance out of date)"
     if identifier in result.acceptance:
-        return " (verified at acceptance: no report yet)"
+        return " (verified at acceptance: no record yet)"
     if identifier in result.unexecuted:
         return " (cited by tests not run alone)"
     return ""
@@ -448,6 +488,7 @@ def main(arguments: list[str]) -> int:
         prog="wftools.coverage", description="Report the coverage of requirements by tests."
     )
     parser.add_argument("--release", action="store_true", help="fail on an uncovered F0")
+    parser.add_argument("--output", type=Path, help="also write the report to this file")
     options = parser.parse_args(arguments)
     requirements = projection.read()
     declaration = paths.read()
@@ -459,12 +500,22 @@ def main(arguments: list[str]) -> int:
         print(unreadable, file=sys.stderr)
         return 1
     known_stories = frozenset(story.identifier for epic in epics for story in epic.stories)
-    result = report(requirements, found, declaration, front_closed, known_stories)
+    held = records.read(requirements)
+    result = with_records(
+        report(requirements, found, declaration, front_closed, known_stories), held
+    )
     mandatory = [requirement for requirement in requirements if requirement.is_mandatory]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with Path(summary).open("a", encoding="utf-8") as output:
             output.write(result.markdown([r for r in requirements if not r.is_example]))
+    if options.output:
+        options.output.parent.mkdir(parents=True, exist_ok=True)
+        options.output.write_text(
+            result.markdown([r for r in requirements if not r.is_example]), encoding="utf-8"
+        )
+    for error in held.errors:
+        print(error, file=sys.stderr)
     for citation in result.unknown:
         print(unknown_message(citation), file=sys.stderr)
     for citation, current in result.outdated:
@@ -478,7 +529,7 @@ def main(arguments: list[str]) -> int:
             file=sys.stderr,
         )
     _print(result, mandatory)
-    failed = bool(result.unknown or result.outdated or result.unknown_stories)
+    failed = bool(result.unknown or result.outdated or result.unknown_stories or held.errors)
     if options.release and result.missing:
         for identifier in result.missing:
             print(f"not covered: {identifier}{_reason(result, identifier)}", file=sys.stderr)

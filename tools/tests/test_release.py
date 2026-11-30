@@ -144,10 +144,10 @@ def test_the_publication_orders_the_images_the_paths_then_the_tag_of_the_version
     assert needs(found["paths"]) == ["publish", "reference"]
     assert "paths" in needs(found["version"])
     assert runs_of("paths")[-1] == "make e2e-release"
-    assert runs_of("version") == ["make release-version"]
+    assert runs_of("version") == ["make release-version", "make release-assets"]
     posing = [name for name in found if "make release-version" in runs_of(name)]
     assert posing == ["version"]
-    writing = [name for name, job in found.items() if job["permissions"]["packages"] == "write"]
+    writing = [name for name, job in found.items() if job["permissions"].get("packages") == "write"]
     assert writing == ["publish", "version"]
 
 
@@ -192,9 +192,8 @@ def test_a_version_raised_on_main_plays_the_paths_before_its_tag() -> None:
 def test_a_merge_that_raises_no_version_plays_no_paths() -> None:
     # Never at each merge into main: an hour of runner each time (decision of the author, #4122).
     played = runs("push")
-    assert {name: played[name] for name in ("reference", "paths", "version")} == dict.fromkeys(
-        ("reference", "paths", "version"), "skipped"
-    )
+    later = ("reference", "paths", "floor", "coverage", "measures", "version")
+    assert {name: played[name] for name in later} == dict.fromkeys(later, "skipped")
     assert played["publish"] == played["trial"] == "success"
 
 
@@ -207,6 +206,9 @@ def test_by_hand_the_same_flow_is_played_on_images_built_here_and_no_tag_is_pose
         "cache": "skipped",
         "reference": "success",
         "paths": "success",
+        "floor": "success",
+        "coverage": "success",
+        "measures": "success",
         "version": "skipped",
     }
     dispatched = [

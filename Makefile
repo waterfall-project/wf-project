@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
 	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
-	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version check-service images \
+	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
@@ -1191,6 +1191,29 @@ release-reference-held: ## Fail unless REFERENCE_ARCHIVES holds the archive of t
 
 release-version: ## Pose the version the publication wrote (.waterfall/digests/version.env) on the three images, by the digests it pushed, once their paths passed; refused if the registry holds it on other images
 	@$(WFTOOLS).release pose
+
+# What the publication of a version holds besides its images and its paths (US-3000), in the order
+# images.yml plays it: the coverage of the requirements, then the measures, then the version. Their
+# reports are put in RELEASE_REPORTS, which images.yml hands to the job that keeps them with the
+# version (release-assets: a release of GitHub, drafted; an artifact of a run expires, #4982).
+# release-coverage writes the report of coverage and, from the 1.0, calls requirements-release,
+# which fails naming each requirement F0 that no test and no record of acceptance of docs/recette
+# cover (WF-QUA-0010-A); before the 1.0 it refuses nothing. release-kubernetes draws the list of the
+# versions of Kubernetes maintained up again and refuses a chart whose kubeVersion is older than the
+# oldest of them (#5069, #5070).
+RELEASE_REPORTS ?= .waterfall/release
+release-coverage: ## Write the report of coverage of the requirements (RELEASE_REPORTS/coverage.md); from the 1.0, fail naming each F0 requirement no test and no record of acceptance cover (make requirements-release)
+	@$(WFTOOLS).coverage --output $(RELEASE_REPORTS)/coverage.md
+	@if [ "$$($(WFTOOLS).release refuses)" = yes ]; then $(MAKE) --no-print-directory requirements-release; else echo 'release-coverage: before the 1.0 the publication refuses no uncovered requirement'; fi
+
+release-kubernetes: ## Draw the list of the versions of Kubernetes maintained up again (tools/kubernetes-maintained.toml, kept in RELEASE_REPORTS), and refuse a chart whose kubeVersion is older than the oldest of them
+	@$(WFTOOLS).release kubernetes --into $(RELEASE_REPORTS)
+
+release-measures: ## Hold the report of the measures of the version (docs/measures/<version>.json, kept in RELEASE_REPORTS): it exists, is the latest, and holds against the objectives
+	@$(WFTOOLS).release measures --into $(RELEASE_REPORTS)
+
+release-assets: ## Keep the reports, and the digests of the images, with the release of GitHub of the version the publication wrote (drafted if absent; GH_TOKEN, GITHUB_SHA)
+	@$(WFTOOLS).release assets --into $(RELEASE_REPORTS)
 
 # The measure of the journey of the grids against the service (US-2210, frontend/e2e/measure/): the
 # platform started as e2e-service starts it — its realm told the address of the front of the
