@@ -8495,6 +8495,14 @@ qui lit et écrit `known_columns` — est US-0650/L2.
   `preferences_details_panel`, le volet du planning ouvert à 320 pixels. La borne de taille des
   préférences (#874) n'en est pas changée : un objet de deux champs, sous une grille déjà comptée.
 
+- **Dix lignes par page en l'absence de préférence.** `GridPreferences.page_size` (EP-37/US-3770,
+  #4942, WF-IHM-0060-A), description seule : absent, il vaut 10, et non plus 50, le défaut de
+  `limit` (C-351). Les deux sont découplés : le `limit` par défaut des listes reste 50 pour un
+  client qui ne dit rien, et la table plate envoie son nombre de lignes en `limit` à chaque
+  lecture, 10 quand le compte n'en a choisi aucun ; un choix enregistré, à 50 comme aux autres
+  valeurs, est gardé. Ni l'énumération, ni les refus, ni les exemples ne changent. Écarté : `limit`
+  à 10 par défaut, qui changerait la page de tout client qui ne dit rien.
+
 ### Les exemples manquants et les descriptions du contrat (US-0640/L1, #1329)
 
 Les mineurs des relectures d'EP-14 (L42p, L42q, L42s, L44c, L44d, L53) reportés jusqu'ici : #764,

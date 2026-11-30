@@ -3184,7 +3184,7 @@ export interface components {
         SortOrder: "asc" | "desc";
         GridPreferences: {
             /**
-             * @description The number of rows per page of a flat table, chosen among 10, 25, 50 and 100; when absent, 50, the default of `limit` (WF-IHM-0060, C-351). A tree grid does not offer it. Another value is refused with 422, `VALUE_OUT_OF_RANGE` on `/grids/<grid>/page_size`, without a parameter: the admitted values are these.
+             * @description The number of rows per page of a flat table, chosen among 10, 25, 50 and 100; when absent, 10 (WF-IHM-0060, C-351), whatever the default of `limit`, which stays 50 for a client that says nothing: a flat table sends its number of rows as `limit` on every reading. A tree grid does not offer it. Another value is refused with 422, `VALUE_OUT_OF_RANGE` on `/grids/<grid>/page_size`, without a parameter: the admitted values are these.
              * @enum {integer}
              */
             page_size?: 10 | 25 | 50 | 100;
