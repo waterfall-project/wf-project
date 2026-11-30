@@ -278,6 +278,17 @@ describe("the banner of the reading context", () => {
     expect(screen.queryByText("Révision du calcul")).not.toBeInTheDocument();
   });
 
+  it("says in words, before each state, what it qualifies: the project and the revision [US-3790] [WF-IHM-0020-A]", () => {
+    banner(reading(REMAINING, "revision"));
+    const region = screen.getByRole("region", { name: "Contexte de lecture" });
+    const terms = within(region).getAllByRole("term");
+    expect(terms.slice(0, 2).map((term) => term.textContent)).toEqual(["Projet", "Révision"]);
+    // Seen, not read to a screen reader alone.
+    for (const term of terms.slice(0, 2)) {
+      expect(term.querySelector(".sr-only")).toBeNull();
+    }
+  });
+
   it("shows the project alone, without chips, on a function of the project without a revision", () => {
     banner(reading(`/projects/${PROJECT}/lifecycle`, undefined));
     const region = screen.getByRole("region", { name: "Contexte de lecture" });

@@ -295,7 +295,10 @@ test("leads from the planning to the timelines of the project, read only @shared
   test.slow();
   await compile(page.request, `${IN_REVISION}/timelines`);
   await openHydrated(page, `${IN_REVISION}/planning`);
-  await page.getByRole("main").getByRole("link", { name: "Chronologies" }).click();
+  await page
+    .getByRole("navigation", { name: "Fonctions" })
+    .getByRole("link", { name: "Chronologies", exact: true })
+    .click();
   await expect(page).toHaveURL(`${IN_REVISION}/timelines`, { timeout: WORKING });
   await expect(page).toHaveTitle("Chronologies · Modernisation du poste de commande — Waterfall");
   // The timelines of the project; the screen asks the tasks of the one shown (`timeline_id`) and

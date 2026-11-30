@@ -483,7 +483,7 @@ aucune réponse n'est écrite à la main.
 
 ## US-3660 — Les cellules Rôle et Catégorie prennent le même sélecteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `updateEstimateLine`, `listCostCategories`, `listResourceRoles`, `listOrgNodes`
 - **issue** : #5189
@@ -893,7 +893,7 @@ j'ai sous les yeux (#3541, #3542).
 
 ## US-3790 — Le projet ouvert se nomme, et chaque destination a un seul chemin
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0010-A`
 - **opérations** : `getProject`, `getRevision`
 - **issue** : #5207
@@ -1045,7 +1045,7 @@ révision ne puissent ni partir deux fois ni être abandonnés par un lien penda
 
 ## US-3840 — Le client d'API du front borne son attente et ne montre jamais une clé brute
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse du client (revue du 2026-11-14)
 - **opérations** : toutes celles que le serveur de Next appelle, sans changement
 - **issue** : #5212

@@ -158,12 +158,12 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   // The category of a line of labour is computed from its role (WF-DEV-0020): the cell is read
   // only, and the keyboard goes along the row to the role.
   await expect(cellAt(grid, LINE, at.role)).toBeFocused();
-  // The role, from its list opened by Enter.
+  // The role, searched by a few letters in the cell opened by Enter (US-3660): Enter picks the
+  // role found, Tab validates it and goes along the row.
   await page.keyboard.press("Enter");
   await page.keyboard.type("Ingénieur");
-  await expect(page.getByRole("combobox", { name: "Rôle" })).toHaveValue(
-    "01926f3a-7c00-7000-8000-000000000451",
-  );
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Rôle" })).toHaveValue(/Ingénieur électricien$/);
   await page.keyboard.press("Tab");
   await expect(cellAt(grid, LINE, at.quantity)).toBeFocused();
   await page.keyboard.type("2");

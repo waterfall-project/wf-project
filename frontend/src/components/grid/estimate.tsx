@@ -39,6 +39,7 @@ import {
   type CellValue,
   type Choice,
   type EntryKind,
+  type EntryPick,
   type GridColumn,
   type GridConfig,
   type GridPaste,
@@ -328,10 +329,11 @@ function listEntered(
   nullable: boolean,
   read: (node: EstimateNode) => CellValue,
   change: (value: string | null) => LineChange,
+  picker?: EntryPick,
 ): Entered & { readonly known: (node: EstimateNode) => boolean } {
   const ids = new Set(choices.map((choice) => choice.id));
   return {
-    kind: { type: "choice", choices: () => choices, nullable },
+    kind: { type: "choice", choices: () => choices, nullable, picker },
     field: () => field,
     change,
     read,
@@ -348,8 +350,12 @@ function listEntered(
  */
 function enteredColumns(
   reference: EstimateReference,
+  employed: () => readonly string[],
 ): Readonly<Record<string, Entered & { readonly known?: (node: EstimateNode) => boolean }>> {
-  const { categories, roles } = reference;
+  const { categories, roles, entry } = reference;
+  // The search of the picker where the reference data are whole; a native list otherwise.
+  const pick = (kind: EntryPick["kind"]): EntryPick | undefined =>
+    entry === undefined ? undefined : { kind, entry, employed };
   return {
     // The contract takes a label of 1 to 300 characters: a task's, or a line's.
     label: {
@@ -366,6 +372,7 @@ function enteredColumns(
             false,
             (node) => node.estimate_line?.cost_category_id,
             (value) => (value === null ? {} : { cost_category_id: value }),
+            pick("category"),
           ),
         }),
     ...(roles === undefined
@@ -374,9 +381,11 @@ function enteredColumns(
           resource_role: listEntered(
             roles,
             "estimate_line.resource_role_id",
+            // Nullable for the native list alone, whose « Aucun » is the one way to write no role.
             true,
             (node) => node.estimate_line?.resource_role_id,
             (value) => ({ resource_role_id: value }),
+            pick("role"),
           ),
         }),
     quantity: {
@@ -480,8 +489,9 @@ export function estimateGrid(
   reference: EstimateReference,
   writes?: EstimateWrites,
   inflation?: EstimateInflation,
+  employed: () => readonly string[] = () => [],
 ): GridConfig<EstimateNode, NodeSortColumn, NodeTotals> {
-  const specs = enteredColumns(reference);
+  const specs = enteredColumns(reference, employed);
   return {
     ...ESTIMATE_GRID,
     paste: writes?.paste,

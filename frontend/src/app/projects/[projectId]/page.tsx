@@ -65,7 +65,7 @@ export async function generateMetadata({
   params: Promise<ProjectParams>;
 }): Promise<Metadata> {
   const { projectId } = await params;
-  return screenMetadata("functionGroups.projects", projectId);
+  return screenMetadata("app.projectScreen", projectId);
 }
 
 /**

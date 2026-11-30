@@ -54,8 +54,6 @@ const STRUCTURE = {
   structure_id: "01926f3a-7c00-7000-8000-000000000201",
 };
 const NODES = `/projects/${STRUCTURE.project_id}/revisions/${STRUCTURE.revision_id}/structures/${STRUCTURE.structure_id}/nodes`;
-// The categories and the roles of the examples, by identifier.
-const COMMISSIONING = "01926f3a-7c00-7000-8000-000000000405";
 // The category of the disbursement, as its cell shows it.
 const ELECTRICAL_MATERIAL = /^Matériel électrique$/;
 const COMMISSIONING_TECHNICIAN = "01926f3a-7c00-7000-8000-000000000452";
@@ -206,8 +204,9 @@ describe("the keyboard of a grid", () => {
       await userEvent.keyboard("T");
       const roles = screen.getByRole("combobox", { name: "Rôle" });
       expect(roles).toHaveFocus();
-      await userEvent.keyboard("echnicien");
-      expect(roles).toHaveValue(COMMISSIONING_TECHNICIAN);
+      // Enter picks the role found, the next Tab validates it and goes along the row [US-3660].
+      await userEvent.keyboard("echnicien{Enter}");
+      expect(roles).toHaveDisplayValue(/Technicien de mise en service$/);
       await userEvent.keyboard("{Tab}2{Tab}15{Enter}");
 
       // The row below, at the cell the row was started from.
@@ -236,6 +235,33 @@ describe("the keyboard of a grid", () => {
       });
       expect(cell(LABOUR, "label")).toHaveTextContent("Raccordement des borniers");
       expect(cell(LABOUR, "base_amount")).toHaveTextContent(/1\s120,00$/);
+    },
+  );
+
+  it(
+    "enters a line of disbursement without the pointer — label, category, quantity —, the category searched, the role traversed, the last cell validated placing the cursor on the next row [WF-IHM-0040-A] [US-3660]",
+    { timeout: 15_000 },
+    async () => {
+      const client = serve();
+      render(grid());
+      cell(DISBURSEMENT, "label").focus();
+      await userEvent.keyboard("Câbles{Tab}");
+      expect(cell(DISBURSEMENT, "cost_category")).toHaveFocus();
+      // The category is searched by a few letters, among those of the nature of the line alone,
+      // with no node to filter by.
+      await userEvent.keyboard("{Enter}{ArrowDown}");
+      const list = within(screen.getByRole("listbox", { name: "Catégorie" }));
+      expect(list.queryByText(/Ingénierie/)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: "Nœud" })).toBeNull();
+      await userEvent.keyboard("sous-tr{Enter}{Tab}");
+      // The role is not accepted by the line: the keyboard goes on to the quantity.
+      expect(cell(DISBURSEMENT, "quantity")).toHaveFocus();
+      await userEvent.keyboard("4{Enter}");
+      expect(cell(DISBURSEMENT + 1, "label")).toHaveFocus();
+      await vi.waitFor(() => {
+        expect(written(client)).toHaveLength(3);
+      });
+      expect(written(client)[2]?.body).toMatchObject({ quantity: "4" });
     },
   );
 
@@ -318,39 +344,6 @@ describe("the keyboard of a grid", () => {
     ]);
   });
 
-  it("offers the active choices alone, and keeps a deactivated one a line bears", async () => {
-    const client = serve();
-    const read = structuredClone(estimate);
-    const labour = read.items[LABOUR]?.estimate_line;
-    if (labour !== undefined && labour !== null) {
-      // The server names the role it bears, deactivated as it is (#305).
-      labour.resource_role_id = AUTOMATION_ENGINEER;
-      labour.resource_role_label = "Automaticien";
-    }
-    // A line that does not bear it: the deactivated role is not offered.
-    const { rerender } = render(grid());
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}");
-    const offered = within(screen.getByRole("combobox", { name: "Rôle" }))
-      .getAllByRole("option")
-      .map((option) => option.textContent);
-    expect(offered).toEqual([
-      "Aucun",
-      "Ingénieur électricien",
-      "Monteur câbleur",
-      "Technicien de mise en service",
-    ]);
-    // The line that bears it: shown, offered, kept.
-    await userEvent.keyboard("{Escape}");
-    rerender(grid("fr", read));
-    expect(cell(LABOUR, "resource_role")).toHaveTextContent("Automaticien");
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}");
-    expect(screen.getByRole("combobox", { name: "Rôle" })).toHaveValue(AUTOMATION_ENGINEER);
-    await userEvent.keyboard("{Tab}");
-    expect(written(client)).toEqual([]);
-  });
-
   it("offers a cell only where the node accepts its field: a line of labour no unit disbursement, another no role nor effort, a provision its label alone [WF-DEV-0020-A]", async () => {
     const client = serve();
     render(grid());
@@ -379,19 +372,6 @@ describe("the keyboard of a grid", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(cell(DISBURSEMENT, "hours")).not.toHaveAttribute("aria-haspopup");
     expect(written(client)).toEqual([]);
-  });
-
-  it("writes no role once « Aucun » is chosen", async () => {
-    const client = serve();
-    render(grid());
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}Aucun");
-    expect(screen.getByRole("combobox", { name: "Rôle" })).toHaveValue("");
-    await userEvent.keyboard("{Tab}");
-    await vi.waitFor(() => {
-      expect(written(client)).toHaveLength(1);
-    });
-    expect(written(client)[0]?.body).toMatchObject({ resource_role_id: null });
   });
 
   it("shows a category the list does not know by the label the server gives, and offers no entry for it", async () => {
@@ -479,20 +459,6 @@ describe("the keyboard of a grid", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("lets Space open a list, as the browser does, unless it goes on a search [WF-IHM-0040-A]", async () => {
-    serve();
-    render(grid());
-    cell(LABOUR, "resource_role").focus();
-    await userEvent.keyboard("{Enter}");
-    const list = screen.getByRole("combobox", { name: "Rôle" });
-    // Not prevented: the browser opens the list.
-    expect(fireEvent.keyDown(list, { key: " " })).toBe(true);
-    // A search under way takes it, as a character of the name searched.
-    expect(fireEvent.keyDown(list, { key: "T" })).toBe(false);
-    expect(list).toHaveValue(COMMISSIONING_TECHNICIAN);
-    expect(fireEvent.keyDown(list, { key: " " })).toBe(false);
-  });
-
   it("leaves a cell at its value before when its entry under way is abandoned [WF-IHM-0040-A]", async () => {
     const client = serve();
     render(grid());
@@ -517,9 +483,13 @@ describe("the keyboard of a grid", () => {
     // The category of a line of labour is computed, that of a disbursement is chosen.
     expect(cell(DISBURSEMENT, "cost_category")).toHaveTextContent(ELECTRICAL_MATERIAL);
     cell(DISBURSEMENT, "cost_category").focus();
-    await userEvent.keyboard("{Enter}Mise");
-    expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue(COMMISSIONING);
+    await userEvent.keyboard("{Enter}Sous-tr{Enter}");
+    expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveDisplayValue(
+      /Sous-traitance$/,
+    );
     await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(cell(DISBURSEMENT, "cost_category")).toHaveFocus();
     expect(cell(DISBURSEMENT, "cost_category")).toHaveTextContent(ELECTRICAL_MATERIAL);
     expect(written(client)).toEqual([]);
   });

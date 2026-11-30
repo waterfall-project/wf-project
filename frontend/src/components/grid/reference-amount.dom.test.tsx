@@ -100,8 +100,8 @@ describe("the amount at the rates of the year of reference, after a write that m
     // The role of the wiring on site, chosen from its list.
     cell(ON_SITE, "resource_role").focus();
     await userEvent.keyboard("{Enter}Monteur");
-    expect(screen.getByRole("combobox", { name: "Rôle" })).toHaveValue(CABLE_FITTER);
-    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("combobox", { name: "Rôle" })).toHaveValue("Monteur");
+    await userEvent.keyboard("{Enter}{Enter}");
     await vi.waitFor(() => {
       expect(cell(ON_SITE, "resource_role")).toHaveTextContent(/^Monteur câbleur$/);
     });

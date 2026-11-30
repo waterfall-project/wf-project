@@ -408,13 +408,12 @@ exports, FBS-4.3.4, and the task tree, FBS-4.3.5, under the planning
 workload plan of the project, FBS-4.4.4, under the estimate (`…/workload`), and the Kanban,
 FBS-4.5.3, under the remaining to commit (`…/kanban`). The navigation shows it, indented under its
 function, in a list nested in the element of that function, with the guard of the leaf and in the
-same context; the screen of its function leads to it too. The platform menu renders the leaves of
-its functions the same way, the current leaf marked `aria-current`. The current link,
-`aria-current="page"`, is that of the leaf; its function, which is the path, carries
-`aria-current="true"`. Folded to icons, the bar shows only the function, marked so when the page is
-one of its leaves. `readContext` reads it as its function, and the breadcrumb places it after it,
-including a leaf of scope `platform`, in its FBS block. A leaf
-that the screen of its function shows itself, where the ergonomics put it, is a section
+same context; the screen of its function leads to it too, but for the three leaves of the planning.
+The platform menu renders the leaves of its functions the same way, the current leaf marked
+`aria-current`. The current link, `aria-current="page"`, is that of the leaf; its function, which
+is the path, carries `aria-current="true"`. Folded to icons, the bar shows only the function,
+marked so when the page is one of its leaves. `readContext` reads it as its function, and the
+breadcrumb places it after it, including a leaf of scope `platform`, in its FBS block. A leaf that the screen of its function shows itself, where the ergonomics put it, is a section
 (`sections`) of its function, addressed by the route of that function: its `code`, the role of what
 shows it (`role`: `region`, `grid`, `treegrid`, `columnheader` or `heading`) and the key of its name
 (`name`) — the work breakdown, FBS-4.2.1, is the « Work breakdown » region of the project
@@ -433,14 +432,20 @@ leaf or the route, on a leaf without a route in the table, on a code of the tabl
 function of the FBS or a leaf filed under another function than its own, on a route to which no
 page answers — the page of `[...path]`, which says « not found », answers none —, and on a leaf
 with its own screen that the page of its function does not name by `leafOf("FBS-…")`, and so
-cannot lead to. A leaf that has no screen yet would be declared, with its reason and the issue
-that follows it, in `WITHOUT_SCREEN` of `tools/src/wftools/screens.py`, empty today; the
-declaration fails as soon as the table addresses the leaf. The path `frontend/e2e/screens.spec.ts`
+cannot lead to — but for `LED_BY_THE_MENU`, the three leaves of the planning (timelines,
+imports and exports, task tree), which the menu alone leads to (US-3790, #3544). That list is
+checked against the tree of the FBS, the table and the page: it fails on a code that is neither a
+leaf of the FBS nor a leaf with its own screen in the table, and on a leaf that the page of its
+function names by `leafOf`, which must then be dropped from it; a test compares it with that of
+`frontend/e2e/screens.spec.ts`. A leaf that has no screen yet would be declared, with its reason
+and the issue that follows it, in `WITHOUT_SCREEN` of `tools/src/wftools/screens.py`, empty today;
+the declaration fails as soon as the table addresses the leaf. The path `frontend/e2e/screens.spec.ts`
 (`make e2e`, full tier) proves the links in a browser, one path per route, drawn from the table: a
 function is reached by a click on a link of the navigation — from the screen of another function
 of its block, or of a revision for a function of a project —, a leaf with its own screen by a click
-on a link of the screen of its function; the link must be visible, the route is compiled in
-advance (`compile`), and a starting project screen opens hydrated (`openHydrated`). Each screen
+on a link of the screen of its function, but for those the menu alone leads to; the link must be
+visible, the route is compiled in advance (`compile`), and a starting project screen opens hydrated
+(`openHydrated`). Each screen
 reached names its function and shows its sections. A route added to the table therefore has its
 path.
 Three scopes: outside a project; `project`, the functions of the project itself — revisions,
@@ -3073,7 +3078,15 @@ this list does not name, or none — makes it `Dropped`, which the decoder makes
 `unreachable` with `sent`: `OutcomeNotice` says that the operation may have gone through, and reads
 the screen anew (`router.refresh`), the command unavailable until the reading is back (US-2240). The
 list is that of the codes saying nothing left: telling to do again a write that may be done is the
-error avoided.
+error avoided. Every exchange is bounded by a delay (`Deadline`), joined to the signal its caller
+gives, if any, and given to `fetch` itself: `READ_TIMEOUT_MS`, 30 seconds, for a read — both its
+sendings, the second having only what is left —, `WRITE_TIMEOUT_MS`, 60 seconds, for a write, its
+sending included. It bounds the wait for the answer, up to its headers; the body is bounded only as
+a silence: cut if it stays silent for the same delay, which starts over at each part received — a
+backup or the result of a task relayed to the browser takes the time it takes. A read past its
+delay is the API out of reach (`Unreachable`), a write past its delay is `Dropped`, as above: it had
+left (US-3840). A caller that abandons the exchange gets its own reason, whatever it is. Without
+them, undici's delays, five minutes, bounded the wait alone.
 `WATERFALL_API_CONNECTIONS` says how the server holds its connections: `kept`, or nothing,
 in production as in development; `closed`, one connection per request, closed once answered
 (`Connection: close`), which only the harness sets (« An end-to-end path »), and which the server,
@@ -5718,7 +5731,9 @@ its parameters, never a sentence.
   or whose `code` is missing from the catalogue — a service more recent than the front —, counts as
   `INTERNAL_ERROR`, « unexpected error », at the status received, with the `correlation_id` of the
   envelope when it has the form of the contract, which the notice presents as the reference
-  (WF-OBS-0020, #2264): the screen never displays a raw key. The component says it through `OutcomeNotice`
+  (WF-OBS-0020, #2264): the screen never displays a raw key. The code of a refusal by field
+  (`fields[].code`) the catalogue does not know counts likewise as `VALIDATION_FAILED`, without its
+  parameters, its pointer kept (US-3840). The component says it through `OutcomeNotice`
   (`frontend/src/components/commands/`), as an alert: the sentence of `problemMessage`, which also names the objects the refusal gives only by
   their identifiers when the screen has read them (`names`); the lines or the projects named beyond
   the sentence, outside the alert and described by its sentence (#765); on 412, the offer to reload

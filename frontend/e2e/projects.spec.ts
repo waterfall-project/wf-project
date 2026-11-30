@@ -98,7 +98,7 @@ test("the home lists the projects the user contributes to, a filter by default t
   // Un contributeur de deux projets les voit à sa connexion ; la levée du filtre montre aussi les
   // projets qu'il peut ouvrir sans en être contributeur, et aucun autre.
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste des projets");
   await untilHydrated(page);
   const chips = page.getByRole("list", { name: "Filtres actifs" });
   await expect(chips).toContainText("Projets : Mes projets (par défaut)");

@@ -27,6 +27,9 @@ const WINDOW = { width: 1440, height: 900 } as const;
 /** The most the top of two titles of a zone may differ, in pixels: a rounding. */
 const SAME = 1;
 
+/** The most the crumb may take, in pixels: two lines of text. */
+const TWO_LINES = 46;
+
 /** Where the title of a screen stands, in the window, and at what size. */
 interface Title {
   readonly address: string;
@@ -129,22 +132,24 @@ test("the title of a screen of a project does not move for a project of a long n
   }
   const before = await measure(page, screen);
   const list = page.locator('[data-slot="breadcrumb-list"]');
-  const oneLine = (await list.boundingBox())?.height ?? 0;
+  const step = page.locator('[data-slot="breadcrumb-link"][href^="/projects/"]').first();
+  // The step of the project, on one line: with its code the crumb as a whole may already be on two.
+  const oneLine = (await step.boundingBox())?.height ?? 0;
   // The fake back names its project once: the name is lengthened in the page, which is what the
   // bar lays out. A name that takes the line — and the crumb of the page under it — makes three
   // lines, and the bar, which keeps two (US-3780), grows: the title moves then, which this test
   // does not claim to prevent.
-  await page
-    .locator('[data-slot="breadcrumb"]')
-    .getByText(PROJECT_NAME)
-    .first()
-    .evaluate((crumb) => {
-      crumb.textContent = "A long name of a project that wraps ".repeat(3);
-    });
+  await step.evaluate((crumb) => {
+    crumb.textContent = "A long name of a project that wraps ".repeat(3);
+  });
   const after = await titleOf(page, screen.address);
   // The name does wrap: the test would prove nothing on a crumb that stays on its line.
-  expect((await list.boundingBox())?.height ?? 0, "the crumb with a long name").toBeGreaterThan(
+  expect((await step.boundingBox())?.height ?? 0, "the step with a long name").toBeGreaterThan(
     oneLine + 10,
+  );
+  // And the crumb keeps its two lines at most (US-3780).
+  expect((await list.boundingBox())?.height ?? 0, "the crumb with a long name").toBeLessThanOrEqual(
+    TWO_LINES,
   );
   expect(
     Math.abs(after.top - before.top),

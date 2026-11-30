@@ -42,7 +42,7 @@ const PROJECTS = "/projects";
 const ACCOUNT = "/account";
 
 // The list of projects is the home.
-const PROJECTS_STEP: Crumb = { kind: "label", label: "functionGroups.projects", href: HOME };
+const PROJECTS_STEP: Crumb = { kind: "label", label: "functionGroups.projectList", href: HOME };
 
 /** A step named by the catalogue, a link when it has an address. */
 function label(key: CrumbLabel, href?: string): Crumb {
@@ -116,7 +116,7 @@ export function crumbsOf(
   permissions: readonly PermissionCode[],
 ): Crumb[] {
   if (pathname === HOME) {
-    return [label("functionGroups.projects")];
+    return [label("functionGroups.projectList")];
   }
   const account = findAccountPage(pathname);
   if (account !== undefined) {
