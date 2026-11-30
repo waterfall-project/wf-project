@@ -278,7 +278,8 @@ export function LineForm({
     }
     setProblem(undefined);
     // Nothing is emptied here: the form starts over when the answer says the line is written
-    // (`GestureDialog`), and a refusal keeps what was entered.
+    // (`GestureDialog`). A refusal closes the dialog (`settleDialog`), and what was entered goes
+    // with it.
     onCreate({ label: label.trim(), line: { entry: picked, quantity: parsed } }, another);
   };
   return (

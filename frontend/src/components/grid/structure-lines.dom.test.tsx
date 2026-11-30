@@ -478,6 +478,23 @@ describe("« Insérer, puis une autre » [US-3650]", () => {
     );
   });
 
+  it("remembers no nature from an answer that holds no line under the parent asked [US-3670]", async () => {
+    // Done, but the line it names is under another task: nothing the session could pick again.
+    serve({ [CREATE]: { example: "estimate_line_created_after_subtask", status: 201 } });
+    render(estimateGrid());
+    let dialog = await openDialog(TASK);
+    await pickRole(dialog);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    dialog = await openDialog(TASK);
+    expect(within(dialog).getByRole("button", { name: "Main-d'œuvre" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
   it("serves the remaining to commit too, which shares the dialog [US-3650]", async () => {
     const client = serve({ [CREATE]: { example: CREATED[0], status: 201 } });
     render(remainingGrid());

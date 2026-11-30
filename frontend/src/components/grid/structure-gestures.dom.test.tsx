@@ -17,7 +17,7 @@ import {
   held,
   type Problem,
 } from "@/test/fixtures";
-import { spokenText } from "@/test/menu";
+import { menuItemIn, spokenText } from "@/test/menu";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { entryReference, estimateReference } from "@/test/reference";
 
@@ -131,16 +131,26 @@ async function openMenu(row: number): Promise<HTMLElement> {
 /** Choose a gesture in the menu of a row. */
 async function choose(row: number, name: string) {
   const menu = await openMenu(row);
-  await userEvent.click(within(menu).getByRole("menuitem", { name }));
+  await userEvent.click(await menuItemIn(menu, name));
 }
 
-/** The gestures of structure the menu of a row offers, in the order it offers them. */
+/**
+ * The gestures of structure the menu of a row offers, in the order it offers them: those of its
+ * body, then those of the submenu « Structure des tâches » where the grid keeps them (US-3670).
+ */
 async function offered(row: number): Promise<string[]> {
   const menu = await openMenu(row);
-  const names = within(menu)
-    .getAllByRole("menuitem")
-    .map(spokenText)
-    .filter((text) => /Insérer|Supprimer/.test(text));
+  const listed = (from: HTMLElement) =>
+    within(from)
+      .getAllByRole("menuitem")
+      .map(spokenText)
+      .filter((text) => /Insérer|Supprimer/.test(text));
+  const names = listed(menu);
+  const trigger = within(menu).queryByRole("menuitem", { name: "Structure des tâches" });
+  if (trigger !== null) {
+    await userEvent.click(trigger);
+    names.push(...listed(await screen.findByRole("menu", { name: "Structure des tâches" })));
+  }
   await userEvent.keyboard("{Escape}");
   return names;
 }
@@ -390,15 +400,15 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     serve({});
     render(estimateGrid());
     expect(await offered(SUMMARY)).toEqual([
+      "Supprimer",
       "Insérer au-dessous",
       "Insérer une sous-tâche",
-      "Supprimer",
     ]);
     expect(await offered(TASK)).toEqual([
-      "Insérer au-dessous",
-      "Insérer une sous-tâche",
       "Insérer une ligne",
       "Supprimer",
+      "Insérer au-dessous",
+      "Insérer une sous-tâche",
     ]);
     expect(await offered(LINE)).toEqual(["Insérer une ligne", "Supprimer"]);
   });
@@ -879,10 +889,10 @@ describe("the grids that offer no gesture", () => {
     serve({});
     const { unmount } = render(remainingGrid(true));
     expect(await offered(TASK)).toEqual([
-      "Insérer au-dessous",
-      "Insérer une sous-tâche",
       "Insérer une ligne",
       "Supprimer",
+      "Insérer au-dessous",
+      "Insérer une sous-tâche",
     ]);
     unmount();
     // Sur un projet qui n'est pas En cours, la grille ne propose ni création ni suppression.
@@ -903,9 +913,9 @@ describe("the grids that offer no gesture", () => {
     serve({});
     render(remainingGrid(true, false));
     expect(await offered(TASK)).toEqual([
+      "Supprimer",
       "Insérer au-dessous",
       "Insérer une sous-tâche",
-      "Supprimer",
     ]);
   });
 });

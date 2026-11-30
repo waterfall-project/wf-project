@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
 import { WORKING } from "./bounds";
@@ -22,6 +25,22 @@ import { isServerAction } from "./server-action";
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const REMAINING = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;
+
+/** The task « Câblage des armoires » of the examples of the contract. */
+const WIRING = "01926f3a-7c00-7000-8000-000000000552";
+
+/**
+ * Whether the first example of `createNode` (`node_created.json`) holds a line under the task
+ * « Câblage des armoires »: the fake back answers it whatever was sent.
+ */
+function answersLineUnderWiring(): boolean {
+  const example = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../fixtures/api/node_created.json"), "utf-8"),
+  ) as { value: { nodes: { kind: string; parent_id: string | null }[] } };
+  return example.value.nodes.some(
+    (node) => node.kind === "estimate_line" && node.parent_id === WIRING,
+  );
+}
 
 /** The cell of the label of a row of the grid, found by the name the row reads. */
 async function labelOf(grid: Locator, name: RegExp): Promise<Locator> {
@@ -138,6 +157,8 @@ test("sends the first line of « Insérer, puis une autre » under its task, and
   page,
 }) => {
   test.slow();
+  // The premise of the test: the answer the fake back gives holds no line under the task.
+  expect(answersLineUnderWiring()).toBe(false);
   const sent = writes(page);
   const { dialog, cell } = await openDialog(page);
   await pickEntry(page, dialog, "category", "Matériel électrique");

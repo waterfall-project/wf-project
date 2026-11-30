@@ -55,6 +55,7 @@ import {
   ListIndentDecrease,
   ListIndentIncrease,
   ListPlus,
+  ListTree,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -86,7 +87,13 @@ import {
 import { taskRemainingHref } from "@/components/remaining/address";
 import { type Said, useSaid } from "@/components/notices/said";
 import { Button } from "@/components/ui/button";
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import {
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from "@/components/ui/context-menu";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import type { GridNode, NodesWritten } from "./nodes";
@@ -101,17 +108,17 @@ import {
   bodyOf,
   dropOf,
   type Entered,
-  GESTURE_KEYS,
   type Gesture,
   gestureOfKey,
   gesturesOn,
+  keysOf,
   labelOf,
   type MilestoneRefusal,
   moveOf,
   type Moving,
   moves,
   refusalsOn,
-  shownOn,
+  menuOn,
   type StructureGestures,
   topsOf,
 } from "./structure-rules";
@@ -333,6 +340,19 @@ function GestureNotice<Row extends GridNode>({
 }
 
 /**
+ * The gesture the main button of the bar asks: what Insert inserts — a line where the grid leads with
+ * lines — on the row to act on if it takes it, the first task where there is no row.
+ */
+function barGesture(row: GridNode | undefined, scope: StructureGestures): Gesture | undefined {
+  if (row === undefined) {
+    return gesturesOn(undefined, scope).includes("first") ? "first" : undefined;
+  }
+  return scope.layout.insert === "line" && gesturesOn(row, scope).includes("line")
+    ? "line"
+    : undefined;
+}
+
+/**
  * The gestures of structure a grid gives its rows, as the structure it reads lists its commands:
  * none for a grid that offers none. `account` keeps the writes of the structure
  * (`useStructureVersion`): it is told the version each write answered, which it brings back in
@@ -418,10 +438,12 @@ export function useStructureGestures<Row extends GridNode>(
     opening: number | undefined,
     mine: boolean,
   ): boolean => {
-    if (outcome.kind === "done") {
+    const step = line === undefined ? undefined : stepOf(outcome, line);
+    // Only a line the answer holds is remembered: a done answer that names none wrote nothing the
+    // session could pick again.
+    if (step?.created !== undefined) {
       line?.remember();
     }
-    const step = line === undefined ? undefined : stepOf(outcome, line);
     const created = step?.stays === true ? step.created : undefined;
     if (created !== undefined) {
       setOpened((now) =>
@@ -670,68 +692,85 @@ export function useStructureGestures<Row extends GridNode>(
   const confirms = (gesture: Gesture, row: Row | undefined) =>
     gesture === "delete" ? row?.task?.is_summary === true : !moves(gesture);
   return {
-    // The bar offers the first task of a grid with no row to act on — empty, or on its header —;
-    // the others are offered by the menu of a cell and by the keys, which keep the bar to one line.
-    bar: (row) =>
-      row !== undefined || !gesturesOn(undefined, scope).includes("first") ? null : (
+    // The bar keeps to one line: its main button inserts what Insert inserts — a line, in the grids
+    // that lead with lines, on the row to act on —, and a first task where there is no row, which a
+    // line needs; the other gestures are offered by the menu of a cell and by the keys.
+    bar: (row) => {
+      const gesture = barGesture(row, scope);
+      return gesture === undefined ? null : (
         <CommandTooltip
-          label={names.first}
-          help={helps(`${HELPS.first}.help`)}
-          keys={GESTURE_KEYS.first}
+          label={names[gesture]}
+          help={helps(`${HELPS[gesture]}.help`)}
+          keys={keysOf(gesture, scope.layout)}
           unavailable={busy ? t("busy") : undefined}
         >
           <Button
             type="button"
             variant="outline"
             size="icon"
-            aria-label={names.first}
+            aria-label={names[gesture]}
             aria-busy={busy}
             className={`size-7 shrink-0 ${UNAVAILABLE}`}
             onClick={(event: MouseEvent<HTMLElement>) => {
-              open("first", undefined, [], event.currentTarget);
+              open(gesture, row, row === undefined ? [] : [row], event.currentTarget);
             }}
           >
-            {ICONS.first}
+            {ICONS[gesture]}
           </Button>
         </CommandTooltip>
-      ),
+      );
+    },
     menu: (row, { cell, took, rows, applied }) => {
-      const gestures = shownOn(row, scope, rows);
+      const { body, submenu } = menuOn(row, scope, rows);
       const refused = refusalsOn(row, scope, rows);
+      const entry = (gesture: Gesture) => (
+        <MenuCommand
+          key={gesture}
+          item={ContextMenuItem}
+          label={names[gesture]}
+          help={helps(`${HELPS[gesture]}.help`)}
+          keys={keysOf(gesture, scope.layout)}
+          unavailable={refusal(refused[gesture]) ?? (busy ? t("busy") : undefined)}
+          icon={ICONS[gesture]}
+          className={UNAVAILABLE}
+          onSelect={(event) => {
+            // Pressed while a write or its reading is under way, or unavailable by its condition,
+            // it does nothing, and the menu stays open.
+            if (busy || refused[gesture] !== undefined) {
+              event.preventDefault();
+              return;
+            }
+            // A dialog takes the focus; a deletion with nothing to confirm leaves it to the cell.
+            if (confirms(gesture, row)) {
+              took();
+            }
+            open(gesture, row, rows, cell);
+          }}
+        />
+      );
       return (
         <>
-          {gestures.map((gesture) => (
-            <MenuCommand
-              key={gesture}
-              item={ContextMenuItem}
-              label={names[gesture]}
-              help={helps(`${HELPS[gesture]}.help`)}
-              keys={GESTURE_KEYS[gesture]}
-              unavailable={refusal(refused[gesture]) ?? (busy ? t("busy") : undefined)}
-              icon={ICONS[gesture]}
-              className={UNAVAILABLE}
-              onSelect={(event) => {
-                // Pressed while a write or its reading is under way, or unavailable by its
-                // condition, it does nothing, and the menu stays open.
-                if (busy || refused[gesture] !== undefined) {
-                  event.preventDefault();
-                  return;
-                }
-                // A dialog takes the focus; a deletion with nothing to confirm leaves it to the
-                // cell.
-                if (confirms(gesture, row)) {
-                  took();
-                }
-                open(gesture, row, rows, cell);
-              }}
-            />
-          ))}
+          {body.map(entry)}
+          {submenu.length === 0 ? null : (
+            <>
+              {body.length > 0 ? <ContextMenuSeparator /> : null}
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>
+                  <ListTree aria-hidden="true" />
+                  {t("taskStructure")}
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent aria-label={t("taskStructure")}>
+                  {submenu.map(entry)}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            </>
+          )}
           {row === undefined || choices === undefined ? null : (
             <ChoiceMenuItems
               choices={choices}
               row={row}
               busy={busy}
-              separated={gestures.length > 0}
+              separated={body.length + submenu.length > 0}
               change={(change) => {
                 choose(change, rows, applied);
               }}
@@ -746,7 +785,7 @@ export function useStructureGestures<Row extends GridNode>(
       );
     },
     keys: (row, event, rows) => {
-      const gesture = gestureOfKey(row, event);
+      const gesture = gestureOfKey(row, event, scope.layout);
       if (gesture === undefined || opened !== undefined || entering(event.target)) {
         return false;
       }

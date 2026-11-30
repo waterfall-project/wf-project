@@ -752,7 +752,7 @@ test("adds a task from the remaining to commit of a project in progress the run 
       "Reste ajouté",
     );
     const before = await figuresBefore(calls, seeded);
-    await page.keyboard.press("Insert");
+    await page.keyboard.press("Control+Insert");
     const dialog = page.getByRole("dialog", { name: "Insérer au-dessous" });
     await dialog.getByRole("textbox", { name: "Libellé" }).fill("Reprise des borniers");
     await dialog.getByRole("button", { name: "Créer" }).click();

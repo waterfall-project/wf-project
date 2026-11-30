@@ -18,6 +18,7 @@ import {
   reached,
 } from "@/test/fixtures";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
+import { menuItemIn, queryMenuItemIn } from "@/test/menu";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
@@ -181,7 +182,7 @@ async function openMenu(row: number): Promise<HTMLElement> {
 /** Choose a gesture in the menu of a row. */
 async function choose(row: number, name: string) {
   const menu = await openMenu(row);
-  await userEvent.click(within(menu).getByRole("menuitem", { name }));
+  await userEvent.click(await menuItemIn(menu, name));
 }
 
 /** The moves the fake back received, as the grid sent them. */
@@ -251,20 +252,17 @@ describe("the indentation of a task", () => {
     serve({});
     render(estimateGrid());
     const menu = await openMenu(TRANSPORT);
-    const item = within(menu).getByRole("menuitem", { name: "Indenter" });
+    const item = await menuItemIn(menu, "Indenter");
     expect(item).toHaveAttribute("aria-keyshortcuts", "Alt+Shift+ArrowRight");
     await userEvent.keyboard("{Escape}");
     // The risk occurred follows the factory acceptance, a milestone, which bears nothing: the
     // indentation is shown, unavailable (WF-IHM-0090-A, WF-PLA-0050-A).
     const risk = await openMenu(RISK);
-    expect(within(risk).getByRole("menuitem", { name: "Indenter" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(await menuItemIn(risk, "Indenter")).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     // The first of its siblings has no task to go under.
     const first = await openMenu(LEAF);
-    expect(within(first).queryByRole("menuitem", { name: "Indenter" })).not.toBeInTheDocument();
+    expect(await queryMenuItemIn(first, "Indenter")).toBeNull();
     await userEvent.keyboard("{Escape}");
   });
 
@@ -294,7 +292,7 @@ describe("the indentation of a task", () => {
     );
     const at = narrowed.items.findIndex((each) => each.task?.label === "Transport exceptionnel");
     const menu = await openMenu(at);
-    expect(within(menu).queryByRole("menuitem", { name: "Indenter" })).not.toBeInTheDocument();
+    expect(await queryMenuItemIn(menu, "Indenter")).toBeNull();
     await userEvent.keyboard("{Escape}");
     await activate(at);
     await userEvent.keyboard("{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}");
@@ -302,7 +300,7 @@ describe("the indentation of a task", () => {
     unmount();
     render(estimateGrid());
     const whole = await openMenu(TRANSPORT);
-    expect(within(whole).getByRole("menuitem", { name: "Indenter" })).toBeInTheDocument();
+    expect(await menuItemIn(whole, "Indenter")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
   });
 

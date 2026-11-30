@@ -46,6 +46,7 @@ import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { employedBy } from "./structure-entry";
 import { useStructureGestures } from "./structure-gestures";
+import { LINES_FIRST } from "./structure-rules";
 import type { EntryReference } from "./structure-rules";
 import { useStructureVersion } from "./structure-version";
 
@@ -193,6 +194,7 @@ export function RemainingGrid({
           employed,
           rows: nodes.items,
           version,
+          layout: LINES_FIRST,
         }
       : undefined,
     account,
