@@ -61,7 +61,7 @@ import { UndoCommands, type UndoControl } from "./undo-commands";
  * `Button` — room without taller bar: a bar that scrolls clips what overflows it on either axis,
  * and 2 points would cut the ring (#3459).
  */
-function barClass(scrolling: boolean, folded = false): string {
+function barClass(scrolling: boolean, folded: boolean): string {
   if (!scrolling && !folded) {
     return "flex min-w-min max-w-full items-center gap-2";
   }

@@ -270,11 +270,15 @@ for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)])
       return {
         focused: element.matches(":focus-visible"),
         spread,
-        topRoom: box.top - barBox.top,
-        bottomRoom: barBox.bottom - box.bottom,
+        // The bar clips what overflows it only when its overflow is not `visible`: the room
+        // counts as protection only then, and the ring is cut by the edge of its padding box.
+        clips: getComputedStyle(bar).overflowY !== "visible",
+        topRoom: box.top - barBox.top - bar.clientTop,
+        bottomRoom: barBox.top + bar.clientTop + bar.clientHeight - box.bottom,
       };
     });
     expect(ring.focused, "the button shows its focus").toBe(true);
+    expect(ring.clips, `the bar of ${address} clips what overflows it`).toBe(true);
     expect(ring.spread, "the ring has a width").toBeGreaterThanOrEqual(3);
     expect(ring.topRoom, "room above the ring").toBeGreaterThanOrEqual(ring.spread);
     expect(ring.bottomRoom, "room under the ring").toBeGreaterThanOrEqual(ring.spread);
