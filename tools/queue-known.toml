@@ -365,6 +365,15 @@ cause = "hypothèse : la lecture contre le service des écrans de données d'un 
 
 [[known]]
 class = "known flakiness"
+family = "front / tests : borne du job"
+issue = "#5355"
+job = '^front / tests \(1/2\)$'
+runs = [46446983383]
+frequency = "1 passage : 46446983383 (2026-11-30, pr-5330, file d'`epic/EP-13`)"
+cause = "hypothèse : `Run make check-front-tests` de la moitié 1/2 a dépassé la borne de 10 min du job (annulé, « The job has exceeded the maximum execution time of 10m0s », journal indisponible) quand la moitié 2/2 finit en 4 min 53 s ; un worker de vitest suspendu ou un poste de la file saturé (#5355)"
+
+[[known]]
+class = "known flakiness"
 family = "gardes sans couverture"
 issue = "#904"
 job = '^front / tests \(lint\)$'
