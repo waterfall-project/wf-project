@@ -19,14 +19,19 @@ ARG WATERFALL_MIRROR=
 FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:3175c44b207d6698aecb9bbb5bf285b5b4efcf7f567d6f65d88cd218276a6ab2 AS extension
 WORKDIR /build
 COPY extension/pom.xml ./
-# Maven Central is asked here and nowhere else, once per content of extension/pom.xml. The local
+# Maven Central is asked here and nowhere else, whenever this layer is replayed (below). The local
 # repository of Maven (/root/.m2) is a layer of the image, not a cache mount: a mount is never exported
 # to the build cache of GitHub Actions (`mode=max` exports layers), so a fresh runner found it empty,
 # while this layer came back CACHED, and `mvn package` downloaded everything again, with no retry, and
-# took a 429 (#4790, runs 45722567147 and 45876627630). The layer is replayed only when pom.xml changes;
-# the first run after such a change, after the merge of this change, or after the cache of GitHub
-# Actions evicted the layer, is the one still exposed to Central. The price: locally, the repository
-# is no longer kept from one pom.xml to the next, as the old cache mount kept it.
+# took a 429 (#4790, runs 45722567147 and 45876627630). The layer is replayed, and exposed to Central,
+# when it changes (pom.xml, or an instruction above it) and when the cache of GitHub Actions evicted
+# it (#5240). The merge queue reads only the cache of its own ref and of main, where the index of
+# `keycloak` holds the old layer with the cache mount: it replays this one on every run of a branch
+# where this layer differs from main's (pom.xml, or an instruction above it), and finds it CACHED
+# only once this layer is main's, that is once this Dockerfile and this pom.xml are in main. On
+# epic/EP-13 the job `cache` of images.yml replays it too from one run to the next, by a mechanism of
+# BuildKit not established. The price: locally, the repository is no longer kept from one pom.xml to
+# the next, as the old cache mount kept it.
 # Resolver 2 settings (Maven 3.10, native HTTP transport): connection twenty seconds, request sixty;
 # a failed or refused (429, 502, 503, 504) request is retried six times, the pause growing from ten
 # seconds to two minutes. The loop below starts the whole resolution again, three times at most, thirty
