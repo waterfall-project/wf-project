@@ -153,7 +153,8 @@ describe("RootLayout", () => {
     expect(html).toMatch(/^<html lang="en" class="font-geist-sans"><head><\/head><body>/);
     expect(html).toContain('aria-label="Functions"');
     expect(html).toContain('aria-label="Account of Camille Martin, CM"');
-    expect(html).toContain('placeholder="Search for a function, a project…"');
+    expect(html).toContain('aria-label="Collapse the side bar"');
+    expect(html).not.toContain('type="search"');
     expect(html).toContain("<p>page</p>");
   });
 

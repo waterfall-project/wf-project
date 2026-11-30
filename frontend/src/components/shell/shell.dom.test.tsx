@@ -110,17 +110,16 @@ afterEach(() => {
 
 describe("the shell", () => {
   it.each([
-    ["fr", "Replier la barre latérale", "Rechercher", "Compte de Camille Martin, CM"],
-    ["en", "Collapse the side bar", "Search", "Account of Camille Martin, CM"],
+    ["fr", "Replier la barre latérale", "Compte de Camille Martin, CM"],
+    ["en", "Collapse the side bar", "Account of Camille Martin, CM"],
   ] as const)(
-    "sets the side bar beside the bar of the page, which folds it, shows where the page sits, searches, follows the tasks and opens the account, in %s",
-    async (locale, fold, search, account) => {
+    "sets the side bar beside the bar of the page, which folds it, shows where the page sits, follows the tasks and opens the account, in %s",
+    async (locale, fold, account) => {
       const { container } = shell({ locale });
       expect(bar().getByRole("button", { name: fold })).toHaveAttribute("aria-expanded", "true");
       expect(bar().getByRole("navigation")).toHaveTextContent(
         locale === "fr" ? "Projets" : "Projects",
       );
-      expect(bar().getByRole("searchbox", { name: search })).toBeInTheDocument();
       expect(
         bar().getByRole("button", { name: /^(Tâches et messages|Tasks and messages)$/ }),
       ).toHaveAttribute("aria-expanded", "false");
@@ -438,8 +437,10 @@ describe("the shell", () => {
     expect(bar().queryByRole("navigation", { name: "Fil d’Ariane" })).toBeNull();
     const header = screen.getByRole("banner");
     expect(header.querySelector("[data-slot=separator]")).toBeNull();
-    // The space the breadcrumb would take stays, before the search.
-    expect(bar().getByRole("search").previousElementSibling).toHaveClass("flex-1");
+    // The space the breadcrumb would take stays, before the tasks button.
+    expect(
+      bar().getByRole("button", { name: "Tâches et messages" }).previousElementSibling,
+    ).toHaveClass("flex-1");
   });
 
   it("closes the sheet of the side bar on a link followed to the page shown, whose address does not change", async () => {
@@ -499,11 +500,10 @@ describe("the shell", () => {
     expect(signedOut.calls).toEqual([]);
   });
 
-  it("says the search is to come", () => {
+  it("has no search field in the bar of the page, which would do nothing [US-3850]", () => {
     shell();
-    expect(bar().getByRole("searchbox", { name: "Rechercher" })).toHaveAccessibleDescription(
-      "La recherche est à venir\u00a0: elle arrive avec les écrans qui listent les fonctions et les projets.",
-    );
+    expect(bar().queryByRole("search")).toBeNull();
+    expect(bar().queryByRole("searchbox")).toBeNull();
   });
 
   it("sets the side bar in a landmark named for it", () => {
