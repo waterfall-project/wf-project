@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
 	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
-	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play check-service images \
+	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
@@ -623,13 +623,15 @@ build-cache: ## Write the builds of the three images (components front, waterfal
 	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,keycloak) deploy/keycloak
 
 # The images the chain publishes (US-0430): wf-project-frontend, wf-project-backend and wf-project-keycloak, under
-# ghcr.io/waterfall-project, tagged by the commit and the branch they are built from, and by the
-# version of the back's distribution on main, unless the registry holds it already: the tag of a
-# version is immutable (wftools.images). The branch and the commit are the checkout's unless
-# IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment. PUSH=yes publishes
-# them, from main or an epic branch alone, from a clean checkout at the commit named, once the three
-# are built and none holds a value of the development (.github/workflows/images.yml).
-images: ## Build the images wf-project-frontend, wf-project-backend and wf-project-keycloak, tagged by commit, by branch, and by version on main once; PUSH=yes publishes them
+# ghcr.io/waterfall-project, tagged by the commit and the branch they are built from. On main, the
+# version of the back's distribution, unless the registry holds it already — the tag of a version is
+# immutable —, is written for make release-version, which poses it once the paths of the version
+# passed on the images (wftools.images, wftools.release). The branch and the commit are the
+# checkout's unless IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment.
+# PUSH=yes publishes them, from main or an epic branch alone, from a clean checkout at the commit
+# named, once the three are built and none holds a value of the development
+# (.github/workflows/images.yml).
+images: ## Build the images wf-project-frontend, wf-project-backend and wf-project-keycloak, tagged by commit and by branch; PUSH=yes publishes them, and on main writes the version make release-version poses after the paths
 	@$(WFTOOLS).images $(if $(filter yes,$(PUSH)),--push)
 
 # The production platform (compose.prod.yaml, US-0430) on the images tagged WATERFALL_IMAGE_TAG — the
@@ -1163,6 +1165,29 @@ e2e-release: install-front ## The paths of E2E_PART=release on the Compose of pr
 # Playwright, as wftools.releasepaths runs it, the platform up and its environment given: never alone.
 e2e-release-play:
 	@cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $(TESTS); }
+
+# The publication of a version (US-2990/L4, WF-QUA-0050-A), which images.yml plays when a version is
+# to be posed, and by hand (workflow_dispatch) without posing it: the images, then make e2e-release on
+# their digests, then the tag of the version (wftools.release). The archive of the reference set the
+# chain engenders on its service platform is kept in the cache of Actions under its own name:
+# release-reference-key prints key=<that name> (the version, the seed, the REFERENCE_* volumes), and
+# release-reference-held fails unless REFERENCE_ARCHIVES holds the archive and its manifest under it.
+# release-version poses the version the publication wrote in .waterfall/digests/version.env on the
+# three images, by the digests their pushes said, once their paths passed; none if it wrote none.
+release-reference-key: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+release-reference-key: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+release-reference-key: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+release-reference-key: ## Print key=<the key of the cache of Actions that keeps the archive of the reference set>, its name: reference-<version>-<seed>-<volumes> (same REFERENCE_* variables)
+	@$(WFTOOLS).release key
+
+release-reference-held: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+release-reference-held: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+release-reference-held: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+release-reference-held: ## Fail unless REFERENCE_ARCHIVES holds the archive of the reference set and its manifest under the key of make release-reference-key
+	@$(WFTOOLS).release held --into $(REFERENCE_ARCHIVES)
+
+release-version: ## Pose the version the publication wrote (.waterfall/digests/version.env) on the three images, by the digests it pushed, once their paths passed; refused if the registry holds it on other images
+	@$(WFTOOLS).release pose
 
 # The measure of the journey of the grids against the service (US-2210, frontend/e2e/measure/): the
 # platform started as e2e-service starts it — its realm told the address of the front of the

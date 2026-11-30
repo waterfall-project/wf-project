@@ -20,7 +20,9 @@ holds it for none, none takes it if it holds it for all three; anything else —
 registry does not say — publishes the tags of the commit and of the branch, poses the version on
 none, and fails naming the images. An epic branch never takes it — a demonstration would pass for
 the release —, and the label of the version of an image that does not take it says so
-(``0.1.0+epic-EP-03``, ``0.1.0+main``).
+(``0.1.0+epic-EP-03``, ``0.1.0+main``). The publication decides the version, never poses it: it
+writes it in ``DIGESTS`` (``version.env``), and ``wftools.release`` poses it on the digests pushed
+once the paths of the version passed on them (US-2990, WF-QUA-0050-A).
 
 The branch and the commit are those of the checkout, unless ``IMAGE_BRANCH`` and ``IMAGE_COMMIT``
 name them, as the chain does. Nothing is passed to a build but its context: no build argument, no
@@ -29,12 +31,13 @@ build secret — the images read every secret from the environment of their cont
 ``--push`` publishes them: from ``main`` or a branch ``epic/…`` alone, never from a lot or a pull
 request; from a checkout that is the commit named and is clean in the contexts of the images. The
 three images are built first, then searched for the known values of the development, and pushed
-only if all three were built and none holds one: every tag of the commit first, then the tags that
-move, so that a tag of a branch or of a version never names images of two commits. The publication
-then writes, in ``DIGESTS``, the digest each push said of its image: ``digests.values.yaml``, the
-values of the chart, and ``digests.env``, the lines of the ``.env`` of the Compose of production,
-which designate each image by its digest, never by a tag, which a writer of the registry may move
-(#3726); the chain keeps them as an artifact of its run.
+only if all three were built and none holds one: every tag of the commit first, then that of the
+branch, so that a tag of a branch never names images of two commits; never the tag of the version.
+The publication then writes, in ``DIGESTS``, the digest each push said of its image:
+``digests.values.yaml``, the values of the chart, and ``digests.env``, the lines of the ``.env`` of
+the Compose of production, which designate each image by its digest, never by a tag, which a writer
+of the registry may move (#3726); and ``version.env``, ``version=`` and the version its images are
+to take, empty when they take none. The chain keeps them as an artifact of its run.
 """
 
 import argparse
@@ -89,6 +92,8 @@ PUSHED = re.compile(r"\bdigest: (?P<digest>sha256:[0-9a-f]{64})\b")
 """What ``docker push`` says of the manifest it wrote: ``<tag>: digest: sha256:… size: …``."""
 VALUES = "digests.values.yaml"
 ENVIRONMENT = "digests.env"
+PENDING = "version.env"
+"""The version the images pushed are to take once their paths passed, or none: ``version=…``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,7 +174,11 @@ def branch_tag(branch: str) -> str:
 
 
 def tags(branch: str, commit: str, release: str, *, posed: bool = True) -> list[str]:
-    """Return the tags of an image built from a commit of a branch; the release's, if posed."""
+    """Return the tags of an image built from a commit of a branch; the release's, if posed.
+
+    The build and the push give it ``posed=False``: the release's is posed on the images pushed
+    once the paths of the version passed on them (``wftools.release``).
+    """
     if not COMMIT.fullmatch(commit):
         message = f"not the full hash of a commit: {commit!r}"
         raise ImageError(message)
@@ -264,24 +273,30 @@ def labels(
 
 
 def builds(branch: str, commit: str, release: str, *, posed: bool = True) -> list[list[str]]:
-    """Return the command that builds each image, under every tag it takes."""
+    """Return the command that builds each image, under the tags of its commit and its branch.
+
+    ``posed`` says whether the images are to take the version, which their label then says bare.
+    """
     found: list[list[str]] = []
     for image in IMAGES:
         build = ["docker", "build", *MIRROR, "--target", STAGE, *cache_source(image.name)]
         for key, value in labels(image, branch, commit, release, posed=posed).items():
             build += ["--label", f"{key}={value}"]
-        for tag in tags(branch, commit, release, posed=posed):
+        for tag in tags(branch, commit, release, posed=False):
             build += ["--tag", reference(image, tag)]
         found.append([*build, image.context])
     return found
 
 
-def pushes(branch: str, commit: str, release: str, *, posed: bool = True) -> list[list[str]]:
-    """Return the pushes of every tag: those of the commit first, then those that move."""
+def pushes(branch: str, commit: str, release: str) -> list[list[str]]:
+    """Return the pushes of the tags of the commit, then of the branch; never of the version.
+
+    The version is posed after the paths of the version passed on the images (``wftools.release``).
+    """
     check_branch(branch)
     return [
         ["docker", "push", reference(image, tag)]
-        for tag in tags(branch, commit, release, posed=posed)
+        for tag in tags(branch, commit, release, posed=False)
         for image in IMAGES
     ]
 
@@ -289,8 +304,8 @@ def pushes(branch: str, commit: str, release: str, *, posed: bool = True) -> lis
 def commands(
     branch: str, commit: str, release: str, *, push: bool, posed: bool = True
 ) -> list[list[str]]:
-    """Return the commands that build the three images, then push every tag of each if asked."""
-    planned = pushes(branch, commit, release, posed=posed) if push else []
+    """Return the commands that build the three images, then push the tags of each if asked."""
+    planned = pushes(branch, commit, release) if push else []
     return builds(branch, commit, release, posed=posed) + planned
 
 
@@ -411,6 +426,12 @@ def write_digests(commit: str, digests: Mapping[str, str], folder: Path) -> None
     (folder / ENVIRONMENT).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_pending(release: str, folder: Path, *, posed: bool) -> None:
+    """Write the version the images are to take once their paths passed: empty if none."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / PENDING).write_text(f"version={release if posed else ''}\n", encoding="utf-8")
+
+
 def check_checkout(commit: str) -> None:
     """Refuse a push from a checkout that is not the commit named, or not clean where it builds."""
     head = _git("rev-parse", "HEAD")
@@ -491,8 +512,8 @@ def main(
 ) -> int:
     """Build the images, and push them with ``--push``; stop at the first command that fails.
 
-    Once pushed, the digests of the images, as the pushes said them, are written in ``DIGESTS``, a
-    version left unposed or not.
+    Once pushed, the digests of the images, as the pushes said them, are written in ``DIGESTS``,
+    with the version they are to take, if any.
     """
     parser = argparse.ArgumentParser(prog="wftools.images", description="Build the images.")
     parser.add_argument("--push", action="store_true", help="publish every tag of each image")
@@ -518,10 +539,11 @@ def main(
         if not options.push:
             return 0
         check_contents(commit, contents)
-        code, digests = push(pushes(branch, commit, release, posed=posed), commit, read)
+        code, digests = push(pushes(branch, commit, release), commit, read)
         if code:
             return code
         write_digests(commit, digests, DIGESTS)
+        write_pending(release, DIGESTS, posed=takes_version(branch, posed=posed))
         print(f"wftools.images: the digests of the images are in {DIGESTS}", flush=True)
         if not failed:
             return 0
