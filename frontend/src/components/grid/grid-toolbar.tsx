@@ -51,17 +51,21 @@ import { type GridAddress, SEARCH_LENGTH } from "./query";
 import { UndoCommands, type UndoControl } from "./undo-commands";
 
 /**
- * The classes of the line of a bar that is not folded: it is never narrower than what it needs on
- * one line; with the filters of a tree it keeps the width of its frame instead, its controls giving
- * up their width down to their floor, and it scrolls sideways when even that does not hold; the
- * padding and the negative margin leave the focus ring of a button room without taller bar. A bar
- * that scrolls loses the least height a flex item has, so it never shrinks (`shrink-0`, US-2020,
- * #3089): in the column of a screen it is the frame of the grid that gives way, down to its floor.
+ * The classes of the line of a bar: a bar with the filters of a tree, or one folded — its filters
+ * in a panel under it, `folded` — never is narrower than its frame and scrolls sideways when what it
+ * holds does not fit; a folded one takes the whole width of its frame (`w-full`), the other no more
+ * than it (`max-w-full`). Any other is never narrower than what it needs on one line. A bar that
+ * scrolls loses the least height a flex item has, so it never shrinks (`shrink-0`, US-2020, #3089):
+ * in the column of a screen it is the frame of the grid that gives way, down to its floor. Its
+ * padding and its negative margin leave the focus ring of a button — 3 points, `ring-[3px]` of
+ * `Button` — room without taller bar: a bar that scrolls clips what overflows it on either axis,
+ * and 2 points would cut the ring (#3459).
  */
-function barClass(scrolling: boolean): string {
-  return scrolling
-    ? "-my-0.5 flex max-w-full shrink-0 items-center gap-2 overflow-x-auto py-0.5"
-    : "flex min-w-min max-w-full items-center gap-2";
+function barClass(scrolling: boolean, folded = false): string {
+  if (!scrolling && !folded) {
+    return "flex min-w-min max-w-full items-center gap-2";
+  }
+  return `-my-1 flex ${folded ? "w-full" : "max-w-full"} shrink-0 items-center gap-2 overflow-x-auto py-1`;
 }
 
 /** Nothing to do, for a panel that cannot be opened. */
@@ -311,9 +315,7 @@ export function GridToolbar({
       data-grid-toolbar=""
       inert={covered}
       className={cn(
-        folded
-          ? "-my-0.5 flex w-full shrink-0 items-center gap-2 overflow-x-auto py-0.5"
-          : barClass(treeFilters !== undefined),
+        barClass(treeFilters !== undefined, folded),
         ending === undefined ? null : "flex-wrap",
         covered ? "invisible" : null,
       )}

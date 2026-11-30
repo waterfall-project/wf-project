@@ -191,8 +191,9 @@ for (const address of SCREENS) {
           grid.narrowBar.height,
           `the narrowed bar of ${where} on one line`,
         ).toBeLessThanOrEqual(ONE_LINE);
-        // The bar narrowed is the sum of the least its children take, gaps included (`min-w-min`):
-        // none is squeezed under its own minimum, the search keeping its `min-w-24` (96 points).
+        // The bar narrowed scrolls rather than squeezes: what it holds, its scroll width, is the sum
+        // of the least its children take, gaps included; none is squeezed under its own minimum,
+        // the search keeping its `min-w-24` (96 points).
         const { children, gap, width } = grid.narrowBar;
         const least = children.reduce((sum, each) => sum + each, 0) + gap * (children.length - 1);
         expect(
@@ -239,6 +240,44 @@ for (const address of FILTERED) {
         ).toBeGreaterThanOrEqual((before?.right ?? 0) - 1);
       }
     }
+  });
+}
+
+for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)]) {
+  test(`${address}: the focus ring of a button of the bar of the grid is not clipped by the bar (#3459)`, async ({
+    page,
+  }) => {
+    await compile(page.request, address);
+    await open(page, address, WINDOWS[0]);
+    const button = page.locator("[data-grid-toolbar] button").first();
+    await button.focus();
+    const ring = await button.evaluate((element) => {
+      const bar = element.closest("[data-grid-toolbar]");
+      if (bar === null) {
+        throw new Error("the button has no bar");
+      }
+      const shadow = getComputedStyle(element).boxShadow;
+      // The ring is a shadow of no blur: its spread, the fourth length after the colour, is its
+      // width; the widest of the shadows of the button is the ring.
+      const spread = Math.max(
+        0,
+        ...Array.from(shadow.matchAll(/\)\s+(?:-?[\d.]+px\s+){3}(-?[\d.]+)px/g), (found) =>
+          Number.parseFloat(found[1] ?? "0"),
+        ),
+      );
+      const box = element.getBoundingClientRect();
+      const barBox = bar.getBoundingClientRect();
+      return {
+        focused: element.matches(":focus-visible"),
+        spread,
+        topRoom: box.top - barBox.top,
+        bottomRoom: barBox.bottom - box.bottom,
+      };
+    });
+    expect(ring.focused, "the button shows its focus").toBe(true);
+    expect(ring.spread, "the ring has a width").toBeGreaterThanOrEqual(3);
+    expect(ring.topRoom, "room above the ring").toBeGreaterThanOrEqual(ring.spread);
+    expect(ring.bottomRoom, "room under the ring").toBeGreaterThanOrEqual(ring.spread);
   });
 }
 

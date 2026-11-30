@@ -12,11 +12,12 @@
  * And the shortcut of the periodic review (WF-RIS-0020): « Non réexaminés depuis le dernier
  * marquage » ends the period of the last review at the day of the last marking of the project, as the
  * server lists it, so that the register shows the risks whose probability has not been reviewed
- * since; the server filters.
+ * since; the server filters. It looks like a filter: outlined, marked by a circle that is checked
+ * while it holds, never filled.
  */
 "use client";
 
-import { ClipboardCheck } from "lucide-react";
+import { Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -31,6 +32,7 @@ import { OFFSET } from "@/components/grid/query";
 import { RangeFilter } from "@/components/grid/range-filter";
 import { ValuesFilter } from "@/components/grid/values-filter";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/components/ui/utils";
 
 import {
   AMOUNT_COLUMNS,
@@ -59,6 +61,9 @@ export function UnreviewedSince({ day }: { readonly day: string }) {
   const t = useTranslations("risks.filters");
   const pathname = usePathname();
   const asked = useSearchParams().get(REVIEW_PERIOD.to) === day;
+  // A filter, not an action: outlined whether or not it holds, said by its mark as the other
+  // filters of the grids say theirs (« Écarts seulement ») — filled is for a creation.
+  const Icon = asked ? CircleCheck : Circle;
   const { href, onClick } = usePendingLink((query) =>
     filterHref(pathname, query, REVIEW_PERIOD.to, day, OFFSET),
   );
@@ -68,9 +73,13 @@ export function UnreviewedSince({ day }: { readonly day: string }) {
       onClick={onClick}
       scroll={false}
       aria-current={asked ? "true" : undefined}
-      className={buttonVariants({ variant: asked ? "default" : "outline", size: "sm" })}
+      className={cn(
+        buttonVariants({ variant: "outline", size: "sm" }),
+        "h-7 gap-1 text-xs",
+        asked ? "bg-accent" : null,
+      )}
     >
-      <ClipboardCheck aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-3.5" />
       {t("unreviewed")}
     </Link>
   );
