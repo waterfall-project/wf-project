@@ -153,6 +153,8 @@ const TEXTS: readonly [string, string][] = [
   // The mark of a difference, and the text of the row it tints: the label, the muted number.
   ...DIFFERENCES.flatMap((tint): [string, string][] => [
     [`${tint}-mark`, tint],
+    // The same mark on the shade of the active row, which replaces the tint there (US-3690).
+    [`${tint}-mark`, "accent"],
     ["foreground", tint],
     ["muted-foreground", tint],
   ]),

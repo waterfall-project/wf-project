@@ -120,20 +120,25 @@ describe("the mark of a difference", () => {
 
   it("tints a row only where it writes a mark: the colour never says a difference alone", () => {
     render(estimate(true));
-    const tinted = amendment.items.map((_, row) => {
+    const rows = amendment.items.map((_, row) => {
       const mark = cell(row, "diff_mark");
-      // The row of the active cell — the first, at the render — bears the shade of the active row
-      // instead of its tint (US-3690); its mark says its difference.
-      const active = mark.closest("tr")?.hasAttribute("data-active-row") === true;
-      return [
-        active
-          ? mark.textContent !== ""
-          : mark.closest("tr")?.className.includes("bg-diff-") === true,
-        mark.textContent !== "",
-      ];
+      const line = mark.closest("tr");
+      return {
+        active: line?.hasAttribute("data-active-row") === true,
+        shade: line?.className.includes(ROW_SHADE) === true,
+        tint: line?.className.includes("bg-diff-") === true,
+        character: mark.textContent !== "",
+      };
     });
-    expect(tinted.every(([colour, character]) => colour === character)).toBe(true);
-    expect(tinted.filter(([colour]) => colour)).toHaveLength(8);
+    // The row of the active cell — the first, at the render — bears the shade of the active row
+    // instead of the tint of its difference (US-3690): its shade is there and its mark says it; every
+    // other row is tinted exactly where it writes a mark.
+    expect(rows.filter(({ active }) => active)).toEqual([
+      { active: true, shade: true, tint: false, character: true },
+    ]);
+    const others = rows.filter(({ active }) => !active);
+    expect(others.every(({ tint, character }) => tint === character)).toBe(true);
+    expect(others.filter(({ tint }) => tint)).toHaveLength(7);
   });
 
   it("presents as modified a task moved under another summary [WF-REV-0080-A]", () => {
