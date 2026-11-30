@@ -75,10 +75,14 @@ const SIGMA_RENDERERS: Readonly<Record<string, readonly string[]>> = {
   "src/components/grid/computed-cell.tsx": GRIDS,
   "src/components/grid/header-cell.tsx": GRIDS,
   "src/components/portfolio/portfolio-value.tsx": ["/portfolio/projects", "/portfolio/cost-curve"],
-  // The cost structure renders Σ here too (`Breakdown`), and its help does not name it: left out
-  // until #5325 says whether the help or the screen changes. The pilot health and the workload
-  // import this file but render no Σ (`ComputableValue`, not `ComputedAmount`).
-  "src/components/portfolio/portfolio-views.tsx": ["/portfolio/performance", "/portfolio/risks"],
+  // The cost structure renders Σ here too (`Breakdown`), and its help names it (#5325). The pilot
+  // health and the workload import this file but render no Σ (`ComputableValue`, not
+  // `ComputedAmount`): see `IMPORT_WITHOUT_SIGMA`.
+  "src/components/portfolio/portfolio-views.tsx": [
+    "/portfolio/performance",
+    "/portfolio/cost-structure",
+    "/portfolio/risks",
+  ],
   "src/components/remaining/remaining-summary.tsx": [`${IN_REVISION}/remaining`],
   "src/components/risks/provision-totals.tsx": [`${IN_REVISION}/risks`],
   // `RiskCoverageSummary` on the risks and the remaining, `OccurredCost` on the portfolio risks.
@@ -88,6 +92,18 @@ const SIGMA_RENDERERS: Readonly<Record<string, readonly string[]>> = {
     "/portfolio/risks",
   ],
   "src/components/risks/risk-detail.tsx": [`${IN_REVISION}/risks`],
+};
+
+/**
+ * The screens that import a renderer and show no Σ of it, by address: the file serves several
+ * views, and the screen mounts one that renders none. A page that imports a renderer and is
+ * neither declared above nor here is a failure (#5326).
+ */
+const IMPORT_WITHOUT_SIGMA: Readonly<Record<string, readonly string[]>> = {
+  "src/components/portfolio/portfolio-views.tsx": [
+    "/portfolio/pilot-health",
+    "/portfolio/workload",
+  ],
 };
 
 /** The page of a screen, by its address: the `page.tsx` of `src/app` whose folders match it. */
@@ -119,6 +135,18 @@ function sourceOf(from: string, specifier: string): string | undefined {
     : [`${base}.tsx`, `${base}.ts`, path.join(base, "index.tsx")].find((file) => existsSync(file));
 }
 
+/** The module specifiers a source names: `from "…"`, `import "…"` and `import("…")`. */
+function specifiersOf(source: string): string[] {
+  return Array.from(source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)).map(
+    (match) => match[1] ?? "",
+  );
+}
+
+/** The sources of ours that a file imports itself, one module deep. */
+function importsOf(file: string): string[] {
+  return specifiersOf(readFileSync(file, "utf-8")).flatMap((each) => sourceOf(file, each) ?? []);
+}
+
 /** Whether a page reaches a source by its imports, however many modules they cross. */
 function reaches(page: string, target: string): boolean {
   const seen = new Set<string>();
@@ -132,16 +160,25 @@ function reaches(page: string, target: string): boolean {
     if (file === target) {
       return true;
     }
-    for (const match of readFileSync(file, "utf-8").matchAll(
-      /(?:from|import)\s*["']([^"']+)["']/g,
-    )) {
-      const next = sourceOf(file, match[1] ?? "");
+    for (const specifier of specifiersOf(readFileSync(file, "utf-8"))) {
+      const next = sourceOf(file, specifier);
       if (next !== undefined) {
         queue.push(next);
       }
     }
   }
   return false;
+}
+
+/** Every `page.tsx` of the application. */
+function pagesUnder(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      return pagesUnder(file);
+    }
+    return entry.name === "page.tsx" ? [file] : [];
+  });
 }
 
 /** The screens that show Σ: those of the renderers above, each once. */
@@ -161,6 +198,38 @@ describe("the help names the marks of its screen", () => {
     ),
   )("%s is imported, through the modules between, by the page of %s [US-3780]", (file, address) => {
     expect(reaches(pageOf(address), path.join(process.cwd(), file))).toBe(true);
+  });
+
+  // The other way, for what a page imports itself: a renderer reached through ten modules is
+  // reached by every grid, whether the page shows a Σ of it or not, but a page that names a view of
+  // a renderer shows it (#5325, #5326).
+  /** The pages that import a renderer of Σ themselves and are declared nowhere, bar `without`. */
+  function undeclaredPages(without: Readonly<Record<string, readonly string[]>>): string[] {
+    return pagesUnder(path.join(process.cwd(), "src", "app")).flatMap((file) =>
+      Object.entries(SIGMA_RENDERERS).flatMap(([renderer, screens]) => {
+        const known = [...screens, ...(without[renderer] ?? [])].map(pageOf);
+        return !known.includes(file) && importsOf(file).includes(path.join(process.cwd(), renderer))
+          ? [`${path.relative(process.cwd(), file)} imports ${renderer}`]
+          : [];
+      }),
+    );
+  }
+
+  it("declares every page that imports a renderer of Σ itself, unless it is known to show none [US-3780] [#5325]", () => {
+    expect(undeclaredPages(IMPORT_WITHOUT_SIGMA)).toEqual([]);
+  });
+
+  it("needs the screens known to import without showing Σ: without them, the pilot health and the workload are undeclared [US-3780] [#5326]", () => {
+    expect(undeclaredPages({}).map((each) => each.split(" ")[0])).toEqual([
+      expect.stringContaining("pilot-health"),
+      expect.stringContaining("workload"),
+    ]);
+  });
+
+  it("reads a dynamic import as an import, as the static ones [US-3780] [#5326]", () => {
+    expect(
+      specifiersOf('import { a } from "./a";\nconst b = await import("./b");\nimport "./c";'),
+    ).toEqual(["./a", "./b", "./c"]);
   });
 
   it.each(SIGMA_SCREENS)("says what Σ marks at %s, in both languages [US-3780]", (address) => {

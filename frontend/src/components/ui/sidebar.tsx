@@ -442,6 +442,8 @@ export function SidebarMenuButton({
   tooltip,
   tipWhenCut = false,
   className,
+  onPointerEnter,
+  onPointerLeave,
   ...props
 }: SidebarMenuButtonProps) {
   const Comp = asChild ? Slot.Root : "button";
@@ -451,14 +453,22 @@ export function SidebarMenuButton({
   const button = (
     <Comp
       data-slot="sidebar-menu-button"
-      onPointerEnter={(event: PointerEvent<HTMLElement>) => {
-        // Measured as the pointer enters: a text read whole opens no tooltip unfolded.
+      onPointerEnter={(event: PointerEvent<HTMLButtonElement>) => {
+        // Measured as the pointer enters: a text read whole opens no tooltip unfolded. The
+        // handler of the caller runs too (#5326).
+        onPointerEnter?.(event);
         setCut(
           tipWhenCut &&
             Array.from(event.currentTarget.querySelectorAll<HTMLElement>(".truncate")).some(
               (box) => box.scrollWidth > box.clientWidth + 1,
             ),
         );
+      }}
+      onPointerLeave={(event: PointerEvent<HTMLButtonElement>) => {
+        // What was measured holds while the pointer is over the entry only: a focus that comes
+        // later measures nothing, and must not open a tooltip for a text no longer known cut.
+        onPointerLeave?.(event);
+        setCut(false);
       }}
       data-sidebar="menu-button"
       data-size={size ?? "default"}

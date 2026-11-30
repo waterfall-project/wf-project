@@ -345,6 +345,17 @@ cause = "hypothèse : le test n'attend ni son `rerender` ni son `act` ; US-1920/
 
 [[known]]
 class = "known flakiness"
+family = "paramètres du projet : la borne du parcours"
+issue = "#5378"
+runs = [46501787494]
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/projects\.spec\.ts:403\b'
+message = "Test timeout of 30000ms exceeded"
+frequency = "1 passage : 46501787494 (2026-11-30, pr-5375, file d'`epic/EP-37`), 32,4 s ; le voisin `projects.spec.ts:456` passé en 29,9 s"
+cause = "hypothèse : la borne de 30 s du parcours, qui enchaîne trois grilles des paramètres du projet, est trop juste sous la charge de la file"
+
+[[known]]
+class = "known flakiness"
 family = "gardes sans couverture"
 issue = "#904"
 job = '^front / tests \(lint\)$'
