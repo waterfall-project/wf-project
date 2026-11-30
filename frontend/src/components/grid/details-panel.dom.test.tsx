@@ -374,6 +374,99 @@ describe("the pane « Détails » of the planning", () => {
     expect(second?.body).toMatchObject({ lock_version: 2 });
   });
 
+  it("keeps the text completed after a refusal while it saves and once accepted [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    const client = serve({ [TASK]: [{ problem }, "task_description_entered"] });
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "X");
+    await user.click(nameAt(FIRST));
+    await within(pane).findByRole("alert");
+    await user.click(nameAt(SECOND));
+    const back = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    expect(back).toHaveTextContent("X");
+    await user.click(back);
+    typed(back, "Z");
+    await user.keyboard("{Escape}");
+    expect(back).toHaveTextContent("XZ");
+    expect(await within(pane).findByText("Enregistré")).toBeInTheDocument();
+    expect(written(client)).toHaveLength(2);
+    expect(back).toHaveTextContent("XZ");
+    expect(within(pane).queryByRole("alert")).toBeNull();
+  });
+
+  it("says the state of each task, whatever the order the saves answer in [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((settle) => {
+      release = settle;
+    });
+    const client = serve(
+      { [TASK]: "task_description_entered" },
+      { hold: (_route, index) => (index === 0 ? gate : undefined) },
+    );
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "A");
+    await user.click(nameAt(FIRST));
+    await waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    const other = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(other);
+    typed(other, "B");
+    await user.keyboard("{Escape}");
+    expect(await within(pane).findByText("Enregistré")).toBeInTheDocument();
+    release();
+    await act(async () => {
+      await gate;
+    });
+    expect(within(pane).getByText("Enregistré")).toBeInTheDocument();
+    expect(within(pane).queryByText("Enregistrement…")).toBeNull();
+    await user.click(nameAt(SECOND));
+    expect(await within(pane).findByText("Enregistré")).toBeInTheDocument();
+  });
+
+  it("keeps the refusal and the text of each task refused [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    serve({ [TASK]: { problem } });
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const first = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(first);
+    typed(first, "A");
+    await user.click(nameAt(FIRST));
+    await within(pane).findByRole("alert");
+    const second = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(second);
+    typed(second, "B");
+    await user.click(nameAt(SECOND));
+    const backOnFirst = await within(pane).findByRole("textbox", {
+      name: "Description de la tâche",
+    });
+    expect(backOnFirst).toHaveTextContent("A");
+    await waitFor(() => {
+      expect(within(pane).getByRole("alert")).toHaveTextContent(
+        "La description n’est pas enregistrée",
+      );
+    });
+    await user.click(nameAt(FIRST));
+    const backOnSecond = await within(pane).findByRole("textbox", {
+      name: "Description de la tâche",
+    });
+    expect(backOnSecond).toHaveTextContent("B");
+    expect(within(pane).getByRole("alert")).toHaveTextContent("n’est pas enregistrée");
+  });
+
   it("shows the description formatted where the planning may not be entered [US-3740]", async () => {
     const user = userEvent.setup();
     serve({});

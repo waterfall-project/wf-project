@@ -50,22 +50,18 @@ interface Refusal {
   readonly outcome: Outcome<number>;
 }
 
-/** What the saves under way or done say of the task they were for. */
-interface Saved {
-  readonly nodeId: string;
-  readonly kind: "saving" | "saved";
-}
-
 /**
  * What the saves of the descriptions of a planning answered, kept above the task shown: the version
- * each task goes on from, the saves of each one after the other, the last state and the last
- * refusal. The panes and the tasks come and go; it stays with the grid.
+ * each task goes on from, the saves of each one after the other, the state and the refusal of each
+ * task. The panes and the tasks come and go; it stays with the grid.
  */
 export class DescriptionLedger {
   private readonly versions = new Map<string, number>();
   private readonly queues = new Map<string, Promise<void>>();
-  private current: Saved | undefined;
-  private lastRefusal: Refusal | undefined;
+  private readonly states = new Map<string, "saving" | "saved">();
+  // One refusal per task, the last one of the task; the order is the order of the refusals.
+  private readonly refusals = new Map<string, Refusal>();
+  private rereadCount = 0;
   private changes = 0;
   private readonly listeners = new Set<() => void>();
 
@@ -88,31 +84,43 @@ export class DescriptionLedger {
 
   /** The state of the saves of a task: none to tell, or saving, or saved. */
   stateOf(nodeId: string): "saving" | "saved" | undefined {
-    return this.current?.nodeId === nodeId ? this.current.kind : undefined;
+    return this.states.get(nodeId);
   }
 
-  /** The refusal to tell, of any task. */
-  get refusal(): Refusal | undefined {
-    return this.lastRefusal;
+  /** The refusal to tell: the one of the task shown if it has one, else the last of the others. */
+  refusalFor(nodeId: string | undefined): Refusal | undefined {
+    const own = nodeId === undefined ? undefined : this.refusals.get(nodeId);
+    return own ?? [...this.refusals.values()].at(-1);
   }
 
   /** The text of a task a save refused, to give back to the editor. */
   refusedTextOf(nodeId: string): string | undefined {
-    return this.lastRefusal?.nodeId === nodeId ? this.lastRefusal.text : undefined;
+    return this.refusals.get(nodeId)?.text;
+  }
+
+  /** How many times the tasks were read again: the editors start over from the text of the server. */
+  get rereads(): number {
+    return this.rereadCount;
+  }
+
+  /** The tasks were read again: the refusals are given up, the editors take the server's text. */
+  reread() {
+    this.refusals.clear();
+    this.rereadCount += 1;
+    this.notify();
   }
 
   /** The text typed again: « Enregistré » is no longer true. */
   edited(nodeId: string) {
-    if (this.current?.nodeId === nodeId && this.current.kind === "saved") {
-      this.current = undefined;
+    if (this.states.get(nodeId) === "saved") {
+      this.states.delete(nodeId);
       this.notify();
     }
   }
 
-  /** Dismiss the refusal. */
-  clear() {
-    if (this.lastRefusal !== undefined) {
-      this.lastRefusal = undefined;
+  /** Dismiss the refusal of a task. */
+  clear(nodeId: string) {
+    if (this.refusals.delete(nodeId)) {
       this.notify();
     }
   }
@@ -120,10 +128,8 @@ export class DescriptionLedger {
   /** Queue a save of a task, after those of the task, from the version they answered or the one read. */
   enqueue(nodeId: string, label: string, read: number, text: string, save: SaveDescription) {
     const queued = (this.queues.get(nodeId) ?? Promise.resolve()).then(async () => {
-      if (this.lastRefusal?.nodeId === nodeId) {
-        this.lastRefusal = undefined;
-      }
-      this.current = { nodeId, kind: "saving" };
+      this.refusals.delete(nodeId);
+      this.states.set(nodeId, "saving");
       this.notify();
       const outcome = await save(
         nodeId,
@@ -132,10 +138,10 @@ export class DescriptionLedger {
       ).catch(rejectedWrite());
       if (outcome.kind === "done") {
         this.versions.set(nodeId, outcome.data);
-        this.current = { nodeId, kind: "saved" };
+        this.states.set(nodeId, "saved");
       } else {
-        this.current = undefined;
-        this.lastRefusal = { nodeId, label, text, outcome };
+        this.states.delete(nodeId);
+        this.refusals.set(nodeId, { nodeId, label, text, outcome });
       }
       this.notify();
     });
@@ -164,9 +170,17 @@ export interface DetailsPanelProps {
 export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps) {
   const t = useTranslations("grid.details");
   const router = useRouter();
-  const [, reading] = useTransition();
+  const [reading, read] = useTransition();
+  // The tasks read again: the editors start over from what the server holds, not before it answered.
+  const wasReading = useRef(false);
+  useEffect(() => {
+    if (wasReading.current && !reading) {
+      ledger.reread();
+    }
+    wasReading.current = reading;
+  }, [reading, ledger]);
   useSyncExternalStore(ledger.subscribe, ledger.snapshot, ledger.snapshot);
-  const refusal = ledger.refusal;
+  const refusal = ledger.refusalFor(node?.node_id);
   const notice = (
     <OutcomeNotice
       outcome={refusal?.outcome}
@@ -176,12 +190,14 @@ export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps
           : t("notSavedOf", { label: refusal.label })
       }
       onClear={() => {
-        ledger.clear();
+        if (refusal !== undefined) {
+          ledger.clear(refusal.nodeId);
+        }
       }}
       reread={{
         label: t("reread"),
         run: () => {
-          reading(() => {
+          read(() => {
             router.refresh();
           });
         },
@@ -200,7 +216,13 @@ export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps
   return (
     <div className="space-y-2">
       {notice}
-      <TaskDetails key={node.node_id} node={node} editable={accepted} save={save} ledger={ledger} />
+      <TaskDetails
+        key={`${node.node_id}:${ledger.rereads.toString()}`}
+        node={node}
+        editable={accepted}
+        save={save}
+        ledger={ledger}
+      />
     </div>
   );
 }
@@ -225,8 +247,12 @@ function TaskDetails({
 }) {
   const t = useTranslations("grid.details");
   useSyncExternalStore(ledger.subscribe, ledger.snapshot, ledger.snapshot);
-  // The text a save refused is the one the editor holds again, until the refusal is dismissed.
-  const description = ledger.refusedTextOf(node.node_id) ?? node.task?.description ?? "";
+  // The text the editor starts from, fixed for as long as it is mounted: the one a save refused, else
+  // the server's. It does not follow the ledger — a later save would put the stale text back.
+  const [description] = useState(
+    () => ledger.refusedTextOf(node.node_id) ?? node.task?.description ?? "",
+  );
+  const [mounted] = useState(() => ledger.rereads);
   const label = node.task?.label ?? "";
   const [blank, setBlank] = useState(description.trim() === "");
   const pending = useRef<Pending>({ text: undefined, run: () => undefined });
@@ -242,11 +268,12 @@ function TaskDetails({
   useEffect(
     () => () => {
       const { text, run: flush } = pending.current;
-      if (text !== undefined) {
+      // A task read again gives up what was typed on the text it replaces.
+      if (text !== undefined && ledger.rereads === mounted) {
         flush(text);
       }
     },
-    [pending],
+    [pending, ledger, mounted],
   );
 
   const state = ledger.stateOf(node.node_id);
@@ -272,10 +299,10 @@ function TaskDetails({
             onBlur={run}
           />
         </>
-      ) : description.trim() === "" ? (
+      ) : (node.task?.description ?? "").trim() === "" ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <MarkdownView text={description} />
+        <MarkdownView text={node.task?.description ?? ""} />
       )}
     </div>
   );
