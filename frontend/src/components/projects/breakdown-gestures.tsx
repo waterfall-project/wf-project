@@ -7,7 +7,12 @@
  * menu of a cell, from Alt+Shift and the arrows —, and the handles of the grid drag it before or
  * after a sibling of its own parent, or under an element of the level just above: an order item under
  * another work package, a deliverable under another order item. Nothing is indented, and no gesture
- * changes the level of an element (`breakdown-moves.ts`).
+ * changes the level of an element (`breakdown-moves.ts`). Changing the parent is deliberately kept
+ * to the handle, as the criterion says — « changer de parent en glissant »: neither the menu nor the
+ * bar nor a key offers it, so the adapter has no button for it.
+ *
+ * A rank is told among the siblings the grid shows: a work breakdown filtered hides some, which keep
+ * their places in what is written, whole.
  *
  * Each gesture sends the work breakdown whole (`setWorkBreakdown`), made on its reading whole with the
  * counter read — the identifiers it carries, so that the tasks that bear an element keep it —, and
@@ -20,7 +25,7 @@
  */
 "use client";
 
-import { ArrowDown, ArrowUp, CornerDownRight, MoveVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, CornerDownRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -33,8 +38,9 @@ import {
 } from "@/components/grid/gesture-engine";
 import { refocus } from "@/components/grid/gesture-dialog";
 import type { DropPlace } from "@/components/grid/row-selection";
-import { useStructureVersion } from "@/components/grid/structure-version";
+import type { StructureAccount } from "@/components/grid/structure-version";
 import type { RowCommands } from "@/components/grid/undo-commands";
+import type { Say } from "@/components/notices/said";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,8 +54,14 @@ import {
 import { type Placement, placed, rankOf } from "./breakdown-moves";
 import type { BreakdownRow, WorkBreakdown } from "./settings-grids";
 
-/** The gestures: a rank up or down, beside a sibling, under an element of the level above. */
-type Gesture = "up" | "down" | "beside" | "under";
+/**
+ * The gestures the engine knows: a rank up or down, and under an element of the level above, which a
+ * drop opens a dialog for. A drop beside a sibling is a write only, said as `moved.beside`.
+ */
+type Gesture = "up" | "down" | "under";
+
+/** What a write says it did: a gesture, or a drop beside a sibling. */
+type Moved = Gesture | "beside";
 
 /** What a confirmation holds: the element put under another, and that other. */
 interface Under {
@@ -67,7 +79,6 @@ const KEYS: Readonly<Partial<Record<string, "up" | "down">>> = {
 const SHORTCUTS: Readonly<Record<Gesture, string>> = {
   up: "Alt+Shift+ArrowUp",
   down: "Alt+Shift+ArrowDown",
-  beside: "",
   under: "",
 };
 
@@ -75,7 +86,6 @@ const SHORTCUTS: Readonly<Record<Gesture, string>> = {
 const ICONS: Readonly<Record<Gesture, ReactNode>> = {
   up: <ArrowUp aria-hidden="true" />,
   down: <ArrowDown aria-hidden="true" />,
-  beside: <MoveVertical aria-hidden="true" />,
   under: <CornerDownRight aria-hidden="true" />,
 };
 
@@ -84,10 +94,14 @@ export interface GestureSource {
   readonly project: string;
   /** The reading whole, the newer one answered; none when the page has not read it. */
   readonly from: WorkBreakdown | undefined;
+  /** The elements the grid shows, by their identifiers: a filtered one hides siblings. */
+  readonly shown: ReadonlySet<string>;
   /** Why the gestures wait — the project's condition, a write of the commands under way; none, they do not. */
   readonly held: string | undefined;
   /** Take the work breakdown a write answered in place of the rows read. */
   readonly answer: (reading: WorkBreakdown) => void;
+  /** Say, in the status of the commands, what a gesture could not do. */
+  readonly say: Say;
 }
 
 /** The confirmation of an order item put under another work package. */
@@ -163,16 +177,15 @@ function breakdownAdapter(
   t: ReturnType<typeof useTranslations<"projectLists.workBreakdown">>,
   helps: ReturnType<typeof useTranslations<"commands">>,
 ): GestureAdapter<BreakdownRow, Gesture, BreakdownRow, Under> {
-  const { project, from, held, answer } = source;
+  const { project, from, shown, held, answer, say } = source;
   const names: Readonly<Record<Gesture, string>> = {
     up: t("moveUp"),
     down: t("moveDown"),
-    beside: t("moveBeside"),
-    under: t("moveUnder"),
+    under: t("underConfirm"),
   };
   /** The write of an element put in a new place, none when the reading no longer holds it there. */
   const writeOf = (
-    gesture: Gesture,
+    gesture: Moved,
     row: BreakdownRow,
     placement: Placement,
     target?: BreakdownRow,
@@ -181,7 +194,7 @@ function breakdownAdapter(
     const sent =
       from === undefined || counter === null || counter === undefined
         ? undefined
-        : placed(from, counter, row, placement);
+        : placed(from, counter, row, placement, shown);
     if (sent === undefined) {
       return undefined;
     }
@@ -224,7 +237,7 @@ function breakdownAdapter(
     if (acted.length > 1) {
       return t("oneRowOnly");
     }
-    const rank = from === undefined ? undefined : rankOf(from, row);
+    const rank = from === undefined ? undefined : rankOf(from, row, shown);
     if (rank === undefined) {
       return t("gone", { kind: row.kind, label: row.label });
     }
@@ -238,10 +251,10 @@ function breakdownAdapter(
     rowOf: (row) => row,
     look: (gesture) => ({
       name: names[gesture],
-      help: helps(gesture === "down" ? "down.help" : "up.help"),
+      help:
+        gesture === "under" ? t("underHint") : helps(gesture === "down" ? "down.help" : "up.help"),
       icon: ICONS[gesture],
       keys: SHORTCUTS[gesture],
-      opens: gesture === "under",
     }),
     menu: (row, acted) =>
       row === undefined
@@ -320,6 +333,8 @@ function breakdownAdapter(
           if (write !== undefined) {
             tools.send(write, opened.opening, opened.trigger);
           } else {
+            // The reading read anew since no longer holds the element: nothing is sent, and it is said.
+            say(t("gone", { kind: row.kind, label: row.label }), { object: row.label });
             tools.close();
           }
         }}
@@ -332,14 +347,15 @@ function breakdownAdapter(
 /**
  * The gestures of the work breakdown the engine gives its grid: none without a source, that is when
  * the project offers no command on it. The account keeps the writes of the work breakdown of the
- * project (`useStructureVersion`): the gestures wait for them, one after the other.
+ * project (`useStructureVersion`), which the commands of the work breakdown share: the gestures wait
+ * for their writes, one after the other, and those wait for the gestures'.
  */
 export function useBreakdownGestures(
   source: GestureSource | undefined,
+  account: StructureAccount,
 ): RowCommands<BreakdownRow> | undefined {
   const t = useTranslations("projectLists.workBreakdown");
   const helps = useTranslations("commands");
-  const account = useStructureVersion(source?.project ?? "", source?.from?.lock_version ?? 0);
   return useGestureEngine(
     source === undefined ? undefined : breakdownAdapter(source, t, helps),
     account,

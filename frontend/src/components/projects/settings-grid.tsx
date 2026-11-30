@@ -143,7 +143,7 @@ function BreakdownGrid({
   const chips = useBreakdownChips(kinds);
   const locale = useLocale();
   const shown = useBreakdownRows(rows);
-  const commands = useBreakdownCommands();
+  const commands = useBreakdownCommands(shown);
   const retained = BREAKDOWN_KINDS.map((kind) => ({
     kind,
     count: shown.filter((row) => row.matched && row.kind === kind).length,

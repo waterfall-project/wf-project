@@ -12,7 +12,8 @@ import { createOwnProject } from "./own-project";
 // with the work breakdown saved whatever was sent: its path proves that the gestures are offered at the
 // menu, at the keys and at the handle, and said done; what is written — the identifiers carried, the
 // counter read, the refusal told at the row — is proven by `breakdown-gestures.dom.test.tsx`. The
-// service keeps what is written: its path moves an order item and reads the work breakdown anew.
+// service keeps what is written: its path moves an order item and reads the work breakdown anew, and
+// has a refusal of the service — a counter gone stale by a write of another tab — told at the row.
 const PROJECT = "/projects/01926f3a-7c00-7000-8000-000000000001";
 const FAKE_BACK_ONLY =
   "the service keeps what is written: its twin plays the moves on a project of its own";
@@ -120,4 +121,24 @@ test("the order items of a project created are moved by the keys and under anoth
   await expect(said("monté d’un rang")).toBeVisible({ timeout: WORKING });
   await openHydrated(page, `${own.path}/settings`);
   await expect(tree.getByRole("row").nth(2)).toContainText("Mise en service sur site");
+
+  // A refusal of the service, told at the row: another tab writes the work breakdown, moving its
+  // counter on, and the gesture of this one, made on the counter it read, is refused as stale.
+  const other = await page.context().newPage();
+  await openHydrated(other, `${own.path}/settings`);
+  const otherSection = other.getByRole("main").getByRole("region", { name: "Lotissement" });
+  await otherSection.getByRole("button", { name: "Nouveau lot" }).click();
+  const concurrent = other.getByRole("dialog", { name: "Nouveau lot" });
+  await concurrent.getByRole("textbox", { name: "Libellé" }).fill("Écriture concurrente");
+  await concurrent.getByRole("button", { name: "Créer" }).click();
+  await expect(concurrent).toHaveCount(0);
+  await expect(
+    otherSection.getByRole("treegrid", { name: "Lotissement" }).getByText("Écriture concurrente"),
+  ).toBeVisible({ timeout: WORKING });
+  await other.close();
+  await tree.getByText("Mise en service sur site", { exact: true }).click();
+  await page.keyboard.press("Alt+Shift+ArrowDown");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Refus pour le poste « Mise en service sur site »" }),
+  ).toBeVisible({ timeout: WORKING });
 });

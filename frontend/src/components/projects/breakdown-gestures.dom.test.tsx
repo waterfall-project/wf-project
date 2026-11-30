@@ -11,7 +11,7 @@ import { type CommandOffer } from "@/components/commands/offer";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 import { browserOffline } from "@/test/offline";
 
 import type { WorkBreakdown } from "./settings-grids";
@@ -40,6 +40,14 @@ const AVAILABLE: CommandOffer = { is_available: true, missing_conditions: [] };
 
 /** An identifier of the witness, by the end of it. */
 const id = (number: number) => `01926f3a-7c00-7000-8000-000000000${String(number)}`;
+
+/** A value the witness holds, or the failure of the test. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("the witness lacks it");
+  }
+  return value;
+}
 
 // The witness has one lot: a second one, and its order item, make the places a post can go under.
 const SAVED = example("work_breakdown_saved") as WorkBreakdown;
@@ -95,6 +103,28 @@ function sent(
   };
 }
 
+// The witness as the page read it before any write: its counter is 1, the answer saved brings 2.
+const ONE: WorkBreakdown = { ...TWO, lock_version: 1 };
+
+// A work breakdown filtered shows two order items of Lot 1 and hides a third, which comes first in
+// what the page read whole.
+const LOT_ONE = defined(SAVED.work_packages[0]);
+const HIDDEN_ITEM = {
+  order_item_id: id(730),
+  label: "Poste caché",
+  is_match: false,
+  attached_task: null,
+  deliverables: [],
+};
+const WITH_HIDDEN: WorkBreakdown = {
+  ...TWO,
+  work_packages: [
+    { ...LOT_ONE, order_items: [HIDDEN_ITEM, ...LOT_ONE.order_items] },
+    ...TWO.work_packages.slice(1),
+  ],
+};
+const FILTERED: WorkBreakdown = { ...TWO, lock_version: null, work_packages: [LOT_ONE] };
+
 /** Serve the fake back, which answers a write with the work breakdown saved. */
 function serve(answers: FakeAnswers = {}): FakeClient {
   const client = fakeClient({ [SET]: "work_breakdown_saved", ...answers });
@@ -103,14 +133,18 @@ function serve(answers: FakeAnswers = {}): FakeClient {
 }
 
 /** The work breakdown of the witness, in French, read whole. */
-function list(offer: CommandOffer = AVAILABLE) {
+function list(
+  offer: CommandOffer = AVAILABLE,
+  whole: WorkBreakdown = TWO,
+  shown: WorkBreakdown = TWO,
+) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <PendingAddress>
         <WorkBreakdownList
-          breakdown={TWO}
+          breakdown={shown}
           project={PROJECT}
-          editing={{ project: PROJECT, offer, counter: TWO.lock_version, whole: TWO }}
+          editing={{ project: PROJECT, offer, counter: shown.lock_version, whole }}
         />
       </PendingAddress>
     </NextIntlClientProvider>
@@ -396,5 +430,211 @@ describe("the gestures of the work breakdown", () => {
     await userEvent.keyboard("{Escape}");
     expect(dragOver(ITEM_2, ITEM_1, 2)).not.toHaveAttribute("data-drop");
     expect(written(client)).toEqual([]);
+  });
+  it("takes a rank among the siblings the filtered grid shows, passing the one it hides, and says it unavailable at the end of those shown [WF-PLA-0170-A]", async () => {
+    const client = serve();
+    render(list(AVAILABLE, WITH_HIDDEN, FILTERED));
+    await activate(ITEM_1);
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    const menu = screen.getByRole("menu", { name: "Menu de la cellule" });
+    // The hidden order item comes before it in what is written, but it is the first the grid shows.
+    const up = within(menu).getByRole("menuitem", { name: "Monter" });
+    expect(up).toHaveAttribute("aria-disabled", "true");
+    expect(up).toHaveAccessibleDescription("Il est déjà le premier de ses frères.");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Descendre" }));
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    // Down past the order item shown after it: the hidden one keeps its place, and all is written.
+    expect(written(client)).toEqual([
+      sent([
+        [
+          711,
+          "Lot 1",
+          [
+            [730, "Poste caché", []],
+            [716, "Poste 1.2", [717]],
+            [712, "Poste 1.1", [713]],
+          ],
+        ],
+        [721, "Lot 2", [[722, "Poste 2.1", []]]],
+      ]),
+    ]);
+  });
+
+  it("drops a deliverable under another order item at once, with no confirmation, sending the identifiers [WF-PLA-0170-A]", async () => {
+    const client = serve();
+    render(list());
+    expect(dragOver(ITEM_1 + 1, LOT_2 + 1, 14)).toHaveAttribute("data-drop", "into");
+    dragOver(ITEM_1 + 1, LOT_2 + 1, 14, true);
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await vi.waitFor(() => {
+      expect(written(client)).toEqual([
+        sent([
+          [
+            711,
+            "Lot 1",
+            [
+              [712, "Poste 1.1", []],
+              [716, "Poste 1.2", [717]],
+            ],
+          ],
+          [721, "Lot 2", [[722, "Poste 2.1", [713]]]],
+        ]),
+      ]);
+    });
+    await vi.waitFor(() => {
+      expect(
+        told(
+          "Livrable « Procès-verbal de réception usine des armoires » placé sous « Poste 2.1 ».",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("moves a work package among the work packages, by a rank [US-3700]", async () => {
+    const client = serve();
+    render(list());
+    await activate(LOT_1);
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}");
+    await vi.waitFor(() => {
+      expect(written(client)).toEqual([
+        sent([
+          [721, "Lot 2", [[722, "Poste 2.1", []]]],
+          [
+            711,
+            "Lot 1",
+            [
+              [712, "Poste 1.1", [713]],
+              [716, "Poste 1.2", [717]],
+            ],
+          ],
+        ]),
+      ]);
+    });
+    await vi.waitFor(() => {
+      expect(told("Lot « Lot 1 » descendu d’un rang.")).toBeInTheDocument();
+    });
+  });
+
+  it("drops a work package before another by its handle [US-3700]", async () => {
+    const client = serve();
+    render(list());
+    expect(dragOver(LOT_2, LOT_1, 2)).toHaveAttribute("data-drop", "before");
+    dragOver(LOT_2, LOT_1, 2, true);
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    await vi.waitFor(() => {
+      expect(written(client)).toMatchObject([
+        { work_packages: [{ work_package_id: id(721) }, { work_package_id: id(711) }] },
+      ]);
+    });
+    await vi.waitFor(() => {
+      expect(told("Lot « Lot 2 » déplacé.")).toBeInTheDocument();
+    });
+  });
+
+  it("chains two gestures, the second sent with the counter the first answered [WF-PLA-0170-A]", async () => {
+    const client = serve();
+    render(list(AVAILABLE, ONE, ONE));
+    await activate(ITEM_2);
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
+    await vi.waitFor(() => {
+      expect(told("Poste « Poste 1.2 » monté d’un rang.")).toBeInTheDocument();
+    });
+    // The grid shows the answer, of the counter 2: the next gesture leaves with it.
+    await vi.waitFor(async () => {
+      await activate(ITEM_1);
+      await userEvent.keyboard("{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}");
+      expect(written(client)).toHaveLength(2);
+    });
+    await vi.waitFor(() => {
+      expect(written(client)).toMatchObject([{ lock_version: 1 }, { lock_version: 2 }]);
+    });
+  });
+
+  it("makes a gesture wait for a write of the commands under way, saying why [WF-IHM-0090-A]", async () => {
+    const { timing, release } = held();
+    const client = fakeClient({ [SET]: "work_breakdown_saved" }, timing);
+    server.client = client;
+    render(list());
+    // A work package created, its dialog closed while the write is under way.
+    const create = screen.getByRole("button", { name: "Nouveau lot" });
+    await userEvent.click(create);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Libellé" }), "Études");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    await activate(ITEM_2);
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    const menu = screen.getByRole("menu", { name: "Menu de la cellule" });
+    const up = within(menu).getByRole("menuitem", { name: "Monter" });
+    expect(up).toHaveAttribute("aria-disabled", "true");
+    expect(up).toHaveAccessibleDescription(CATALOGUES.fr.reference.form.writing);
+    await userEvent.click(up);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
+    expect(written(client)).toHaveLength(1);
+    release();
+    expect(await screen.findByText(/Lot « Études » ajouté\./)).toBeInTheDocument();
+  });
+
+  it("makes the creation of a work package wait for a gesture under way, then open on the counter its answer brings [WF-IHM-0090-A]", async () => {
+    const { timing, release } = held();
+    const client = fakeClient({ [SET]: "work_breakdown_saved" }, timing);
+    server.client = client;
+    render(list(AVAILABLE, ONE, ONE));
+    await activate(ITEM_2);
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
+    const create = screen.getByRole("button", { name: "Nouveau lot" });
+    await vi.waitFor(() => {
+      expect(create).toHaveAttribute("aria-disabled", "true");
+    });
+    await userEvent.click(create);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    release();
+    await vi.waitFor(() => {
+      expect(create).not.toHaveAttribute("aria-disabled");
+    });
+    await userEvent.click(create);
+    const dialog = await screen.findByRole("dialog", { name: "Nouveau lot" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Libellé" }), "Essais");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(2);
+    });
+    await vi.waitFor(() => {
+      expect(written(client)[1]).toMatchObject({ lock_version: 2 });
+    });
+  });
+
+  it("says the element gone when the reading read anew since no longer holds it at the confirmation, and sends nothing [WF-PLA-0170-A]", async () => {
+    const client = serve();
+    const view = render(list());
+    dragOver(ITEM_2, LOT_2, 14, true);
+    const confirmation = await screen.findByRole("dialog");
+    const lot = defined(TWO.work_packages[0]);
+    const without: WorkBreakdown = {
+      ...TWO,
+      work_packages: [
+        { ...lot, order_items: lot.order_items.slice(0, 1) },
+        ...TWO.work_packages.slice(1),
+      ],
+    };
+    view.rerender(list(AVAILABLE, without));
+    await userEvent.click(within(confirmation).getByRole("button", { name: "Placer sous" }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(written(client)).toEqual([]);
+    expect(
+      told(
+        "Le poste « Poste 1.2 » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page.",
+      ),
+    ).toBeInTheDocument();
   });
 });

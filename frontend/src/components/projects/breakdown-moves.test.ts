@@ -32,7 +32,25 @@ const FROM: WorkBreakdown = {
     },
   ],
 };
+/** A value the witness holds, or the failure of the test. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("the witness lacks it");
+  }
+  return value;
+}
 const ROWS = breakdownRows(FROM);
+
+/** An order item that the grid hides, as a reading holds it. */
+function hiddenItem() {
+  return {
+    order_item_id: "",
+    label: "Poste caché",
+    is_match: false,
+    attached_task: null,
+    deliverables: [],
+  };
+}
 
 /** The row of the witness with a label. */
 function rowNamed(label: string): BreakdownRow {
@@ -58,6 +76,32 @@ function order(sent: ReturnType<typeof placed>): string[][] {
 }
 
 describe("the moves of the work breakdown", () => {
+  it("takes a rank among the siblings shown, passing the hidden ones, which keep their places [US-3700]", () => {
+    // Lot 1 holds Poste 1.1, Poste 1.2; Lot 2 hides nothing. Hide Poste 1.1 from the grid.
+    const shown = new Set(ROWS.filter((row) => row !== ITEM_1).map((row) => row.id));
+    expect(rankOf(FROM, ITEM_2, shown)).toEqual({ first: true, last: true });
+    expect(placed(FROM, 2, ITEM_2, { kind: "rank", by: -1 }, shown)).toBeUndefined();
+    // Poste 1.1 hidden between two shown siblings: the rank passes it.
+    const lot = defined(FROM.work_packages[0]);
+    const hidden = { ...hiddenItem(), order_item_id: "01926f3a-7c00-7000-8000-000000000730" };
+    const whole: WorkBreakdown = {
+      ...FROM,
+      work_packages: [
+        {
+          ...lot,
+          order_items: [defined(lot.order_items[0]), hidden, defined(lot.order_items[1])],
+        },
+        ...FROM.work_packages.slice(1),
+      ],
+    };
+    const visible = new Set(ROWS.map((row) => row.id));
+    expect(rankOf(whole, ITEM_1, visible)).toEqual({ first: true, last: false });
+    const down = placed(whole, 2, ITEM_1, { kind: "rank", by: 1 }, visible);
+    expect(order(down)[0]).toEqual(["Lot 1", "Poste caché:0", "Poste 1.2:1", "Poste 1.1:1"]);
+    const up = placed(whole, 2, ITEM_2, { kind: "rank", by: -1 }, visible);
+    expect(order(up)[0]).toEqual(["Lot 1", "Poste 1.2:1", "Poste 1.1:1", "Poste caché:0"]);
+  });
+
   it("moves an element by a rank among its siblings, keeping the identifiers and carrying the counter read [US-3700]", () => {
     const sent = placed(FROM, 7, ITEM_2, { kind: "rank", by: -1 });
     expect(order(sent)).toEqual([
