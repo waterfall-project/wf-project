@@ -5625,8 +5625,8 @@ US-0200 in the file of EP-14 says it too):
 - the texts axe does not measure: laid on the drawing of a curve, of the Gantt or of a timeline —
   images for axe —, partly outside the box that scrolls them, under another; the test counts them in
   an annotation, reason by reason, but that count is compared to nothing: a text that becomes
-  unmeasurable changes no verdict (#784). The placeholder texts of the fields (`placeholder`, the
-  search of the top bar and that of a grid) are not judged by axe: only the pair of tokens
+  unmeasurable changes no verdict (#784). The placeholder texts of the fields (`placeholder`, that
+  of the search of a grid) are not judged by axe: only the pair of tokens
   `muted-foreground`/`background` of `contrast.test.ts` covers them;
 - the contrast of the focus indicator (WCAG 1.4.11), measured only by the tokens of
   `contrast.test.ts`, not on the screens.
@@ -5964,7 +5964,7 @@ and each permission of the contract has its own, and no key under `enums`, `erro
 ICU arguments as that of the French catalogue, a key is written only once per file, and
 no enumeration is written inline, apart from `sort_by` and the probes. It requires at least
 two catalogues, and names each key that is missing and the catalogue that carries it; `make
-test-front` — `frontend/src/i18n/client-namespaces.test.ts` takes the census, by the parser of
+test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
 TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
 import), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
 not that census.

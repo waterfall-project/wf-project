@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useMessages } from "next-intl";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +18,9 @@ import { dismissLeftRefusals, type WriteAnswer } from "@/navigation/held-writes"
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { tasksRegion } from "@/test/task-panel";
+import { CLIENT_NAMESPACES, clientCatalogue } from "@/i18n/client-namespaces";
+import { CATALOGUES } from "@/i18n/catalogues";
+import fr from "../../../messages/fr.json";
 
 import { Shell, type ShellProps } from "./shell";
 import { ShowProject } from "./shown-project";
@@ -811,5 +815,35 @@ describe("the writes refused once their screen is gone (#863)", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(bar().queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the catalogue the shell hands to the client components [US-3850]", () => {
+  /** The namespaces of the catalogue a client component sees under the shell. */
+  function seen(): string[] {
+    let namespaces: string[] = [];
+    function Reader() {
+      namespaces = Object.keys(useMessages());
+      return null;
+    }
+    shell({}, <Reader />);
+    return namespaces;
+  }
+
+  it("holds the namespaces the client components read, and none a server component alone reads", () => {
+    const serverOnly = Object.keys(fr).find(
+      (namespace) => !(CLIENT_NAMESPACES as readonly string[]).includes(namespace),
+    );
+    expect(serverOnly).toBeDefined();
+    const namespaces = seen();
+    expect(namespaces).toContain("grid");
+    expect(namespaces).not.toContain(serverOnly);
+    expect(namespaces).toEqual([...CLIENT_NAMESPACES]);
+  });
+
+  it("cuts a catalogue to the listed namespaces, their texts untouched", () => {
+    const cut = clientCatalogue(CATALOGUES.fr);
+    expect(Object.keys(cut)).toEqual([...CLIENT_NAMESPACES]);
+    expect(cut.grid).toBe(CATALOGUES.fr.grid);
   });
 });

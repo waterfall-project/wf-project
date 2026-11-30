@@ -20,12 +20,22 @@
  *   template whose text before its first substitution holds a dot. A translator without namespace
  *   handed to anything else than such a call, or the list of the dependencies of a hook, fails: its
  *   keys could not be read;
- * - the catalogue itself (`useMessages()`): each namespace read from it by name; and a module that
- *   walks the catalogue by paths of its own (`problem.ts`, which calls `createTranslator` and types a
- *   `Catalogue`) has each string of its own that opens on a namespace counted.
+ * - the catalogue itself (`useMessages()`): each namespace read from it by name (`m.ns`, `m[ns]`); it
+ *   may also be handed to `problemMessage` (`{ messages }`), which reads the `errors` and the
+ *   `problemDetails` the census counts by the strings below; or spread into an object (`{ ...m }`), as a
+ *   nested provider copies it with one more text; and a module that walks the catalogue by
+ *   paths of its own (`problem.ts`, which calls `createTranslator` and types a `Catalogue`) has each
+ *   string of its own that names a key counted — one with a dot, or the first argument of `label`.
  *
  * A key or a namespace whose first segment the source does not write fails, by its place: the
- * reading is rewritten so that it is written, without changing what it reads.
+ * reading is rewritten so that it is written, without changing what it reads. So do the forms that
+ * read the catalogue out of sight: a translator without namespace received by destructuring or by a
+ * property (`({ t }: Props)`, `props.t`), a translator or the catalogue bound otherwise than by a
+ * `const` name (`let`, a destructuring, no binding), the catalogue handed on or read otherwise than
+ * by name, and `useTranslations`, `useMessages` or `createTranslator` imported under another name.
+ *
+ * What it does not see: a translator without namespace whose type the source does not write
+ * (inferred, or imported from a package), and one received by a nested pattern (`{ a: { t } }`).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -316,11 +326,29 @@ function propertyType(
         : ts.isTypeLiteralNode(declaration.type)
           ? declaration.type.members
           : undefined;
+  return memberType(members, property);
+}
+
+/** The type of a property among the members of an interface or of an object type. */
+function memberType(
+  members: ts.NodeArray<ts.TypeElement> | undefined,
+  property: string,
+): ts.TypeNode | undefined {
   const member = members?.find(
     (each) =>
       ts.isPropertySignature(each) && ts.isIdentifier(each.name) && each.name.text === property,
   );
   return member !== undefined && ts.isPropertySignature(member) ? member.type : undefined;
+}
+
+/** The type of a property of a type as written: an object type, or the name of one. */
+function propertyOf(type: ts.TypeNode | undefined, property: string): ts.TypeNode | undefined {
+  if (type !== undefined && ts.isTypeLiteralNode(type)) {
+    return memberType(type.members, property);
+  }
+  return type !== undefined && ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)
+    ? propertyType(typeDeclaration(type.typeName.text, type.getSourceFile()), property)
+    : undefined;
 }
 
 /** The type an indexed access names: `NavigationFunction["label"]`. */
@@ -427,6 +455,15 @@ function isUnscopedType(type: ts.TypeNode | undefined, aliases: ReadonlySet<stri
   if (aliases.has(type.typeName.text)) {
     return true;
   }
+  const file = type.getSourceFile();
+  const declaration = typeDeclaration(type.typeName.text, file);
+  if (
+    declaration !== undefined &&
+    ts.isTypeAliasDeclaration(declaration) &&
+    declaration.getSourceFile() !== file
+  ) {
+    return isUnscopedType(declaration.type, unscopedAliases(declaration.getSourceFile()));
+  }
   const argument = type.typeArguments?.[0];
   return (
     type.typeName.text === "ReturnType" &&
@@ -438,14 +475,21 @@ function isUnscopedType(type: ts.TypeNode | undefined, aliases: ReadonlySet<stri
   );
 }
 
+const ALIASES = new Map<ts.SourceFile, Set<string>>();
+
 /** The aliases a module declares for a translator without namespace. */
 function unscopedAliases(file: ts.SourceFile): Set<string> {
+  const known = ALIASES.get(file);
+  if (known !== undefined) {
+    return known;
+  }
   const aliases = new Set<string>();
   for (const statement of file.statements) {
     if (ts.isTypeAliasDeclaration(statement) && isUnscopedType(statement.type, aliases)) {
       aliases.add(statement.name.text);
     }
   }
+  ALIASES.set(file, aliases);
   return aliases;
 }
 
@@ -453,11 +497,14 @@ function unscopedAliases(file: ts.SourceFile): Set<string> {
 function declarationOf(name: ts.Identifier): ts.Node | undefined {
   for (let node: ts.Node = name.parent; ; node = node.parent) {
     if (ts.isFunctionLike(node)) {
-      const parameter = node.parameters.find(
-        (each) => ts.isIdentifier(each.name) && each.name.text === name.text,
-      );
-      if (parameter !== undefined) {
-        return parameter;
+      for (const each of node.parameters) {
+        if (ts.isIdentifier(each.name) && each.name.text === name.text) {
+          return each;
+        }
+        const element = bindingElement(each.name, name.text);
+        if (element !== undefined) {
+          return element;
+        }
       }
     }
     if (ts.isBlock(node) || ts.isSourceFile(node)) {
@@ -469,18 +516,41 @@ function declarationOf(name: ts.Identifier): ts.Node | undefined {
   }
 }
 
-/** The variable a list of statements declares under a name, if any. */
+/** The element of a destructuring pattern that binds a name, if any. */
+function bindingElement(pattern: ts.BindingName, name: string): ts.BindingElement | undefined {
+  if (ts.isIdentifier(pattern)) {
+    return undefined;
+  }
+  for (const element of pattern.elements) {
+    if (ts.isBindingElement(element)) {
+      const found = ts.isIdentifier(element.name)
+        ? element.name.text === name
+          ? element
+          : undefined
+        : bindingElement(element.name, name);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The variable, or the element of a pattern, a list of statements declares under a name. */
 function declaredIn(
   statements: ts.NodeArray<ts.Statement>,
   name: string,
-): ts.VariableDeclaration | undefined {
+): ts.VariableDeclaration | ts.BindingElement | undefined {
   for (const statement of statements) {
     if (ts.isVariableStatement(statement)) {
-      const declaration = statement.declarationList.declarations.find(
-        (each) => ts.isIdentifier(each.name) && each.name.text === name,
-      );
-      if (declaration !== undefined) {
-        return declaration;
+      for (const each of statement.declarationList.declarations) {
+        if (ts.isIdentifier(each.name) && each.name.text === name) {
+          return each;
+        }
+        const element = bindingElement(each.name, name);
+        if (element !== undefined) {
+          return element;
+        }
       }
     }
   }
@@ -560,7 +630,104 @@ function countRead(use: ts.Identifier, census: Census): void {
     } else {
       found.forEach((namespace) => census.namespaces.add(namespace));
     }
+  } else if (!isHandedToProblem(use) && !isCopied(use) && !isDependency(use)) {
+    census.unread.push(`${place(use)}: the catalogue handed on or read otherwise than by name`);
   }
+}
+
+/** Whether the catalogue is spread into an object, as a provider re-provides it with an addition. */
+function isCopied(use: ts.Identifier): boolean {
+  return ts.isSpreadAssignment(use.parent) && use.parent.expression === use;
+}
+
+/** Whether a name is a value of the options handed to `problemMessage`: `{ locale, messages }`. */
+function isHandedToProblem(use: ts.Identifier): boolean {
+  const parent = use.parent;
+  const object =
+    ts.isShorthandPropertyAssignment(parent) ||
+    (ts.isPropertyAssignment(parent) && parent.initializer === use)
+      ? parent.parent
+      : undefined;
+  return (
+    object !== undefined &&
+    ts.isObjectLiteralExpression(object) &&
+    ts.isCallExpression(object.parent) &&
+    callee(object.parent) === "problemMessage" &&
+    object.parent.arguments.includes(object)
+  );
+}
+
+/** The translator without namespace, or the catalogue, a call opens: bound by a `const` name. */
+function checkBinding(call: ts.CallExpression, census: Census): void {
+  if (callee(call) !== "useMessages" && translatorNamespace(call) !== null) {
+    return;
+  }
+  let outer: ts.Node = call;
+  while (
+    ts.isParenthesizedExpression(outer.parent) ||
+    ts.isAsExpression(outer.parent) ||
+    ts.isNonNullExpression(outer.parent)
+  ) {
+    outer = outer.parent;
+  }
+  const parent = outer.parent;
+  if (!(
+    ts.isVariableDeclaration(parent) &&
+    ts.isIdentifier(parent.name) &&
+    (parent.parent.flags & ts.NodeFlags.Const) !== 0
+  )) {
+    census.unread.push(
+      `${place(call)}: a translator without namespace or the catalogue not bound to a constant name`,
+    );
+  }
+}
+
+/** The names of `next-intl` that a census follows by their name. */
+const WATCHED = new Set(["useTranslations", "useMessages", "createTranslator"]);
+
+/** Whether a node brings `next-intl` in under a name the census does not follow. */
+function isRenamedImport(node: ts.Node): boolean {
+  return (
+    (ts.isImportSpecifier(node) &&
+      node.propertyName !== undefined &&
+      WATCHED.has(node.propertyName.text)) ||
+    (ts.isNamespaceImport(node) &&
+      ts.isStringLiteral(node.parent.parent.moduleSpecifier) &&
+      node.parent.parent.moduleSpecifier.text.startsWith("next-intl"))
+  );
+}
+
+/** The type of what a destructuring or a property reads in, as the source writes it. */
+function typeOfOwner(owner: ts.Node | undefined): ts.TypeNode | undefined {
+  if (owner === undefined || !(ts.isParameter(owner) || ts.isVariableDeclaration(owner))) {
+    return undefined;
+  }
+  if (owner.type !== undefined || owner.initializer === undefined) {
+    return owner.type;
+  }
+  const source = bare(owner.initializer);
+  return ts.isIdentifier(source) ? typeOfOwner(declarationOf(source)) : undefined;
+}
+
+/** Whether a type, a node of any module, is that of a translator without namespace. */
+function isUnscoped(type: ts.TypeNode | undefined): boolean {
+  return type !== undefined && isUnscopedType(type, unscopedAliases(type.getSourceFile()));
+}
+
+/** Whether a node receives a translator without namespace out of sight: by pattern or property. */
+function isReceived(node: ts.Node): boolean {
+  if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+    const property = node.propertyName ?? node.name;
+    return (
+      ts.isIdentifier(property) &&
+      isUnscoped(propertyOf(typeOfOwner(node.parent.parent), property.text))
+    );
+  }
+  return (
+    ts.isPropertyAccessExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    isUnscoped(propertyOf(typeOfOwner(declarationOf(node.expression)), node.name.text))
+  );
 }
 
 /** Count the namespace a call opens a translator on, if it opens one with a namespace. */
@@ -592,12 +759,17 @@ function walksCatalogue(file: ts.SourceFile): boolean {
   return walks;
 }
 
-/** Count each string of a module that opens on a namespace. */
+/** Count each string of a module that names a key and opens on a namespace. */
 function countStrings(file: ts.SourceFile, census: Census): void {
   const visit = (node: ts.Node): void => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) {
       const head = node.text.split(".")[0] ?? "";
-      if (NAMESPACES.has(head)) {
+      const names =
+        node.text.includes(".") ||
+        (ts.isCallExpression(node.parent) &&
+          callee(node.parent) === "label" &&
+          node.parent.arguments[0] === node);
+      if (names && NAMESPACES.has(head)) {
         census.namespaces.add(head);
       }
     }
@@ -629,6 +801,11 @@ function censusOf(file: ts.SourceFile): Census {
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
       countOpening(node, census);
+      checkBinding(node, census);
+    } else if (isRenamedImport(node)) {
+      census.unread.push(`${place(node)}: a hook of next-intl imported under another name`);
+    } else if (isReceived(node)) {
+      census.unread.push(`${place(node)}: a translator without namespace received out of sight`);
     } else if (ts.isIdentifier(node) && isReference(node)) {
       const kind = bound(declarationOf(node), aliases);
       if (kind === "translator") {
@@ -672,6 +849,8 @@ function censusOfSource(source: string): { namespaces: string[]; unread: string[
   };
 }
 
+const RECEIVED = "a translator without namespace received out of sight";
+
 describe("the census of one module [US-3850]", () => {
   it.each([
     ['const t = useTranslations("grid.pages"); t("label");', ["grid"]],
@@ -687,6 +866,11 @@ describe("the census of one module [US-3850]", () => {
     ],
     ["const m = useMessages(); m.errors; problemMessage(p, { messages: m });", ["errors"]],
     ["const t = useTranslations(); useMemo(() => 1, [t]);", []],
+    [
+      'import type { Translator } from "../test/census-translator"; function f(t: Translator) { return t("grid.a"); }',
+      ["grid"],
+    ],
+    ["const m = useMessages(); const { errors } = { errors: m.errors };", ["errors"]],
   ])("reads %s", (source, namespaces) => {
     expect(censusOfSource(source)).toEqual({ namespaces, unread: [] });
   });
@@ -703,6 +887,52 @@ describe("the census of one module [US-3850]", () => {
     ["const t = useTranslations(ns);", "a namespace that is not written"],
     ['const t = useTranslations(texts ?? "reference.pages");', "a namespace that is not written"],
     ["const m = useMessages(); m[ns];", "a namespace of the catalogue that is not written"],
+    [
+      "interface Props { t: ReturnType<typeof useTranslations> } function f({ t }: Props) { return t('a.b'); }",
+      RECEIVED,
+    ],
+    ["function f({ t }: { t: ReturnType<typeof useTranslations> }) { return t('a.b'); }", RECEIVED],
+    [
+      "interface Props { t: ReturnType<typeof useTranslations> } function f(props: Props) { const { t } = props; return t('a.b'); }",
+      RECEIVED,
+    ],
+    [
+      "interface Props { t: ReturnType<typeof useTranslations> } function f(props: Props) { return props.t('a.b'); }",
+      RECEIVED,
+    ],
+    [
+      'import type { Translator } from "../test/census-translator"; function f(t: Translator) { return t(key); }',
+      "a key whose namespace is not written",
+    ],
+    [
+      'import { useTranslations as useT } from "next-intl"; const t = useT("grid");',
+      "a hook of next-intl imported under another name",
+    ],
+    [
+      'import * as intl from "next-intl"; const t = intl.useTranslations("grid");',
+      "a hook of next-intl imported under another name",
+    ],
+    [
+      "const { errors } = useMessages(); errors;",
+      "a translator without namespace or the catalogue not bound to a constant name",
+    ],
+    [
+      "const { rich } = useTranslations(); rich('a.b');",
+      "a translator without namespace or the catalogue not bound to a constant name",
+    ],
+    [
+      "let t = useTranslations(); t('a.b');",
+      "a translator without namespace or the catalogue not bound to a constant name",
+    ],
+    ["const m = useMessages(); show(m);", "the catalogue handed on or read otherwise than by name"],
+    [
+      "const m = useMessages(); show({ messages: m });",
+      "the catalogue handed on or read otherwise than by name",
+    ],
+    [
+      "const m = useMessages(); Object.keys(m);",
+      "the catalogue handed on or read otherwise than by name",
+    ],
   ])("fails on %s", (source, reason) => {
     expect(censusOfSource(source).unread).toEqual([reason]);
   });

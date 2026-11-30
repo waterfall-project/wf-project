@@ -5749,7 +5749,7 @@ d'US-0200 dans le fichier d'EP-14 le dit aussi) :
   — des images pour axe —, en partie hors de la boîte qui les fait défiler, sous un autre ; le test
   les compte en annotation, raison par raison, mais ce compte n'est comparé à rien : un texte qui
   devient non mesurable ne change aucun verdict (#784). Les textes indicatifs des champs
-  (`placeholder`, la recherche de la barre du haut et celle d'une grille) ne sont pas jugés par
+  (`placeholder`, celui de la recherche d'une grille) ne sont pas jugés par
   axe : seule la paire de jetons `muted-foreground`/`background` de `contrast.test.ts` les couvre ;
 - le contraste de l'indicateur du focus (WCAG 1.4.11), mesuré par les seuls jetons de
   `contrast.test.ts`, pas sur les écrans.
@@ -6091,8 +6091,8 @@ et chaque permission du contrat a la sienne, et aucune clé sous `enums`, `error
 `permissions` ne survit à la valeur que le contrat a retirée ; un texte emploie les mêmes
 arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois par fichier, et
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
-deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` —
-`frontend/src/i18n/client-namespaces.test.ts` recense, par l'analyseur de TypeScript, les espaces
+deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
+`frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
 que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent), échoue
 sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
 recensement.
