@@ -55,11 +55,14 @@ function titleOf(page: Page, address: string): Promise<Title> {
   return page
     .getByRole("heading", { level: 1 })
     .first()
-    .evaluate((element, where) => ({
-      address: where,
-      top: element.getBoundingClientRect().top,
-      size: getComputedStyle(element).fontSize,
-    }), address);
+    .evaluate(
+      (element, where) => ({
+        address: where,
+        top: element.getBoundingClientRect().top,
+        size: getComputedStyle(element).fontSize,
+      }),
+      address,
+    );
 }
 
 /** Open a screen and measure its title, once the page is hydrated and its crumb said. */
