@@ -19,7 +19,8 @@
  * it refused — is kept by the ledger (`DescriptionLedger`), above the pane and the task shown: a
  * save left by the change of row or the closing of the pane is answered after the task has gone,
  * and its refusal is still told, its text given back to the editor on the return to the task
- * (#5202).
+ * (#5202). The reading of a task again is carried by the ledger too (`useDescriptionLedger`): it
+ * ends, and gives up the refusal, even if the pane was closed meanwhile (#5328).
  */
 "use client";
 
@@ -61,7 +62,17 @@ export class DescriptionLedger {
   private readonly states = new Map<string, "saving" | "saved">();
   // One refusal per task, the last one of the task; the order is the order of the refusals.
   private readonly refusals = new Map<string, Refusal>();
-  private rereadCount = 0;
+  // How many times each task was read again, and the tasks being read now.
+  private readonly rereadCounts = new Map<string, number>();
+  private readonly waiting = new Set<string>();
+  // The tasks the reading under way is for: the ones asked meanwhile wait for the next.
+  private readonly inFlight = new Set<string>();
+  private refresh: () => void = () => undefined;
+
+  /** How the holder reads the plan again: given by `useDescriptionLedger`. */
+  readAgainBy(refresh: () => void) {
+    this.refresh = refresh;
+  }
   private changes = 0;
   private readonly listeners = new Set<() => void>();
 
@@ -98,16 +109,49 @@ export class DescriptionLedger {
     return this.refusals.get(nodeId)?.text;
   }
 
-  /** How many times the tasks were read again: the editors start over from the text of the server. */
-  get rereads(): number {
-    return this.rereadCount;
+  /** How many times a task was read again: its editor starts over from the text of the server. */
+  rereadsOf(nodeId: string): number {
+    return this.rereadCounts.get(nodeId) ?? 0;
   }
 
-  /** The tasks were read again: the refusals are given up, the editors take the server's text. */
-  reread() {
-    this.refusals.clear();
-    this.rereadCount += 1;
+  /** Whether a task is being read again: what was typed on its stale text is given up. */
+  isRereading(nodeId: string): boolean {
+    return this.waiting.has(nodeId);
+  }
+
+  /** The reading of a task is asked: marked now, resolved by `settle` once the server answered. */
+  reread(nodeId: string) {
+    this.waiting.add(nodeId);
+    if (this.inFlight.size === 0) {
+      this.start();
+    }
+  }
+
+  private start() {
+    this.waiting.forEach((nodeId) => {
+      this.inFlight.add(nodeId);
+    });
+    this.refresh();
+  }
+
+  /**
+   * The reading ended: the refusals of the tasks it was for are given up, their editors start over.
+   * A task asked while it ran is read by a reading of its own.
+   */
+  settle() {
+    if (this.inFlight.size === 0) {
+      return;
+    }
+    this.inFlight.forEach((nodeId) => {
+      this.waiting.delete(nodeId);
+      this.refusals.delete(nodeId);
+      this.rereadCounts.set(nodeId, this.rereadsOf(nodeId) + 1);
+    });
+    this.inFlight.clear();
     this.notify();
+    if (this.waiting.size > 0) {
+      this.start();
+    }
   }
 
   /** The text typed again: « Enregistré » is no longer true. */
@@ -149,9 +193,28 @@ export class DescriptionLedger {
   }
 }
 
-/** The ledger of a planning, one for as long as the grid. */
+/**
+ * The ledger of a planning, one for as long as the grid. It reads the plan again for the tasks that
+ * ask it, and settles them when the transition ends: the pane may be closed meanwhile (#5328).
+ */
 export function useDescriptionLedger(): DescriptionLedger {
   const [ledger] = useState(() => new DescriptionLedger());
+  const router = useRouter();
+  const [reading, read] = useTransition();
+  const wasReading = useRef(false);
+  useEffect(() => {
+    ledger.readAgainBy(() => {
+      read(() => {
+        router.refresh();
+      });
+    });
+  }, [ledger, router, read]);
+  useEffect(() => {
+    if (wasReading.current && !reading) {
+      ledger.settle();
+    }
+    wasReading.current = reading;
+  }, [reading, ledger]);
   return ledger;
 }
 
@@ -169,16 +232,6 @@ export interface DetailsPanelProps {
 /** The pane of the planning, on the task of the active row. */
 export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps) {
   const t = useTranslations("grid.details");
-  const router = useRouter();
-  const [reading, read] = useTransition();
-  // The tasks read again: the editors start over from what the server holds, not before it answered.
-  const wasReading = useRef(false);
-  useEffect(() => {
-    if (wasReading.current && !reading) {
-      ledger.reread();
-    }
-    wasReading.current = reading;
-  }, [reading, ledger]);
   useSyncExternalStore(ledger.subscribe, ledger.snapshot, ledger.snapshot);
   const refusal = ledger.refusalFor(node?.node_id);
   const notice = (
@@ -197,9 +250,9 @@ export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps
       reread={{
         label: t("reread"),
         run: () => {
-          read(() => {
-            router.refresh();
-          });
+          if (refusal !== undefined) {
+            ledger.reread(refusal.nodeId);
+          }
         },
       }}
     />
@@ -217,7 +270,7 @@ export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps
     <div className="space-y-2">
       {notice}
       <TaskDetails
-        key={`${node.node_id}:${ledger.rereads.toString()}`}
+        key={`${node.node_id}:${ledger.rereadsOf(node.node_id).toString()}`}
         node={node}
         editable={accepted}
         save={save}
@@ -252,7 +305,7 @@ function TaskDetails({
   const [description] = useState(
     () => ledger.refusedTextOf(node.node_id) ?? node.task?.description ?? "",
   );
-  const [mounted] = useState(() => ledger.rereads);
+  const [mounted] = useState(() => ledger.rereadsOf(node.node_id));
   const label = node.task?.label ?? "";
   const [blank, setBlank] = useState(description.trim() === "");
   const pending = useRef<Pending>({ text: undefined, run: () => undefined });
@@ -269,11 +322,15 @@ function TaskDetails({
     () => () => {
       const { text, run: flush } = pending.current;
       // A task read again gives up what was typed on the text it replaces.
-      if (text !== undefined && ledger.rereads === mounted) {
+      if (
+        text !== undefined &&
+        !ledger.isRereading(node.node_id) &&
+        ledger.rereadsOf(node.node_id) === mounted
+      ) {
         flush(text);
       }
     },
-    [pending, ledger, mounted],
+    [pending, ledger, mounted, node.node_id],
   );
 
   const state = ledger.stateOf(node.node_id);

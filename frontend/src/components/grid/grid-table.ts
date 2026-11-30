@@ -61,7 +61,7 @@ export type GridTable<Row extends RowData> = ReactTable<GridFeatures, Row>;
 export type GridHeader<Row extends RowData> = Header<GridFeatures, Row>;
 
 /** The width of the column of row numbers. */
-const ROW_NUMBER_WIDTH = 48;
+export const ROW_NUMBER_WIDTH = 48;
 
 /** The width of the column of the marks of a difference. */
 const DIFF_MARK_WIDTH = 32;
