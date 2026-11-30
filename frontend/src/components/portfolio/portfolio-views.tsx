@@ -174,9 +174,10 @@ export function PerformanceView({
 }
 
 /**
- * The amount of a key whose share the server does not compute: the sum of what the projects it
- * computes give, said partial, with the reason the share carries and, when it names them, the
- * categories and the years without an hourly rate (`params.missing_rates`, #4349). Nothing is
+ * The amount of a key whose share names missing hourly rates (`params.missing_rates`, #4349): the
+ * sum of what the projects it computes give, said partial, with the reason the share carries and
+ * the categories and the years without an hourly rate. A key whose share is not computable without
+ * those params has a complete amount: only its share falls, for want of a total. Nothing is
  * computed here: the amount is the server's, shown as it is.
  */
 function PartialAmount({
@@ -233,7 +234,7 @@ function Breakdown({
           <TableRow key={part.key}>
             <TableCell className={CELL}>{part.label ?? t("unnamed")}</TableCell>
             <TableCell className={`${CELL} tabular-nums`}>
-              {part.share.is_computable ? (
+              {(part.share.params?.missing_rates ?? []).length === 0 ? (
                 <ComputedAmount amount={part.amount} />
               ) : (
                 <PartialAmount amount={part.amount} share={part.share} />

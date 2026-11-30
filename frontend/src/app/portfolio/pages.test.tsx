@@ -277,7 +277,14 @@ describe("the screens of the portfolio", () => {
     );
     // The cabling workshop computes nothing of its own: zero is the partial sum, never a share.
     expect(page).toMatch(/Atelier de câblage 0\.00 Partial — .* Missing hourly rate: .* — 2026/);
-    expect(page).not.toMatch(/\d %|\d\s?%/);
+    // The share cell of the labour says not computable and carries no percentage.
+    expect(page).toMatch(/Main-d'œuvre [^%]*? Not computable (?!\d)/);
+    expect(page).not.toMatch(/Main-d'œuvre [^%]*?\d\s?%/);
+    // A key not computable without missing rates has a complete amount, never said partial.
+    for (const key of ["Débours", "Bureau d'études électricité"]) {
+      const cell = new RegExp(`${key} ([\\d,]+\\.\\d{2}) (?!Partial)`);
+      expect(page).toMatch(cell);
+    }
   });
 
   it("opens the project of each of the heaviest risks the caller can open, names the other without a link, and fills the matrix [WF-PTF-0030-A]", async () => {
