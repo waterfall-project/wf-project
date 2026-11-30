@@ -173,18 +173,18 @@ closes. Four rules, which each slice follows:
 | [EP-12](EP-12-echanges-de-fichiers.md) | File exchanges (FLX-01 to FLX-06) | abandonné : each round trip is validated in its functional block | — |
 | [EP-13](EP-13-exploitation.md) | Operations and going to production | en cours | EP-04 |
 | [EP-28](EP-28-chaine-et-outillage.md) | Chain and development tooling | livré | nothing |
-| [EP-29](EP-29-habilitations-specification-1-0-7.md) | Access rights and accounts: follow-ups of specification 1.0.7 | prêt | EP-08 |
+| [EP-29](EP-29-habilitations-specification-1-0-7.md) | Access rights and accounts: follow-ups of specification 1.0.7 | en cours | EP-08 |
 | [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risks prepared as differentials | en cours | EP-08, EP-11 |
-| [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning: engine and Gantt | en cours | EP-08 |
+| [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning: engine and Gantt | livré | EP-08 |
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | File imports and exports | livré | EP-08 |
-| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grids: entry and pasting | à planifier | EP-08 |
+| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grids: entry | à planifier | EP-08 |
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests and proof of the requirements | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projects, estimate, costs and indicators: rules and computations | à planifier | EP-30 |
-| [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | à planifier | EP-08, EP-11 |
+| [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | en cours | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | à planifier | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | à planifier | EP-13 |
 | [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | à planifier | EP-13 |
-| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Functions after the MVP: copy and paste, « Heures » export | à planifier | EP-27 |
+| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | à planifier | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
@@ -219,7 +219,12 @@ six blockers of the review but the one of the estimate; EP-35 after EP-30, whose
 and EP-37, which receives the remarks of the manual trials; EP-39, EP-38 and EP-40 after EP-13 — the
 code it delivers, the contract that gets in the way of every lot when it changes, and the
 measurements that need the whole workstation. EP-31 keeps what is a function and not a fix: copying
-and pasting, the « Heures » export of the estimate (decision of the author of 2026-11-21).
+and pasting, the « Heures » export of the estimate (decision of the author of 2026-11-21). On
+2026-11-30 the author brings it into the MVP, with « Dupliquer » and the remaining-to-commit export
+of specification 1.0.11: the delivered pasting and exports no longer follow the specification. It
+receives from EP-34 the fixes of the delivered pasting, blocker B5 included, so that pasting is
+rewritten only once; it depends on EP-08, and only entering a run of tasks at the bottom of the
+planning (#4328) stays outside the MVP.
 
 The order of the list is not that of the numbers, and that is deliberate: an identifier is not
 renumbered. The distribution of the requirements put the reference data before the projects —
@@ -444,7 +449,9 @@ EP-08 also depends on EP-27, whose branch is a distinct one, it is created from 
 EP-27 are delivered, as the rule says (decision of 2026-11-17, at the framing of EP-08). Fifth:
 `epic/EP-11` created from `epic/EP-08` as soon as its base lot, US-2550/L1 (#3822), is merged, which
 gives it the migration of the risks and the declared interface of `core/risks` (decision of
-2026-11-17, at the framing of EP-11).
+2026-11-17, at the framing of EP-11). Sixth: `epic/EP-37` created from `epic/EP-13` without waiting
+for its delivery, everything they share being merged there and its remaining lots writing no file of
+EP-37 (decision of 2026-11-29).
 
 The chain runs on every pull request, towards an epic's branch as towards `main`, and
 none is merged if it fails.

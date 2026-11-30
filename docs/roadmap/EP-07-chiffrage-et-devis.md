@@ -1384,10 +1384,11 @@ ne réécrive une offre remise.
   catégorie. » : ajouté par la spécification 1.0.7 (#3359) ; #3985 l'éprouve ;
 - `WF-PRJ-0040-A` — « La modification du taux d’inflation laisse inchangés les montants des
   révisions marquées. » : `updateProject` écrit le taux, les révisions marquées gardent le leur ;
-- écart : `WF-PRJ-0040-A` — « Dans la révision en cours, les lignes de main-d’œuvre et hors
-  main-d’œuvre dont l’année de consommation suit l’année de référence sont rechiffrées, les autres
-  non ; une ligne de provision ne change que par son devis propre. » : les lignes de main-d'œuvre
-  et hors main-d'œuvre, ici ; la ligne de provision est d'EP-08, qui clôt ;
+- `WF-PRJ-0040-A` — « Dans la révision en cours, les lignes de main-d’œuvre et hors main-d’œuvre dont l’année de consommation suit l’année de référence sont rechiffrées, les autres non. » :
+  les lignes de main-d'œuvre et hors main-d'œuvre, ici ;
+- écart : `WF-PRJ-0040-A` — « Le devis propre d’un risque n’est pas rechiffré : la modification le met en retard, comme une réestimation (WF-RIS-0070), et sa mise à jour le rechiffre. » :
+  ajouté par la spécification 1.0.11 (#5083), à la place de « une ligne de provision ne
+  change que par son devis propre » ; EP-30 le réalise (US-3090/L4) ;
 - propre à l'US : au marquage, le crochet que `core/estimate` enregistre dans `core/revisions`
   écrit les images des rôles, des calendriers, des catégories et des taux que les lignes de la
   révision emploient, et le taux d'inflation et la probabilité de gain du projet, dans la
@@ -1970,6 +1971,8 @@ annulation, tri, filtres, indicateurs —, **afin de** chiffrer mon projet sans 
   ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : le panneau repliable des
   filtres vient après la livraison (#2916 ; spécification 1.0.5, #2921) ; EP-24 le vérifie
   (US-1850) ;
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770) ;
 - `WF-IHM-0110-A` — « La suppression d’une tâche puis son annulation restituent la tâche, ses lignes
   et ses liaisons. » : par US-1490 ; ici, depuis la grille ;
 - écart : `WF-IHM-0110-A` — « Le réexamen d’un risque puis son annulation lui rendent sa

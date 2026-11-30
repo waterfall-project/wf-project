@@ -1134,9 +1134,8 @@ d'un risque, et qu'EP-08 le serve tel qu'il est validé.
   principale, et le total du devis est inchangé. » : la tâche porteuse se désigne au formulaire,
   facultative (#786, ramené en EP-15) ; le déplacement de la ligne et le total sont du service —
   EP-08.
-- écart : `WF-RIS-0010-A` — « La gravité et le montant de la provision ne sont pas saisissables, et
-  suivent toute modification de la structure propre ou de la probabilité. » : non saisissables,
-  constaté par EP-02 (US-0230) ; le calcul est du service — EP-08.
+- écart : `WF-RIS-0010-A` — « La gravité et le montant de la provision ne sont pas saisissables, et suivent toute modification de la structure propre (ou de sa mise à jour) ou de la probabilité. » :
+  non saisissables, constaté par EP-02 (US-0230) ; le calcul est du service — EP-08.
 - écart : `WF-RIS-0010-A` — « Les trois états sont atteignables, et un risque écarté ne pèse plus sur
   le devis. » : les trois états s'atteignent par le réexamen et la survenance ; le poids est du
   service — EP-08.
@@ -1550,6 +1549,8 @@ sans quitter l'écran qui la montre.
   ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : le panneau repliable des
   filtres vient après la livraison (#2916 ; spécification 1.0.5, #2921) ; EP-24 le vérifie
   (US-1850).
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770).
 - `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses
   jours ; elle se filtre sur ses autres colonnes. » : la barre de bornes des sept jours est retirée
   de la liste et les quatorze paramètres de `listCalendars` du contrat ; la recherche et le filtre

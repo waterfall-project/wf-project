@@ -930,6 +930,9 @@ promet une réponse ou un refus nommé (#2228, #2233, #2235, #2237, #2239).
   valeurs par rôle sont inchangées. » : constaté par EP-05 (US-0840) pour l'arbre ; EP-11 clôt.
 - écart : `WF-REF-0070-A` — « Le déplacement sous un nœud désactivé est refusé. » : constaté par
   EP-05 (US-0840), inchangé.
+- écart : `WF-REF-0070-A` — « Un nœud placé avant un frère se lit avant lui, à la réouverture comme pour un autre utilisateur ; un nœud créé sans rang prend le dernier parmi ses frères. » :
+  ajouté par la spécification 1.0.11 (#4945) ; EP-38 le réalise, avec le rang des nœuds, sa
+  migration et le contrat.
 - `WF-REF-0150-A` — « Un objet désactivé n'apparaît pas dans la liste par défaut, apparaît lorsque
   l'affichage des objets désactivés est demandé, et peut y être réactivé. » : sa forme pour les
   colonnes de la grille des taux : une année que seule porte une catégorie désactivée — 2030 saisi
@@ -954,6 +957,8 @@ promet une réponse ou un refus nommé (#2228, #2233, #2235, #2237, #2239).
   réouverture, sans changer celui des autres tables ; une grille arborescente n'offre pas ce
   choix. » : constaté par EP-15 (US-0570), inchangé.
 - écart : `WF-IHM-0060-A` — « Le panneau des filtres d'une table plate, fermé par défaut, est retrouvé ouvert ou fermé comme l'utilisateur l'a laissé, sans changer celui des autres tables ; ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : le panneau repliable des filtres vient après la livraison (#2916 ; spécification 1.0.5, #2921) ; EP-24 le vérifie (US-1850).
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770).
 - `WF-EXP-0040-A` — « Pendant l'arrêt du stockage objet, une demande d'import est refusée en nommant
   le composant, et la consultation comme la saisie continuent. » : sa forme pour une installation
   dont l'amorçage n'a pas écrit la correspondance des coûts réels : `getActualCostMapping` et
