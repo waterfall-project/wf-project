@@ -87,7 +87,10 @@ describe("the separator of the table and of the Gantt", () => {
     expect(handle).toHaveAttribute("aria-orientation", "vertical");
     expect(handle).toHaveAttribute("aria-valuenow", "400");
     expect(handle).toHaveAttribute("aria-valuemin", "40");
-    expect(handle).toHaveAttribute("aria-valuemax", "752");
+    // The bound is the room of the frame (1 200 points, as in the Gantt test: the holder less its
+    // borders and its scroll bar), less the row numbers (48), the mode (44) and the label (240) pinned at the start,
+    // and the widest column shown between them: with the columns by default, the predecessors (104).
+    expect(handle).toHaveAttribute("aria-valuemax", "764");
     expect(handle).toHaveClass("cursor-col-resize");
     expect(handle.style.height).toBe("520px");
     expect(handle.closest("th")).toBeNull();
