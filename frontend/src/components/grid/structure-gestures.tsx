@@ -113,12 +113,12 @@ import {
   gesturesOn,
   keysOf,
   labelOf,
+  menuOn,
   type MilestoneRefusal,
   moveOf,
   type Moving,
   moves,
   refusalsOn,
-  menuOn,
   type StructureGestures,
   topsOf,
 } from "./structure-rules";

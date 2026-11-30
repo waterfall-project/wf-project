@@ -472,10 +472,13 @@ function movingKey(pressed: Pressed): Moving | undefined {
 }
 
 /**
- * The gesture a key asks of a row, if it asks one: Insert a task below — a line below a line —,
- * Alt+Insert a sub-task, Ctrl+Insert a line, Alt+Shift+Right an indentation, Alt+Shift+Left an
- * outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the deletion.
- * Where the grid inserts lines (`LINES_FIRST`), Insert asks a line and Ctrl+Insert the task below.
+ * The gesture a key asks of a row, if it asks one. Where the grid lists tasks first (the planning),
+ * Insert asks a task below — a line below a line — and Ctrl+Insert a line. Where it inserts lines
+ * first (`LINES_FIRST`: the estimate and the remaining to commit), Insert asks a line and Ctrl+Insert
+ * the task below. Alt+Insert asks a sub-task in both; Alt+Shift+Right an indentation, Alt+Shift+Left
+ * an outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the deletion.
+ * Insert asks "line" of a summary or a milestone, which takes none (`createdOn`): the key is then
+ * taken by no gesture and does nothing, with no fall back on the task below.
  * Shift+Insert pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the
  * grid's too; Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
  */

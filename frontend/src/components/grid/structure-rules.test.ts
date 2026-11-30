@@ -591,6 +591,14 @@ describe("the layout a grid gives its gestures [US-3670]", () => {
     expect(submenu).toEqual([]);
   });
 
+  it("asks a line of a summary or a milestone on Insert, which takes none: nothing happens [US-3670]", () => {
+    const milestone = { ...LEAF, task: { ...LEAF.task, is_milestone: true } } as typeof LEAF;
+    for (const row of [SUMMARY, milestone]) {
+      expect(gestureOfKey(row, PRESSED, LINES_FIRST)).toBe("line");
+      expect(gesturesOn(row, lines)).not.toContain("line");
+    }
+  });
+
   it("keeps the order of the planning, with no submenu", () => {
     const { body, submenu } = menuOn(LEAF, offered());
     expect(body[0]).toBe("below");
