@@ -15,7 +15,7 @@ import { useEffect } from "react";
 import { CONTRACT_ADDRESS, DEFAULT_PAGE_SIZE, type GridAddress, pageSizeOf } from "./query";
 
 /**
- * Record the size of the pages a grid shows when it differs from the one kept (`kept`, fifty when
+ * Record the size of the pages a grid shows when it differs from the one kept (`kept`, ten when
  * the account keeps none): `record` receives the size to keep. An address that names no size, or
  * one the contract would refuse, records nothing; nor does a grid the server does not page
  * (`offered` false: a tree, a table answered whole), which offers no such choice.

@@ -647,7 +647,7 @@ describe("the empty states of the home", () => {
 
 describe("the home, the size of the pages of the list of projects", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await home(search);
@@ -657,12 +657,15 @@ describe("the home, the size of the pages of the list of projects", () => {
     expect(Object.fromEntries(call?.query ?? []).limit).toBe(limit);
   });
 
-  it("reads the page size kept by the account when the address asks none [WF-IHM-0060-A]", async () => {
-    kept.grids = { projects: { page_size: 25 } };
-    await home({});
-    const call = server.clients
-      .flatMap((client) => client.calls)
-      .find((each) => each.route === "GET /projects");
-    expect(Object.fromEntries(call?.query ?? []).limit).toBe("25");
-  });
+  it.each([25, 50])(
+    "reads the page size kept by the account, %i, when the address asks none [WF-IHM-0060-A]",
+    async (size) => {
+      kept.grids = { projects: { page_size: size } };
+      await home({});
+      const call = server.clients
+        .flatMap((client) => client.calls)
+        .find((each) => each.route === "GET /projects");
+      expect(Object.fromEntries(call?.query ?? []).limit).toBe(String(size));
+    },
+  );
 });

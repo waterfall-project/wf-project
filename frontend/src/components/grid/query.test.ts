@@ -6,6 +6,7 @@ import { ESTIMATE_SORT_COLUMNS } from "./estimate";
 import {
   asked,
   CONTRACT_ADDRESS,
+  DEFAULT_PAGE_SIZE,
   pagedList,
   pageSizeOf,
   prefixedAddress,
@@ -120,7 +121,7 @@ describe("the address a grid leads to", () => {
     expect(readGridQuery(address, ESTIMATE_SORT_COLUMNS, null, roles)).toEqual({
       sort: { column: "label", order: "desc" },
       search: "Ing",
-      size: 50,
+      size: 10,
     });
     expect(sortHref("/r", address, { column: "hours", order: "asc" }, roles)).toBe(
       "/r?sort_by=hours&search=other&role_search=Ing&role_sort_by=hours&role_sort_order=asc",
@@ -154,26 +155,37 @@ describe("the size of the pages of a flat table", () => {
     }
   });
 
-  it("is read from the address, else from the settings of the grid, else 50, whatever the address holds that no server takes [WF-IHM-0060-A]", () => {
-    expect(size("")).toBe(50);
+  it("opens a table whose account chose no size on 10 rows, and keeps one it chose, 50 included [WF-IHM-0060-A]", () => {
+    expect(DEFAULT_PAGE_SIZE).toBe(10);
+    expect(size("")).toBe(10);
+    expect(size("", null)).toBe(10);
+    expect(size("", 50)).toBe(50);
+    expect(size("", 100)).toBe(100);
+  });
+
+  it("is read from the address, else from the settings of the grid, else 10, whatever the address holds that no server takes [WF-IHM-0060-A]", () => {
     expect(size("", 25)).toBe(25);
     expect(size("limit=100", 25)).toBe(100);
+    expect(size("limit=50", 25)).toBe(50);
     expect(size("limit=7", 25)).toBe(25);
-    expect(size("limit=7")).toBe(50);
-    expect(size("", 7)).toBe(50);
-    expect(size("", null)).toBe(50);
+    expect(size("limit=7")).toBe(10);
+    expect(size("", 7)).toBe(10);
   });
 
   it("is carried by a grid among several under its own name, the others' kept [WF-IHM-0060-A]", () => {
     const roles = prefixedAddress("role_");
     expect(roles.limit).toBe("role_limit");
-    expect(size("limit=10&role_limit=25", undefined, roles)).toBe(25);
-    expect(size("limit=10", undefined, roles)).toBe(50);
+    expect(size("limit=50&role_limit=25", undefined, roles)).toBe(25);
+    expect(size("limit=50", undefined, roles)).toBe(10);
   });
 
   it("is asked of the server by every reading, under the name of the contract [WF-IHM-0060-A]", () => {
     const query = readGridQuery(new URLSearchParams("limit=25"), ESTIMATE_SORT_COLUMNS);
     expect(asked(query, 50)).toEqual({ limit: 25, offset: 50 });
+    // Unasked and unkept, the size is still sent: the default of `limit`, fifty, is never relied on.
+    expect(asked(readGridQuery(new URLSearchParams(""), ESTIMATE_SORT_COLUMNS))).toEqual({
+      limit: 10,
+    });
     expect(asked({ sort: undefined, search: undefined, size: undefined })).toEqual({});
   });
 

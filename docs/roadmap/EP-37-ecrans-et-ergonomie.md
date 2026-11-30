@@ -843,7 +843,7 @@ lotissement, les sous-projets et les contributeurs (#4940).
 
 ## US-3770 — Une table plate montre dix lignes par page par défaut
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `getMe`, `updateMyPreferences`, et les listes paginées des tables plates
 - **issue** : #5205

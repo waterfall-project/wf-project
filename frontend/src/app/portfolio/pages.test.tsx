@@ -687,7 +687,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
 
 describe("the portfolio, the size of the pages of the list of projects", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await render(ProjectsPage, search);

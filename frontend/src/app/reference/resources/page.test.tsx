@@ -668,10 +668,10 @@ describe("the settings of the resources, the size of the pages", () => {
     ["the resource roles", "GET /reference/resource-roles", "role_limit"],
     ["the calendars", "GET /reference/calendars", "calendar_limit"],
   ])(
-    "sends the limit of the reading of %s: 50 unasked, the page size asked [WF-IHM-0060-A]",
+    "sends the limit of the reading of %s: 10 unasked, the page size asked [WF-IHM-0060-A]",
     async (_name, route, name) => {
       for (const [search, limit] of [
-        [{}, "50"],
+        [{}, "10"],
         [{ [name]: "25" }, "25"],
       ] as const) {
         server.clients = [];

@@ -418,7 +418,7 @@ describe("the screen of the actual costs", () => {
 
 describe("the actual costs, the size of the pages", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await costsAt(search);
@@ -432,7 +432,7 @@ describe("the actual costs, the size of the pages", () => {
 describe("the journal of the imports, the size of the pages", () => {
   it.each([
     ["no limit in the address", {}, "25"],
-    ["a limit in the address, which wins over the preference", { imports_limit: "10" }, "10"],
+    ["a limit in the address, which wins over the preference", { imports_limit: "100" }, "100"],
   ])("reads it with the page size kept, %s [WF-IHM-0060-A]", async (_name, search, limit) => {
     kept.grids = { cost_imports: { page_size: 25 } };
     await costsAt(search);

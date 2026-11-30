@@ -242,7 +242,7 @@ describe("the screen of the imports and exports", () => {
     expect(calls(GET_IMPORT)).toEqual([]);
     // The revision read says which exports it offers, read once; the project, which imports.
     expect(calls(GET_REVISION)).toEqual([`/projects/${PROJECT}/revisions/${REVISION}?`]);
-    expect(calls(IMPORTS)).toEqual([`/projects/${PROJECT}/imports?limit=50`]);
+    expect(calls(IMPORTS)).toEqual([`/projects/${PROJECT}/imports?limit=10`]);
     expect(text(page)).toContain(
       "Imports of the project File Kind Status Opened on devis-avenant-2-reprise-des-essais.xlsx Estimate Analysed couts-reels-2026-05.xlsx Actual costs Applied couts-reels-2026-04-reextraction.xlsx Actual costs Applied",
     );

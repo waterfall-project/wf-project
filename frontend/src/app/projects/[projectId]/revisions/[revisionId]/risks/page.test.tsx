@@ -233,7 +233,7 @@ describe("the screen of the risks", () => {
   it("reads the risks and their matrix in the revision of its route, which fixes their own estimate [WF-RIS-0040-A]", async () => {
     const page = await risksAt();
     expect(page.startsWith(BANNER)).toBe(true);
-    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
     expect(queryOf(MATRIX)).toEqual({ revision_id: REVISION });
     // No risk named, no detail read.
     expect(callsTo(RISK)).toEqual([]);
@@ -356,7 +356,7 @@ describe("the screen of the risks", () => {
     });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
-      limit: "50",
+      limit: "10",
       states: "occurred,dismissed",
       search: "armoires",
       sort_by: "provision_amount",
@@ -365,7 +365,7 @@ describe("the screen of the risks", () => {
     expect(grids.risks[0]?.query).toEqual({
       sort: { column: "provision_amount", order: "desc" },
       search: "armoires",
-      size: 50,
+      size: 10,
     });
   });
 
@@ -381,7 +381,7 @@ describe("the screen of the risks", () => {
     });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
-      limit: "50",
+      limit: "10",
       zones: "watch",
       probability_min: "0.1",
       provision_amount_min: "100000",
@@ -436,7 +436,7 @@ describe("the screen of the risks", () => {
     // A size the contract does not take is not asked: the default stands.
     server.clients = [];
     await risksAt({ limit: "7", offset: "abc" });
-    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
   });
 
   it("asks the size of the pages the account kept when the address names none, found again at the reopening [WF-IHM-0060-A]", async () => {
@@ -444,6 +444,17 @@ describe("the screen of the risks", () => {
     await risksAt();
     expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "25" });
     expect(grids.risks[0]?.query.size).toBe(25);
+  });
+
+  it("opens on 10 rows when the account chose none, and keeps a choice of 50 [WF-IHM-0060-A]", async () => {
+    await risksAt();
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
+    expect(grids.risks.at(-1)?.query.size).toBe(10);
+    server.clients = [];
+    kept.grids = { risks: { page_size: 50 } };
+    await risksAt();
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(grids.risks.at(-1)?.query.size).toBe(50);
   });
 
   it("counts the risks the answer retains, not those of its page [WF-IHM-0060-A]", async () => {
@@ -464,14 +475,14 @@ describe("the screen of the risks", () => {
 
   it("asks no sort by a column the server does not sort the risks by", async () => {
     await risksAt({ sort_by: "zone" });
-    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
   });
 
   it("asks the server to sort the risks by the reestimated amount of the occurred risks, and leaves the place of its null values to it [WF-RIS-0050-A]", async () => {
     await risksAt({ sort_by: "occurred_reestimated_amount", sort_order: "desc" });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
-      limit: "50",
+      limit: "10",
       sort_by: "occurred_reestimated_amount",
       sort_order: "desc",
     });
