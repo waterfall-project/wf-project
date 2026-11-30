@@ -109,6 +109,7 @@ import { configColumn, type GridTable, useGridTable } from "./grid-table";
 import { type Filtering, keptOpenOf, panelLayout } from "./filter-bar";
 import { GridToolbar, toggledColumns } from "./grid-toolbar";
 import { HeaderCell } from "./header-cell";
+import { EndPaneSeparator } from "./pane-separator";
 import { type KeptFilters, useKeptFilters } from "./kept-filters";
 import { useKeptPageSize } from "./kept-size";
 import { type CellStates, gridBusy, held, sharedName, Spacer } from "./dense-grid-parts";
@@ -949,6 +950,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           />
         </TableFooter>
       </Table>
+      <EndPaneSeparator table={table} frame={scroller} />
     </div>
   );
   return held(

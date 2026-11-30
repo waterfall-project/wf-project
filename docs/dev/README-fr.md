@@ -1164,7 +1164,9 @@ grille rend les lignes dans l'ordre reçu, les totaux de la réponse en pied —
 enregistre aucun modèle trié, filtré ni groupé. Au clavier, la grille est un seul arrêt de
 tabulation, sa cellule active, que les flèches déplacent, l'en-tête compris — ses boutons et ses
 poignées hors de la tabulation — : Entrée ou Espace sur un en-tête trie sa colonne, Maj et les
-flèches l'élargissent ou la rétrécissent (motif `grid` d'ARIA, #182). Un refus d'écriture reste dit
+flèches l'élargissent ou la rétrécissent (motif `grid` d'ARIA, #182). Le séparateur de la table et
+du Gantt (`tabIndex={0}`, WF-IHM-0100-A), hors de la grille, est un arrêt de tabulation de plus,
+juste après elle : les flèches le déplacent. Un refus d'écriture reste dit
 jusqu'à ce que l'utilisateur ferme son avis (`OutcomeNotice`, `dismissible`), quoi qui réussisse
 après lui. Seules les lignes visibles sont rendues (`row-window.ts`, sur `@tanstack/virtual-core`) :
 le virtualiseur est lu comme un magasin dont l'instantané est une donnée, qui ne change que quand la
