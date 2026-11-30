@@ -31,8 +31,7 @@ test("the work breakdown of the settings moves an order item by the menu of a ce
   // A gesture waits while the grid is busy — the write of the one before, then the reading anew that
   // follows it, which comes after what the gesture said — and a key pressed then is taken and does
   // nothing. The grid says it busy; it is ready for the next gesture once it no longer does.
-  const settled = () =>
-    expect(tree).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const settled = () => expect(tree).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
 
   // A second order item, which the fake back answers: the work breakdown saved, two of them.
   await tree.getByText("Lot 1", { exact: true }).click({ button: "right" });
