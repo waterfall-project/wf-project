@@ -20,6 +20,7 @@ import {
   example,
   type FakeAnswers,
   type FakeClient,
+  type FakeTiming,
   fakeClient,
   type Problem,
 } from "@/test/fixtures";
@@ -87,8 +88,8 @@ function grid(nodes: NodeList, extra: GridPreferences = {}, editable = true) {
 }
 
 /** Serve the fake back. */
-function serve(answers: FakeAnswers): FakeClient {
-  const client = fakeClient(answers);
+function serve(answers: FakeAnswers, timing?: FakeTiming): FakeClient {
+  const client = fakeClient(answers, timing);
   server.client = client;
   return client;
 }
@@ -271,6 +272,106 @@ describe("the pane « Détails » of the planning", () => {
     await user.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
     expect(router.refresh).toHaveBeenCalled();
     expect(within(pane).queryByRole("alert")).toBeNull();
+  });
+
+  it("tells a refusal that comes after the row changed, and gives the text back on the return to the task [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    const client = serve({ [TASK]: { problem } });
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Un texte à garder");
+    await user.click(nameAt(FIRST));
+    const alert = await within(pane).findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "La description de « Dossier de conception » n’est pas enregistrée",
+    );
+    expect(pane).toHaveTextContent("Détails — Études de détail");
+    expect(written(client)).toHaveLength(1);
+    await user.click(nameAt(SECOND));
+    const back = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    expect(back).toHaveTextContent("Un texte à garder");
+    expect(within(pane).getByRole("alert")).toHaveTextContent(
+      "La description n’est pas enregistrée",
+    );
+  });
+
+  it("tells a refusal that comes after the pane was closed, once it is opened again [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    const problem = example("cost_category_update_stale") as Problem & { readonly status: 412 };
+    const client = serve({ [TASK]: { problem } });
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Un texte à garder");
+    await user.click(screen.getByRole("button", { name: "Détails" }));
+    expect(screen.queryByRole("region", { name: "Détails" })).toBeNull();
+    await waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    const again = await open(user);
+    expect(await within(again).findByRole("alert")).toHaveTextContent(
+      "La description n’est pas enregistrée",
+    );
+    expect(
+      await within(again).findByRole("textbox", { name: "Description de la tâche" }),
+    ).toHaveTextContent("Un texte à garder");
+  });
+
+  it("says « Enregistré » on the return to a task saved as the row changed [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    const client = serve({ [TASK]: "task_description_entered" });
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Texte");
+    await user.click(nameAt(FIRST));
+    await waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    await user.click(nameAt(SECOND));
+    expect(await within(pane).findByText("Enregistré")).toBeInTheDocument();
+  });
+
+  it("goes on from the version a save answered when the task is shown again before the answer [US-3740] [WF-PLA-0130-A]", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((settle) => {
+      release = settle;
+    });
+    const client = serve(
+      { [TASK]: "task_description_entered" },
+      { hold: (_route, index) => (index === 0 ? gate : undefined) },
+    );
+    render(grid(studies));
+    await user.click(nameAt(SECOND));
+    const pane = await open(user);
+    const text = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(text);
+    typed(text, "Premier");
+    await user.click(nameAt(FIRST));
+    await waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    await user.click(nameAt(SECOND));
+    const again = await within(pane).findByRole("textbox", { name: "Description de la tâche" });
+    await user.click(again);
+    typed(again, "Second");
+    await user.keyboard("{Escape}");
+    release();
+    await waitFor(() => {
+      expect(written(client)).toHaveLength(2);
+    });
+    const [first, second] = written(client);
+    expect(first?.body).toMatchObject({ lock_version: studies.items[SECOND]?.lock_version });
+    expect(second?.body).toMatchObject({ lock_version: 2 });
   });
 
   it("shows the description formatted where the planning may not be entered [US-3740]", async () => {

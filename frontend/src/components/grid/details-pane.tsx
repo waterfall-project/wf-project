@@ -19,6 +19,7 @@ import {
   type ReactNode,
   type RefObject,
   use,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -57,6 +58,8 @@ export interface DetailsPaneControl {
   readonly state: DetailsPanelState;
   /** Open or close the pane, give it a height; recorded with the settings of the grid. */
   readonly change: (next: Partial<DetailsPanelState>) => void;
+  /** Open the pane: the same function for as long as the grid lives, for the cells that hold it (#5202). */
+  readonly open: () => void;
   /** The key down on the body of the grid: Shift and F2 open the pane and give it the focus. */
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => boolean;
   readonly focus: DetailsFocus;
@@ -102,7 +105,14 @@ export function useDetailsPane(
     }
     return taken;
   };
-  return { state, change, onKeyDown, focus: { wantedRef, asked } };
+  const changing = useRef(change);
+  useEffect(() => {
+    changing.current = change;
+  });
+  const open = useCallback(() => {
+    changing.current({ open: true });
+  }, []);
+  return { state, change, open, onKeyDown, focus: { wantedRef, asked } };
 }
 
 /** What a cell of the grid asks to show the pane: open it, on the row of the cell. */
@@ -244,9 +254,7 @@ export function detailsSlot<Row, Totals>(
         control.change({ open: !open });
       },
     },
-    open: () => {
-      control.change({ open: true });
-    },
+    open: control.open,
     onKeyDown: control.onKeyDown,
     below: open ? height : 0,
     pane: open ? (

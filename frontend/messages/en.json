@@ -307,6 +307,7 @@
       "saving": "Saving…",
       "saved": "Saved",
       "notSaved": "The description is not saved; your text is kept in the editor.",
+      "notSavedOf": "The description of “{label}” is not saved; go back to the task, your text is kept there.",
       "reread": "Read the task again",
       "note": "Task description"
     },

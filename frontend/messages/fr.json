@@ -307,6 +307,7 @@
       "saving": "Enregistrement…",
       "saved": "Enregistré",
       "notSaved": "La description n’est pas enregistrée ; votre texte est gardé dans l’éditeur.",
+      "notSavedOf": "La description de « {label} » n’est pas enregistrée ; revenez sur la tâche, votre texte y est gardé.",
       "reread": "Relire la tâche",
       "note": "Description de la tâche"
     },

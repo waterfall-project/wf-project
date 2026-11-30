@@ -65,7 +65,7 @@ import { useShownProjectLabel } from "@/components/shell/shown-project";
 
 import { withDifference } from "./compared";
 import { DenseGrid } from "./dense-grid";
-import { DetailsPanel } from "./details-panel";
+import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { DetailsView } from "./details-pane";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
@@ -350,6 +350,7 @@ export function PlanningGrid({
   target,
 }: PlanningGridProps) {
   const t = useTranslations("planningGrid");
+  const descriptions = useDescriptionLedger();
   const kinds = useTranslations("enums.WorkBreakdownKind");
   const columns = useTranslations("enums.NodeColumn");
   const modes = useTranslations("enums.SchedulingMode");
@@ -637,6 +638,7 @@ export function PlanningGrid({
               <DetailsPanel
                 node={view.row}
                 editable={editable === true}
+                ledger={descriptions}
                 save={(nodeId, version, description) =>
                   describe(nodeId, version, description, view.applied)
                 }
