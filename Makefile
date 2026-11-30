@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
 	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
-	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play check-service images \
+	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
@@ -623,13 +623,15 @@ build-cache: ## Write the builds of the three images (components front, waterfal
 	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,keycloak) deploy/keycloak
 
 # The images the chain publishes (US-0430): wf-project-frontend, wf-project-backend and wf-project-keycloak, under
-# ghcr.io/waterfall-project, tagged by the commit and the branch they are built from, and by the
-# version of the back's distribution on main, unless the registry holds it already: the tag of a
-# version is immutable (wftools.images). The branch and the commit are the checkout's unless
-# IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment. PUSH=yes publishes
-# them, from main or an epic branch alone, from a clean checkout at the commit named, once the three
-# are built and none holds a value of the development (.github/workflows/images.yml).
-images: ## Build the images wf-project-frontend, wf-project-backend and wf-project-keycloak, tagged by commit, by branch, and by version on main once; PUSH=yes publishes them
+# ghcr.io/waterfall-project, tagged by the commit and the branch they are built from. On main, the
+# version of the back's distribution, unless the registry holds it already — the tag of a version is
+# immutable —, is written for make release-version, which poses it once the paths of the version
+# passed on the images (wftools.images, wftools.release). The branch and the commit are the
+# checkout's unless IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment.
+# PUSH=yes publishes them, from main or an epic branch alone, from a clean checkout at the commit
+# named, once the three are built and none holds a value of the development
+# (.github/workflows/images.yml).
+images: ## Build the images wf-project-frontend, wf-project-backend and wf-project-keycloak, tagged by commit and by branch; PUSH=yes publishes them, and on main writes the version make release-version poses after the paths
 	@$(WFTOOLS).images $(if $(filter yes,$(PUSH)),--push)
 
 # The production platform (compose.prod.yaml, US-0430) on the images tagged WATERFALL_IMAGE_TAG — the
@@ -935,7 +937,10 @@ mirror-sync: ## Copy the manifest of the images of Docker Hub (deploy/images/Doc
 # and the harness stay. The browser and its system packages are the image's, where the runner would
 # install them from the mirrors of Ubuntu. The paths played whole in the image took 17.3 minutes of
 # `playwright test` in the median of four runs, against 14.2 in three so (US-1900). The server is
-# stopped with the shell, after the paths. Empty, on a workstation, the paths play on it.
+# stopped with the shell, after the paths. --unsafe lets the client's launch options reach the browser:
+# without it run-server drops `args`, and the part release (--ignore-certificate-errors-spki-list, the
+# door's key) would meet ERR_CERT_AUTHORITY_INVALID; the server listens on the loopback, behind a drawn
+# path. Empty, on a workstation, the paths play on it.
 E2E_IMAGE ?=
 E2E_BROWSER_PORT ?= 3990
 e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2eimage run --image $(E2E_IMAGE) --
@@ -951,7 +956,7 @@ e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2
 # on the port is all a request to `/` can tell, and a probe of the path itself would be
 # Playwright's to answer.
 e2e-port-free = python3 -c 'import socket, sys; sys.exit(socket.socket().connect_ex(("127.0.0.1", $(E2E_BROWSER_PORT))) == 0)'
-e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); $(e2e-in-image) node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --path /$$secret & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
+e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); $(e2e-in-image) node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --path /$$secret --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
 
 # The paths play against the front built for production (US-0590): built first by build-front, which
 # Next's cache (.next/cache) shortens after the first time, then started by the harness, told it is
@@ -1163,6 +1168,29 @@ e2e-release: install-front ## The paths of E2E_PART=release on the Compose of pr
 # Playwright, as wftools.releasepaths runs it, the platform up and its environment given: never alone.
 e2e-release-play:
 	@cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $(TESTS); }
+
+# The publication of a version (US-2990/L4, WF-QUA-0050-A), which images.yml plays when a version is
+# to be posed, and by hand (workflow_dispatch) without posing it: the images, then make e2e-release on
+# their digests, then the tag of the version (wftools.release). The archive of the reference set the
+# chain engenders on its service platform is kept in the cache of Actions under its own name:
+# release-reference-key prints key=<that name> (the version, the seed, the REFERENCE_* volumes), and
+# release-reference-held fails unless REFERENCE_ARCHIVES holds the archive and its manifest under it.
+# release-version poses the version the publication wrote in .waterfall/digests/version.env on the
+# three images, by the digests their pushes said, once their paths passed; none if it wrote none.
+release-reference-key: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+release-reference-key: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+release-reference-key: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+release-reference-key: ## Print key=<the key of the cache of Actions that keeps the archive of the reference set>, its name: reference-<version>-<seed>-<volumes> (same REFERENCE_* variables)
+	@$(WFTOOLS).release key
+
+release-reference-held: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+release-reference-held: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+release-reference-held: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+release-reference-held: ## Fail unless REFERENCE_ARCHIVES holds the archive of the reference set and its manifest under the key of make release-reference-key
+	@$(WFTOOLS).release held --into $(REFERENCE_ARCHIVES)
+
+release-version: ## Pose the version the publication wrote (.waterfall/digests/version.env) on the three images, by the digests it pushed, once their paths passed; refused if the registry holds it on other images
+	@$(WFTOOLS).release pose
 
 # The measure of the journey of the grids against the service (US-2210, frontend/e2e/measure/): the
 # platform started as e2e-service starts it — its realm told the address of the front of the

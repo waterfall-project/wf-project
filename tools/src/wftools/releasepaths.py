@@ -113,22 +113,26 @@ def release_of(environment: Mapping[str, str]) -> Release:
     except (KeyError, ValueError) as error:
         message = f"a variable of the slot is missing or wrong, {error}: run make e2e-release"
         raise ProductionError(message) from error
-    volumes = tuple(
-        word
-        for option, default in VOLUMES.items()
-        for word in (
-            option,
-            environment.get(f"REFERENCE_{option[2:].upper().replace('-', '_')}") or default,
-        )
-    )
     return Release(
         project,
         environment.get("WATERFALL_RELEASE_REGISTRY_PROJECT") or f"{project}-registry",
         network,
         ports,
         Path(environment.get("REFERENCE_ARCHIVES") or ARCHIVES),
-        volumes,
+        volumes_of(environment),
         Path(environment.get("E2E_RELEASE_FOLDER") or FOLDER),
+    )
+
+
+def volumes_of(environment: Mapping[str, str]) -> tuple[str, ...]:
+    """Return the options of the volumes of the archive, each followed by its value."""
+    return tuple(
+        word
+        for option, default in VOLUMES.items()
+        for word in (
+            option,
+            environment.get(f"REFERENCE_{option[2:].upper().replace('-', '_')}") or default,
+        )
     )
 
 

@@ -579,6 +579,11 @@ plateforme. La plateforme est retirée à la fin, volumes compris ; après une i
 `make e2e-down` la retire. Les secrets sont ceux de `make service-up`, ceux de la plateforme qui a
 fait l'archive : l'administrateur du royaume `master` restauré est le sien.
 
+La chaîne la joue à la publication d'une version (`images.yml`, US-2990/L4) : sur les images que la
+fusion qui monte la version vient de publier, avec l'archive que la chaîne engendre elle-même sur sa
+plateforme de service, à ses secrets publics, et garde dans le cache d'Actions ; l'étiquette de
+version n'est posée qu'après elle (`make release-version`), et son échec la laisse sans version.
+
 La cible prend le poste pour elle seule (le tour exclusif, US-2210/L2), une fois les tours lourds en
 cours finis : les parcours passent par une porte de l'hôte (`*.localhost`) et Chromium lève
 `net::ERR_NETWORK_CHANGED` quand un autre créneau crée ou retire un réseau Docker. Sur un runner de

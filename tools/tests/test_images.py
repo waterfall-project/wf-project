@@ -87,8 +87,11 @@ def dockerfiles() -> list[Path]:
 
 
 def test_the_chain_publishes_at_each_push_to_main_or_to_an_epic_branch_alone() -> None:
-    triggers = workflow()[True]
-    assert triggers == {"push": {"branches": ["main", "epic/**"]}}
+    document = workflow()
+    # By hand (workflow_dispatch), the publication of a version is tried, nothing published.
+    assert document[True] == {"push": {"branches": ["main", "epic/**"]}, "workflow_dispatch": None}
+    for name in ("publish", "cache"):
+        assert document["jobs"][name]["if"] == "github.event_name == 'push'"
 
 
 def test_the_job_that_publishes_alone_writes_packages_and_runs_the_makefile() -> None:
@@ -98,13 +101,14 @@ def test_the_job_that_publishes_alone_writes_packages_and_runs_the_makefile() ->
     # The trial of the production platform on the images published reads them alone (US-0430/L2);
     # the cache of the builds is written beside them, with no right to write packages: its builds
     # read the mirror of the images of Docker Hub (US-1900).
-    assert list(jobs) == ["publish", "trial", "cache"]
+    # The publication of a version follows them (US-2990/L4, tools/tests/test_release.py).
+    assert list(jobs) == ["publish", "trial", "cache", "reference", "paths", "version"]
     assert jobs["cache"]["permissions"] == {"contents": "read", "packages": "read"}
     assert jobs["cache"]["steps"][-1] == {"run": "make build-cache"}
     assert jobs["trial"]["permissions"] == {"contents": "read", "packages": "read"}
     job = jobs["publish"]
     assert job["permissions"] == {"contents": "read", "packages": "write"}
-    publish = job["steps"][-2]
+    publish = job["steps"][-3]
     assert publish["run"] == "make images PUSH=yes"
     assert publish["env"] == {
         "IMAGE_BRANCH": "${{ github.ref_name }}",
@@ -133,7 +137,7 @@ def test_every_action_of_the_workflow_is_pinned_by_the_digest_of_its_commit() ->
     jobs = workflow()["jobs"]
     for step in [step for job in jobs.values() for step in job["steps"]]:
         if "uses" in step and not step["uses"].startswith("./.github/actions/"):
-            assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", step["uses"])
+            assert re.fullmatch(r"[\w.-]+/[\w.-]+(?:/[\w.-]+)?@[0-9a-f]{40}", step["uses"])
 
 
 def test_no_job_with_services_turns_the_cache_of_the_builds_on() -> None:
@@ -151,15 +155,17 @@ def test_no_job_with_services_turns_the_cache_of_the_builds_on() -> None:
         "ci.yml:keycloak-image",
         "front-image.yml:check",
         "images.yml:cache",
+        "images.yml:paths",
         "keycloak.yml:check",
         "production.yml:trial",
         "service.yml:paths",
     ]
 
 
-def test_main_publishes_the_three_images_by_commit_by_branch_and_by_version() -> None:
+def test_main_builds_the_three_images_by_commit_and_by_branch_the_version_posed_after() -> None:
+    # The version is posed on the images pushed once their paths passed (wftools.release).
     assert built("main") == {
-        context: [f"ghcr.io/waterfall-project/{name}:{tag}" for tag in (COMMIT, "main", VERSION)]
+        context: [f"ghcr.io/waterfall-project/{name}:{tag}" for tag in (COMMIT, "main")]
         for name, context in (
             ("wf-project-frontend", "frontend"),
             ("wf-project-backend", "backend"),
@@ -177,16 +183,17 @@ def test_an_epic_branch_publishes_them_by_commit_and_by_branch_never_by_version(
 def test_every_build_comes_before_any_push() -> None:
     planned = images.commands("main", COMMIT, VERSION, push=True)
     kinds = [command[1] for command in planned]
-    assert kinds == ["build"] * 3 + ["push"] * 9
+    assert kinds == ["build"] * 3 + ["push"] * 6
 
 
-def test_the_tags_of_the_commit_are_pushed_before_those_that_move() -> None:
+def test_the_tags_of_the_commit_are_pushed_before_that_of_the_branch_and_never_the_version() -> (
+    None
+):
+    # The version is posed after the paths of the version passed (wftools.release, US-2990/L4).
     planned = images.commands("main", COMMIT, VERSION, push=True)
     pushed = [command[2] for command in planned if command[:2] == ["docker", "push"]]
     assert sorted(pushed) == sorted(tag for tags in built("main").values() for tag in tags)
-    assert [reference.rsplit(":", 1)[1] for reference in pushed] == [COMMIT] * 3 + ["main"] * 3 + [
-        VERSION
-    ] * 3
+    assert [reference.rsplit(":", 1)[1] for reference in pushed] == [COMMIT] * 3 + ["main"] * 3
 
 
 @pytest.mark.parametrize("branch", ["lot/US-0430/L1", "feature", "mainline", "epic/"])
@@ -363,7 +370,8 @@ def test_each_image_is_labelled_by_its_own_name_its_source_its_commit_and_its_ve
         tags = [
             command[i + 1].rsplit(":", 1)[1] for i, word in enumerate(command) if word == "--tag"
         ]
-        assert (VERSION in tags) == (label == VERSION)
+        # The version is never a tag of the build: wftools.release poses it after the paths.
+        assert tags == [COMMIT, images.branch_tag(branch)]
         labels = dict(
             command[i + 1].split("=", 1) for i, word in enumerate(command) if word == "--label"
         )
@@ -374,6 +382,16 @@ def test_each_image_is_labelled_by_its_own_name_its_source_its_commit_and_its_ve
             "org.opencontainers.image.revision": COMMIT,
             "org.opencontainers.image.version": label,
         }
+
+
+@pytest.mark.requirement("WF-QUA-0050-A")
+def test_an_image_built_to_take_the_version_is_labelled_with_it_before_the_tag_is_posed() -> None:
+    # The tag is posed after the paths; the label stays bare so that the digest the paths play is
+    # the one the tag names. An image whose paths fail keeps it (documented in the guide).
+    (command, *_) = images.commands("main", COMMIT, VERSION, push=False, posed=True)
+    assert f"org.opencontainers.image.version={VERSION}" in command
+    tagged = [command[i + 1] for i, word in enumerate(command) if word == "--tag"]
+    assert not any(tag.endswith(f":{VERSION}") for tag in tagged)
 
 
 def says(digest: str) -> str:
@@ -479,16 +497,34 @@ def test_an_image_that_fails_to_build_stops_everything_before_any_push() -> None
     assert docker.pushed() == []
 
 
+@pytest.mark.requirement("WF-QUA-0050-A")
 @pytest.mark.usefixtures("checkout")
-def test_a_new_version_is_posed_on_main() -> None:
+def test_a_new_version_on_main_is_written_for_after_the_paths_and_not_pushed() -> None:
+    # « L'échec de l'un empêche la publication. » : the publication says the version, and
+    # wftools.release poses it once the paths passed on the images pushed.
     docker = Docker()
     assert docker.main("main", "--push") == 0
     assert docker.version_reads() == [
         f"ghcr.io/waterfall-project/{PACKAGES[name]}:{VERSION}" for name in NAMES
     ]
-    assert [
-        f"ghcr.io/waterfall-project/{PACKAGES[name]}:{VERSION}" for name in NAMES
-    ] == docker.pushed()[-3:]
+    assert_no_version_and_the_tags_of_the_commit_and_the_branch_pushed(docker)
+    assert docker.written(images.PENDING) == f"version={VERSION}\n"
+
+
+@pytest.mark.requirement("WF-QUA-0050-A")
+@pytest.mark.usefixtures("checkout")
+@pytest.mark.parametrize(
+    ("branch", "registry"),
+    [("epic/EP-03", {}), ("main", dict.fromkeys(NAMES, FOUND))],
+)
+def test_a_merge_that_poses_no_version_writes_none_and_plays_no_paths(
+    branch: str, registry: dict[str, tuple[int, str]]
+) -> None:
+    # An epic branch, or main at a version published already: the paths of the version are not
+    # played at each merge (images.yml, reference: needs.publish.outputs.version).
+    docker = Docker(registry=registry)
+    assert docker.main(branch, "--push") == 0
+    assert docker.written(images.PENDING) == "version=\n"
 
 
 @pytest.mark.usefixtures("checkout")
@@ -806,12 +842,13 @@ def test_main_at_a_version_published_before_the_renaming_does_not_pose_it_again(
 def test_main_at_the_version_after_the_renaming_poses_it_under_the_new_names(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Asked under the new names, and written for wftools.release, which poses it under them.
     monkeypatch.setattr(images, "version", lambda: "0.3.1")
     docker = Docker()
     assert docker.main("main", "--push") == 0
     expected = [f"ghcr.io/waterfall-project/{PACKAGES[name]}:0.3.1" for name in NAMES]
     assert docker.version_reads() == expected
-    assert docker.pushed()[-3:] == expected
+    assert docker.written(images.PENDING) == "version=0.3.1\n"
 
 
 OLD_NAME = re.compile(

@@ -249,6 +249,9 @@ def test_the_browser_alone_plays_in_the_image_the_paths_on_the_runner() -> None:
     assert browser is not None
     assert "wftools.e2eimage run --image $(E2E_IMAGE)" in makefile
     assert "@playwright/test/cli.js run-server --host 127.0.0.1" in browser.group(1)
+    # WF-QUA-0050-A: without --unsafe the server drops the `args` of the part release (the key of
+    # the door, --ignore-certificate-errors-spki-list), and the browser meets an invalid authority.
+    assert " --unsafe &" in browser.group(1)
     assert (
         "export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/" in browser.group(1)
     )

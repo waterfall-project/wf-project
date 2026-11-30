@@ -1,0 +1,261 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The publication of a version: its reference set, then its tag, after its paths (US-2990).
+
+Usage: ``python -m wftools.release key | held [--into DIR] | pose``, by
+``make release-reference-key``, ``make release-reference-held`` and ``make release-version``.
+
+« L'échec de l'un empêche la publication. » (WF-QUA-0050-A). ``images.yml`` publishes a version in
+this order, when one is to be posed alone: the images, pushed under the tags of their commit and of
+their branch (``wftools.images``, which writes the version they are to take in ``version.env``);
+the paths of the version on the Compose of production of those images, by their digests
+(``make e2e-release``); then the tag of the version, which ``pose`` alone puts on them. A path that
+fails stops the run before it: no image takes the version.
+
+- ``key`` prints ``key=`` and the key of the cache of Actions that keeps the archive of the
+  reference set: its name, ``reference-<version>-<seed>-<projects>-<revisions>-<cost lines>``, as
+  ``waterfall-api backup-reference`` names it (``waterfall.witness.reference_archive``), the
+  volumes those of ``REFERENCE_PROJECTS``, ``_REVISIONS`` and ``_COST_LINES``. The chain engenders
+  the set on its service platform, under its own public secrets, never a workstation's archive,
+  whose database of Keycloak holds the secrets of that workstation.
+- ``held`` checks that the folder of the archives (``REFERENCE_ARCHIVES``) holds the archive and
+  the manifest under that key, once engendered: a cache saved under a key that is not the
+  archive's name would never be found again.
+- ``pose`` reads the version the publication wrote, and poses it on the three images by the
+  digests their pushes said (``digests.env``): ``docker buildx imagetools create``, which tags a
+  manifest the registry holds, no image pulled. It asks the registry first, image by image: a
+  version it lacks for each, or holds already on the very digest — a run taken up after it posed
+  some —, is posed on the others; a version held on another digest, or of which the registry says
+  nothing clear, is posed on none, and the tool fails naming the images: a version gathers the
+  images of one commit. Each tag posed is read back, and its digest must be the one pushed.
+
+Each ends 0; 1 on what the registry, the folder or the publication does not hold or say; 2 on a
+file that cannot be read.
+"""
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from wftools import REPOSITORY, images, releasepaths
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from wftools.production import Read
+
+DRAW = REPOSITORY / "backend" / "src" / "waterfall" / "witness" / "reference_draw.py"
+"""Where the seed of the reference set is written (``SEED``), which names its archive."""
+SEED = re.compile(r"^SEED = (\d+)$", re.MULTILINE)
+NAME = "reference-{version}-{seed}-{projects}-{revisions}-{cost_lines}"
+"""The name of the archive of the reference set, the key of its cache (``archive_name``, back)."""
+ARCHIVE = ".tar"
+MANIFEST = ".manifest.json"
+INSPECTED = re.compile(r"^Digest:\s+(sha256:[0-9a-f]{64})\s*$", re.MULTILINE)
+"""What ``docker buildx imagetools inspect`` says of the manifest a tag names."""
+
+
+class ReleaseError(Exception):
+    """A version, an archive or a digest that does not make the publication of a version."""
+
+
+@dataclass(frozen=True, slots=True)
+class Volumes:
+    """The volumes the reference set is engendered at, as ``REFERENCE_*`` give them."""
+
+    projects: str
+    revisions: str
+    cost_lines: str
+
+    @classmethod
+    def of(cls, environment: Mapping[str, str]) -> Volumes:
+        """Read them as ``make e2e-release`` reads them, the defaults of the Makefile otherwise."""
+        given = releasepaths.volumes_of(environment)
+        found = cls(*given[1::2])
+        for value in (found.projects, found.revisions, found.cost_lines):
+            if not value.isdigit():
+                message = f"a volume of the reference set is not a count: {value!r}"
+                raise ReleaseError(message)
+        return found
+
+
+def seed(source: Path = DRAW) -> str:
+    """Read the seed of the reference set where the back draws it."""
+    found = SEED.search(source.read_text(encoding="utf-8"))
+    if found is None:
+        message = f"no seed in {source}"
+        raise ReleaseError(message)
+    return found[1]
+
+
+def archive_key(release: str, drawn: str, volumes: Volumes) -> str:
+    """Return the key of the cache of the archive of the reference set: the archive's name."""
+    return NAME.format(
+        version=release,
+        seed=drawn,
+        projects=volumes.projects,
+        revisions=volumes.revisions,
+        cost_lines=volumes.cost_lines,
+    )
+
+
+def check_held(folder: Path, key: str) -> None:
+    """Refuse a folder of archives that does not hold the archive and its manifest under the key."""
+    missing = [
+        key + suffix for suffix in (ARCHIVE, MANIFEST) if not (folder / (key + suffix)).is_file()
+    ]
+    if missing:
+        there = sorted(path.name for path in folder.iterdir()) if folder.is_dir() else []
+        message = (
+            f"{folder} does not hold {', '.join(missing)}, the key of the cache: "
+            f"it holds {', '.join(there) or 'nothing'}"
+        )
+        raise ReleaseError(message)
+
+
+def pending(folder: Path) -> str:
+    """Return the version the publication wrote for its images to take, or nothing."""
+    path = folder / images.PENDING
+    if not path.is_file():
+        message = f"{path} is missing: the images of this run were not published"
+        raise ReleaseError(message)
+    text = path.read_text(encoding="utf-8").strip()
+    if not text.startswith("version="):
+        message = f"{path} does not say version=: {text!r}"
+        raise ReleaseError(message)
+    return text.removeprefix("version=")
+
+
+def pushed(folder: Path) -> dict[str, str]:
+    """Return, by component, the digest the publication pushed (``digests.env``)."""
+    path = folder / images.ENVIRONMENT
+    lines = dict(
+        line.split("=", 1)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "=" in line and not line.startswith("#")
+    )
+    found: dict[str, str] = {}
+    for image in images.IMAGES:
+        digest = lines.get(images.digest_variable(image), "")
+        if not images.DIGEST.fullmatch(digest):
+            message = f"{path} gives no digest for {image.package}"
+            raise ReleaseError(message)
+        found[image.name] = digest
+    return found
+
+
+def holding(release: str, read: Read) -> dict[str, str]:
+    """Ask the registry what the tag of the version names, image by image.
+
+    The digest it names, ``""`` if the registry lacks the tag; ``ReleaseError`` if it says nothing
+    clear, as the 403 of ghcr for a package it lacks or cannot read.
+    """
+    found: dict[str, str] = {}
+    for image in images.IMAGES:
+        tagged = images.reference(image, release)
+        code, said = read(["docker", "buildx", "imagetools", "inspect", tagged])
+        if code == 0 and (digest := INSPECTED.search(said)):
+            found[image.name] = digest[1]
+        elif code != 0 and images.UNKNOWN_TAG.search(said):
+            found[image.name] = ""
+        else:
+            last = (said.strip().splitlines() or ["nothing"])[-1]
+            message = f"the registry did not say what {tagged} names ({last})"
+            raise ReleaseError(message)
+    return found
+
+
+def pose(release: str, digests: Mapping[str, str], read: Read) -> list[str]:
+    """Pose the version on the three images by their digests; return the references posed.
+
+    Nothing is posed if the registry holds the version on another digest for one of them.
+    """
+    if not images.VERSION.fullmatch(release) or images.published_unrenamed(release):
+        message = f"{release!r} is not a version the publication poses"
+        raise ReleaseError(message)
+    held = holding(release, read)
+    if others := [name for name, digest in held.items() if digest and digest != digests[name]]:
+        message = (
+            f"the registry holds {release} on other images for {', '.join(others)}: "
+            "the version is posed on no image"
+        )
+        raise ReleaseError(message)
+    posed: list[str] = []
+    for image in images.IMAGES:
+        tagged = images.reference(image, release)
+        if held[image.name]:
+            print(f"wftools.release: {tagged} names the images of the paths already", flush=True)
+            continue
+        source = f"{images.REGISTRY}/{image.package}@{digests[image.name]}"
+        command = ["docker", "buildx", "imagetools", "create", "--tag", tagged, source]
+        print(f"  {' '.join(command)}", flush=True)
+        code, said = read(command)
+        if code != 0:
+            message = (
+                f"{tagged} could not be posed ({said.strip() or code}); "
+                f"posed already: {', '.join(posed) or 'none'}"
+            )
+            raise ReleaseError(message)
+        posed.append(tagged)
+    if wrong := [
+        name for name, digest in holding(release, read).items() if digest != digests[name]
+    ]:
+        message = (
+            f"the tag {release} is posed, but on another digest than the paths played, "
+            f"for {', '.join(wrong)}"
+        )
+        raise ReleaseError(message)
+    return posed
+
+
+def _read(command: list[str]) -> tuple[int, str]:
+    done = subprocess.run(command, cwd=REPOSITORY, capture_output=True, text=True, check=False)
+    return done.returncode, f"{done.stdout}{done.stderr}"
+
+
+def main(
+    arguments: Sequence[str],
+    environment: Mapping[str, str] = os.environ,
+    read: Read = _read,
+    folder: Path | None = None,
+) -> int:
+    """Print the key of the archive, check the archive is held, or pose the version."""
+    parser = argparse.ArgumentParser(prog="wftools.release", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("key", help="print key=<the key of the cache of the reference set>")
+    checking = commands.add_parser("held", help="check the archive is held under its key")
+    checking.add_argument("--into", type=Path, default=releasepaths.ARCHIVES)
+    commands.add_parser("pose", help="pose the version on the images of the paths")
+    options = parser.parse_args(arguments)
+    digests = folder or images.DIGESTS
+    try:
+        if options.command == "pose":
+            release = pending(digests)
+            if not release:
+                print("wftools.release: the images of this run take no version", flush=True)
+                return 0
+            posed = pose(release, pushed(digests), read)
+            print(f"wftools.release: {release} posed on {len(posed)} images", flush=True)
+            return 0
+        key = archive_key(images.version(), seed(), Volumes.of(environment))
+        if options.command == "key":
+            print(f"key={key}", flush=True)
+            return 0
+        check_held(options.into, key)
+        print(f"wftools.release: {key} is held", flush=True)
+    except ReleaseError as error:
+        print(f"wftools.release: {error}", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"wftools.release: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

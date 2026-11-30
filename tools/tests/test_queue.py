@@ -517,7 +517,7 @@ def test_an_apt_that_cannot_fetch_from_its_source_is_infrastructure(line: str) -
 @pytest.mark.parametrize(
     ("name", "run", "issue"),
     [
-        ("keycloak-warm-up-expired", 46200000000, "#5145"),
+        ("keycloak-warm-up-expired", 46200000000, "#5240"),
         ("keycloak-warm-up-refused", 46200000000, "#4790"),
         ("keycloak-warm-up-prefix", 45937626405, "#4790"),
         ("keycloak-warm-up-prefix", 46200000000, "#4790"),
@@ -526,10 +526,10 @@ def test_an_apt_that_cannot_fetch_from_its_source_is_infrastructure(line: str) -
 def test_the_maven_warm_up_of_keycloak_is_classified_by_how_its_last_attempt_ended(
     name: str, run: int, issue: str
 ) -> None:
-    # US-2800/L11 (#5145): `prefix` is the real log of job 140305809510 (run 45937626405);
-    # `expired` and `refused` are that excerpt, its RUN rewritten as deploy/keycloak/Dockerfile has
-    # it now, and its attempts ended by the bound, or by a 429 Maven names. The expiry is #5145's in
-    # any run, not its RUN's text, which says `$bound`; a refusal said by Maven, #4790's.
+    # US-2800/L11: `prefix` is the real log of job 140305809510 (run 45937626405); `expired` and
+    # `refused` are that excerpt, its RUN as deploy/keycloak/Dockerfile has it now, its attempts
+    # ended by the bound or by a 429 Maven names. The expiry is #5240's in any run (not its RUN's
+    # text, `$bound`), a refusal said by Maven #4790's.
     job = queue.Job(9, "keycloak-image", "failure", None, None, "Run make build-keycloak")
     (failure,) = queue.failures_of(run, job, log(name))
     assert failure.target == "build-keycloak"
