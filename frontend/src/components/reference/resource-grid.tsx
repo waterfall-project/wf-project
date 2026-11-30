@@ -154,12 +154,18 @@ function OrgNodeGrid(props: Extract<ResourceGridProps, { kind: "orgNodes" }>) {
   const chips = useOrgNodeChips(props.filters);
   // A session that may modify the tree moves its nodes from the grid (US-3710).
   const commands = useOrgGestures(props.tree ?? [], props.editable);
+  // The nodes are numbered by their place in the whole tree: the handle they are dragged by.
+  const { tree } = props;
+  const make = useMemo(() => {
+    const places = new Map((tree ?? []).map((node, index) => [node.id, index + 1]));
+    return (editable: boolean) => orgNodeGrid(editable, places);
+  }, [tree]);
   return (
     <ReferenceGrid
       {...props}
       chips={chips}
       commands={commands}
-      make={orgNodeGrid}
+      make={make}
       count={(count) => t("orgNodes.count", { count })}
     />
   );

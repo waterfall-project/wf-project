@@ -2599,6 +2599,13 @@ sans ligne. Ces gestes sont l'adaptateur des nœuds d'une structure pour le mote
 (`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
+L'arbre de l'organisation a son adaptateur (`reference/org-gestures.tsx`, règles dans
+`org-moves.ts`, US-3710) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un dialogue — et
+« Placer à la racine », dans le menu et aux touches Alt+Maj+M et Alt+Maj+R, et les nœuds déposés
+sous une ligne par les poignées de sa grille, numérotées par leur place dans l'arbre entier ; jamais
+avant ou après un frère, ni sous un nœud désactivé, sous le nœud lui-même ou l'un de ses
+descendants. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
+premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
 Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
 (libellé ; pour une ligne, catégorie et quantité, que le contrat exige), `createNode` et
 `deleteNode` sont les actions de `src/api/actions/nodes.ts`. Une création désigne sa place par le

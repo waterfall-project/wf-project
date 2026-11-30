@@ -561,4 +561,12 @@ test("moves a node of the organisation under another from the menu of its row, n
     "Bureau d'études électricité",
   );
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  // The fake back serves one fixed tree and keeps no write: that the descendant of the node (AT-CABL)
+  // is read under ACHATS once the page is read anew is the service's answer, and is not asserted
+  // here. The grid read anew with the tree moved is proven by the test of the grid of the nodes
+  // (`org-gestures.dom.test.tsx`), and a move in the service by the path @shared above, which moves
+  // a node by its form. The handles the nodes are dragged by are there, though.
+  await expect(
+    tree.locator('td[data-column="row_number"][draggable="true"]').first(),
+  ).toBeVisible();
 });

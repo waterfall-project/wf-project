@@ -228,6 +228,24 @@ describe("the gestures of the organisation", () => {
     await waitFor(() => {
       expect(client.calls).toHaveLength(1);
     });
+    expect(client.calls[0]?.body).toMatchObject({
+      parent_id: null,
+      lock_version: CABLING.lock_version,
+    });
+  });
+
+  it("does nothing on a key whose gesture the row does not offer: no write, no dialog [US-3710]", async () => {
+    const client = serve();
+    show(DIRECTION);
+    const row = screen.getByRole("button", { name: DIRECTION.label });
+    row.focus();
+    fireEvent.keyDown(row, { key: "R", code: "KeyR", altKey: true, shiftKey: true });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(client.calls).toHaveLength(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("drops a node under a node by its handle, never beside one, under a deactivated node, itself or a descendant [WF-REF-0070-A]", async () => {
@@ -250,6 +268,83 @@ describe("the gestures of the organisation", () => {
     expect(client.calls.map((call) => call.body)).toEqual([
       expect.objectContaining({ parent_id: PURCHASING.org_node_id, label: ELECTRICITY.label }),
     ]);
+  });
+
+  it("moves several nodes under one, one write each in the order of the rows, and says so once [WF-REF-0070-A]", async () => {
+    const client = serve();
+    show(ELECTRICITY);
+    act(() => {
+      given.commands?.drag?.drop([ELECTRICITY, CABLING], PURCHASING, "into");
+    });
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(writes(client)).toEqual(
+      [ELECTRICITY, CABLING].map((node) => ({
+        route: NODE,
+        path: `/reference/org-nodes/${node.org_node_id}`,
+        body: {
+          code: node.code,
+          label: node.label,
+          parent_id: PURCHASING.org_node_id,
+          lock_version: node.lock_version,
+        },
+      })),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `« ${ELECTRICITY.label} » et 1 autres nœuds déplacés sous « ${PURCHASING.label} ».`,
+    );
+  });
+
+  it("leaves out the nodes already under the node of arrival [WF-REF-0070-A]", async () => {
+    const client = serve();
+    show(CABLING);
+    // The electrical design office and the purchasing are under the direction already.
+    act(() => {
+      given.commands?.drag?.drop([CABLING, ELECTRICITY, PURCHASING], DIRECTION, "into");
+    });
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(client.calls.map((call) => call.path)).toEqual([
+      `/reference/org-nodes/${CABLING.org_node_id}`,
+    ]);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `« ${CABLING.label} » déplacé sous « ${DIRECTION.label} ».`,
+    );
+  });
+
+  it("reads the grid anew when a refusal follows a node moved, and names the node refused [WF-REF-0070-A]", async () => {
+    const client = serve({
+      [NODE]: [
+        "org_node_updated",
+        { problem: example("org_node_move_refused") as Problem & { status: 422 } },
+      ],
+    });
+    show(ELECTRICITY);
+    act(() => {
+      given.commands?.drag?.drop([ELECTRICITY, CABLING], PURCHASING, "into");
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      `Déplacement refusé à « ${CABLING.label} » :`,
+    );
+    expect(client.calls).toHaveLength(2);
+    expect(router.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("stops at the first refusal and does not read the grid anew, nothing having moved [WF-REF-0070-A]", async () => {
+    const client = serve({
+      [NODE]: [{ problem: example("org_node_move_refused") as Problem & { status: 422 } }],
+    });
+    show(ELECTRICITY);
+    act(() => {
+      given.commands?.drag?.drop([ELECTRICITY, CABLING], PURCHASING, "into");
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      `Déplacement refusé à « ${ELECTRICITY.label} » :`,
+    );
+    expect(client.calls).toHaveLength(1);
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("says at the row the refusal of the server, the node marked [WF-REF-0070-A]", async () => {
@@ -326,6 +421,28 @@ describe("the grid of the nodes", () => {
       ["BE-ELEC", "3"],
       ["AT-CABL", "4"],
     ]);
+  });
+
+  it("gives the rows of the grid a handle to drag only to a session that may modify the tree [WF-REF-0070-A]", () => {
+    const grid = (editable: boolean) => (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PendingAddress>
+          <OrgNodeList
+            rows={tree.filter((node) => node.is_active)}
+            query={{ sort: undefined, search: undefined, size: undefined }}
+            preferences={undefined}
+            editable={editable}
+            filters={{ code: undefined, level: undefined, state: undefined, levels: NO_BOUNDS }}
+            levels={[1, 2, 3]}
+            nodes={CHOICES}
+          />
+        </PendingAddress>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(grid(true));
+    expect(document.querySelectorAll('td[draggable="true"]')).toHaveLength(4);
+    rerender(grid(false));
+    expect(document.querySelectorAll('td[draggable="true"]')).toHaveLength(0);
   });
 
   it("offers a session that may not modify the tree no gesture [US-3710]", () => {

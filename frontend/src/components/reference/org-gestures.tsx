@@ -15,7 +15,7 @@
 
 import { CornerDownRight, CornerUpLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { updateReferenceObject } from "@/api/actions/reference";
 import type { Outcome } from "@/api/problem";
@@ -163,6 +163,9 @@ export function useOrgGestures(
   const t = useTranslations("reference.orgMoves");
   const helps = useTranslations("reference.orgMoves.help");
   const account = useStructureVersion(TARGET, 0);
+  // Whether a write of the last gesture was made: a gesture on several nodes refused at the second
+  // leaves the first moved, and the grid, read anew, must show it.
+  const written = useRef(false);
   /** Write the move of nodes under a parent — none for the root — one `updateOrgNode` each. */
   const write = (
     tools: GestureTools<OrgNode>,
@@ -190,13 +193,16 @@ export function useOrgGestures(
     // One write each, the next only once the one before is done: a refusal stops the others, and is
     // told at the node it was made for.
     const call = async (): Promise<Outcome<ReferenceObject>> => {
+      written.current = false;
       let last = await one(first);
+      written.current = last.kind === "done";
       for (const node of rest) {
         if (last.kind !== "done") {
           break;
         }
         refused = node;
         last = await one(node);
+        written.current = written.current || last.kind === "done";
       }
       return last;
     };
@@ -220,7 +226,9 @@ export function useOrgGestures(
     editable
       ? {
           target: TARGET,
-          rowOf: (written) => written,
+          rowOf: (node) => node,
+          // A refusal after a node moved: the screen is stale all the same.
+          stale: () => written.current,
           look: (gesture) => ({
             name: t(gesture),
             help: helps(gesture),

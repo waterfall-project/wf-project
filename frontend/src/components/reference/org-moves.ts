@@ -48,9 +48,25 @@ export function mayTake(
   );
 }
 
-/** The nodes of the tree the nodes may be moved under, in its order. */
+/**
+ * The nodes of the tree the nodes may be moved under, in its order: the forbidden ones — the nodes
+ * and their descendants — are gathered once, not searched for each node of the tree.
+ */
 export function parentsFor(tree: readonly Choice[], moved: readonly OrgNode[]): readonly Choice[] {
-  return tree.filter((node) => mayTake(tree, moved, node));
+  if (moved.length === 0) {
+    return [];
+  }
+  const forbidden = new Set<string>();
+  for (const node of moved) {
+    forbidden.add(node.org_node_id);
+    for (const id of descendantsOf(tree, node.org_node_id)) {
+      forbidden.add(id);
+    }
+  }
+  return tree.filter(
+    (node) =>
+      node.active && !forbidden.has(node.id) && moved.some((each) => each.parent_id !== node.id),
+  );
 }
 
 /** The nodes among those that are not roots already. */
