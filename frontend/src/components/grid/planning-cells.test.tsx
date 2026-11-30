@@ -33,4 +33,25 @@ describe("the physical progress of a summary", () => {
     );
     expect(html).toBe("&lt;0.01%");
   });
+
+  it("says a progress not computable with no `title` for a reader to hear twice, and keeps no tooltip on purpose [US-3780] [#334]", () => {
+    const node = (example("nodes_planning") as NodeList).items.find(
+      (item) => item.task?.physical_progress !== undefined && item.task.physical_progress !== null,
+    );
+    const task = node?.task;
+    if (node === undefined || task === undefined || task === null) {
+      throw new Error("The example lacks a summary");
+    }
+    const open = {
+      ...node,
+      task: { ...task, physical_progress: { is_computable: false, value: null, reason: null } },
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+        <PhysicalProgressCell node={open} />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("data-no-tooltip");
+    expect(html).not.toContain("title=");
+  });
 });

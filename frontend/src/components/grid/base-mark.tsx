@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 /** The sign of a cell that differs: the Greek capital of a difference. */
 const SIGN = "Δ";
@@ -105,7 +106,7 @@ export function BaseMark({
           sign
         )}
       </span>
-      <span className="min-w-0 truncate">{children}</span>
+      <TruncatedLabel className="min-w-0">{children}</TruncatedLabel>
       <span className="sr-only select-none">
         {t("base")} {base}
       </span>

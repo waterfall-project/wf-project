@@ -27,6 +27,7 @@ import {
   type ComponentProps,
   createContext,
   type MouseEvent,
+  type PointerEvent,
   useCallback,
   useContext,
   useEffect,
@@ -423,6 +424,11 @@ export type SidebarMenuButtonProps = ComponentProps<"button"> &
     readonly asChild?: boolean;
     /** The name the tooltip shows once the bar is a rail. */
     readonly tooltip: string;
+    /**
+     * Whether the tooltip also opens, unfolded on a wide screen, when a text of the entry is cut
+     * to its room: it says the whole of what the entry cuts (US-3780, #5249), never a `title`.
+     */
+    readonly tipWhenCut?: boolean;
   };
 
 /**
@@ -434,15 +440,26 @@ export function SidebarMenuButton({
   asChild = false,
   size,
   tooltip,
+  tipWhenCut = false,
   className,
   ...props
 }: SidebarMenuButtonProps) {
   const Comp = asChild ? Slot.Root : "button";
   const { isMobile, state } = useSidebar();
   const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
   const button = (
     <Comp
       data-slot="sidebar-menu-button"
+      onPointerEnter={(event: PointerEvent<HTMLElement>) => {
+        // Measured as the pointer enters: a text read whole opens no tooltip unfolded.
+        setCut(
+          tipWhenCut &&
+            Array.from(event.currentTarget.querySelectorAll<HTMLElement>(".truncate")).some(
+              (box) => box.scrollWidth > box.clientWidth + 1,
+            ),
+        );
+      }}
       data-sidebar="menu-button"
       data-size={size ?? "default"}
       className={cn(sidebarMenuButtonVariants({ size }), className)}
@@ -453,7 +470,7 @@ export function SidebarMenuButton({
     // At once: a rail is read at a glance.
     <Tooltip
       delayDuration={0}
-      open={open && state === "collapsed" && !isMobile}
+      open={open && (state === "collapsed" || cut) && !isMobile}
       onOpenChange={setOpen}
     >
       <TooltipTrigger asChild>{button}</TooltipTrigger>

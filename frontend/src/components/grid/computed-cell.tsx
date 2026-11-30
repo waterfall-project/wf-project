@@ -33,6 +33,7 @@ import { ComputedMark } from "@/components/computed-mark";
 import { rejectedRead } from "@/components/commands/rejection";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import {
   type ComputedCells,
@@ -148,7 +149,7 @@ function Dependencies({ dependencies }: { readonly dependencies: ComputedDepende
                 <span className="w-8 shrink-0 text-right text-muted-foreground tabular-nums">
                   {row.row_number}
                 </span>
-                <span className="truncate">{row.label}</span>
+                <TruncatedLabel>{row.label}</TruncatedLabel>
               </li>
             ))}
           </ul>
@@ -261,7 +262,7 @@ export function ComputedCell<Row extends RowData, Sort extends string, Totals>({
   const content = (
     <span ref={anchor} className={MARKED}>
       <ComputedMark />
-      <span className="min-w-0 truncate">{children}</span>
+      <TruncatedLabel className="min-w-0">{children}</TruncatedLabel>
     </span>
   );
   if (!engaged) {

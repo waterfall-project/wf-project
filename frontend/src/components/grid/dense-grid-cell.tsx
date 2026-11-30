@@ -7,8 +7,9 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 import { cn } from "@/components/ui/utils";
 import type { Locale } from "@/i18n/locale";
 
@@ -17,27 +18,6 @@ import { FoldToggle } from "./fold";
 
 /** How far a level of the tree indents its label, in pixels. */
 const INDENT = 16;
-
-/**
- * A label that ends in an ellipsis when its box is short: on the pointer, it gains the whole text
- * as its tooltip (US-3780, #3541). The tooltip is set as the pointer enters, and only when the label really
- * overflows, so that a label read whole bears none and no cell measures its box before.
- */
-export function TruncatedLabel({ children }: { readonly children: ReactNode }) {
-  const [title, setTitle] = useState<string | undefined>(undefined);
-  return (
-    <span
-      className="truncate"
-      title={title}
-      onMouseEnter={(event) => {
-        const box = event.currentTarget;
-        setTitle(box.scrollWidth > box.clientWidth ? box.textContent : undefined);
-      }}
-    >
-      {children}
-    </span>
-  );
-}
 
 /** The label of a row and its tree: indented by its level, the icon of its nature before it. */
 function TreeLabel<Row extends RowData, Sort extends string, Totals>({

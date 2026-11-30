@@ -8,7 +8,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 
-import { WORKING } from "./bounds";
+import { POINTER_REACHES, TOOLTIP_SHOWN, WORKING } from "./bounds";
 import { untilHydrated } from "./hydration";
 import { test } from "./mode";
 import { path } from "./routes";
@@ -93,15 +93,32 @@ async function cutLabels(page: Page) {
         '[data-sidebar="menu-button"] > span, [data-sidebar="menu-sub-button"] > span',
       ),
     );
-    const crumbs = Array.from(document.querySelectorAll('[data-slot^="breadcrumb-"]'));
+    // A step of the breadcrumb flows `inline` from 1440 points: its `scrollWidth` and `clientWidth`
+    // are 0 whatever it hides, and an overflow `visible` hides nothing, text wrapped (#5288). So a
+    // step is cut when its overflow is anything else, and the list that holds the steps, a block,
+    // when its content is wider or taller than it is.
+    const steps = Array.from(
+      document.querySelectorAll('[data-slot="breadcrumb-link"], [data-slot="breadcrumb-page"]'),
+    ).filter(
+      (step) =>
+        step.getBoundingClientRect().width > 1 && getComputedStyle(step).overflowX !== "visible",
+    );
+    const lists = Array.from(document.querySelectorAll('[data-slot="breadcrumb-list"]')).filter(
+      (list) =>
+        list.scrollWidth > list.clientWidth + 1 || list.scrollHeight > list.clientHeight + 1,
+    );
+    const crumbs = [...steps, ...lists];
     const headings = Array.from(document.querySelectorAll("th[scope=col] span[title], th span"));
-    return [...sidebar, ...crumbs, ...headings]
-      .filter(
-        (each) =>
-          each.getBoundingClientRect().width > 1 &&
-          (each.scrollWidth > each.clientWidth + 1 || each.scrollHeight > each.clientHeight + 1),
-      )
-      .map((each) => each.textContent);
+    return [
+      ...crumbs.map((each) => each.textContent),
+      ...[...sidebar, ...headings]
+        .filter(
+          (each) =>
+            each.getBoundingClientRect().width > 1 &&
+            (each.scrollWidth > each.clientWidth + 1 || each.scrollHeight > each.clientHeight + 1),
+        )
+        .map((each) => each.textContent),
+    ];
   });
 }
 
@@ -122,9 +139,10 @@ for (const screen of SCREENS) {
       ).toBeGreaterThan(0);
     }
     // What a box still cuts shows its whole text on hover: the pointer goes over each one.
-    const cuts = page.locator(
-      "main td span.truncate, main td .truncate, main [role=gridcell] .truncate",
-    );
+    // Anywhere on the page, not in the cells only (#5249): a value, a name, a code, a button.
+    // A box that keeps no tooltip on purpose says so by `data-no-tooltip`, set by its component.
+    // The text of a button is told by the tooltip of its command, never by a `title`.
+    const cuts = page.locator(".truncate:not([data-no-tooltip])");
     const count = await cuts.count();
     const untitled: (string | null)[] = [];
     for (let at = 0; at < count; at += 1) {
@@ -133,19 +151,49 @@ for (const screen of SCREENS) {
       if (!(await handle.isVisible())) continue;
       const overflows = await handle.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
       if (!overflows) continue;
-      // The value a cell computes (computed-cell.tsx) and the one that bears the mark of a base
-      // (base-mark.tsx) are cut by their own boxes, which another issue handles: the first is told
-      // by the Σ that precedes it, the second by the name for assistive technologies that follows.
-      const handled = await handle.evaluate(
-        (el) =>
-          el.previousElementSibling?.querySelector(".lucide-sigma") != null ||
-          el.nextElementSibling?.classList.contains("sr-only") === true,
-      );
-      if (handled) continue;
-      await handle.hover();
-      const titled = await handle.evaluate((el) => el.closest("[title]") !== null);
-      if (!titled) untitled.push(await handle.textContent());
+      // Off the box first, so that the pointer enters it: a pointer already there emits no
+      // `mouseenter`, and a tooltip left open by the last box closes.
+      await page.mouse.move(0, 0);
+      try {
+        await handle.hover({ timeout: POINTER_REACHES });
+        // A pointer that rests moves a little: the tooltip of a command opens on a move over its
+        // control, which the one jump of `hover()` does not always give once a menu holds it.
+        const box = await handle.boundingBox();
+        if (box !== null) {
+          await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2, { steps: 3 });
+        }
+      } catch {
+        untitled.push(`unreachable: ${(await handle.textContent()) ?? ""}`);
+        continue;
+      }
+      // The tooltip comes after the pointer entered, by a render or a rest: waited for.
+      const told = await expect
+        .poll(
+          () =>
+            handle.evaluate((el) => {
+              const whole = el.textContent.replace(/\s+/g, " ").trim();
+              if (el.closest("button, [role=button]") === null) {
+                // A box of the page: its own `title`, not one of an ancestor.
+                return el.getAttribute("title") === el.textContent;
+              }
+              // A box in a button: the tooltip of its command says the whole, and no `title` does.
+              return (
+                el.closest("[title]") === null &&
+                Array.from(document.querySelectorAll('[data-slot="tooltip-content"]')).some((tip) =>
+                  tip.textContent.replace(/\s+/g, " ").includes(whole),
+                )
+              );
+            }),
+          { timeout: TOOLTIP_SHOWN },
+        )
+        .toBe(true)
+        .then(
+          () => true,
+          () => false,
+        );
+      if (!told) untitled.push(await handle.textContent());
     }
+    await page.mouse.move(0, 0);
     expect(untitled).toEqual([]);
     // The help of the screen names them.
     await page.getByRole("button", { name: "Aide", exact: true }).focus();

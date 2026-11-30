@@ -82,6 +82,7 @@ export function DifferencesButton({
           onClick={onPress}
         >
           <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          {/* Cut, its whole text is the name the tooltip of the command opens on, never a `title`. */}
           <span className="truncate">{label}</span>
         </Button>
       </CommandTooltip>

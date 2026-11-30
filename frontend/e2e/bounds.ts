@@ -76,6 +76,23 @@ export const LOADED = 40_000;
  */
 export const MARKING = 60_000;
 
+/**
+ * How long a tooltip is given to show after the pointer enters a cut box, in milliseconds
+ * (`legibility.spec.ts`): a `title` set by a render that follows the `mouseenter` (`TruncatedLabel`),
+ * or the tooltip of a command, which opens after its rest of 300 ms (`HOVER_DELAY_MS` of
+ * `command-tooltip.tsx`) and a render. Not measured on its own: more than six times that rest, and
+ * a tenth of `WORKING`, which a screen of grid under load is given to show.
+ */
+export const TOOLTIP_SHOWN = 2_000;
+
+/**
+ * How long the pointer is given to reach a cut box, in milliseconds (`legibility.spec.ts`): the
+ * action of `hover()` waits for the box to be visible, stable and not covered, and one that a
+ * tooltip left open covers would wait the thirty seconds of the test. Not measured: a third of
+ * `WORKING`, for an answer that names the box that could not be reached.
+ */
+export const POINTER_REACHES = 5_000;
+
 /*
  * The budgets of the paths themselves, below: what a whole test is given, or a wait that is not the
  * showing of a screen of PRJ-001 (`WORKING`). None is a measure; a path that overruns one is first
