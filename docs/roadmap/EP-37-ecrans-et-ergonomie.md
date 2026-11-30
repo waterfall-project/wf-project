@@ -920,7 +920,7 @@ perdre entre les écrans d'un projet (#3543, #3544).
 
 ## US-3800 — Un même en-tête pour tous les écrans, et des boutons à la règle d'EP-25
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation commune des écrans
 - **opérations** : aucune
 - **issue** : #5208

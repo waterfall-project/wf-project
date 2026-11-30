@@ -131,6 +131,18 @@ function measureGrids(page: Page): Promise<Measure[]> {
         level = level.parentElement;
       }
       const line = lineOf(bar);
+      // The height a bar takes in the column of the screen: its box less its negative margins. A bar
+      // that scrolls pads its box by 4 points a side and pulls it back by as much (`-my-1 py-1`),
+      // room for the focus ring that it would otherwise clip (#3459); the box grows, the screen
+      // does not lose a point, and it is the point lost that this measures.
+      const occupied = (element: HTMLElement): number => {
+        const style = getComputedStyle(element);
+        return (
+          element.offsetHeight +
+          (Number.parseFloat(style.marginTop) || 0) +
+          (Number.parseFloat(style.marginBottom) || 0)
+        );
+      };
       const parts = Array.from(line.children).flatMap((child) => {
         const rect = child.getBoundingClientRect();
         return rect.width === 0
@@ -150,7 +162,7 @@ function measureGrids(page: Page): Promise<Measure[]> {
         covered,
         frame: frame.offsetWidth,
         bar: bar.offsetWidth,
-        barHeight: line.offsetHeight,
+        barHeight: occupied(line),
       };
       // A table narrower than the bar: the bar keeps what it needs for one line.
       bar.style.width = "100px";
@@ -161,7 +173,7 @@ function measureGrids(page: Page): Promise<Measure[]> {
       const narrowBar = {
         // A bar that scrolls keeps the width of its frame: what it holds is its scroll width.
         width: Math.max(line.offsetWidth, line.scrollWidth),
-        height: line.offsetHeight,
+        height: occupied(line),
         children: children.map((child) => child.offsetWidth),
         gap: Number.parseFloat(getComputedStyle(line).columnGap) || 0,
         search: searching instanceof HTMLElement ? searching.offsetWidth : undefined,
@@ -191,8 +203,9 @@ for (const address of SCREENS) {
           grid.narrowBar.height,
           `the narrowed bar of ${where} on one line`,
         ).toBeLessThanOrEqual(ONE_LINE);
-        // The bar narrowed is the sum of the least its children take, gaps included (`min-w-min`):
-        // none is squeezed under its own minimum, the search keeping its `min-w-24` (96 points).
+        // The bar narrowed scrolls rather than squeezes: what it holds, its scroll width, is the sum
+        // of the least its children take, gaps included; none is squeezed under its own minimum,
+        // the search keeping its `min-w-24` (96 points).
         const { children, gap, width } = grid.narrowBar;
         const least = children.reduce((sum, each) => sum + each, 0) + gap * (children.length - 1);
         expect(
@@ -239,6 +252,48 @@ for (const address of FILTERED) {
         ).toBeGreaterThanOrEqual((before?.right ?? 0) - 1);
       }
     }
+  });
+}
+
+for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)]) {
+  test(`${address}: the focus ring of a button of the bar of the grid is not clipped by the bar (#3459)`, async ({
+    page,
+  }) => {
+    await compile(page.request, address);
+    await open(page, address, WINDOWS[0]);
+    const button = page.locator("[data-grid-toolbar] button").first();
+    await button.focus();
+    const ring = await button.evaluate((element) => {
+      const bar = element.closest("[data-grid-toolbar]");
+      if (bar === null) {
+        throw new Error("the button has no bar");
+      }
+      const shadow = getComputedStyle(element).boxShadow;
+      // The ring is a shadow of no blur: its spread, the fourth length after the colour, is its
+      // width; the widest of the shadows of the button is the ring.
+      const spread = Math.max(
+        0,
+        ...Array.from(shadow.matchAll(/\)\s+(?:-?[\d.]+px\s+){3}(-?[\d.]+)px/g), (found) =>
+          Number.parseFloat(found[1] ?? "0"),
+        ),
+      );
+      const box = element.getBoundingClientRect();
+      const barBox = bar.getBoundingClientRect();
+      return {
+        focused: element.matches(":focus-visible"),
+        spread,
+        // The bar clips what overflows it only when its overflow is not `visible`: the room
+        // counts as protection only then, and the ring is cut by the edge of its padding box.
+        clips: getComputedStyle(bar).overflowY !== "visible",
+        topRoom: box.top - barBox.top - bar.clientTop,
+        bottomRoom: barBox.top + bar.clientTop + bar.clientHeight - box.bottom,
+      };
+    });
+    expect(ring.focused, "the button shows its focus").toBe(true);
+    expect(ring.clips, `the bar of ${address} clips what overflows it`).toBe(true);
+    expect(ring.spread, "the ring has a width").toBeGreaterThanOrEqual(3);
+    expect(ring.topRoom, "room above the ring").toBeGreaterThanOrEqual(ring.spread);
+    expect(ring.bottomRoom, "room under the ring").toBeGreaterThanOrEqual(ring.spread);
   });
 }
 

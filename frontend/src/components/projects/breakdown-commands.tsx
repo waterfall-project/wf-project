@@ -57,6 +57,7 @@ import { rejectedWrite } from "@/components/commands/rejection";
 import { WritingNote } from "@/components/commands/writing-note";
 import type { RowCommands } from "@/components/grid/undo-commands";
 import { type Said, type Say, useSaid } from "@/components/notices/said";
+import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
 import { ContextMenuItem, ContextMenuLabel } from "@/components/ui/context-menu";
 import {
@@ -135,6 +136,8 @@ interface Refusal {
 /** What the commands of the work breakdown hold: what it was read from, what the server answered. */
 interface Commands {
   readonly editing: BreakdownEditing;
+  /** What names the regions of the card and of the bar of its grid, which say the same write. */
+  readonly id: string;
   readonly answered: WorkBreakdown | undefined;
   readonly said: Said | undefined;
   /** A refusal answered once the dialog is gone, or of a deletion, told above the grid. */
@@ -207,12 +210,14 @@ export function BreakdownCommands({
   // Which opening is the one open, set at the moment it changes (defect n° 2), not in an effect.
   const current = useRef<number | undefined>(undefined);
   const [writing, write] = useState(false);
+  const id = useId();
   // A write lost once sent, told above the grid: the commands wait until the screen is read anew.
   const reading = useReadAnew(refusal?.outcome);
   const commands = useMemo<Commands | undefined>(
     () =>
       editing && {
         editing,
+        id,
         answered,
         said,
         refusal,
@@ -254,7 +259,7 @@ export function BreakdownCommands({
           );
         },
       },
-    [editing, answered, said, say, refusal, opened, writing, reading],
+    [editing, id, answered, said, say, refusal, opened, writing, reading],
   );
   return <BreakdownContext value={commands}>{children}</BreakdownContext>;
 }
@@ -267,7 +272,8 @@ interface RowCommand {
   /** What the command does, translated (`commands.<command>.help`). */
   readonly help: string;
   readonly icon: ReactNode;
-  readonly gesture: Gesture;
+  /** The gesture it opens; none on no row — the bar then says it has nothing to act on. */
+  readonly gesture: Gesture | undefined;
 }
 
 /**
@@ -278,6 +284,35 @@ function useRowCommands(): (row: BreakdownRow | undefined) => readonly RowComman
   const t = useTranslations("projectLists.workBreakdown");
   const helps = useTranslations("commands");
   return (row) => {
+    if (row === undefined) {
+      // No row to act on: the commands that act on one, named without a row and with no gesture.
+      return [
+        {
+          key: "add",
+          name: t("addNone"),
+          text: t("addNone"),
+          help: helps("breakdownAdd.help"),
+          icon: <ListPlus aria-hidden="true" />,
+          gesture: undefined,
+        },
+        {
+          key: "rename",
+          name: t("rename"),
+          text: t("rename"),
+          help: helps("breakdownRename.help"),
+          icon: <PencilLine aria-hidden="true" />,
+          gesture: undefined,
+        },
+        {
+          key: "delete",
+          name: t("delete"),
+          text: t("delete"),
+          help: helps("breakdownDelete.help"),
+          icon: <Trash2 aria-hidden="true" />,
+          gesture: undefined,
+        },
+      ];
+    }
     const workPackage: RowCommand = {
       key: "workPackage",
       name: t("createWorkPackage"),
@@ -286,9 +321,6 @@ function useRowCommands(): (row: BreakdownRow | undefined) => readonly RowComman
       icon: <Plus aria-hidden="true" />,
       gesture: { kind: "add", parent: undefined },
     };
-    if (row === undefined) {
-      return [workPackage];
-    }
     const element = t("element", { kind: row.kind, label: row.label });
     const add: RowCommand = {
       key: "add",
@@ -322,19 +354,15 @@ function useRowCommands(): (row: BreakdownRow | undefined) => readonly RowComman
 }
 
 /**
- * The commands the grid of the work breakdown gives its rows, as the project lists
- * `update_work_breakdown`: none when it does not list it, or lists it available before the work
- * breakdown is read whole; unavailable, with the conditions it lacks; waiting, inactive and saying
- * why, while a write is under way, whose answer brings the counter (#661, #734).
+ * Whether the commands are offered, and in which state: none when the project does not list
+ * `update_work_breakdown`, or lists it available before the work breakdown is read whole;
+ * otherwise the commands, its offer, and whether they wait — a write under way, the screen read
+ * anew, the command unavailable.
  */
-export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
-  const form = useTranslations("reference.form");
-  const unmet = useUnmet();
+function useOffered():
+  | { readonly commands: Commands; readonly offer: CommandOffer; readonly waiting: boolean }
+  | undefined {
   const commands = useContext(BreakdownContext);
-  const on = useRowCommands();
-  const id = useId();
-  // The presses of a command while the work breakdown is unavailable: each says what it lacks.
-  const [presses, setPresses] = useState(0);
   const offer = commands?.editing.offer;
   if (commands === undefined || offer === undefined) {
     return undefined;
@@ -342,46 +370,141 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
   if (offer.is_available && commands.editing.whole === undefined) {
     return undefined;
   }
+  return {
+    commands,
+    offer,
+    waiting: commands.writing || commands.reading || !offer.is_available,
+  };
+}
+
+/**
+ * The creation of a work package, the principal command of the card of the work breakdown (EP-25,
+ * the rule of the commands): filled, at the right of the title of the card, as the creation of a
+ * sub-project is. It follows the offer of the project as the commands of the bar do, and says the
+ * same note while a write is under way.
+ */
+export function WorkPackageCommand({ variant }: { readonly variant: PrincipalVariant }) {
+  const t = useTranslations("projectLists.workBreakdown");
+  const helps = useTranslations("commands");
+  const unmet = useUnmet();
+  // The presses of the command while the work breakdown is unavailable: each says what it lacks.
+  const [presses, setPresses] = useState(0);
+  const offered = useOffered();
+  if (offered === undefined) {
+    return null;
+  }
+  const { commands, offer, waiting } = offered;
   const { writing } = commands;
-  const waiting = writing || commands.reading || !offer.is_available;
-  const why = writing ? `${id}-writing` : unmetId(offer, id);
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <CommandTooltip
+        label={t("createWorkPackage")}
+        help={helps("breakdownWorkPackage.help")}
+        unavailable={writing || offer.is_available ? undefined : unmet(offer)}
+        describedBy={writing ? `${commands.id}-writing` : undefined}
+      >
+        <Button
+          type="button"
+          variant={variant}
+          size="sm"
+          aria-haspopup="dialog"
+          aria-disabled={waiting ? true : undefined}
+          aria-busy={writing}
+          className={UNAVAILABLE}
+          onClick={(event: MouseEvent<HTMLElement>) => {
+            if (!offer.is_available && !writing) {
+              setPresses((count) => count + 1);
+              return;
+            }
+            if (!waiting) {
+              commands.open({ kind: "add", parent: undefined }, event.currentTarget);
+            }
+          }}
+        >
+          <Plus aria-hidden="true" />
+          {t("createWorkPackage")}
+        </Button>
+      </CommandTooltip>
+      {writing ? null : <PressRefusal offer={offer} presses={presses} />}
+    </div>
+  );
+}
+
+/**
+ * The commands the grid of the work breakdown gives its rows, as the project lists
+ * `update_work_breakdown`: none when it does not list it, or lists it available before the work
+ * breakdown is read whole; unavailable, with the conditions it lacks; waiting, inactive and saying
+ * why, while a write is under way, whose answer brings the counter (#661, #734).
+ */
+export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
+  const form = useTranslations("reference.form");
+  const t = useTranslations("projectLists.workBreakdown");
+  const unmet = useUnmet();
+  const on = useRowCommands();
+  // The presses of a command while the work breakdown is unavailable: each says what it lacks.
+  const [presses, setPresses] = useState(0);
+  const offered = useOffered();
+  if (offered === undefined) {
+    return undefined;
+  }
+  const { commands, offer, waiting } = offered;
+  const { writing, id: base } = commands;
+  const id = `${base}-bar`;
+  const why = writing ? `${base}-writing` : unmetId(offer, id);
+  // What a command of the bar lacks, if anything: the project's condition, or a row to act on.
+  const lacks = (rowless: boolean) => {
+    if (writing) {
+      return undefined;
+    }
+    if (!offer.is_available) {
+      return unmet(offer);
+    }
+    return rowless ? t("selectRow") : undefined;
+  };
   return {
     bar: (row) => (
       <div className="flex flex-wrap items-center gap-1 xl:shrink-0 xl:flex-nowrap">
-        {on(row).map((command) => (
-          <CommandTooltip
-            key={command.key}
-            label={command.name}
-            help={command.help}
-            unavailable={writing || offer.is_available ? undefined : unmet(offer)}
-            describedBy={writing ? why : undefined}
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label={command.name}
-              aria-haspopup="dialog"
-              aria-disabled={waiting ? true : undefined}
-              aria-busy={writing}
-              className={`h-7 text-xs ${UNAVAILABLE}`}
-              onClick={(event: MouseEvent<HTMLElement>) => {
-                if (!offer.is_available && !writing) {
-                  setPresses((count) => count + 1);
-                  return;
-                }
-                if (!waiting) {
-                  commands.open(command.gesture, event.currentTarget);
-                }
-              }}
-            >
-              {command.icon}
-              {command.text}
-            </Button>
-          </CommandTooltip>
-        ))}
+        {on(row)
+          // The creation of a work package is the principal command of the card, not of the bar.
+          .filter((command) => command.key !== "workPackage")
+          .map((command) => {
+            // No row, and the work breakdown offered: the command has nothing to act on, and says so.
+            const idle = command.gesture === undefined && !waiting;
+            return (
+              <CommandTooltip
+                key={command.key}
+                label={command.name}
+                help={command.help}
+                unavailable={lacks(command.gesture === undefined)}
+                describedBy={writing ? why : undefined}
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={command.name}
+                  aria-haspopup="dialog"
+                  aria-disabled={waiting || idle ? true : undefined}
+                  aria-busy={writing}
+                  className={`h-7 text-xs ${UNAVAILABLE}`}
+                  onClick={(event: MouseEvent<HTMLElement>) => {
+                    if (!offer.is_available && !writing) {
+                      setPresses((count) => count + 1);
+                      return;
+                    }
+                    if (!waiting && command.gesture !== undefined) {
+                      commands.open(command.gesture, event.currentTarget);
+                    }
+                  }}
+                >
+                  {command.icon}
+                  {command.text}
+                </Button>
+              </CommandTooltip>
+            );
+          })}
         {writing ? null : <PressRefusal offer={offer} presses={presses} />}
-        <WritingNote id={`${id}-writing`} writing={writing} />
+        <WritingNote id={`${base}-writing`} writing={writing} />
       </div>
     ),
     menu: (row, { cell, took }) => (
@@ -399,7 +522,7 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
             className={UNAVAILABLE}
             onSelect={(event) => {
               // Pressed while it waits, it does nothing, and the menu stays open on why.
-              if (waiting) {
+              if (waiting || command.gesture === undefined) {
                 event.preventDefault();
                 return;
               }

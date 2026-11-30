@@ -2395,6 +2395,8 @@
       "noOrderItem": "No order item",
       "element": "{kind, select, order_item {the order item} work_package {the work package} other {the deliverable}} “{label}”",
       "createWorkPackage": "New work package",
+      "addNone": "Add an element",
+      "selectRow": "Select a row of the work breakdown first.",
       "add": "{kind, select, work_package {Add an order item} other {Add a deliverable}}",
       "addUnder": "{kind, select, work_package {Add an order item to the work package} other {Add a deliverable to the order item}} “{label}”",
       "rename": "Rename",
