@@ -672,8 +672,22 @@ const ROLES_WAIT = 25_000;
  */
 const TOKEN_RENEWED_AFTER = 4 * 60_000;
 
-/** The tokens asked for an account, by login, to reset its grids: the realm gives five minutes. */
-const GRID_TOKENS = new Map<string, { token: string; obtained: number }>();
+/** The tokens asked for an account, by login: the realm gives five minutes. */
+const ACCOUNT_TOKENS = new Map<string, { token: string; obtained: number }>();
+
+/**
+ * The token of the front for an account, kept by its login and asked again once it nears its end:
+ * the reset of its grids asks it before each path, and a path that prepares its data by the API
+ * under the same account finds it there, without signing in again (#5334).
+ */
+export async function accountToken(browser: Browser, person: Person): Promise<string> {
+  let kept = ACCOUNT_TOKENS.get(person.login);
+  if (kept === undefined || Date.now() - kept.obtained > TOKEN_RENEWED_AFTER) {
+    kept = { token: await frontToken(browser, person), obtained: Date.now() };
+    ACCOUNT_TOKENS.set(person.login, kept);
+  }
+  return kept.token;
+}
 
 /**
  * Give the grids of an account back their default settings (`updateMyPreferences`, a grid at `null`
@@ -686,14 +700,10 @@ export async function resetGridPreferences(
   request: APIRequestContext,
   person: Person,
 ): Promise<void> {
-  let kept = GRID_TOKENS.get(person.login);
-  if (kept === undefined || Date.now() - kept.obtained > TOKEN_RENEWED_AFTER) {
-    kept = { token: await frontToken(browser, person), obtained: Date.now() };
-    GRID_TOKENS.set(person.login, kept);
-  }
+  const token = await accountToken(browser, person);
   const { display_preferences: preferences } = await read<Schemas["UserSelf"]>(
     request,
-    kept.token,
+    token,
     "/me",
   );
   const grids = Object.keys(preferences?.grids ?? {});
@@ -704,7 +714,7 @@ export async function resetGridPreferences(
     grids: Object.fromEntries(grids.map((grid) => [grid, null])),
   };
   const answer = await request.patch(`${API}/me/preferences`, {
-    headers: { Authorization: `Bearer ${kept.token}` },
+    headers: { Authorization: `Bearer ${token}` },
     data: reset,
   });
   expect(answer.status(), "PATCH /me/preferences").toBe(200);
