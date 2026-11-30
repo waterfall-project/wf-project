@@ -24,11 +24,12 @@
 @theme {
   --color-*: initial;
   --font-*: initial;
-  /* The width from which the shell reads the breadcrumb whole, on up to two lines, and keeps the
-     height of two lines for its bar (US-3780, US-3800): 1440 points, written here once and read as
+  /* The width from which the shell reads the breadcrumb whole, wrapped, not bounded: a name of
+     three lines makes the bar taller, and the bar keeps the height of two lines at least
+     (US-3780, US-3800): 1440 points, written here once and read as
      the variant `wide:` by `TopBar` and `Breadcrumbs`; the e2e path `page-header.spec.ts` holds it
      at 1439 and 1440 points. */
-  --breakpoint-wide: 90rem;
+  --breakpoint-wide: 1440px;
 }
 
 :root {

@@ -138,8 +138,8 @@ interface Crumb {
   /** The width of the list, and of the steps on one line as they stand. */
   readonly width: number;
   readonly content: number;
-  /** The width of one repetition of the phrase that lengthens a name, in the font of a step. */
-  readonly phrase: number;
+  /** The mean width of one word of the phrase that lengthens a name, with its space, in the font of a link. */
+  readonly word: number;
 }
 
 /** The phrase that lengthens the name of the project: words, so that it wraps between them. */
@@ -150,17 +150,20 @@ function crumbOf(page: Page): Promise<Crumb> {
   return page.locator('[data-slot="breadcrumb-list"]').evaluate((list, phrase) => {
     const range = document.createRange();
     range.selectNodeContents(list);
-    const step = list.querySelector("[data-slot='breadcrumb-page']") ?? list;
+    // The font of a link, of normal weight: the name wraps among steps, and it is the lengthening
+    // that is measured, not the page, which the crumb sets in a heavier weight.
+    const step = list.querySelector("[data-slot='breadcrumb-link']") ?? list;
     const context = document.createElement("canvas").getContext("2d");
     if (context === null) {
       throw new Error("no canvas to measure a text");
     }
     context.font = getComputedStyle(step).font;
+    const words = phrase.trim().split(/\s+/).length;
     return {
       height: list.getBoundingClientRect().height,
       width: list.getBoundingClientRect().width,
       content: range.getBoundingClientRect().width,
-      phrase: context.measureText(phrase).width,
+      word: context.measureText(phrase).width / words,
     };
   }, PHRASE);
 }
@@ -177,10 +180,11 @@ async function nameProject(page: Page, address: string, name: string): Promise<v
       const asked = route.request();
       const response = await page.request.get(asked.url(), { headers: asked.headers() });
       const body = (await response.text()).replaceAll(PROJECT_NAME, name);
-      // The body is read decoded and its length changed: those two headers no longer tell it.
+      // The body is read decoded and its length changed: those three headers no longer tell it.
       const headers = Object.fromEntries(
         Object.entries(response.headers()).filter(
-          ([key]) => key !== "content-encoding" && key !== "content-length",
+          ([key]) =>
+            key !== "content-encoding" && key !== "content-length" && key !== "transfer-encoding",
         ),
       );
       await route.fulfill({ status: response.status(), headers, body });
@@ -197,10 +201,12 @@ test("the title of a screen of a project does not move for a project of a long n
   const before = await measure(page, screen);
   const one = await crumbOf(page);
   // The name is chosen for the width measured: the crumb as it stands is on one line, and the name
-  // is lengthened until the crumb takes one line and a half, which is two lines whatever the font,
-  // the code of the project or the width of the bar.
-  const repeated = Math.ceil((1.5 * one.width - one.content) / one.phrase);
-  const name = `${PROJECT_NAME} ${PHRASE.repeat(Math.max(1, repeated))}`.trim();
+  // is lengthened, word by word, until the crumb takes about one line and four tenths, which is two
+  // lines whatever the font, the code of the project or the width of the bar, and not three.
+  const words = PHRASE.trim().split(/\s+/);
+  const count = Math.max(1, Math.ceil((1.4 * one.width - one.content) / one.word));
+  const added = Array.from({ length: count }, (_, index) => words[index % words.length]);
+  const name = `${PROJECT_NAME} ${added.join(" ")}`.trim();
   await nameProject(page, screen.address, name);
   await page.goto(screen.address);
   await untilHydrated(page);
@@ -230,6 +236,9 @@ interface Rules {
   readonly bar: number;
   readonly list: string;
   readonly overflow: string;
+  /** The display of the first separator and of the first item of the crumb. */
+  readonly separator: string;
+  readonly item: string;
 }
 
 /** Open the screen of a project at a width and read what the bar, the list and a step lay out. */
@@ -240,13 +249,17 @@ async function rulesAt(page: Page, screen: AppScreen, width: number): Promise<Ru
     const bar = document.querySelector("header");
     const list = document.querySelector('[data-slot="breadcrumb-list"]');
     const step = document.querySelector('[data-slot="breadcrumb-page"]');
-    if (bar === null || list === null || step === null) {
-      throw new Error("the shell has no bar, list or step");
+    const separator = document.querySelector('[data-slot="breadcrumb-separator"]');
+    const item = document.querySelector('[data-slot="breadcrumb-item"]');
+    if (bar === null || list === null || step === null || separator === null || item === null) {
+      throw new Error("the shell has no bar, list, step, separator or item");
     }
     return {
       bar: bar.getBoundingClientRect().height,
       list: getComputedStyle(list).display,
       overflow: getComputedStyle(step).overflow,
+      separator: getComputedStyle(separator).display,
+      item: getComputedStyle(item).display,
     };
   });
 }
@@ -263,6 +276,10 @@ test("the bar, the list and the steps of the crumb change at the same width, 144
   expect(narrow.overflow, "a step at 1439 points").toBe("hidden");
   expect(wide.list, "the list at 1440 points").toBe("block");
   expect(wide.overflow, "a step at 1440 points").toBe("visible");
+  expect(narrow.separator, "the first separator at 1439 points").not.toBe("inline-block");
+  expect(wide.separator, "the first separator at 1440 points").toBe("inline-block");
+  expect(narrow.item, "the first item at 1439 points").not.toBe("inline");
+  expect(wide.item, "the first item at 1440 points").toBe("inline");
   // 1440: the bar keeps the height of two lines (4 rem), the crumb wrapped or not.
   expect(narrow.bar, "the bar at 1439 points").toBeLessThan(64);
   expect(wide.bar, "the bar at 1440 points").toBeGreaterThanOrEqual(64);

@@ -35,7 +35,7 @@ import { type ShownProject, useShownProject } from "./shown-project";
  * and from it the crumb read whole, wrapped as a text. `TopBar` reads the same breakpoint for the
  * height of its bar.
  */
-const LIST = "flex-nowrap wide:block wide:flex-wrap";
+const LIST = "flex-nowrap wide:block";
 const ITEM = "wide:inline";
 const STEP = "wide:overflow-visible wide:break-words wide:whitespace-normal";
 const SEPARATOR = "wide:mx-1.5 wide:inline-block wide:align-middle";

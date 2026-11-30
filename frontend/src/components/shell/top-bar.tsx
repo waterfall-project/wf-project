@@ -36,7 +36,8 @@ export interface TopBarProps {
  * Render the bar of the shell. From 1440 points the breadcrumb is read whole and wraps to a second
  * line (`Breadcrumbs`, US-3780): the bar keeps the height of two lines there, whether the crumb
  * wraps or not, so that the title of a screen stays at the same height from one screen to the next
- * (US-3800, #3545).
+ * (US-3800, #3545). The crumb is read whole, wrapped and not bounded: a name of three lines makes
+ * the bar taller, which the design accepts.
  *
  * The 1440 points are the breakpoint `wide` of the theme (`theme/globals.css`), written once: this
  * bar, `Breadcrumbs` and no other read it.

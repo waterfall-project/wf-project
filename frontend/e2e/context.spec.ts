@@ -280,10 +280,11 @@ test("at 360 points the fact of the revision, wrapped, keeps a vertical gap betw
   await compile(page.request, `${IN_REVISION}/planning`);
   await page.setViewportSize({ width: 360, height: 800 });
   await openHydrated(page, `${IN_REVISION}/planning`);
+  // The container of the fact is the parent of its term.
   const fact = banner(page)
-    .locator("div")
-    .filter({ has: page.getByRole("term").filter({ hasText: /^Révision$/ }) })
-    .last();
+    .getByRole("term")
+    .filter({ hasText: /^Révision$/ })
+    .locator("xpath=..");
   const lines = await fact.evaluate((element) => {
     const rows = [...element.children].map((child) => child.getBoundingClientRect());
     const style = getComputedStyle(element);

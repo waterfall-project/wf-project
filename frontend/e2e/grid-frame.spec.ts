@@ -60,6 +60,8 @@ const FILTER_FLOOR = 90;
 
 /** The height of a bar on one line, in pixels, as measured on every screen: its buttons and its search are 28 high. */
 const ONE_LINE = 28;
+/** The half point a sub-pixel layout adds to a height measured against ONE_LINE. */
+const SUBPIXEL = 0.5;
 
 /** Open a screen in a window, until its first grid shows and the page is hydrated. */
 async function open(page: Page, address: string, size: { width: number; height: number }) {
@@ -208,11 +210,13 @@ for (const address of SCREENS) {
         expect(grid.covered, `what the frame of ${where} covers`).toEqual([]);
         // The scroll bars the system draws beside the rows are in the width of the frame.
         expect(Math.abs(grid.bar - grid.frame), `the bar of ${where}`).toBeLessThanOrEqual(1);
-        expect(grid.barHeight, `the bar of ${where} on one line`).toBeLessThanOrEqual(ONE_LINE);
+        expect(grid.barHeight, `the bar of ${where} on one line`).toBeLessThanOrEqual(
+          ONE_LINE + SUBPIXEL,
+        );
         expect(
           grid.narrowBar.height,
           `the narrowed bar of ${where} on one line`,
-        ).toBeLessThanOrEqual(ONE_LINE);
+        ).toBeLessThanOrEqual(ONE_LINE + SUBPIXEL);
         // The bar narrowed scrolls rather than squeezes: what it holds, its scroll width, is the sum
         // of the least its children take, gaps included; none is squeezed under its own minimum,
         // the search keeping its `min-w-24` (96 points).
@@ -307,7 +311,14 @@ for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)])
   });
 }
 
-for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)]) {
+/**
+ * The screens where the bar of the grid has a neighbour that takes room, above or under it: the
+ * screen of the risks lays its bar alone in its column, where only its two edges are proved.
+ */
+for (const { address, neighbours } of [
+  { address: path(`${REVISION}/planning`), neighbours: true },
+  { address: path(`${REVISION}/risks`), neighbours: false },
+]) {
   test(`${address}: the padding of the bar of the grid, pulled back by its negative margin, takes no click from its neighbours, nor they from it (#5281)`, async ({
     page,
   }) => {
@@ -350,12 +361,17 @@ for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)])
       });
     expect(hit.top, "the top edge of the bar answers for the bar").toBe(true);
     expect(hit.bottom, "the bottom edge of the bar answers for the bar").toBe(true);
-    expect(hit.above ?? true, "the bottom edge of the element above the bar answers for it").toBe(
-      true,
-    );
-    expect(hit.under ?? true, "the top edge of the element under the bar answers for it").toBe(
-      true,
-    );
+    // A bar with no neighbour proves nothing on that side: where the screen has one, it is there, and each there answers.
+    expect(
+      hit.above !== null || hit.under !== null,
+      "the bar has a neighbour above or under it",
+    ).toBe(neighbours);
+    if (hit.above !== null) {
+      expect(hit.above, "the bottom edge of the element above the bar answers for it").toBe(true);
+    }
+    if (hit.under !== null) {
+      expect(hit.under, "the top edge of the element under the bar answers for it").toBe(true);
+    }
   });
 }
 
