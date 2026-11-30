@@ -149,7 +149,12 @@ const ALLOWED_IN_CLIENT: readonly string[] = [
 // gives one; a map, from the GeoJSON registered with it, which no chart registers. Nor do
 // react-markdown and remark-gfm (US-0580/L3), which turn the text of a page of the help into
 // elements: an image would load from its address, and the panel of the help renders none
-// (`allowedElements` of `help-panel.tsx`), its links being its own, followed in it. The session of
+// (`allowedElements` of `help-panel.tsx`), its links being its own, followed in it; nor in the view
+// of a text a user wrote (`markdown-view.tsx`, US-3740), whose links the user follows. Nor do those
+// of the editor of Markdown (US-3740): @tiptap/react, @tiptap/pm, @tiptap/starter-kit,
+// @tiptap/extension-link and @tiptap/markdown, on ProseMirror, marked and linkifyjs, edit a document
+// in the page — none of them calls the network, and the editor has no node of an image, which
+// alone would load an address. The session of
 // the front (US-0350) does reach the network, and is examined for its own lists,
 // IDENTITY_MODULES and REDIS_MODULES: openid-client and jose speak to the identity provider,
 // @redis/client to Redis. @prometheus-io/client counts and writes metrics, and reaches nothing
@@ -159,6 +164,12 @@ const DEPENDENCIES = [
   "@redis/client",
   "@tanstack/react-table",
   "@tanstack/virtual-core",
+  "@tiptap/extension-link",
+  "@tiptap/extension-list",
+  "@tiptap/markdown",
+  "@tiptap/pm",
+  "@tiptap/react",
+  "@tiptap/starter-kit",
   "class-variance-authority",
   "clsx",
   "echarts",

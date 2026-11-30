@@ -349,13 +349,25 @@ describe("the commands of the revision the screen reads in", () => {
 describe("the address of the screen of the revisions", () => {
   it.each([
     ["the project", "GET /projects/{project_id}"],
-    ["the revision it carries", "GET /projects/{project_id}/revisions/{revision_id}"],
     ["the history", "GET /projects/{project_id}/revisions"],
   ] as const)("is not found when the API does not find %s", async (_, route) => {
     server.answers = { ...server.answers, [route]: NOT_FOUND };
     await expect(RevisionsPage(at({ revision_id: DRAFT }))).rejects.toMatchObject({
       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     });
+  });
+
+  it("leads to its address without the revision it carries when the API does not find that one [US-3820]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}": NOT_FOUND,
+    };
+    const failure = await RevisionsPage(at({ revision_id: DRAFT })).catch(
+      (error: unknown) => error,
+    );
+    expect((failure as { digest: string }).digest).toMatch(
+      /^NEXT_REDIRECT;[a-z]+;\/projects\/[^/?;]+\/revisions;/,
+    );
   });
 
   it("fails as any read does when the API answers an error for the history, which the banner shares", async () => {

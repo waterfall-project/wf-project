@@ -4,7 +4,7 @@
 
 The register of the risks of the project, as the revision read holds them: their probability, their severity, their provision, the cost at occurrence of a risk occurred, their state. A risk is an uncertain event that would affect the cost or the schedule; its consequences are costed in an estimate of its own, and its provision — its severity weighted by its probability — is filed, as long as it is identified, on a task of the main structure. Occurred, it is no longer a risk but a fact: its own estimate joins the main structure.
 
-From top to bottom: the [provisions of the risks retained](FBS-4.6.2.md) and the risk coverage; the filter by state; the risk matrix, folded behind its command; the [risk register](FBS-4.6.1.md); and, when a risk is chosen, its detail beside the register — its description, its mitigation actions, its provision line with its category and its subproject, the history of its reviews.
+From top to bottom: the [provisions of the risks retained](FBS-4.6.2.md) and the risk coverage; the filter by state; the risk matrix, always drawn: the page scrolls to reach the bottom of the register; the [risk register](FBS-4.6.1.md); and, when a risk is chosen, its detail beside the register — its description, its mitigation actions, its provision line with its category and its subproject, the history of its reviews.
 
 ## Its commands
 
@@ -15,7 +15,7 @@ At the top of the screen:
 Above the register:
 
 - **Filter by state**: **Every state**, **Identified**, **Occurred**, **Dismissed**; the provisions and the register follow the filter; the matrix shows the identified risks alone, whatever the filter.
-- **Chart** unfolds or folds the risk matrix, a cloud of bubbles — the probability on the horizontal axis, the severity as a share of the base of the project on the vertical axis, each bubble as large as the severity in amount, in the colour and the shape of its zone (circle, diamond, triangle), on a white ground —, with under it the count of the identified risks by cell. A bubble clicked opens the detail of its risk.
+- **The risk matrix** is a cloud of bubbles — the probability on the horizontal axis, the severity as a share of the base of the project on the vertical axis, each bubble round, in the colour of its zone, its diameter measuring the severity of the risk in amount, relative to the heaviest of the chart, on a white ground; the zone also reads without colour, by its name written in its area and the stroke of its sides —, with under it the count of the identified risks by cell. A bubble clicked opens the detail of its risk.
 - **Search a label** and **Columns**.
 
 In the detail of a risk:

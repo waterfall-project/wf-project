@@ -252,7 +252,7 @@ export interface Examples {
     200: "backup_released" | "backup_retained";
   };
   "PATCH /me/preferences": {
-    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
+    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_details_panel" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
   };
   "PATCH /projects/{project_id}": {
     200: "project_updated";

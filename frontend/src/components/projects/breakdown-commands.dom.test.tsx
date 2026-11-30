@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
+import { ROW_SHADE } from "@/components/grid/row-selection";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { forgetMessages, readMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { expectCommandRule } from "@/test/command-rule";
 import { expectAccessible } from "@/test/axe";
 import { atCommit, atFocus } from "@/test/committed";
 import {
@@ -320,6 +322,54 @@ describe("the work breakdown edited in its grid", () => {
     );
   });
 
+  it("marks the row of the active cell by data-active-row, and the bar acts on that row, the focus on the bar [US-3690]", async () => {
+    serve();
+    render(list());
+    const marked = () =>
+      within(grid())
+        .getAllByRole("row")
+        .filter((row) => row.hasAttribute("data-active-row"));
+    const cell = await activate(ITEM);
+    const row = cell.closest("tr");
+    expect(marked()).toEqual([row]);
+    // The focus goes to the bar: the mark stays on the same row.
+    const add = screen.getByRole("button", {
+      name: `Ajouter un livrable au poste ${quoted(ITEM)}`,
+    });
+    add.focus();
+    expect(add).toHaveFocus();
+    expect(cell).not.toHaveFocus();
+    expect(marked()).toEqual([row]);
+    expect(row).toHaveClass(ROW_SHADE);
+    // The command acts on the marked row.
+    await userEvent.click(
+      screen.getByRole("button", { name: `Renommer le poste ${quoted(ITEM)}` }),
+    );
+    expect(screen.getByRole("textbox", { name: "Libellé" })).toHaveValue(ITEM);
+  });
+
+  it.each([
+    ["Ajouter un livrable au poste", "Ajoute un poste à ce lot, ou un livrable à ce poste."],
+    ["Renommer le poste", "Change le libellé de cet élément du lotissement."],
+    ["Supprimer le poste", "Supprime cet élément du lotissement, avec ce qu’il contient."],
+  ])("names the row marked in the tooltip of « %s » [US-3690]", async (command, help) => {
+    serve();
+    render(list());
+    await activate(ITEM);
+    const button = screen.getByRole("button", { name: `${command} ${quoted(ITEM)}` });
+    act(() => {
+      button.focus();
+    });
+    // The tooltip describes the button by its help; its text names the row marked, then says it.
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent(help);
+    // (Radix repeats the help in the copy it hides for the screen readers.)
+    const shown = document.querySelector('[data-slot="tooltip-content"]');
+    expect((shown?.textContent ?? "").replace(/\s+/g, " ")).toBe(
+      `${command} ${read(ITEM)}${help}${help}`,
+    );
+  });
+
   it.each([
     [
       PACKAGE,
@@ -606,21 +656,55 @@ describe("the work breakdown edited in its grid", () => {
     },
   );
 
-  it("offers the bar of the grid its one command on the header row, and in an empty grid, which says it holds no order item", async () => {
+  it("creates a work package from a filled button in the header of its card, and keeps the bar of the grid for the commands on a row [US-3800, #3546]", () => {
     serve();
-    const { unmount } = render(list());
-    await activate(PACKAGE);
+    const { container } = render(list());
+    const card = screen.getByRole("region", { name: "Lotissement" });
+    const create = within(card).getByRole("button", { name: "Nouveau lot" });
+    expect(create.closest('[data-slot="section-card-principal"]')).toHaveAttribute(
+      "data-does",
+      "create",
+    );
+    expect(create.closest('[data-slot="section-card-commands"]')).not.toBeNull();
+    // The bar of the grid does not repeat it.
     expect(
-      screen.getByRole("button", { name: `Renommer le lot ${quoted(PACKAGE)}` }),
-    ).toBeVisible();
+      within(card.querySelector<HTMLElement>("[data-grid-toolbar]") ?? card).queryByRole("button", {
+        name: "Nouveau lot",
+      }),
+    ).toBeNull();
+    expectCommandRule(container);
+  });
+
+  it("presents the commands of the bar on a row unavailable while no row is active, and says to select one [US-3800, #3546]", async () => {
+    serve();
+    render(list());
+    // The header row of the grid is active: no element to act on.
+    await activate(PACKAGE);
     await userEvent.keyboard("{ArrowUp}");
-    expect(screen.getByRole("button", { name: "Nouveau lot" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: /^(Renommer|Supprimer|Ajouter)/ })).toBeNull();
-    unmount();
-    // A work breakdown with no lot, read whole; the contract's example, its lots taken out.
+    const bar = screen
+      .getByRole("region", { name: "Lotissement" })
+      .querySelector("[data-grid-toolbar]");
+    const names = ["Ajouter un élément", "Renommer", "Supprimer"];
+    for (const name of names) {
+      const command = within(bar as HTMLElement).getByRole("button", { name });
+      expect(command).toHaveAttribute("aria-disabled", "true");
+      expect(command).toHaveAccessibleDescription("Sélectionnez d’abord une ligne du lotissement.");
+      await userEvent.click(command);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+    // A row made active: the commands name it and open.
+    await activate(PACKAGE);
+    const rename = screen.getByRole("button", { name: `Renommer le lot ${quoted(PACKAGE)}` });
+    expect(rename).not.toHaveAttribute("aria-disabled");
+    expect(within(bar as HTMLElement).queryByRole("button", { name: "Renommer" })).toBeNull();
+    await userEvent.click(rename);
+    expect(screen.getByRole("dialog")).toBeVisible();
+  });
+
+  it("offers its creation in an empty work breakdown, which says it holds no order item", () => {
+    serve();
     render(list(AVAILABLE, { ...WHOLE, work_packages: [] }));
     expect(screen.getByRole("button", { name: "Nouveau lot" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: /^(Renommer|Supprimer|Ajouter)/ })).toBeNull();
     expect(within(grid()).getByText("Aucun poste")).toBeInTheDocument();
   });
 

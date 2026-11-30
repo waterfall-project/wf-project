@@ -182,4 +182,10 @@ describe("the identifiers an address may hold", () => {
       expect(isUuid(refused)).toBe(false);
     }
   });
+
+  it("ignores a revision the address carries that is no UUID as an absent one, and names no project by it [US-3820] (#4160)", () => {
+    const search = new URLSearchParams({ revision_id: "not-a-uuid" });
+    expect(readContext(LIFECYCLE, search)?.revisionId).toBeUndefined();
+    expect(readContext(`/projects/not-a-uuid/lifecycle`, new URLSearchParams())).toBeUndefined();
+  });
 });

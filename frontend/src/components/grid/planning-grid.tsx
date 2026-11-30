@@ -541,8 +541,8 @@ export function PlanningGrid({
           structure,
           tasks: true,
           lines: false,
-          categories: undefined,
-          roles: undefined,
+          entry: undefined,
+          employed: [],
           rows: shown.items,
           version,
         }

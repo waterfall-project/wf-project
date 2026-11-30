@@ -44,9 +44,10 @@ import {
 } from "./remaining";
 import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
+import { employedBy } from "./structure-entry";
 import { useStructureGestures } from "./structure-gestures";
+import type { EntryReference } from "./structure-rules";
 import { useStructureVersion } from "./structure-version";
-import type { LineCategory } from "./structure-rules";
 
 /**
  * What the reading asks that is the scope of the grid, not a filter: the states of the tasks — the
@@ -87,10 +88,8 @@ export interface RemainingGridProps {
    * (US-0140); otherwise it is read only.
    */
   readonly editable: boolean;
-  /** The categories of expense a line is created from; with no role, none, and no line is created. */
-  readonly categories?: readonly LineCategory[] | undefined;
-  /** The roles a line of labour is created from. */
-  readonly roles?: readonly LineCategory[] | undefined;
+  /** What a line is created from; none, and no line is created. */
+  readonly entry?: EntryReference | undefined;
   /**
    * The sub-projects of the project, which the menu of the cells of a line offers it (US-0480): a
    * line is carried to one from the remaining to commit once the project is in progress; none, and
@@ -153,8 +152,7 @@ export function RemainingGrid({
   structureVersion,
   filters,
   editable,
-  categories,
-  roles,
+  entry,
   subprojects,
   query,
   preferences,
@@ -184,14 +182,15 @@ export function RemainingGrid({
           },
     [editable, subprojects],
   );
+  const employed = useMemo(() => employedBy(nodes.items), [nodes.items]);
   const gestures = useStructureGestures<RemainingNode>(
     editable
       ? {
           structure,
           tasks: true,
           lines: true,
-          categories,
-          roles,
+          entry,
+          employed,
           rows: nodes.items,
           version,
         }

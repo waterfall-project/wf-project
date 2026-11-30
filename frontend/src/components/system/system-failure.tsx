@@ -115,7 +115,7 @@ export function SystemFailure({ error, retry }: SystemFailureProps) {
   return (
     <Screen density="airy">
       <div role="alert" className="space-y-2">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
+        <h1 className="flex items-center gap-2 text-xl font-semibold">
           <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-destructive" />
           {t(`${FAILURE_TEXTS[failure.kind]}.title`)}
         </h1>

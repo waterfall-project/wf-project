@@ -748,6 +748,9 @@ const DROP_CLASSES: Readonly<Record<DropPlace, string>> = {
   into: "[&>td]:bg-accent [&>td]:font-semibold",
 };
 
+/** The shade of the cells of a row selected or active, the computed ones — which open a dialog — kept. */
+export const ROW_SHADE = "[&>td:not([aria-haspopup=dialog])]:bg-accent";
+
 /**
  * The attributes and the classes of a row of a grid that selects: its cells tinted, but the computed
  * ones — which open a dialog —, which keep the shade that tells them computed (WF-IHM-0030); and
@@ -758,7 +761,7 @@ export function selectedRow(selected: boolean | undefined, drop: DropPlace | und
     "aria-selected": selected,
     "data-drop": drop,
     className: cn(
-      selected === true ? "[&>td:not([aria-haspopup=dialog])]:bg-accent" : null,
+      selected === true ? ROW_SHADE : null,
       drop === undefined ? null : DROP_CLASSES[drop],
     ),
   };

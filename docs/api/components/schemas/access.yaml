@@ -481,6 +481,27 @@ GridPreferences:
         #2916). Optional: when absent — an account that has never written it —, the panel is
         closed. The server keeps the boolean as written, without knowing the grids; a `null` is
         refused with 422 on `/grids/<grid>/filters_open`.
+    details_panel:
+      type: object
+      required: [open, height]
+      description: >-
+        The state of the "Details" panel of the grid, under the grid and its Gantt (EP-37/US-3740):
+        whether it is open, and its height. Optional: when absent — an account that has never
+        written it —, the panel is closed, 260 pixels high. The server keeps it as written,
+        without knowing the grids; a `null` is refused with 422 on `/grids/<grid>/details_panel`.
+      properties:
+        open:
+          type: boolean
+          description: Open (`true`) or closed (`false`).
+        height:
+          type: integer
+          minimum: 120
+          maximum: 800
+          description: >-
+            The height of the panel, in pixels, from 120 to 800, kept while it is closed. Another
+            height is refused with 422, `VALUE_OUT_OF_RANGE` on
+            `/grids/<grid>/details_panel/height`, `fields[].params` naming the one bound crossed,
+            `minimum` at `120` or `maximum` at `800`.
     column_widths:
       type: object
       maxProperties: 256

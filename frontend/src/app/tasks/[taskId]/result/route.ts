@@ -30,7 +30,7 @@ import {
   refusedHref,
   type ResultRefusal,
 } from "@/components/tasks/result-refusal";
-import { isIdentifier } from "@/navigation/context";
+import { isUuid } from "@/navigation/context";
 
 /** The media types the contract declares for the result of a task, by the kind of its export. */
 const RESULT_TYPES: ReadonlySet<string> = new Set([
@@ -45,7 +45,7 @@ export async function GET(
   { params }: { params: Promise<{ taskId: string }> },
 ): Promise<Response> {
   const { taskId } = await params;
-  if (!isIdentifier(taskId)) {
+  if (!isUuid(taskId)) {
     return new Response(null, { status: 404 });
   }
   const from = new URL(request.url).searchParams.get(FROM);

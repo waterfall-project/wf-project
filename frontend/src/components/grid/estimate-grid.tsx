@@ -60,6 +60,7 @@ import {
 import type { GridQuery } from "./query";
 import type { RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
+import { employedBy } from "./structure-entry";
 import { useStructureGestures } from "./structure-gestures";
 import { useStructureVersion, waiting } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
@@ -291,14 +292,15 @@ export function EstimateGrid({
   );
   // The tasks and the lines are created and deleted where the estimate may be entered; the tasks where
   // the planning may too. The version the structure moves on to is the next paste's.
+  const employed = useMemo(() => employedBy(nodes.items), [nodes.items]);
   const gestures = useStructureGestures<EstimateNode>(
     editable
       ? {
           structure,
           tasks: tasksEditable,
           lines: true,
-          categories: reference.categories,
-          roles: reference.roles,
+          entry: reference.entry,
+          employed,
           rows: nodes.items,
           version,
         }

@@ -607,7 +607,7 @@ describe("the reading of the help", () => {
 
   it.each([
     ["/", "FBS-4", "Projets"],
-    ["/projects/p", "FBS-4", "Projets"],
+    ["/projects/01926f3a-7c00-7000-8000-000000000001", "FBS-4", "Projets"],
     ["/projects/p/settings", "FBS-4.2", "Paramètres de projets"],
     ["/projects/p/revisions/r/timelines", "FBS-4.3.1", "Chronologies"],
     ["/projects/p/revisions/r/exchanges", "FBS-4.3.4", "Imports et exports"],

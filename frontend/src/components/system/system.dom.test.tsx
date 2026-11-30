@@ -100,7 +100,7 @@ describe("the screen of failure", () => {
   it("is set in the airy column, its title at the size of the airy ones, « Réessayer » an outlined command of the screen (US-2130)", () => {
     inLanguage(<SystemFailure error={forwarded(UNREACHABLE_DIGEST)} retry={vi.fn()} />);
     expect(screen.getByRole("main")).toHaveClass(...SCREEN.airy.split(" "));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("text-2xl");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("text-xl");
     const retry = screen.getByRole("button", { name: "Réessayer" });
     expect(retry).toHaveClass(...buttonVariants({ variant: "outline", size: "sm" }).split(" "));
     expect(retry).not.toHaveClass("bg-primary");

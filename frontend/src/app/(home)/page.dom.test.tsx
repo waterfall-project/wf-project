@@ -89,8 +89,8 @@ describe("the home, rendered", () => {
     expectCommandRule(container);
   });
 
-  it("titles the screen at the size of the airy screens (US-2130)", async () => {
+  it("titles the screen at the one size of every screen (US-2130, US-3800)", async () => {
     await renderHome();
-    expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("text-2xl");
+    expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("text-xl");
   });
 });

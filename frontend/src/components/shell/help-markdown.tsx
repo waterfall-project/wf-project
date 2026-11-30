@@ -12,33 +12,13 @@
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { TEXT_ELEMENTS } from "@/components/markdown/elements";
 import { type HelpTarget, linkTarget } from "@/help/help";
 
 import { HelpLink } from "./help-link";
 
 /** The elements a page of the help is rendered in; any other is dropped, its text kept. */
-const ALLOWED = [
-  "p",
-  "a",
-  "strong",
-  "em",
-  "del",
-  "code",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "h3",
-  "h4",
-  "table",
-  "thead",
-  "tbody",
-  "tr",
-  "th",
-  "td",
-  "br",
-  "hr",
-];
+const ALLOWED = [...TEXT_ELEMENTS, "h3", "h4"];
 
 /** The Markdown of a page of the help, its links resolved from the page it belongs to. */
 export function HelpMarkdown({

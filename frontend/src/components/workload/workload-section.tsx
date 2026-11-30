@@ -8,28 +8,26 @@
  *
  * A choice is an address: the basis, the marked revision and the node are parameters of the address
  * of the screen, which the server reads and sends to the API — the front filters nothing and
- * computes nothing (WF-ARC-0020); the choice keeps the other parameters of the address, the
- * filters of the context among them. Only the bases the project admits are offered: the reference
+ * computes nothing (WF-ARC-0020); a choice keeps the other parameters of the address, the
+ * filters of the context among them, and the lists follow the address back through the history.
+ * Only the bases the project admits are offered: the reference
  * budget with a reference revision, the remaining of a marked revision when the project has one, the
  * revision under way always. A basis the API refuses all the same is said unavailable, and why.
  *
  * The section is the card of the screen (`SectionCard`), the choice in it. The card is named by
- * `aria-label`, and each field by an identifier of its own: an identifier of `useId` in a server
+ * `aria-label`, and each list by an identifier of its own: an identifier of `useId` in a server
  * component may meet one of a client component of the shell (#251).
  */
-import { ChartColumnStacked, ListFilter } from "lucide-react";
-import Form from "next/form";
+import { ChartColumnStacked } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { components } from "@/api/generated/schema";
 import type { ReadOrRefused } from "@/api/problem";
 import type { ChartProvenance } from "@/components/chart/chart";
+import { ChoiceFilter } from "@/components/grid/choice-filter";
 import { treeLabel } from "@/components/reference/org-tree";
 import { SectionCard } from "@/components/shell/section-card";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 
 import { withoutTasks } from "./detail-rows";
 import { type WorkloadPlan, WorkloadChart } from "./workload-chart";
@@ -42,9 +40,6 @@ type Revision = components["schemas"]["Revision"];
 
 /** A node of the tree of organisation, as the API reads it. */
 type OrgNode = components["schemas"]["OrgNode"];
-
-/** The parameters of the address that the choice of the workload sets. */
-export const WORKLOAD_PARAMETERS = ["basis", "workload_revision", "org_node_id"] as const;
 
 /**
  * The refusals of what the workload is asked on, which the screen says unavailable, and why
@@ -101,12 +96,6 @@ export interface WorkloadAsked {
   readonly orgNode: string | undefined;
 }
 
-/** The address of the screen: its path, and its parameters as Next hands them, in their order. */
-export interface WorkloadAddress {
-  readonly pathname: string;
-  readonly parameters: readonly (readonly [string, string])[];
-}
-
 /** The workload of the project, what it can be asked on, and where its image comes from. */
 export interface WorkloadSectionProps {
   readonly workload: WorkloadRead;
@@ -117,7 +106,6 @@ export interface WorkloadSectionProps {
   readonly marked: readonly Revision[];
   /** The nodes of organisation, as the API lists them. */
   readonly orgNodes: readonly OrgNode[];
-  readonly address: WorkloadAddress;
   /** The project, which the image names. */
   readonly project: { readonly label: string; readonly code: string };
   /** The revision of the address, which may be the one the workload is computed on. */
@@ -150,85 +138,65 @@ function useComputedOn(): (workload: WorkloadPlan, known: readonly Revision[]) =
   };
 }
 
-/** A field of the choice of the workload: its label and its list, named by its parameter. */
-function Choice({
-  label,
-  name,
-  selected,
-  children,
-}: {
-  readonly label: string;
-  readonly name: (typeof WORKLOAD_PARAMETERS)[number];
-  readonly selected: string;
-  readonly children: ReactNode;
-}) {
-  const id = `workload-${name}`;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <NativeSelect id={id} name={name} defaultValue={selected}>
-        {children}
-      </NativeSelect>
-    </div>
-  );
-}
-
-/** The choice of the basis, of the marked revision and of the node of organisation. */
+/**
+ * The choice of the basis, of the marked revision and of the node of organisation: three lists
+ * that follow the address (`ChoiceFilter`), never a form of their own, so that the history brings
+ * them back with it (#4458, FPL-08). The basis the address does not name is the revision under
+ * way, the choice that lifts the filter. The basis of a marked revision is refused without one
+ * (422): the page reads the first marked revision when the address names none, and `asked` carries
+ * the one read, which the list of the marked revisions then shows.
+ */
 function WorkloadChoices({
   asked,
   bases,
   marked,
   orgNodes,
-  address,
-}: Pick<WorkloadSectionProps, "asked" | "bases" | "marked" | "orgNodes" | "address">) {
+}: Pick<WorkloadSectionProps, "asked" | "bases" | "marked" | "orgNodes">) {
   const t = useTranslations();
   const markedName = useMarkedName();
-  const carried = address.parameters.filter(
-    ([name]) => !(WORKLOAD_PARAMETERS as readonly string[]).includes(name),
-  );
   return (
-    <Form action={address.pathname} scroll={false} className="flex flex-wrap items-end gap-3">
-      {carried.map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      <Choice label={t("workload.basis")} name="basis" selected={asked.basis}>
-        {bases.map((basis) => (
-          <option key={basis} value={basis}>
-            {t(`enums.WorkloadBasis.${basis}`)}
-          </option>
-        ))}
-      </Choice>
+    <div className="flex flex-wrap items-end gap-3">
+      <ChoiceFilter
+        id="workload-basis"
+        name="basis"
+        label={t("workload.basis")}
+        every={t("enums.WorkloadBasis.current_remaining")}
+        choices={bases
+          .filter((basis) => basis !== "current_remaining")
+          .map((basis) => ({ value: basis, text: t(`enums.WorkloadBasis.${basis}`) }))}
+        chosen={asked.basis === "current_remaining" ? undefined : asked.basis}
+      />
       {bases.includes("marked_remaining") ? (
-        <Choice
-          label={t("workload.markedRevision")}
+        <ChoiceFilter
+          id="workload-revision"
           name="workload_revision"
-          selected={asked.revision ?? marked[0]?.revision_id ?? ""}
-        >
-          {marked.map((revision) => (
-            <option key={revision.revision_id} value={revision.revision_id}>
-              {markedName(revision)}
-            </option>
-          ))}
-        </Choice>
+          label={t("workload.markedRevision")}
+          every={t("workload.chooseMarkedRevision")}
+          choices={marked.map((revision) => ({
+            value: revision.revision_id,
+            text: markedName(revision),
+          }))}
+          chosen={asked.revision}
+        />
       ) : null}
       {/* The nodes in the order of the tree the API gives, each set in by its depth; a node retains
           the roles of its descendants too. */}
-      <Choice label={t("workload.orgNode")} name="org_node_id" selected={asked.orgNode ?? ""}>
-        <option value="">{t("workload.allOrgNodes")}</option>
-        {orgNodes.map((node) => (
-          <option key={node.org_node_id} value={node.org_node_id}>
-            {treeLabel(
-              node.level,
-              t("reference.orgNodes.choice", { code: node.code, label: node.label }),
-            )}
-          </option>
-        ))}
-      </Choice>
-      <Button type="submit" variant="outline" size="sm">
-        <ListFilter aria-hidden="true" />
-        {t("workload.show")}
-      </Button>
-    </Form>
+      <ChoiceFilter
+        id="workload-org-node"
+        name="org_node_id"
+        label={t("workload.orgNode")}
+        every={t("workload.allOrgNodes")}
+        choices={orgNodes.map((node) => ({
+          value: node.org_node_id,
+          text: treeLabel(
+            node.level,
+            t("reference.orgNodes.choice", { code: node.code, label: node.label }),
+          ),
+        }))}
+        chosen={asked.orgNode}
+        unknown={t("workload.unknownOrgNode")}
+      />
+    </div>
   );
 }
 

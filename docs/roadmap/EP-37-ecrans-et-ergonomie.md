@@ -432,7 +432,7 @@ Une remarque de règle ou de calcul va à l'EPIC qui touche son code.
 
 ## US-3650 — « Insérer une ligne » : la nature d'abord, un sélecteur avec recherche, les rôles par nœud
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `createNode`, `listCostTypes`, `listCostCategories`, `listResourceRoles`,
   `listOrgNodes`, `listNodes`
@@ -570,7 +570,7 @@ WF-INTF-0180.
 
 ## US-3690 — La ligne active d'une grille est marquée, hors du focus
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — repère commun des grilles
 - **opérations** : `getWorkBreakdown`, `setWorkBreakdown`
 - **issue** : #5192
@@ -741,7 +741,7 @@ sur toute la hauteur de la grille, **afin de** savoir qu'elle se déplace et l'a
 
 ## US-3740 — Un éditeur Markdown commun, et le volet « Détails » du planning
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PLA-0130-A`
 - **opérations** : `updateTaskFacet`, `listNodes`, `getMe`, `updateMyPreferences`
 - **issue** : #5199
@@ -920,7 +920,7 @@ perdre entre les écrans d'un projet (#3543, #3544).
 
 ## US-3800 — Un même en-tête pour tous les écrans, et des boutons à la règle d'EP-25
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation commune des écrans
 - **opérations** : aucune
 - **issue** : #5208
@@ -945,7 +945,7 @@ une création toujours au même aspect, et des actions qui disent quand elles n'
 
 ## US-3810 — Le graphique des risques : des bulles rondes, toujours dessinées, lisibles sans couleur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getProjectRiskMatrix`, `getPortfolioRisks`, `updateMyPreferences`
 - **issue** : #5209
@@ -999,7 +999,7 @@ tendance, sa colonne et ce que l'aide en dit.
 
 ## US-3820 — Les écrans de projet suivent l'adresse : une révision perdue, un identifiant mal formé, le retour arrière
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse des écrans (revue du 2026-11-14)
 - **opérations** : `getProject`, `getRevision`, `getProjectWorkload`
 - **issue** : #5210

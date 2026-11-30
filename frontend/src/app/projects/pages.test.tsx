@@ -169,6 +169,8 @@ const EXAMPLE_BY_END = {
   ],
   "/cost-categories": ["GET /reference/cost-categories", "volume/cost_categories"],
   "/resource-roles": ["GET /reference/resource-roles", "resource_roles"],
+  "/cost-types": ["GET /reference/cost-types", "cost_types"],
+  "/org-nodes": ["GET /reference/org-nodes", "org_nodes"],
   "/subprojects": ["GET /projects/{project_id}/subprojects", "subprojects"],
   "/work-breakdown": ["GET /projects/{project_id}/work-breakdown", "work_breakdown"],
   "/risks": ["GET /projects/{project_id}/risks", "risks"],
@@ -264,6 +266,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/estimate-indicators/missing-rates": "missing_rates_none",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/risks": "risks",
@@ -883,7 +887,7 @@ function links(markup: string): string[] {
 }
 
 describe("the empty states of the shell", () => {
-  it("is not found for a revision its address carries that the API does not find", async () => {
+  it("leads to the address without a revision its address carries that the API does not find [US-3820]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}": NOT_FOUND,
@@ -892,7 +896,10 @@ describe("the empty states of the shell", () => {
       params: Promise.resolve({ projectId: PROJECT }),
       searchParams: Promise.resolve({ revision_id: REVISION }),
     });
-    await expect(page).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    const failure = await page.catch((error: unknown) => error as { digest: string });
+    expect((failure as { digest: string }).digest).toMatch(
+      new RegExp(`^NEXT_REDIRECT;[a-z]+;/projects/${PROJECT}[;?]`),
+    );
   });
 
   it("is not found at an address that names no project, before the API is asked", async () => {

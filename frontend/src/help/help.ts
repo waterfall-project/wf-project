@@ -14,7 +14,7 @@
  */
 import type { ColumnHelp, ColumnLabel } from "@/components/grid/columns";
 import type { Locale } from "@/i18n/locale";
-import { isIdentifier } from "@/navigation/context";
+import { isUuid } from "@/navigation/context";
 import { FUNCTION_GROUPS, findScreen } from "@/navigation/functions";
 import { HOME } from "@/navigation/home";
 
@@ -142,7 +142,7 @@ export function helpCodeAt(pathname: string): string | undefined {
   }
   const segments = pathname.split("/").slice(1);
   const [first, project, ...rest] = segments;
-  if (first === PROJECTS && project !== undefined && isIdentifier(project) && rest.length === 0) {
+  if (first === PROJECTS && project !== undefined && isUuid(project) && rest.length === 0) {
     return FUNCTION_GROUPS.find((each) => each.route === HOME)?.code;
   }
   return findScreen(segments)?.fn.code;

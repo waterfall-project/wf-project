@@ -58,6 +58,7 @@ export function Breadcrumbs({
     <>
       <Separator orientation="vertical" className="h-4!" />
       <Breadcrumb aria-label={t("breadcrumbs.label")} className="min-w-0 flex-1">
+        {/* 1440: the same threshold as the height of the bar (`TopBar`) and of the steps (`ui/breadcrumb.tsx`). */}
         <BreadcrumbList className="flex-nowrap min-[1440px]:flex-wrap">
           {crumbs.map((crumb, index) => {
             const last = index === crumbs.length - 1;
