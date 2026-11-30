@@ -186,6 +186,20 @@ test("scrolls through the thousand tasks and their lines, its header and its tot
   await expect(totals).toBeInViewport({ ratio: 1 });
 });
 
+/** [US-3730] The separator spans the whole height of the frame, header and rows, with its cursor. */
+async function expectFullHeight(handle: Locator, frame: Locator): Promise<void> {
+  const [grip, bounds] = await Promise.all([handle.boundingBox(), frame.boundingBox()]);
+  expect(grip?.height).toBeGreaterThan(200);
+  expect(grip?.y).toBeLessThanOrEqual((bounds?.y ?? 0) + 2);
+  await expect(handle).toHaveCSS("cursor", "col-resize");
+}
+
+/** [US-3730] A double click on the separator gives the width by default back. */
+async function expectResetByDoubleClick(handle: Locator, initial: string | null): Promise<void> {
+  await handle.dblclick();
+  await expect(handle).toHaveAttribute("aria-valuenow", initial ?? "");
+}
+
 test.describe("on a low window", () => {
   test.use({ viewport: { width: 700, height: 300 } });
 
@@ -339,7 +353,8 @@ test.describe("on a narrow window", () => {
     const box = scroller(planning);
     const gantt = planning.getByRole("columnheader", { name: "Gantt" });
     const label = planning.getByRole("columnheader", { name: "Libellé" });
-    const handle = planning.getByRole("separator", { name: "Largeur de la colonne Gantt" });
+    // The separator is beside the frame, over it, not in the grid: a separator is no part of a grid.
+    const handle = page.getByRole("separator", { name: "Largeur du Gantt" });
     // The right edge of the rows of the frame, and that of a cell.
     const edge = () =>
       box.evaluate(
@@ -354,7 +369,10 @@ test.describe("on a narrow window", () => {
 
     // Dragged to the left as far as it goes, the Gantt takes its widest, against the right edge of
     // the frame: the row numbers and the label stay uncovered, and the widest column between them.
+    const initial = await handle.getAttribute("aria-valuenow");
     const grip = await handle.boundingBox();
+    // [US-3730] The separator spans the whole height of the frame, header and rows.
+    await expectFullHeight(handle, box);
     const y = (grip?.y ?? 0) + (grip?.height ?? 0) / 2;
     await page.mouse.move((grip?.x ?? 0) + 2, y);
     await page.mouse.down();
@@ -395,6 +413,9 @@ test.describe("on a narrow window", () => {
     }
     expect(reached).toContain("description");
     expect(reached.at(-1)).toBe("gantt");
+
+    // [US-3730] A double click on the separator gives the Gantt its width by default back.
+    await expectResetByDoubleClick(handle, initial);
   });
 });
 

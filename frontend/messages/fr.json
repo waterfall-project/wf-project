@@ -294,6 +294,7 @@
       "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant."
     },
     "resize": "Largeur de la colonne {column}",
+    "resizeGantt": "Largeur du Gantt",
     "empty": "Aucune ligne ne répond à la demande.",
     "search": {
       "label": "Rechercher un libellé",

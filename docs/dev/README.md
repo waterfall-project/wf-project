@@ -1166,7 +1166,9 @@ them, and the grid renders the rows in the order received, the totals of the res
 footer — TanStack Table records no sorted, filtered or grouped model there. On the keyboard, the
 grid is a single tab stop, its active cell, which the arrows move, header included — its buttons
 and its handles out of the tabbing —: Enter or Space on a header sorts its column, Shift and the
-arrows widen or narrow it (ARIA `grid` pattern, #182). A write refusal stays said until the user
+arrows widen or narrow it (ARIA `grid` pattern, #182). The separator between the table and the
+Gantt (`tabIndex={0}`, WF-IHM-0100-A), outside the grid, is one more tab stop, right after it: the
+arrows move it, Enter does nothing there. A write refusal stays said until the user
 closes its notice (`OutcomeNotice`, `dismissible`), whatever succeeds after it. Only the visible
 rows are rendered (`row-window.ts`, on `@tanstack/virtual-core`): the virtualiser is read as a
 store whose snapshot is a datum, which changes only when the window moves. The React Compiler is

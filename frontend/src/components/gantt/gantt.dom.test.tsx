@@ -103,7 +103,7 @@ function ganttOf(label: string): HTMLElement {
 
 /** The handle on the left edge of the Gantt, which splits the table from it. */
 function splitHandle(): HTMLElement {
-  return screen.getByRole("separator", { name: "Largeur de la colonne Gantt" });
+  return screen.getByRole("separator", { name: "Largeur du Gantt" });
 }
 
 /** The widths of the columns of the planning the grid recorded, in the order it recorded them. */
@@ -549,9 +549,8 @@ describe("the Gantt of the planning", () => {
     expect(description).not.toHaveClass("sticky");
     const frame = screen.getByRole("treegrid", { name: "Grille de planning" }).parentElement;
     expect(frame).toHaveStyle({ scrollPaddingInlineEnd: "400px" });
-    // Its handle is on its left edge, where it meets the table.
-    expect(header).toContainElement(splitHandle());
-    expect(splitHandle()).toHaveClass("left-0");
+    // Its separator is no longer in its header: it lies over the whole frame (US-3730).
+    expect(header).not.toContainElement(splitHandle());
   });
 
   // aucune exigence : propre à l'US (US-0530, la colonne du Gantt épinglée et sa poignée).

@@ -24,6 +24,7 @@ import {
   held,
   refusedConnection,
 } from "@/test/fixtures";
+import { heldLink } from "@/test/held-link";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 
@@ -624,6 +625,62 @@ describe("the exits of the lifecycle of a project", () => {
       "Modernisation du poste de commande",
     );
     expect(heldWhenTold.stop()).toEqual([null]);
+  });
+
+  it("holds a link clicked while the exit is written, and does not follow it when the API refuses it; the command runs nothing meanwhile [US-3830]", async () => {
+    const answer = held();
+    serve({ [EXIT]: CONFLICT }, answer.timing);
+    open();
+    const link = heldLink();
+    try {
+      await confirm("Terminer le projet");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-disabled", "true");
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-busy", "true");
+      await userEvent.click(exit("Terminer le projet"));
+      expect(screen.getByRole("form", { name: "Terminer le projet" })).toBeInTheDocument();
+
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Modernisation du poste de commande",
+      );
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-busy", "true");
+    } finally {
+      link.remove();
+    }
+  });
+
+  it("follows a link clicked while the exit is written once the API has applied it, and gives the command back [US-3830]", async () => {
+    const answer = held();
+    serve({ [EXIT]: "project_completed" }, answer.timing);
+    open();
+    const link = heldLink();
+    try {
+      await confirm("Terminer le projet");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-disabled", "true");
+
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await waitFor(() => {
+        expect(link.followed).toHaveBeenCalledOnce();
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("form")).toBeNull();
+      });
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-disabled");
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-busy", "true");
+    } finally {
+      link.remove();
+    }
   });
 
   it("says the permission the API finds missing, and reads nothing again", async () => {

@@ -210,6 +210,30 @@ Repris d'EP-30 au cadrage (décision de l'auteur du 2026-11-28) :
   couleur, même dessin au portefeuille — → US-3810 ; la tendance reste dans US-3160 ;
 - #4633 — `risks.spec.ts` trouve les bulles par un détail du rendu d'ECharts → US-3810.
 
+Constats des livreurs tranchés par l'auteur le 2026-11-30 (huit lots ajoutés, aucun report) :
+
+- US-3840b #5300 — #5220, instabilité ECONNRESET de la préparation du devis (`estimate-seed.ts`),
+  vue dans la file d'EP-13 puis dans celle d'EP-37 : les parcours sont ceux d'EPIC fusionnés, le
+  lot qui en établit la cause va dans la branche où elle a été vue la seconde fois ; avant les
+  autres lots prêts ;
+- US-3780b #5301 — #5249, #5253 (points 1, 2 et 4), #5288 (point 1) : les gardes de lisibilité ;
+  #5253 point 3 et #5288 point 2 acceptés tels quels ;
+- US-3800b #5302 — #5290, #5281, #5253 (points 5 et 6), le repli de #5284 : l'en-tête et le fil
+  d'Ariane, un seul seuil de 1440 points ; #5281 gardé ici plutôt qu'à EP-36 ;
+- US-3690b #5303 — #5257, #5258 : la ligne active sur une ligne en différence ;
+- US-3660b #5304 — #5286, #5250 : la saisie au clavier, gardée ici plutôt que reportée vers EP-30 ;
+- US-3820b #5305 — #5267 (option 2), #5278 ;
+- US-3810b #5306 — #5268, #5270 : le pliage mort de `Chart` retiré ; `risk_matrix` reste au
+  contrat ;
+- US-3880b #5307 — #5279 : la prop `density` de `PageHeader` retirée, après les autres lots ;
+- #5284, sa ligne de 157 colonnes → US-3880 ;
+- #5289 — US-3670 : les choix du lot gardés, le critère amendé (Ctrl+Inser pour la tâche
+  dessous ; « Insérer une ligne » sur une ligne active) ;
+- #5291 — US-3860 : le critère et la conception amendés, le diagnostic de #4903 étant faux ;
+- #5282 — FSO-10 : le poids du catalogue client (≈ 50 Ko compressés) accepté au-delà du seuil ;
+- #5272 — la borne de poids de la projection du reste à engager à 0,71, acceptée ;
+- #5273 — fermé sans suite (un doublon de `make screens`, non faux).
+
 ## Conception
 
 Écrite le 2026-11-28, après la validation des US par l'auteur le même jour, contre `main`
@@ -334,7 +358,9 @@ suivantes la réemploient sans la redéfinir.
   (`folded`, `onFold`) ; `bubbleSize` passe au diamètre proportionnel à la gravité, rapportée à la
   plus forte du graphique, avec un minimum ; chaque bulle porte un nom accessible que le parcours lit.
 - **Imports** (US-3860) : le refus d'un envoi annulé remonte par un rappel de l'écran des échanges,
-  qui le dit dans sa région d'avis ; `useSentImport` ne garde que `free()`.
+  qui le dit dans sa région d'avis ; les branches de `useSentImport` qui libèrent passent par une
+  même sortie, `release()` — l'état du hook, puis `free()` (#5291, décision de l'auteur du
+  2026-11-30 : `free()` seul ne suffit pas, l'état du hook est distinct de celui de `FileDrop`).
 - **Structure des coûts** (US-3870) : la vue du portefeuille lit `share.is_computable`, sa raison et
   ses taux manquants, sans calcul.
 - **La garde des 100 colonnes** (US-3880) : la règle `@stylistic/max-len` de
@@ -529,9 +555,10 @@ des tâches (#4952).
   d'abord « Insérer une ligne » — en fin de tâche sur une tâche, juste après la ligne sur une
   ligne —, puis monter, descendre et supprimer la ligne, puis, après un séparateur, un sous-menu
   « Structure des tâches » : tâche dessous, sous-tâche, indenter, désindenter ;
-- propre à l'US : dans ces deux grilles, la touche Inser insère une ligne ; les gestes de tâche
-  gardent leurs combinaisons, affichées dans le menu ; le bouton principal de la barre est
-  « Insérer une ligne » (décision de l'auteur du 2026-11-25) ;
+- propre à l'US : dans ces deux grilles, la touche Inser insère une ligne ; la tâche dessous
+  prend Ctrl+Inser, les autres gestes de tâche gardent leurs combinaisons, affichées dans le menu ;
+  sur une ligne active, le bouton principal de la barre est « Insérer une ligne » (décision de
+  l'auteur du 2026-11-25, précisée le 2026-11-30, #5289) ;
 - propre à l'US : le planning garde son ordre actuel ;
 - propre à l'US : un parcours ouvre le menu d'une cellule du devis et lit « Insérer une ligne » en
   première entrée, puis les gestes de tâche dans « Structure des tâches » ; le même parcours sur le
@@ -719,7 +746,7 @@ pas une migration.
 
 ## US-3730 — Le séparateur de la table et du Gantt se voit sur toute la hauteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`
 - **opérations** : `updateMyPreferences`
 - **issue** : #5198
@@ -1030,7 +1057,7 @@ tomber sur « introuvable » pour un projet qui existe (#4458, #4160).
 
 ## US-3830 — Les commandes de sortie et de marquage sont retenues et gardées pendant l'écriture
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse des commandes (revue du 2026-11-14)
 - **opérations** : `exitProject`, `markRevision`
 - **issue** : #5211
@@ -1091,6 +1118,12 @@ qui ne fait rien, **afin de** ne pas chercher en vain (#4461).
   compressé comme le sert Caddy ; il n'est corrigé que s'il dépasse le seuil que la conception
   fixe, et sinon FSO-10 est fermé avec la mesure.
 
+**Notes de réalisation.** La coupe des espaces de noms faite, le catalogue client reste à ≈ 50 Ko
+compressés dans le document de l'écran du planning, le double du seuil : 67 espaces sur 79 sont lus
+côté client, et une navigation cliente ne le renvoie pas. L'auteur accepte ce poids et garde la
+coupe et son recensement ; FSO-10 est fermé avec la mesure (#5282, décision de l'auteur du
+2026-11-30).
+
 ---
 
 ## US-3860 — Les imports : le refus d'un envoi annulé est dit, l'envoi libéré une fois
@@ -1107,8 +1140,9 @@ pendant qu'il partait, **afin de** savoir pourquoi le fichier n'a pas été reç
 
 - propre à l'US : le refus d'un envoi annulé en cours de route remonte en avis de l'écran des
   échanges, hors du formulaire, qui se ferme à l'annulation (décision de l'auteur du 2026-11-28) ;
-- propre à l'US : la zone de dépôt ne libère qu'une fois l'envoi d'un import terminé : `free()`
-  seul, dans les trois branches de `useSentImport`.
+- propre à l'US : la zone de dépôt ne libère qu'une fois l'envoi d'un import terminé : les
+  branches de `useSentImport` qui libèrent passent par une même sortie (décision de l'auteur du
+  2026-11-30, #5291).
 
 ---
 
