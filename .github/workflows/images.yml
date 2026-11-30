@@ -16,9 +16,14 @@
 # would each pay the hour of runner of the paths: publish pushes the images under the tags of their
 # commit and of their branch, and says the version they are to take (version.env); reference keeps
 # the archive of the reference set; paths plays the paths of the version on the Compose of
-# production of those images, by their digests, that set restored on it (make e2e-release); then
-# version poses the tag of the version on them (make release-version). A job that fails skips those
-# after it: a path that fails, and no image takes the version. Run by hand (workflow_dispatch, on
+# production of those images, by their digests, that set restored on it (make e2e-release); coverage
+# writes the report of coverage of the requirements and, from the 1.0, refuses a version that leaves
+# one uncovered (make release-coverage, US-3000, WF-QUA-0010-A); measures holds the report of the
+# measures of the version (make release-measures); floor holds the floor of Kubernetes of the chart
+# (make release-kubernetes, #5069); then version poses the tag of the version on the images (make
+# release-version) and keeps the reports and the digests with it, in a release of GitHub drafted
+# for the author (make release-assets, #4982). A job that fails skips those after it: a path that
+# fails, and no image takes the version. Run by hand (workflow_dispatch, on
 # main, an epic branch or the branch of a lot), the same flow tries a version before it is posed:
 # nothing is published, paths builds the images of the checkout itself and pushes them to a
 # registry of the run, as make production-trial does, and no tag is posed.
@@ -89,6 +94,7 @@ jobs:
           name: digests
           path: .waterfall/digests/
           if-no-files-found: error
+          include-hidden-files: true
 
   # The production platform on the images the job above published, pulled from the registry by the
   # digests it wrote, under a public name whose certificate the trial gives (US-3010): bootstrapped,
@@ -344,20 +350,117 @@ jobs:
           name: test-results-release
           path: frontend/test-results/
 
-  # US-3000 places the coverage of the requirements here, between the paths and the version: a job
-  # that needs paths, which version then needs too.
+  # The floor of Kubernetes of the chart (US-3000, #5069): the list of the versions the Kubernetes
+  # project maintains, drawn up again from its schedule (make release-kubernetes); a chart whose
+  # kubeVersion is older than the oldest of them is refused, and the list is kept with the version.
+  # It needs no image, and plays beside the paths: the version needs it too. Its `if` holds a
+  # function of status for the same reason as `reference`: `publish` is skipped by hand.
+  floor:
+    needs: publish
+    if: >-
+      !cancelled()
+      && (github.event_name == 'workflow_dispatch'
+      || (needs.publish.result == 'success' && needs.publish.outputs.version != ''))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make release-kubernetes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-kubernetes
+          path: .waterfall/release/
+          if-no-files-found: error
+          include-hidden-files: true
 
-  # The tag of the version, posed on the three images published, by their digests, once their paths
-  # passed (make release-version): at a push alone, never by hand. Its `if` holds no function of
-  # status: GitHub runs it only when every job it needs succeeded.
-  version:
+  # The coverage of the requirements (US-3000, WF-QUA-0010-A), after the paths: the report of
+  # coverage, which cites each F0 requirement with the tests or the record of acceptance of
+  # docs/recette that cover it, and from the 1.0 the refusal, by make requirements-release, of a
+  # version with an F0 requirement uncovered or whose record is out of date, named. Before the 1.0
+  # it refuses nothing (decision of the author of 2026-11-16). By hand, it tries the same.
+  # Its `if` holds a function of status because `publish` is skipped by hand, and a job whose needs
+  # include a skipped one is skipped without it: `paths` alone says whether the images were tried.
+  coverage:
     needs: [publish, paths]
+    if: ${{ !cancelled() && needs.paths.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make release-coverage
+      # Also when the coverage refuses the version: the report is then what names the requirement.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-coverage
+          path: .waterfall/release/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # The measures of the version (US-3000, WF-QUA-0060-A), after the coverage: the report of
+  # docs/measures/<version>.json exists, is the latest, and holds against the objectives. Its `if`
+  # is the implicit one: it runs when the coverage succeeded. By hand, the version is that of the
+  # repository (backend/pyproject.toml), not one this run wrote: the report of its measures must
+  # exist, and the job fails while docs/measures/ holds none for it (0.3.0 against a report of
+  # 0.4.0). Nothing is relaxed for a trial: the job says what a publication of that version lacks.
+  measures:
+    needs: coverage
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make release-measures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-measures
+          path: .waterfall/release/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # The tag of the version, posed on the three images published, by their digests, once their paths,
+  # their coverage, their measures and the floor of Kubernetes of their chart passed
+  # (make release-version): at a push alone, never by hand. Then the reports and the digests are kept
+  # with the version, in a release of GitHub, drafted for the author to publish (make
+  # release-assets, #4982): an artifact of this run expires. Its `if` holds no function of status:
+  # GitHub runs it only when every job it needs succeeded.
+  version:
+    needs: [publish, paths, floor, coverage, measures]
     if: github.event_name == 'push' && needs.publish.outputs.version != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    # Posing a tag is writing packages.
+    # Posing a tag is writing packages; drafting a release is writing contents.
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -379,3 +482,12 @@ jobs:
           name: digests
           path: .waterfall/digests/
       - run: make release-version
+      # The reports the jobs before kept, and the digests of the images: kept with the version (#4982).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: .waterfall/release/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: make release-assets

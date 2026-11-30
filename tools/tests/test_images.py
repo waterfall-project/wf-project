@@ -101,8 +101,11 @@ def test_the_job_that_publishes_alone_writes_packages_and_runs_the_makefile() ->
     # The trial of the production platform on the images published reads them alone (US-0430/L2);
     # the cache of the builds is written beside them, with no right to write packages: its builds
     # read the mirror of the images of Docker Hub (US-1900).
-    # The publication of a version follows them (US-2990/L4, tools/tests/test_release.py).
-    assert list(jobs) == ["publish", "trial", "cache", "reference", "paths", "version"]
+    # The publication of a version follows them (US-2990/L4, US-3000, tools/tests/test_release.py).
+    assert list(jobs) == [
+        *("publish", "trial", "cache", "reference", "paths"),
+        *("floor", "coverage", "measures", "version"),
+    ]
     assert jobs["cache"]["permissions"] == {"contents": "read", "packages": "read"}
     assert jobs["cache"]["steps"][-1] == {"run": "make build-cache"}
     assert jobs["trial"]["permissions"] == {"contents": "read", "packages": "read"}
@@ -122,7 +125,12 @@ def test_the_digests_published_are_kept_and_the_trial_runs_the_images_by_them() 
     kept = jobs["publish"]["steps"][-1]
     assert kept["uses"].startswith("actions/upload-artifact@")
     folder = KEPT
-    assert kept["with"] == {"name": "digests", "path": folder, "if-no-files-found": "error"}
+    assert kept["with"] == {
+        "name": "digests",
+        "path": folder,
+        "if-no-files-found": "error",
+        "include-hidden-files": True,
+    }
     steps = jobs["trial"]["steps"]
     given, exported, trial = steps[-3:]
     assert given["uses"].startswith("actions/download-artifact@")

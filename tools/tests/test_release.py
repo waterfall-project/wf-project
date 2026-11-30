@@ -105,7 +105,11 @@ def needs(job: Mapping[str, Any]) -> list[str]:
 
 
 def runs(event: str, version: str = "", failing: frozenset[str] = frozenset()) -> dict[str, str]:
-    """Play the jobs of the workflow as GitHub would: the result of each, a failure as told."""
+    """Play the jobs of the workflow as GitHub would: the result of each, a failure as told.
+
+    The steps are not run: a job is a success unless ``failing`` names it, whatever its ``make``
+    would say. What a recipe does is the test of that recipe's.
+    """
     results: dict[str, str] = {}
     for name, job in jobs().items():
         condition = str(job.get("if", "true"))
@@ -144,10 +148,10 @@ def test_the_publication_orders_the_images_the_paths_then_the_tag_of_the_version
     assert needs(found["paths"]) == ["publish", "reference"]
     assert "paths" in needs(found["version"])
     assert runs_of("paths")[-1] == "make e2e-release"
-    assert runs_of("version") == ["make release-version"]
+    assert runs_of("version") == ["make release-version", "make release-assets"]
     posing = [name for name in found if "make release-version" in runs_of(name)]
     assert posing == ["version"]
-    writing = [name for name, job in found.items() if job["permissions"]["packages"] == "write"]
+    writing = [name for name, job in found.items() if job["permissions"].get("packages") == "write"]
     assert writing == ["publish", "version"]
 
 
@@ -192,14 +196,16 @@ def test_a_version_raised_on_main_plays_the_paths_before_its_tag() -> None:
 def test_a_merge_that_raises_no_version_plays_no_paths() -> None:
     # Never at each merge into main: an hour of runner each time (decision of the author, #4122).
     played = runs("push")
-    assert {name: played[name] for name in ("reference", "paths", "version")} == dict.fromkeys(
-        ("reference", "paths", "version"), "skipped"
-    )
+    later = ("reference", "paths", "floor", "coverage", "measures", "version")
+    assert {name: played[name] for name in later} == dict.fromkeys(later, "skipped")
     assert played["publish"] == played["trial"] == "success"
 
 
 @pytest.mark.requirement("WF-QUA-0050-A")
 def test_by_hand_the_same_flow_is_played_on_images_built_here_and_no_tag_is_posed() -> None:
+    # The model plays each job as the success it is told to be: it says which jobs are played by
+    # hand, not that they pass. The measures do not, on the repository as it stands: it is at 0.3.0
+    # (backend/pyproject.toml) and docs/measures/ holds the report of 0.4.0 alone (US-3000).
     played = runs("workflow_dispatch")
     assert played == {
         "publish": "skipped",
@@ -207,6 +213,9 @@ def test_by_hand_the_same_flow_is_played_on_images_built_here_and_no_tag_is_pose
         "cache": "skipped",
         "reference": "success",
         "paths": "success",
+        "floor": "success",
+        "coverage": "success",
+        "measures": "success",
         "version": "skipped",
     }
     dispatched = [
@@ -218,6 +227,9 @@ def test_by_hand_the_same_flow_is_played_on_images_built_here_and_no_tag_is_pose
     assert dispatched == ["make images"]
     published = [step for step in steps("paths") if step.get("if") == "github.event_name == 'push'"]
     assert published[-1]["run"].startswith("grep '^WATERFALL_DIGEST_' .waterfall/digests/")
+    # A job that fails by hand stops what follows it, the measures as the others.
+    failed = runs("workflow_dispatch", failing=frozenset({"measures"}))
+    assert (failed["measures"], failed["version"]) == ("failure", "skipped")
 
 
 def test_the_version_the_publication_decided_is_what_the_jobs_after_it_read() -> None:
