@@ -11,7 +11,15 @@
  *
  * The form is part of the page, not a dialog: nothing else of the screen is withheld while it
  * is open. A refusal — a version name already taken, the revision marked meanwhile or changed
- * since it was read, the API out of reach — is told under it (`OutcomeNotice`).
+ * since it was read, the API out of reach — is told under it (`OutcomeNotice`), by the one notice
+ * the command holds, whose live region stays the same whether the form is open or closed while the
+ * screen is read anew: what it announces is announced once (#3594).
+ *
+ * The write is the command's, not the form's (US-3830): it holds the navigations of the page while
+ * it is under way (`useHeldCommand`, #688), and the command and the « Cancel » of the form are
+ * inactive meanwhile. Its answer reaches the form that asked it alone: a form closed and opened
+ * again is not closed by a success, and a refusal that came while it was closed is told when it
+ * opens.
  */
 "use client";
 
@@ -31,8 +39,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Command } from "./command";
 import { commandIcon, REVISION_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
-import { type ObjectNames, OutcomeNotice, useReadAnew } from "./outcome-notice";
-import { rejectedWrite } from "./rejection";
+import { useHeldCommand } from "./held";
+import { type ObjectNames, OutcomeNotice, useNoteRefusal, useReadAnew } from "./outcome-notice";
 import { WaitingIcon, waitingAttributes } from "./waiting";
 
 /** The marking the revision offers, the revision, and the names that name a conflict. */
@@ -42,17 +50,18 @@ export interface MarkCommandProps {
   readonly names: ObjectNames;
 }
 
-/** The form of the marking: the revision to mark, and what closes the form. */
+/** What the form asks the API to mark the revision with. */
+type Marking = Parameters<typeof markRevision>[2];
+
+/** The form of the marking: the revision to mark, and what closes it or sends it. */
 interface MarkFormProps {
   readonly id: string;
   readonly revision: Revision;
-  readonly names: ObjectNames;
   readonly onClose: () => void;
-  /** The marking is accepted: its task, which the command waits for, is followed. */
-  readonly onMarking: (taskId: string) => void;
-  /** What the API answered of a marking it did not accept, told under the form. */
-  readonly outcome: Outcome<unknown> | undefined;
-  readonly onOutcome: (outcome: Outcome<unknown> | undefined) => void;
+  /** The marking asked, which the command writes; the answer comes back to it, not to the form. */
+  readonly onSend: (mark: Marking, track: ReturnType<typeof useTrackTask>) => void;
+  /** Whether the write is under way: the form waits, and its « Cancel » runs nothing. */
+  readonly busy: boolean;
   /** Whether the screen is read anew after a marking lost once sent (US-2240, `useReadAnew`). */
   readonly reading: boolean;
 }
@@ -70,25 +79,15 @@ function markAim(revision: Revision): string {
  * Ask the version name of the marking — and, if the user wishes, a description of the
  * revision —, mark, and hand the task over to the tracker.
  */
-function MarkForm({
-  id,
-  revision,
-  names,
-  onClose,
-  onMarking,
-  outcome,
-  onOutcome: setOutcome,
-  reading,
-}: MarkFormProps) {
+function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProps) {
   const t = useTranslations();
+  // The tracker is the form's to ask — the command renders without one until the form opens — and
+  // goes with the marking to the command, which writes it.
   const track = useTrackTask();
   const field = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [missing, setMissing] = useState(false);
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a
-  // transition, whose end would wait for every other async action of the page (#1484).
-  const [busy, setBusy] = useState(false);
   const waiting = busy || reading;
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -112,27 +111,14 @@ function MarkForm({
       lock_version: revision.lock_version,
       ...(description === "" ? {} : { description }),
     };
-    const command = () => markRevision(revision.project_id, revision.revision_id, mark);
-    setBusy(true);
-    void command()
-      .catch(rejectedWrite())
-      .then((result) => {
-        setBusy(false);
-        if (result.kind === "done") {
-          track(result.data, { command, subject: name, aim: markAim(revision) });
-          onMarking(result.data.task_id);
-          onClose();
-        } else {
-          setOutcome(result);
-        }
-      });
+    onSend(mark, track);
   };
 
   return (
     <form
       id={id}
       aria-label={t("enums.RevisionCommand.mark")}
-      aria-busy={busy}
+      aria-busy={waiting}
       noValidate
       onSubmit={submit}
       className="space-y-2 rounded-md border p-3"
@@ -176,20 +162,22 @@ function MarkForm({
           <WaitingIcon waiting={waiting} icon={<Stamp aria-hidden="true" />} />
           {t("markRevision.submit")}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onClose}>
+        {/* While the API is asked, the form stays: its answer is told under it. */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-disabled={busy ? true : undefined}
+          onClick={() => {
+            if (!busy) {
+              onClose();
+            }
+          }}
+        >
           <X aria-hidden="true" />
           {t("markRevision.cancel")}
         </Button>
       </div>
-      <OutcomeNotice
-        outcome={outcome}
-        names={names}
-        subject={names[revision.revision_id]}
-        reading={reading}
-        onClear={() => {
-          setOutcome(undefined);
-        }}
-      />
     </form>
   );
 }
@@ -210,9 +198,43 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
   // here, where it stays mounted, so that the form closed and opened again waits as long.
   const reading = useReadAnew(outcome);
   const button = useRef<HTMLButtonElement>(null);
+  // The navigations of the page wait for the write, which this command keeps whatever its form does.
+  const held = useHeldCommand();
+  const note = useNoteRefusal();
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other async action of the page (#1484).
+  const [busy, setBusy] = useState(false);
+  // The form open, by its number — none when closed —, which a write carries to its answer: the
+  // answer closes the form that asked, not one opened again since.
+  const shown = useRef(0);
+  const opened = useRef(0);
+  // A refusal that came while the form was closed: told when it opens, not cleared.
+  const unseen = useRef(false);
   const close = () => {
+    shown.current = 0;
     setOpen(false);
     button.current?.focus();
+  };
+  const send = (mark: Marking, track: ReturnType<typeof useTrackTask>) => {
+    const asked = shown.current;
+    const command = () => markRevision(revision.project_id, revision.revision_id, mark);
+    setBusy(true);
+    void held(command()).then((result) => {
+      setBusy(false);
+      if (result.kind === "done") {
+        track(result.data, { command, subject: mark.version_name, aim: markAim(revision) });
+        setMarking(result.data.task_id);
+        if (shown.current === asked) {
+          close();
+        }
+      } else {
+        setOutcome(result);
+        if (shown.current === 0) {
+          unseen.current = true;
+          note(result, { subject: names[revision.revision_id] });
+        }
+      }
+    });
   };
   return (
     <div className="space-y-2">
@@ -223,16 +245,24 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
         icon={commandIcon(REVISION_COMMAND_ICONS.mark)}
         names={names}
         running={running}
-        writing={reading}
+        writing={busy || reading}
         disclosure={{
           expanded: open,
           controls: form,
           toggle: () => {
-            // Opened again, the form starts without the refusal told before, as a form mounted anew.
-            if (!open) {
+            if (open) {
+              close();
+              return;
+            }
+            // Opened again, the form starts without the refusal told before, as a form mounted
+            // anew — save one that came while it was closed, which it has not told yet.
+            if (!unseen.current) {
               setOutcome(undefined);
             }
-            setOpen(!open);
+            unseen.current = false;
+            opened.current += 1;
+            shown.current = opened.current;
+            setOpen(true);
           },
           ref: button,
         }}
@@ -241,16 +271,15 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
         <MarkForm
           id={form}
           revision={revision}
-          names={names}
           onClose={close}
-          onMarking={setMarking}
-          outcome={outcome}
-          onOutcome={setOutcome}
+          onSend={send}
+          busy={busy}
           reading={reading}
         />
-      ) : reading ? (
-        // The form closed while the screen is read anew: the command stays unavailable, and the
-        // notice of the marking that may have been done stays told as long (#3443).
+      ) : null}
+      {/* The one notice, the one live region: at the same place whether the form is open or closed
+          while the screen is read anew, so that the notice is announced once (#3594). */}
+      {open || reading ? (
         <OutcomeNotice
           outcome={outcome}
           names={names}

@@ -1021,7 +1021,7 @@ tomber sur « introuvable » pour un projet qui existe (#4458, #4160).
 
 ## US-3830 — Les commandes de sortie et de marquage sont retenues et gardées pendant l'écriture
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse des commandes (revue du 2026-11-14)
 - **opérations** : `exitProject`, `markRevision`
 - **issue** : #5211
