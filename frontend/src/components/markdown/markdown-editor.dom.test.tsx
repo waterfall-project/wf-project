@@ -210,6 +210,63 @@ describe("the editor of Markdown", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("leaves a late echo of the parent alone, the typing kept [US-3740] [#5264]", async () => {
+    const { text, rerender, onChange } = await edit("Texte");
+    const first = written(text, onChange);
+    const second = written(text, onChange);
+    expect(first).toBe("Texte!");
+    expect(second).toBe("Texte!!");
+    // A debounce of the parent answers with the first text after the second was given.
+    rerender(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <MarkdownEditor markdown={first ?? ""} label="Description" onChange={onChange} />
+      </NextIntlClientProvider>,
+    );
+    expect(text).toHaveTextContent("Texte!!");
+    // Still modified: the blur gives the text written.
+    const onBlur = vi.fn<(text: string) => void>();
+    rerender(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <MarkdownEditor
+          markdown={first ?? ""}
+          label="Description"
+          onChange={onChange}
+          onBlur={onBlur}
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.blur(text);
+    expect(onBlur).toHaveBeenCalledWith("Texte!!");
+  });
+
+  it("shows another text of the same content anew under another key [US-3740] [#5264]", async () => {
+    const onBlur = vi.fn<(text: string) => void>();
+    const onChange = vi.fn<(text: string) => void>();
+    const shown = (key: string) => (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <MarkdownEditor
+          key={key}
+          markdown="Même texte"
+          label="Description"
+          onChange={onChange}
+          onBlur={onBlur}
+        />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(shown("tâche A"));
+    const before = await screen.findByRole("textbox", { name: "Description" });
+    written(before, onChange);
+    expect(before).toHaveTextContent("Même texte!");
+    // The parent did not render what was written, and shows the task B of the same text.
+    rerender(shown("tâche B"));
+    const after = await screen.findByRole("textbox", { name: "Description" });
+    await waitFor(() => {
+      expect(after).toHaveTextContent(/^Même texte$/);
+    });
+    fireEvent.blur(after);
+    expect(onBlur).not.toHaveBeenCalled();
+  });
+
   it("gives its text when the text loses the focus [US-3740]", async () => {
     const user = userEvent.setup();
     const { text, onBlur } = await edit("Un texte");
