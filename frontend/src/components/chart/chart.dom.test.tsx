@@ -682,15 +682,21 @@ describe("the names laid over the points of a scatter (US-3810)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lays each name over its point in a named group, again after a resize, a change of theme and a change of names alone [WF-IHM-0100-A]", async () => {
-    const { scale, observers } = scaled();
-    const marks: { name: string; value: [string, string]; size: number }[] = [
-      { name: "R1 : zone rouge", value: ["2", "3"], size: 12 },
-    ];
-    const { rerender } = render(marked(marks));
+  const first = (): { name: string; value: [string, string]; size: number }[] => [
+    { name: "R1 : zone rouge", value: ["2", "3"], size: 12 },
+  ];
+
+  it("lays each name over its point in a named group [WF-IHM-0100-A]", async () => {
+    scaled();
+    render(marked(first()));
     expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
     expect(position("R1 : zone rouge")).toEqual(["14px", "24px"]);
-    // A resize: the axes have moved, the names follow.
+  });
+
+  it("lays the names again after a resize, the axes having moved [WF-IHM-0100-A]", async () => {
+    const { scale, observers } = scaled();
+    render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
     scale.value = 20;
     observers.forEach((notify) => {
       notify();
@@ -698,13 +704,24 @@ describe("the names laid over the points of a scatter (US-3810)", () => {
     await waitFor(() => {
       expect(position("R1 : zone rouge")).toEqual(["34px", "54px"]);
     });
-    // A change of theme draws again, and lays again.
+  });
+
+  it("lays the names again after a change of theme, which draws again [WF-IHM-0100-A]", async () => {
+    const { scale } = scaled();
+    render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
     scale.value = 30;
     document.documentElement.setAttribute("data-theme", "dark");
     await waitFor(() => {
       expect(position("R1 : zone rouge")).toEqual(["54px", "84px"]);
     });
-    // Other names, the same option: the drawing stays, the names are laid again on its axes.
+  });
+
+  it("lays the names again on the axes of the same drawing when the names alone change [WF-IHM-0100-A]", async () => {
+    const { scale } = scaled();
+    const { rerender } = render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
+    scale.value = 30;
     const calls = vi.mocked(init).mock.calls.length;
     rerender(marked([{ name: "R2 : zone jaune", value: ["1", "1"], size: 10 }]));
     await waitFor(() => {

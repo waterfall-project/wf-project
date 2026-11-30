@@ -980,9 +980,7 @@ keyboard, and it is said: the risks grid, on the same screen (project), gives th
 to the same data, through the link of the label of each row, and in the portfolio the table of the
 heaviest and `/portfolio/projects` suffice for it (#1253). The axes stay linear, at the exact
 values (WF-IHM-0100), even if the band from 0 to 1 % of severity measures only some fifteen points
-there: a piecewise scale would distort the reading of the positions. `folded` of `Chart` holds
-only for the initial state of the drawing — a button shows it and folds it thereafter —, and a
-later change of the prop neither folds nor unfolds it. A figure that receives `exported` offers
+there: a piecewise scale would distort the reading of the positions. A figure that receives `exported` offers
 the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an off-screen instance, in
 canvas rendering, at the size of an image, its title and its provenance (`useProvenance`) —
 project, revision of the calculation, what the figure is otherwise calculated on (`detail`: the
@@ -1077,9 +1075,8 @@ risks, the estimate, the remaining to commit, the actual costs and the two views
 performance and risks on one hand, value on the other; the banner of the reading context, an
 information band, is not one. On a filled screen (`Screen fill`), the totals row of the grid stays
 in the window under the cards, at 1366 and at 911 wide by 768 high: `e2e/grid-frame.spec.ts` checks
-it, risks included: the chart of their matrix, between the cards and the grid, starts folded
-(`folded` of `Chart`), a button shows it and folds it, because unfolded its height (288 points,
-`h-72`) does not leave the totals in the window at 768 high (#1252). _Check_: review;
+it, risks included: the chart of their matrix, always drawn between the cards and the grid (US-3810), makes the page
+scroll to the grid, and the totals stay in the window once it is reached (#1252). _Check_: review;
 `src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
 
 ### Grids

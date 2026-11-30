@@ -64,7 +64,7 @@ import {
 import { type ComposeOption, init, use as register } from "echarts/core";
 import { LabelLayout } from "echarts/features";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
-import { ChevronDown, ChevronUp, ImageDown } from "lucide-react";
+import { ImageDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -741,15 +741,6 @@ export interface ChartProps {
    * element named for it, which the pointer goes through. Memoised by the caller.
    */
   readonly marks?: readonly ChartMark[];
-  /**
-   * Whether the drawing starts folded, so that a screen short of room keeps what follows the
-   * chart in its window: a command shows it, and folds it again. The values stay under it. Only
-   * the initial state: a later change of the prop does not fold nor unfold the drawing. A chart
-   * given no state cannot be folded.
-   */
-  readonly folded?: boolean;
-  /** Called with the state the command just gave the drawing: `true` folded, `false` shown. */
-  readonly onFold?: (folded: boolean) => void;
 }
 
 /**
@@ -792,15 +783,11 @@ export function Chart({
   exported,
   onPoint,
   marks,
-  folded,
-  onFold,
 }: ChartProps) {
   const t = useTranslations("chart");
   const drawing = useRef<HTMLDivElement>(null);
   const probes = useRef<HTMLSpanElement>(null);
   const caption = useId();
-  const drawingId = useId();
-  const [shown, setShown] = useState(folded !== true);
   const [placed, setPlaced] = useState<readonly PlacedMark[]>([]);
   // The preference of the account: the one point every chart reads it at.
   const patterns = useChartPatterns();
@@ -861,7 +848,7 @@ export function Chart({
       instance.current = null;
       chart.dispose();
     };
-  }, [option, description, shown, patterns]);
+  }, [option, description, patterns]);
 
   // The names alone change, the drawing not: they are laid again on the axes it has.
   useEffect(() => {
@@ -888,22 +875,6 @@ export function Chart({
           {title}
         </span>
         <span className="flex flex-wrap gap-2">
-          {folded === undefined ? null : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-expanded={shown}
-              aria-controls={drawingId}
-              onClick={() => {
-                setShown(!shown);
-                onFold?.(shown);
-              }}
-            >
-              {shown ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-              {t("toggle")}
-            </Button>
-          )}
           {exported === undefined ? null : (
             <Button type="button" variant="outline" size="sm" onClick={exportImage}>
               <ImageDown aria-hidden="true" />
@@ -916,35 +887,24 @@ export function Chart({
       <span ref={probes} hidden>
         <Probes />
       </span>
-      {shown ? (
-        <div className="relative">
-          <div
-            key="drawing"
-            ref={drawing}
-            id={drawingId}
-            role="img"
-            aria-label={description}
-            className="h-72 w-full"
-          />
-          {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
-          {placed.length > 0 ? (
-            <div role="group" aria-label={t("marks")}>
-              {placed.map(({ name, x, y, size }, rank) => (
-                <span
-                  key={rank}
-                  role="img"
-                  aria-label={name}
-                  data-slot="chart-mark"
-                  className="pointer-events-none absolute"
-                  style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div key="folded" id={drawingId} />
-      )}
+      <div className="relative">
+        <div ref={drawing} role="img" aria-label={description} className="h-72 w-full" />
+        {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
+        {placed.length > 0 ? (
+          <div role="group" aria-label={t("marks")}>
+            {placed.map(({ name, x, y, size }, rank) => (
+              <span
+                key={rank}
+                role="img"
+                aria-label={name}
+                data-slot="chart-mark"
+                className="pointer-events-none absolute"
+                style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">{t("values")}</summary>
         <div {...values} className={cn("mt-2 overflow-x-auto", values.className)}>
