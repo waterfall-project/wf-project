@@ -216,12 +216,19 @@ describe("the cells Rôle and Catégorie entered by the search of the picker", (
   it("gives the focus back to the button Nœud of the cell at Tab from the last field of the popover, without validating [US-3660] [WF-IHM-0040-A]", async () => {
     const client = serve();
     const group = await openNodeFilter();
-    const popover = screen
-      .getByRole("combobox", { name: "Nœud" })
-      .closest<HTMLElement>("[role=dialog]");
-    const fields = popover?.querySelectorAll<HTMLElement>("select, button, input");
-    fields?.[fields.length - 1]?.focus();
+    screen.getByRole("checkbox").focus();
     await userEvent.keyboard("{Tab}");
+    expect(screen.queryByRole("combobox", { name: "Nœud" })).toBeNull();
+    expect(within(group).getByRole("button", { name: "Nœud" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Rôle" })).toBeInTheDocument();
+    expect(written(client)).toEqual([]);
+  });
+
+  it("gives the focus back to the button Nœud of the cell at Shift+Tab from the first field of the popover, without validating [US-3660] [WF-IHM-0040-A]", async () => {
+    const client = serve();
+    const group = await openNodeFilter();
+    screen.getByRole("combobox", { name: "Nœud" }).focus();
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
     expect(screen.queryByRole("combobox", { name: "Nœud" })).toBeNull();
     expect(within(group).getByRole("button", { name: "Nœud" })).toHaveFocus();
     expect(screen.getByRole("combobox", { name: "Rôle" })).toBeInTheDocument();

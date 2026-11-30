@@ -436,7 +436,9 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   /**
    * What a key types to open an entry: its character, but for the decimal key of the pad on a
    * duration or a number, which types the separator of the language (#4941). In a cell of
-   * predecessors it is no start of a link: the key types what it gives.
+   * predecessors it is no start of a link, the separator opens nothing valid: the key types what
+   * it gives, its native character. Once the entry is open it is otherwise (`takesPadDecimal`, in
+   * the editor): there the separator is the lag of a link, and the key types it (#5250).
    */
   const typedOn = (event: KeyboardEvent<HTMLElement>, at: CellPosition): string => {
     const kind = cellAt(at)?.entry?.kind;

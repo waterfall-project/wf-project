@@ -307,18 +307,25 @@ describe("the cells of a task entered in the grid of the planning", () => {
     });
   });
 
-  it("opens a cell of duration on the separator of the language at the decimal key of the pad, and a cell of predecessors on the native point [US-3680]", async () => {
+  it("opens a cell of duration on the separator of the language at the decimal key of the pad [US-3680]", async () => {
     serve({});
     render(grid(planning));
     const details = rowOf(planning, "Études de détail");
     cellAt(details, "duration").focus();
     pressPadDecimal(cellAt(details, "duration"));
     expect(await screen.findByRole("textbox")).toHaveValue(",");
-    await userEvent.keyboard("{Escape}");
+  });
+
+  it("opens a cell of predecessors on the native point at the decimal key of the pad, and types the separator of the language once it is open [US-3680] [#5250]", async () => {
+    serve({});
+    render(grid(planning));
     const reception = rowOf(planning, "Réception des études");
     cellAt(reception, "predecessors").focus();
     pressPadDecimal(cellAt(reception, "predecessors"));
-    expect(await screen.findByRole("textbox")).toHaveValue(".");
+    const field = await screen.findByRole("textbox");
+    expect(field).toHaveValue(".");
+    pressPadDecimal(field);
+    expect(field).toHaveValue(".,");
   });
 
   it("opens nothing at the decimal key of the pad that gives Delete, NumLock off [US-3680]", () => {
