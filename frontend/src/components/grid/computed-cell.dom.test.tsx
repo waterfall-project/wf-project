@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -569,5 +569,21 @@ describe("a value of a grid the server computes", () => {
       "A summary task takes its dates, its duration and its progress from its subtasks.",
       "It depends on:",
     ]);
+  });
+});
+
+describe("the value of a computed cell, cut to its box", () => {
+  it("bears its whole text as a tooltip on the pointer, without the browser of the end-to-end path [US-3780]", () => {
+    renderGrid("estimate");
+    const amount = cell("Raccordement des borniers", REFERENCE);
+    const value = amount.querySelector<HTMLElement>(".truncate");
+    if (value === null) {
+      throw new Error("The cell has no value box");
+    }
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(80);
+    fireEvent.mouseEnter(value);
+    expect(value.getAttribute("title")).toBe(value.textContent);
+    expect(value.getAttribute("title")).toMatch(/1\s000,00/);
   });
 });
