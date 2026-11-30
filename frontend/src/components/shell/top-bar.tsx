@@ -38,13 +38,12 @@ export interface TopBarProps {
  * wraps or not, so that the title of a screen stays at the same height from one screen to the next
  * (US-3800, #3545).
  *
- * The 1440 points are written in three places, which Tailwind reads as literals and cannot share:
- * here (`min-[1440px]:min-h-16`), in `Breadcrumbs` (the list that wraps) and in `ui/breadcrumb.tsx`
- * (the steps that stop truncating). They change together.
+ * The 1440 points are the breakpoint `wide` of the theme (`theme/globals.css`), written once: this
+ * bar, `Breadcrumbs` and no other read it.
  */
 export function TopBar({ navigable, account, language, theme, permissions }: TopBarProps) {
   return (
-    <header className="flex min-h-13 min-[1440px]:min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
+    <header className="flex min-h-13 wide:min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
       {navigable ? (
         <SidebarTrigger />
       ) : (

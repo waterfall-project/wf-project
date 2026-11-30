@@ -23,7 +23,7 @@ export function BreadcrumbList({ className, ...props }: ComponentProps<"ol">) {
     <ol
       data-slot="breadcrumb-list"
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-1.5 text-sm break-words text-muted-foreground min-[1440px]:block",
+        "flex min-w-0 flex-wrap items-center gap-1.5 text-sm break-words text-muted-foreground",
         className,
       )}
       {...props}
@@ -36,7 +36,7 @@ export function BreadcrumbItem({ className, ...props }: ComponentProps<"li">) {
   return (
     <li
       data-slot="breadcrumb-item"
-      className={cn("inline-flex min-w-0 items-center gap-1.5 min-[1440px]:inline", className)}
+      className={cn("inline-flex min-w-0 items-center gap-1.5", className)}
       {...props}
     />
   );
@@ -47,10 +47,7 @@ export function BreadcrumbLink({ className, ...props }: ComponentProps<typeof Li
   return (
     <Link
       data-slot="breadcrumb-link"
-      className={cn(
-        "min-w-0 truncate rounded-sm hover:text-foreground min-[1440px]:overflow-visible min-[1440px]:break-words min-[1440px]:whitespace-normal",
-        className,
-      )}
+      className={cn("min-w-0 truncate rounded-sm hover:text-foreground", className)}
       {...props}
     />
   );
@@ -61,10 +58,7 @@ export function BreadcrumbPage({ className, ...props }: ComponentProps<"span">) 
   return (
     <span
       data-slot="breadcrumb-page"
-      className={cn(
-        "min-w-0 truncate text-foreground min-[1440px]:overflow-visible min-[1440px]:break-words min-[1440px]:whitespace-normal",
-        className,
-      )}
+      className={cn("min-w-0 truncate text-foreground", className)}
       {...props}
     />
   );
@@ -77,10 +71,7 @@ export function BreadcrumbSeparator({ className, ...props }: ComponentProps<"li"
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn(
-        "shrink-0 [&>svg]:size-3.5 min-[1440px]:mx-1.5 min-[1440px]:inline-block min-[1440px]:align-middle",
-        className,
-      )}
+      className={cn("shrink-0 [&>svg]:size-3.5", className)}
       {...props}
     >
       <ChevronRight />

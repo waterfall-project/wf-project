@@ -58,8 +58,8 @@ const FILTERED = [
 /** The least width, in points, that a filter of the bar keeps when the bar is short of room. */
 const FILTER_FLOOR = 90;
 
-/** The height of a bar on one line, in pixels, at most: the buttons are 28 or 32 high. */
-const ONE_LINE = 34;
+/** The height of a bar on one line, in pixels, as measured on every screen: its buttons and its search are 28 high. */
+const ONE_LINE = 28;
 
 /** Open a screen in a window, until its first grid shows and the page is hydrated. */
 async function open(page: Page, address: string, size: { width: number; height: number }) {
@@ -304,6 +304,58 @@ for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)])
     expect(ring.spread, "the ring has a width").toBeGreaterThanOrEqual(3);
     expect(ring.topRoom, "room above the ring").toBeGreaterThanOrEqual(ring.spread);
     expect(ring.bottomRoom, "room under the ring").toBeGreaterThanOrEqual(ring.spread);
+  });
+}
+
+for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)]) {
+  test(`${address}: the padding of the bar of the grid, pulled back by its negative margin, takes no click from its neighbours, nor they from it (#5281)`, async ({
+    page,
+  }) => {
+    await compile(page.request, address);
+    await open(page, address, { width: 1440, height: 900 });
+    // The bar pads its box by 4 points a side and pulls it back by as much (`-my-1 py-1`): when the
+    // column of the screen spaces its children by less, the box lies over a neighbour. Each edge of
+    // the box, taken a point inside, is the bar's; each edge of a neighbour, a point inside, is its own.
+    const hit = await page
+      .locator("[data-grid-toolbar]")
+      .first()
+      .evaluate((bar) => {
+        bar.scrollIntoView({ block: "center" });
+        const owns = (owner: Element, x: number, y: number): boolean => {
+          const found = document.elementFromPoint(x, y);
+          return found !== null && owner.contains(found);
+        };
+        // The neighbours that take room: the line that hides a label for the readers of a screen
+        // (`sr-only`, one point) is none.
+        const room = (
+          element: Element | null,
+          next: "previousElementSibling" | "nextElementSibling",
+        ) => {
+          for (let one = element; one !== null; one = one[next]) {
+            if (one.getBoundingClientRect().height > 2) return one;
+          }
+          return null;
+        };
+        const box = bar.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const above = room(bar.previousElementSibling, "previousElementSibling");
+        const under = room(bar.nextElementSibling, "nextElementSibling");
+        return {
+          top: owns(bar, x, box.top + 1),
+          bottom: owns(bar, x, box.bottom - 1),
+          // Null for a bar with no neighbour on that side.
+          above: above === null ? null : owns(above, x, above.getBoundingClientRect().bottom - 1),
+          under: under === null ? null : owns(under, x, under.getBoundingClientRect().top + 1),
+        };
+      });
+    expect(hit.top, "the top edge of the bar answers for the bar").toBe(true);
+    expect(hit.bottom, "the bottom edge of the bar answers for the bar").toBe(true);
+    expect(hit.above ?? true, "the bottom edge of the element above the bar answers for it").toBe(
+      true,
+    );
+    expect(hit.under ?? true, "the top edge of the element under the bar answers for it").toBe(
+      true,
+    );
   });
 }
 

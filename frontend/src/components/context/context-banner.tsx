@@ -327,7 +327,7 @@ function RevisionFacts({
   // The revision read is offered too, checked; a project with no other has nothing to offer.
   const offered = options.some((option) => option.revision_id !== revision.revision_id);
   return (
-    <div className={`${FACT} flex-wrap`}>
+    <div className={`${FACT} flex-wrap gap-y-1`}>
       <dt className={FACT}>
         <GitBranch aria-hidden="true" className={ICON} />
         <span className={STATE_NAME}>{t("contextBanner.revision")}</span>
