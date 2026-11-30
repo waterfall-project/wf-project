@@ -451,7 +451,9 @@ frequency = "aucun passage relevé du 2026-11-05 au 2026-11-12 ; source nommée 
 cause = "hypothèse : la construction d'une image tire apt faute de cache de couches, et la source ne répond pas ; dépendance absente de l'inventaire d'US-1900"
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
-# `keycloak-image`. Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
+# `keycloak-image`, et du job `production / trial`, dont `make check-production` construit la même
+# image par `make images` (la première entrée suit la cause, ouverte, de #5240 : la couche de
+# préchauffage jamais reprise du cache ; #5145 est fermée). Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
 # « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
 # reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
 # commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
@@ -462,11 +464,11 @@ cause = "hypothèse : la construction d'une image tire apt faute de cache de cou
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
-issue = "#5145"
-job = '^keycloak-image$'
-step = 'build-keycloak'
+issue = "#5240"
+job = '^(?:keycloak-image|production / trial)$'
+step = 'build-keycloak|Run make check-production'
 message = '''Maven Central did not give the dependencies within \d+ s at attempt \d'''
-frequency = "aucun passage relevé avec la borne d'US-2800/L11 ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
+frequency = "1 passage avec la borne d'US-2800/L11 : le 2026-11-30 (46413787750, job 141831679272, `production / trial`, étape `Run make check-production`, file d'`epic/EP-13`, pr-5330 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
 cause = "hypothèse : Maven Central refuse ou ne répond pas, et Maven reprend sans rien écrire. Vu dans la file : trois échecs en 2,3 s sur un message de préfixe qui ne dit pas la réponse de Central (45937626405), une couche muette vingt minutes dont le journal ne dit pas pourquoi (46177172625). Reproduit localement, contre un faux dépôt : un 429 repris six fois en 210 s sans une ligne (ou plus, si la réponse porte un Retry-After), un dépôt muet qui échoue la requête au bout de 60 s, un 404 du greffon nommé par son préfixe qui donne le même message de préfixe et reste en cache dans le dépôt local. Ce que Central a répondu dans ces deux passages reste inconnu (`--quiet`, préfixe). US-2800/L11 borne chaque essai et le dit, nomme le greffon par ses coordonnées et redemande par `-U` : le prochain refus nommera son artefact et son statut"
 
 [[known]]
