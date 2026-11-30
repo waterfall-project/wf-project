@@ -135,8 +135,8 @@ export function orgNodeGrid(
     sorts: false,
     searched: true,
     ...(editable ? KEPT_ORG_STATE : {}),
-    // The handle of a row, which the nodes are dragged by (US-3710): the place of the node in the
-    // whole tree, the API numbering none of them.
+    // The handle of a row, which the nodes are dragged by (US-3710): the place of the node among
+    // those shown, the API numbering none of them.
     ...(editable && places !== undefined
       ? { rowNumber: (node: OrgNode) => places.get(node.org_node_id) ?? 0 }
       : {}),

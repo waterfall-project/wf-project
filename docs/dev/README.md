@@ -1081,6 +1081,8 @@ scroll to the grid, and the totals stay in the window once it is reached (#1252)
 
 ### Grids
 
+The tree of the organisation has a « N° » column for an account that modifies it: the number of a node is its place among the nodes shown, which the screen supplies by `rowNumber` since the API numbers none; it is the handle of the drag and drop (US-3710).
+
 A grid is the dense grid of `frontend/src/components/grid/` (US-0110), configured per screen: a
 `GridConfig` (`columns.ts`) names the key of its preferences, stable, its columns — key, label of
 the catalogue (`grid.columns.*`), format, alignment, default width, those of its cells the server
@@ -2593,7 +2595,8 @@ drops the rows the handles of `DenseGrid` drag. The tree of the organisation has
 (`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710): « Move under… » — which asks the
 node of arrival in a dialog — and « Place at the root », in the menu and on Alt+Shift+M and
 Alt+Shift+R, and the nodes dropped under a row by the handles of its grid, numbered by their place
-in the whole tree; never before or after a sibling, and never under a deactivated node, the node
+among the nodes shown — the API gives them in the order of the tree, so none is left without a number,
+whatever the filters; never before or after a sibling, and never under a deactivated node, the node
 itself or one of its descendants. Each node of a selection is written by `updateOrgNode`, one after
 the other, the first refusal stopping the others; the grid is read anew as soon as one has been
 written. A creation goes through

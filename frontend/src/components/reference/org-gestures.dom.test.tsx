@@ -202,6 +202,19 @@ describe("the gestures of the organisation", () => {
     expect(client.calls[0]?.body).toMatchObject({ parent_id: null });
   });
 
+  it("says a node and one other placed at the root in the singular [US-3710]", async () => {
+    serve();
+    show(CABLING, [CABLING, AUTOMATION]);
+    const row = screen.getByRole("button", { name: CABLING.label });
+    row.focus();
+    fireEvent.keyDown(row, { key: "R", code: "KeyR", altKey: true, shiftKey: true });
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        `« ${CABLING.label} » et un autre nœud placés à la racine.`,
+      );
+    });
+  });
+
   it("offers no move to the root to a root, and says why in its menu [US-3710]", async () => {
     show(DIRECTION);
     expect(screen.queryByRole("button", { name: "Placer à la racine" })).toBeNull();
@@ -292,7 +305,7 @@ describe("the gestures of the organisation", () => {
       })),
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      `« ${ELECTRICITY.label} » et 1 autres nœuds déplacés sous « ${PURCHASING.label} ».`,
+      `« ${ELECTRICITY.label} » et un autre nœud déplacés sous « ${PURCHASING.label} ».`,
     );
   });
 

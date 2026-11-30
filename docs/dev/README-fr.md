@@ -1081,6 +1081,8 @@ la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois cell
 
 ### Les grilles
 
+L'arbre de l'organisation a une colonne « N° » pour un compte qui le modifie : le numéro d'un nœud est sa place parmi les nœuds montrés, que l'écran fournit par `rowNumber` puisque l'API n'en numérote aucun ; c'est la poignée du glisser-déposer (US-3710).
+
 Une grille est la grille dense de `frontend/src/components/grid/` (US-0110), configurée par écran :
 une `GridConfig` (`columns.ts`) nomme la clé de ses préférences, stable, ses colonnes — clé, libellé
 du catalogue (`grid.columns.*`), format, alignement, largeur par défaut, celles de ses cellules que
@@ -2602,7 +2604,7 @@ leurs écritures, dit leurs réponses et dépose les lignes que les poignées de
 L'arbre de l'organisation a son adaptateur (`reference/org-gestures.tsx`, règles dans
 `org-moves.ts`, US-3710) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un dialogue — et
 « Placer à la racine », dans le menu et aux touches Alt+Maj+M et Alt+Maj+R, et les nœuds déposés
-sous une ligne par les poignées de sa grille, numérotées par leur place dans l'arbre entier ; jamais
+sous une ligne par les poignées de sa grille, numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'ordre de l'arbre, et aucun n'est sans numéro, quels que soient les filtres ; jamais
 avant ou après un frère, ni sous un nœud désactivé, sous le nœud lui-même ou l'un de ses
 descendants. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
 premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
