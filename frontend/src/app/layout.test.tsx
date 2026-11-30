@@ -147,13 +147,14 @@ beforeEach(() => {
 });
 
 describe("RootLayout", () => {
-  it("renders a page inside the shell, in English for a browser asking for English [WF-INTF-0160-A]", async () => {
+  it("renders a page inside the shell, in English for a browser asking for English, without a search field [WF-INTF-0160-A] [US-3850]", async () => {
     request("en-US,en;q=0.9");
     const html = await page();
     expect(html).toMatch(/^<html lang="en" class="font-geist-sans"><head><\/head><body>/);
     expect(html).toContain('aria-label="Functions"');
     expect(html).toContain('aria-label="Account of Camille Martin, CM"');
-    expect(html).toContain('placeholder="Search for a function, a project…"');
+    expect(html).toContain('aria-label="Collapse the side bar"');
+    expect(html).not.toContain('type="search"');
     expect(html).toContain("<p>page</p>");
   });
 

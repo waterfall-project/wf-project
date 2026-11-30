@@ -101,7 +101,7 @@ export function ComputedIndicator({
   const reason = computed === null ? (value.reason ?? null) : null;
   return (
     <dl className="space-y-0.5">
-      <dt className="text-sm text-muted-foreground">{t(indicator)}</dt>
+      <dt className="text-sm text-muted-foreground">{t(indicator satisfies IndicatorLabel)}</dt>
       <dd className="text-lg font-semibold tabular-nums">
         {computed === null
           ? t("indicator.notComputable")

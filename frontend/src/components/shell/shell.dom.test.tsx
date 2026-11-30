@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useMessages } from "next-intl";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +18,9 @@ import { dismissLeftRefusals, type WriteAnswer } from "@/navigation/held-writes"
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { tasksRegion } from "@/test/task-panel";
+import { CLIENT_NAMESPACES, clientCatalogue } from "@/i18n/client-namespaces";
+import { CATALOGUES } from "@/i18n/catalogues";
+import fr from "../../../messages/fr.json";
 
 import { Shell, type ShellProps } from "./shell";
 import { ShowProject } from "./shown-project";
@@ -110,17 +114,16 @@ afterEach(() => {
 
 describe("the shell", () => {
   it.each([
-    ["fr", "Replier la barre latérale", "Rechercher", "Compte de Camille Martin, CM"],
-    ["en", "Collapse the side bar", "Search", "Account of Camille Martin, CM"],
+    ["fr", "Replier la barre latérale", "Compte de Camille Martin, CM"],
+    ["en", "Collapse the side bar", "Account of Camille Martin, CM"],
   ] as const)(
-    "sets the side bar beside the bar of the page, which folds it, shows where the page sits, searches, follows the tasks and opens the account, in %s",
-    async (locale, fold, search, account) => {
+    "sets the side bar beside the bar of the page, which folds it, shows where the page sits, follows the tasks and opens the account, in %s",
+    async (locale, fold, account) => {
       const { container } = shell({ locale });
       expect(bar().getByRole("button", { name: fold })).toHaveAttribute("aria-expanded", "true");
       expect(bar().getByRole("navigation")).toHaveTextContent(
         locale === "fr" ? "Liste des projets" : "List of projects",
       );
-      expect(bar().getByRole("searchbox", { name: search })).toBeInTheDocument();
       expect(
         bar().getByRole("button", { name: /^(Tâches et messages|Tasks and messages)$/ }),
       ).toHaveAttribute("aria-expanded", "false");
@@ -483,8 +486,10 @@ describe("the shell", () => {
     expect(bar().queryByRole("navigation", { name: "Fil d’Ariane" })).toBeNull();
     const header = screen.getByRole("banner");
     expect(header.querySelector("[data-slot=separator]")).toBeNull();
-    // The space the breadcrumb would take stays, before the search.
-    expect(bar().getByRole("search").previousElementSibling).toHaveClass("flex-1");
+    // The space the breadcrumb would take stays, before the tasks button.
+    expect(
+      bar().getByRole("button", { name: "Tâches et messages" }).previousElementSibling,
+    ).toHaveClass("flex-1");
   });
 
   it("closes the sheet of the side bar on a link followed to the page shown, whose address does not change", async () => {
@@ -544,11 +549,10 @@ describe("the shell", () => {
     expect(signedOut.calls).toEqual([]);
   });
 
-  it("says the search is to come", () => {
+  it("has no search field in the bar of the page, which would do nothing [US-3850]", () => {
     shell();
-    expect(bar().getByRole("searchbox", { name: "Rechercher" })).toHaveAccessibleDescription(
-      "La recherche est à venir\u00a0: elle arrive avec les écrans qui listent les fonctions et les projets.",
-    );
+    expect(bar().queryByRole("search")).toBeNull();
+    expect(bar().queryByRole("searchbox")).toBeNull();
   });
 
   it("sets the side bar in a landmark named for it", () => {
@@ -856,5 +860,35 @@ describe("the writes refused once their screen is gone (#863)", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(bar().queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the catalogue the shell hands to the client components [US-3850]", () => {
+  /** The namespaces of the catalogue a client component sees under the shell. */
+  function seen(): string[] {
+    let namespaces: string[] = [];
+    function Reader() {
+      namespaces = Object.keys(useMessages());
+      return null;
+    }
+    shell({}, <Reader />);
+    return namespaces;
+  }
+
+  it("holds the namespaces the client components read, and none a server component alone reads", () => {
+    const serverOnly = Object.keys(fr).find(
+      (namespace) => !(CLIENT_NAMESPACES as readonly string[]).includes(namespace),
+    );
+    expect(serverOnly).toBeDefined();
+    const namespaces = seen();
+    expect(namespaces).toContain("grid");
+    expect(namespaces).not.toContain(serverOnly);
+    expect(namespaces).toEqual([...CLIENT_NAMESPACES]);
+  });
+
+  it("cuts a catalogue to the listed namespaces, their texts untouched", () => {
+    const cut = clientCatalogue(CATALOGUES.fr);
+    expect(Object.keys(cut)).toEqual([...CLIENT_NAMESPACES]);
+    expect(cut.grid).toBe(CATALOGUES.fr.grid);
   });
 });

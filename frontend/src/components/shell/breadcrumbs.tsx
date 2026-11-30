@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import type { components } from "@/api/generated/schema";
-import { type Crumb, crumbsOf } from "@/navigation/breadcrumbs";
+import { type Crumb, type CrumbLabel, crumbsOf } from "@/navigation/breadcrumbs";
 import { readContext } from "@/navigation/context";
 
 import { type ShownProject, useShownProject } from "./shown-project";
@@ -48,7 +48,8 @@ export function Breadcrumbs({
       ? shown.label
       : t("breadcrumbs.project", { code: shown.code, label: shown.label });
   };
-  const text = (crumb: Crumb) => (crumb.kind === "label" ? t(crumb.label) : projectText(project));
+  const text = (crumb: Crumb) =>
+    crumb.kind === "label" ? t(crumb.label satisfies CrumbLabel) : projectText(project);
   // An address that leads nowhere sits nowhere: no navigation without a step, nor its
   // separator; the space it would take stays, and keeps the rest of the bar at the right.
   if (crumbs.length === 0) {

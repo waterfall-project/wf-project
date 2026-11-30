@@ -90,7 +90,7 @@ test("an open block of the FBS is not painted as the page shown", async ({ page 
   expect(await block.evaluate(background)).not.toBe(await current.evaluate(background));
 });
 
-test("the bar keeps the search, the tasks and the account at its right where the address leads nowhere", async ({
+test("the bar keeps the tasks and the account at its right where the address leads nowhere [US-3850]", async ({
   page,
 }) => {
   await page.goto("/admin/nobody");

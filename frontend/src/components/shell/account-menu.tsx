@@ -53,7 +53,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { type LanguagePreference, PREFERENCES } from "@/i18n/locale";
-import { ACCOUNT_PAGES } from "@/navigation/account";
+import { type AccountEntry, ACCOUNT_PAGES } from "@/navigation/account";
 import { forgottenContextCookie } from "@/navigation/context";
 import { loadDocument } from "@/navigation/document";
 import { THEME_PREFERENCES, type ThemePreference } from "@/theme/theme";
@@ -268,7 +268,7 @@ export function AccountMenu({ account, language, theme }: AccountMenuProps) {
                       after the removal, and proves that Next 16.5 fixes the defect. */}
                   <Link href={route} prefetch={false}>
                     <Icon aria-hidden="true" />
-                    {t(label)}
+                    {t(label satisfies AccountEntry["label"])}
                   </Link>
                 </DropdownMenuItem>
               );

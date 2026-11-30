@@ -493,7 +493,7 @@ The shell is composed thus (`shell.tsx`, layout of the visual identity): on the 
 groups — the platform, by foldable FBS block; the project, with the list of projects and the « Back
 to the project »; the revision read —, the button that folds it at the foot; above the page, the bar
 (`top-bar.tsx`): the button that folds the sidebar, the breadcrumb
-(`frontend/src/navigation/breadcrumbs.ts`), the search — in place, without a function yet —, the
+(`frontend/src/navigation/breadcrumbs.ts`), the
 button of the panel of tasks and messages and the account menu. The folded sidebar keeps its state
 in a cookie of the front, `wf_sidebar_state`, which the root layout reads to render it so
 server-side. The layout, rendered once, does not know the address: the label of the project comes
@@ -5638,8 +5638,8 @@ US-0200 in the file of EP-14 says it too):
 - the texts axe does not measure: laid on the drawing of a curve, of the Gantt or of a timeline —
   images for axe —, partly outside the box that scrolls them, under another; the test counts them in
   an annotation, reason by reason, but that count is compared to nothing: a text that becomes
-  unmeasurable changes no verdict (#784). The placeholder texts of the fields (`placeholder`, the
-  search of the top bar and that of a grid) are not judged by axe: only the pair of tokens
+  unmeasurable changes no verdict (#784). The placeholder texts of the fields (`placeholder`, that
+  of the search of a grid) are not judged by axe: only the pair of tokens
   `muted-foreground`/`background` of `contrast.test.ts` covers them;
 - the contrast of the focus indicator (WCAG 1.4.11), measured only by the tokens of
   `contrast.test.ts`, not on the screens.
@@ -5935,6 +5935,13 @@ language is chosen.
   `useTranslations` — client component, or server component without `await` — or through
   `createTranslator` and `requestLanguage()` in an asynchronous server component. A value added to
   an enumeration of the contract adds its key in the same change.
+- **A client component receives only the namespaces it reads.** The shell hands the
+  `NextIntlClientProvider` only the namespaces — the first-level keys of the catalogue — of
+  `CLIENT_NAMESPACES` (`frontend/src/i18n/client-namespaces.ts`, US-3850): the whole catalogue,
+  serialized into each document and each reading anew, weighed over 50 KB compressed. The server
+  components still read the whole catalogue. A client component that reads a new namespace adds it
+  to the list; a key it does not read in full — carried by a value — states the type that bounds it,
+  `t(fn.label satisfies NavigationFunction["label"])`, whose namespaces the census reads.
 - **What the user has typed is not translated**: a task label, a project name
   are displayed as they are (WF-INTF-0170).
 - **The formats** are those of `frontend/src/i18n/format.ts`, by language: an amount, a decimal,
@@ -5971,7 +5978,11 @@ and each permission of the contract has its own, and no key under `enums`, `erro
 `permissions` survives the value the contract has removed; a text uses the same
 ICU arguments as that of the French catalogue, a key is written only once per file, and
 no enumeration is written inline, apart from `sort_by` and the probes. It requires at least
-two catalogues, and names each key that is missing and the catalogue that carries it.
+two catalogues, and names each key that is missing and the catalogue that carries it; `make
+test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
+TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
+import), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
+not that census.
 
 ## Visual identity
 
@@ -6048,7 +6059,7 @@ that of the logo.
   its name and shows it in a tooltip; inside it, the tokens its entries name (`muted-foreground`,
   `primary`, `ring`…) take the values of the bar (`[data-sidebar="sidebar"]` of `globals.css`), and
   the pale tile of the project switcher carries its midnight blue icon there. The top bar, without a
-  background of its own, lies on the grey of the page; it carries the breadcrumb, the search, the
+  background of its own, lies on the grey of the page; it carries the breadcrumb, the
   button of the tasks and messages panel and, on the right, the avatar button that drops down the
   account menu (DropdownMenu). A screen is built on the template of
   `frontend/src/components/shell/page-header.tsx`: `Screen`, its `<main>`, and `PageHeader`, the

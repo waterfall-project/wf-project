@@ -501,7 +501,7 @@ La coquille se compose ainsi (`shell.tsx`, mise en page de la charte) : à gauch
 plateforme, par bloc de la FBS repliable ; le projet, avec la liste des projets et le « retour au
 projet » ; la révision lue —, le bouton qui la replie au pied ; au-dessus de la page, la barre
 (`top-bar.tsx`) : le bouton qui replie la barre latérale, le fil d'Ariane
-(`frontend/src/navigation/breadcrumbs.ts`), la recherche — en place, sans fonction encore —, le
+(`frontend/src/navigation/breadcrumbs.ts`), le
 bouton du panneau des tâches et des messages et le menu du compte. La barre latérale repliée garde
 son état dans un témoin du front, `wf_sidebar_state`, que le layout racine lit pour la rendre telle
 côté serveur. Le layout, rendu une fois, ne connaît pas l'adresse : le libellé du projet vient de
@@ -5765,7 +5765,7 @@ d'US-0200 dans le fichier d'EP-14 le dit aussi) :
   — des images pour axe —, en partie hors de la boîte qui les fait défiler, sous un autre ; le test
   les compte en annotation, raison par raison, mais ce compte n'est comparé à rien : un texte qui
   devient non mesurable ne change aucun verdict (#784). Les textes indicatifs des champs
-  (`placeholder`, la recherche de la barre du haut et celle d'une grille) ne sont pas jugés par
+  (`placeholder`, celui de la recherche d'une grille) ne sont pas jugés par
   axe : seule la paire de jetons `muted-foreground`/`background` de `contrast.test.ts` les couvre ;
 - le contraste de l'indicateur du focus (WCAG 1.4.11), mesuré par les seuls jetons de
   `contrast.test.ts`, pas sur les écrans.
@@ -6065,6 +6065,13 @@ langue se choisit.
   `useTranslations` — composant client, ou serveur sans `await` — ou par `createTranslator`
   et `requestLanguage()` dans un composant serveur asynchrone. Une valeur ajoutée à une
   énumération du contrat ajoute sa clé dans la même modification.
+- **Un composant client ne reçoit que les espaces de noms qu'il lit.** La coquille ne passe au
+  `NextIntlClientProvider` que les espaces de noms — les clés de premier niveau du catalogue — de
+  `CLIENT_NAMESPACES` (`frontend/src/i18n/client-namespaces.ts`, US-3850) : le catalogue entier,
+  sérialisé dans chaque document et chaque relecture, pesait plus de 50 Ko compressés. Les composants
+  serveur lisent toujours le catalogue entier. Un composant client qui lit un espace nouveau l'ajoute
+  à la liste ; une clé qu'il ne lit pas en toutes lettres — portée par une valeur — dit le type qui la
+  borne, `t(fn.label satisfies NavigationFunction["label"])`, dont le recensement lit les espaces.
 - **Ce que l'utilisateur a saisi ne se traduit pas** : un libellé de tâche, un nom de projet
   s'affichent tels quels (WF-INTF-0170).
 - **Les formats** sont ceux de `frontend/src/i18n/format.ts`, par la langue : un montant, un
@@ -6102,7 +6109,11 @@ et chaque permission du contrat a la sienne, et aucune clé sous `enums`, `error
 `permissions` ne survit à la valeur que le contrat a retirée ; un texte emploie les mêmes
 arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois par fichier, et
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
-deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte.
+deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
+`frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
+que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent), échoue
+sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
+recensement.
 
 ## Charte graphique
 
@@ -6182,7 +6193,7 @@ l'anneau du focus ; la police est Geist, celle du logo.
   entrées (`muted-foreground`, `primary`, `ring`…) prennent les valeurs de la barre
   (`[data-sidebar="sidebar"]` de `globals.css`), et la tuile du choix du projet, pâle, y porte son
   icône bleu nuit. La barre du haut, sans fond propre, est posée sur le gris de la page ; elle
-  porte le fil d'Ariane, la recherche, le bouton du panneau des tâches et des messages et, à
+  porte le fil d'Ariane, le bouton du panneau des tâches et des messages et, à
   droite, le bouton de l'avatar qui déroule le menu du compte (DropdownMenu). Un écran se construit
   sur le gabarit de `frontend/src/components/shell/page-header.tsx` : `Screen`, son `<main>`, et
   `PageHeader`, le titre et l'icône de sa fonction, une ligne dessous, ses commandes à droite.

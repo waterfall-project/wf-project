@@ -189,7 +189,7 @@ export function ListPages({
   readonly page: ListPage;
   readonly shown: number;
 } & Naming) {
-  const t = useTranslations(naming.texts ?? NAMED);
+  const t = useTranslations((naming.texts satisfies ListTexts | undefined) ?? NAMED);
   const named = useTranslations(NAMED);
   const said = useTranslations("grid.pages");
   const { beyond, previous, next } = pageOffsets(page, shown);
