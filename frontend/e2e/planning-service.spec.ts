@@ -92,6 +92,9 @@ test("draws the links and the hierarchy of the planning, the critical path the s
   });
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  // The mark of the critical path lives in the column « Marge », hidden as the grid opens (US-3720):
+  // shown before the columns are read, which it moves.
+  await showColumns(page, ["Marge"]);
   const at = await columnsOf(grid, {
     predecessors: "Prédécesseurs",
     start: "Début",
