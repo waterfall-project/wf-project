@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { TruncatedLabel } from "./dense-grid-cell";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 /** Give every box the widths of its content and of its room. */
 function sized(scrollWidth: number, clientWidth: number) {

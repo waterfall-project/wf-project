@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/components/ui/utils";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 /** From how many values a menu offers a search. */
 export const SEARCHED_FROM = 11;
@@ -426,10 +427,10 @@ export function CheckMenu({
               aria-labelledby={look.above ? `${id}-label ${id}-button` : undefined}
               className={look.button}
             >
-              <span className="truncate">
+              <TruncatedLabel>
                 <ButtonLabel label={look.above ? undefined : label} />
                 {summary}
-              </span>
+              </TruncatedLabel>
               <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
             </Button>
           </PopoverTrigger>

@@ -21,20 +21,6 @@ function page(lang: "fr" | "en", code: string): string {
 
 const IN_REVISION = "/projects/p1/revisions/r1";
 
-/** The screens that show Σ, by their address, and the components that render it there. */
-const SIGMA_SCREENS = [
-  "/portfolio/projects",
-  "/portfolio/performance",
-  "/portfolio/risks",
-  "/portfolio/cost-curve",
-  `${IN_REVISION}/planning`,
-  `${IN_REVISION}/estimate`,
-  `${IN_REVISION}/remaining`,
-  `${IN_REVISION}/risks`,
-  `${IN_REVISION}/actual-costs`,
-  "/reference/resources",
-] as const;
-
 /** The screens whose signals are icons of zone. */
 const ZONE_SCREENS = [
   "/portfolio/projects",
@@ -70,25 +56,41 @@ function sigmaFiles(directory: string): string[] {
   });
 }
 
-/** What renders Σ outside the cells of the grids: the component, and the screens it lives on. */
-const SIGMA_RENDERERS = [
-  "src/components/costs/cost-totals.tsx",
-  "src/components/grid/computed-cell.tsx",
-  "src/components/grid/header-cell.tsx",
-  "src/components/portfolio/portfolio-value.tsx",
-  "src/components/portfolio/portfolio-views.tsx",
-  "src/components/remaining/remaining-summary.tsx",
-  "src/components/risks/provision-totals.tsx",
-  "src/components/risks/risk-coverage.tsx",
-  "src/components/risks/risk-detail.tsx",
+const GRIDS = [
+  `${IN_REVISION}/planning`,
+  `${IN_REVISION}/estimate`,
+  `${IN_REVISION}/remaining`,
+  `${IN_REVISION}/risks`,
+  `${IN_REVISION}/actual-costs`,
+  "/reference/resources",
 ];
+
+/**
+ * What renders Σ — the component, and the screens it lives on, by their address. One table, so
+ * that a component has its screens and a screen has its renderer: the list of the screens is
+ * derived from it (#5253).
+ */
+const SIGMA_RENDERERS: Readonly<Record<string, readonly string[]>> = {
+  "src/components/costs/cost-totals.tsx": [`${IN_REVISION}/actual-costs`],
+  "src/components/grid/computed-cell.tsx": GRIDS,
+  "src/components/grid/header-cell.tsx": GRIDS,
+  "src/components/portfolio/portfolio-value.tsx": ["/portfolio/projects", "/portfolio/cost-curve"],
+  "src/components/portfolio/portfolio-views.tsx": ["/portfolio/performance", "/portfolio/risks"],
+  "src/components/remaining/remaining-summary.tsx": [`${IN_REVISION}/remaining`],
+  "src/components/risks/provision-totals.tsx": [`${IN_REVISION}/risks`],
+  "src/components/risks/risk-coverage.tsx": [`${IN_REVISION}/risks`],
+  "src/components/risks/risk-detail.tsx": [`${IN_REVISION}/risks`],
+};
+
+/** The screens that show Σ: those of the renderers above, each once. */
+const SIGMA_SCREENS = [...new Set(Object.values(SIGMA_RENDERERS).flat())];
 
 describe("the help names the marks of its screen", () => {
   it("lists every component that renders Σ, so that a new one asks for its help [US-3780]", () => {
     const found = sigmaFiles(path.join(process.cwd(), "src", "components"))
       .filter((file) => !/computed-(amount|mark)\.tsx$/.test(file))
       .sort();
-    expect(found).toEqual([...SIGMA_RENDERERS].sort());
+    expect(found).toEqual(Object.keys(SIGMA_RENDERERS).sort());
   });
 
   it.each(SIGMA_SCREENS)("says what Σ marks at %s, in both languages [US-3780]", (address) => {

@@ -19,6 +19,7 @@ import { useOptimistic, useTransition } from "react";
 
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { Button } from "@/components/ui/button";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import { differencesOnlyHref } from "./difference-filter";
 import { usePendingAddress } from "./pending-address";
@@ -82,7 +83,7 @@ export function DifferencesButton({
           onClick={onPress}
         >
           <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="truncate">{label}</span>
+          <TruncatedLabel>{label}</TruncatedLabel>
         </Button>
       </CommandTooltip>
     </div>

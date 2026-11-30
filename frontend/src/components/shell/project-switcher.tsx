@@ -33,6 +33,7 @@ import type { components } from "@/api/generated/schema";
 import { ProjectStateBadge } from "@/components/projects/project-state-badge";
 import { contextQuery, readContext } from "@/navigation/context";
 import { ALL_PROJECTS, HOME, mayLiftContributorFilter } from "@/navigation/home";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import { type ShownProject, useShownProject } from "./shown-project";
 
@@ -79,10 +80,10 @@ export function ProjectSwitcher({
                 <Waves aria-hidden="true" className="size-4" />
               </span>
               <span className="grid min-w-0 flex-1 text-left leading-tight">
-                <span className="truncate font-semibold">{title}</span>
+                <TruncatedLabel className="font-semibold">{title}</TruncatedLabel>
                 {project === undefined ? null : (
                   <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                    {project.code == null ? null : <span className="truncate">{project.code}</span>}
+                    {project.code == null ? null : <TruncatedLabel>{project.code}</TruncatedLabel>}
                     <ProjectStateBadge state={project.state} />
                   </span>
                 )}

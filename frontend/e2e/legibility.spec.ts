@@ -93,15 +93,36 @@ async function cutLabels(page: Page) {
         '[data-sidebar="menu-button"] > span, [data-sidebar="menu-sub-button"] > span',
       ),
     );
-    const crumbs = Array.from(document.querySelectorAll('[data-slot^="breadcrumb-"]'));
+    // A step of the breadcrumb flows `inline` from 1440 points: its `scrollWidth` and `clientWidth`
+    // are 0 whatever it hides, so it is measured by what it can hide with — an `overflow` other than
+    // `visible` (an ellipsis does nothing then) — and by its text, whose rectangles (`Range.getClientRects()`) must
+    // stay within the list that holds it (#5288).
+    const crumbCut = (step: Element) => {
+      const style = getComputedStyle(step);
+      if (style.overflowX !== "visible") return true;
+      const list = step.closest("ol");
+      if (list === null) return false;
+      const bounds = list.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(step);
+      return Array.from(range.getClientRects()).some(
+        (box) => box.right > bounds.right + 1 || box.left < bounds.left - 1,
+      );
+    };
+    const crumbs = Array.from(
+      document.querySelectorAll('[data-slot="breadcrumb-link"], [data-slot="breadcrumb-page"]'),
+    ).filter((step) => step.getBoundingClientRect().width > 1 && crumbCut(step));
     const headings = Array.from(document.querySelectorAll("th[scope=col] span[title], th span"));
-    return [...sidebar, ...crumbs, ...headings]
-      .filter(
-        (each) =>
-          each.getBoundingClientRect().width > 1 &&
-          (each.scrollWidth > each.clientWidth + 1 || each.scrollHeight > each.clientHeight + 1),
-      )
-      .map((each) => each.textContent);
+    return [
+      ...crumbs.map((each) => each.textContent),
+      ...[...sidebar, ...headings]
+        .filter(
+          (each) =>
+            each.getBoundingClientRect().width > 1 &&
+            (each.scrollWidth > each.clientWidth + 1 || each.scrollHeight > each.clientHeight + 1),
+        )
+        .map((each) => each.textContent),
+    ];
   });
 }
 
@@ -122,9 +143,9 @@ for (const screen of SCREENS) {
       ).toBeGreaterThan(0);
     }
     // What a box still cuts shows its whole text on hover: the pointer goes over each one.
-    const cuts = page.locator(
-      "main td span.truncate, main td .truncate, main [role=gridcell] .truncate",
-    );
+    // Anywhere on the page, not in the cells only (#5249): a value, a name, a code, a button.
+    // A box that keeps no tooltip on purpose says so by `data-no-tooltip`, set by its component.
+    const cuts = page.locator(".truncate:not([data-no-tooltip])");
     const count = await cuts.count();
     const untitled: (string | null)[] = [];
     for (let at = 0; at < count; at += 1) {
@@ -133,17 +154,15 @@ for (const screen of SCREENS) {
       if (!(await handle.isVisible())) continue;
       const overflows = await handle.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
       if (!overflows) continue;
-      // The value a cell computes (computed-cell.tsx) and the one that bears the mark of a base
-      // (base-mark.tsx) are cut by their own boxes, which another issue handles: the first is told
-      // by the Σ that precedes it, the second by the name for assistive technologies that follows.
-      const handled = await handle.evaluate(
-        (el) =>
-          el.previousElementSibling?.querySelector(".lucide-sigma") != null ||
-          el.nextElementSibling?.classList.contains("sr-only") === true,
-      );
-      if (handled) continue;
       await handle.hover();
-      const titled = await handle.evaluate((el) => el.closest("[title]") !== null);
+      // The tooltip is set by a render after the pointer entered: waited for, not read at once.
+      const titled = await expect
+        .poll(() => handle.evaluate((el) => el.closest("[title]") !== null), { timeout: 2000 })
+        .toBe(true)
+        .then(
+          () => true,
+          () => false,
+        );
       if (!titled) untitled.push(await handle.textContent());
     }
     expect(untitled).toEqual([]);

@@ -46,6 +46,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
@@ -261,9 +262,9 @@ function UnavailableReason({ id }: { readonly id: string }) {
           id={id}
           type="button"
           data-reason=""
-          className="h-7 min-w-8 shrink basis-56 truncate rounded-sm text-left text-xs text-muted-foreground underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="h-7 min-w-8 shrink basis-56 overflow-hidden rounded-sm text-left text-xs text-muted-foreground underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          {t("unavailable")}
+          <TruncatedLabel className="block">{t("unavailable")}</TruncatedLabel>
         </button>
       </PopoverTrigger>
       <PopoverContent
