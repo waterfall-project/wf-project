@@ -26,6 +26,10 @@
  * Every gesture writes from the counter of the reading its dialog opened on: while a write is under
  * way, the commands wait, inactive and saying why, for the dialog to open on the counter its answer
  * brings (#661, #734); an answer closes only the dialog it was sent from (#660, #672).
+ *
+ * The moves of an element — up, down, before or after a sibling, under an element of the level above
+ * — are the gestures of the engine of the grids (`breakdown-gestures.tsx`, US-3700): the bar and the
+ * menu of the commands carry them, the commands and the gestures wait for each other's writes.
  */
 "use client";
 
@@ -59,7 +63,11 @@ import type { RowCommands } from "@/components/grid/undo-commands";
 import { type Said, type Say, useSaid } from "@/components/notices/said";
 import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
-import { ContextMenuItem, ContextMenuLabel } from "@/components/ui/context-menu";
+import {
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+} from "@/components/ui/context-menu";
 import {
   Dialog,
   DialogContent,
@@ -73,6 +81,7 @@ import { Label } from "@/components/ui/label";
 import { problemMessage } from "@/i18n/problem";
 
 import { type BreakdownWrite, edited, elementAt, type Gesture } from "./breakdown-edits";
+import { useBreakdownGestures } from "./breakdown-gestures";
 import {
   type BreakdownKind,
   type BreakdownRow,
@@ -168,6 +177,12 @@ function newer(read: WorkBreakdown, answered: WorkBreakdown | undefined) {
     answered.lock_version > read.lock_version
     ? answered
     : read;
+}
+
+/** The reading whole a gesture starts from, the newer one answered; none before the page read it. */
+function wholeOf(commands: Commands): WorkBreakdown | undefined {
+  const { whole } = commands.editing;
+  return whole === undefined ? undefined : newer(whole, commands.answered);
 }
 
 /** Give the focus to the active cell of the grid of a section, or to the section. */
@@ -444,10 +459,24 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
   // The presses of a command while the work breakdown is unavailable: each says what it lacks.
   const [presses, setPresses] = useState(0);
   const offered = useOffered();
+  // The gestures of rank and of place (US-3700), which wait for the commands as those wait for them.
+  const gestures = useBreakdownGestures(
+    offered && {
+      project: offered.commands.editing.project,
+      from: wholeOf(offered.commands),
+      held: !offered.offer.is_available
+        ? unmet(offered.offer)
+        : offered.waiting
+          ? form("writing")
+          : undefined,
+      answer: offered.commands.answer,
+    },
+  );
   if (offered === undefined) {
     return undefined;
   }
-  const { commands, offer, waiting } = offered;
+  const { commands, offer } = offered;
+  const waiting = offered.waiting || gestures?.busy === true;
   const { writing, id: base } = commands;
   const id = `${base}-bar`;
   const why = writing ? `${base}-writing` : unmetId(offer, id);
@@ -462,6 +491,9 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
     return rowless ? t("selectRow") : undefined;
   };
   return {
+    ...gestures,
+    // The grid drops nothing while the commands write either, nor while the gestures wait.
+    ...(gestures?.drag === undefined ? { busy: waiting } : { drag: gestures.drag, busy: waiting }),
     bar: (row) => (
       <div className="flex flex-wrap items-center gap-1 xl:shrink-0 xl:flex-nowrap">
         {on(row)
@@ -507,7 +539,7 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
         <WritingNote id={`${base}-writing`} writing={writing} />
       </div>
     ),
-    menu: (row, { cell, took }) => (
+    menu: (row, place) => (
       <>
         {why === undefined ? null : (
           <ContextMenuLabel id={`${id}-menu`} className="text-xs font-normal text-muted-foreground">
@@ -526,14 +558,16 @@ export function useBreakdownCommands(): RowCommands<BreakdownRow> | undefined {
                 event.preventDefault();
                 return;
               }
-              took();
-              commands.open(command.gesture, cell);
+              place.took();
+              commands.open(command.gesture, place.cell);
             }}
           >
             {command.icon}
             {command.name}
           </ContextMenuItem>
         ))}
+        {row === undefined ? null : <ContextMenuSeparator />}
+        {gestures?.menu(row, place)}
       </>
     ),
   };

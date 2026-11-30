@@ -2429,7 +2429,24 @@
       "renamed": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} renamed “{label}”.",
       "deleted": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” deleted.",
       "refusedFor": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}”: {problem}",
-      "gone": "{kind, select, order_item {The order item} work_package {The work package} other {The deliverable}} “{label}” is no longer in the work breakdown read: nothing was sent. Reload the page."
+      "gone": "{kind, select, order_item {The order item} work_package {The work package} other {The deliverable}} “{label}” is no longer in the work breakdown read: nothing was sent. Reload the page.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "moveBeside": "Move beside",
+      "moveUnder": "Place under",
+      "firstAlready": "It is already the first among its siblings.",
+      "lastAlready": "It is already the last among its siblings.",
+      "oneRowOnly": "Select a single row: the work breakdown moves one element at a time.",
+      "moved": {
+        "up": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” moved up a rank.",
+        "down": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” moved down a rank.",
+        "beside": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” moved.",
+        "under": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” placed under “{target}”."
+      },
+      "underTitle": "Place {element} under “{target}”?",
+      "underHint": "The order item and its deliverables go under the work package. The task that bears the order item keeps its attachment only if it is in the sub-tree of the task of the new work package; otherwise its attachment is removed, the task remaining.",
+      "underConfirm": "Place under",
+      "refusedAt": "Refused for {element}:"
     },
     "transitions": {
       "title": "History of states",

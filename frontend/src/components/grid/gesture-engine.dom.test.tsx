@@ -79,8 +79,12 @@ function firstOf(row: BreakdownRow): boolean {
 interface Options {
   /** A drop « under » opens a dialog first, handing it the row dragged. */
   readonly confirming?: boolean;
-  /** A refusal of a stale write comes from a reading gone stale. */
+  /** What the adapter says of the refusal of a stale write: a reading gone stale, or not. */
   readonly stale?: boolean;
+  /** The gestures may open a dialog, which the button of the bar says. */
+  readonly opens?: boolean;
+  /** A dialog of the adapter's own is open. */
+  readonly asking?: boolean;
   /** The write of the dialog is one of a chain: its answer keeps the dialog open. */
   readonly chained?: boolean;
   /** Told the rows a gesture was asked on. */
@@ -111,10 +115,19 @@ function typedLevels(
   return {
     target: "breakdown",
     rowOf: (row) => row,
-    ...(options.stale === true
-      ? { stale: (outcome: Outcome<unknown>) => outcome.kind === "stale" }
-      : {}),
-    look: (gesture) => ({ name: NAMES[gesture], help: NAMES[gesture], icon: null, keys: "" }),
+    ...(options.stale === undefined
+      ? {}
+      : {
+          stale: (outcome: Outcome<unknown>) => options.stale === true && outcome.kind === "stale",
+        }),
+    ...(options.asking === undefined ? {} : { asking: options.asking }),
+    look: (gesture) => ({
+      name: NAMES[gesture],
+      help: NAMES[gesture],
+      icon: null,
+      keys: "",
+      ...(options.opens === undefined ? {} : { opens: options.opens }),
+    }),
     menu: (row) =>
       row === undefined
         ? { body: [], refused: {} }
@@ -410,6 +423,40 @@ describe("the engine of the gestures", () => {
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledOnce();
     });
+  });
+
+  it("does not read the grid anew after a refusal its adapter does not say stale [US-3700]", async () => {
+    show(
+      vi.fn(() => Promise.resolve(STALE)),
+      SECOND_ITEM,
+      { stale: false },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Descendre" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Refusé sur « Poste 1.2 » :");
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("says on the button of the bar that its gesture may open a dialog [US-3700]", () => {
+    const { unmount } = show(vi.fn(done), SECOND_ITEM, { opens: true });
+    expect(screen.getByRole("button", { name: "Descendre" })).toHaveAttribute(
+      "aria-haspopup",
+      "dialog",
+    );
+    unmount();
+    show(vi.fn(done), SECOND_ITEM, { opens: false });
+    expect(screen.getByRole("button", { name: "Descendre" })).not.toHaveAttribute("aria-haspopup");
+  });
+
+  it("holds the keys of the gestures while a dialog of the adapter's own is open [US-3700]", () => {
+    const write = vi.fn(done);
+    const { unmount } = show(write, SECOND_ITEM, { asking: true });
+    const down = { key: "ArrowDown", altKey: true, shiftKey: true };
+    fireEvent.keyDown(screen.getByRole("button", { name: "Poste 1.2" }), down);
+    expect(write).not.toHaveBeenCalled();
+    unmount();
+    show(write, SECOND_ITEM, { asking: false });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Poste 1.2" }), down);
+    expect(write).toHaveBeenCalledExactlyOnceWith("down", SECOND_ITEM);
   });
 
   it("gives a gesture the rows of the selection the menu was opened on [US-3700]", async () => {
