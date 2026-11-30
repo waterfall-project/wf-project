@@ -122,11 +122,15 @@ test("a project created, a revision opened, marked by the worker, the designatio
   // And a link, by the form of the editor, on the words selected: Enter in its address applies it
   // and sends nothing.
   await page.keyboard.type(" la note");
-  await page.keyboard.press("Shift+Control+ArrowLeft");
-  await page.keyboard.press("Shift+Control+ArrowLeft");
+  // The seven characters of « la note », by the arrow alone: the word jump is another key on a Mac.
+  for (const key of Array.from("la note", () => "Shift+ArrowLeft")) {
+    await page.keyboard.press(key);
+  }
   await marking.getByRole("button", { name: "Lien" }).click();
   await page.keyboard.type("https://example.com/note");
   await page.keyboard.press("Enter");
+  // The link is applied: its form closed, the editor is not the form that marks.
+  await expect(marking.getByRole("group", { name: "Adresse du lien" })).toHaveCount(0);
   await expect(commands.getByRole("form")).toHaveCount(1);
   await marking.getByRole("button", { name: "Marquer", exact: true }).click();
   await expect(commands.getByRole("form")).toHaveCount(0);

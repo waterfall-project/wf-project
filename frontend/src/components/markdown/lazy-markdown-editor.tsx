@@ -9,20 +9,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import dynamic, { type DynamicOptionsLoadingProps } from "next/dynamic";
+import dynamic from "next/dynamic";
 
 import type { MarkdownEditorProps } from "./markdown-editor";
 
-/** The place of the editor while its chunk loads, or the message that it could not: same height. */
-export function Loading({ error }: Partial<DynamicOptionsLoadingProps>) {
+/**
+ * The place of the editor while its chunk loads. A chunk that fails to load is not told here: in the
+ * App Router `next/dynamic` renders this with no error, and the failure goes up to the boundary of
+ * the error of the page (#5265).
+ */
+export function Loading() {
   const t = useTranslations("markdownEditor");
-  const failed = error !== undefined && error !== null;
   return (
     <div
-      role={failed ? "alert" : "status"}
+      role="status"
       className="flex h-35 items-center justify-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground"
     >
-      {failed ? t("loadFailed") : t("loading")}
+      {t("loading")}
     </div>
   );
 }

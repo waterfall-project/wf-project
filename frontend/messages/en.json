@@ -294,6 +294,23 @@
       "unresolvedRow": "One of these numbers could not be checked: validate again in a moment."
     },
     "resize": "Width of the column {column}",
+    "details": {
+      "open": "Details",
+      "help": "Opens or closes the pane under the grid, where the description of the active task is written.",
+      "title": "Details",
+      "titleOf": "Details — {label}",
+      "resize": "Height of the “Details” pane",
+      "none": "Activate a task in the grid to read or write its description.",
+      "field": "Task description",
+      "invite": "Describe the context of this task: objective, assumptions, stakeholders…",
+      "empty": "This task has no description.",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "notSaved": "The description is not saved; your text is kept in the editor.",
+      "notSavedOf": "The description of “{label}” is not saved; go back to the task, your text is kept there.",
+      "reread": "Read the task again",
+      "note": "Task description"
+    },
     "resizeGantt": "Width of the Gantt",
     "empty": "No row matches the request.",
     "search": {
@@ -2080,7 +2097,6 @@
     "bulletList": "Bulleted list",
     "orderedList": "Numbered list",
     "loading": "Loading the editor…",
-    "loadFailed": "The editor could not be loaded. Reload the page.",
     "link": "Link",
     "linkAddress": "Address of the link",
     "linkRefused": "Only a full address in http, https or mailto is accepted.",

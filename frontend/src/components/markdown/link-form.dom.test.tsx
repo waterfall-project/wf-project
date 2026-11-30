@@ -4,7 +4,7 @@
  * The form of a link, the editor set in the form of a revision (US-3750): it is a named group, not a
  * form within a form, and Enter in its field applies the link without sending the form around.
  */
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -36,5 +36,24 @@ describe("the form of a link within the form of a revision", () => {
     expect(onChange).toHaveBeenCalledWith(expect.stringContaining("(https://example.com/note)"));
     expect(submitted).not.toHaveBeenCalled();
     expect(screen.queryByRole("group", { name: "Adresse du lien" })).toBeNull();
+  });
+
+  it("applies no link on the Enter that confirms a composition, the group still there [US-3750] [#5310]", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(text: string) => void>();
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <MarkdownEditor markdown="" label="Description" onChange={onChange} />
+      </NextIntlClientProvider>,
+    );
+    await user.click(await screen.findByRole("textbox", { name: "Description" }));
+    await user.click(screen.getByRole("button", { name: "Lien" }));
+    const group = screen.getByRole("group", { name: "Adresse du lien" });
+    const field = within(group).getByRole("textbox");
+    await user.type(field, "https://example.com/note");
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("group", { name: "Adresse du lien" })).toBeInTheDocument();
   });
 });

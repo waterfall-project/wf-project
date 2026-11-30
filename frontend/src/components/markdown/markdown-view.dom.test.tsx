@@ -57,6 +57,16 @@ describe("the view of a text in Markdown", () => {
     expect(box).not.toHaveTextContent("**");
   });
 
+  it("shows a heading as a line of text where the part is above the title, no heading nor empty paragraph [US-3740] [#5310]", () => {
+    const { container } = render(<MarkdownView text="# Titre" headingsAsText />);
+    const box = container.firstElementChild;
+    expect(box).toHaveTextContent("Titre");
+    expect(within(container).queryByRole("heading")).toBeNull();
+    const paragraphs = container.querySelectorAll("p");
+    expect(paragraphs).toHaveLength(1);
+    expect(paragraphs[0]).toHaveTextContent("Titre");
+  });
+
   it.each([
     ["a script", "Avant\n\n<script>alert(1)</script>\n\nAprès"],
     ["an inline script", "Avant <script>alert(1)</script> après"],

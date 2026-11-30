@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
 
-import { LazyMarkdownEditor, Loading } from "./lazy-markdown-editor";
+import { LazyMarkdownEditor } from "./lazy-markdown-editor";
 
 describe("the editor of Markdown loaded on demand", () => {
   it("holds its place, then shows the editor on its text [US-3740]", async () => {
@@ -23,14 +23,5 @@ describe("the editor of Markdown loaded on demand", () => {
     const text = await screen.findByRole("textbox", { name: "Description" });
     expect(text.querySelector("strong")).toHaveTextContent("Contexte");
     expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
-  });
-
-  it("says so when its chunk fails to load [US-3740]", () => {
-    render(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-        <Loading error={new Error("chunk")} isLoading={false} pastDelay timedOut={false} />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("L’éditeur n’a pas pu être chargé");
   });
 });

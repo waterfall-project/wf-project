@@ -31,8 +31,11 @@ import { Button } from "@/components/ui/button";
 export type Command =
   "heading1" | "heading2" | "heading3" | "bold" | "italic" | "bulletList" | "orderedList" | "link";
 
-/** Whether the selection is in the form of each command. */
-export type Pressed = Readonly<Record<Command, boolean>>;
+/**
+ * Whether the selection is in the form of each command that has a state: the link opens its form
+ * and is no state of the toolbar (it says whether its form is open, not whether it is pressed).
+ */
+export type Pressed = Readonly<Record<Exclude<Command, "link">, boolean>>;
 
 /**
  * A button of the toolbar: its command, its icon, the keys TipTap presses it by, as
@@ -160,7 +163,7 @@ export function MarkdownToolbar({
             className="rounded-md aria-pressed:bg-accent aria-pressed:text-accent-foreground"
             tabIndex={index === current ? 0 : -1}
             aria-label={t(command)}
-            aria-pressed={run === undefined ? undefined : pressed[command]}
+            aria-pressed={command === "link" ? undefined : pressed[command]}
             aria-expanded={run === undefined ? linking : undefined}
             aria-controls={run === undefined && linking ? linkForm : undefined}
             // The press keeps the selection of the text, which the command formats.

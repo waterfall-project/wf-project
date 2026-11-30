@@ -119,10 +119,17 @@ function measureGrids(page: Page): Promise<Measure[]> {
       }
       const box = frame.getBoundingClientRect();
       const covered: string[] = [];
-      // The separator of the Gantt lies over the frame by design (US-3730): it is its handle.
+      // The separator of the Gantt lies over the frame by design (US-3730): it is its handle — the
+      // vertical one so named, no wider than its zone of grasp. Any other separator, the handle of the
+      // panel « Détails » included, covers nothing of the frame (#5295).
+      const handle = (next: Element, rect: DOMRect): boolean =>
+        next.getAttribute("role") === "separator" &&
+        next.getAttribute("aria-orientation") === "vertical" &&
+        next.getAttribute("aria-label") === "Largeur du Gantt" &&
+        rect.width <= 10;
       const covers = (next: Element): boolean => {
-        if (next.getAttribute("role") === "separator") return false;
         const rect = next.getBoundingClientRect();
+        if (handle(next, rect)) return false;
         const across = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
         const down = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
         return rect.height > 0 && across > 1 && down > 1;

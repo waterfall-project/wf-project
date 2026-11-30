@@ -34,7 +34,7 @@ import type { GridTable } from "./grid-table";
 import { endPinnedWidth } from "./pinning";
 
 /** The width of the zone that grasps a separator, in pixels: wider than the band it draws. */
-const GRASP = 10;
+export const GRASP = 10;
 
 /** What a separator shows, and does. */
 export interface PaneSeparatorProps {
