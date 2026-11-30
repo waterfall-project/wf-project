@@ -20,10 +20,17 @@ import { isSafeHref } from "./links";
 /** The elements a text is rendered in: those of a page of text, and its six levels of headings. */
 const ALLOWED = [...TEXT_ELEMENTS, "h1", "h2", "h3", "h4", "h5", "h6"];
 
-/** A heading of the text, two levels under the one of the part that shows it (`HEADING_CLASSES`). */
-function heading(level: 1 | 2 | 3 | 4) {
+/**
+ * A heading of the text, two levels under the one of the part that shows it (`HEADING_CLASSES`) —
+ * or, for a part that comes before the title of its page, a line of text with the look of one, so
+ * that the outline of the page skips no level.
+ */
+function heading(level: 1 | 2 | 3 | 4, asText: boolean) {
   return function Heading({ children }: { readonly children?: ReactNode }) {
     const className = HEADING_CLASSES[level];
+    if (asText) {
+      return <p className={className}>{children}</p>;
+    }
     switch (level) {
       case 1:
         return <h3 className={className}>{children}</h3>;
@@ -37,25 +44,38 @@ function heading(level: 1 | 2 | 3 | 4) {
   };
 }
 
-const COMPONENTS: Components = {
-  a: ({ href, children }) =>
-    isSafeHref(href) ? (
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {children}
-      </a>
-    ) : (
-      <span>{children}</span>
-    ),
-  h1: heading(1),
-  h2: heading(2),
-  h3: heading(3),
-  h4: heading(4),
-  h5: heading(4),
-  h6: heading(4),
-};
+/** The elements the text is rendered with: its headings as such, or as lines of text. */
+function componentsOf(asText: boolean): Components {
+  return {
+    a: ({ href, children }) =>
+      isSafeHref(href) ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
+      ) : (
+        <span>{children}</span>
+      ),
+    h1: heading(1, asText),
+    h2: heading(2, asText),
+    h3: heading(3, asText),
+    h4: heading(4, asText),
+    h5: heading(4, asText),
+    h6: heading(4, asText),
+  };
+}
+
+const COMPONENTS = componentsOf(false);
+const COMPONENTS_AS_TEXT = componentsOf(true);
 
 /** A text written in Markdown, shown formatted, never with its raw HTML nor an unsafe link. */
-export function MarkdownView({ text }: { readonly text: string }) {
+export function MarkdownView({
+  text,
+  headingsAsText = false,
+}: {
+  readonly text: string;
+  /** Show the headings as lines of text, not as elements of heading: for a part above the title. */
+  readonly headingsAsText?: boolean;
+}) {
   return (
     <div className={MARKDOWN_TEXT}>
       <Markdown
@@ -63,7 +83,7 @@ export function MarkdownView({ text }: { readonly text: string }) {
         skipHtml
         allowedElements={ALLOWED}
         unwrapDisallowed
-        components={COMPONENTS}
+        components={headingsAsText ? COMPONENTS_AS_TEXT : COMPONENTS}
       >
         {text}
       </Markdown>

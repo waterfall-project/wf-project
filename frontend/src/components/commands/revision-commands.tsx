@@ -3,7 +3,8 @@
 /**
  * The commands of the cycle of the revisions that the screen of the revisions wires beside the
  * marking (US-0490): the opening of the current revision, which the project lists
- * (`create_revision`) and which leads to the revision created; the abandon of the current revision,
+ * (`create_revision`), with the description of the revision written in the editor of Markdown
+ * (US-3750), and which leads to the revision created; the abandon of the current revision,
  * which the revision lists (`abandon`), with a confirmation that says the project returns to its
  * last marked revision and that nothing undoes it (WF-IHM-0110); the designation of a marked
  * revision as the reference, which the revision lists (`designate_reference`), with a confirmation
@@ -25,11 +26,10 @@ import {
   designateReferenceRevision,
   prepareAmendment,
 } from "@/api/actions/revisions";
-import type { Outcome } from "@/api/problem";
 import type { PrincipalVariant } from "@/components/shell/section-card";
+import { LazyMarkdownEditor } from "@/components/markdown/lazy-markdown-editor";
 import { Input } from "@/components/ui/input";
 
-import { Command } from "./command";
 import { ConfirmedCommand } from "./confirmed-command";
 import { commandIcon, PROJECT_COMMAND_ICONS, REVISION_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
@@ -72,25 +72,41 @@ export function CreateRevisionCommand({
   const t = useTranslations("revisionCommands");
   const helps = useTranslations("commands");
   const router = useRouter();
+  const [description, setDescription] = useState("");
   return (
-    <Command
+    <ConfirmedCommand
       offer={offer}
       variant={variant}
       label={t("create")}
       help={helps("project.create_revision.help")}
       icon={commandIcon(PROJECT_COMMAND_ICONS.create_revision)}
+      statement={t("createStatement")}
+      submit={t("createSubmit")}
       names={names}
       subject={names[projectId]}
-      action={async () => {
-        const outcome: Outcome<{ readonly revision_id: string }> = await createRevision(projectId, {
+      run={() =>
+        createRevision(projectId, {
           apply_rate_update: false,
-        });
-        if (outcome.kind === "done") {
-          router.push(revisionsPath(projectId, outcome.data.revision_id));
-        }
-        return outcome;
+          ...(description === "" ? {} : { description }),
+        })
+      }
+      done={() => t("createDone")}
+      // A description given up is not found again when the form opens anew.
+      onCancel={() => {
+        setDescription("");
       }}
-    />
+      onDone={(revision) => {
+        setDescription("");
+        router.push(revisionsPath(projectId, revision.revision_id));
+      }}
+    >
+      <p className="font-medium">{t("createDescription")}</p>
+      <LazyMarkdownEditor
+        markdown={description}
+        label={t("createDescription")}
+        onChange={setDescription}
+      />
+    </ConfirmedCommand>
   );
 }
 

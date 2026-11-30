@@ -343,6 +343,7 @@ test("a finish pushed from the planning is read modified, with the date of the b
     .getByRole("region", { name: "Historique des révisions" })
     .getByRole("button", { name: "Ouvrir une révision en cours" })
     .click();
+  await main.getByRole("button", { name: "Ouvrir la révision" }).click();
   await expect(page).not.toHaveURL(opened, { timeout: WORKING });
   const current = new URL(page.url()).searchParams.get("revision_id");
   expect(current, "the revision opened is named by the address").not.toBeNull();

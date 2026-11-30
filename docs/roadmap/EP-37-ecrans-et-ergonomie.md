@@ -817,7 +817,7 @@ d'une révision (US-3750).
 
 ## US-3750 — La description d'une révision s'écrit et se lit mise en forme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0090-A`
 - **opérations** : `createRevision`, `markRevision`, `listRevisions`, `getRevision`
 - **issue** : #5203
