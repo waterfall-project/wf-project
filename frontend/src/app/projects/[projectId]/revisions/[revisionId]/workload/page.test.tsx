@@ -206,7 +206,7 @@ describe("the screen of the workload of a project", () => {
     return early;
   }
 
-  it("waits for the marked revisions to read the first one only on the basis of a marked revision the address names none of [US-3820]", async () => {
+  it("waits for the marked revisions to read the first one only on the basis of a marked revision the address names none of [US-3820] [WF-DEV-0070-A]", async () => {
     server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
     expect(await workloadAskedBeforeTheMarkedListAnswers({ basis: "marked_remaining" })).toBe(
       false,
@@ -221,7 +221,7 @@ describe("the screen of the workload of a project", () => {
     ["the revision under way", {}],
     ["the budget of the reference", { basis: "reference_budget" }],
   ])(
-    "reads the workload with the other reads, not after the marked revisions, on %s [US-3820]",
+    "reads the workload with the other reads, not after the marked revisions, on %s [US-3820] [WF-DEV-0070-A]",
     async (_, search) => {
       server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
       expect(await workloadAskedBeforeTheMarkedListAnswers(search)).toBe(true);
