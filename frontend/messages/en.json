@@ -360,6 +360,7 @@
       "insertBelow": "Insert below",
       "insertChild": "Insert a sub-task",
       "insertLine": "Insert a line",
+      "taskStructure": "Task structure",
       "indent": "Indent",
       "outdent": "Outdent",
       "milestoneChild": "A milestone (a task of no duration) bears no subtasks.",

@@ -513,7 +513,7 @@ faire défiler tout le référentiel (#4951).
 
 ## US-3670 — Dans le devis et le reste à engager, « Insérer une ligne » d'abord
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — ordre des gestes d'une grille, que la spécification ne fixe pas
 - **opérations** : `createNode`, `moveNodes`, `deleteNode`
 - **issue** : #5190

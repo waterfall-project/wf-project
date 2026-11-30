@@ -62,6 +62,7 @@ import type { RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { employedBy } from "./structure-entry";
 import { useStructureGestures } from "./structure-gestures";
+import { LINES_FIRST } from "./structure-rules";
 import { useStructureVersion, waiting } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 
@@ -303,6 +304,7 @@ export function EstimateGrid({
           employed,
           rows: nodes.items,
           version,
+          layout: LINES_FIRST,
         }
       : undefined,
     account,

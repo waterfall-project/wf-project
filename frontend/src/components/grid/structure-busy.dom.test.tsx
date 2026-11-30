@@ -18,6 +18,7 @@ import {
   held,
   reached,
 } from "@/test/fixtures";
+import { menuItemIn } from "@/test/menu";
 import { APPLY, BLOCK, cell, copied, FIRST, pasteOn, PREVIEW, renderGrid } from "@/test/paste-grid";
 
 import type { NodeList, NodeSortColumn } from "./nodes";
@@ -283,10 +284,7 @@ describe("a grid busy with any of its writes", () => {
     );
     fireEvent.contextMenu(cell(FIRST - 1, "label"), { clientX: 300, clientY: 200 });
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(within(menu).getByRole("menuitem", { name: "Insérer au-dessous" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(await menuItemIn(menu, "Insérer au-dessous")).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     await act(async () => {
       hold.release();
@@ -297,9 +295,7 @@ describe("a grid busy with any of its writes", () => {
     });
     fireEvent.contextMenu(cell(FIRST - 1, "label"), { clientX: 300, clientY: 200 });
     const after = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(within(after).getByRole("menuitem", { name: "Insérer au-dessous" })).not.toHaveAttribute(
-      "aria-disabled",
-    );
+    expect(await menuItemIn(after, "Insérer au-dessous")).not.toHaveAttribute("aria-disabled");
   });
 
   it("applies nothing of an answer once the grid shows another structure: no reading anew, nor its version (#1224)", async () => {

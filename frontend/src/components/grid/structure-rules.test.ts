@@ -10,6 +10,10 @@ import {
   bodyOf,
   gestureOfKey,
   gesturesOn,
+  keysOf,
+  LINES_FIRST,
+  menuOn,
+  TASKS_FIRST,
   dropOf,
   moveOf,
   type EntryReference,
@@ -71,6 +75,7 @@ function offered(patch: Partial<StructureGestures> = {}): StructureGestures {
     employed: [],
     rows: estimate.items,
     version: 4,
+    layout: TASKS_FIRST,
     ...patch,
   };
 }
@@ -222,37 +227,43 @@ describe("the gestures a milestone makes unavailable [WF-PLA-0050-A]", () => {
 
 describe("the gesture a key asks", () => {
   it("asks a task below on Insert, a line below a line, a first task from no row", () => {
-    expect(gestureOfKey(LEAF, PRESSED)).toBe("below");
-    expect(gestureOfKey(LINE, PRESSED)).toBe("line");
-    expect(gestureOfKey(undefined, PRESSED)).toBe("first");
+    expect(gestureOfKey(LEAF, PRESSED, TASKS_FIRST)).toBe("below");
+    expect(gestureOfKey(LINE, PRESSED, TASKS_FIRST)).toBe("line");
+    expect(gestureOfKey(undefined, PRESSED, TASKS_FIRST)).toBe("first");
   });
 
   it("asks a sub-task on Alt+Insert, a line on Ctrl+Insert, the deletion on Ctrl+Delete", () => {
-    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true })).toBe("child");
-    expect(gestureOfKey(LEAF, { ...PRESSED, ctrlKey: true })).toBe("line");
-    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete", ctrlKey: true })).toBe("delete");
+    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true }, TASKS_FIRST)).toBe("child");
+    expect(gestureOfKey(LEAF, { ...PRESSED, ctrlKey: true }, TASKS_FIRST)).toBe("line");
+    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete", ctrlKey: true }, TASKS_FIRST)).toBe(
+      "delete",
+    );
   });
 
   it("asks an indentation on Alt+Shift+Right, an outdentation on Alt+Shift+Left, a move by a rank on Alt+Shift+Up and Down", () => {
     const arrow = { ...PRESSED, key: "ArrowRight", altKey: true, shiftKey: true };
-    expect(gestureOfKey(LEAF, arrow)).toBe("indent");
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowLeft" })).toBe("outdent");
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowUp" })).toBe("up");
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowDown" })).toBe("down");
+    expect(gestureOfKey(LEAF, arrow, TASKS_FIRST)).toBe("indent");
+    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowLeft" }, TASKS_FIRST)).toBe("outdent");
+    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowUp" }, TASKS_FIRST)).toBe("up");
+    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowDown" }, TASKS_FIRST)).toBe("down");
     // Shift and an arrow alone extend the selection.
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowDown", altKey: false })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...arrow, shiftKey: false })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...arrow, altKey: false })).toBeUndefined();
+    expect(
+      gestureOfKey(LEAF, { ...arrow, key: "ArrowDown", altKey: false }, TASKS_FIRST),
+    ).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, shiftKey: false }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, altKey: false }, TASKS_FIRST)).toBeUndefined();
     // AltGr is Ctrl and Alt together, and Cmd is the Mac's own.
-    expect(gestureOfKey(LEAF, { ...arrow, ctrlKey: true })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...arrow, metaKey: true })).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, ctrlKey: true }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, metaKey: true }, TASKS_FIRST)).toBeUndefined();
   });
 
   it("leaves Shift+Insert to the paste, a bare Delete to the cell, and any other key", () => {
-    expect(gestureOfKey(LEAF, { ...PRESSED, shiftKey: true })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete" })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...PRESSED, key: "a" })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true, ctrlKey: true })).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...PRESSED, shiftKey: true }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete" }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...PRESSED, key: "a" }, TASKS_FIRST)).toBeUndefined();
+    expect(
+      gestureOfKey(LEAF, { ...PRESSED, altKey: true, ctrlKey: true }, TASKS_FIRST),
+    ).toBeUndefined();
   });
 });
 
@@ -558,5 +569,51 @@ describe("the nodes a differential removes", () => {
     expect(dropOf([BEFORE], REMOVED, "after", scope)).toBeUndefined();
     expect(dropOf([BEFORE], REMOVED, "before", scope)).toBeUndefined();
     expect(dropOf([REMOVED], MOUNTING, "into", scope)).toBeUndefined();
+  });
+});
+
+describe("the layout a grid gives its gestures [US-3670]", () => {
+  const lines = offered({ layout: LINES_FIRST });
+
+  it("offers a task a line first, then its moves and deletion, then the gestures of the tasks", () => {
+    expect(shownOn(LEAF, lines)).toEqual(["line", "down", "delete", "below", "child", "outdent"]);
+    expect(shownOn(LEAF, lines)[0]).toBe("line");
+    const { body, submenu } = menuOn(LEAF, lines);
+    expect(body[0]).toBe("line");
+    expect(body).toContain("delete");
+    expect(submenu).toEqual(expect.arrayContaining(["below", "child"]));
+    expect(body).not.toContain("below");
+  });
+
+  it("offers a line after the line first, and no submenu of tasks", () => {
+    const { body, submenu } = menuOn(LINE, lines);
+    expect(body[0]).toBe("line");
+    expect(submenu).toEqual([]);
+  });
+
+  it("asks a line of a summary or a milestone on Insert, which takes none: the gesture is not offered [US-3670]", () => {
+    for (const row of [SUMMARY, MILESTONE]) {
+      expect(gestureOfKey(row, PRESSED, LINES_FIRST)).toBe("line");
+      expect(gesturesOn(row, lines)).not.toContain("line");
+    }
+  });
+
+  it("keeps the order of the planning, with no submenu", () => {
+    const { body, submenu } = menuOn(LEAF, offered());
+    expect(body[0]).toBe("below");
+    expect(submenu).toEqual([]);
+  });
+
+  it("asks a line on Insert and the task below on Ctrl+Insert where the grid inserts lines", () => {
+    expect(gestureOfKey(LEAF, PRESSED, LINES_FIRST)).toBe("line");
+    expect(gestureOfKey(LINE, PRESSED, LINES_FIRST)).toBe("line");
+    expect(gestureOfKey(LEAF, { ...PRESSED, ctrlKey: true }, LINES_FIRST)).toBe("below");
+    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true }, LINES_FIRST)).toBe("child");
+    expect(gestureOfKey(undefined, PRESSED, LINES_FIRST)).toBe("first");
+    expect(keysOf("line", LINES_FIRST)).toBe("Insert");
+    expect(keysOf("below", LINES_FIRST)).toBe("Control+Insert");
+    expect(keysOf("child", LINES_FIRST)).toBe("Alt+Insert");
+    expect(keysOf("below", TASKS_FIRST)).toBe("Insert");
+    expect(keysOf("line", TASKS_FIRST)).toBe("Control+Insert");
   });
 });

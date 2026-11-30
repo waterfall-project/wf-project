@@ -175,15 +175,19 @@ function referenceQuery(permissions: readonly Permission[], permission: Permissi
 
 /**
  * The categories, the roles and the sub-projects a line of the estimate is chosen from, as the
- * grid reads them — an identifier, a name, whether it may still be chosen. The categories, the roles,
- * the natures and the tree the dialog « Insérer une ligne » creates a line from (`entry`) cross whole
- * to the browser, and only where the grid is entered (`entered`, which the commands of the screen
- * decide): they are read in the same wave as the others, once the screen says so. The deactivated ones are read too when the session may read them: a line may bear
- * one, which its list keeps; the list of a cell offers the active ones alone (WF-REF-0150) — a
- * sub-project is never deactivated. Without the permission of the reference, a line that bears a
- * deactivated object is not entered on that column, whose list does not know it. The cell names
- * what the line bears by the label the server resolves (#305), whatever these lists hold. A list
- * the API refuses is none: its column is not entered, and the screen stays.
+ * grid reads them — an identifier, a name, whether it may still be chosen.
+ *
+ * The categories, the roles, the natures and the tree the dialog « Insérer une ligne » creates a
+ * line from (`entry`) cross whole to the browser, and only where the grid is entered (`entered`,
+ * which the commands of the screen decide): they are read in the same wave as the others, once the
+ * screen says so.
+ *
+ * The deactivated ones are read too when the session may read them: a line may bear one, which its
+ * list keeps; the list of a cell offers the active ones alone (WF-REF-0150) — a sub-project is
+ * never deactivated. Without the permission of the reference, a line that bears a deactivated
+ * object is not entered on that column, whose list does not know it. The cell names what the line
+ * bears by the label the server resolves (#305), whatever these lists hold. A list the API refuses
+ * is none: its column is not entered, and the screen stays.
  */
 async function readReference(
   projectId: string,

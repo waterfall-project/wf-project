@@ -360,6 +360,7 @@
       "insertBelow": "Insérer au-dessous",
       "insertChild": "Insérer une sous-tâche",
       "insertLine": "Insérer une ligne",
+      "taskStructure": "Structure des tâches",
       "indent": "Indenter",
       "outdent": "Désindenter",
       "milestoneChild": "Un jalon (tâche de durée nulle) ne porte pas de sous-tâches.",

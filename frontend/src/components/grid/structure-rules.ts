@@ -89,6 +89,8 @@ export interface StructureGestures {
   readonly rows: readonly GridNode[];
   /** The version of the structure read, which a move carries (`NodeMove.lock_version`). */
   readonly version: number;
+  /** The order of the gestures, the key of Insert and the main button of the grid (US-3670). */
+  readonly layout: GestureLayout;
 }
 
 /**
@@ -308,18 +310,33 @@ export function gesturesOn(
 /** Why a gesture the grid shows is unavailable: it rests on a milestone, which bears nothing. */
 export type MilestoneRefusal = "milestoneChild" | "afterMilestone";
 
-/** The order the gestures are offered in. */
-const ORDER: readonly Gesture[] = [
-  "first",
-  "below",
-  "child",
-  "line",
-  "indent",
-  "outdent",
-  "up",
-  "down",
-  "delete",
-];
+/**
+ * What a grid gives its gestures (US-3670): the order they are offered in, those it keeps in the
+ * submenu « Structure des tâches » after a separator, and what Insert and the main button of its
+ * bar insert — a task, or a line. The order is the grid's, never the row's.
+ */
+export interface GestureLayout {
+  readonly order: readonly Gesture[];
+  readonly submenu: readonly Gesture[];
+  readonly insert: "task" | "line";
+}
+
+/** The planning: the structure of the tasks first, and no submenu. */
+export const TASKS_FIRST: GestureLayout = {
+  order: ["first", "below", "child", "line", "indent", "outdent", "up", "down", "delete"],
+  submenu: [],
+  insert: "task",
+};
+
+/**
+ * The estimate and the remaining to commit, where the usual gesture is to add lines: a line first,
+ * then the moves and the deletion of the row, then the gestures of the tasks, in their submenu.
+ */
+export const LINES_FIRST: GestureLayout = {
+  order: ["first", "line", "up", "down", "delete", "below", "child", "indent", "outdent"],
+  submenu: ["below", "child", "indent", "outdent"],
+  insert: "line",
+};
 
 /**
  * The gestures a row would take but for a milestone, which bears no sub-task (WF-PLA-0050): a
@@ -365,7 +382,29 @@ export function shownOn(
 ): readonly Gesture[] {
   const taken = gesturesOn(row, scope, acted);
   const refused = Object.keys(refusalsOn(row, scope, acted)) as Gesture[];
-  return ORDER.filter((gesture) => taken.includes(gesture) || refused.includes(gesture));
+  return scope.layout.order.filter(
+    (gesture) => taken.includes(gesture) || refused.includes(gesture),
+  );
+}
+
+/** The gestures a menu shows, in two groups: those of its body, and those of the submenu of tasks. */
+export interface MenuGestures {
+  readonly body: readonly Gesture[];
+  readonly submenu: readonly Gesture[];
+}
+
+/** The gestures to show (`shownOn`), split between the body of the menu and its submenu. */
+export function menuOn(
+  row: GridNode | undefined,
+  scope: StructureGestures,
+  acted: readonly GridNode[] = row === undefined ? [] : [row],
+): MenuGestures {
+  const shown = shownOn(row, scope, acted);
+  const { submenu } = scope.layout;
+  return {
+    body: shown.filter((gesture) => !submenu.includes(gesture)),
+    submenu: shown.filter((gesture) => submenu.includes(gesture)),
+  };
 }
 
 /**
@@ -380,8 +419,11 @@ function createdOn(row: GridNode, scope: StructureGestures): readonly Gesture[] 
   return [...(task && scope.tasks ? tasks : []), ...(line ? ["line" as const] : [])];
 }
 
-/** The keys a gesture is asked by, as `aria-keyshortcuts` names them. */
-export const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
+/**
+ * The keys a gesture is asked by, as `aria-keyshortcuts` names them, where Insert inserts a task:
+ * the grid that inserts lines swaps those of the task below and of the line (`keysOf`).
+ */
+const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
   first: "Insert",
   below: "Insert",
   child: "Alt+Insert",
@@ -392,6 +434,17 @@ export const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
   down: "Alt+Shift+ArrowDown",
   delete: "Control+Delete",
 };
+
+/**
+ * The keys a gesture is asked by in a grid: where Insert inserts a line, the line has Insert and the
+ * task below Ctrl+Insert, the other gestures of the tasks keeping theirs (US-3670).
+ */
+export function keysOf(gesture: Gesture, layout: GestureLayout): string {
+  if (layout.insert === "line" && (gesture === "line" || gesture === "below")) {
+    return gesture === "line" ? "Insert" : "Control+Insert";
+  }
+  return GESTURE_KEYS[gesture];
+}
 
 /** A key pressed. */
 interface Pressed {
@@ -419,13 +472,21 @@ function movingKey(pressed: Pressed): Moving | undefined {
 }
 
 /**
- * The gesture a key asks of a row, if it asks one: Insert a task below — a line below a line —,
- * Alt+Insert a sub-task, Ctrl+Insert a line, Alt+Shift+Right an indentation, Alt+Shift+Left an
- * outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the deletion.
+ * The gesture a key asks of a row, if it asks one. Where the grid lists tasks first (the planning),
+ * Insert asks a task below — a line below a line — and Ctrl+Insert a line. Where it inserts lines
+ * first (`LINES_FIRST`: the estimate and the remaining to commit), Insert asks a line and Ctrl+Insert
+ * the task below. Alt+Insert asks a sub-task in both; Alt+Shift+Right an indentation, Alt+Shift+Left
+ * an outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the deletion.
+ * Insert asks "line" of a summary or a milestone, which takes none (`createdOn`): the key is then
+ * taken by no gesture and does nothing, with no fall back on the task below.
  * Shift+Insert pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the
  * grid's too; Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
  */
-export function gestureOfKey(row: GridNode | undefined, pressed: Pressed): Gesture | undefined {
+export function gestureOfKey(
+  row: GridNode | undefined,
+  pressed: Pressed,
+  layout: GestureLayout,
+): Gesture | undefined {
   if (pressed.key in ARROWS) {
     return movingKey(pressed);
   }
@@ -441,11 +502,23 @@ export function gestureOfKey(row: GridNode | undefined, pressed: Pressed): Gestu
   if (pressed.altKey) {
     return pressed.ctrlKey ? undefined : "child";
   }
-  if (pressed.ctrlKey) {
-    return "line";
-  }
+  return insertKey(row, pressed.ctrlKey, layout);
+}
+
+/**
+ * The gesture Insert asks, with Ctrl or without, Alt aside. Where the grid inserts lines, Insert asks
+ * a line and Ctrl+Insert the task below; elsewhere Insert asks the task below — a line below a line
+ * — and Ctrl+Insert a line. No row: the first task.
+ */
+function insertKey(row: GridNode | undefined, ctrl: boolean, layout: GestureLayout): Gesture {
   if (row === undefined) {
-    return "first";
+    return ctrl && layout.insert === "task" ? "line" : "first";
+  }
+  if (layout.insert === "line") {
+    return ctrl ? "below" : "line";
+  }
+  if (ctrl) {
+    return "line";
   }
   return row.kind === "estimate_line" ? "line" : "below";
 }

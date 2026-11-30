@@ -265,7 +265,7 @@ test("adds a task from the remaining to commit of a project in progress, below a
     "Grille de reste à engager",
     /^9 .*Câblage des armoires/,
   );
-  await page.keyboard.press("Insert");
+  await page.keyboard.press("Control+Insert");
   const dialog = page.getByRole("dialog", { name: "Insérer au-dessous" });
   await dialog.getByRole("textbox", { name: "Libellé" }).fill("Reprise des borniers");
   await dialog.getByRole("button", { name: "Créer" }).click();
@@ -506,8 +506,13 @@ test("reads in the planning a task created in the estimate grid, automatic, of o
 
   // A second task, created below the line, indented under the first from the grid.
   await task.click({ button: "right" });
+  // The estimate leads with lines: the gestures of the tasks are in the submenu (US-3670).
   await page
     .getByRole("menu", { name: "Menu de la cellule" })
+    .getByRole("menuitem", { name: "Structure des tâches" })
+    .click();
+  await page
+    .getByRole("menu", { name: "Structure des tâches" })
     .getByRole("menuitem", { name: "Insérer au-dessous" })
     .click();
   const below = page.getByRole("dialog", { name: "Insérer au-dessous" });

@@ -91,6 +91,7 @@ import type { GridQuery } from "./query";
 import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { useStructureGestures } from "./structure-gestures";
+import { TASKS_FIRST } from "./structure-rules";
 import { useStructureVersion, waiting } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 import type { RowCommands } from "./undo-commands";
@@ -545,6 +546,7 @@ export function PlanningGrid({
           employed: [],
           rows: shown.items,
           version,
+          layout: TASKS_FIRST,
         }
       : undefined,
     account,
