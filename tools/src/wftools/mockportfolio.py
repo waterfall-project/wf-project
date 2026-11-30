@@ -697,11 +697,13 @@ def portfolio_cost_structure_missing_rate(rows: list[JsonObject]) -> JsonObject:
     breakdown, whose total is not computed, is not computable either, without ``params``
     (``getPortfolioCostStructure``, WF-DEV-0010).
     """
+    witness = fixture("project")["project_id"]
+    if not any(r["project_id"] == witness and r["state"] == "in_progress" for r in rows):
+        message = "the witness is not in progress in the rows: it has no labour to leave out"
+        raise ValueError(message)
     answer = portfolio_cost_structure(rows)
     found = mocktoday.witness().today
     absent = missing_rates(found, found.lines, frozenset({ELECTRICAL_ENGINEERING}))
-    missing = not_computable("hourly_rate_missing", {"missing_rates": absent})
-    others = not_computable("hourly_rate_missing")
     cabling = cable_fitter_labour()
     node = next(
         role["org_node_id"]
@@ -714,18 +716,19 @@ def portfolio_cost_structure_missing_rate(rows: list[JsonObject]) -> JsonObject:
         if part["key"] == LABOR
     )
     # The witness bears the same share of the labour of the remaining as of that of the budget.
+    borne = cabling / budgeted
     for name, concerned, ratio in (
-        ("budget_by_cost_type", LABOR, cabling / budgeted),
-        ("remaining_by_cost_type", LABOR, cabling / budgeted),
+        ("budget_by_cost_type", LABOR, borne),
+        ("remaining_by_cost_type", LABOR, borne),
         ("labor_by_org_node", node, Decimal(1)),
     ):
         for part in cast("list[JsonObject]", answer[name]):
             if part["key"] == concerned:
                 amount = Decimal(cast("str", part["amount"]))
                 part["amount"] = money(amount - (amount * ratio).quantize(CENT))
-                part["share"] = missing
+                part["share"] = not_computable("hourly_rate_missing", {"missing_rates": absent})
             else:
-                part["share"] = others
+                part["share"] = not_computable("hourly_rate_missing")
     return answer
 
 
