@@ -307,7 +307,7 @@ function BaseFacts({
  * others, the choice of the revision to read instead (US-2330), whose button says the revision read
  * to a screen reader, each revision named in its menu, the reference said so. The source is shown
  * whole at every width, never hidden nor cut: on a narrow window the banner wraps onto a second
- * row, and the page scrolls when the window is too low for the floor of the grid under it (US-0560).
+ * row, the facts of the revision wrap within it at 360 points, and the page scrolls when the window is too low for the floor of the grid under it (US-0560).
  */
 function RevisionFacts({
   revision,
@@ -323,7 +323,7 @@ function RevisionFacts({
   // The revision read is offered too, checked; a project with no other has nothing to offer.
   const offered = options.some((option) => option.revision_id !== revision.revision_id);
   return (
-    <div className={FACT}>
+    <div className={`${FACT} flex-wrap`}>
       <dt className={FACT}>
         <GitBranch aria-hidden="true" className={ICON} />
         <span className={STATE_NAME}>{t("contextBanner.revision")}</span>
@@ -446,7 +446,7 @@ export function ContextBanner({
             state: project.state,
           }}
         />
-        <dl className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <dl className="flex max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
           <div className={FACT}>
             <dt className={FACT}>
               <Folder aria-hidden="true" className={ICON} />
