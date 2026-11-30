@@ -664,7 +664,7 @@ ni recréer, ce qui perd le rattachement des tâches (#4944).
 
 ## US-3710 — Un nœud d'organisation se déplace sous un autre depuis la grille
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REF-0070-A`
 - **opérations** : `listOrgNodes`, `updateOrgNode`
 - **issue** : #5196

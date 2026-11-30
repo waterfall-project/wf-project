@@ -2643,6 +2643,25 @@
       "ownOnly": "The type of the deactivated cost type cannot be read: it alone is offered.",
       "ownOnlyFor": "The type of the deactivated cost type cannot be read: it alone is offered. {unmet}"
     },
+    "orgMoves": {
+      "under": "Move under…",
+      "root": "Move to the root",
+      "help": {
+        "under": "Places the node, with its descendants, under an active node of the tree.",
+        "root": "Places the node, with its descendants, at the root of the tree."
+      },
+      "noParent": "No active node can receive it.",
+      "alreadyRoot": "The node is already at the root.",
+      "title": "Move under a node",
+      "hint": "{others, plural, =0 {“{label}” and its descendants} one {“{label}” and one other node, with their descendants,} other {“{label}” and # other nodes, with their descendants,}} take place under the chosen node.",
+      "parent": "Node of arrival",
+      "choose": "Choose a node",
+      "confirm": "Move",
+      "moving": "Moving…",
+      "moved": "{others, plural, =0 {“{label}” moved under “{parent}”.} one {“{label}” and one other node moved under “{parent}”.} other {“{label}” and # other nodes moved under “{parent}”.}}",
+      "movedRoot": "{others, plural, =0 {“{label}” moved to the root.} one {“{label}” and one other node moved to the root.} other {“{label}” and # other nodes moved to the root.}}",
+      "refusedAt": "Move refused at “{label}”:"
+    },
     "orgNodeForm": {
       "create": "New organisation node",
       "createHint": "The code, unique, and the label are required; without a parent, the node is a root. A node only takes place under an active node.",

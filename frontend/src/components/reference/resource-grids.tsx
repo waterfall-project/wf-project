@@ -124,7 +124,10 @@ export type Day = (typeof DAYS)[number];
  * The tree of the organisation: each node by its label, set in by its depth under its parent and
  * folding the nodes under it, its code, its depth and its state.
  */
-export function orgNodeGrid(editable = false): GridConfig<OrgNode, never, null> {
+export function orgNodeGrid(
+  editable = false,
+  places?: ReadonlyMap<string, number>,
+): GridConfig<OrgNode, never, null> {
   return {
     key: ORG_NODE_GRID_KEY,
     name: "orgNodes",
@@ -132,6 +135,11 @@ export function orgNodeGrid(editable = false): GridConfig<OrgNode, never, null> 
     sorts: false,
     searched: true,
     ...(editable ? KEPT_ORG_STATE : {}),
+    // The handle of a row, which the nodes are dragged by (US-3710): the place of the node among
+    // those shown, the API numbering none of them.
+    ...(editable && places !== undefined
+      ? { rowNumber: (node: OrgNode) => places.get(node.org_node_id) ?? 0 }
+      : {}),
     rowKey: (node) => node.org_node_id,
     tree: {
       level: (node) => node.level,
