@@ -979,8 +979,7 @@ donne au clavier l'accès aux mêmes données, par le lien du libellé de chaque
 portefeuille le tableau des plus lourds et `/portfolio/projects` y suffisent (#1253). Les axes
 restent linéaires, aux valeurs exactes (WF-IHM-0100), même si la bande de 0 à 1 % de gravité n'y
 mesure qu'une quinzaine de points : une échelle par morceaux fausserait la lecture des positions.
-`folded` de `Chart` ne vaut que pour l'état initial du dessin — un bouton l'affiche et le replie
-ensuite —, et un changement ultérieur de la prop ne le plie ni ne le déplie. Une figure qui reçoit
+Une figure qui reçoit
 `exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng` la redessine dans une
 instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa provenance
 (`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par ailleurs
@@ -1075,9 +1074,9 @@ engager, les coûts réels et les deux vues du portefeuille, performance et risq
 de l'autre ; le bandeau du contexte de lecture, une bande d'information, n'en est pas. Sur un écran
 rempli (`Screen fill`), la ligne des totaux de la grille reste dans la fenêtre sous les cartes, à
 1366 et à 911 de large sur 768 de haut : `e2e/grid-frame.spec.ts` le vérifie, risques compris : le
-graphique de leur matrice, entre les cartes et la grille, démarre replié (`folded` de `Chart`), un
-bouton l'affiche et le replie, car dépliée sa hauteur (288 points, `h-72`) ne laisse pas les totaux
-dans la fenêtre à 768 de haut (#1252). _Contrôle_ : la revue ;
+graphique de leur matrice, toujours dessiné entre les cartes et la grille (US-3810), fait défiler
+la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois celle-ci atteinte
+(#1252). _Contrôle_ : la revue ;
 `src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
 
 ### Les grilles

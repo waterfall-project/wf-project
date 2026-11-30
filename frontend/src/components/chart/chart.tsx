@@ -788,7 +788,6 @@ export function Chart({
   const drawing = useRef<HTMLDivElement>(null);
   const probes = useRef<HTMLSpanElement>(null);
   const caption = useId();
-  const drawingId = useId();
   const [placed, setPlaced] = useState<readonly PlacedMark[]>([]);
   // The preference of the account: the one point every chart reads it at.
   const patterns = useChartPatterns();
@@ -889,14 +888,7 @@ export function Chart({
         <Probes />
       </span>
       <div className="relative">
-        <div
-          key="drawing"
-          ref={drawing}
-          id={drawingId}
-          role="img"
-          aria-label={description}
-          className="h-72 w-full"
-        />
+        <div ref={drawing} role="img" aria-label={description} className="h-72 w-full" />
         {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
         {placed.length > 0 ? (
           <div role="group" aria-label={t("marks")}>
