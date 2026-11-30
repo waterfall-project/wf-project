@@ -56,7 +56,7 @@ test("from one function of the revision to the next, the banner names the same p
   page,
 }) => {
   // The risks, a screen of its own reached by a click, compiled first (`e2e/compile.ts`). The path
-  // leaves from the exchanges, a lighter read than the remaining to commit (3.9 s the path, 4.8 s from the remaining, on a quiet workstation).
+  // leaves from the exchanges, a lighter read than the remaining to commit (measure: #4911).
   await compile(page.request, `${IN_REVISION}/risks`);
   await page.goto(`${IN_REVISION}/exchanges`);
   await page
