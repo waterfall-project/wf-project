@@ -32,7 +32,16 @@
  * its nature alone, the deactivated shown. Neither failure was a state another path left, nor the
  * load of the API, which answered their writes within about a second (US-2060).
  */
-import { expect, type Locator, type Page, type Request } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
+
+import type { components } from "../src/api/generated/schema";
 
 import { WORKING } from "./bounds";
 import { openFilters, pick } from "./check-menu";
@@ -46,6 +55,9 @@ import {
   isServerAction,
   pressOnce,
 } from "./server-action";
+import { API, accountToken, type LocalPerson } from "./service/realm";
+
+type Schemas = components["schemas"];
 
 /**
  * A command of a row pressed once (`pressOnce`), its action answered (`answerOf`), and no command of
@@ -638,40 +650,192 @@ test("presents fixed the type of a nature whose category is employed, with its c
  */
 const DELETION = /supprim|effac(?!er les filtres)|delete/i;
 
-test("shows the deactivated natures and categories by the filter of the state of each table and reactivates them, offers no deletion, proposes only the active natures to a category, and the nature again once reactivated, the category too, proposed to the form of a role (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
-  page,
-}) => {
-  test.slow();
+/*
+ * The deactivated natures and categories, in two paths (#5334). They were one, which made its nature
+ * and its category by the screen, deactivated them, showed them, reactivated them and proposed them
+ * to the form of a role, and read the page seven times: in the queue, under three workers, it took
+ * 55 s to 1.4 min against the 90 s `test.slow` gives it (runs 46374449366 to 46393049622), and
+ * overran them twice (46397335513, 46461269854), each read of `/reference/costs` taking 5 to 10 s
+ * there. Each path now makes what it does not prove by the API, under the token of its account —
+ * a nature of labour and a category under it, deactivated for the second —, and leaves its nature
+ * deactivated by the API, as the other paths leave theirs, whatever its end.
+ */
+
+/** The nature and the category a path of the deactivated makes of its own, and how the screen names them. */
+interface Deactivable {
+  readonly natureCode: string;
+  readonly natureLabel: string;
+  readonly categoryCode: string;
+  readonly categoryLabel: string;
+  readonly accountingCode: string;
+  /** The nature as the form of a category proposes it. */
+  readonly choice: string;
+}
+
+/**
+ * The nature and the category of a path, whose codes no run before holds: the service keeps what is
+ * written. The fake back keeps nothing and ignores the state asked: it answers its example whatever
+ * the address says, its nature « Débours » the one the path deactivates.
+ */
+function deactivable(path: "A" | "B"): Deactivable {
   const suffix = String(Date.now() % 1_000_000);
-  const natureCode = `ND-${suffix}`;
-  const categoryCode = `CD-${suffix}`;
-  // The service keeps what is written: the path makes a nature and a category of its own, whose
-  // codes no run before holds, and the grids of its account start from their defaults (`mode.ts`).
-  // The fake back keeps nothing and ignores the state asked: it answers its example whatever the
-  // address says, so what a read leaves out is asserted in service alone, and the commands against
-  // the fake back are answered by its examples.
-  const natureLabel = inService ? `Nature désactivable ${suffix}` : "Débours";
-  const categoryLabel = `Catégorie désactivable ${suffix}`;
-  const choice = inService ? `${natureCode} · ${natureLabel}` : "DEB · Débours";
-  const naturesRegion = page.getByRole("region", { name: "Natures de coût" });
-  const categoriesRegion = page.getByRole("region", { name: "Catégories de coût" });
+  const natureLabel = inService ? `Nature désactivable ${path} ${suffix}` : "Débours";
+  const natureCode = `N${path}-${suffix}`;
+  return {
+    natureCode,
+    natureLabel,
+    categoryCode: `C${path}-${suffix}`,
+    categoryLabel: `Catégorie désactivable ${path} ${suffix}`,
+    accountingCode: `${path === "A" ? "608" : "609"}${suffix}`,
+    choice: inService ? `${natureCode} · ${natureLabel}` : "DEB · Débours",
+  };
+}
+
+/**
+ * The API under the token of the account of the path, which `served` signed in: asked at each call,
+ * the token kept for the account is renewed once it nears its end, the path lasting past it.
+ */
+function costsApi(browser: Browser, calls: APIRequestContext, manager: LocalPerson | undefined) {
+  if (manager === undefined) {
+    throw new Error("a path of the service has a manager");
+  }
+  const account = manager;
+  const authorized = async () => ({
+    Authorization: `Bearer ${await accountToken(browser, account)}`,
+  });
+  /** The nature read by its code, deactivated ones included. */
+  const nature = async (code: string): Promise<Schemas["CostType"]> => {
+    const read = await calls.get(`${API}/reference/cost-types`, {
+      headers: await authorized(),
+      params: { search: code, include_inactive: true },
+    });
+    expect(read.status(), "GET cost-types").toBe(200);
+    const found = ((await read.json()) as { items: Schemas["CostType"][] }).items.find(
+      (item) => item.code === code,
+    );
+    if (found === undefined) {
+      throw new Error(`no nature ${code}`);
+    }
+    return found;
+  };
+  /** The nature given the state asked; its categories go with it once deactivated (WF-REF-0010-A). */
+  const activate = async (code: string, isActive: boolean): Promise<void> => {
+    const { cost_type_id: id, lock_version } = await nature(code);
+    const answer = await calls.put(`${API}/reference/cost-types/${id}/activation`, {
+      headers: await authorized(),
+      data: { is_active: isActive, lock_version },
+    });
+    expect(answer.status(), "PUT cost-types activation").toBe(200);
+  };
+  return {
+    /** A nature of labour and a category under it, both active. */
+    make: async (own: Deactivable): Promise<void> => {
+      const made = await calls.post(`${API}/reference/cost-types`, {
+        headers: await authorized(),
+        data: { code: own.natureCode, label: own.natureLabel, kind: "labor" },
+      });
+      expect(made.status(), "POST cost-types").toBe(201);
+      const { cost_type_id } = (await made.json()) as Schemas["CostType"];
+      const category = await calls.post(`${API}/reference/cost-categories`, {
+        headers: await authorized(),
+        data: {
+          code: own.categoryCode,
+          label: own.categoryLabel,
+          cost_type_id,
+          accounting_code: own.accountingCode,
+        },
+      });
+      expect(category.status(), "POST cost-categories").toBe(201);
+    },
+    deactivate: (own: Deactivable) => activate(own.natureCode, false),
+    /** The nature left deactivated, as the other paths leave theirs: whatever state it ended in. */
+    leave: async (own: Deactivable): Promise<void> => {
+      if ((await nature(own.natureCode)).is_active) {
+        await activate(own.natureCode, false);
+      }
+    },
+  };
+}
+
+/** The tables of the natures and of the categories, and what the paths of the deactivated read of them. */
+function costTables(page: Page, own: Deactivable) {
   const natures = page.getByRole("grid", { name: "Natures de coût" });
   const categories = page.getByRole("grid", { name: "Catégories de coût" });
-  const category = categories.getByRole("row", { name: new RegExp(categoryCode) });
-  const nature = natures.getByRole("row", { name: new RegExp(natureLabel) });
+  const command = (grid: Locator, verb: string, label: string) =>
+    grid.getByRole("button", { name: `${verb} «\u00a0${label}\u00a0»` });
   const form = page.getByRole("dialog", { name: "Nouvelle catégorie de coût" });
-  const reactivation = natures.getByRole("button", {
-    name: `Réactiver «\u00a0${natureLabel}\u00a0»`,
-  });
-  const deactivation = natures.getByRole("button", {
-    name: `Désactiver «\u00a0${natureLabel}\u00a0»`,
-  });
-  const categoryReactivation = categories.getByRole("button", {
-    name: `Réactiver «\u00a0${categoryLabel}\u00a0»`,
-  });
-  const categoryDeactivation = categories.getByRole("button", {
-    name: `Désactiver «\u00a0${categoryLabel}\u00a0»`,
-  });
+  return {
+    natures,
+    categories,
+    naturesRegion: page.getByRole("region", { name: "Natures de coût" }),
+    categoriesRegion: page.getByRole("region", { name: "Catégories de coût" }),
+    nature: natures.getByRole("row", { name: new RegExp(own.natureLabel) }),
+    category: categories.getByRole("row", { name: new RegExp(own.categoryCode) }),
+    reactivation: command(natures, "Réactiver", own.natureLabel),
+    deactivation: command(natures, "Désactiver", own.natureLabel),
+    categoryReactivation: command(categories, "Réactiver", own.categoryLabel),
+    categoryDeactivation: command(categories, "Désactiver", own.categoryLabel),
+    form,
+    natureChoice: form.getByRole("combobox", { name: "Nature" }).getByRole("option", {
+      name: own.choice,
+    }),
+    /**
+     * The page of the costs, the category of the path searched, and both tables shown; what the
+     * address adds besides. A table opens on ten rows (WF-IHM-0060-A): where the path reads its
+     * nature among the others of the installation, which the replays of the paths accumulate, it
+     * searches it too (`type_search`), and finds it on the first page however many there are.
+     */
+    open: async (query = ""): Promise<void> => {
+      await page.goto(`/reference/costs?category_search=${own.categoryCode}${query}`);
+      await expect(natures).toBeVisible({ timeout: WORKING });
+      await expect(categories).toBeVisible();
+    },
+  };
+}
+
+/** The chip of the state of a table, as its filter says it. */
+const stateChip = (region: Locator, state: string) =>
+  region.getByRole("listitem").filter({ hasText: new RegExp(`^État : ${state}`) });
+/** The command that lifts the chip of the state of a table. */
+const liftState = (region: Locator, state: string) =>
+  region.getByRole("button", { name: `Retirer le filtre État : ${state}` });
+
+/** A dialog opened by its command, pressed again until React opens it, and never once it is open. */
+async function openDialog(page: Page, dialog: Locator, region: string, command: string) {
+  await expect(async () => {
+    if (!(await dialog.isVisible())) {
+      await page
+        .getByRole("region", { name: region })
+        .getByRole("button", { name: command })
+        .click();
+    }
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: WORKING });
+}
+
+test("shows the deactivated natures and categories by the filter of the state of each table, offers no deletion, proposes only the active natures to a category, and keeps the state of a table for the account (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.slow();
+  const own = deactivable("A");
+  const api = inService ? costsApi(browser, request, manager) : undefined;
+  await api?.make(own);
+  const {
+    natures,
+    naturesRegion,
+    categoriesRegion,
+    nature,
+    category,
+    reactivation,
+    deactivation,
+    categoryReactivation,
+    form,
+    natureChoice,
+    open,
+  } = costTables(page, own);
   // The nature deactivated on its list of the active ones alone: its row offers the reactivation
   // until the page read anew leaves it out, at once or nearly (`readAnew`), and the region of the
   // list says the deactivation — what stays once the row is gone.
@@ -679,55 +843,16 @@ test("shows the deactivated natures and categories by the filter of the state of
     .or(
       naturesRegion
         .getByRole("status")
-        .filter({ hasText: `«\u00a0${natureLabel}\u00a0» désactivée.` }),
+        .filter({ hasText: `«\u00a0${own.natureLabel}\u00a0» désactivée.` }),
     )
     .first();
-  /** The chip of the state of a table, as its filter says it. */
-  const stateChip = (region: Locator, state: string) =>
-    region.getByRole("listitem").filter({ hasText: new RegExp(`^État : ${state}`) });
-  /** The command that lifts the chip of the state of a table. */
-  const liftState = (region: Locator, state: string) =>
-    region.getByRole("button", { name: `Retirer le filtre État : ${state}` });
-  const natureChoice = form
-    .getByRole("combobox", { name: "Nature" })
-    .getByRole("option", { name: choice });
-  /** A dialog opened by its command, pressed again until React opens it, and never once it is open. */
-  const open = async (dialog: Locator, region: string, command: string) => {
-    await expect(async () => {
-      if (!(await dialog.isVisible())) {
-        await page
-          .getByRole("region", { name: region })
-          .getByRole("button", { name: command })
-          .click();
-      }
-      await expect(dialog).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: WORKING });
-  };
-
-  await page.goto(`/reference/costs?category_search=${categoryCode}`);
-  await expect(natures).toBeVisible({ timeout: WORKING });
-  await expect(categories).toBeVisible();
-  if (inService) {
-    const creation = page.getByRole("dialog", { name: "Nouvelle nature de coût" });
-    await open(creation, "Natures de coût", "Nouvelle nature");
-    await creation.getByRole("textbox", { name: "Code", exact: true }).fill(natureCode);
-    await creation.getByRole("textbox", { name: "Libellé" }).fill(natureLabel);
-    await creation.getByRole("combobox", { name: "Type" }).selectOption({ label: "Main-d’œuvre" });
-    await creation.getByRole("button", { name: "Créer" }).click();
-    await expect(creation).toBeHidden({ timeout: WORKING });
-    await expect(nature).toHaveCount(1, { timeout: WORKING });
-
-    await open(form, "Catégories de coût", "Nouvelle catégorie");
-    await form.getByRole("textbox", { name: "Code", exact: true }).fill(categoryCode);
-    await form.getByRole("textbox", { name: "Libellé" }).fill(categoryLabel);
-    await form.getByRole("combobox", { name: "Nature" }).selectOption({ label: choice });
-    await form.getByRole("textbox", { name: "Code comptable" }).fill(`607${suffix}`);
-    await form.getByRole("button", { name: "Créer" }).click();
-    await expect(form).toBeHidden({ timeout: WORKING });
-    await expect(category).toHaveCount(1, { timeout: WORKING });
-  }
 
   try {
+    await open();
+    if (inService) {
+      await expect(nature).toHaveCount(1, { timeout: WORKING });
+      await expect(category).toHaveCount(1, { timeout: WORKING });
+    }
     // Each table opens on its active objects alone, which the chip of its state says (#3076).
     await expect(stateChip(naturesRegion, "Actifs \\(par défaut\\)")).toBeVisible();
     await expect(stateChip(categoriesRegion, "Actifs \\(par défaut\\)")).toBeVisible();
@@ -739,9 +864,7 @@ test("shows the deactivated natures and categories by the filter of the state of
     await expect(deactivated).toBeVisible({ timeout: WORKING });
     if (inService) {
       // A page read anew, the active ones alone, leaves both out.
-      await page.goto(`/reference/costs?category_search=${categoryCode}`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
+      await open();
       await expect(nature).toHaveCount(0);
       await expect(category).toHaveCount(0);
     }
@@ -763,7 +886,7 @@ test("shows the deactivated natures and categories by the filter of the state of
     await expect(page).toHaveURL(/category_is_active=all/, { timeout: WORKING });
     await expect(stateChip(categoriesRegion, "")).toHaveCount(0);
     if (inService) {
-      await expect(category).toContainText(natureLabel, { timeout: WORKING });
+      await expect(category).toContainText(own.natureLabel, { timeout: WORKING });
       await expect(category).toContainText("Désactivé");
       await expect(categoryReactivation).toBeVisible();
     }
@@ -775,7 +898,7 @@ test("shows the deactivated natures and categories by the filter of the state of
 
     if (inService) {
       // A deactivated nature is not among the choices of a category, whatever its table shows.
-      await open(form, "Catégories de coût", "Nouvelle catégorie");
+      await openDialog(page, form, "Catégories de coût", "Nouvelle catégorie");
       await expect(natureChoice).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(form).toBeHidden();
@@ -785,64 +908,89 @@ test("shows the deactivated natures and categories by the filter of the state of
       // the address, after a pause: their request, told by the state it keeps, is awaited answered
       // before the page is left.
       const keeping = page.waitForRequest(
-        (request) =>
-          isServerAction(request) && (request.postData() ?? "").includes('"type_is_active":"all"'),
+        (asked) =>
+          isServerAction(asked) && (asked.postData() ?? "").includes('"type_is_active":"all"'),
       );
       await liftState(naturesRegion, "Désactivés").click();
       await expect(page).toHaveURL(/type_is_active=all/, { timeout: WORKING });
       expect((await answerOf(await keeping)).ok()).toBe(true);
-      await page.goto(`/reference/costs?category_search=${categoryCode}`);
+      await page.goto(
+        `/reference/costs?category_search=${own.categoryCode}&type_search=${own.natureCode}`,
+      );
       await expect(reactivation).toBeVisible({ timeout: WORKING });
       await expect(stateChip(naturesRegion, "")).toHaveCount(0);
-
-      // Reactivated by its row: the row shows what the server answers, active again. The fake back
-      // has no example of a reactivation: the service alone.
-      await pressSettled(page, reactivation, isReactivation);
-      await expect(deactivation).toBeVisible({ timeout: WORKING });
-      await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-      // The category stays deactivated with the nature reactivated: its row is reactivated in turn
-      // (WF-REF-0150-A), and the row shows it active again.
-      await pressSettled(page, categoryReactivation, isReactivation);
-      await expect(categoryDeactivation).toBeVisible({ timeout: WORKING });
-      await expect(category).not.toContainText("Désactivé");
-      await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-      // Proposed again: the page read anew, the nature is among the choices.
-      await page.goto(`/reference/costs?category_search=${categoryCode}`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
-      await open(form, "Catégories de coût", "Nouvelle catégorie");
-      await expect(natureChoice).toHaveCount(1);
-      await page.keyboard.press("Escape");
-      await expect(form).toBeHidden();
-      // The nature being of labour, the category is proposed to the form of a role.
-      // The form offers the categories the page read with its lists: the form opens once that
-      // reading is over, the grid of the roles shown — opened before, under the load of the
-      // queue, it found no category reactivated (#3266).
-      await page.goto("/reference/resources");
-      await expect(page.getByRole("grid", { name: "Rôles de ressources" })).toBeVisible({
-        timeout: WORKING,
-      });
-      const roleForm = page.getByRole("dialog", { name: "Nouveau rôle de ressource" });
-      await open(roleForm, "Rôles de ressources", "Nouveau rôle");
-      await expect(
-        roleForm
-          .getByRole("combobox", { name: "Catégorie de coût" })
-          .getByRole("option", { name: `${categoryCode} · ${categoryLabel}` }),
-      ).toHaveCount(1);
-      await page.keyboard.press("Escape");
-      await expect(roleForm).toBeHidden();
     }
   } finally {
-    if (inService) {
-      // The nature is left deactivated, as the other paths leave theirs, even on a failure: every
-      // nature asked, whatever state the account keeps.
-      await page.goto(`/reference/costs?category_search=${categoryCode}&type_is_active=all`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
-      if (await deactivation.isVisible()) {
-        await pressSettled(page, deactivation, isDeactivation);
-        await expect(reactivation).toBeVisible({ timeout: WORKING });
-      }
-    }
+    await api?.leave(own);
+  }
+});
+
+test("reactivates a deactivated nature and its category from their rows, the nature then proposed to a category again, and the category to the form of a role (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  // The fake back has no example of a reactivation, and keeps no nature reactivated to propose.
+  test.skip(!inService, "the service alone keeps a reactivation");
+  test.slow();
+  const own = deactivable("B");
+  const api = costsApi(browser, request, manager);
+  // The nature and its category made and deactivated by the API: the path above proves the
+  // deactivation from the row and the filter that shows them.
+  await api.make(own);
+  await api.deactivate(own);
+  const {
+    category,
+    reactivation,
+    deactivation,
+    categoryReactivation,
+    categoryDeactivation,
+    form,
+    natureChoice,
+    open,
+  } = costTables(page, own);
+
+  try {
+    // Both tables showing every object, the deactivated ones offering their reactivation.
+    await open(`&type_search=${own.natureCode}&type_is_active=all&category_is_active=all`);
+    await expect(reactivation).toBeVisible({ timeout: WORKING });
+    await expect(category).toContainText("Désactivé", { timeout: WORKING });
+
+    // Reactivated by its row: the row shows what the server answers, active again.
+    await pressSettled(page, reactivation, isReactivation);
+    await expect(deactivation).toBeVisible({ timeout: WORKING });
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    // The category stays deactivated with the nature reactivated: its row is reactivated in turn
+    // (WF-REF-0150-A), and the row shows it active again.
+    await pressSettled(page, categoryReactivation, isReactivation);
+    await expect(categoryDeactivation).toBeVisible({ timeout: WORKING });
+    await expect(category).not.toContainText("Désactivé");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    // Proposed again: the page read anew, the nature is among the choices.
+    await open(`&type_search=${own.natureCode}`);
+    await openDialog(page, form, "Catégories de coût", "Nouvelle catégorie");
+    await expect(natureChoice).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(form).toBeHidden();
+    // The nature being of labour, the category is proposed to the form of a role.
+    // The form offers the categories the page read with its lists: the form opens once that
+    // reading is over, the grid of the roles shown — opened before, under the load of the
+    // queue, it found no category reactivated (#3266).
+    await page.goto("/reference/resources");
+    await expect(page.getByRole("grid", { name: "Rôles de ressources" })).toBeVisible({
+      timeout: WORKING,
+    });
+    const roleForm = page.getByRole("dialog", { name: "Nouveau rôle de ressource" });
+    await openDialog(page, roleForm, "Rôles de ressources", "Nouveau rôle");
+    await expect(
+      roleForm
+        .getByRole("combobox", { name: "Catégorie de coût" })
+        .getByRole("option", { name: `${own.categoryCode} · ${own.categoryLabel}` }),
+    ).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(roleForm).toBeHidden();
+  } finally {
+    await api.leave(own);
   }
 });
