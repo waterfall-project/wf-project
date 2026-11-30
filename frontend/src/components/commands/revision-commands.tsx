@@ -91,6 +91,10 @@ export function CreateRevisionCommand({
         })
       }
       done={() => t("createDone")}
+      // A description given up is not found again when the form opens anew.
+      onCancel={() => {
+        setDescription("");
+      }}
       onDone={(revision) => {
         setDescription("");
         router.push(revisionsPath(projectId, revision.revision_id));

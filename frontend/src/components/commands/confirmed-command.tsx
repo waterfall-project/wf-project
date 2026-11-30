@@ -65,6 +65,8 @@ export interface ConfirmedCommandProps<T> {
   readonly done: (data: T) => string;
   /** What follows once it is done, besides what is said. */
   readonly onDone?: ((data: T) => void) | undefined;
+  /** What follows when the form is given up — « Cancel », or the command pressed again. */
+  readonly onCancel?: (() => void) | undefined;
   /** What a stale confirmation (412) is read anew by, where it is not the screen that is reloaded. */
   readonly reread?: Reread | undefined;
 }
@@ -86,6 +88,7 @@ export function ConfirmedCommand<T>({
   run,
   done,
   onDone,
+  onCancel,
   reread,
 }: ConfirmedCommandProps<T>) {
   const t = useTranslations("revisionCommands");
@@ -127,6 +130,11 @@ export function ConfirmedCommand<T>({
     button.current?.focus();
   };
 
+  const cancel = () => {
+    onCancel?.();
+    close();
+  };
+
   const confirm = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (waiting || !ready) {
@@ -163,7 +171,9 @@ export function ConfirmedCommand<T>({
             expanded: shown,
             controls: form,
             toggle: () => {
-              if (!open) {
+              if (open) {
+                onCancel?.();
+              } else {
                 setOutcome(undefined);
               }
               setOpen(!open);
@@ -200,7 +210,7 @@ export function ConfirmedCommand<T>({
               aria-disabled={busy ? true : undefined}
               onClick={() => {
                 if (!busy) {
-                  close();
+                  cancel();
                 }
               }}
             >

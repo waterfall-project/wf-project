@@ -365,6 +365,25 @@ describe("the marking of a revision", () => {
     expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
   });
 
+  it("sends a null description when the one kept is erased, and gives the focus to the editor from its label [WF-REV-0090-A]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des **taux**")}</Reading>);
+    await userEvent.click(markCommand());
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    await userEvent.click(screen.getByText("Description (facultative)", { selector: "label" }));
+    expect(field).toHaveFocus();
+    const { editor } = field as unknown as { editor: Editor };
+    act(() => {
+      editor.commands.clearContent(true);
+    });
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4, description: null }]);
+  });
+
   it("tells a version name already taken, and follows no task", async () => {
     // The name is held by the reference, a marked revision the form does not name.
     serve({

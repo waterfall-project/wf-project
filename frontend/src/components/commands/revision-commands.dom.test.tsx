@@ -201,6 +201,25 @@ describe("the opening of the current revision", () => {
       await answer.until;
     });
     expect(router.push).toHaveBeenCalledWith(`${REVISIONS}?revision_id=${CREATED}`);
+    // The form is closed, and the command given back.
+    expect(screen.queryByRole("form", { name: OPEN_COMMAND })).toBeNull();
+    const command = screen.getByRole("button", { name: OPEN_COMMAND });
+    expect(command).not.toHaveAttribute("aria-busy", "true");
+    expect(command).not.toHaveAttribute("aria-disabled");
+    expect(command.querySelector("[data-waiting]")).toBeNull();
+  });
+
+  it("does not bring back a description given up when the form is opened again [WF-REV-0090-A]", async () => {
+    show(opening("project_without_current_revision"));
+    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
+    await write("Description de la révision (facultative)", "Reprise des taux");
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("form", { name: OPEN_COMMAND })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
+    const field = await screen.findByRole("textbox", {
+      name: "Description de la révision (facultative)",
+    });
+    expect(field).not.toHaveTextContent("Reprise des taux");
   });
 
   it("gives its button back once the server refused the opening, to ask it again [WF-IHM-0080-A] (#3103)", async () => {

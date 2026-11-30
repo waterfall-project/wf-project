@@ -77,8 +77,9 @@ function markAim(revision: Revision): string {
 }
 
 /**
- * Ask the version name of the marking — and, if the user wishes, a description of the
- * revision, written in the editor of Markdown (US-3750), which the history shows formatted —, mark, and hand the task over to the tracker.
+ * Ask the version name of the marking — and, if the user wishes, a description of the revision,
+ * written in the editor of Markdown (US-3750), which the history shows formatted —, mark, and hand
+ * the task over to the tracker.
  */
 function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProps) {
   const t = useTranslations();
@@ -94,6 +95,7 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
   const [missing, setMissing] = useState(false);
   const waiting = busy || reading;
   const input = useRef<HTMLInputElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     input.current?.focus();
   }, []);
@@ -149,12 +151,22 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
           {t("markRevision.versionNameRequired")}
         </p>
       ) : null}
-      <p className={LABEL}>{t("markRevision.description")}</p>
-      <LazyMarkdownEditor
-        markdown={description}
-        label={t("markRevision.description")}
-        onChange={setDescription}
-      />
+      {/* The editor is not a field a `<label for>` can aim at: pressed, the label gives it the focus. */}
+      <label
+        className={LABEL}
+        onClick={() => {
+          editor.current?.querySelector<HTMLElement>("[role=textbox]")?.focus();
+        }}
+      >
+        {t("markRevision.description")}
+      </label>
+      <div ref={editor}>
+        <LazyMarkdownEditor
+          markdown={description}
+          label={t("markRevision.description")}
+          onChange={setDescription}
+        />
+      </div>
       <div className="flex gap-2">
         <Button type="submit" size="sm" {...waitingAttributes(waiting)}>
           <WaitingIcon waiting={waiting} icon={<Stamp aria-hidden="true" />} />

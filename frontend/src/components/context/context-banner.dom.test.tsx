@@ -309,10 +309,13 @@ describe("the banner of the reading context", () => {
       revision: { ...(example("revision") as Revision), description: written },
     });
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
-    expect(within(region).getByText("Description de la révision")).toBeInTheDocument();
-    expect(
-      within(region).getByRole("heading", { level: 4, name: "Changements" }),
-    ).toBeInTheDocument();
+    // Shown flat, at the head of the revision: no fold to open, the text is visible as it is.
+    expect(container.querySelector("details")).toBeNull();
+    const shown = within(region).getByRole("region", { name: "Description de la révision" });
+    expect(within(shown).getByText("Changements")).toBeVisible();
+    expect(within(shown).getAllByRole("listitem")[0]).toBeVisible();
+    // Above the title of the page, its titles are no headings: the outline skips no level.
+    expect(within(region).queryByRole("heading")).toBeNull();
     expect(within(region).getAllByRole("listitem")).toHaveLength(2);
     expect(within(region).getByRole("link", { name: "la note" })).toHaveAttribute(
       "href",

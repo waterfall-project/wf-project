@@ -307,9 +307,11 @@ function BaseFacts({
  * (`source_version_name`, WF-IHM-0020), whether it is the reference; and, when the project has
  * others, the choice of the revision to read instead (US-2330), whose button says the revision read
  * to a screen reader, each revision named in its menu, the reference said so. The source is shown
- * whole at every width, never hidden nor cut; the description of the revision, formatted, is under a
- * fold the banner opens (WF-REV-0090, US-3750). On a narrow window the banner wraps onto a second
- * row, the facts of the revision wrap within it at 360 points, and the page scrolls when the window is too low for the floor of the grid under it (US-0560).
+ * whole at every width, never hidden nor cut; the description of the revision, formatted, is shown
+ * flat under them, within a bounded height where it scrolls (WF-REV-0090, US-3750). On a narrow
+ * window the banner wraps onto a second row, the facts of the revision wrap within it at 360
+ * points, and the page scrolls when the window is too low for the floor of the grid under it
+ * (US-0560).
  */
 function RevisionFacts({
   revision,
@@ -352,14 +354,21 @@ function RevisionFacts({
         </dd>
       ) : null}
       {revision.description == null || revision.description === "" ? null : (
-        // Folded, so that a long description does not push the screen under the banner down.
+        // Shown flat, not folded; a long one scrolls within its own height, so that it does not
+        // push the screen under the banner down. The banner comes before the title of the page: the
+        // headings of the text show as lines of text, so that the outline skips no level.
         <dd className="w-full max-w-prose">
-          <details>
-            <summary className="w-fit cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
-              {t("contextBanner.revisionDescription")}
-            </summary>
-            <MarkdownView text={revision.description} />
-          </details>
+          <span aria-hidden="true" className={STATE_NAME}>
+            {t("contextBanner.revisionDescription")}
+          </span>
+          <div
+            role="region"
+            aria-label={t("contextBanner.revisionDescription")}
+            tabIndex={0}
+            className="max-h-32 overflow-y-auto rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+          >
+            <MarkdownView text={revision.description} headingsAsText />
+          </div>
         </dd>
       )}
     </div>

@@ -43,6 +43,7 @@ export function LinkForm({
 }) {
   const t = useTranslations("markdownEditor");
   const fieldId = useId();
+  const labelId = useId();
   const refusalId = useId();
   const linked = editor.isActive("link");
   const [address, setAddress] = useState(() => {
@@ -72,6 +73,7 @@ export function LinkForm({
     <div
       id={id}
       role="group"
+      aria-labelledby={labelId}
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -79,15 +81,19 @@ export function LinkForm({
           event.stopPropagation();
           onClose();
         }
-        // Enter in the field applies the link, and submits no form around the editor.
+        // Enter in the field applies the link, and submits no form around the editor — but not the
+        // Enter that confirms a composition (an input method), which the link waits for.
         if (event.key === "Enter" && event.target === field.current) {
+          if (event.nativeEvent.isComposing) {
+            return;
+          }
           event.preventDefault();
           event.stopPropagation();
           apply();
         }
       }}
     >
-      <label htmlFor={fieldId} className="text-sm">
+      <label id={labelId} htmlFor={fieldId} className="text-sm">
         {t("linkAddress")}
       </label>
       <Input
