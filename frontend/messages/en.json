@@ -991,6 +991,7 @@
     "busy": "Waits for the gesture under way to end."
   },
   "contextBanner": {
+    "revisionDescription": "Description of the revision",
     "label": "Reading context",
     "project": "Project",
     "revision": "Revision",
@@ -2202,6 +2203,10 @@
   },
   "revisionCommands": {
     "create": "Open a current revision",
+    "createStatement": "A revision in progress is opened for the project. You can write its description: the marking takes it over unless you write it again.",
+    "createDescription": "Description of the revision (optional)",
+    "createSubmit": "Open the revision",
+    "createDone": "The current revision is opened.",
     "amendment": {
       "label": "Prepare an amendment",
       "statement": "A differential of the main structure is created under the label given, and opens in the planning grid, where you add and modify tasks and lines. Nothing is merged.",

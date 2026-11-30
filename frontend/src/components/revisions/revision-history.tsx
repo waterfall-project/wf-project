@@ -24,6 +24,7 @@ import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { CreateRevisionCommand, DesignateCommand } from "@/components/commands/revision-commands";
 import type { Project } from "@/components/context/reading";
 import { LocalTime } from "@/components/local-time";
+import { MarkdownView } from "@/components/markdown/markdown-view";
 import { CELL, ICON, ListCard, ListTable } from "@/components/projects/project-tables";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -197,7 +198,9 @@ function HistoryRow({
       <TableCell className={`${CELL} tabular-nums`}>
         {formatPercent(revision.win_probability, locale)}
       </TableCell>
-      <TableCell className={`${CELL} whitespace-normal`}>{revision.description}</TableCell>
+      <TableCell className={`${CELL} whitespace-normal`}>
+        {revision.description == null ? null : <MarkdownView text={revision.description} />}
+      </TableCell>
       <TableCell className={CELL}>
         <Link
           href={links.opened}

@@ -181,6 +181,7 @@ export async function openRevision(page: Page, own: OwnProject): Promise<void> {
     .getByRole("region", { name: "Historique des révisions" })
     .getByRole("button", { name: "Ouvrir une révision en cours" })
     .click();
+  await page.getByRole("button", { name: "Ouvrir la révision" }).click();
   await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/, { timeout: WORKING });
 }
 
