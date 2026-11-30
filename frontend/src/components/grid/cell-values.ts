@@ -257,6 +257,21 @@ export function firstChoice(
 }
 
 /**
+ * The choice a list starts from when a character opened it: the first whose name it starts; a search
+ * in a cell (US-3660) starts from the value of the cell, the character typed being its query.
+ */
+function typedChoice(
+  kind: Extract<EntryKind, { readonly type: "choice" }>,
+  value: CellValue,
+  typed: string,
+  locale: Locale,
+): string {
+  return kind.picker === undefined
+    ? (firstChoice(kind.choices(), typed, locale)?.id ?? value ?? "")
+    : (value ?? "");
+}
+
+/**
  * The text an entry starts from: the character typed, or the value of the cell as one types it —
  * a number with the decimal separator of the language, a duration with the suffix of its unit, a
  * date in the short form of the language. A list starts from the choice made, or from the first
@@ -269,7 +284,7 @@ export function startingText(
   locale: Locale,
 ): string {
   if (typed !== undefined && kind.type === "choice") {
-    return firstChoice(kind.choices(), typed, locale)?.id ?? value ?? "";
+    return typedChoice(kind, value, typed, locale);
   }
   if (typed !== undefined) {
     return typed;

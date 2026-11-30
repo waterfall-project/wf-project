@@ -114,11 +114,7 @@ describe("the refusal of a cell that would leave a task without a working hour (
     render(grid(estimate));
     cell(LABOUR, "resource_role").focus();
     await userEvent.keyboard("{Enter}");
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Rôle" }),
-      "Monteur câbleur",
-    );
-    await userEvent.keyboard("{Tab}");
+    await userEvent.keyboard("{Control>}a{/Control}Monteur{Enter}{Tab}");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Une tâche n’aurait plus aucune heure travaillée");
     expect(alert).toHaveTextContent("Rôle dont le calendrier n’a aucune heure");
@@ -166,11 +162,7 @@ describe("the refusal of a cell that would leave a task without a working hour (
     );
     cell(LABOUR, "resource_role").focus();
     await userEvent.keyboard("{Enter}");
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Rôle" }),
-      "Technicien de mise en service",
-    );
-    await userEvent.keyboard("{Tab}");
+    await userEvent.keyboard("{Control>}a{/Control}Technicien{Enter}{Tab}");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
       "Rôle dont le calendrier n’a aucune heure : Monteur câbleur (MONT-CAB).",
