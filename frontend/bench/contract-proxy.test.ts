@@ -10,6 +10,7 @@ import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import {
+  Agent,
   type IncomingHttpHeaders,
   type IncomingMessage,
   type OutgoingHttpHeaders,
@@ -363,6 +364,42 @@ describe("the legs around Prism", () => {
     const answered = await call(`${front}/api/v1/blob`, "HEAD");
     expect(answered.headers["content-length"]).toBe(String(blob.length));
     expect(answered.body.length).toBe(0);
+  });
+
+  it("close each connection once answered, so that a client keeping its own never sends on one the legs close idle (#5220)", async () => {
+    // Playwright's request context keeps its connections alive; on one the entrance closed idle
+    // just as a request went out, the request was lost (`socket hang up`). Told to close, a client
+    // that keeps its connections opens one for each request, at the entrance and at the exit.
+    const { front } = await bench();
+    // Started by the bench in this order: the API, the exit, Prism, the entrance.
+    const entranceServer = servers.at(-1);
+    const exitServer = servers.at(-3);
+    let opened = 0;
+    entranceServer?.on("connection", () => {
+      opened += 1;
+    });
+    const keeping = new Agent({ keepAlive: true });
+    try {
+      for (const path of ["/api/v1/json", "/api/v1/json"]) {
+        const answered = await new Promise<Answer>((resolve, reject) => {
+          const sent = request(`${front}${path}`, { agent: keeping }, (answer) => {
+            read(answer).then((body) => {
+              resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body });
+            }, reject);
+          });
+          sent.on("error", reject);
+          sent.end();
+        });
+        expect(answered.status).toBe(200);
+        expect(answered.headers.connection).toBe("close");
+      }
+    } finally {
+      keeping.destroy();
+    }
+    expect(opened).toBe(2);
+    const exitAt = (exitServer?.address() as AddressInfo).port;
+    const fromExit = await call(`http://${LOOPBACK}:${String(exitAt)}/api/v1/json`, "GET");
+    expect(fromExit.headers.connection).toBe("close");
   });
 
   it("send a path that starts with two slashes to the API, not to another host", async () => {
