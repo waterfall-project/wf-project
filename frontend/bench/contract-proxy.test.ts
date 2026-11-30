@@ -86,10 +86,17 @@ afterEach(async () => {
   );
 });
 
-async function started(listener: RequestListener): Promise<URL> {
+async function startedServer(listener: RequestListener): Promise<{ at: URL; server: Server }> {
   const server = await serve(listener, 0, LOOPBACK);
   servers.push(server);
-  return new URL(`http://${LOOPBACK}:${String((server.address() as AddressInfo).port)}`);
+  return {
+    at: new URL(`http://${LOOPBACK}:${String((server.address() as AddressInfo).port)}`),
+    server,
+  };
+}
+
+async function started(listener: RequestListener): Promise<URL> {
+  return (await startedServer(listener)).at;
 }
 
 /** What Prism does to a body that is not JSON: read as text, written back as UTF-8. */
@@ -210,14 +217,28 @@ async function bench(
   blob: Buffer = Buffer.alloc(0),
   behaviour: Behaviour = {},
   lifetime = 120_000,
-): Promise<{ front: string; received: Received[]; prism: URL }> {
+): Promise<{
+  front: string;
+  received: Received[];
+  prism: URL;
+  entranceServer: Server;
+  exitServer: Server;
+  exitOrigin: string;
+}> {
   const received: Received[] = [];
   const kept = new Kept(lifetime);
   const api = await started(fakeApi(blob, received));
-  const exitAt = await started(exit(api, kept));
-  const prism = await started(fakePrism(exitAt, behaviour));
-  const front = await started(entrance(prism, kept));
-  return { front: front.origin, received, prism };
+  const exitStarted = await startedServer(exit(api, kept));
+  const prism = await started(fakePrism(exitStarted.at, behaviour));
+  const front = await startedServer(entrance(prism, kept));
+  return {
+    front: front.at.origin,
+    received,
+    prism,
+    entranceServer: front.server,
+    exitServer: exitStarted.server,
+    exitOrigin: exitStarted.at.origin,
+  };
 }
 
 /** Every byte, then random ones: what Prism spoils and what it does not. */
@@ -370,36 +391,39 @@ describe("the legs around Prism", () => {
     // Playwright's request context keeps its connections alive; on one the entrance closed idle
     // just as a request went out, the request was lost (`socket hang up`). Told to close, a client
     // that keeps its connections opens one for each request, at the entrance and at the exit.
-    const { front } = await bench();
-    // Started by the bench in this order: the API, the exit, Prism, the entrance.
-    const entranceServer = servers.at(-1);
-    const exitServer = servers.at(-3);
-    let opened = 0;
-    entranceServer?.on("connection", () => {
-      opened += 1;
+    const { front, entranceServer, exitServer, exitOrigin } = await bench();
+    const opened = { entrance: 0, exit: 0 };
+    entranceServer.on("connection", () => {
+      opened.entrance += 1;
+    });
+    exitServer.on("connection", () => {
+      opened.exit += 1;
     });
     const keeping = new Agent({ keepAlive: true });
-    try {
-      for (const path of ["/api/v1/json", "/api/v1/json"]) {
-        const answered = await new Promise<Answer>((resolve, reject) => {
-          const sent = request(`${front}${path}`, { agent: keeping }, (answer) => {
-            read(answer).then((body) => {
-              resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body });
-            }, reject);
-          });
-          sent.on("error", reject);
-          sent.end();
+    const keepingCall = (url: string) =>
+      new Promise<Answer>((resolve, reject) => {
+        const sent = request(url, { agent: keeping }, (answer) => {
+          read(answer).then((body) => {
+            resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body });
+          }, reject);
         });
-        expect(answered.status).toBe(200);
-        expect(answered.headers.connection).toBe("close");
+        sent.on("error", reject);
+        sent.end();
+      });
+    try {
+      for (const origin of [front, exitOrigin]) {
+        for (let time = 0; time < 2; time += 1) {
+          const answered = await keepingCall(`${origin}/api/v1/json`);
+          expect(answered.status).toBe(200);
+          expect(answered.headers.connection).toBe("close");
+        }
       }
     } finally {
       keeping.destroy();
     }
-    expect(opened).toBe(2);
-    const exitAt = (exitServer?.address() as AddressInfo).port;
-    const fromExit = await call(`http://${LOOPBACK}:${String(exitAt)}/api/v1/json`, "GET");
-    expect(fromExit.headers.connection).toBe("close");
+    expect(opened.entrance).toBe(2);
+    // The exit also serves what the entrance sent through Prism: two more, one for each request.
+    expect(opened.exit).toBe(2 + 2);
   });
 
   it("send a path that starts with two slashes to the API, not to another host", async () => {
