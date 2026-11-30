@@ -183,6 +183,51 @@ describe("the cells Rôle and Catégorie entered by the search of the picker", (
     expect(names).not.toContain("Technicien");
   });
 
+  /** Open the entry of the cell Rôle and the popover of its filter of node. */
+  async function openNodeFilter(): Promise<HTMLElement> {
+    render(grid());
+    cell(LABOUR, "resource_role").focus();
+    await userEvent.keyboard("{Enter}");
+    const group = screen.getByRole("group", { name: "Rôle" });
+    await userEvent.click(within(group).getByRole("button", { name: "Nœud" }));
+    await screen.findByRole("combobox", { name: "Nœud" });
+    return group;
+  }
+
+  it("closes the popover of the filter of node alone at Escape, the entry of the cell goes on [US-3660] [WF-IHM-0040-A]", async () => {
+    const client = serve();
+    await openNodeFilter();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("combobox", { name: "Nœud" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Rôle" })).toBeInTheDocument();
+    expect(written(client)).toEqual([]);
+  });
+
+  it("keeps Enter in the popover of the filter of node: the cell is not validated, nothing is written [US-3660] [WF-IHM-0040-A]", async () => {
+    const client = serve();
+    await openNodeFilter();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Nœud" }), CABLING_WORKSHOP);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("combobox", { name: "Nœud" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Rôle" })).toBeInTheDocument();
+    expect(written(client)).toEqual([]);
+  });
+
+  it("gives the focus back to the button Nœud of the cell at Tab from the last field of the popover, without validating [US-3660] [WF-IHM-0040-A]", async () => {
+    const client = serve();
+    const group = await openNodeFilter();
+    const popover = screen
+      .getByRole("combobox", { name: "Nœud" })
+      .closest<HTMLElement>("[role=dialog]");
+    const fields = popover?.querySelectorAll<HTMLElement>("select, button, input");
+    fields?.[fields.length - 1]?.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(screen.queryByRole("combobox", { name: "Nœud" })).toBeNull();
+    expect(within(group).getByRole("button", { name: "Nœud" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Rôle" })).toBeInTheDocument();
+    expect(written(client)).toEqual([]);
+  });
+
   it("writes nothing and keeps the value before when a request is typed with no option chosen, then Enter [US-3660] [WF-IHM-0040-A]", async () => {
     const client = serve();
     render(grid());
