@@ -81,10 +81,13 @@ export interface Examples {
     200: "projects" | "projects_default_states" | "projects_empty" | "projects_period" | "projects_search_code" | "projects_with_created";
   };
   "GET /projects/{project_id}": {
-    200: "project" | "project_actual_cost_mapping_incomplete" | "project_background_task_running" | "project_completed" | "project_created" | "project_participant" | "project_pricing" | "project_pricing_estimator" | "project_reader" | "project_rescue" | "project_revision_opened" | "project_without_current_revision";
+    200: "project" | "project_actual_cost_mapping_incomplete" | "project_background_task_running" | "project_completed" | "project_created" | "project_participant" | "project_planning_only" | "project_pricing" | "project_pricing_estimator" | "project_reader" | "project_rescue" | "project_revision_opened" | "project_without_current_revision";
   };
   "GET /projects/{project_id}/actual-costs": {
     200: "actual_costs" | "actual_costs_after_exclusion" | "actual_costs_empty" | "actual_costs_page" | "actual_costs_subproject";
+  };
+  "GET /projects/{project_id}/contributor-candidates": {
+    200: "contributor_candidates" | "contributor_candidates_empty";
   };
   "GET /projects/{project_id}/contributors": {
     200: "contributors" | "contributors_anonymized" | "contributors_by_name" | "contributors_inactive" | "contributors_search" | "contributors_without_active_manager";
@@ -228,7 +231,7 @@ export interface Examples {
     200: "resource_roles" | "resource_roles_bounded" | "resource_roles_reader";
   };
   "GET /reference/settings": {
-    200: "reference_settings";
+    200: "reference_settings" | "reference_settings_without_role";
   };
   "GET /system/status": {
     200: "system_status" | "system_status_backup_failed" | "system_status_copy_failed" | "system_status_error_rate_abnormal" | "system_status_identity_sync_failed" | "system_status_storage_full" | "system_status_task_queue_stalled";

@@ -1,0 +1,8 @@
+{
+  "summary": "La liste des projets lue par Noé Vidal, auditeur (me_auditor), qui consulte le journal d'audit et aucune fonction d'un projet : sans l'une des neuf permissions de consulter une fonction d'un projet (FBS-4.1 à FBS-4.9), la liste est refusée comme si elle n'existait pas, sans rien nommer, même pour un contributeur (WF-ADM-0110 ; #3974).",
+  "value": {
+    "code": "NOT_FOUND",
+    "status": 404,
+    "correlation_id": "01926f3a-7c00-7000-8000-54381210578c"
+  }
+}

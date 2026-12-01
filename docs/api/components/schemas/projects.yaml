@@ -8,20 +8,21 @@ ProjectState:
     rendered by the front in the reader's language (WF-ARC-0110).
 
 Project:
-  description: Attributes of a project (WF-PRJ-0080).
+  description: >-
+    Attributes of a project (WF-PRJ-0080). Its identity — label, code, state, current and
+    reference revisions, commands, audit and lock version — is returned to whoever opens the
+    project; its attributes of settings — description, client, inflation rate, win probability,
+    order date — only with the permission to consult the project settings
+    (`project_settings.read`, FBS-4.2), and are absent without it, never null, null saying "not
+    entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974).
   type: object
   required:
     - project_id
     - label
-    - description
-    - client
     - code
     - state
-    - order_received_on
     - reference_revision_id
     - current_revision_id
-    - inflation_rate
-    - win_probability
     - available_commands
     - audit
     - lock_version
@@ -30,12 +31,15 @@ Project:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
       anyOf: [{ type: string }, { type: 'null' }]
-      description: Null when none is entered.
+      description: >-
+        Null when none is entered. Absent without `project_settings.read`, an attribute of the
+        settings of the project (#3974).
     client:
       anyOf: [{ $ref: '#/ProjectClient' }, { type: 'null' }]
       description: >-
         The name of the project's client (WF-PRJ-0080): optional, null as long as it is not entered,
         required by no transition. `createProject` and `updateProject` write it (EP-16/US-0610).
+        Absent without `project_settings.read`, an attribute of the settings of the project (#3974).
     code:
       anyOf: [{ $ref: '#/ProjectCode' }, { type: 'null' }]
       description: >-
@@ -45,23 +49,25 @@ Project:
     inflation_rate:
       allOf: [{ $ref: '#/ProjectRatio' }]
       description: >-
-        Annual inflation rate, 0 by default, modifiable at any time (WF-PRJ-0040): a ratio, from
-        `0` to `1` inclusive — `0.03` for 3% —, outside of which `updateProject` refuses the
-        value (`VALUE_OUT_OF_RANGE`), at four decimals, a hundredth of a percent
-        (`ProjectRatio`).
+        Annual inflation rate, 0 by default, modifiable at any time (WF-PRJ-0040): a ratio, from `0`
+        to `1` inclusive — `0.03` for 3% —, outside of which `updateProject` refuses the value
+        (`VALUE_OUT_OF_RANGE`), at four decimals, a hundredth of a percent (`ProjectRatio`). Absent
+        without `project_settings.read`, an attribute of the settings of the project (#3974).
     win_probability:
       allOf: [{ $ref: '#/ProjectRatio' }]
       description: >-
         Win probability, 0 by default, with no effect on any calculation of the project
-        (WF-PRJ-0090): a ratio, from `0` to `1` inclusive, outside of which `updateProject`
-        refuses the value (`VALUE_OUT_OF_RANGE`), at four decimals (`ProjectRatio`). Modifiable
-        in the Created and Pricing states, frozen from In progress onwards: the
-        `update_win_probability` command states it in advance, and a value sent regardless is
-        refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
-        `project_before_in_progress`.
+        (WF-PRJ-0090): a ratio, from `0` to `1` inclusive, outside of which `updateProject` refuses
+        the value (`VALUE_OUT_OF_RANGE`), at four decimals (`ProjectRatio`). Modifiable in the
+        Created and Pricing states, frozen from In progress onwards: the `update_win_probability`
+        command states it in advance, and a value sent regardless is refused with 409
+        `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_before_in_progress`.
+        Absent without `project_settings.read`, an attribute of the settings of the project (#3974).
     order_received_on:
       anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
-      description: Null as long as it is not entered.
+      description: >-
+        Null as long as it is not entered. Absent without `project_settings.read`, an attribute of the
+        settings of the project (#3974).
     reference_revision_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -92,11 +98,15 @@ Project:
         command opens to a non-contributor: `manage_contributors`, when no project manager of
         the project has an active account, to whoever holds the permission for the project
         settings and "view every project" (WF-PRJ-0060; `project_rescue`). A terminal project —
-        Completed, Lost or Abandoned — lists none: nothing modifies it any more, and none will
-        become available again, whereas WF-IHM-0090 presents as unavailable only what a state
-        makes "momentarily" impossible (WF-CYC-0080, WF-CYC-0100; `project_completed`,
-        US-0702/L3). A call sent regardless of the list is refused with 409
-        `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`.
+        Completed, Lost or Abandoned — lists none but `manage_contributors`: nothing else modifies
+        it any more, and none will become available again, whereas WF-IHM-0090 presents as
+        unavailable only what a state makes "momentarily" impossible (WF-CYC-0080, WF-CYC-0100;
+        `project_completed`, US-0702/L3). A call sent regardless of the list is refused with 409
+        `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`. The
+        registration of a participant alone stays open on a terminal project, so that they consult
+        it (WF-CYC-0100, WF-PRJ-0060): `manage_contributors` is listed there to its project
+        managers, available, and `setContributors` refuses any other change of the list
+        (author's decision of 2026-11-18, #3990).
       items: { $ref: '#/ProjectCommandAvailability' }
     audit: { $ref: ../common.yaml#/Audit }
     lock_version: { $ref: ../common.yaml#/LockVersion }
@@ -301,8 +311,10 @@ CommandCondition:
     (WF-DAT-0120): `uploadFile` names it in its 409, `params.maximum` at `20`; no command states
     it in advance (#4423). One depends on the accounts, and the account names it
     (`User.available_commands`): `last_administrator` is missing for the deactivation of the
-    last active account that holds the permissions to modify the accounts and the access roles
-    (WF-ADM-0120); `setUserActivation` names it in its 409. Two depend on the nature of the
+    last administrator — the last active account that has already signed in and holds the four
+    permissions of the administration, `users.read`, `users.write`, `access_roles.read` and
+    `access_roles.write`; an account that holds them without ever having signed in does not count
+    (WF-ADM-0120; #5405) —; `setUserActivation` names it in its 409. Two depend on the nature of the
     account, and `createPasswordSetupLink` and `resendInvitation` name them in their 409:
     `is_local_account` is missing for an account that is not local — an account from the
     directory or from an external provider authenticates with the identity provider and has no
@@ -523,82 +535,83 @@ ProjectCommand:
     - import_remaining
   description: >-
     Commands carried by the project: modify its settings — `update` covers the settings of the
-    project, reserved to its project managers (WF-PRJ-0060): its attributes (WF-PRJ-0080), its
-    work breakdown (WF-PRJ-0020) and its subprojects (WF-PRJ-0050), which each subproject
-    details (`Subproject.available_commands`) —, and among them the win probability, of which
-    `update_win_probability`, always listed with `update`, states in advance that it is frozen
-    from In progress onwards, `project_before_in_progress` missing (WF-PRJ-0090), and the work
-    breakdown, of which `update_work_breakdown`, always listed with `update`, states the
-    conditions: those of `update` first — the capacity of the caller —, then
-    `no_background_task_running` during a background task that writes to the current revision or
-    freezes it — its entry removes the attachment of the tasks of the current revision
-    (`setWorkBreakdown`, WF-PLA-0170; EP-14/L42s); its contributors — `manage_contributors`,
-    reserved to project managers, and listed in addition, when no project manager of the project
-    has an active account, to the non-contributor who holds the permission for the project
-    settings (`project_settings.write`) and "view every project" (`all_projects_read`): the only
-    command open to them, to register a project manager in it (WF-PRJ-0060), which they read
-    with its lock version through `listContributors`; its timelines — create one, delete one
-    (`createTimeline`, `deleteTimeline`): `manage_timelines`, guarded by `planning.write`, the
-    permission of the planning of which they are a view (FBS-4.3.1, WF-PLA-0140), without being
-    reserved to project managers, and absent from a terminal project like every command
-    (WF-CYC-0100) —; open a revision; the three exits from the lifecycle (`exitProject`,
-    WF-CYC-0060), each listed as long as it can become available and absent as soon as it never
-    will — "an exit that will never become available — Declare lost from In progress — does not
-    appear" (Vérif of WF-CYC-0060): `complete` listed in every non-terminal state, unavailable
-    before In progress, `project_in_progress` missing; `lose` listed in the Created state,
-    unavailable, `project_in_pricing` missing, and in Pricing, absent from In progress onwards,
-    from where no return leads to Pricing (WF-CYC-0080); `abandon` listed in every non-terminal
-    state. A terminal project lists none: no transition leaves it (WF-CYC-0080). Each then names
-    `no_background_task_running` during a background task that writes to the current revision or
-    freezes it, like `update_work_breakdown`; declare an occurred risk (WF-RIS-0060) — guarded
-    by `risk_occurrence` alone: the occurrence carries with it the merge it triggers and does
-    not require the permission to merge, `structure_merge` (WF-ADM-0100); the conditions of the
-    project are named there (`reference_revision_designated`, `no_background_task_running`),
-    those of the risk on the risk (`RiskCommand.declare_occurrence`); import the actual costs —
-    `import_actual_costs` names `actual_cost_mapping_complete` as long as the extraction mapping
-    of the installation is incomplete, after the conditions of the project state
-    (`project_in_progress`; WF-REF-0190)
-    —, exclude a line from the tracked scope (WF-CRE-0030); import an MS Project planning, an
-    estimate, a remaining to commit — one command per kind, each guarded by its permission —,
-    which the import applies to the current revision and creates if needed (WF-INTF-0090):
-    carried by the project, they are also stated when it has no current revision, and then name
-    `may_create_revision` to whoever cannot create it. `import_estimate` remains available on an
-    In progress project, the estimate import remaining open on a differential structure and on a
-    risk's own estimate; on the main structure, it is refused (`openImport`), which its
-    `edit_estimate` command states in advance (`StructureCommand`, WF-INTF-0100; C-358). The
-    entry of the risks is a command of the revision (`RevisionCommand.edit_risks`, WF-RIS-0020),
-    and each risk carries its own (`Risk.available_commands`); the project carries `edit_risks`
-    as long as it has no current revision, whether or not it has marked revisions, like the
-    imports: the entry of a risk creates the current revision (WF-RIS-0020), and names
-    `may_create_revision` to whoever lacks the permission to create it. The modification of the
-    identity of a risk does not fall under it: data of the project, it creates no revision
-    (`updateRisk`, `RiskCommand.update`; H-02, #1782). As soon as a revision is in progress, the
-    command is no longer listed on the project, but on it. `declare_risk` follows it, as on the
-    revision (`RevisionCommand.declare_risk`), and names its conditions in the same order: those
-    of the state first, `project_not_terminal` — which only the 409 names, a terminal project
-    listing no command — then `no_background_task_running`, then `at_least_one_task` and
-    `active_provision_category`, then `may_create_revision`. The revision that the declaration
-    would create copies the last marked revision, and has no task if the project has no marked
-    revision, `at_least_one_task` then missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s).
-    `generate_skeleton` states in advance, as long as the project has no current revision,
-    whether the planning skeleton would be generated on the revision that would be opened
-    (WF-PRJ-0030, WF-REV-0010): this is what the offer to start the planning of a just-created
-    project reads (EP-15/US-0490/L4). It is guarded by the planning permission,
-    `planning.write`, like `RevisionCommand.generate_skeleton`, and listed just before the
-    imports; as soon as a revision is in progress, it is no longer listed on the project, but on
+    project, reserved to its project managers (WF-PRJ-0060): its attributes (WF-PRJ-0080), its work
+    breakdown (WF-PRJ-0020) and its subprojects (WF-PRJ-0050), which each subproject details
+    (`Subproject.available_commands`) —, and among them the win probability, of which
+    `update_win_probability`, always listed with `update`, states in advance that it is frozen from
+    In progress onwards, `project_before_in_progress` missing (WF-PRJ-0090), and the work breakdown,
+    of which `update_work_breakdown`, always listed with `update`, states the conditions: those of
+    `update` first — the capacity of the caller —, then `no_background_task_running` during a
+    background task that writes to the current revision or freezes it — its entry removes the
+    attachment of the tasks of the current revision (`setWorkBreakdown`, WF-PLA-0170; EP-14/L42s);
+    its contributors — `manage_contributors`, reserved to project managers, and listed in addition,
+    when no project manager of the project has an active account, to the non-contributor who holds
+    the permission for the project settings (`project_settings.write`) and "view every project"
+    (`all_projects_read`): the only command open to them, to register a project manager in it
+    (WF-PRJ-0060), which they read with its lock version through `listContributors`; on a terminal
+    project, the only command listed, available to its project managers, the registration of
+    participants alone being accepted there (`setContributors`, WF-CYC-0100; #3990); its timelines —
+    create one, delete one (`createTimeline`, `deleteTimeline`): `manage_timelines`, guarded by
+    `planning.write`, the permission of the planning of which they are a view (FBS-4.3.1,
+    WF-PLA-0140), without being reserved to project managers, and absent from a terminal project
+    like every command (WF-CYC-0100) —; open a revision; the three exits from the lifecycle
+    (`exitProject`, WF-CYC-0060), each listed as long as it can become available and absent as soon
+    as it never will — "an exit that will never become available — Declare lost from In progress —
+    does not appear" (Vérif of WF-CYC-0060): `complete` listed in every non-terminal state,
+    unavailable before In progress, `project_in_progress` missing; `lose` listed in the Created
+    state, unavailable, `project_in_pricing` missing, and in Pricing, absent from In progress
+    onwards, from where no return leads to Pricing (WF-CYC-0080); `abandon` listed in every
+    non-terminal state. A terminal project lists none: no transition leaves it (WF-CYC-0080). Each
+    then names `no_background_task_running` during a background task that writes to the current
+    revision or freezes it, like `update_work_breakdown`; declare an occurred risk (WF-RIS-0060) —
+    guarded by `risk_occurrence` alone: the occurrence carries with it the merge it triggers and
+    does not require the permission to merge, `structure_merge` (WF-ADM-0100) — and reserved to
+    project managers, a structuring action (WF-PRJ-0060; #5404); the conditions of the project are
+    named there (`reference_revision_designated`, `no_background_task_running`), those of the risk
+    on the risk (`RiskCommand.declare_occurrence`); import the actual costs — `import_actual_costs`
+    names `actual_cost_mapping_complete` as long as the extraction mapping of the installation is
+    incomplete, after the conditions of the project state (`project_in_progress`; WF-REF-0190) —,
+    exclude a line from the tracked scope (WF-CRE-0030), under `cost_line_exclude` and reserved to
+    project managers, a structuring action (WF-ADM-0100, WF-PRJ-0060; #5404); import an MS Project
+    planning, an estimate, a remaining to commit — one command per kind, each guarded by its
+    permission —, which the import applies to the current revision and creates if needed
+    (WF-INTF-0090): carried by the project, they are also stated when it has no current revision,
+    and then name `may_create_revision` to whoever cannot create it. `import_estimate` remains
+    available on an In progress project, the estimate import remaining open on a differential
+    structure and on a risk's own estimate; on the main structure, it is refused (`openImport`),
+    which its `edit_estimate` command states in advance (`StructureCommand`, WF-INTF-0100; C-358).
+    The entry of the risks is a command of the revision (`RevisionCommand.edit_risks`, WF-RIS-0020),
+    and each risk carries its own (`Risk.available_commands`); the project carries `edit_risks` as
+    long as it has no current revision, whether or not it has marked revisions, like the imports:
+    the entry of a risk creates the current revision (WF-RIS-0020), and names `may_create_revision`
+    to whoever lacks the permission to create it. The modification of the identity of a risk does
+    not fall under it: data of the project, it creates no revision (`updateRisk`,
+    `RiskCommand.update`; H-02, #1782). As soon as a revision is in progress, the command is no
+    longer listed on the project, but on it. `declare_risk` follows it, as on the revision
+    (`RevisionCommand.declare_risk`), and names its conditions in the same order: those of the state
+    first, `project_not_terminal` — which only the 409 names, a terminal project listing no command
+    — then `no_background_task_running`, then `at_least_one_task` and `active_provision_category`,
+    then `may_create_revision`. The revision that the declaration would create copies the last
+    marked revision, and has no task if the project has no marked revision, `at_least_one_task` then
+    missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s). `generate_skeleton` states in advance, as long
+    as the project has no current revision, whether the planning skeleton would be generated on the
+    revision that would be opened (WF-PRJ-0030, WF-REV-0010): this is what the offer to start the
+    planning of a just-created project reads (EP-15/US-0490/L4). It is guarded by the planning
+    permission, `planning.write`, like `RevisionCommand.generate_skeleton`, and listed just before
+    the imports; as soon as a revision is in progress, it is no longer listed on the project, but on
     it. The generation does not open the revision: the screen opens it first (`createRevision`),
     then generates the skeleton on the revision that the creation returns
-    (`generatePlanningSkeleton`), which in turn lists `generate_skeleton`. Its conditions, in
-    the order of `declare_risk`: those of the state first, `project_not_terminal`, on which no
-    revision opens and which only the 409 of `createRevision` names (WF-CYC-0100), then
+    (`generatePlanningSkeleton`), which in turn lists `generate_skeleton`. Its conditions, in the
+    order of `declare_risk`: those of the state first, `project_not_terminal`, on which no revision
+    opens and which only the 409 of `createRevision` names (WF-CYC-0100), then
     `no_background_task_running` during the application of an import, the processing of an
-    occurrence or the merge of a differential of the last marked revision, which create the
-    current revision; then `main_structure_without_tasks`, judged on the revision that the
-    opening would create — a copy of the last marked revision, without a task if the project has
-    none —; then `may_create_revision` to whoever lacks the permission to open it
-    (`revisions.write`). On the revision, the specific condition comes first
-    (`RevisionCommand.generate_skeleton`): the structure judged exists there, whereas here it
-    does not exist yet, and the running background task creates another revision.
+    occurrence or the merge of a differential of the last marked revision, which create the current
+    revision; then `main_structure_without_tasks`, judged on the revision that the opening would
+    create — a copy of the last marked revision, without a task if the project has none —; then
+    `may_create_revision` to whoever lacks the permission to open it (`revisions.write`). On the
+    revision, the specific condition comes first (`RevisionCommand.generate_skeleton`): the
+    structure judged exists there, whereas here it does not exist yet, and the running background
+    task creates another revision.
 
 ProjectCommandAvailability:
   type: object
@@ -1256,3 +1269,37 @@ ContributorSuggestion:
       minItems: 1
       description: The labels of the roles, in the order of `resource_role_ids`.
       items: { type: string }
+
+ContributorCandidate:
+  type: object
+  required: [user_id, display_name]
+  description: >-
+    An account found by its name, that a project manager may register on the project
+    (`searchContributorCandidates`): active, not anonymised, not yet a contributor. Its
+    identifier and its displayed name alone (author's decision of 2026-11-21, #4487).
+  properties:
+    user_id: { $ref: ../common.yaml#/Uuid }
+    display_name:
+      type: string
+      minLength: 1
+      description: >-
+        The displayed name of the account, the first name followed by the last name, as
+        `Contributor.display_name` gives it; never null, an anonymised account being never found
+        (WF-ADM-0060).
+
+ContributorCandidates:
+  type: object
+  required: [items, has_more]
+  description: >-
+    The accounts found, twenty at most, sorted by name, and whether others match the text
+    searched for: a search narrows, it is not paged through (#4487).
+  properties:
+    items:
+      type: array
+      maxItems: 20
+      items: { $ref: '#/ContributorCandidate' }
+    has_more:
+      type: boolean
+      description: >-
+        True when more than twenty accounts match: the screen says that others remain, and that
+        the search narrows.

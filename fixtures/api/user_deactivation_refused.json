@@ -1,5 +1,5 @@
 {
-  "summary": "La désactivation de Camille Martin refusée : c'est le dernier compte actif qui porte les permissions de modifier les comptes et les rôles d'habilitation, et l'installation n'aurait plus personne pour attribuer des droits ; rien n'est écrit (WF-ADM-0120).",
+  "summary": "La désactivation de Camille Martin refusée : c'est le dernier compte actif, déjà connecté, qui porte les quatre permissions de l'administration — consulter et modifier les comptes et les rôles d'habilitation —, et l'installation n'aurait plus personne pour attribuer des droits ; rien n'est écrit (WF-ADM-0120).",
   "value": {
     "code": "STATE_FORBIDS_OPERATION",
     "status": 409,

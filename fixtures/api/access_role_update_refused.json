@@ -1,5 +1,5 @@
 {
-  "summary": "« Direction de projet » privé de la permission de modifier les comptes, refusé : Camille Martin, qui le porte, est le dernier compte actif à tenir cette permission et celle de modifier les rôles d'habilitation ; rien n'est écrit (WF-ADM-0120).",
+  "summary": "« Direction de projet » privé de la permission de modifier les comptes, refusé : Camille Martin, qui le porte, est le dernier compte actif, déjà connecté, qui porte les quatre permissions de l'administration — consulter et modifier les comptes et les rôles d'habilitation ; rien n'est écrit (WF-ADM-0120).",
   "value": {
     "code": "LAST_ADMINISTRATOR",
     "status": 409,
