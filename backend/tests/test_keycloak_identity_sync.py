@@ -47,6 +47,7 @@ from test_keycloak_platform import (
     PASSWORD,
     Account,
     administering,
+    directory_unsynced,
     set_password,
 )
 
@@ -353,6 +354,57 @@ def test_an_anonymized_account_whose_person_is_still_in_the_directory_stays_anon
         assert kept.anonymized_at is not None
         named = select(UserAccount.id).where(UserAccount.first_name == "Dominique")
         assert session.scalars(named).all() == []
+
+
+def enable(subject: str, *, enabled: bool) -> httpx2.Response:
+    """Enable or disable an account by the administration API of the realm."""
+    with administering() as realm:
+        return realm.put(f"/users/{subject}", json={"enabled": enabled})
+
+
+@contextmanager
+def disabled_in_the_realm(subject: str) -> Generator[None]:
+    """Disable an account by the administration API of the realm, then enable it again."""
+    done = enable(subject, enabled=False)
+    assert done.status_code == 204, done.text
+    try:
+        yield
+    finally:
+        done = enable(subject, enabled=True)
+        assert done.status_code == 204, done.text
+
+
+@pytest.mark.requirement("WF-ADM-0070-A")
+@pytest.mark.story("US-3570")
+@pytest.mark.usefixtures("realm_known")
+def test_a_person_of_the_directory_disabled_in_the_realm_has_her_account_deactivated(
+    database: Database, reading: IdentitySync, admin: httpx2.Client
+) -> None:
+    # « Un compte que l'annuaire désactive est désactivé à la synchronisation suivante. » : what
+    # Keycloak keeps of a person of the directory it federates, disabled by its administration API,
+    # once the reading has had it synchronise the directory again — never seen before (#3986).
+    # The directory federated read-only, as the platform federates it, Keycloak refuses to disable
+    # her. Federated ``UNSYNCED``, it disables her and keeps her ``enabled: false`` through the
+    # synchronisation: the reading deactivates her account. Enabled again, it is not reactivated
+    # (WF-ADM-0180).
+    read_accounts(database, reading)
+    dominique = of_the_directory(database)
+    subject = dominique.idp_subject
+    refused = enable(subject, enabled=False)
+    assert (refused.status_code, refused.json()) == (
+        400,
+        {"errorMessage": "Federated storage is not writable"},
+    )
+    with directory_unsynced(), disabled_in_the_realm(subject):
+        report = read_accounts(database, reading)
+        kept = admin.get(f"/users/{subject}").json()
+        assert (bool(kept.get("federationLink")), kept["enabled"]) == (True, False)
+        assert counts(report) == (0, 0, 1, [], [])
+    account = of_the_directory(database)
+    assert (account.id, account.state, account.updated_by) == (dominique.id, "deactivated", None)
+    assert journal(database, account.id)[-1] == ("user_deactivate", None, {})
+    assert counts(read_accounts(database, reading)) == (0, 0, 0, [], [])
+    assert of_the_directory(database).state == "deactivated"
 
 
 # --- WF-ADM-0180: the directory withdrawn, then federated again (#844) --------------------------

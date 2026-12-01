@@ -653,8 +653,13 @@ def test_a_person_admitted_meanwhile_is_found_and_the_log_says_nothing_of_it(
         (None, NotAdmitted.UNKNOWN_TO_PROVIDER),
         (provider_account(is_federated=False), NotAdmitted.LOCAL_ACCOUNT),
         (provider_account(email=""), NotAdmitted.NO_ADDRESS),
+        pytest.param(
+            provider_account(is_enabled=False),
+            NotAdmitted.DISABLED,
+            marks=pytest.mark.story("US-3570"),
+        ),
     ],
-    ids=["unknown to the provider", "local account", "no address"],
+    ids=["unknown to the provider", "local account", "no address", "disabled by the provider"],
 )
 def test_a_person_refused_at_her_first_request_is_refused_with_its_cause_in_the_log(
     provider: ProviderAccount | None, reason: NotAdmitted, session: Session, logs: Logs

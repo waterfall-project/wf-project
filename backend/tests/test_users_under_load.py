@@ -113,6 +113,7 @@ class Provider(Watching):
             found.email,
             is_federated=found.is_federated,
             is_relayed=False,
+            is_enabled=found.is_enabled,
         )
 
     def create_account(self, identity: LocalIdentity) -> str | None:
