@@ -119,6 +119,10 @@ class UserAccount(Base):
     # a token of a sign-in before is refused (WF-SEC-0020, #668, #835). Not a change of the
     # account: neither its version nor its audit columns move.
     sessions_closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # When the account first signed in, null until its first authenticated request: an
+    # administrator is counted once signed in (WF-ADM-0120, US-3550). Not a change of the account
+    # either: neither its version nor its audit columns move.
+    first_signed_in_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     # The node of the organisation the account is attached to, null without one (WF-DAT-0090):
     # a node of the resource settings, named by its table, whose key is the database's (0019).
     # A node names its authors, accounts: the key is added once both tables are, as 0019 does.

@@ -64,7 +64,7 @@ ADMINISTRATORS = (
     ("Delacourt", "Isaure", "isaure.delacourt@entreprise.example"),
     ("Montgolfier", "Anselme", "anselme.montgolfier@entreprise.example"),
 )
-ADMINISTRATION = ("users.write", "access_roles.write")
+ADMINISTRATION = ("users.read", "users.write", "access_roles.read", "access_roles.write")
 # A person of the provider a reading left without an account, and a local account it removed.
 LEFT = ("Ostrogradsky", "Philomène", "philomene.ostrogradsky@entreprise.example")
 REMOVED = "orphelin.desmarais@entreprise.example"
@@ -317,7 +317,10 @@ def _administrators(connection: Connection, administration: UUID) -> list[UUID]:
     ).scalar_one()
     accounts: list[UUID] = []
     for number, (last_name, first_name, email) in enumerate(ADMINISTRATORS):
-        values = raw_account(last_name=last_name, first_name=first_name, email=email)
+        # Both signed in, as the administrators of an installation in use have (US-3550).
+        values = raw_account(
+            last_name=last_name, first_name=first_name, email=email, first_signed_in_at=AT
+        )
         if number == 0:
             values |= {"created_at": installed_at, "created_by": None}
         else:

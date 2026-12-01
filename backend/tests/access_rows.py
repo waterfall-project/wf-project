@@ -22,8 +22,12 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 DAY = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
-# The two permissions an administrator holds, which an active account always keeps (WF-ADM-0120).
-ADMINISTRATION = ("users.write", "access_roles.write")
+# The four permissions an administrator holds, which an active account always keeps (WF-ADM-0120,
+# US-3550).
+ADMINISTRATION = ("users.read", "users.write", "access_roles.read", "access_roles.write")
+# When the accounts a test writes first signed in: an administrator is counted once signed in
+# (US-3550); a test of an account that never did writes it ``None``.
+SIGNED_IN = DAY
 
 
 def anonymized_account(database: Database, **columns: object) -> UUID:
@@ -44,7 +48,7 @@ def anonymized_account(database: Database, **columns: object) -> UUID:
 def holder(database: Database, *, active: bool = True) -> UUID:
     """Write an account that holds no role yet, and give its identifier."""
     state = "active" if active else "deactivated"
-    row = raw_account(email=f"{uuid4().hex}@example.org", state=state)
+    row = raw_account(email=f"{uuid4().hex}@example.org", state=state, first_signed_in_at=SIGNED_IN)
     with database.transaction() as session:
         session.execute(insert(UserAccount).values(**row))
     return UUID(str(row["id"]))
@@ -61,7 +65,13 @@ def account(
     """Write an account around the service, with the roles it holds; give its identifier."""
     email = f"{first_name}.{last_name}@example.org".lower().replace(" ", "")
     row = raw_account(
-        **{"last_name": last_name, "first_name": first_name, "email": email, **columns}
+        **{
+            "last_name": last_name,
+            "first_name": first_name,
+            "email": email,
+            "first_signed_in_at": SIGNED_IN,
+            **columns,
+        }
     )
     with database.transaction() as session:
         session.execute(insert(UserAccount).values(**row))

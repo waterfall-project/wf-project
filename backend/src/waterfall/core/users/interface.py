@@ -17,7 +17,9 @@ roles it holds, which notes the change (``states``); a deactivated account anony
 every account of a copy of the production anonymised at once, before it is opened, its
 administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
-deactivation —, which refuses a token whose sign-in comes before it (#668, #835); what its holder
+deactivation —, which refuses a token whose sign-in comes before it (#668, #835); the moment it
+first signed in, and the active accounts that did, among which the administrators are counted
+(WF-ADM-0120, US-3550); what its holder
 sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of
 the readings of the accounts, read and written whole, and when a reading is due (``sync_schedule``,
 WF-ADM-0070, US-3040); and the
@@ -39,8 +41,10 @@ from waterfall.core.users.accounts import (
     find_account,
     find_account_of_subject,
     find_active_accounts,
+    find_active_signed_in_accounts,
     find_local_account_of_platform_at,
     lock_account_at,
+    note_first_sign_in,
     note_sessions_closed,
 )
 from waterfall.core.users.commands import (
@@ -178,6 +182,7 @@ __all__ = [
     "account_commands",
     "active_accounts",
     "active_accounts_in_nodes",
+    "active_signed_in_accounts",
     "add_account_of_provider",
     "address_holder",
     "address_taken",
@@ -209,6 +214,7 @@ __all__ = [
     "list_accounts",
     "lock_account_for_change",
     "note_account_change",
+    "note_first_sign_in",
     "note_sessions_closed",
     "origin_of",
     "password_link_holder",
@@ -289,6 +295,8 @@ class Account:
     lock_version: int
     # When its sessions were last closed, ``None`` until they first are (#668, #835).
     sessions_closed_at: datetime | None
+    # When it first signed in, ``None`` until its first authenticated request (US-3550).
+    first_signed_in_at: datetime | None
     # The node of the organisation it is attached to, and its label, active or deactivated
     # (WF-ADM-0030, WF-REF-0150); the attachment gives no right.
     org_node_id: UUID | None = None
@@ -373,6 +381,17 @@ def read_installation_administrator(session: Session, installed_at: datetime) ->
 def active_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
     """Keep, of the accounts given, those that are active."""
     return frozenset(find_active_accounts(session, user_ids)) if user_ids else frozenset()
+
+
+def active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
+    """Keep, of the accounts given, those that are active and already signed in (WF-ADM-0120).
+
+    An account that never signed in — a successor given the administration, the administrator of
+    the bootstrap before its first request — is left out (US-3550).
+    """
+    if not user_ids:
+        return frozenset()
+    return frozenset(find_active_signed_in_accounts(session, user_ids))
 
 
 def active_accounts_in_nodes(
@@ -589,6 +608,7 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
             updated_by=None if account.updated_by is None else authors[account.updated_by],
             lock_version=account.lock_version,
             sessions_closed_at=account.sessions_closed_at,
+            first_signed_in_at=account.first_signed_in_at,
             org_node_id=account.org_node_id,
             org_node_label=None if account.org_node_id is None else labels[account.org_node_id],
         )

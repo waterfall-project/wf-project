@@ -26,9 +26,9 @@ from uuid import UUID, uuid4
 
 import keycloak_support
 import pytest
-from access_rows import ADMINISTRATION, role
+from access_rows import ADMINISTRATION, SIGNED_IN, role
 from keycloak_support import Administrator
-from sqlalchemy import Engine, delete, insert, select
+from sqlalchemy import Engine, delete, insert, select, update
 from support import ContractClient, Logs, Watching, nowhere, raw_account
 from test_keycloak_authentication import (
     DIRECTORY_CREDENTIAL,
@@ -303,6 +303,13 @@ def test_the_last_administrator_withdrawn_from_the_directory_stays_active_and_is
     read_accounts(database, reading)
     account = of_the_directory(database)
     role(database, "Administration", permissions=ADMINISTRATION, holders=(account.id,))
+    # Signed in since, as an administrator is to be counted (US-3550).
+    with database.transaction() as session:
+        session.execute(
+            update(UserAccount)
+            .where(UserAccount.id == account.id)
+            .values(first_signed_in_at=SIGNED_IN)
+        )
     with directory_retaining(WITHOUT_DOMINIQUE):
         report = read_accounts(database, reading)
     # Named by its identifier alone (#920).

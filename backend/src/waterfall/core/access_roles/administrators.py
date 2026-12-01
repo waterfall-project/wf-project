@@ -1,12 +1,17 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The last administrator: an active account always holds the two permissions (WF-ADM-0120).
+"""The last administrator: an active account always holds the administration (WF-ADM-0120).
 
-An administrator is an active account that holds, by its roles that are not deleted, both the
-permission to change the accounts and that to change the roles. Every write that may take one of
-them from an account — a role changed or deleted, the roles of an account set, an account
-deactivated — runs under one advisory lock of transaction, always the same, and reads the
-administrators under it: two such writes never decide each on what the other is changing.
+An administrator is an active account, already signed in, that holds, by its roles that are not
+deleted, the four permissions of the administration: to consult and to change the accounts, to
+consult and to change the roles — without a permission to consult, its screens answer 404
+(US-3550). A successor who never signed in does not count: the administrator who gave it the role
+may not leave before its first sign-in. An installation with no administrator counted — the
+bootstrap's, before its first request — is refused nothing for having none after. Every write
+that may take one of them from an account — a role changed or deleted, the roles of an account
+set, an account deactivated — runs under one advisory lock of transaction, always the same, and
+reads the administrators under it: two such writes never decide each on what the other is
+changing.
 
 The reading of the accounts of the provider holds that lock for all its writes, which it commits
 together (WF-ARC-0090): a write of the administration asked meanwhile waits for it. That wait is
@@ -26,7 +31,10 @@ from waterfall.core.access_roles.tables import (
     Permission,
     UserAccessRole,
 )
-from waterfall.core.users.interface import LAST_ADMINISTRATOR_CONDITION, active_accounts
+from waterfall.core.users.interface import (
+    LAST_ADMINISTRATOR_CONDITION,
+    active_signed_in_accounts,
+)
 from waterfall.platform.database import bound_lock_waits
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 
@@ -37,7 +45,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 LAST_ADMINISTRATOR = "LAST_ADMINISTRATOR"
-ADMINISTRATION = ("users.write", "access_roles.write")
+ADMINISTRATION = ("users.read", "users.write", "access_roles.read", "access_roles.write")
 
 # The key of the advisory lock of the rule, distinct from that of the migrations.
 ADMINISTRATORS_LOCK = 1_200_120
@@ -65,7 +73,7 @@ def bound_administration_waits(session: Session) -> None:
 
 
 def administrators(session: Session) -> frozenset[UUID]:
-    """Give the active accounts that hold the two permissions of administration."""
+    """Give the active accounts, already signed in, that hold the four permissions of it."""
     holders = session.scalars(
         select(UserAccessRole.user_account_id)
         .join(AccessRole, AccessRole.id == UserAccessRole.access_role_id)
@@ -75,7 +83,7 @@ def administrators(session: Session) -> frozenset[UUID]:
         .group_by(UserAccessRole.user_account_id)
         .having(func.count(distinct(Permission.code)) == len(ADMINISTRATION))
     ).all()
-    return active_accounts(session, holders)
+    return active_signed_in_accounts(session, holders)
 
 
 def sole_administrator(session: Session) -> UUID | None:
@@ -97,7 +105,8 @@ def guard_last_administrator(
     The administrators are read under the lock before the write and after it: a write that takes
     the last one away raises ``ConflictError(code, params)``, the refusal of the write it guards,
     and the transaction, rolled back, writes nothing. An installation that had none — before its
-    bootstrap — is not refused for having none after.
+    bootstrap, or before the first sign-in of its administrator — is not refused for having none
+    after.
     """
     lock_administrators(session)
     held = administrators(session)

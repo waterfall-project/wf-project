@@ -889,21 +889,24 @@ def test_the_administrator_role_its_holder_holds_is_not_deleted(
     assert labels(api, headers) == ["Administrateur"]
 
 
-# The caller changes the roles by ``Direction`` alone, which it may then take from itself.
-@pytest.mark.parametrize("caller_permissions", [("access_roles.read",)])
+# The caller holds the administration by ``Direction`` alone, which it may then take from itself.
+@pytest.mark.parametrize("caller_permissions", [()])
 @pytest.mark.parametrize("withdrawn", ADMINISTRATION)
 @pytest.mark.requirement("WF-ADM-0120-A")
 def test_a_change_that_takes_the_administration_from_the_last_administrator_is_refused(
     api: ContractClient, database: Database, headers: dict[str, str], withdrawn: str
 ) -> None:
-    # A deactivated account that holds the role is no administrator: Camille is the last one.
+    # « La modification d'un rôle qui retirerait l'une de ces permissions au dernier compte qui les
+    # porte est refusée. » Each of the four, a permission to consult included (US-3550): without
+    # it, the screens of the administration answer 404. A deactivated account that holds the role
+    # is no administrator: Camille is the last one. The role is unchanged.
     direction = role(
         database,
         "Direction",
-        permissions=(*ADMINISTRATION, "users.read"),
+        permissions=ADMINISTRATION,
         holders=(CALLER, holder(database, active=False)),
     )
-    kept_ones = [code for code in ("users.read", *ADMINISTRATION) if code != withdrawn]
+    kept_ones = [code for code in ADMINISTRATION if code != withdrawn]
     sent: dict[str, object] = {"label": "Direction", "permissions": kept_ones, "lock_version": 0}
     assert problem(api.patch(f"{ROLES}/{direction}", headers=headers, json=sent)) == (
         409,
@@ -912,7 +915,7 @@ def test_a_change_that_takes_the_administration_from_the_last_administrator_is_r
     )
     body = api.get(f"{ROLES}/{direction}", headers=headers).json()
     assert (body["permissions"], body["lock_version"], journal(database)) == (
-        ["users.read", "users.write", "access_roles.write"],
+        list(ADMINISTRATION),
         0,
         [],
     )
