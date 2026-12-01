@@ -1,0 +1,235 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""An avatar is decoded when it is put, kept without its metadata, and served to be kept privately.
+
+The image a person puts is decoded, not judged by its first bytes: what is no image is refused and
+the avatar it would replace stays; what is kept is reduced and written again without what the
+camera wrote in it; the avatar is served for the reader's browser alone (US-3620, #4491, BAC-05).
+"""
+
+import asyncio
+from typing import TYPE_CHECKING
+
+import pytest
+from avatar_images import JPEG, PNG, TEAL, made, opened, png_saying
+from PIL import ExifTags, Image
+from PIL.PngImagePlugin import PngInfo
+from test_users_personal import avatar_of, installed, person, put, refusal
+
+from waterfall.api import avatars
+
+if TYPE_CHECKING:
+    from realm import TestRealm
+    from sqlalchemy import Engine
+    from support import ContractClient
+
+    from waterfall.core.users.interface import Avatar
+    from waterfall.platform.database import Database
+
+
+@pytest.fixture
+def installation(owner: Engine) -> None:
+    """Write the row of the installation, bound to a mebibyte: a photo passes it."""
+    installed(owner, avatar_max_bytes=2**20)
+
+
+def located() -> Image.Exif:
+    """Give the EXIF a telephone writes: the position of the photo, and how to turn it."""
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    position = exif.get_ifd(ExifTags.IFD.GPSInfo)
+    position[ExifTags.GPS.GPSLatitudeRef] = "N"
+    position[ExifTags.GPS.GPSLatitude] = (48.0, 51.0, 24.0)
+    return exif
+
+
+# A content that says it is an image and is none, or not whole: each refused as no image.
+NO_IMAGE = [
+    pytest.param(b"\xff\xd8\xff<html><script>alert(1)</script></html>", id="jpeg-then-html"),
+    pytest.param(b"\x89PNG\r\n\x1a\n<html></html>", id="png-then-html"),
+    pytest.param(JPEG[: len(JPEG) // 2], id="truncated-jpeg"),
+    pytest.param(PNG[: len(PNG) // 2], id="truncated-png"),
+]
+
+
+@pytest.mark.requirement("WF-ADM-0080-A")
+@pytest.mark.parametrize("image", NO_IMAGE)
+@pytest.mark.usefixtures("installation")
+def test_a_content_with_the_signature_of_an_image_that_does_not_decode_is_refused(
+    api: ContractClient, database: Database, realm: TestRealm, image: bytes
+) -> None:
+    # « Un utilisateur ajoute, remplace et retire son avatar sans intervention d'un
+    # administrateur. » : what he puts is decoded, and what is no image leaves his avatar as it
+    # was.
+    user_id, headers = person(database, realm, avatar=PNG, avatar_media_type="image/png")
+    assert refusal(put(api, headers, image, "image/jpeg")) == (
+        422,
+        "VALIDATION_FAILED",
+        [{"pointer": "", "code": "VALIDATION_FAILED"}],
+    )
+    assert avatar_of(database, user_id) == (PNG, "image/png")
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_a_photo_is_served_again_without_its_position_nor_any_metadata(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    photo = made("JPEG", (40, 20), exif=located(), comment=b"Rue de Rivoli", icc_profile=b"profile")
+    assert ExifTags.IFD.GPSInfo in opened(photo).getexif()
+    user_id, headers = person(database, realm)
+    assert put(api, headers, photo, "image/jpeg").status_code == 204
+    served = api.get(f"/api/v1/users/{user_id}/avatar", headers=headers)
+    image = opened(served.content)
+    # Turned as its EXIF said, which it no longer carries.
+    assert (served.headers["content-type"], image.format, image.size) == (
+        "image/jpeg",
+        "JPEG",
+        (20, 40),
+    )
+    assert dict(image.getexif()) == {}
+    assert not {"exif", "comment", "icc_profile"} & image.info.keys()
+    assert b"Exif" not in served.content
+    assert b"Rivoli" not in served.content
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_a_png_is_kept_without_its_texts_and_profile_but_with_its_transparency(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    texts = PngInfo()
+    texts.add_text("Location", "48.8566 N, 2.3522 E")
+    # Teal, the color of the image, is transparent: a part of its pixels, kept with them.
+    image = made(
+        "PNG", (8, 8), transparency=TEAL, pnginfo=texts, icc_profile=b"profile", exif=located()
+    )
+    assert ExifTags.IFD.GPSInfo in opened(image).getexif()
+    user_id, headers = person(database, realm)
+    assert put(api, headers, image, "image/png").status_code == 204
+    kept, media_type = avatar_of(database, user_id)
+    assert media_type == "image/png"
+    assert kept is not None
+    assert b"Location" not in kept
+    assert b"eXIf" not in kept
+    assert dict(opened(kept).getexif()) == {}
+    assert opened(kept).info == {"transparency": TEAL}
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_an_image_is_decoded_out_of_the_loop_of_events(
+    api: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    on_the_loop: list[bool] = []
+    kept_avatar = avatars.kept_avatar
+
+    def watched(image: bytes) -> Avatar | None:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            on_the_loop.append(False)
+        else:
+            on_the_loop.append(True)
+        return kept_avatar(image)
+
+    monkeypatch.setattr(avatars, "kept_avatar", watched)
+    _, headers = person(database, realm)
+    assert put(api, headers, PNG, "image/png").status_code == 204
+    assert on_the_loop == [False]
+
+
+# An image of a format and a size, and the size it is kept at: its longer side at 512 pixels at
+# most, its proportions kept.
+REDUCED = [
+    pytest.param(("PNG", (1200, 600), (512, 256)), id="png"),
+    pytest.param(("JPEG", (600, 1500), (205, 512)), id="jpeg"),
+    pytest.param(("PNG", (512, 300), (512, 300)), id="png-at-the-bound"),
+]
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.parametrize("reduced", REDUCED)
+@pytest.mark.usefixtures("installation")
+def test_a_large_image_is_reduced_to_512_pixels_a_side(
+    api: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    reduced: tuple[str, tuple[int, int], tuple[int, int]],
+) -> None:
+    kind, size, kept = reduced
+    user_id, headers = person(database, realm)
+    assert put(api, headers, made(kind, size), f"image/{kind.lower()}").status_code == 204
+    image, _ = avatar_of(database, user_id)
+    assert image is not None
+    assert (opened(image).format, opened(image).size) == (kind, kept)
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_an_image_whose_header_says_too_many_pixels_is_refused(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # Twenty thousand pixels a side, in a few bytes: Pillow refuses it as it opens it.
+    user_id, headers = person(database, realm, avatar=PNG, avatar_media_type="image/png")
+    assert refusal(put(api, headers, png_saying(20_000, 20_000), "image/png"))[:2] == (
+        422,
+        "VALIDATION_FAILED",
+    )
+    assert avatar_of(database, user_id) == (PNG, "image/png")
+
+
+# An image past Pillow's limit, here lowered to a hundred pixels: past twice the limit, Pillow
+# refuses it; past the limit only, it warns, and the service refuses it before decoding it.
+BEYOND_LIMIT = [pytest.param((20, 20), id="past-twice"), pytest.param((12, 12), id="past-once")]
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.parametrize("size", BEYOND_LIMIT)
+@pytest.mark.filterwarnings("ignore::PIL.Image.DecompressionBombWarning")
+@pytest.mark.usefixtures("installation")
+def test_an_image_beyond_the_pixel_limit_is_refused_though_it_decodes(
+    api: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    monkeypatch: pytest.MonkeyPatch,
+    size: tuple[int, int],
+) -> None:
+    # The warning, an error under the tests, is let through as the service sees it.
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+    user_id, headers = person(database, realm)
+    image = made("PNG", size)
+    assert refusal(put(api, headers, image, "image/png"))[:2] == (422, "VALIDATION_FAILED")
+    assert avatar_of(database, user_id) == (None, None)
+    # Within the limit, the same kind of image is kept.
+    assert put(api, headers, made("PNG", (10, 10)), "image/png").status_code == 204
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_an_avatar_is_served_to_be_kept_privately(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    user_id, headers = person(database, realm)
+    assert put(api, headers, JPEG, "image/jpeg").status_code == 204
+    served = api.get(f"/api/v1/users/{user_id}/avatar", headers=headers)
+    assert (served.status_code, served.headers["cache-control"], served.content) == (
+        200,
+        "private",
+        JPEG,
+    )
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_an_avatar_put_before_is_served_as_it_was(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # Kept before the avatar was decoded: no migration rewrites it.
+    former = made("PNG", (900, 900))
+    user_id, headers = person(database, realm, avatar=former, avatar_media_type="image/png")
+    served = api.get(f"/api/v1/users/{user_id}/avatar", headers=headers)
+    assert (served.status_code, served.content) == (200, former)

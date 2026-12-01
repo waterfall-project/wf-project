@@ -1061,7 +1061,7 @@ constat de spécification, sans code dans cet EPIC (décision de l'auteur du 202
 
 ## US-3620 — Un avatar est décodé à sa pose, débarrassé de ses métadonnées, et servi en cache privé
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `putMyAvatar`, `getUserAvatar`
 - **issue** : #5386
