@@ -32,7 +32,7 @@ import type { ReactNode } from "react";
 
 import { readOrFail } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { EXIT_STATES } from "@/components/commands/exits";
+import { isTerminalState } from "@/components/commands/exits";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
 import type { Project, ProjectReading } from "@/components/context/reading";
@@ -113,7 +113,7 @@ function SettingsHeader({ project }: { readonly project: Project }) {
 
 /** Whether the project is terminal — completed, lost or abandoned (WF-CYC-0080, WF-CYC-0100). */
 function isTerminal(project: Project): boolean {
-  return Object.values(EXIT_STATES).some((state) => state === project.state);
+  return isTerminalState(project.state);
 }
 
 /**

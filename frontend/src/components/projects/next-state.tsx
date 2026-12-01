@@ -6,7 +6,7 @@
  * one — none of them a command: the transitions to pricing and in progress follow their facts alone
  * (WF-CYC-0020). A project that no fact leads further has no next state, and the screen says why:
  * in progress, only the exits of its lifecycle remain; terminal, it is closed, and no state follows
- * it (WF-CYC-0080) — the terminal states being those an exit leads to (`EXIT_STATES`), from the
+ * it (WF-CYC-0080) — the terminal states being those an exit leads to (`isTerminalState`), from the
  * contract.
  *
  * The trigger is one of the two facts of the lifecycle the contract enumerates (`LifecycleTrigger`,
@@ -18,16 +18,14 @@ import { CircleArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
-import { EXIT_STATES } from "@/components/commands/exits";
+import { isTerminalState } from "@/components/commands/exits";
 import { SectionCard } from "@/components/shell/section-card";
 
 import { ProjectStateBadge } from "./project-state-badge";
 
 type NextState = components["schemas"]["NextState"];
-type ProjectState = components["schemas"]["ProjectState"];
 
 /** The terminal states of a project: those an exit of its lifecycle leads to (WF-CYC-0080). */
-const TERMINAL: readonly ProjectState[] = Object.values(EXIT_STATES);
 
 /** Render the next state of a project, its trigger and the conditions it still lacks. */
 export function NextStateFacts({ next }: { readonly next: NextState }) {
@@ -38,7 +36,7 @@ export function NextStateFacts({ next }: { readonly next: NextState }) {
   return (
     <SectionCard title={t("title")} icon={CircleArrowRight}>
       {state === null ? (
-        <p className="text-sm">{t(TERMINAL.includes(next.current_state) ? "closed" : "none")}</p>
+        <p className="text-sm">{t(isTerminalState(next.current_state) ? "closed" : "none")}</p>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
           <dt className="text-muted-foreground">{t("state")}</dt>

@@ -475,8 +475,9 @@ function ContributorEditor({
     }
     setProblems(new Map());
     // A project keeps a project manager whose account is active (WF-PRJ-0060): refused before
-    // anything is asked, as the API refuses it.
-    if (!draft.some((row) => row.kind === "project_manager" && row.is_active)) {
+    // anything is asked, as the API refuses it. Not on a terminal project: only a project manager
+    // writes there and its list is kept as read, so the guard could not fire.
+    if (!terminal && !draft.some((row) => row.kind === "project_manager" && row.is_active)) {
       setOutcome({
         kind: "refused",
         problem: { code: "LAST_PROJECT_MANAGER", status: 409 },
