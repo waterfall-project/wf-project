@@ -346,7 +346,7 @@ services:
   # TLS alone (TFX-04, TFX-10): no port in the clear (--port 0); no certificate asked of its
   # clients, who sign in with the password.
   redis:
-    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     user: redis
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no"]
     environment:
