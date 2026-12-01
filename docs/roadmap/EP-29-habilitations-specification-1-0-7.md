@@ -248,6 +248,14 @@ dans le tableau de l'issue de l'EPIC ; #3961 est fermée par sa décision. Ouver
 issues de contrat, une par modification qui n'en avait pas (#5404 à #5407), et le constat de
 spécification de BAC-04 (#5408).
 
+Constats tranchés par l'auteur le 2026-12-01 (un lot ajouté) :
+
+- US-3620b #5432 — #5426, un avatar PNG très compressé décodé en entier sous la limite de Pillow :
+  une borne de 25 Mpx pour un PNG, quatre décodages à la fois au plus ; le JPEG garde la limite ;
+- #5425 — WF-ADM-0070 : un OpenLDAP fédéré en lecture seule ne porte pas l'état d'un compte. Le
+  code d'US-3570 suit `enabled` et reste tel quel ; la Vérif est à reformuler par l'auteur
+  (#5431, spécification, sans lot).
+
 ## Conception
 
 Écrite le 2026-11-21, contre `main` (32ba45b09) et les branches `epic/EP-08` (5568efc89),
@@ -291,7 +299,7 @@ Et ce que la conception tranche elle-même :
 | `enabled` d'un compte local | non lu : la lecture ne désactive jamais un compte local, elle le rétablit | le désactiver : Waterfall crée et administre les comptes locaux, la console du fournisseur n'en est pas le lieu |
 | un projet terminal et ses commandes | `manage_contributors` y devient disponible aux chefs de projet ; l'écran lit l'état, le service refuse tout autre changement | une commande `add_participants` : une valeur d'énumération de plus pour ce que l'état dit déjà |
 | la recherche de comptes | deux caractères au moins, vingt comptes au plus, et un témoin qu'il en reste | des pages : une recherche se resserre, elle ne se feuillette pas |
-| les dimensions d'un avatar | réduit à 512 pixels de côté au plus, réécrit dans son format | refuser une grande image : une photo de téléphone en fait douze millions ; garder la taille : 8 Mio relus à chaque affichage |
+| les dimensions d'un avatar | réduit à 512 pixels de côté au plus, réécrit dans son format ; un PNG au-delà de 25 Mpx refusé avant d'être décodé, quatre décodages à la fois au plus (#5426, US-3620b) | refuser une grande image : une photo de téléphone en fait douze millions, et un JPEG se décode à petite échelle ; garder la taille : 8 Mio relus à chaque affichage |
 | les avatars déjà posés | laissés tels quels jusqu'à leur remplacement | une migration qui les réécrit : une migration de schéma n'appelle pas le noyau ni Pillow |
 | le clavier du rattachement | la liste native remplacée par le `Popover` des rôles de la même ligne | élargir `followLink` et ouvrir la liste native par `showPicker()` : un second chemin dans le clavier de la grille, que tous les écrans partagent |
 
@@ -408,6 +416,10 @@ connaissent le projet. `_turned` ne change pas.
 **`core/users/personal.py` (US-3620).** `image_type` devient un décodage : Pillow ouvre l'image —
 sa limite de pixels refuse une image démesurée avant de la décoder —, vérifie qu'elle est un PNG ou
 un JPEG, la réduit à 512 pixels de côté au plus et la réécrit dans son format, sans métadonnées.
+La limite de Pillow (≈ 89 Mpx) laisse décoder en entier un PNG très compressé, ≈ 713 Mo pour
+9000×9000 : un PNG au-delà de 25 Mpx est refusé avant d'être décodé, et un sémaphore tient quatre
+décodages à la fois au plus ; un JPEG, décodé à petite échelle, garde la limite de Pillow
+(US-3620b, #5426).
 Un contenu qui ne se décode pas est refusé par le 422 d'aujourd'hui. `api/avatars.py` pose
 `Cache-Control: private`, sans durée : la durée et le validateur viennent avec la version de
 l'avatar (#4322).
