@@ -278,6 +278,16 @@ Question d'US-3070/L3b tranchée par l'auteur le 2026-11-26 (option C) :
   l'auteur le même jour : `REDATING` reste pour `reference-resources.spec.ts:126` et `:300`
   jusqu'à ce lot, qui suit US-3090/L1.
 
+Notés par l'auteur le 2026-11-30 et le 2026-12-01, depuis EP-13 et EP-37, sans lot :
+
+- #4911 — la part propre de `context.spec.ts:34` est corrigée dans EP-13 par US-2990/L4b #5360 :
+  le parcours est scindé en trois tests, un par écran, sous la borne de 30 s. EP-30 les reçoit en
+  reprenant `main` ; ce qu'US-3070/L3b mesure ou borne dans ce parcours porte sur ces trois tests ;
+- #5418 (fermé) — des lignes de commentaire du front commencent encore par une ponctuation
+  fermante, ou par un tiret suivi d'une ponctuation. Chaque lot recoupe celles des fichiers qu'il
+  touche, dont `row-selection.tsx`, `structure-rules.ts` et `chart.tsx` ; la commande qui les
+  relève est dans #5418.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
