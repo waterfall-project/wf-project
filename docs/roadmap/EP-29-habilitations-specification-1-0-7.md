@@ -924,7 +924,7 @@ compte local, que Waterfall désactive lui-même, est à la conception.
 
 ## US-3580 — Un chef de projet inscrit un participant sur un projet terminal
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-CYC-0100-A`
 - **opérations** : `setContributors`, `listContributors`, `getProject`
 - **issue** : #5399

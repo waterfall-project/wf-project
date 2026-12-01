@@ -80,6 +80,7 @@ function list(
   offer: CommandOffer = AVAILABLE,
   shown: ContributorReading = WHOLE,
   whole: ContributorReading = WHOLE,
+  terminal = false,
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
@@ -93,6 +94,7 @@ function list(
             counter: shown.lock_version,
             whole,
             suggestions: SUGGESTIONS,
+            terminal,
           }}
         />
       </PendingAddress>
@@ -534,5 +536,73 @@ describe("the modification of the contributors of a project", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Condition non remplie : être chef de projet.",
     );
+  });
+
+  it("offers on a terminal project the inscription of a participant alone, its rows read [US-3580]", async () => {
+    serve();
+    render(list(AVAILABLE, WHOLE, WHOLE, true));
+    const form = await modify();
+    // The rows it has are read: no capacity to change, no contributor to withdraw.
+    expect(within(form).queryByRole("combobox")).toBeNull();
+    expect(within(form).queryByRole("button", { name: /^Retirer/ })).toBeNull();
+    const table = within(form).getByRole("table");
+    expect(within(table).getByText("Camille Martin").closest("tr")).toHaveTextContent(
+      "Chef de projet",
+    );
+    // The participant is inscribed as a contributor, without the choice of a capacity.
+    await userEvent.click(within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre" }));
+    expect(within(form).queryByRole("combobox")).toBeNull();
+    expect(within(form).queryByRole("button", { name: /^Retirer/ })).toBeNull();
+    expect(within(table).getByText("Sacha Lefèvre").closest("tr")).toHaveTextContent(
+      "Contributeur",
+    );
+  });
+
+  it("writes the list read with the participant added, which the project terminal accepts [US-3580, WF-CYC-0100-A]", async () => {
+    const client = serve();
+    render(list(AVAILABLE, WHOLE, WHOLE, true));
+    const form = await modify();
+    await userEvent.click(within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    const [body] = written(client) as { contributors: { user_id: string; kind: string }[] }[];
+    // Nothing of the list read is changed: its rows as they were, the participant added.
+    expect(body?.contributors).toEqual([
+      { user_id: user(301), kind: "project_manager" },
+      { user_id: user(303), kind: "contributor" },
+      { user_id: user(305), kind: "contributor" },
+      { user_id: user(306), kind: "contributor" },
+      { user_id: user(304), kind: "contributor" },
+    ]);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(names()).toContain("Sacha Lefèvre");
+  });
+
+  it("keeps a project that is not terminal as it was, the capacity and the withdrawal offered [US-3580]", async () => {
+    serve();
+    render(list());
+    const form = await modify();
+    expect(within(form).getAllByRole("combobox")).toHaveLength(4);
+    expect(within(form).getAllByRole("button", { name: /^Retirer/ })).toHaveLength(4);
+  });
+
+  it("says the refusal of a project terminal under the form, as the server names its condition [US-3580]", async () => {
+    const client = serve({
+      [SET]: { problem: example("contributors_set_terminal") as Problem & { status: 409 } },
+    });
+    render(list(AVAILABLE, WHOLE, WHOLE, true));
+    const form = await modify();
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "Le projet est clos : il ne se modifie plus.",
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

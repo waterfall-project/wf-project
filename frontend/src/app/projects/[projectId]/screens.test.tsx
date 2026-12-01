@@ -619,7 +619,7 @@ describe("the settings of a project", () => {
     expect(page).not.toContain('role="note"');
     // Nothing is offered that writes, the commands of the sub-projects' rows neither, but the
     // registration of a participant, the one command the project lists (US-3580; the dialog
-    // itself is narrowed to it by the front part of the story).
+    // itself is narrowed to it, as page.dom.test.tsx checks).
     expect(buttons(page).filter((name) => /Edit|New|Modify|Delete/.test(name))).toEqual([
       "Modify the contributors",
     ]);

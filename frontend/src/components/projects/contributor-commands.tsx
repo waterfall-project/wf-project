@@ -107,6 +107,11 @@ export interface ContributorEditing {
   /** The list read whole, which a write starts from; none when the page has not read it. */
   readonly whole: ContributorReading | undefined;
   readonly suggestions: readonly Suggestion[];
+  /**
+   * Whether the project is terminal — completed, lost or abandoned: its list is kept as it is, and
+   * the dialog offers the inscription of a participant alone (WF-CYC-0100, US-3580).
+   */
+  readonly terminal?: boolean;
 }
 
 /**
@@ -414,6 +419,9 @@ function ContributorEditor({
     table.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [problems]);
   const proposed = proposedBesides(suggestions, draft);
+  // A project terminal takes participants only: the rows it has are read, none is withdrawn nor
+  // changed of capacity, and none is inscribed as a project manager (US-3580).
+  const terminal = commands.editing.terminal === true;
   const close = () => {
     open.current = false;
     commands.close();
@@ -514,7 +522,7 @@ function ContributorEditor({
       >
         <DialogHeader>
           <DialogTitle>{t("modify")}</DialogTitle>
-          <DialogDescription>{t("formHint")}</DialogDescription>
+          <DialogDescription>{t(terminal ? "formHintTerminal" : "formHint")}</DialogDescription>
         </DialogHeader>
         <table ref={table} aria-label={t("draft")} className="w-full text-sm">
           <tbody>
@@ -536,41 +544,48 @@ function ContributorEditor({
                     )}
                   </th>
                   <td className="py-1 pr-2">
-                    <NativeSelect
-                      ref={index === 0 ? first : undefined}
-                      aria-label={t("kindOf", { name: naming.kept(row.display_name) })}
-                      aria-invalid={problem === undefined ? undefined : true}
-                      aria-describedby={problem === undefined ? undefined : said}
-                      value={row.kind}
-                      onChange={(event) => {
-                        const kind = KINDS.find((each) => each === event.target.value) ?? row.kind;
-                        setDraft(draft.map((each) => (each === row ? { ...each, kind } : each)));
-                      }}
-                    >
-                      {KINDS.map((kind) => (
-                        <option key={kind} value={kind}>
-                          {kinds(kind)}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </td>
-                  <td className="py-1">
-                    <CommandTooltip
-                      label={t("withdraw", { name: naming.kept(row.display_name) })}
-                      help={helps("contributorWithdraw.help")}
-                    >
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={t("withdraw", { name: naming.kept(row.display_name) })}
-                        onClick={() => {
-                          setDraft(draft.filter((each) => each !== row));
+                    {terminal ? (
+                      <span>{kinds(row.kind)}</span>
+                    ) : (
+                      <NativeSelect
+                        ref={index === 0 ? first : undefined}
+                        aria-label={t("kindOf", { name: naming.kept(row.display_name) })}
+                        aria-invalid={problem === undefined ? undefined : true}
+                        aria-describedby={problem === undefined ? undefined : said}
+                        value={row.kind}
+                        onChange={(event) => {
+                          const kind =
+                            KINDS.find((each) => each === event.target.value) ?? row.kind;
+                          setDraft(draft.map((each) => (each === row ? { ...each, kind } : each)));
                         }}
                       >
-                        <UserMinus aria-hidden="true" />
-                      </Button>
-                    </CommandTooltip>
+                        {KINDS.map((kind) => (
+                          <option key={kind} value={kind}>
+                            {kinds(kind)}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    )}
+                  </td>
+                  <td className="py-1">
+                    {terminal ? null : (
+                      <CommandTooltip
+                        label={t("withdraw", { name: naming.kept(row.display_name) })}
+                        help={helps("contributorWithdraw.help")}
+                      >
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={t("withdraw", { name: naming.kept(row.display_name) })}
+                          onClick={() => {
+                            setDraft(draft.filter((each) => each !== row));
+                          }}
+                        >
+                          <UserMinus aria-hidden="true" />
+                        </Button>
+                      </CommandTooltip>
+                    )}
                   </td>
                 </tr>
               );
