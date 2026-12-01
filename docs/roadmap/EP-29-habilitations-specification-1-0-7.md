@@ -1030,7 +1030,7 @@ conception.
 
 ## US-3610 — Annuler et rétablir sur la révision d'un autre projet répondent 404
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `undoLastChange`, `redoLastUndo`
 - **issue** : #5385

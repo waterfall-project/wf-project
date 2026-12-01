@@ -215,7 +215,7 @@ def run_occurrence_task(
     if current is None:
         revision_id = _opened(session, request, found.evaluation.revision_id, (act, task_id))
     else:
-        revision_draft(session, current)
+        revision_draft(session, project_id, current)
         revision_id = current
     risk, evaluation, main, main_counter = _locked(session, project_id, risk_id, revision_id)
     if current is not None:
@@ -249,7 +249,7 @@ def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad,
     if current is None:
         revision_id = open_revision_by_task(session, project_id, act, None)
     else:
-        revision_draft(session, current)
+        revision_draft(session, project_id, current)
         revision_id = current
     risk, evaluation, main, _ = _locked(session, project_id, load.risk_id, revision_id)
     _apply(session, (risk, evaluation, main), act, load.imposed)
