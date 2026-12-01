@@ -9,6 +9,7 @@ when its sessions are closed.
 """
 
 import struct
+import threading
 from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING, Any
@@ -38,6 +39,13 @@ PNG = "image/png"
 JPEG = "image/jpeg"
 # The side an avatar kept has at most, in pixels: a larger image is reduced to it (US-3620).
 MOST_SIDE = 512
+# The pixels a PNG has at most, read from its header before it is decoded: a PNG has no draft
+# mode, so it is decoded whole, 4 bytes a pixel at worst in RGBA, about 100 MB at this bound. A
+# JPEG keeps Pillow's limit: ``thumbnail`` decodes it reduced, and a photo of 12 to 50 Mpx passes.
+MOST_PNG_PIXELS = 25_000_000
+# The avatars decoded at once, by the process: the next ones wait their turn, none is refused.
+MOST_DECODINGS = 4
+_decodings = threading.BoundedSemaphore(MOST_DECODINGS)
 # What Pillow raises on a content it cannot decode, by the plugin that reads it: an unknown or
 # broken content, a truncated one, or one whose pixels pass its limit — refused past twice the
 # limit, and only warned of past the limit, a warning an error where warnings are (the tests).
@@ -126,12 +134,13 @@ class Avatar:
 
 
 def beyond_pixel_limit(image: Image.Image) -> bool:
-    """Say whether an image opened, not yet decoded, has more pixels than Pillow's limit.
+    """Say whether an image opened, not yet decoded, has more pixels than it may.
 
-    Pillow refuses an image past twice its limit as it opens it, and only warns of one past the
-    limit: this refuses the latter as well, before its pixels are decoded.
+    A PNG may have ``MOST_PNG_PIXELS`` pixels at most. A JPEG may have ``Image.MAX_IMAGE_PIXELS``
+    at most: Pillow only warns past it, and refuses past twice it, so this refuses it as soon as
+    it is past, before its pixels are decoded.
     """
-    most = Image.MAX_IMAGE_PIXELS
+    most = MOST_PNG_PIXELS if isinstance(image, PngImageFile) else Image.MAX_IMAGE_PIXELS
     return most is not None and image.width * image.height > most
 
 
@@ -148,17 +157,18 @@ def kept_avatar(image: bytes) -> Avatar | None:
     animated PNG or of a JPEG of several pictures.
     """
     try:
-        with Image.open(BytesIO(image), formats=("PNG", "JPEG")) as opened:
+        # At most ``MOST_DECODINGS`` at once, from the opening to the writing again.
+        with _decodings, Image.open(BytesIO(image), formats=("PNG", "JPEG")) as opened:
             if beyond_pixel_limit(opened):
                 return None
             kind = PNG if isinstance(opened, PngImageFile) else JPEG
             # Decoded here, a JPEG at the smallest scale that still gives the side kept.
             opened.thumbnail((MOST_SIDE, MOST_SIDE))
             turned = ImageOps.exif_transpose(opened)
-        transparency = turned.info.get("transparency")
-        turned.info = {} if transparency is None else {"transparency": transparency}
-        written = BytesIO()
-        turned.save(written, format="PNG" if kind == PNG else "JPEG")
+            transparency = turned.info.get("transparency")
+            turned.info = {} if transparency is None else {"transparency": transparency}
+            written = BytesIO()
+            turned.save(written, format="PNG" if kind == PNG else "JPEG")
     except UNDECODABLE:
         return None
     return Avatar(written.getvalue(), kind)

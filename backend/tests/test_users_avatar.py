@@ -8,6 +8,8 @@ camera wrote in it; the avatar is served for the reader's browser alone (US-3620
 """
 
 import asyncio
+import threading
+from io import BytesIO
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,6 +19,7 @@ from PIL.PngImagePlugin import PngInfo
 from test_users_personal import avatar_of, installed, person, put, refusal
 
 from waterfall.api import avatars
+from waterfall.core.users import personal
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -182,13 +185,18 @@ def test_an_image_whose_header_says_too_many_pixels_is_refused(
     assert avatar_of(database, user_id) == (PNG, "image/png")
 
 
-# An image past Pillow's limit, here lowered to a hundred pixels: past twice the limit, Pillow
-# refuses it; past the limit only, it warns, and the service refuses it before decoding it.
-BEYOND_LIMIT = [pytest.param((20, 20), id="past-twice"), pytest.param((12, 12), id="past-once")]
+# An image past the limit, here lowered to a hundred pixels, that of Pillow and that of a PNG: past
+# twice Pillow's, Pillow refuses it; past the limit only, it warns, and the service refuses it
+# before decoding it.
+BEYOND_LIMIT = [
+    pytest.param(("PNG", (20, 20)), id="png-past-twice"),
+    pytest.param(("PNG", (12, 12)), id="png-past-once"),
+    pytest.param(("JPEG", (12, 12)), id="jpeg-past-once"),
+]
 
 
 @pytest.mark.story("US-3620")
-@pytest.mark.parametrize("size", BEYOND_LIMIT)
+@pytest.mark.parametrize("beyond", BEYOND_LIMIT)
 @pytest.mark.filterwarnings("ignore::PIL.Image.DecompressionBombWarning")
 @pytest.mark.usefixtures("installation")
 def test_an_image_beyond_the_pixel_limit_is_refused_though_it_decodes(
@@ -196,16 +204,21 @@ def test_an_image_beyond_the_pixel_limit_is_refused_though_it_decodes(
     database: Database,
     realm: TestRealm,
     monkeypatch: pytest.MonkeyPatch,
-    size: tuple[int, int],
+    beyond: tuple[str, tuple[int, int]],
 ) -> None:
+    kind, size = beyond
+    media_type = f"image/{kind.lower()}"
     # The warning, an error under the tests, is let through as the service sees it.
     monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
-    user_id, headers = person(database, realm)
-    image = made("PNG", size)
-    assert refusal(put(api, headers, image, "image/png"))[:2] == (422, "VALIDATION_FAILED")
-    assert avatar_of(database, user_id) == (None, None)
+    monkeypatch.setattr(personal, "MOST_PNG_PIXELS", 100)
+    user_id, headers = person(database, realm, avatar=PNG, avatar_media_type="image/png")
+    assert refusal(put(api, headers, made(kind, size), media_type))[:2] == (
+        422,
+        "VALIDATION_FAILED",
+    )
+    assert avatar_of(database, user_id) == (PNG, "image/png")
     # Within the limit, the same kind of image is kept.
-    assert put(api, headers, made("PNG", (10, 10)), "image/png").status_code == 204
+    assert put(api, headers, made(kind, (10, 10)), media_type).status_code == 204
 
 
 @pytest.mark.story("US-3620")
@@ -233,3 +246,105 @@ def test_an_avatar_put_before_is_served_as_it_was(
     user_id, headers = person(database, realm, avatar=former, avatar_media_type="image/png")
     served = api.get(f"/api/v1/users/{user_id}/avatar", headers=headers)
     assert (served.status_code, served.content) == (200, former)
+
+
+def grey(kind: str, size: tuple[int, int]) -> bytes:
+    """Write an image of one grey, which a few bytes hold whatever its size."""
+    image = BytesIO()
+    Image.new("L" if kind == "JPEG" else "1", size).save(image, kind)
+    return image.getvalue()
+
+
+@pytest.mark.story("US-3620")
+def test_a_png_of_the_most_pixels_is_kept_and_one_pixel_more_is_refused_unread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    most = personal.MOST_PNG_PIXELS
+    assert most == 25_000_000
+    kept = personal.kept_avatar(grey("PNG", (5000, most // 5000)))
+    assert kept is not None
+    assert opened(kept.image).size == (512, 512)
+
+    def unread(*_: object, **__: object) -> None:
+        msg = "the pixels of the image are decoded"
+        raise AssertionError(msg)
+
+    beyond = grey("PNG", (most + 1, 1))
+    monkeypatch.setattr(Image.Image, "load", unread)
+    monkeypatch.setattr(Image.Image, "thumbnail", unread)
+    assert personal.kept_avatar(beyond) is None
+
+
+@pytest.mark.story("US-3620")
+def test_a_jpeg_beyond_the_most_pixels_of_a_png_is_kept_and_reduced() -> None:
+    size = (6000, 4500)
+    assert size[0] * size[1] > personal.MOST_PNG_PIXELS
+    kept = personal.kept_avatar(grey("JPEG", size))
+    assert kept is not None
+    assert (kept.media_type, opened(kept.image).size) == ("image/jpeg", (512, 384))
+
+
+class Watched:
+    """A bounded semaphore that tells when a decoding tries to enter it, and when it enters."""
+
+    def __init__(self, size: int) -> None:
+        self.inner = threading.BoundedSemaphore(size)
+        self.tried = threading.Semaphore(0)
+        self.entered = threading.Semaphore(0)
+
+    def __enter__(self) -> None:
+        self.tried.release()
+        assert self.inner.acquire(timeout=30)
+        self.entered.release()
+
+    def __exit__(self, *_: object) -> None:
+        self.inner.release()
+
+
+@pytest.mark.story("US-3620")
+def test_a_fifth_decoding_waits_for_one_of_the_first_four(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    most = personal.MOST_DECODINGS
+    assert most == 4
+    watched = Watched(most)
+    monkeypatch.setattr(personal, "_decodings", watched)
+    go = threading.Semaphore(0)
+    lock = threading.Lock()
+    count = {"now": 0, "peak": 0}
+    turn = personal.ImageOps.exif_transpose
+
+    def held(image: Image.Image) -> Image.Image | None:
+        with lock:
+            count["now"] += 1
+            count["peak"] = max(count["peak"], count["now"])
+        assert go.acquire(timeout=30)
+        with lock:
+            count["now"] -= 1
+        return turn(image)
+
+    monkeypatch.setattr(personal.ImageOps, "exif_transpose", held)
+    results: list[Avatar | None] = []
+    threads = [
+        threading.Thread(target=lambda: results.append(personal.kept_avatar(PNG)))
+        for _ in range(most + 1)
+    ]
+    for thread in threads:
+        thread.start()
+    try:
+        # Five try to enter, four enter and hold their turn: the fifth is at the semaphore.
+        for _ in range(most + 1):
+            assert watched.tried.acquire(timeout=30)
+        for _ in range(most):
+            assert watched.entered.acquire(timeout=30)
+        assert not watched.entered.acquire(timeout=0.5)
+        # One of the four leaves: the fifth enters.
+        go.release()
+        assert watched.entered.acquire(timeout=30)
+    finally:
+        for _ in threads:
+            go.release()
+        for thread in threads:
+            thread.join(timeout=30)
+    assert (len(results), count["peak"]) == (most + 1, most)
+    assert all(result is not None for result in results)
