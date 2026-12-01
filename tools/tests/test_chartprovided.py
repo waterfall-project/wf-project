@@ -287,7 +287,7 @@ def test_the_chart_and_the_compose_of_production_designate_the_same_images() -> 
     # A mirror is a prefix of the third parties alone, as WATERFALL_MIRROR is in the Compose.
     mirrored = images({"images": {"mirror": "mirror.example/"}})
     assert {image for image in mirrored if image.startswith("mirror.example/")} == {
-        f"mirror.example/{image}" for image in every if not image.startswith("ghcr.io/")
+        f"mirror.example/{image}" for image in every if image.split("/", 1)[0] != "ghcr.io"
     }
 
 

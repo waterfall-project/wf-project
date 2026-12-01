@@ -232,6 +232,7 @@ def door_spki(port: int, domain: str = DOMAIN) -> str:
     What Chromium accepts by ``--ignore-certificate-errors-spki-list``: that certificate alone.
     """
     tls = ssl.create_default_context()
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.check_hostname = False
     tls.verify_mode = ssl.CERT_NONE
     with (

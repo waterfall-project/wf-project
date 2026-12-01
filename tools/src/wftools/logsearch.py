@@ -106,6 +106,22 @@ LINKS = ("upload_id", "import_id", "task_id")
 """What a record names that other records, under other correlations, name too."""
 
 
+LABELS = (*SECRET_VARIABLES, *FIXED_SECRETS, *TOKENS)
+"""Every name a message may give: the names the platform fixes, never a value."""
+
+
+def labelled(names: Iterable[str]) -> str:
+    """Write the names a message gives, taken from ``LABELS``: a name no value ever flows into.
+
+    A name outside ``LABELS`` (a variable chosen with ``--name``) is counted, not written.
+    """
+    asked = set(names)
+    written = [label for label in LABELS if label in asked]
+    if others := len(asked) - len(written):
+        written.append(f"{others} other(s)")
+    return ", ".join(written)
+
+
 def secrets_from(
     environment: Mapping[str, str], names: Iterable[str] = SECRET_VARIABLES
 ) -> dict[str, str]:
@@ -264,7 +280,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     known = secrets_from(os.environ, names)
     skipped = left_out(os.environ, names)
     if skipped:
-        print(f"not searched, absent or too short: {', '.join(skipped)}", file=sys.stderr)
+        print(f"not searched, absent or too short: {labelled(skipped)}", file=sys.stderr)
     if not known:
         # A search with nothing to look for finds nothing: it would pass whatever the text holds.
         print("no secret to look for: the variables of the platform are not set", file=sys.stderr)
@@ -272,8 +288,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not arguments.name:
         known |= FIXED_SECRETS
     found = find_secrets(text, known)
-    for name in found:
-        print(f"found in the text: {name}", file=sys.stderr)
+    if found:
+        for label in labelled(found).split(", "):
+            print(f"found in the text: {label}", file=sys.stderr)
     print(f"searched {len(known)} secrets and the shapes of tokens in {len(text)} characters")
     return 1 if found else 0
 
@@ -321,7 +338,7 @@ def search_repository(environment: Mapping[str, str], root: Path = REPOSITORY) -
     known = secrets_from(environment)
     skipped = left_out(environment)
     if skipped:
-        print(f"not searched, absent or too short: {', '.join(skipped)}", file=sys.stderr)
+        print(f"not searched, absent or too short: {labelled(skipped)}", file=sys.stderr)
     if not known:
         print("no secret to look for: the variables of the platform are not set", file=sys.stderr)
         return 2
@@ -329,7 +346,7 @@ def search_repository(environment: Mapping[str, str], root: Path = REPOSITORY) -
     public = chain_values(files, root)
     if of_the_chain := [name for name, value in known.items() if value in public]:
         print(
-            f"not searched, values a workflow of the chain sets: {', '.join(of_the_chain)}",
+            f"not searched, values a workflow of the chain sets: {labelled(of_the_chain)}",
             file=sys.stderr,
         )
         known = {name: value for name, value in known.items() if name not in of_the_chain}

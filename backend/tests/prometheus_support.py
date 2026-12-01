@@ -9,6 +9,7 @@ a port of its own, in HTTP. An expression a test has not given is an empty vecto
 """
 
 import json
+import ssl
 import threading
 import time
 from datetime import UTC, datetime
@@ -18,7 +19,6 @@ from typing import TYPE_CHECKING, Any, override
 from urllib.parse import parse_qs, urlsplit
 
 if TYPE_CHECKING:
-    import ssl
     from collections.abc import Mapping
 
 # How often the loop of the server looks at whether it must stop.
@@ -77,6 +77,7 @@ class TestPrometheus:
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         if context is not None:
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
             self._server.socket = context.wrap_socket(self._server.socket, server_side=True)
         self._thread = threading.Thread(
             target=self._server.serve_forever, kwargs={"poll_interval": POLL_INTERVAL}, daemon=True
