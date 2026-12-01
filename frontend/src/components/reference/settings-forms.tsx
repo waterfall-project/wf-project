@@ -189,6 +189,7 @@ function RiskForm({ settings, ...handlers }: SettingsFormProps) {
       group: t("riskZones.probability", { level: probability }),
     })),
   );
+  if (matrix === undefined) return null;
   const initial: Draft = Object.fromEntries([
     ...matrix.probability_bounds.map(
       (bound, rank) =>
@@ -265,6 +266,7 @@ function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
       invalid: t("indicatorForm.weeksInvalid"),
     },
   ];
+  if (thresholds === undefined) return null;
   const initial: Draft = {
     ...Object.fromEntries(
       INDICES.flatMap(([, ...names]) =>
@@ -274,7 +276,7 @@ function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
         ]),
       ),
     ),
-    [WEEKS]: String(settings.max_weeks_between_reviews),
+    [WEEKS]: settings.max_weeks_between_reviews?.toString() ?? "",
   };
   const ask = (values: Draft) => {
     const threshold = (name: keyof typeof thresholds) => values[`index_thresholds/${name}`] ?? "";
@@ -326,7 +328,7 @@ function CompanyForm({ settings, ...handlers }: SettingsFormProps) {
       hint={t("hint")}
       creating={false}
       fields={[required(COMPANY, t("name"), COMPANY_LENGTH)]}
-      initial={{ [COMPANY]: settings.company_name }}
+      initial={{ [COMPANY]: settings.company_name ?? "" }}
       ask={ask}
       target="update company_name"
       answering={(answer) => answer}
@@ -530,8 +532,12 @@ export function RiskSettings({ settings }: { readonly settings: ReferenceSetting
     >
       {(shown) => (
         <>
-          <RiskBoundsTable matrix={shown.risk_matrix} />
-          <RiskZonesTable matrix={shown.risk_matrix} />
+          {shown.risk_matrix !== undefined && (
+            <>
+              <RiskBoundsTable matrix={shown.risk_matrix} />
+              <RiskZonesTable matrix={shown.risk_matrix} />
+            </>
+          )}
         </>
       )}
     </SettingsWriter>
@@ -554,8 +560,12 @@ export function IndicatorSettings({ settings }: { readonly settings: ReferenceSe
     >
       {(shown) => (
         <>
-          <IndexThresholdTable thresholds={shown.index_thresholds} />
-          <ReviewDelay weeks={shown.max_weeks_between_reviews} />
+          {shown.index_thresholds !== undefined && (
+            <IndexThresholdTable thresholds={shown.index_thresholds} />
+          )}
+          {shown.max_weeks_between_reviews !== undefined && (
+            <ReviewDelay weeks={shown.max_weeks_between_reviews} />
+          )}
         </>
       )}
     </SettingsWriter>
@@ -605,7 +615,7 @@ export function InstallationSettings({
     >
       {(shown) => (
         <InstallationFacts
-          name={shown.company_name}
+          name={shown.company_name ?? ""}
           currency={shown.currency_code}
           installation={installation}
         />
@@ -626,7 +636,7 @@ export function InstallationCard({
   return (
     <SectionCard title={title} icon={Building2}>
       <InstallationFacts
-        name={settings.company_name}
+        name={settings.company_name ?? ""}
         currency={settings.currency_code}
         installation={installation}
       />

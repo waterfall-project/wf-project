@@ -106,10 +106,18 @@ UserCommand:
     `set_access_roles`. All of them fall under the permission to modify accounts
     (`users.write`, WF-ADM-0100); `set_access_roles` additionally requires the permission to
     modify access roles (`access_roles.write`): assigning a role falls under their management
-    (FBS-1.2, WF-ADM-0090). The last active account that holds both the permissions to
-    modify accounts and access roles (`users.write`, `access_roles.write`) has its
-    deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes
-    available as soon as a second active account holds them. The assignment of its roles stays
+    (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are not listed
+    either for an account that holds a permission the caller does not hold — the caller's own
+    account excepted —: obtaining the link of such an account, or having it sent, would take the
+    account and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse
+    with 403 `PERMISSION_MISSING`; it is a permission that is missing, not a state (WF-ADM-0090,
+    WF-IHM-0090; author's decision of 2026-11-21, #3342). The last administrator — the last
+    active account that has already signed in and holds the four permissions of the
+    administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write`
+    — has its deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes
+    available as soon as a second active account that has already signed in holds them; an
+    account that holds them without ever having signed in does not count (author's decision of
+    2026-11-21, #5405). The assignment of its roles stays
     available: WF-ADM-0120 only forbids removing these permissions from it, and giving it
     more remains possible (WF-IHM-0090: only what truly is unavailable is shown as such); only an
     assignment that would remove one of them from it is refused, with the 409 `LAST_ADMINISTRATOR`
@@ -324,9 +332,9 @@ UserRolesWrite:
       description: >-
         The full list of the account's roles, which replaces the one it held; empty, the
         account holds no role (WF-ADM-0180). A role the installation does not have, or a
-        deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove the administration
-        permissions from the last active account holding them, 409 `LAST_ADMINISTRATOR`
-        (WF-ADM-0120).
+        deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove one of the four
+        administration permissions from the last administrator — the last active account that
+        has already signed in and holds them —, 409 `LAST_ADMINISTRATOR` (WF-ADM-0120).
     lock_version: { $ref: ../common.yaml#/LockVersion }
 
 DisplayPreferences:
@@ -560,17 +568,27 @@ PermissionCode:
     under administration, FBS-1.5 "Audit log". The installation (`installation.read`,
     `installation.write`) is the function FBS-1.6 "Installation" under administration (author's
     decision of 2026-11-13, #3088, and of 2026-11-15, #3197): it views what the bootstrap set, and
-    modifies the company name (`updateReferenceSettings`). The view permissions of the
-    application settings (FBS-3) open what every session does not already read: the active
-    reference data objects — nodes, resource roles, calendars, cost types and categories — are
-    read by any open session, as project vocabulary (FBS-4), and their deactivated objects as
-    well as their writes fall under the permission to modify the function. `cost_settings.read`
-    opens the hourly rate grid (`getHourlyRateGrid`), the rates of a category
-    (`listHourlyRates`) and the mapping of the actual cost extraction
-    (`getActualCostMapping`), 404 without it; `resource_settings.read`,
-    `risk_settings.read` and `indicator_settings.read` open the presentation of the screens of
-    their function (`UserSelf.permissions`, WF-IHM-0090), their active data being read
-    otherwise. The catalogue keeps them all (WF-ADM-0100; author's decision of 2026-11-01, #1745).
+    modifies the company name (`updateReferenceSettings`), and `installation.read` opens the
+    company name and who set the settings in `getReferenceSettings` (WF-ADM-0200). The view
+    permissions of the application settings (FBS-3) open the reads of their function, each
+    404 without it, a session without a role included — without a role, no permission
+    (WF-ADM-0020; author's decision of 2026-11-18, #3349, #3960, #3962) —, and the presentation of
+    its screen (`UserSelf.permissions`, WF-IHM-0090): `cost_settings.read` opens the cost types
+    (`listCostTypes`), the categories (`listCostCategories`), the hourly rate grid
+    (`getHourlyRateGrid`), the rates of a category (`listHourlyRates`) and the mapping of the
+    actual cost extraction (`getActualCostMapping`); `resource_settings.read` the organisation
+    nodes (`listOrgNodes`), the resource roles (`listResourceRoles`), the calendars
+    (`listCalendars`) and the duration units (`getDurationUnits`); `risk_settings.read` the risk
+    matrix, and `indicator_settings.read` the index thresholds and the interval between two
+    reviews, the fields of `getReferenceSettings` that their function sets. Their deactivated
+    objects and their writes fall under the permission to modify the function. Any open session
+    reads the currency and the default language (`getReferenceSettings`), by exception (author's
+    decision of 2026-11-21, EP-29). The prerequisites of a project (`getReferenceReadiness`) are
+    read under `project_create` or any of these four. The view permissions of a project's
+    functions (FBS-4.1 to FBS-4.9) each open the reads of their function, and any one of them,
+    for a contributor or with "view all projects", the list and the opening of the project
+    (`listProjects`, `getProject`, WF-ADM-0110); its attributes of settings under
+    `project_settings.read` alone (`Project`, #3974). The catalogue keeps them all (WF-ADM-0100).
     The enumeration is the catalogue: a new permission is a modification of the contract.
   enum:
     # FBS-1 — Administration.
@@ -644,7 +662,14 @@ Permission:
       enum: [function_read, function_write, irreversible, structuring]
       description: >-
         Viewing or modifying a function, irreversible action, or structuring
-        permission — create a project, view all projects (WF-ADM-0100).
+        permission — create a project, view all projects (WF-ADM-0100). The kind arranges the
+        matrix of the roles, the titles under which its screen groups the permissions, and
+        decides no authorisation: what a permission opens is said by its code
+        (`PermissionCode`), and the reservation of a project's structuring actions to its
+        project managers — marking a revision, abandoning one, designating the reference,
+        merging a differential, declaring an exit, declaring an occurred risk, excluding or
+        reinstating a cost line — by the capacity of the caller on the project (WF-ADM-0100,
+        WF-PRJ-0060; author's decision of 2026-11-21, #5404).
     fbs_code:
       anyOf: [{ type: string }, { type: 'null' }]
       description: >-
@@ -656,8 +681,9 @@ AccessRole:
   required: [access_role_id, label, permissions, is_predefined, holder_count, audit, lock_version]
   description: >-
     Named set of permissions (WF-ADM-0090). The three predefined roles can be
-    modified and deleted (WF-ADM-0010); at least one active account always keeps
-    the administration permissions (WF-ADM-0120).
+    modified and deleted (WF-ADM-0010); at least one active account that has already signed in
+    always keeps the four administration permissions, `users.read`, `users.write`,
+    `access_roles.read` and `access_roles.write` (WF-ADM-0120).
   properties:
     access_role_id: { $ref: ../common.yaml#/Uuid }
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
@@ -691,4 +717,11 @@ AccessRoleUpdate:
       required: [lock_version]
       properties:
         lock_version: { $ref: ../common.yaml#/LockVersion }
+
+AvatarCacheControl:
+  type: string
+  enum: [private]
+  description: >-
+    Value of the `Cache-Control` header of `getUserAvatar`: the image is kept by the cache of the
+    reader's browser alone, never by a shared cache (WF-ADM-0080; #4491).
 

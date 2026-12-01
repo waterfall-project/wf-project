@@ -112,10 +112,14 @@ export function SettingsFacts({ project }: { readonly project: Project }) {
       </Fact>
       <OrderAndDescription project={project} />
       <Fact icon={Percent} term={t("inflationRate")}>
-        {formatPercent(project.inflation_rate, locale)}
+        {project.inflation_rate === undefined
+          ? t("missing")
+          : formatPercent(project.inflation_rate, locale)}
       </Fact>
       <Fact icon={Target} term={t("winProbability")}>
-        {formatPercent(project.win_probability, locale)}
+        {project.win_probability === undefined
+          ? t("missing")
+          : formatPercent(project.win_probability, locale)}
       </Fact>
     </Facts>
   );

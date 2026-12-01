@@ -444,6 +444,27 @@ describe("the modification of a project", () => {
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent("ClientNon renseigné");
   });
 
+  it("opens the modification of a project whose settings the role does not read on empty fields, never undefined nor NaN [WF-ADM-0110] [US-3630]", async () => {
+    serve();
+    // The example lists no command to modify: the one of the full project is lent to it, so that
+    // the form opens on what the role does not read.
+    const planning = {
+      ...(example("project_planning_only") as Project),
+      available_commands: witness.available_commands,
+    };
+    const form = await openModification(planning);
+    for (const name of [
+      "Client",
+      "Description",
+      "Taux d’inflation annuel (%)",
+      "Probabilité de gain (%)",
+    ]) {
+      expect(within(form).getByLabelText(name)).toHaveValue("");
+    }
+    expect(within(form).getByLabelText("Commande reçue le")).toHaveValue("");
+    expect(form.innerHTML).not.toMatch(/undefined|NaN/);
+  });
+
   it("refuses a date half entered before asking anything, rather than sending none", async () => {
     // A date control half entered gives an empty text, which it says is no date (`badInput`).
     const client = serve();

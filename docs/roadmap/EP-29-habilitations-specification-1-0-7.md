@@ -1103,7 +1103,7 @@ Helm (EP-13).
 
 ## US-3630 — Les opérations qui servent les réglages de l'installation citent WF-ADM-0200
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0200-A`
 - **opérations** : `getInstallation`, `getReferenceSettings`, `updateReferenceSettings`
 - **issue** : #5384

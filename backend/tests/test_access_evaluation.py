@@ -623,6 +623,20 @@ UNROUTED = {"getMetrics"}
 # The operations whose route asks for no permission because the command of a revision judges it:
 # the export refuses by a 403 naming the permission of its kind (WF-CYC-0110).
 BY_COMMAND = {"requestExport"}
+# The operations whose contract already declares the 404 of the permission to consult that the
+# service does not yet render: the contract of EP-29 is laid before the service that serves it
+# (US-3630).
+# Listed one by one; US-3500 (#5390), which makes the reference reads ask for their permission,
+# empties this set and removes it.
+DECLARED_AHEAD = {
+    "getDurationUnits",
+    "getReferenceReadiness",
+    "listCalendars",
+    "listCostCategories",
+    "listCostTypes",
+    "listOrgNodes",
+    "listResourceRoles",
+}
 # The operations of an import whose route asks for the visibility of the project alone, the
 # exchanges judging the reading and the writing of its kind with the import (#2473): a 403 for the
 # writing or the quality of contributor, named here, operation by operation.
@@ -736,12 +750,21 @@ def test_every_served_operation_asks_for_the_permission_the_contract_refuses_it_
             # the deactivated ones (``INACTIVE``), tried below; that of a writing judged field by
             # field, its guard of each field (``BY_FIELD``).
             refusals = {"403", "404"}
-            public_404 = PATH_OBJECTS | UNROUTED | set(ON_PROJECT)
+            public_404 = PATH_OBJECTS | UNROUTED | DECLARED_AHEAD | set(ON_PROJECT)
             allowed_404: set[str] = {"404"} if name in public_404 else set()
             guarded = name in INACTIVE or name in BY_FIELD or name in BY_COMMAND | BY_KIND
             allowed_403: set[str] = {"403"} if guarded else set()
             refused = refusals - allowed_404 - allowed_403
             assert not refused & responses, name
+    # The set stays honest: each operation in it is served, asks for no permission yet and declares
+    # the 404; the lot that makes it ask for one removes it from the set.
+    for name in DECLARED_AHEAD:
+        assert name in routes, name
+        assert not ASKED[name], name
+        method, path = declared[name]
+        relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
+        responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
+        assert "404" in responses, name
 
 
 @pytest.mark.requirement("WF-ADM-0110-A")

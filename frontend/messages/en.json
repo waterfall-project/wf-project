@@ -3523,6 +3523,9 @@
       "fr": "Français",
       "en": "English"
     },
+    "AvatarCacheControl": {
+      "private": "Private"
+    },
     "BackgroundTaskRef": {
       "kind": {
         "import_analysis": "Import analysis",

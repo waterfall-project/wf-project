@@ -8,7 +8,7 @@ import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
 
-import { ProjectFacts } from "./project-facts";
+import { ProjectFacts, SettingsFacts } from "./project-facts";
 
 /** The six states of the table of the specification (3.3.2): code, then label in each language. */
 const SPEC_STATES = [
@@ -39,4 +39,23 @@ describe("the facts at the head of a project", () => {
       }
     },
   );
+
+  it("say « Non renseigné » of each fact a role that only plans does not read, never undefined nor NaN [WF-ADM-0110] [US-3630]", () => {
+    const project = example("project_planning_only") as components["schemas"]["Project"];
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <SettingsFacts project={project} />
+      </NextIntlClientProvider>,
+    );
+    const facts = document.body;
+    for (const term of [
+      "Client",
+      "Description",
+      "Taux d’inflation annuel",
+      "Probabilité de gain",
+    ]) {
+      expect(facts).toHaveTextContent(`${term}Non renseigné`);
+    }
+    expect(facts.textContent).not.toMatch(/undefined|NaN/);
+  });
 });

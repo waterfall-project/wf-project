@@ -4,23 +4,28 @@
     tags: [projects]
     summary: Projects
     description: >-
-      The projects the caller can open, and only those: the ones they are a contributor of
-      and, if they hold the "view every project" permission, all the others (WF-PRJ-0060,
-      WF-ADM-0110) — the portfolio, for its part, counts every project of the scope
-      (WF-PTF-0030). The `is_contributor` filter restricts the list to the projects the caller
-      is a contributor of: this is the home page, a filter the user sees and lifts
-      (WF-IHM-0120); lifted, the list shows only what they can open, and nothing else. Sorting
-      and filters are done by the server, and `meta.total` counts the projects retained
-      (WF-IHM-0130). The search (`search`) covers the label and the code of the project; the
-      period (`from`, `to`), the instant of its last modification (`audit.updated_at`), the
-      date column of the list, as in the audit log: two instants, the start included, the end
-      excluded, which the screen derives from its reader's days.
-      Every state that `states` names is retained, through a parameter specific to the list
+      The projects the caller can open, and only those: the ones they are a contributor of and, if
+      they hold the "view every project" permission, all the others (WF-PRJ-0060, WF-ADM-0110) — the
+      portfolio, for its part, counts every project of the scope (WF-PTF-0030). A project opens to
+      whoever holds the permission to consult one of its functions at least (FBS-4.1 to FBS-4.9:
+      `revisions.read`, `project_settings.read`, `planning.read`, `estimate.read`, `remaining.read`,
+      `risks.read`, `actual_costs.read`, `project_indicators.read`, `lifecycle.read`): without any,
+      404, even for a contributor (WF-ADM-0110; author's decision of 2026-11-18, #3974). Each
+      project of the list is returned as `getProject` returns it: its attributes of settings only
+      under `project_settings.read` (`Project`); the sort and the search cover none of them. The
+      `is_contributor` filter restricts the list to the projects the caller is a contributor of:
+      this is the home page, a filter the user sees and lifts (WF-IHM-0120); lifted, the list shows
+      only what they can open, and nothing else. Sorting and filters are done by the server, and
+      `meta.total` counts the projects retained (WF-IHM-0130). The search (`search`) covers the
+      label and the code of the project; the period (`from`, `to`), the instant of its last
+      modification (`audit.updated_at`), the date column of the list, as in the audit log: two
+      instants, the start included, the end excluded, which the screen derives from its reader's
+      days. Every state that `states` names is retained, through a parameter specific to the list
       (`ProjectStates`, #1747); without `states`, only the in-progress projects: a home page that
       lists every project that can be opened names the six states, and the home page retains by
-      default Created, Pricing and In progress, which it always sends. `meta.states` always
-      states the states retained, named or by default, so that the screen shows the filter the
-      server applied.
+      default Created, Pricing and In progress, which it always sends. `meta.states` always states
+      the states retained, named or by default, so that the screen shows the filter the server
+      applied.
     parameters:
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
@@ -76,7 +81,16 @@
               period: { $ref: ../../../fixtures/api/projects_period.json }
               with_created: { $ref: ../../../fixtures/api/projects_with_created.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
-      '404': { $ref: ../components/responses.yaml#/NotFound }
+      '404':
+        description: >-
+          A session that holds none of the nine permissions to consult a function of a project
+          (FBS-4.1 to FBS-4.9): `NOT_FOUND`, naming nothing, even for a contributor
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/projects_not_readable.json }
       '422':
         description: >-
           `VALIDATION_FAILED`: a period whose end precedes its start, `fields[]` designating
@@ -155,7 +169,14 @@
     summary: A project
     description: >-
       Attributes of the project, its code and its lifecycle state (WF-PRJ-0080, WF-PRJ-0010,
-      WF-CYC-0010).
+      WF-CYC-0010). Opened by whoever lists it (`listProjects`): the permission to consult one of
+      its functions at least (FBS-4.1 to FBS-4.9), and a contributor of it or "view every
+      project"; 404 otherwise, as for a project that did not exist (WF-ADM-0110; #3974). Without
+      `project_settings.read`, only the identity of the project is returned — label, code, state,
+      current and reference revisions, commands —, and neither its client, its description, its
+      inflation rate, its win probability nor its order date, absent (author's decision of
+      2026-11-21; `planning_only`). Each function of the project still requires its own
+      permission to consult.
     tags: [projects]
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
@@ -178,6 +199,7 @@
               participant: { $ref: ../../../fixtures/api/project_participant.json }
               rescue: { $ref: ../../../fixtures/api/project_rescue.json }
               background_task_running: { $ref: ../../../fixtures/api/project_background_task_running.json }
+              planning_only: { $ref: ../../../fixtures/api/project_planning_only.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }
@@ -972,7 +994,14 @@
     summary: Register or remove contributors
     description: >-
       The list, each with their capacity, grants authorisation to view and to enter data on the
-      project; reserved to project managers (WF-PRJ-0060, WF-ADM-0110). However, when no project
+      project; reserved to project managers (WF-PRJ-0060, WF-ADM-0110). On a terminal project —
+      Completed, Lost or Abandoned —, its project managers register participants, so that they
+      consult it (WF-CYC-0100, WF-PRJ-0060; author's decision of 2026-11-18, #3990): the list sent
+      is the list read with participants added, active accounts that it did not include, and
+      nothing else; any other difference — a line removed, a capacity changed, a project manager
+      registered — is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+      `project_not_terminal`, and nothing is written; the participant registered consults the
+      project and modifies nothing in it. However, when no project
       manager of the project has an active account (WF-ADM-0060), the caller who holds the
       permission for the project settings (`project_settings.write`, FBS-4.2) and "view every
       project" (`all_projects_read`) writes it without being a contributor, to register a
@@ -1028,8 +1057,10 @@
         description: >-
           The list would keep no project manager (`LAST_PROJECT_MANAGER`, without parameters,
           WF-PRJ-0060), or, written by a non-contributor, no project manager with an active
-          account; or a terminal project (WF-CYC-0100), `STATE_FORBIDS_OPERATION`,
-          `params.missing_condition` at `project_not_terminal`. Nothing is written.
+          account; or, on a terminal project (WF-CYC-0100), a list that does anything but add
+          participants to the list read — removes a line, changes a capacity, registers a project
+          manager —, `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+          `project_not_terminal` (#3990). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1084,6 +1115,84 @@
               none: { $ref: ../../../fixtures/api/contributor_suggestions_empty.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
+
+/projects/{project_id}/contributor-candidates:
+  get:
+    operationId: searchContributorCandidates
+    tags: [projects]
+    summary: Accounts to register as contributors, searched by name
+    description: >-
+      The accounts a project manager may register on the project, found by their name
+      (WF-PRJ-0060): the active accounts, not anonymised, whose displayed name contains the text
+      searched for, compared like every search of the contract, regardless of case and accents
+      (README, "A search…"), and that the list of contributors does not include yet — whatever
+      their node, which the suggestions (`listContributorSuggestions`) read and the search does
+      not. Twenty at most, sorted by name — the last name, then the first name, as the accounts
+      (`listUsers`) —, `has_more` saying that others match: a search narrows, it is not paged
+      through. Each by its identifier and its displayed name alone, neither its address, nor
+      its roles, nor its attachment: a project manager does not enumerate the directory (author's
+      decision of 2026-11-21, #4487). Never registered without confirmation: the list is written
+      through `setContributors`. Guarded as `setContributors` is: the project managers of the
+      project, and, when no project manager of the project has an active account, the
+      non-contributor who holds the permission for the project settings
+      (`project_settings.write`) and "view every project" (`all_projects_read`), to find the
+      project manager they register (`project_rescue`); refused to the others in the same terms.
+      On a terminal project, the project managers search the participants they register
+      (WF-CYC-0100).
+    parameters:
+      - $ref: ../components/parameters.yaml#/ProjectId
+      - name: search
+        in: query
+        required: true
+        description: >-
+          The text searched for in the displayed name of the account, from 2 to 100 characters:
+          absent, `VALUE_REQUIRED`; of one character, `VALIDATION_FAILED`; longer, `VALUE_TOO_LONG`,
+          `params.max_length` at `100` — each with 422, at `/query/search`.
+        schema: { type: string, minLength: 2, maxLength: 100 }
+    responses:
+      '200':
+        description: The accounts found, twenty at most, and whether others match.
+        content:
+          application/json:
+            schema: { $ref: ../components/schemas/projects.yaml#/ContributorCandidates }
+            examples:
+              witness: { $ref: ../../../fixtures/api/contributor_candidates.json }
+              none: { $ref: ../../../fixtures/api/contributor_candidates_empty.json }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403':
+        description: >-
+          As `setContributors` refuses the caller: the permission for the project settings
+          missing, `PERMISSION_MISSING`, `params.missing_permission` at `project_settings.write`;
+          `NOT_CONTRIBUTOR`, `params.missing_condition` at `is_contributor`, for a
+          non-contributor outside the rescue; `NOT_PROJECT_MANAGER`, `params.missing_condition`
+          at `is_project_manager`, for a participant (WF-ADM-0110, WF-PRJ-0060). Nothing of the
+          accounts is returned.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_project_manager: { $ref: ../../../fixtures/api/contributor_candidates_not_manager.json }
+      '404':
+        description: >-
+          A project that does not exist, or that the caller cannot open — the permission to
+          consult the project settings (`project_settings.read`) missing, or neither a
+          contributor of it nor holding "view every project" —: `NOT_FOUND`, as for
+          `setContributors` (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+      '422':
+        description: >-
+          `VALIDATION_FAILED`, `fields` designating `/query/search`: absent, `VALUE_REQUIRED`;
+          of one character, `VALIDATION_FAILED`; of more than one hundred,
+          `VALUE_TOO_LONG`, `fields[].params.max_length` at `100`. Nothing is searched.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              search_too_short: { $ref: ../../../fixtures/api/contributor_candidates_search_too_short.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 

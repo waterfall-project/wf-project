@@ -362,7 +362,7 @@
         description: >-
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming the first missing
           condition, and nothing is analysed. A terminal project, `project_not_terminal`
-          (WF-CYC-0100) — it then lists no command, and this 409 is the only place where the
+          (WF-CYC-0100) — it then lists no other command than `manage_contributors`, and this 409 is the only place where the
           condition is named (I-03, #1789). For a schedule, an estimate or a remaining to commit,
           in the order in which `ProjectCommand.import_*` names them: for a remaining to commit,
           `project_in_progress` first, when the project is not In progress (WF-RAE-0040;
