@@ -57,9 +57,9 @@ def handshake(door: Path, name: str) -> bytes:
     The client trusts the root given with it alone, and checks the name.
     """
     served = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    served.minimum_version = ssl.TLSVersion.TLSv1_2
     served.load_cert_chain(door / "tls.crt", door / "tls.key")
     client = ssl.create_default_context(cafile=door / production.DOOR_ROOT)
+    client.minimum_version = ssl.TLSVersion.TLSv1_2
     inside, outside = socket.socketpair()
     server = threading.Thread(target=_accept, args=(served, inside), daemon=True)
     server.start()
