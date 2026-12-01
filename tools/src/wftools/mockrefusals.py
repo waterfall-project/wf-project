@@ -8,8 +8,9 @@ revision are refused everywhere by 409 ``STATE_FORBIDS_OPERATION`` and their mis
 never by a 403 (US-0702/L1):
 
 - ``timeline_create_terminal.json``, a timeline created on the witness completed today
-  (``project_completed``), which lists no command any more (US-0702/L3), refused by
-  ``project_not_terminal`` — and ``timeline_delete_terminal``, written by hand (#803), refused
+  (``project_completed``), which lists no command any more but ``manage_contributors``
+  (US-0702/L3), refused by ``project_not_terminal`` — and ``timeline_delete_terminal``,
+  written by hand (#803), refused
   alike; ``reference_designation_terminal.json``, the offer designated as the reference of that
   project, refused alike, before the conditions of the command (#1674); and every other write of
   that project that names ``project_not_terminal`` (``project_update_terminal``,
@@ -510,10 +511,11 @@ def _terminal_examples() -> dict[str, JsonObject]:
             state_refused("project_not_terminal", SUBPROJECT_DELETE_TERMINAL_CORRELATION),
         ),
         "contributors_set_terminal.json": mocktext.example(
-            f"La liste des contributeurs enregistrée {on} : une liste qui retire "
-            f"une ligne, change une qualité ou inscrit un chef de projet — seule l'inscription "
-            f"d'un participant aboutit, manage_contributors étant listée à sa cheffe de projet "
-            f"(project_completed) —, {refused} ; rien n'est écrit (WF-CYC-0100, WF-PRJ-0060, "
+            f"La liste des contributeurs enregistrée {on} : une liste qui retire une ligne, "
+            f"change une qualité ou inscrit un chef de projet est refusée par la condition qui "
+            f"manque, project_not_terminal ; seule l'inscription d'un participant aboutit "
+            f"(project_completed ; manage_contributors est listée à sa cheffe de projet) ; "
+            f"rien n'est écrit (WF-CYC-0100, WF-PRJ-0060, "
             f"WF-IHM-0090 ; #3990).",
             state_refused("project_not_terminal", CONTRIBUTORS_TERMINAL_CORRELATION),
         ),
@@ -687,10 +689,10 @@ def _state_examples() -> dict[str, JsonObject]:
         "reference_designation_terminal.json": mocktext.example(
             f"La désignation de la révision « {_version_name(OFFER)} » comme référence, demandée "
             f"sur le projet témoin, « {project['label']} », terminé aujourd'hui "
-            f"(project_completed) : le projet clos ne liste aucune commande, designate_reference "
-            f"comprise, et l'appel direct est refusé par la condition qui manque, "
-            f"project_not_terminal, jugée avant celles de la commande, comme toute écriture d'un "
-            f"projet terminal ; rien n'est "
+            f"(project_completed) : le projet clos ne liste plus que manage_contributors, et "
+            f"designate_reference n'en fait pas partie, et l'appel direct est refusé par la "
+            f"condition qui manque, project_not_terminal, jugée avant celles de la commande, "
+            f"comme toute écriture d'un projet terminal ; rien n'est "
             f"écrit (WF-CYC-0100, WF-REV-0040, WF-IHM-0090 ; #1674).",
             state_refused("project_not_terminal", DESIGNATE_TERMINAL_CORRELATION),
         ),

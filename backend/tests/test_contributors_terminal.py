@@ -9,12 +9,14 @@ by participants, written by a project manager of the project, and refuses any ot
 from typing import TYPE_CHECKING
 
 import pytest
-from projects_support import PROJECTS, Scene, put_in_state
+from projects_support import MANAGING, PROJECTS, Scene, person, put_in_state
 from projects_support import scene as make_scene
 from test_contributors import (
     CONTRIBUTOR,
     MANAGER,
+    RESCUE,
     account,
+    deactivate,
     inscribe,
     kinds_of,
     managers_inscribed,
@@ -40,35 +42,49 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 @pytest.mark.requirement("WF-CYC-0100-A")
 @pytest.mark.parametrize("state", ["completed", "lost", "abandoned"])
 def test_a_participant_is_registered_on_a_terminal_project_who_consults_it_and_changes_nothing(
-    api: ContractClient, database: Database, stage: Scene, state: str
+    api: ContractClient, database: Database, realm: TestRealm, stage: Scene, state: str
 ) -> None:
     # Vérif : « L'inscription d'un participant sur un projet terminal aboutit ; il le consulte et
     # n'y modifie rien. »
     put_in_state(stage.owner, stage.project["project_id"], state)
-    newcomer = account(database, "Nora", "Blanc")
+    newcomer = person(database, realm, *MANAGING, name="Nora")
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
-    answer = write(api, stage, stage.manager, [*held, (newcomer, CONTRIBUTOR)], 0)
+    answer = write(api, stage, stage.manager, [*held, (newcomer.user_id, CONTRIBUTOR)], 0)
     assert answer.status_code == 200, answer.text
     assert answer.json()["lock_version"] == 1
-    assert kinds_of(stage)[newcomer] == CONTRIBUTOR
+    assert kinds_of(stage)[newcomer.user_id] == CONTRIBUTOR
     assert {item["user_id"]: item["kind"] for item in answer.json()["items"]} == {
-        str(user_id): kind for user_id, kind in [*held, (newcomer, CONTRIBUTOR)]
+        str(user_id): kind for user_id, kind in [*held, (newcomer.user_id, CONTRIBUTOR)]
     }
-    # The list is the participant's to read, the project too; no write of it is.
-    reader = stage.participant
-    assert read(api, stage, reader)["lock_version"] == 1
+    # The participant registered opens the project and reads the list; no write of it is his.
     project = f"{PROJECTS}/{stage.project['project_id']}"
-    opened = api.get(project, headers=reader.headers)
+    opened = api.get(project, headers=newcomer.headers)
     assert (opened.status_code, opened.json()["state"]) == (200, state)
     listed = opened.json()["available_commands"]
     assert [(each["command"], each["missing_conditions"]) for each in listed] == [
         ("manage_contributors", ["is_project_manager"])
     ]
-    refused = write(api, stage, reader, [*held, (newcomer, MANAGER)], 1)
-    assert refusal(refused)[:2] == (403, "NOT_PROJECT_MANAGER")
+    assert read(api, stage, newcomer)["lock_version"] == 1
+    before = kinds_of(stage)
+    not_manager = (403, "NOT_PROJECT_MANAGER", {"missing_condition": "is_project_manager"})
+    terminal = (409, "STATE_FORBIDS_OPERATION", {"missing_condition": "project_not_terminal"})
+    lines = [*held, (newcomer.user_id, CONTRIBUTOR)]
+    promoted = write(api, stage, newcomer, [*held, (newcomer.user_id, MANAGER)], 1)
+    assert refusal(promoted) == not_manager
+    other = account(database, "Sacha", "Lefèvre")
+    registered = write(api, stage, newcomer, [*lines, (other, CONTRIBUTOR)], 1)
+    assert refusal(registered) == not_manager
     change = {"label": "X", "lock_version": opened.json()["lock_version"]}
-    assert api.patch(project, headers=reader.headers, json=change).status_code in {403, 409}
-    assert kinds_of(stage)[newcomer] == CONTRIBUTOR
+    patched = api.patch(project, headers=newcomer.headers, json=change)
+    assert refusal(patched) == not_manager
+    timeline = api.post(f"{project}/timelines", headers=newcomer.headers, json={"label": "Comité"})
+    assert refusal(timeline) == terminal
+    subproject = api.post(
+        f"{project}/subprojects", headers=newcomer.headers, json={"code": "SP", "label": "Lot"}
+    )
+    assert refusal(subproject) == not_manager
+    assert kinds_of(stage) == before
+    assert read(api, stage, stage.manager)["lock_version"] == 1
 
 
 @pytest.mark.requirement("WF-CYC-0100-A")
@@ -89,17 +105,19 @@ def test_the_registration_on_a_terminal_project_is_judged_on_the_quality_of_its_
 
 @pytest.mark.story("US-3580")
 @pytest.mark.parametrize("state", ["completed", "lost", "abandoned"])
-@pytest.mark.parametrize("change", ["remove", "demote", "promote", "register_manager"])
+@pytest.mark.parametrize(
+    "change", ["remove", "demote", "promote", "register_manager", "remove_and_register"]
+)
 def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_writes_nothing(
-    api: ContractClient, database: Database, stage: Scene, state: str, change: str
+    api: ContractClient, realm: TestRealm, stage: Scene, state: str, change: str
 ) -> None:
     # Propre à l'US : retirer, changer une qualité ou inscrire un chef de projet reste refusé par
     # 409 STATE_FORBIDS_OPERATION, project_not_terminal, rien n'est écrit.
     put_in_state(stage.owner, stage.project["project_id"], state)
-    newcomer = account(database, "Nora", "Blanc")
+    newcomer = account(stage.database, "Nora", "Blanc")
     manager, participant = stage.manager.user_id, stage.participant.user_id
-    other = account(database, "Sacha", "Lefèvre")
-    inscribe(database, stage, other, MANAGER)
+    other = account(stage.database, "Sacha", "Lefèvre")
+    inscribe(stage.database, stage, other, MANAGER)
     lines = {
         "remove": [(manager, MANAGER), (other, MANAGER)],
         "demote": [(manager, MANAGER), (participant, CONTRIBUTOR), (other, CONTRIBUTOR)],
@@ -110,6 +128,7 @@ def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_write
             (other, MANAGER),
             (newcomer, MANAGER),
         ],
+        "remove_and_register": [(manager, MANAGER), (other, MANAGER), (newcomer, CONTRIBUTOR)],
     }[change]
     before = kinds_of(stage)
     refused = write(api, stage, stage.manager, lines, 0)
@@ -120,6 +139,7 @@ def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_write
     )
     assert kinds_of(stage) == before
     assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert managers_inscribed(api, stage.database, realm, stage) == []
 
 
 @pytest.mark.story("US-3580")
@@ -133,3 +153,35 @@ def test_a_participant_registered_on_a_terminal_project_is_no_inscription_of_the
     answer = write(api, stage, stage.manager, [*lines, (newcomer, CONTRIBUTOR)], 0)
     assert answer.status_code == 200
     assert managers_inscribed(api, database, realm, stage) == []
+
+
+@pytest.mark.story("US-3580")
+def test_the_list_identical_to_the_one_read_is_accepted_on_a_terminal_project_and_counts(
+    api: ContractClient, stage: Scene
+) -> None:
+    # Propre à l'US : nothing added, nothing differing, is no refusal: the write goes through and
+    # the counter goes up like any write.
+    put_in_state(stage.owner, stage.project["project_id"], "completed")
+    held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
+    answer = write(api, stage, stage.manager, held, 0)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["lock_version"] == 1
+    assert kinds_of(stage) == dict(held)
+
+
+@pytest.mark.story("US-3580")
+def test_the_rescue_does_not_reach_a_terminal_project_even_for_a_participant(
+    api: ContractClient, owner: Engine, database: Database, realm: TestRealm, stage: Scene
+) -> None:
+    # Propre à l'US : the rescuer (no contributor; every project manager deactivated) who adds a
+    # participant on a project completed is no contributor: 403, and nothing is written.
+    rescuer = person(database, realm, *RESCUE, name="Dominique")
+    deactivate(owner, stage.manager.user_id)
+    put_in_state(owner, stage.project["project_id"], "completed")
+    newcomer = account(database, "Nora", "Blanc")
+    held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
+    before = kinds_of(stage)
+    refused = write(api, stage, rescuer, [*held, (newcomer, CONTRIBUTOR)], 0)
+    assert refusal(refused) == (403, "NOT_CONTRIBUTOR", {"missing_condition": "is_contributor"})
+    assert kinds_of(stage) == before
+    assert read(api, stage, rescuer)["lock_version"] == 0

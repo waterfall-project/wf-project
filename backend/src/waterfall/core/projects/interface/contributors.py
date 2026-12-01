@@ -395,6 +395,22 @@ def _faults(
     return faults
 
 
+def _all_read_kept(
+    kinds: Mapping[UUID, ContributorKind],
+    wanted: Mapping[UUID, str],
+    *,
+    promoted: bool = False,
+) -> bool:
+    """Tell whether every line read is kept in the list written, as it is.
+
+    With ``promoted``, a line made project manager is kept too.
+    """
+    return all(
+        wanted.get(user_id) == kind or (promoted and wanted.get(user_id) == MANAGER)
+        for user_id, kind in kinds.items()
+    )
+
+
 def _beyond_rescue(
     kinds: Mapping[UUID, ContributorKind], entries: Iterable[ContributorEntry]
 ) -> bool:
@@ -405,8 +421,8 @@ def _beyond_rescue(
     participant registered goes beyond.
     """
     wanted = {entry.user_id: entry.kind for entry in entries}
-    return any(user_id not in wanted for user_id in kinds) or any(
-        kind != MANAGER and kinds.get(user_id) != kind for user_id, kind in wanted.items()
+    return not _all_read_kept(kinds, wanted, promoted=True) or any(
+        kind != MANAGER for user_id, kind in wanted.items() if user_id not in kinds
     )
 
 
@@ -416,10 +432,11 @@ def _only_participants_added(
     """Tell whether a list differs from the one read by participants added, and by nothing else.
 
     The only write a terminal project accepts (WF-CYC-0100, #3990): every line read is kept as it
-    is, every line added is a participant.
+    is, every line added is a participant. The list identical to the one read is accepted too
+    (nothing is added, nothing differs): it writes, and the counter goes up like any write.
     """
     wanted = {entry.user_id: entry.kind for entry in entries}
-    return all(wanted.get(user_id) == kind for user_id, kind in kinds.items()) and all(
+    return _all_read_kept(kinds, wanted) and all(
         kind != MANAGER for user_id, kind in wanted.items() if user_id not in kinds
     )
 
