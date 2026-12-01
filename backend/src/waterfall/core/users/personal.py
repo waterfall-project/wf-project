@@ -8,9 +8,13 @@ neither its version nor its audit columns move, and a form opened on the account
 when its sessions are closed.
 """
 
+import struct
 from dataclasses import dataclass
+from io import BytesIO
 from typing import TYPE_CHECKING, Any
 
+from PIL import Image, ImageOps
+from PIL.PngImagePlugin import PngImageFile
 from sqlalchemy import select, update
 
 from waterfall.core.users.accounts import lock_account
@@ -32,8 +36,20 @@ MOST_ENTRIES = 100
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 PNG = "image/png"
 JPEG = "image/jpeg"
-# The first bytes of each kind of image an avatar may be: its signature, whatever it is said to be.
-SIGNATURES = {PNG: b"\x89PNG\r\n\x1a\n", JPEG: b"\xff\xd8\xff"}
+# The side an avatar kept has at most, in pixels: a larger image is reduced to it (US-3620).
+MOST_SIDE = 512
+# What Pillow raises on a content it cannot decode, by the plugin that reads it: an unknown or
+# broken content, a truncated one, or one whose pixels pass its limit — refused past twice the
+# limit, and only warned of past the limit, a warning an error where warnings are (the tests).
+UNDECODABLE = (
+    OSError,
+    ValueError,
+    SyntaxError,
+    EOFError,
+    struct.error,
+    Image.DecompressionBombError,
+    Image.DecompressionBombWarning,
+)
 
 
 def merged(current: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any]:
@@ -101,17 +117,51 @@ def change_preferences(session: Session, user_id: UUID, sent: Mapping[str, Any])
     return preferences
 
 
-def image_type(image: bytes) -> str | None:
-    """Say what kind of image an avatar is by its content; ``None`` if neither PNG nor JPEG."""
-    return next((kind for kind, first in SIGNATURES.items() if image.startswith(first)), None)
-
-
 @dataclass(frozen=True, slots=True)
 class Avatar:
     """The image of an account, and its type, read from its content when it was put."""
 
     image: bytes
     media_type: str
+
+
+def beyond_pixel_limit(image: Image.Image) -> bool:
+    """Say whether an image opened, not yet decoded, has more pixels than Pillow's limit.
+
+    Pillow refuses an image past twice its limit as it opens it, and only warns of one past the
+    limit: this refuses the latter as well, before its pixels are decoded.
+    """
+    most = Image.MAX_IMAGE_PIXELS
+    return most is not None and image.width * image.height > most
+
+
+def kept_avatar(image: bytes) -> Avatar | None:
+    """Give the avatar an image is kept as; ``None`` for a content that is no PNG or JPEG.
+
+    The image is decoded, not judged by its first bytes (#4491, BAC-05): a content that carries
+    the signature of a JPEG and is no image, or a truncated one, is none. Its pixels are counted
+    before they are decoded, so that a small file that unfolds into an immense image is refused
+    unread (``beyond_pixel_limit``). Kept, it is reduced to ``MOST_SIDE`` pixels a side at most,
+    turned as its EXIF orientation says, and written again in its own format with none of its
+    metadata — EXIF, its position among them, comments, color profile —, a PNG keeping only the
+    transparency that is part of its pixels (US-3620). Its first frame alone is kept, of an
+    animated PNG or of a JPEG of several pictures.
+    """
+    try:
+        with Image.open(BytesIO(image), formats=("PNG", "JPEG")) as opened:
+            if beyond_pixel_limit(opened):
+                return None
+            kind = PNG if isinstance(opened, PngImageFile) else JPEG
+            # Decoded here, a JPEG at the smallest scale that still gives the side kept.
+            opened.thumbnail((MOST_SIDE, MOST_SIDE))
+            turned = ImageOps.exif_transpose(opened)
+        transparency = turned.info.get("transparency")
+        turned.info = {} if transparency is None else {"transparency": transparency}
+        written = BytesIO()
+        turned.save(written, format="PNG" if kind == PNG else "JPEG")
+    except UNDECODABLE:
+        return None
+    return Avatar(written.getvalue(), kind)
 
 
 def put_avatar(session: Session, user_id: UUID, avatar: Avatar) -> None:
