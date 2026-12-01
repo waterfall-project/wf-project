@@ -575,6 +575,16 @@ describe("the settings of the risks and of the indicators", () => {
     ]);
   });
 
+  it("show neither the matrix nor a cell of it to a session whose role reads none of it, the title and the help alone [WF-REF-0140] [US-3630]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/settings": "reference_settings_without_role",
+    };
+    const page = rendered(await RiskSettingsPage());
+    expect(page).not.toContain("<table");
+    expect(text(page)).not.toMatch(/undefined|NaN/);
+  });
+
   it("place each zone by probability then severity, never the transposed cell", () => {
     // The matrix of the example is symmetric: one zone changed, at the rank of the lowest
     // probability and the highest severity, tells the order from its transposition.
@@ -586,6 +596,17 @@ describe("the settings of the risks and of the indicators", () => {
     const [, highest, , , lowest] = rows(page, "Zones de la matrice de risques");
     expect(lowest).toBe("Probabilité, niveau 1 Nominal Nominal Nominal Alerte");
     expect(highest).toBe("Probabilité, niveau 4 Vigilance Vigilance Alerte Alerte");
+  });
+
+  it("show neither the thresholds nor the delay to a session whose role reads none of them [WF-REF-0140] [US-3630]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/settings": "reference_settings_without_role",
+    };
+    const page = rendered(await IndicatorSettingsPage());
+    expect(page).not.toContain("<table");
+    expect(text(page)).not.toContain("Délai maximal");
+    expect(text(page)).not.toMatch(/undefined|NaN/);
   });
 
   it("present the thresholds of the two indices and the delay between two reviews", async () => {

@@ -196,6 +196,7 @@ describe("fakeClient", () => {
     const params = { path: { user_id: USER } };
     const avatar = await client.GET("/users/{user_id}/avatar", { params, parseAs: "blob" });
     expect(avatar.response.headers.get("content-type")).toBe("image/png");
+    expect(avatar.response.headers.get("cache-control")).toBe("private");
     expect(await avatar.data?.text()).toBe("png");
     const metrics = await client.GET("/metrics", { parseAs: "text" });
     expect(metrics.data).toBe("waterfall_up 1");
