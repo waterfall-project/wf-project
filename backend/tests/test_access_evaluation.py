@@ -209,10 +209,10 @@ def test_a_permission_withdrawn_from_a_role_is_no_longer_effective_at_the_next_r
     # withdrawn leaves the list at the next request — the same token, no sign-in between. The
     # refusal of the operation it opened follows: the request is evaluated against that list. A
     # second administrator keeps the change clear of the guard of the last one.
-    first = person(role(database, "Administration", permissions=(CONSULT, *ADMINISTRATION)))
-    held = role(database, "Habilitations", permissions=(CONSULT, *ADMINISTRATION))
+    first = person(role(database, "Administration", permissions=ADMINISTRATION))
+    held = role(database, "Habilitations", permissions=ADMINISTRATION)
     headers = person(held)
-    assert me(api, headers)["permissions"] == ["users.write", CONSULT, CHANGE]
+    assert me(api, headers)["permissions"] == ["users.read", "users.write", CONSULT, CHANGE]
     withdrawn: dict[str, object] = {
         "label": "Habilitations",
         "permissions": [CONSULT, "users.write"],

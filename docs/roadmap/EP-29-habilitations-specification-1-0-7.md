@@ -784,7 +784,7 @@ conception. EP-30, qui fait de la survenance une fusion, reprend cette garde en 
 
 ## US-3550 — La garde du dernier administrateur ne compte que les comptes déjà connectés, et les quatre permissions de l'administration
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0120-A`
 - **opérations** : `setUserActivation`, `setUserAccessRoles`, `updateAccessRole`,
   `deleteAccessRole`, `listUsers`, `getUser`, `startIdentitySync`
