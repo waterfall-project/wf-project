@@ -177,7 +177,7 @@ redis:
 storage:
   enabled: true
   address: ""
-  image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+  image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
   bucketsImage: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
   accessKey: GK000000000000000000000001
   persistence:
@@ -253,7 +253,7 @@ prometheus:
 # to sign in, is the key WATERFALL_ALERT_SMTP_PASSWORD of the Secret of the platform (secrets), which
 # nothing requires. Its silences are kept as long as its pod.
 alertmanager:
-  image: prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+  image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
   smtp:
     # host:port of the mail server.
     host: ""
@@ -272,7 +272,7 @@ alertmanager:
 # is false (the Alertmanager of the chart then stays, for the Prometheus of the operator). It keeps
 # nothing: its account is written at each start, with the password of the Secret.
 grafana:
-  image: grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
+  image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
   adminUser: operator
   prometheusUrl: ""
   resources: {}
