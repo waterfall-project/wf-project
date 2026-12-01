@@ -179,7 +179,7 @@ async function nameProject(page: Page, address: string, name: string): Promise<v
     async (route) => {
       const asked = route.request();
       // Only the document is rewritten: the prefetches and the RSC requests of the router, on the
-      // same path, go on untouched, and none is left inside the route when the test ends.
+      // same path, go on untouched (the test lifts the route in its `finally`).
       if (asked.resourceType() !== "document") {
         await route.fallback();
         return;
@@ -213,30 +213,34 @@ test("the title of a screen of a project does not move for a project of a long n
   const count = Math.max(1, Math.ceil((1.4 * one.width - one.content) / one.word));
   const added = Array.from({ length: count }, (_, index) => words[index % words.length]);
   const name = `${PROJECT_NAME} ${added.join(" ")}`.trim();
-  await nameProject(page, screen.address, name);
-  await page.goto(screen.address);
-  await untilHydrated(page);
-  await expect(
-    page.locator('[data-slot="breadcrumb-list"]').getByText(name, { exact: false }).first(),
-    "the crumb names the project at its long name",
-  ).toBeVisible({ timeout: WORKING });
-  const two = await crumbOf(page);
-  // The crumb wraps — more than a line — and holds on two: the test proves nothing on a crumb that
-  // stays on its line. The crumb is not bounded to two lines: it is read whole (US-3780), and a
-  // name of three lines makes the bar taller, the title lower, which is the lesser evil.
-  expect(two.height, "the crumb with a long name is on more than one line").toBeGreaterThan(
-    one.height * 1.5,
-  );
-  expect(two.height, "the crumb with a long name is on two lines").toBeLessThanOrEqual(
-    one.height * 2 + 2,
-  );
-  const after = await titleOf(page, screen.address);
-  expect(
-    Math.abs(after.top - before.top),
-    `the title of ${screen.address} with a long name`,
-  ).toBeLessThanOrEqual(SAME);
-  // A prefetch of the router may still be inside the route: let it end without failing the run.
-  await page.unrouteAll({ behavior: "ignoreErrors" });
+  try {
+    await nameProject(page, screen.address, name);
+    await page.goto(screen.address);
+    await untilHydrated(page);
+    await expect(
+      page.locator('[data-slot="breadcrumb-list"]').getByText(name, { exact: false }).first(),
+      "the crumb names the project at its long name",
+    ).toBeVisible({ timeout: WORKING });
+    const two = await crumbOf(page);
+    // The crumb wraps — more than a line — and holds on two: the test proves nothing on a crumb that
+    // stays on its line. The crumb is not bounded to two lines: it is read whole (US-3780), and a
+    // name of three lines makes the bar taller, the title lower, which is the lesser evil.
+    expect(two.height, "the crumb with a long name is on more than one line").toBeGreaterThan(
+      one.height * 1.5,
+    );
+    expect(two.height, "the crumb with a long name is on two lines").toBeLessThanOrEqual(
+      one.height * 2 + 2,
+    );
+    const after = await titleOf(page, screen.address);
+    expect(
+      Math.abs(after.top - before.top),
+      `the title of ${screen.address} with a long name`,
+    ).toBeLessThanOrEqual(SAME);
+  } finally {
+    // The prefetches of the router, on the same path, go through the route untouched; a failed
+    // assertion above must not leave one inside it, whose end would mask the failure.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
 });
 
 /** What the shell lays out of the breadcrumb at a width, the three rules of its threshold. */

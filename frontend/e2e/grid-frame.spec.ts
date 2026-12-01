@@ -312,14 +312,16 @@ for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)])
 }
 
 /**
- * The screens where the bar of the grid has a neighbour that takes room, above or under it: the
- * screen of the risks lays its bar alone in its column, where only its two edges are proved.
+ * The screens where the bar of the grid is proved against its neighbours: the planning has one that
+ * takes room, above or under, and the test requires it (`neighbours`); the screen of the risks lays
+ * its bar alone in its column today, so only its two edges are proved there, and a neighbour added
+ * one day is proved too, without failing the test.
  */
 for (const { address, neighbours } of [
   { address: path(`${REVISION}/planning`), neighbours: true },
   { address: path(`${REVISION}/risks`), neighbours: false },
 ]) {
-  test(`${address}: the padding of the bar of the grid, pulled back by its negative margin, takes no click from its neighbours, nor they from it (#5281)`, async ({
+  test(`${address}: the padding of the bar of the grid, pulled back by its negative margin, takes no click from its neighbours, nor they from it${neighbours ? "" : " (its edges, and its neighbours if any)"} (#5281)`, async ({
     page,
   }) => {
     await compile(page.request, address);
@@ -361,11 +363,14 @@ for (const { address, neighbours } of [
       });
     expect(hit.top, "the top edge of the bar answers for the bar").toBe(true);
     expect(hit.bottom, "the bottom edge of the bar answers for the bar").toBe(true);
-    // A bar with no neighbour proves nothing on that side: where the screen has one, it is there, and each there answers.
-    expect(
-      hit.above !== null || hit.under !== null,
-      "the bar has a neighbour above or under it",
-    ).toBe(neighbours);
+    // A bar with no neighbour proves nothing on that side: where the screen must have one, it is
+    // there, and each there answers.
+    if (neighbours) {
+      expect(
+        hit.above !== null || hit.under !== null,
+        "the bar has a neighbour above or under it",
+      ).toBe(true);
+    }
     if (hit.above !== null) {
       expect(hit.above, "the bottom edge of the element above the bar answers for it").toBe(true);
     }

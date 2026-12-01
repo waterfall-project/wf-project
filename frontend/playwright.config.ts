@@ -321,7 +321,7 @@ const SERVICE_PATHS = /e2e\/service\/.+\.spec\.ts$/;
 // The paths of the reference set, which need the platform that holds it: `make e2e-reference` alone
 // plays them, the setup of its administrator with them.
 const REFERENCE_PATHS = /e2e\/reference\//;
-// The tests of the unit chain that sit beside the paths (`*.dom.test.ts`) are Vitest's: never played.
+// The tests of the unit chain that sit beside the paths (`*.dom.test.ts(x)`) are Vitest's: never played.
 const UNIT_TESTS = /\.dom\.test\.tsx?$/;
 // The paths that change a setting of the realm for the time they run — a lifetime —, which every
 // account of the realm reads: tagged, played alone.
