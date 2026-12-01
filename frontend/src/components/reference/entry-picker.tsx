@@ -10,26 +10,26 @@
  * through, both by code. A nature of labour offers the roles whose category is of that nature,
  * grouped under their node in the order of the tree, each saying its node, with a filter of node
  * that takes its sub-nodes by default; another nature, its active categories. What the revision
- * already employs comes first, under its own heading: the roles or the categories of the nature that
- * the lines the grid has read carry, whatever the filter of node — the search alone narrows them —,
- * sorted ahead of the rest, no calculation of the business (WF-ARC-0020). The lists are those the
- * screen reads for its cells: nothing is read here. What is proposed — the nature, the node — is the
- * caller's rule.
+ * already employs comes first, under its own heading: the roles or the categories of the nature
+ * that the lines the grid has read carry, whatever the filter of node — the search alone narrows
+ * them —, sorted ahead of the rest, no calculation of the business (WF-ARC-0020). The lists are
+ * those the screen reads for its cells: nothing is read here. What is proposed — the nature, the
+ * node — is the caller's rule.
  *
- * The picker is not controlled: it takes the nature and the node proposed as it is shown, then holds
- * them; a caller that starts it over — another line, another cell — changes its `key`. When the
- * nature proposed is not offered, it falls back on the first offered and tells it by `onNature` as it
- * is shown; the node proposed is kept as it is.
+ * The picker is not controlled: it takes the nature and the node proposed as it is shown, then
+ * holds them; a caller that starts it over — another line, another cell — changes its `key`. When
+ * the nature proposed is not offered, it falls back on the first offered and tells it by `onNature`
+ * as it is shown; the node proposed is kept as it is.
  *
- * As the editor of a cell (US-3660): `natureFixed` to the line's nature, `compact` to hide the visible
- * labels — the fields keep their names —, `autoFocus` to put the focus in the search, and `onCancel`,
- * which Escape calls once wherever the focus is in the picker — the search, the filter of node, the
- * box of the sub-nodes. A cell keeps the height of its row: the filter of node is in a popover
- * beside the search, behind a button, not in the cell. In the popover, Escape closes it alone,
- * Enter stays in it, and Tab from its last field, or Shift+Tab from its first, closes it, the
- * focus back on its button.
- * Enter in the search picks the active option (`onPick`, `via` "enter"); Enter in a search that
- * found nothing is held; elsewhere, Enter goes on to the cell, which validates the value it holds.
+ * As the editor of a cell (US-3660): `natureFixed` to the line's nature, `compact` to hide the
+ * visible labels — the fields keep their names —, `autoFocus` to put the focus in the search, and
+ * `onCancel`, which Escape calls once wherever the focus is in the picker — the search, the filter
+ * of node, the box of the sub-nodes. A cell keeps the height of its row: the filter of node is in a
+ * popover beside the search, behind a button, not in the cell. In the popover, Escape closes it
+ * alone, Enter stays in it, and Tab from its last field, or Shift+Tab from its first, closes it,
+ * the focus back on its button. Enter in the search picks the active option (`onPick`, `via`
+ * "enter"); Enter in a search that found nothing is held; elsewhere, Enter goes on to the cell,
+ * which validates the value it holds.
  */
 "use client";
 
@@ -435,7 +435,9 @@ function offeredGroups(
   return roleGroups(roles, props.nodes, option, names.node);
 }
 
-/** How the picker is laid out: its visible labels, hidden in a cell, and the space between fields. */
+/**
+ * How the picker is laid out: its visible labels, hidden in a cell, and the space between fields.
+ */
 function layoutOf(compact: boolean | undefined): {
   readonly labelClass: string | undefined;
   readonly layout: string;

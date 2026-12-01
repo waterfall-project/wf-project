@@ -17,7 +17,9 @@ import type { Choice } from "./choice-filter";
 import { filterHref } from "./filters";
 import { usePendingAddress } from "./pending-address";
 
-/** What the filter shows and does: the value shown, the one unoffered, and the choice of a value. */
+/**
+ * What the filter shows and does: the value shown, the one unoffered, and the choice of a value.
+ */
 export interface ChoiceState {
   /** The value chosen, shown until the server answers for it; empty, every one. */
   readonly shown: string;

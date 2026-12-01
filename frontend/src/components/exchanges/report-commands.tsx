@@ -53,7 +53,10 @@ export interface ReportCommandsProps {
   readonly then?: string | undefined;
 }
 
-/** What the application of an import aims at: the import, by which its command finds it again (#3404). */
+/**
+ * What the application of an import aims at: the import, by which its command finds it again
+ * (#3404).
+ */
 function applyAim(importId: string): string {
   return taskAim("import_apply", importId);
 }
@@ -80,7 +83,8 @@ function ConfirmForm({
   // Busy from the press to the answer, and lifted in the very update that tells it — not a
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
-  // An application lost once sent: the confirmation waits until the screen has been read anew (US-2240).
+  // An application lost once sent: the confirmation waits until the screen has been read anew
+  // (US-2240).
   const reading = useReadAnew(outcome);
   const waiting = busy || reading;
   useEffect(() => {
@@ -144,8 +148,9 @@ function ConfirmForm({
 }
 
 /**
- * The import applies in a task: lead on to `then` once the task has succeeded, not while the planning
- * is still being filled. Rendered once the application is accepted, within the tracker of the shell.
+ * The import applies in a task: lead on to `then` once the task has succeeded, not while the
+ * planning is still being filled. Rendered once the application is accepted, within the tracker of
+ * the shell.
  */
 function LeadOnWhenApplied({ taskId, then }: { readonly taskId: string; readonly then: string }) {
   const router = useRouter();

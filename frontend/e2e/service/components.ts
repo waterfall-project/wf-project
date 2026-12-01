@@ -19,7 +19,9 @@ const CONTAINERS = {
   worker: "E2E_SERVICE_WORKER",
 } as const;
 
-/** A component of the platform the paths stop: Redis, the directory of the enterprise, the worker. */
+/**
+ * A component of the platform the paths stop: Redis, the directory of the enterprise, the worker.
+ */
 export type Stoppable = keyof typeof CONTAINERS;
 
 /** The identifier of the container of a component, as `make e2e-service` gave it. */

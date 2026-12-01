@@ -172,7 +172,9 @@ function estimateOf(project: string, revision: string, subproject: string): stri
   });
 }
 
-/** The commands of the sub-projects of a project, for the list they hold; none without a project. */
+/**
+ * The commands of the sub-projects of a project, for the list they hold; none without a project.
+ */
 export function SubprojectCommands({
   project,
   estimated,
@@ -255,8 +257,8 @@ function focusBack(trigger: HTMLElement, list: (() => void) | undefined) {
 
 /**
  * The head of the list: the region that says what the last write did — or what an unavailable
- * deletion lacks —, rendered from the start so that a reader of the screen hears it; and the command
- * that creates a sub-project, as the project lists `update`.
+ * deletion lacks —, rendered from the start so that a reader of the screen hears it; and the
+ * command that creates a sub-project, as the project lists `update`.
  */
 export function SubprojectHead({
   offer,
@@ -356,10 +358,10 @@ function UnavailableCommand({
 }
 
 /**
- * The command that opens the modification of a row, named after its code, as the row lists `update`:
- * absent, nothing; unavailable, with the conditions it lacks; waiting, inactive and saying why, while
- * a modification of the row is under way — its form would open on the version the answer replaces
- * (#661, #734).
+ * The command that opens the modification of a row, named after its code, as the row lists
+ * `update`: absent, nothing; unavailable, with the conditions it lacks; waiting, inactive and
+ * saying why, while a modification of the row is under way — its form would open on the version the
+ * answer replaces (#661, #734).
  */
 export function ModifySubproject({ row }: { readonly row: Subproject }) {
   const t = useTranslations("projectLists.subprojects");
@@ -408,9 +410,9 @@ export function ModifySubproject({ row }: { readonly row: Subproject }) {
 
 /**
  * The command that deletes a row, named after its code, as the row lists `delete`: absent, nothing;
- * unavailable, with the conditions it lacks — a marked revision that cites it (§4.4.1), actual costs
- * charged to it (WF-PRJ-0050), estimate lines of the revision in progress that bear it, which it
- * leads to when they alone lack (EP-14/L42q), a terminal project; available, it opens its
+ * unavailable, with the conditions it lacks — a marked revision that cites it (§4.4.1), actual
+ * costs charged to it (WF-PRJ-0050), estimate lines of the revision in progress that bear it, which
+ * it leads to when they alone lack (EP-14/L42q), a terminal project; available, it opens its
  * confirmation.
  */
 export function DeleteSubproject({ row }: { readonly row: Subproject }) {
@@ -482,7 +484,8 @@ function DeleteConfirmation({
   const own = useHeldCommand();
   const held = list?.held ?? own;
   const [pending, startTransition] = useTransition();
-  // A write of the list lost once sent: the list is read anew, and this waits until it is back (US-2240).
+  // A write of the list lost once sent: the list is read anew, and this waits until it is back
+  // (US-2240).
   const reading = useListReading();
   const confirm = () => {
     if (pending || reading) {
@@ -547,8 +550,8 @@ function DeleteConfirmation({
 }
 
 /**
- * The form or the confirmation the list has open, rendered within the list, where a refusal answered
- * once it is gone is told; nothing while none is open.
+ * The form or the confirmation the list has open, rendered within the list, where a refusal
+ * answered once it is gone is told; nothing while none is open.
  */
 export function SubprojectDialog() {
   const t = useTranslations("projectLists.subprojects");

@@ -11,13 +11,13 @@ import { inService, test } from "./mode";
 import { rowAt } from "./scroll";
 
 // The definition of done of EP-07 (US-1570/L3), against the service: the account of the run, which
-// holds « Chef de projet » beside « Manager », prices a project and takes it In progress (WF-INTF-0010-A,
-// FBS-4.4). The project is made from the home, its revision opened, a phase, a task and a line
-// written by the API (`seedEstimate`); the rest is the screens' — the quantity of the line entered
-// in the grid of the estimate, the amount the service computes, the revision marked by the worker,
-// designated as the reference, the code of the project entered. The fifty entries undone and
-// redone are `undo.spec.ts`'s, the estimate exported and imported back without a difference
-// `exchanges.spec.ts`'s: this path is the course that leads to En cours.
+// holds « Chef de projet » beside « Manager », prices a project and takes it In progress
+// (WF-INTF-0010-A, FBS-4.4). The project is made from the home, its revision opened, a phase, a
+// task and a line written by the API (`seedEstimate`); the rest is the screens' — the quantity of
+// the line entered in the grid of the estimate, the amount the service computes, the revision
+// marked by the worker, designated as the reference, the code of the project entered. The fifty
+// entries undone and redone are `undo.spec.ts`'s, the estimate exported and imported back without a
+// difference `exchanges.spec.ts`'s: this path is the course that leads to En cours.
 
 test("the project manager of the run prices a project — a quantity entered, its amount computed by the service — and takes it In progress: the revision marked, designated as the reference, the code entered @shared [WF-INTF-0010-A] [WF-CYC-0020-A]", async ({
   page,

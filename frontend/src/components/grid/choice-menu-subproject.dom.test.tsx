@@ -44,8 +44,8 @@ import { estimateReference } from "@/test/reference";
 // lines, of tasks not started, name their sub-project among the fields they accept — those of
 // `nodes_estimate`, under tasks completed or started, no longer do (F-01). Some tests render a
 // variant of a row, passed to the grid as a prop and never served as an answer (guide, « Tests »),
-// each saying what it changes: the version of a row, so that its own is sent; the sub-project a line
-// bears.
+// each saying what it changes: the version of a row, so that its own is sent; the sub-project a
+// line bears.
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -196,8 +196,8 @@ describe("the submenu « Sous-projet » of a line", () => {
   });
 
   it("tells the refusal of a sub-project that has actual costs at the row, naming the sub-project [WF-PRJ-0050-A]", async () => {
-    // Le passage à un autre sous-projet d'une ligne d'une tâche démarrée, dont le sous-projet a reçu
-    // des coûts réels, est refusé et nomme ce sous-projet.
+    // Le passage à un autre sous-projet d'une ligne d'une tâche démarrée, dont le sous-projet a
+    // reçu des coûts réels, est refusé et nomme ce sous-projet.
     const client = serve({
       [LINE]: {
         problem: example("estimate_line_subproject_has_actual_costs") as Problem & { status: 422 },

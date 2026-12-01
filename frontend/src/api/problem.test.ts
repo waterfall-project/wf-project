@@ -123,7 +123,8 @@ describe("the decoder of an answer of the API", () => {
         },
       }),
     );
-    // The code is held by the electrical equipment, which the outcome names; each field says its own.
+    // The code is held by the electrical equipment, which the outcome names; each field says its
+    // own.
     expect(outcome).toEqual({
       kind: "conflict",
       problem: taken,

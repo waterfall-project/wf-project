@@ -42,7 +42,8 @@ const STRUCTURE = {
   revision_id: "01926f3a-7c00-7000-8000-000000000102",
   structure_id: "01926f3a-7c00-7000-8000-000000000201",
 };
-// The studies of the witness, without their lines (`nodes_planning`), and when they were calculated.
+// The studies of the witness, without their lines (`nodes_planning`), and when they were
+// calculated.
 const planning = example("nodes_planning") as NodeList;
 const SCHEDULED_AT = planning.meta.scheduled_at;
 const TASKS = planning.items.filter((item) => item.task !== null && item.task !== undefined);
@@ -355,7 +356,8 @@ describe("the export of the Gantt", () => {
   });
 
   it("is unavailable, saying how to bring it back, when its rows pass the height of a canvas", async () => {
-    // 1 200 rows of tasks, each a copy of the first: fitted to the project, no zoom changes a height.
+    // 1 200 rows of tasks, each a copy of the first: fitted to the project, no zoom changes a
+    // height.
     const [first] = TASKS;
     const many: NodeList = {
       ...planning,
@@ -418,7 +420,8 @@ describe("the export of the Gantt", () => {
   });
 
   it("tells it, when the head, measured, makes an image no canvas holds, though it was offered", async () => {
-    // Few rows, a name of fifteen hundred lines: the head alone passes what the rows leave of a canvas.
+    // Few rows, a name of fifteen hundred lines: the head alone passes what the rows leave of a
+    // canvas.
     const many = {
       ...planning,
       items: Array.from({ length: 60 }, (_, index) => ({

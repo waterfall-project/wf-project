@@ -587,7 +587,8 @@ describe("the pane « Détails » of the planning", () => {
     await user.click(nameAt(FIRST));
     const alert = await within(pane).findByRole("alert");
     await user.click(within(alert).getByRole("button", { name: "Relire la tâche" }));
-    // The refusal of the task read goes; the one of the other task is still told, and its text kept.
+    // The refusal of the task read goes; the one of the other task is still told, and its text
+    // kept.
     await waitFor(() => {
       expect(within(pane).getByRole("alert")).toHaveTextContent("n’est pas enregistrée");
       expect(within(pane).getByRole("alert")).toHaveTextContent("Dossier de conception");

@@ -69,8 +69,8 @@ function durationValue(value: string, unit: DurationUnit): string {
 }
 
 /**
- * A duration validated, read back as the contract writes it — its decimal and its unit —; none for a
- * value that is not one.
+ * A duration validated, read back as the contract writes it — its decimal and its unit —; none for
+ * a value that is not one.
  */
 export function durationOf(
   value: string,
@@ -257,8 +257,9 @@ export function firstChoice(
 }
 
 /**
- * The choice a list starts from when a character opened it: the first whose name it starts; a search
- * in a cell (US-3660) starts from the value of the cell, the character typed being its query.
+ * The choice a list starts from when a character opened it: the first whose name it starts; a
+ * search in a cell (US-3660) starts from the value of the cell, the character typed being its
+ * query.
  */
 function typedChoice(
   kind: Extract<EntryKind, { readonly type: "choice" }>,

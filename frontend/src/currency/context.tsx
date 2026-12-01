@@ -23,7 +23,9 @@ export function CurrencyProvider({
   return <CurrencyContext value={currency}>{children}</CurrencyContext>;
 }
 
-/** The ISO 4217 code of the currency amounts are shown in; none when the installation's is unknown. */
+/**
+ * The ISO 4217 code of the currency amounts are shown in; none when the installation's is unknown.
+ */
 export function useCurrency(): string | undefined {
   return useContext(CurrencyContext);
 }

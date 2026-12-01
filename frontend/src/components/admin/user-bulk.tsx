@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The commands of the bar of the actions on the accounts selected (#2917, US-1860/L3), for a session
- * that may modify them: « Ajouter un rôle », « Rattacher à », « Activer » and « Désactiver ». The
- * contract has no group operation: each account selected is written by its own call
+ * The commands of the bar of the actions on the accounts selected (#2917, US-1860/L3), for a
+ * session that may modify them: « Ajouter un rôle », « Rattacher à », « Activer » and « Désactiver
+ * ». The contract has no group operation: each account selected is written by its own call
  * (`setUserAccessRoles`, `updateUser`, `setUserActivation`), one after the other and with no
- * atomicity, from the version the screen holds; those answered stay written, and each refused is told
- * with its reason — a 412 for an account modified meanwhile, the last administrator that cannot be
- * deactivated — above the table (`UserWrites.bulk`). A role is added to those the account holds,
- * never put in their place. Nothing is written until the button of a choice is pressed, and every
- * account selected is written, the server deciding what the screen may hold stale.
- * Every prop is data, never a function (défaut n° 12 de `typescript.md`).
+ * atomicity, from the version the screen holds; those answered stay written, and each refused is
+ * told with its reason — a 412 for an account modified meanwhile, the last administrator that
+ * cannot be deactivated — above the table (`UserWrites.bulk`). A role is added to those the account
+ * holds, never put in their place. Nothing is written until the button of a choice is pressed, and
+ * every account selected is written, the server deciding what the screen may hold stale. Every prop
+ * is data, never a function (défaut n° 12 de `typescript.md`).
  */
 "use client";
 

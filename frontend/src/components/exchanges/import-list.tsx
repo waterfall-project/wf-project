@@ -37,9 +37,9 @@ export interface ImportListProps {
 }
 
 /**
- * What the screen says of an import its address names and the API no longer knows: the purge deleted
- * it at its expiry or its abandonment (US-3280). A note, not an error page. It points to the list
- * below it only where the screen has one.
+ * What the screen says of an import its address names and the API no longer knows: the purge
+ * deleted it at its expiry or its abandonment (US-3280). A note, not an error page. It points to
+ * the list below it only where the screen has one.
  */
 export function PurgedImport({ listed = false }: { readonly listed?: boolean }) {
   const t = useTranslations("exchanges.list");

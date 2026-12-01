@@ -45,8 +45,8 @@ import {
 /**
  * The chip of the state a list is filtered on, if it is (WF-REF-0150): the active objects said with
  * the words « par défaut », the state by default, or the deactivated ones; lifted by naming every
- * state (`EVERY_STATE`), an address that says nothing meaning the state kept or the default. None for
- * every state, nor for a session that may not read the deactivated objects.
+ * state (`EVERY_STATE`), an address that says nothing meaning the state kept or the default. None
+ * for every state, nor for a session that may not read the deactivated objects.
  */
 function useStateChip(): (kit: ChipKit, key: string, state: boolean | undefined) => void {
   const t = useTranslations("reference.stateFilter");

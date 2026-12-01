@@ -192,8 +192,8 @@ describe("le risque relu après une écriture dans son devis propre", () => {
     router.refresh.mockImplementation(() => sentBefore.push(client.calls.length));
     render(detail(IDENTIFIED));
     // The gesture is a navigation in the same tab (the own estimate, a cell entered, the way back):
-    // neither `visibilitychange` nor `pageshow` goes out, the detail is mounted again from the router
-    // cache, and the reading is the one of the mount (#1626).
+    // neither `visibilitychange` nor `pageshow` goes out, the detail is mounted again from the
+    // router cache, and the reading is the one of the mount (#1626).
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(sentBefore).toEqual([0]);
     document.dispatchEvent(new Event("visibilitychange"));
@@ -225,7 +225,8 @@ describe("le risque relu après une écriture dans son devis propre", () => {
     const form = screen.getByRole("form", { name: "Supprimer le risque" });
     await userEvent.click(within(form).getByRole("button", { name: "Supprimer le risque" }));
     await userEvent.click(await within(form).findByRole("button", { name: "Recharger" }));
-    // The page is read anew (once at the mount, once by the offer), the risk it brings is the newer.
+    // The page is read anew (once at the mount, once by the offer), the risk it brings is the
+    // newer.
     expect(router.refresh).toHaveBeenCalledTimes(2);
     rerender(detail(NEWER));
     await userEvent.click(within(form).getByRole("button", { name: "Supprimer le risque" }));

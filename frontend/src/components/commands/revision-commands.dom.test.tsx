@@ -130,7 +130,9 @@ function refused(name: string) {
   return { problem: { ...(example(name) as Problem), status: 409 as const } };
 }
 
-/** The refusal of a write sent with a counter gone stale, as an example of the contract gives it. */
+/**
+ * The refusal of a write sent with a counter gone stale, as an example of the contract gives it.
+ */
 function stale(name: string) {
   return { problem: { ...(example(name) as Problem), status: 412 as const } };
 }
@@ -153,7 +155,8 @@ describe("the opening of the current revision", () => {
   it("is offered as the project lists it, and leads to the revision created [WF-REV-0010-A]", async () => {
     const client = serve({ [CREATE]: { example: "revision_created", status: 201 } });
     show(opening("project_without_current_revision"));
-    // The principal command of the card of the history, filled; the others outlined (WF-IHM-0090-A).
+    // The principal command of the card of the history, filled; the others outlined
+    // (WF-IHM-0090-A).
     expectCommandRule(document.body);
     await openRevision();
 
@@ -439,7 +442,9 @@ describe("the abandon of the current revision", () => {
   });
 });
 
-/** The history of an example, each marked revision offering the designation as a command of its row. */
+/**
+ * The history of an example, each marked revision offering the designation as a command of its row.
+ */
 function designations(revisions: HistoryRevision[]) {
   return (
     <RevisionHistory

@@ -51,8 +51,8 @@ const COMPLETED_LINE = 8;
 const MERGED_LINE = 10;
 // The rows of the studies of the witness: the operator desks, started and past their finish.
 const DESKS = 3;
-// The columns of the task alone the grid shows: the contract accepts a sort by them, but the sort of
-// the server, of the lines under each task, would change nothing there (WF-IHM-0060, #526).
+// The columns of the task alone the grid shows: the contract accepts a sort by them, but the sort
+// of the server, of the lines under each task, would change nothing there (WF-IHM-0060, #526).
 const TASK_ALONE = ["progress", "finish"];
 
 /** Serve the fake back, and give it back to read its calls. */
@@ -136,10 +136,10 @@ describe("the grid of the remaining to commit", () => {
   });
 
   it("offers no sort on the progress nor the finish of a task, which the server leaves in the order of the tree (#526)", async () => {
-    // The server sorts the lines under each task alone (WF-IHM-0060): a sort by a column of the task
-    // alone would change nothing, and the grid does not present it. The columns keep the column of
-    // the contract they show where the contract names one (WF-PLA-0080: the state is a visual mark,
-    // not a column, so the progress names none).
+    // The server sorts the lines under each task alone (WF-IHM-0060): a sort by a column of the
+    // task alone would change nothing, and the grid does not present it. The columns keep the
+    // column of the contract they show where the contract names one (WF-PLA-0080: the state is a
+    // visual mark, not a column, so the progress names none).
     push.mockClear();
     const client = serve();
     render(grid());
@@ -288,7 +288,8 @@ describe("the grid of the remaining to commit", () => {
       { reestimated_amount_basis: { hours: "10" }, lock_version: 1 },
     ]);
     expect(cell(LABOUR, "hours")).toHaveTextContent(/^10$/);
-    // The previous review stays as it was read: what is entered now never rewrites it (WF-RAE-0040).
+    // The previous review stays as it was read: what is entered now never rewrites it
+    // (WF-RAE-0040).
     expect(cell(LABOUR, "previous_hours")).toHaveTextContent(/^12,5$/);
     expect(cell(LABOUR, "previous_reestimated_amount")).toHaveTextContent(/^1\s000,00$/);
     expect(cell(WIRING, "reestimated_amount")).toHaveTextContent(/502\s034,56$/);
@@ -328,9 +329,9 @@ describe("the grid of the remaining to commit", () => {
   });
 
   it("asks the date when the entry completes the task, and replays it with the date given [WF-RAE-0040-A]", async () => {
-    // La saisie d'un reste à engager nul sur toutes les lignes d'une tâche non démarrée la termine :
-    // the service refuses it without the date (`COMPLETION_DATE_REQUIRED`), nothing written; the grid
-    // asks the date and replays the entry from the same version.
+    // La saisie d'un reste à engager nul sur toutes les lignes d'une tâche non démarrée la termine
+    // : the service refuses it without the date (`COMPLETION_DATE_REQUIRED`), nothing written; the
+    // grid asks the date and replays the entry from the same version.
     const problem = example("remaining_completion_date_required") as Problem & {
       readonly status: 422;
     };
@@ -424,7 +425,8 @@ describe("the grid of the remaining to commit", () => {
     expect(alert).toHaveTextContent("La valeur sort des limites admises.");
     expect(alert).not.toHaveTextContent("indiquez la date de sa terminaison");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
-    // Above the grid, which it does not replace: the alert comes before the treegrid, both on the page.
+    // Above the grid, which it does not replace: the alert comes before the treegrid, both on the
+    // page.
     const treegrid = screen.getByRole("treegrid", { name: "Grille de reste à engager" });
     expect(alert.compareDocumentPosition(treegrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(written(client)).toHaveLength(2);

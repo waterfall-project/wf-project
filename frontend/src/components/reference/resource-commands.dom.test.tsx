@@ -235,7 +235,8 @@ describe("the organisation", () => {
     render(organisation());
     const form = await opened("Nouveau nœud", "Nouveau nœud d’organisation");
     const parent = within(form).getByRole("combobox", { name: "Parent" });
-    // An active node takes place under an active one alone: the office of automation is not offered.
+    // An active node takes place under an active one alone: the office of automation is not
+    // offered.
     expect(options(parent)).toEqual([
       "Aucun — racine",
       "DT · Direction technique",
@@ -460,8 +461,8 @@ describe("the organisation", () => {
       "Modifier «\u00A0Cellule robotique\u00A0»",
     );
     const parent = within(form).getByRole("combobox", { name: "Parent" });
-    // Le déplacement sous un nœud désactivé est refusé : the purchases are not offered; the office of
-    // automation, its parent, is, under the direction.
+    // Le déplacement sous un nœud désactivé est refusé : the purchases are not offered; the office
+    // of automation, its parent, is, under the direction.
     expect(options(parent)).toEqual([
       "Aucun — racine",
       "DT · Direction technique",
@@ -470,7 +471,8 @@ describe("the organisation", () => {
       "\u2003\u2003AT-CABL · Atelier de câblage",
     ]);
     expect(parent).toHaveValue(nodeOf("BE-AUTO").org_node_id);
-    // Renamed under its parent, which the modification does not change: the contract refuses it not.
+    // Renamed under its parent, which the modification does not change: the contract refuses it
+    // not.
     const label = within(form).getByRole("textbox", { name: "Libellé" });
     await userEvent.clear(label);
     await userEvent.type(label, "Cellule robotique et vision");
@@ -494,9 +496,9 @@ describe("the organisation", () => {
 
   it("keeps a deactivated parent at its place in the order of the tree, set in by its depth under the node offered above it", async () => {
     serve();
-    // A tree declared here from the choices of `org_nodes_with_inactive` (`NODE_CHOICES`): the office
-    // of automation active, the office of electricity deactivated — and its workshop with it, the
-    // cascade of WF-REF-0080 leaving no active node under a deactivated one.
+    // A tree declared here from the choices of `org_nodes_with_inactive` (`NODE_CHOICES`): the
+    // office of automation active, the office of electricity deactivated — and its workshop with
+    // it, the cascade of WF-REF-0080 leaving no active node under a deactivated one.
     const reorganised = NODE_CHOICES.map((node) =>
       node.code === "BE-AUTO"
         ? { ...node, active: true }
@@ -651,8 +653,8 @@ describe("the resource roles", () => {
     serve();
     render(roleList());
     const form = await opened("Nouveau rôle", "Nouveau rôle de ressource");
-    // Son rattachement à une catégorie hors main-d'œuvre ou à un objet désactivé est refusé : none is
-    // offered — the office of automation and the thirty-nine-hour week are deactivated.
+    // Son rattachement à une catégorie hors main-d'œuvre ou à un objet désactivé est refusé : none
+    // is offered — the office of automation and the thirty-nine-hour week are deactivated.
     expect(options(within(form).getByRole("combobox", { name: "Nœud d’organisation" }))).toEqual([
       "Choisir…",
       "DT · Direction technique",
@@ -921,7 +923,8 @@ describe("the resource roles", () => {
   it("names the category a role keeps, active though its nature left labour, without the mark of a deactivated one (#714)", async () => {
     // A variant of two categories of the volumes, of a state the contract forbids since EP-14/L42r
     // — the category of a role leaves labour no more —, which the screen holds as a guard: the
-    // commissioning (MO-002), the technician's, under a nature out of labour, the one value changed.
+    // commissioning (MO-002), the technician's, under a nature out of labour, the one value
+    // changed.
     const read = VOLUMES.filter(({ code }) => code === "MO-001" || code === "MO-002").map(
       (category) =>
         category.code === "MO-002"

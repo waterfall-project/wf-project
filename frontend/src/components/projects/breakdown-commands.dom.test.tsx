@@ -804,7 +804,9 @@ describe("the work breakdown edited in its grid", () => {
     },
   );
 
-  /** Check the bar and the menu present their commands unavailable, saying `said`, and open nothing. */
+  /**
+   * Check the bar and the menu present their commands unavailable, saying `said`, and open nothing.
+   */
   async function expectUnavailable(said: string) {
     const create = screen.getByRole("button", { name: "Nouveau lot" });
     expect(create).toHaveAttribute("aria-disabled", "true");

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The workbook written by hand (`workbook.ts`), read back from the archive it produces: the paths
- * that import a file hand it to the service, which answers a 4xx the path can only read as a refusal
- * of its import (#2827). Read here as a reader of the format does — the end of the central directory,
- * the entries, their checksums, the parts the format expects, the cells of the tab — it fails on its
- * own, naming what is wrong with the archive.
+ * that import a file hand it to the service, which answers a 4xx the path can only read as a
+ * refusal of its import (#2827). Read here as a reader of the format does — the end of the central
+ * directory, the entries, their checksums, the parts the format expects, the cells of the tab — it
+ * fails on its own, naming what is wrong with the archive.
  *
  * This tests a tool of the harness: it proves no requirement of the specification.
  */
@@ -15,7 +15,10 @@ import { expect, test } from "@playwright/test";
 
 import { workbook } from "./workbook";
 
-/** A part of the archive, as the central directory lists it, with the bytes its local header points to. */
+/**
+ * A part of the archive, as the central directory lists it, with the bytes its local header points
+ * to.
+ */
 interface Entry {
   readonly name: string;
   readonly method: number;

@@ -59,12 +59,12 @@ export const WORKING = 15_000;
  * of the current revision of PRJ-001 to its reference): the address of the remaining to commit
  * compared 0.11 s after the click, its grid shown 3.5 s after it. In the queue, at one process of
  * the API under three workers, the same wait overran `WORKING` twice (runs 44769093797,
- * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de l'écran »:
- * a read slowed by the load, not an error: the quiet measure is under a quarter of `WORKING`, and the
- * queue took it past it. The read is not accelerated, nothing in the measure asks it. Forty
+ * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de l'écran
+ * »: a read slowed by the load, not an error: the quiet measure is under a quarter of `WORKING`,
+ * and the queue took it past it. The read is not accelerated, nothing in the measure asks it. Forty
  * seconds, eleven times the quiet measure, and less than what `test.slow` leaves of the budget of
- * the path when the first wait comes: a read really degraded fails on this wait, which names the grid,
- * and not on the « Test timeout » of the whole path.
+ * the path when the first wait comes: a read really degraded fails on this wait, which names the
+ * grid, and not on the « Test timeout » of the whole path.
  */
 export const LOADED = 40_000;
 
@@ -82,10 +82,10 @@ export const MARKING = 60_000;
 
 /**
  * How long a tooltip is given to show after the pointer enters a cut box, in milliseconds
- * (`legibility.spec.ts`): a `title` set by a render that follows the `mouseenter` (`TruncatedLabel`),
- * or the tooltip of a command, which opens after its rest of 300 ms (`HOVER_DELAY_MS` of
- * `command-tooltip.tsx`) and a render. Not measured on its own: more than six times that rest, and
- * a tenth of `WORKING`, which a screen of grid under load is given to show.
+ * (`legibility.spec.ts`): a `title` set by a render that follows the `mouseenter`
+ * (`TruncatedLabel`), or the tooltip of a command, which opens after its rest of 300 ms
+ * (`HOVER_DELAY_MS` of `command-tooltip.tsx`) and a render. Not measured on its own: more than six
+ * times that rest, and a tenth of `WORKING`, which a screen of grid under load is given to show.
  */
 export const TOOLTIP_SHOWN = 2_000;
 
@@ -114,7 +114,8 @@ export const TABBING = 30_000;
  * How long a path that opens the planning of a thousand tasks is given, whole, in milliseconds:
  * `opening.spec.ts` opens each grid of it several times and counts what it sends, and
  * `departure.spec.ts` slows the processor four times (US-0800) to leave it for another screen. Each
- * opening is bounded by its own wait, this is the sum of those a path makes; twelve times `WORKING`.
+ * opening is bounded by its own wait, this is the sum of those a path makes; twelve times
+ * `WORKING`.
  */
 export const OPENING_PATH = 180_000;
 

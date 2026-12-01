@@ -16,10 +16,10 @@
  * ready), the API out of reach, an answer that names no file, or a media type the contract does
  * not declare, which breaks it — sends the browser back to that screen (`from`), by a relative
  * address, with the refusal in its address, which the tracker tells by the entry of the task, or
- * by a notice of its panel when the task cannot be read again (`result-refusal.ts`). A hidden frame,
- * which downloads an export by itself (`Sec-Fetch-Dest: iframe`), is sent instead to a page with
- * nothing in it (`app/tasks/[taskId]/refused`) that carries the same parameters. An address that
- * names no task asks the API nothing.
+ * by a notice of its panel when the task cannot be read again (`result-refusal.ts`). A hidden
+ * frame, which downloads an export by itself (`Sec-Fetch-Dest: iframe`), is sent instead to a page
+ * with nothing in it (`app/tasks/[taskId]/refused`) that carries the same parameters. An address
+ * that names no task asks the API nothing.
  */
 import { attachmentName } from "@/api/disposition";
 import { BAD_GATEWAY, handedOn, mediaType, readFile, sentBack } from "@/api/relay";

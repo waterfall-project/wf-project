@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The restoration of the platform from a backup of the list (WF-ADM-0160, EP-02/L43c, US-0440): its
- * confirmation, by the identifier typed, the date stated and sent, the refusals told in it; then the
- * screen of its maintenance in place of the page, which follows the task while the platform serves,
- * then the probe (`Restoration`, `maintenance.tsx`). The restoration from a deposit is
+ * confirmation, by the identifier typed, the date stated and sent, the refusals told in it; then
+ * the screen of its maintenance in place of the page, which follows the task while the platform
+ * serves, then the probe (`Restoration`, `maintenance.tsx`). The restoration from a deposit is
  * `backup-deposit.dom.test.tsx`.
  */
 import { act, render, screen, within } from "@testing-library/react";
@@ -416,7 +416,8 @@ describe("the restoration of the platform", () => {
       "Cette sauvegarde vient d’une version plus récente que celle installée",
     );
     expect(screen.getByRole("button", { name: "Sauvegarder maintenant" })).toBeVisible();
-    // The notice was rendered while the task was waited for, never for the phase of the refusal (#1023).
+    // The notice was rendered while the task was waited for, never for the phase of the refusal
+    // (#1023).
     expect(phases.shown.length).toBeGreaterThan(0);
     expect(phases.shown).not.toContain("failed");
   });

@@ -38,8 +38,8 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => SCREEN,
   useSearchParams: () => new URLSearchParams(),
 }));
-// The grid is rendered as it is, and what the page hands it is kept: the static markup of a closed menu
-// does not say whether the sub-projects were given.
+// The grid is rendered as it is, and what the page hands it is kept: the static markup of a closed
+// menu does not say whether the sub-projects were given.
 vi.mock("@/components/grid/remaining-grid", async (original) => {
   const actual = await original<typeof import("@/components/grid/remaining-grid")>();
   return {
@@ -511,8 +511,8 @@ describe("the screen of the remaining to commit", () => {
     server.answers = { ...server.answers, [COMPARISON]: "comparison_current" };
     const page = await remainingAt({ base_revision_id: reference });
     // The tasks started alone are asked, and the lines in difference besides, which the server
-    // retains whatever their task (`include_differences`): the fake back serves the comparison of the
-    // mounting on site, none of whose tasks is started.
+    // retains whatever their task (`include_differences`): the fake back serves the comparison of
+    // the mounting on site, none of whose tasks is started.
     const query = queryOf(COMPARISON);
     expect(query?.progress).toBe("started");
     expect(query?.include_differences).toBe("true");

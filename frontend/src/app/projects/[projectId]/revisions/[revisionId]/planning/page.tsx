@@ -112,8 +112,9 @@ async function readTimelines(projectId: string): Promise<readonly ChoiceOption[]
 }
 
 /**
- * The grid of the planning and its Gantt, which zooms down to the hours of a day of the installation
- * and names the project, the revision and the date of calculation in its exported image.
+ * The grid of the planning and its Gantt, which zooms down to the hours of a day of the
+ * installation and names the project, the revision and the date of calculation in its exported
+ * image.
  */
 function PlanningWithGantt({
   grid,
@@ -169,8 +170,8 @@ export default async function PlanningPage({
     screen.kind === "main"
       ? findOffer(screen.reading.revision?.available_commands ?? [], "generate_skeleton")
       : undefined;
-  // One address asked for the whole screen: the structure chosen in the banner and a sort or a filter
-  // of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
+  // One address asked for the whole screen: the structure chosen in the banner and a sort or a
+  // filter of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
   return (
     <PendingAddress>
       <ContextBanner

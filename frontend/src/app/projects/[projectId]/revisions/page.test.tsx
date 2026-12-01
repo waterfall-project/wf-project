@@ -158,9 +158,9 @@ describe("the screen of the revisions of a project", () => {
   });
 
   // Carries the first sentence of the Vérif of WF-REV-0070-A, the list of the revisions marked,
-  // accessible from the project, its table and its links to open one; and the first of WF-REV-0090-A,
-  // each attribute of a revision present in the history — version name, description, status, date
-  // of marking, reference year, reference character.
+  // accessible from the project, its table and its links to open one; and the first of
+  // WF-REV-0090-A, each attribute of a revision present in the history — version name, description,
+  // status, date of marking, reference year, reference character.
   it("lists the revisions in the order of the server, each with the attributes the API gives [WF-REV-0070-A] [WF-REV-0090-A]", async () => {
     const page = html(await RevisionsPage(at()));
     // The history is read whole, by the largest page the contract takes (#303).

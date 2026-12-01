@@ -3,12 +3,12 @@
 /**
  * Undo and redo of the entries of a revision (WF-IHM-0110), placed where they act — in the bar of a
  * grid that enters a revision in progress, in the menu of its cells, and by Ctrl+Z and Ctrl+Shift+Z
- * on the grid. The undoing is the server's, never a stack in the browser (WF-ARC-0070): a grid whose
- * screen wires them (`UndoControl`, `useUndoRedo`) sends `undoLastChange` and `redoLastUndo`, and
- * tells a refusal as every screen does. One whose screen does not — the estimate and the remaining to
- * commit, until their entries are recorded — keeps them unavailable, and says why: the buttons and
- * the entries of the menu are reached by the keyboard, marked `aria-disabled` and described by the
- * reason, and the shortcut tells it in a region announced.
+ * on the grid. The undoing is the server's, never a stack in the browser (WF-ARC-0070): a grid
+ * whose screen wires them (`UndoControl`, `useUndoRedo`) sends `undoLastChange` and `redoLastUndo`,
+ * and tells a refusal as every screen does. One whose screen does not — the estimate and the
+ * remaining to commit, until their entries are recorded — keeps them unavailable, and says why: the
+ * buttons and the entries of the menu are reached by the keyboard, marked `aria-disabled` and
+ * described by the reason, and the shortcut tells it in a region announced.
  *
  * Only a grid whose revision in progress is entered by its command `edit_*` offers them: none
  * undoes a marking, an import applied or the exclusion of a line of actual cost.
@@ -81,7 +81,10 @@ export interface UndoControl {
   readonly press: (command: UndoCommand) => void;
   /** Whether a write of the structure, an undo included, is under way. */
   readonly busy: boolean;
-  /** Whether the structure is read anew after a command lost once sent (US-2240): `busy` says so too. */
+  /**
+   * Whether the structure is read anew after a command lost once sent (US-2240): `busy` says so
+   * too.
+   */
   readonly reading: boolean;
   /** The outcome of the last command, to tell when it was refused; none before any. */
   readonly outcome: Outcome<unknown> | undefined;
@@ -123,8 +126,8 @@ export interface UndoShortcut {
 }
 
 /**
- * Take Ctrl+Z and Ctrl+Shift+Z on a grid that offers the commands; none, and nothing is taken. Wired,
- * the key asks the server; unwired, it is told unavailable.
+ * Take Ctrl+Z and Ctrl+Shift+Z on a grid that offers the commands; none, and nothing is taken.
+ * Wired, the key asks the server; unwired, it is told unavailable.
  */
 export function useUndoShortcut(offered: boolean | undefined, control?: UndoControl): UndoShortcut {
   const [told, setTold] = useState<UndoShortcut["told"]>();
@@ -223,8 +226,9 @@ export function UndoCommands({ control }: { readonly control?: UndoControl | und
             size="icon"
             aria-label={t(command)}
             className="size-7"
-            // A write under way: the button is marked inactive, as the inline confirmations are, and
-            // pressed does nothing (`useUndoRedo`); `buttonVariants` draws `aria-disabled` itself.
+            // A write under way: the button is marked inactive, as the inline confirmations are,
+            // and pressed does nothing (`useUndoRedo`); `buttonVariants` draws `aria-disabled`
+            // itself.
             {...(control?.busy === true ? { "aria-disabled": true } : {})}
             onClick={
               control === undefined || control.busy
@@ -248,11 +252,11 @@ export function UndoCommands({ control }: { readonly control?: UndoControl | und
  * by a click, a touch or the keyboard — it opens the whole text beside it (#3150). The tooltip of a
  * command opens on hover and on the focus, never on a touch, which does not always give the focus;
  * the description of each command (`id`) reads the whole text to a screen reader. Opened, it leaves
- * the focus on its button: it holds nothing to reach, and the focus given to it was kept there — Tab
- * did nothing, the popover looping on itself, as a browser showed (#3265) —; Tab goes on from the
- * button and closes it, Escape closes it, the focus on the button. Pressed, the popover opens the whole text:
- * the box keeps no tooltip of its own (`data-no-tooltip`, which the guard of legibility reads), a
- * second one would say the same twice, and a button bears no `title` (#5249).
+ * the focus on its button: it holds nothing to reach, and the focus given to it was kept there —
+ * Tab did nothing, the popover looping on itself, as a browser showed (#3265) —; Tab goes on from
+ * the button and closes it, Escape closes it, the focus on the button. Pressed, the popover opens
+ * the whole text: the box keeps no tooltip of its own (`data-no-tooltip`, which the guard of
+ * legibility reads), a second one would say the same twice, and a button bears no `title` (#5249).
  */
 function UnavailableReason({ id }: { readonly id: string }) {
   const t = useTranslations("grid.undo");
@@ -322,12 +326,14 @@ function openFromKeyboard(event: KeyboardEvent<HTMLElement>): boolean {
 
 /**
  * The commands a screen gives the menu of a cell, on the cell it opened on — its position and its
- * element, where a dialog it opens gives the focus back —; `took` tells the menu that a command took
- * the focus elsewhere, which the menu, closing, leaves there.
+ * element, where a dialog it opens gives the focus back —; `took` tells the menu that a command
+ * took the focus elsewhere, which the menu, closing, leaves there.
  */
 export type MenuCommands = (opened: MenuOpened) => ReactNode;
 
-/** The cell a menu opened on — its position and its element —, and how a command tells it moved on. */
+/**
+ * The cell a menu opened on — its position and its element —, and how a command tells it moved on.
+ */
 interface MenuOpened {
   readonly at: CellPosition | undefined;
   readonly cell: HTMLElement | undefined;
@@ -335,9 +341,9 @@ interface MenuOpened {
 }
 
 /**
- * The commands a screen gives the rows of a grid — those of the work breakdown —: in its bar, on the
- * row of the active cell, none on the header or in an empty grid; in the menu of a cell, on its row;
- * each also given the rows it acts on, the selection the row stands in or the row alone.
+ * The commands a screen gives the rows of a grid — those of the work breakdown —: in its bar, on
+ * the row of the active cell, none on the header or in an empty grid; in the menu of a cell, on its
+ * row; each also given the rows it acts on, the selection the row stands in or the row alone.
  */
 export type RowCommands<Row> = RowCommandsOf<Row> & RowDragging<Row>;
 
@@ -353,8 +359,8 @@ interface RowCommandsOf<Row> {
     },
   ) => ReactNode;
   /**
-   * The keys of the commands, on the row of the active cell: whether the key pressed is one of them,
-   * in which case the grid takes it. None, and the screen has no key.
+   * The keys of the commands, on the row of the active cell: whether the key pressed is one of
+   * them, in which case the grid takes it. None, and the screen has no key.
    */
   readonly keys?:
     | ((row: Row | undefined, event: KeyboardEvent<HTMLElement>, rows: readonly Row[]) => boolean)
@@ -362,8 +368,8 @@ interface RowCommandsOf<Row> {
   /** What the commands put around the grid: the dialogs they open, what they answered. */
   readonly around?: ReactNode;
   /**
-   * The row a command was refused at, and the identifier of the sentence that says why: the grid marks
-   * its label and has it describe the refusal.
+   * The row a command was refused at, and the identifier of the sentence that says why: the grid
+   * marks its label and has it describe the refusal.
    */
   readonly refused?: { readonly row: Row; readonly described: string } | undefined;
   /**
@@ -372,9 +378,9 @@ interface RowCommandsOf<Row> {
    */
   readonly moved?: RowMoved<Row> | undefined;
   /**
-   * Count a write of the grid itself — a cell entered, a block pasted — among those the commands wait
-   * for: the grid is busy, and offers no gesture, until it answered (#1224). None, and the commands
-   * wait for their own writes alone.
+   * Count a write of the grid itself — a cell entered, a block pasted — among those the commands
+   * wait for: the grid is busy, and offers no gesture, until it answered (#1224). None, and the
+   * commands wait for their own writes alone.
    */
   readonly writing?: ((write: Promise<unknown>) => void) | undefined;
 }
@@ -398,9 +404,9 @@ export interface RowMoved<Row> {
 }
 
 /**
- * The commands of a screen on the rows of a grid, each found by its index among those shown — in the
- * bar, that of the active cell; in the menu, that of the cell it opened on —, with the rows it acts
- * on from there (`acted`), and how the rows a write answered take the place of those read
+ * The commands of a screen on the rows of a grid, each found by its index among those shown — in
+ * the bar, that of the active cell; in the menu, that of the cell it opened on —, with the rows it
+ * acts on from there (`acted`), and how the rows a write answered take the place of those read
  * (`applied`); nothing when the screen gives none.
  */
 export function onRows<Row>(
@@ -443,16 +449,16 @@ export function writingOf<Row>(
 }
 
 /**
- * Whether the commands of a grid's screen wait for a write — theirs or the grid's — or for the reading
- * anew that follows: the confirmation of a paste waits with them (#1224).
+ * Whether the commands of a grid's screen wait for a write — theirs or the grid's — or for the
+ * reading anew that follows: the confirmation of a paste waits with them (#1224).
  */
 export function busyOf<Row>(commands: RowCommands<Row> | undefined, lost = false): boolean {
   return lost || commands?.busy === true;
 }
 
 /**
- * Whether the cells of a grid have a menu, which they announce: the commands of its screen, undo and
- * redo, or its folding.
+ * Whether the cells of a grid have a menu, which they announce: the commands of its screen, undo
+ * and redo, or its folding.
  */
 export function hasCellMenu(
   undoable: boolean | undefined,
@@ -473,10 +479,10 @@ function ScreenMenuItems({
 /**
  * Give the cells of a grid their menu — by a right click, Shift+F10 or the Menu key —, which holds
  * the commands its screen gives it (`MenuCommands`); undo and redo, unavailable and saying why, on
- * the body of a grid that offers them; and, in a tree grid, the folding of the row of the cell, which
- * the keys of the folding do not reach in every browser (`FoldMenuItems`). Nothing in a grid that
- * offers none of them. The menu adds no stop to the order of tabulation; once a row is folded from
- * it, the focus goes back to the active cell.
+ * the body of a grid that offers them; and, in a tree grid, the folding of the row of the cell,
+ * which the keys of the folding do not reach in every browser (`FoldMenuItems`). Nothing in a grid
+ * that offers none of them. The menu adds no stop to the order of tabulation; once a row is folded
+ * from it, the focus goes back to the active cell.
  */
 export function CellMenu({
   offered,

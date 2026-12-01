@@ -82,7 +82,8 @@ export async function testRealm(): Promise<TestRealm> {
   const presentedCodes: string[] = [];
   const issued: string[] = [];
 
-  // Issued now, good for five minutes, by the realm, for the front: unless the claims say otherwise.
+  // Issued now, good for five minutes, by the realm, for the front: unless the claims say
+  // otherwise.
   const sign = (claims: Record<string, unknown>, key = privateKey) => {
     const now = Math.floor(Date.now() / 1000);
     const issued = { iss: TEST_SETTINGS.realmAddress, aud: FRONT_CLIENT, iat: now, exp: now + 300 };

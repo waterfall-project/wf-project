@@ -10,8 +10,8 @@
  * (WF-ARC-0070).
  *
  * The page reads them on the server and hands them to the grid as they are: data only, the link of
- * each task to its row in the planning grid already written (`TaskLink`). No module here is a client
- * one.
+ * each task to its row in the planning grid already written (`TaskLink`). No module here is a
+ * client one.
  */
 import type { components } from "@/api/generated/schema";
 
@@ -29,7 +29,9 @@ export type MonthHours = Readonly<Record<string, string>>;
 
 /** A row of the detail: a role, or a task under it. */
 export interface DetailRow {
-  /** The identity of the row: the role, or the role and the task, which may be under several roles. */
+  /**
+   * The identity of the row: the role, or the role and the task, which may be under several roles.
+   */
   readonly key: string;
   /** The role a task is under; none for a role. */
   readonly parent: string | null;

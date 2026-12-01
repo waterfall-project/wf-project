@@ -21,7 +21,10 @@ import { API, accountToken, type LocalPerson } from "./service/realm";
 
 type Schemas = components["schemas"];
 
-/** The nature and the category a path of the deactivated makes of its own, and how the screen names them. */
+/**
+ * The nature and the category a path of the deactivated makes of its own, and how the screen names
+ * them.
+ */
 export interface Deactivable {
   readonly natureCode: string;
   readonly natureLabel: string;
@@ -86,7 +89,9 @@ export function costsApi(
     }
     return found;
   };
-  /** The nature given the state asked; its categories go with it once deactivated (WF-REF-0010-A). */
+  /**
+   * The nature given the state asked; its categories go with it once deactivated (WF-REF-0010-A).
+   */
   const activate = async (code: string, isActive: boolean): Promise<void> => {
     const { cost_type_id: id, lock_version } = await nature(code);
     const answer = await calls.put(`${API}/reference/cost-types/${id}/activation`, {
@@ -128,7 +133,10 @@ export function costsApi(
   };
 }
 
-/** The tables of the natures and of the categories, and what the paths of the deactivated read of them. */
+/**
+ * The tables of the natures and of the categories, and what the paths of the deactivated read of
+ * them.
+ */
 export function costTables(page: Page, own: Deactivable) {
   const natures = page.getByRole("grid", { name: "Natures de coût" });
   const categories = page.getByRole("grid", { name: "Catégories de coût" });
@@ -173,7 +181,9 @@ export const stateChip = (region: Locator, state: string) =>
 export const liftState = (region: Locator, state: string) =>
   region.getByRole("button", { name: `Retirer le filtre État : ${state}` });
 
-/** A dialog opened by its command, pressed again until React opens it, and never once it is open. */
+/**
+ * A dialog opened by its command, pressed again until React opens it, and never once it is open.
+ */
 export async function openDialog(page: Page, dialog: Locator, region: string, command: string) {
   await expect(async () => {
     if (!(await dialog.isVisible())) {

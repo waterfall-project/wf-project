@@ -186,7 +186,9 @@ test("scrolls through the thousand tasks and their lines, its header and its tot
   await expect(totals).toBeInViewport({ ratio: 1 });
 });
 
-/** [US-3730] The separator spans the whole height of the frame, header and rows, with its cursor. */
+/**
+ * [US-3730] The separator spans the whole height of the frame, header and rows, with its cursor.
+ */
 async function expectFullHeight(handle: Locator, frame: Locator): Promise<void> {
   const [grip, bounds] = await Promise.all([handle.boundingBox(), frame.boundingBox()]);
   expect(grip?.height).toBeGreaterThan(200);
@@ -353,7 +355,8 @@ test.describe("on a narrow window", () => {
     const box = scroller(planning);
     const gantt = planning.getByRole("columnheader", { name: "Gantt" });
     const label = planning.getByRole("columnheader", { name: "Libellé" });
-    // The separator is beside the frame, over it, not in the grid: a separator is no part of a grid.
+    // The separator is beside the frame, over it, not in the grid: a separator is no part of a
+    // grid.
     const handle = page.getByRole("separator", { name: "Largeur du Gantt" });
     // The right edge of the rows of the frame, and that of a cell.
     const edge = () =>
@@ -463,9 +466,9 @@ test("shows the sort asked without waiting for the server actions of the page, i
   // (`HELD`): more than the thirty seconds of a test.
   test.slow();
   // Every server action of the page held longer than the wait of an address (`HELD`) — the
-  // preference of the sort among them. Next shows a navigation only once the server actions dispatched after it
-  // have answered: the preference is written once the sort is shown, and the page opens without
-  // any — an action goes to the address the page shows as it is dispatched.
+  // preference of the sort among them. Next shows a navigation only once the server actions
+  // dispatched after it have answered: the preference is written once the sort is shown, and the
+  // page opens without any — an action goes to the address the page shows as it is dispatched.
   const dispatched: string[] = [];
   // The actions held are let go before the test ends, whatever it ends in (#1720).
   const held = await holdRoute(page, `**${GRID}*`, async (route, released) => {
@@ -624,7 +627,8 @@ test("sorts the lines under each task of the estimate by their amount, in both w
     expect((await amounts()).map(plain)).toEqual(["3 000,00 €", "1 000,00 €", "2 000,00 €"]);
   }).toPass({ timeout: WORKING });
 
-  // Ascending: the lines are reordered under their task, the two tasks stay where the plan puts them.
+  // Ascending: the lines are reordered under their task, the two tasks stay where the plan puts
+  // them.
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "ascending", { timeout: WORKING });
   await expect(async () => {

@@ -25,12 +25,12 @@ import { isServerAction } from "./server-action";
 
 // Every path is tagged `@shared` (EP-09, US-1640): it plays against the fake back, and against the
 // service when the service serves what it reads. The paths below that read the witness's own
-// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`, EP-13) —
-// stay guarded by `inService`; a short path, not guarded, reads the cards of the indicators and the
-// link to the workload on a project the run creates; the paths that write play against the
+// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`, EP-13)
+// — stay guarded by `inService`; a short path, not guarded, reads the cards of the indicators and
+// the link to the workload on a project the run creates; the paths that write play against the
 // service on a project the run creates (`seedPlanning`, `bringInProgress`, #2193), the last of the
-// file. The fake back serves the first example of each read, whatever it asks: the structure of
-// the volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks, where the service
+// file. The fake back serves the first example of each read, whatever it asks: the structure of the
+// volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks, where the service
 // renders the lines of the tasks started alone; the page tests prove what the screen asks —, the
 // indicators of the remaining to commit of the witness, and its Kanban on 3 June 2026. The journey
 // reads the structure by marks the generator writes (`test_the_marks_the_journeys_read`): row 3, a
@@ -450,11 +450,11 @@ test("carries a line to a sub-project from the menu of its cell, and takes it ou
 }) => {
   test.skip(inService, FAKE_BACK_KEEPS_NOTHING);
   // Le passage à un autre sous-projet d'une ligne d'une tâche non démarrée aboutit. The fake back
-  // keeps nothing, and serves the first example of `updateEstimateLine` whatever was sent, the entry
-  // of a figure of another line: what the grid sends, and the line answered shown in the column,
-  // are proven by `choice-menu.dom.test.tsx`; the journey proves the column, the menu and the
-  // sentence the screen says, in a browser. Row 24 of the example is a line of a task not started,
-  // « Mise en service sur site », which names its sub-project among the fields it accepts.
+  // keeps nothing, and serves the first example of `updateEstimateLine` whatever was sent, the
+  // entry of a figure of another line: what the grid sends, and the line answered shown in the
+  // column, are proven by `choice-menu.dom.test.tsx`; the journey proves the column, the menu and
+  // the sentence the screen says, in a browser. Row 24 of the example is a line of a task not
+  // started, « Mise en service sur site », which names its sub-project among the fields it accepts.
   test.slow();
   await openHydrated(page, `${IN_REVISION}/remaining`);
   const grid = page.getByRole("treegrid", { name: "Grille de reste à engager" });
@@ -644,12 +644,12 @@ async function referenceOf(page: Page, seeded: Seeded) {
 
 /**
  * The figures the service serves for the project in progress (`getProjectIndicators`, WF-IND-0010),
- * read by the API under the token of its creator: the reference budget, and the planned value of the
- * current day, with the day the service computed it (`context.computed_at`, taken in the time zone of
- * the installation, the one the service counts its calendar days in: US-2200). `as_of` pins neither:
- * the project has no revision marked In progress (the one it has was marked before the passage, and
- * kept no indicator: 409), and a reading kept at the marking would be immune to the gesture, so it
- * could not see a drift the gesture caused.
+ * read by the API under the token of its creator: the reference budget, and the planned value of
+ * the current day, with the day the service computed it (`context.computed_at`, taken in the time
+ * zone of the installation, the one the service counts its calendar days in: US-2200). `as_of` pins
+ * neither: the project has no revision marked In progress (the one it has was marked before the
+ * passage, and kept no indicator: 409), and a reading kept at the marking would be immune to the
+ * gesture, so it could not see a drift the gesture caused.
  */
 async function figuresOf(calls: APIRequestContext, seeded: Seeded) {
   const read = await calls.get(`${API}/projects/${seeded.ids.project}/indicators`, {
@@ -681,9 +681,9 @@ async function figuresBefore(calls: APIRequestContext, seeded: Seeded) {
 }
 
 /**
- * The figures read again after the gesture are those of before (WF-RAE-0040-A): the reference budget
- * always, the planned value when the two readings were computed the same day (a run over midnight
- * moves it, and says nothing of the gesture).
+ * The figures read again after the gesture are those of before (WF-RAE-0040-A): the reference
+ * budget always, the planned value when the two readings were computed the same day (a run over
+ * midnight moves it, and says nothing of the gesture).
  */
 async function expectFiguresKept(
   calls: APIRequestContext,

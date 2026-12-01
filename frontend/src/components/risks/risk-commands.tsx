@@ -6,23 +6,23 @@
  * that go with it (`RiskCommands`: « Réexaminer », « Déclarer survenu », « Supprimer le risque »).
  *
  * « Identifier un risque » follows `declare_risk` as the revision lists it: absent, nothing is
- * offered; listed, available or not, it is shown — unavailable, `aria-disabled` and described by the
- * conditions it lacks: the revision marked, a processing under way, no task in the main structure
- * (`at_least_one_task`), no active category of the type provision for risks
+ * offered; listed, available or not, it is shown — unavailable, `aria-disabled` and described by
+ * the conditions it lacks: the revision marked, a processing under way, no task in the main
+ * structure (`at_least_one_task`), no active category of the type provision for risks
  * (`active_provision_category`, WF-RIS-0010) —, a press saying nothing more than the description.
  * The declaration is made by the form (`RiskForm`); the server judges it all the same, and a 409 it
- * opposes is told under the form, which stays open. Once declared, the risk opens its estimate of its
- * own — the structure the server names (`structure_id`) — in the grid of the estimate, where the
- * gestures of the structure apply (WF-RIS-0030, US-0500, US-0460), for a session that may read the
- * estimate; for another, the screen says the risk declared and stays.
+ * opposes is told under the form, which stays open. Once declared, the risk opens its estimate of
+ * its own — the structure the server names (`structure_id`) — in the grid of the estimate, where
+ * the gestures of the structure apply (WF-RIS-0030, US-0500, US-0460), for a session that may read
+ * the estimate; for another, the screen says the risk declared and stays.
  *
  * « Modifier » follows `update` as the risk lists it, and the form `update_provision` for the
- * category, the sub-project and the task of its provision (`RiskForm`). Both commands wait, inactive
- * and saying why, while a write of their form is under way — its dialog closed — (défaut n° 24 de
- * `typescript.md`): a form opened anew would write from the version the answer is about to replace.
- * An answer closes the opening it was sent from, never one opened since, and leads away only from
- * the screen it was sent from. The modification answered is shown by the command and its form while it
- * is newer than the risk read; the page is read anew.
+ * category, the sub-project and the task of its provision (`RiskForm`). Both commands wait,
+ * inactive and saying why, while a write of their form is under way — its dialog closed — (défaut
+ * n° 24 de `typescript.md`): a form opened anew would write from the version the answer is about to
+ * replace. An answer closes the opening it was sent from, never one opened since, and leads away
+ * only from the screen it was sent from. The modification answered is shown by the command and its
+ * form while it is newer than the risk read; the page is read anew.
  *
  * Every prop is data, never a function: a server component hands it over (défaut n° 12 de
  * `typescript.md`). The address of the estimate is the base the structure is added to.
@@ -66,7 +66,8 @@ function estimateOf(base: string, structure: string): string {
 
 /**
  * « Identifier un risque », as `declare_risk` lists it, and its form; once declared, the risk opens
- * its own estimate in the grid of the estimate (`estimate`, none for a session that may not read it).
+ * its own estimate in the grid of the estimate (`estimate`, none for a session that may not read
+ * it).
  */
 export function IdentifyRisk({
   projectId,
@@ -112,8 +113,8 @@ export function IdentifyRisk({
           options={options ?? NO_OPTIONS}
           onDone={(risk) => {
             say(t("identified", { name: risk.label }), { object: risk.label });
-            // Closed, and left for the estimate of the risk, if it is still the opening the answer was
-            // sent from and the screen is still shown, never a later opening.
+            // Closed, and left for the estimate of the risk, if it is still the opening the answer
+            // was sent from and the screen is still shown, never a later opening.
             if (current.current !== open) {
               return;
             }
@@ -133,16 +134,16 @@ export function IdentifyRisk({
 
 /**
  * Read the risk anew when the commands are shown — at the mount of the detail, and again when the
- * screen is shown after a tab was left or a page restored from the memory of the browser. The reading
- * is launched at the mount, not awaited: a write that goes out before it returns still carries the
- * counter read before. An entry in the own estimate of the risk, made meanwhile, advances
- * `Risk.lock_version` and answers no counter of the risk (#1626, the contract does not change). The
- * gesture is a navigation in the same tab — the detail leads to the own estimate, one enters a cell,
- * one comes back —, which fires neither `visibilitychange` nor `pageshow` and which the router of Next
- * restores from its cache, with the counter read before: the reading at the mount is the one that
- * holds it. That write is refused with 412, and the offer to read the page anew resolves it
- * (WF-IHM-0110). One reading per mount: the page read anew keeps the commands mounted, so nothing
- * loops.
+ * screen is shown after a tab was left or a page restored from the memory of the browser. The
+ * reading is launched at the mount, not awaited: a write that goes out before it returns still
+ * carries the counter read before. An entry in the own estimate of the risk, made meanwhile,
+ * advances `Risk.lock_version` and answers no counter of the risk (#1626, the contract does not
+ * change). The gesture is a navigation in the same tab — the detail leads to the own estimate, one
+ * enters a cell, one comes back —, which fires neither `visibilitychange` nor `pageshow` and which
+ * the router of Next restores from its cache, with the counter read before: the reading at the
+ * mount is the one that holds it. That write is refused with 412, and the offer to read the page
+ * anew resolves it (WF-IHM-0110). One reading per mount: the page read anew keeps the commands
+ * mounted, so nothing loops.
  */
 function useRereadWhenShown(): void {
   const router = useRouter();
@@ -164,14 +165,14 @@ function useRereadWhenShown(): void {
 
 /**
  * The commands of the detail of a risk — « Modifier », « Réexaminer », « Déclarer survenu » and
- * « Supprimer le risque » — as the risk lists them. What a write of a risk leaves — that it is under
- * way, the answer it brought — outlives the form and the detail of the risk, by risk, for the
+ * « Supprimer le risque » — as the risk lists them. What a write of a risk leaves — that it is
+ * under way, the answer it brought — outlives the form and the detail of the risk, by risk, for the
  * modification and the review alike, both writing from the version of the risk: the detail shown
  * again finds the commands waiting, and writes from the version answered, never from the one read
  * before (défaut n° 24 de `typescript.md`). The risk the commands present is the answer while it is
  * newer than the risk read, so that the commands a review changes — a risk dismissed no longer
- * declared occurred — follow it before the page is read anew. The dialogs and the statuses are those
- * of the risk shown alone. The risk is read anew when the commands are shown (#1626).
+ * declared occurred — follow it before the page is read anew. The dialogs and the statuses are
+ * those of the risk shown alone. The risk is read anew when the commands are shown (#1626).
  */
 export function RiskCommands({
   projectId,
@@ -180,7 +181,9 @@ export function RiskCommands({
 }: {
   readonly projectId: string;
   readonly risk: Risk;
-  /** What the provision is chosen among; read while the risk lists `update` or `review` available. */
+  /**
+   * What the provision is chosen among; read while the risk lists `update` or `review` available.
+   */
   readonly options: ProvisionOptions | undefined;
 }) {
   const [writes, setWrites] = useState<Readonly<Record<string, Write>>>({});
@@ -240,8 +243,9 @@ interface Write {
 }
 
 /**
- * « Modifier » of the risk shown: its dialog and its status are its own, and end with it; the refusal
- * of a write answered once the dialog is gone is kept by the detail (`RiskCommands`), by risk.
+ * « Modifier » of the risk shown: its dialog and its status are its own, and end with it; the
+ * refusal of a write answered once the dialog is gone is kept by the detail (`RiskCommands`), by
+ * risk.
  */
 function ModifyRiskShown({
   projectId,

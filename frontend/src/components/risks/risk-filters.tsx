@@ -10,8 +10,8 @@
  * nothing (WF-ARC-0020). A side the server refused (422) is said at its field.
  *
  * And the shortcut of the periodic review (WF-RIS-0020): « Non réexaminés depuis le dernier
- * marquage » ends the period of the last review at the day of the last marking of the project, as the
- * server lists it, so that the register shows the risks whose probability has not been reviewed
+ * marquage » ends the period of the last review at the day of the last marking of the project, as
+ * the server lists it, so that the register shows the risks whose probability has not been reviewed
  * since; the server filters. It looks like a filter: outlined, marked by a circle that is checked
  * while it holds, never filled.
  */
@@ -87,8 +87,8 @@ export function UnreviewedSince({ day }: { readonly day: string }) {
 
 /**
  * The panel of the filters of the register: what the address asks, the refusals of the server
- * (`fields` of its 422). The shortcut of the review stands beside the bar (`UnreviewedSince`), within
- * reach with the panel closed.
+ * (`fields` of its 422). The shortcut of the review stands beside the bar (`UnreviewedSince`),
+ * within reach with the panel closed.
  */
 export function RiskFilterPanel({
   states,

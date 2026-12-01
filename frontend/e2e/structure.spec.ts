@@ -18,8 +18,9 @@ import { ScreenSteps } from "./screen-steps";
 // (`structures`, WF-DEV-0050, WF-RAE-0040); and the first example of `createNode` and `deleteNode`
 // whatever was sent, which keeps nothing — what the grid sends is proven by
 // `structure-gestures.dom.test.tsx`, the answer it takes here, said in the status of the screen.
-// The journeys read the structure by marks the generator writes (`test_the_marks_the_journeys_read`):
-// row 8, the summary « Poste de commande »; row 9 under it, the task « Câblage des armoires ».
+// The journeys read the structure by marks the generator writes
+// (`test_the_marks_the_journeys_read`): row 8, the summary « Poste de commande »; row 9 under it,
+// the task « Câblage des armoires ».
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const IN_REVISION = `/projects/${PROJECT}/revisions/${REVISION}`;
@@ -107,7 +108,8 @@ test("confirms the deletion of a summary of the planning before it is sent, and 
     /^8 .*Poste de commande/,
   );
 
-  // The summary carries its subordinates away: Ctrl+Delete asks first, and abandoned changes nothing.
+  // The summary carries its subordinates away: Ctrl+Delete asks first, and abandoned changes
+  // nothing.
   await page.keyboard.press("Control+Delete");
   const confirm = page.getByRole("dialog", { name: "Supprimer « Poste de commande » ?" });
   await expect(confirm).toContainText("leurs lignes et leurs liaisons");
@@ -137,7 +139,8 @@ test("confirms the deletion of a summary of the planning before it is sent, and 
     "SupprimerCtrl+Suppr",
   ]);
   // Its tooltip opens once the pointer rests on the item, and stays open while the pointer passes
-  // over it, though the modal menu takes the pointer from the rest of the page (US-0580, WCAG 1.4.13).
+  // over it, though the modal menu takes the pointer from the rest of the page (US-0580, WCAG
+  // 1.4.13).
   const remove = menu.getByRole("menuitem", { name: "Supprimer" });
   await remove.hover();
   const tooltip = page.locator("[data-slot=tooltip-content]");
@@ -466,7 +469,8 @@ test("deletes a task at once and a summary after its confirmation against the se
 });
 
 // The estimate grid is served (US-1560): the carry-over of #1057 is played from the grid itself, a
-// task created in the estimate and a line under it, read in the planning, the structure being shared.
+// task created in the estimate and a line under it, read in the planning, the structure being
+// shared.
 test("reads in the planning a task created in the estimate grid, automatic, of one day and without predecessor, and the task indented from the grid, the structure being shared @shared [WF-DEV-0050-A] [WF-PLA-0080-A]", async ({
   page,
 }) => {
@@ -591,8 +595,8 @@ test("reads in the estimate grid a task created in the planning grid and the gro
   await page.keyboard.press("Alt+Shift+ArrowRight");
   await saidAndRead(page, planning, "« Tâche du planning » indentée.");
 
-  // Read in the estimate grid: the same rows, the task created under the one that became its summary,
-  // and the tasks above it unmoved.
+  // Read in the estimate grid: the same rows, the task created under the one that became its
+  // summary, and the tasks above it unmoved.
   await openHydrated(page, `${seeded.revision}/estimate`);
   const estimate = page.getByRole("treegrid", { name: "Grille de devis" });
   const created = estimate.getByRole("row", { name: /^7 .*Tâche du planning/ });
@@ -606,8 +610,9 @@ test("reads in the estimate grid a task created in the planning grid and the gro
   ).toHaveAttribute("aria-level", "1");
 });
 
-// WF-DEV-0020-A: a line of labour is created from a role, its category computed by the server, and a
-// line of expense from a category of expense — the labour and provision categories are not offered.
+// WF-DEV-0020-A: a line of labour is created from a role, its category computed by the server, and
+// a line of expense from a category of expense — the labour and provision categories are not
+// offered.
 test("creates from the estimate grid a line of labour by a role and a line of expense by a category, and reads them in the grid @shared [WF-DEV-0020-A]", async ({
   page,
 }) => {

@@ -45,9 +45,9 @@ const GAP_PX = 8;
 
 /**
  * The minimum height of what holds a grid and its bar: the floor of the frame and the bar, so that
- * the wrappers of a screen that fills the window, which shrink to what is left, never push the frame
- * below its floor over what follows it (#1033); `below` is the height of the pane « Détails » open
- * under the frame, in pixels, which it keeps room for.
+ * the wrappers of a screen that fills the window, which shrink to what is left, never push the
+ * frame below its floor over what follows it (#1033); `below` is the height of the pane « Détails »
+ * open under the frame, in pixels, which it keeps room for.
  */
 export function withBar(rows: number, below = 0): string {
   const pane = below > 0 ? ` + ${String(below + GAP_PX)}px` : "";

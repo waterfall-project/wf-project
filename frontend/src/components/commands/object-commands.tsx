@@ -10,15 +10,16 @@
  * background task it starts to the tracker of the shell (`MarkCommand`); so are the exits of the
  * lifecycle of a project, which open their confirmation (`ExitCommand`), the opening of the
  * current revision and its abandon (`revision-commands.tsx`), the designation of the reference
- * being the history's, on the marked revision; the preparation of an amendment (`create_structure`),
- * which leads to its differential; the merge of an amendment (`merge_structure`) is its grid's, the
- * revision not saying which of its amendments it is about (US-0510); the declaration of a risk,
- * which leads to the screen of the risks of the revision, where it is identified (#1438). The exports of a revision are the
- * screen of the imports and exports' to offer, where they are asked (`ExportForm`): the list of
- * the commands of a revision leaves them out. So does it the commands a screen of the revision
- * offers itself: its entries, which each grid takes as the revision lists them (`edit_planning`,
- * `edit_estimate`, `edit_remaining`, `edit_risks`), and the skeleton, which the empty grid of the
- * planning offers (EP-14/L44d).
+ * being the history's, on the marked revision; the preparation of an amendment
+ * (`create_structure`), which leads to its differential; the merge of an amendment
+ * (`merge_structure`) is its grid's, the revision not saying which of its amendments it is about
+ * (US-0510); the declaration of a risk, which leads to the screen of the risks of the revision,
+ * where it is identified (#1438). The exports of a revision are the screen of the imports and
+ * exports' to offer, where they are asked (`ExportForm`): the list of the commands of a revision
+ * leaves them out. So does it the commands a screen of the revision offers itself: its entries,
+ * which each grid takes as the revision lists them (`edit_planning`, `edit_estimate`,
+ * `edit_remaining`, `edit_risks`), and the skeleton, which the empty grid of the planning offers
+ * (EP-14/L44d).
  */
 import Link from "next/link";
 import { useTranslations } from "next-intl";

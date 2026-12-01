@@ -3,9 +3,9 @@
 /**
  * Where a node of the organisation may be moved (WF-REF-0070-A, US-3710): under an active node that
  * is neither itself nor one of its descendants, or to the root. The whole tree read gives the
- * descendants — each node followed by its own, each with its depth —, never the rows the grid shows,
- * which a filter may narrow. The rank among siblings is not moved here: siblings stay by label
- * (#4945, EP-38). The server judges the same rules and has the last word.
+ * descendants — each node followed by its own, each with its depth —, never the rows the grid
+ * shows, which a filter may narrow. The rank among siblings is not moved here: siblings stay by
+ * label (#4945, EP-38). The server judges the same rules and has the last word.
  */
 import type { Choice } from "./kinds";
 import type { OrgNode } from "./resource-grids";

@@ -15,8 +15,8 @@ import { sql } from "./realm";
 // A failed import is followed in the logs of the platform by the one identifier its message gives
 // (WF-OBS-0020-A, US-2900): the project manager of the run exports the estimate of a project she
 // creates and imports it back; the report read, the application is made to break in the database,
-// as a fault of the platform would — a trigger of the table of the imports, for this project alone —,
-// and the worker fails the task with an unexpected error. The message of the shell gives the
+// as a fault of the platform would — a trigger of the table of the imports, for this project alone
+// —, and the worker fails the task with an unexpected error. The message of the shell gives the
 // reference of the failure; the search of the logs of the platform by that reference, as the
 // operator makes it (`make service-logs-search CORRELATION=`), finds the deposit of the file, the
 // opening of the import, the start of the task and its failure.
@@ -42,7 +42,9 @@ function repaired(name: string): void {
   });
 }
 
-/** The story the logs of the platform tell of an identifier, as `make service-logs-search` prints. */
+/**
+ * The story the logs of the platform tell of an identifier, as `make service-logs-search` prints.
+ */
 function story(identifier: string): string {
   // Not the jobserver of the make that plays the paths: this one is a make of its own.
   const environment: NodeJS.ProcessEnv = {

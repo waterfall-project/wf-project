@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the dialog « Insérer une ligne » proposes (US-3650): the nature of the line it is asked from,
- * else the last one a line was created with in the session; the node of the last role employed;
- * and what the revision already employs, which the list shows first. Pure: what the lines the grid
- * has read carry, and what the session remembers, never a calculation of the business
+ * What the dialog « Insérer une ligne » proposes (US-3650): the nature of the line it is asked
+ * from, else the last one a line was created with in the session; the node of the last role
+ * employed; and what the revision already employs, which the list shows first. Pure: what the lines
+ * the grid has read carry, and what the session remembers, never a calculation of the business
  * (WF-ARC-0020). Every grid that offers a line reads, for each of its lines, its role or its
  * category (`REMAINING_FIELDS` included): the nature of the row the dialog is asked from, and what
  * the revision employs, are never a session's guess.

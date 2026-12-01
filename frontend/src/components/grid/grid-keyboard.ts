@@ -113,7 +113,9 @@ export function samePosition(a: CellPosition | undefined, b: CellPosition): bool
   return a?.row === b.row && a.column === b.column;
 }
 
-/** The position a cell of the grid carries, if the element is one — a header or a cell of the body. */
+/**
+ * The position a cell of the grid carries, if the element is one — a header or a cell of the body.
+ */
 export function positionOf(element: EventTarget | null): CellPosition | undefined {
   if (!(element instanceof HTMLElement) || element.dataset.column === undefined) {
     return undefined;
@@ -255,8 +257,8 @@ export interface GridKeyboardOptions<Row extends RowData, Sort extends string, T
   readonly inView: (index: number) => boolean;
   readonly writes: CellWrites<Row, Totals>;
   /**
-   * Whether the grid is read anew after a write of a cell lost once sent (US-2240): no entry starts,
-   * and one under way is kept, not sent, until the reading is back.
+   * Whether the grid is read anew after a write of a cell lost once sent (US-2240): no entry
+   * starts, and one under way is kept, not sent, until the reading is back.
    */
   readonly reading?: boolean | undefined;
   readonly locale: Locale;

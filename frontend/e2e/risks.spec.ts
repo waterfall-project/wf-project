@@ -14,8 +14,8 @@ import { scrollPageToGrid, withinBox } from "./scroll";
 // risks — the register of three risks, one in each state, its matrix, the risk of rewiring and the
 // history of its reviews —, whatever the risk asked: the component and page tests prove what the
 // screen asks of each. The path of the cycle of a risk writes PRJ-001, of which the account of the
-// run is not a contributor (#2193): it stays with the fake back, and its twins play the service on a
-// project of the run (`risks-service.spec.ts`: identify, review, declare occurred).
+// run is not a contributor (#2193): it stays with the fake back, and its twins play the service on
+// a project of the run (`risks-service.spec.ts`: identify, review, declare occurred).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const RISKS = `/projects/${PROJECT}/revisions/${REVISION}/risks`;
@@ -207,7 +207,8 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
       await expect(name).toBeVisible();
     }
   }
-  // The chart draws the identified risks alone, round, in the colour of their zone: no state is named.
+  // The chart draws the identified risks alone, round, in the colour of their zone: no state is
+  // named.
   for (const state of ["Identifié", "Survenu", "Écarté"]) {
     await expect(drawing.locator("text", { hasText: new RegExp(`^${state}$`) })).toHaveCount(0);
   }

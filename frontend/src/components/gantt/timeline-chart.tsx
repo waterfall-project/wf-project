@@ -10,17 +10,18 @@
  *
  * The rectangles lie in lanes (`lanes.ts`): stacked automatically, in the order of the plan, unless
  * the user placed them, and moved from lane to lane by dragging them with the mouse, or by Alt and
- * the up and down arrows on the rectangle the keyboard is on. A move into a lane where the rectangle
- * would overlap another is refused, said, and nothing moves; Escape gives up a drag. The lanes are a
- * display preference of each user, by timeline (`DisplayPreferences.timelines`, WF-ADM-0040),
- * recorded after a pause as the settings of a grid are; moving a lane modifies no task.
+ * the up and down arrows on the rectangle the keyboard is on. A move into a lane where the
+ * rectangle would overlap another is refused, said, and nothing moves; Escape gives up a drag. The
+ * lanes are a display preference of each user, by timeline (`DisplayPreferences.timelines`,
+ * WF-ADM-0040), recorded after a pause as the settings of a grid are; moving a lane modifies no
+ * task.
  *
- * The frieze is one stop of the keyboard, named after the timeline, which moves among its rectangles
- * by the left and right arrows (`aria-activedescendant`), the axis scrolling to keep it in view;
- * each rectangle and each milestone is named by its task, its dates and its lane, and the table
- * under the frieze reads the same (WF-IHM-0100). It is exported as a PNG image as it is laid out
- * (the days off are not tinted), with the name of the timeline, the project, the revision and the
- * date of calculation of the dates (WF-IHM-0130), drawn anew on a canvas as every chart is
+ * The frieze is one stop of the keyboard, named after the timeline, which moves among its
+ * rectangles by the left and right arrows (`aria-activedescendant`), the axis scrolling to keep it
+ * in view; each rectangle and each milestone is named by its task, its dates and its lane, and the
+ * table under the frieze reads the same (WF-IHM-0100). It is exported as a PNG image as it is laid
+ * out (the days off are not tinted), with the name of the timeline, the project, the revision and
+ * the date of calculation of the dates (WF-IHM-0130), drawn anew on a canvas as every chart is
  * (`exportPng`).
  */
 "use client";
@@ -85,7 +86,9 @@ import type { TimelineTask } from "./timeline";
 /** The lanes of a timeline, as the account keeps them. */
 type TimelinePreferences = components["schemas"]["TimelinePreferences"];
 
-/** The height of a lane, and the room a rectangle leaves above and below itself in it, in pixels. */
+/**
+ * The height of a lane, and the room a rectangle leaves above and below itself in it, in pixels.
+ */
 const LANE = 32;
 const INSET = 4;
 
@@ -96,8 +99,8 @@ const FOOT = 36;
 const MILESTONE_NAME = 128;
 
 /**
- * Where the name of a milestone stands against its line, `at` pixels into an axis of `room`: centred
- * on it, but held within the frame near the edges — written inwards, from the line.
+ * Where the name of a milestone stands against its line, `at` pixels into an axis of `room`:
+ * centred on it, but held within the frame near the edges — written inwards, from the line.
  */
 function nameAnchor(at: number, room: number): { readonly shift: number; readonly align: string } {
   if (at < MILESTONE_NAME / 2) {
@@ -350,8 +353,9 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
   }, []);
 
   const labelOf = (id: string) => drawn.rectangles.find((each) => each.id === id)?.label ?? id;
-  // The status of the chart alone, read out beside it: a gesture of the display (a lane, the stacking
-  // of the rectangles) with no object to name, and nothing to note in the history of the messages.
+  // The status of the chart alone, read out beside it: a gesture of the display (a lane, the
+  // stacking of the rectangles) with no object to name, and nothing to note in the history of the
+  // messages.
   const say = (text: string) => {
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };

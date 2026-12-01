@@ -450,8 +450,8 @@ export function PilotHealthView({ health }: { readonly health: Schemas["PilotHea
         ]}
       >
         {health.signals.map((signal, rank) => (
-          // A project may give the same signal twice — two milestones overdue —: its rank tells them
-          // apart.
+          // A project may give the same signal twice — two milestones overdue —: its rank tells
+          // them apart.
           <TableRow key={`${signal.project_id}-${signal.code}-${rank.toString()}`}>
             <TableCell className={CELL}>
               <ProjectLink

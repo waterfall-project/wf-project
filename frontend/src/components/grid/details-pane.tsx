@@ -5,10 +5,10 @@
  * width of its frame, that a screen fills with what it says of the row of the active cell
  * (`DenseGridProps.details`). The pane is the grid's — its state, whether it is open and its
  * height, is a preference of the account kept with the settings of the grid (`details_panel`), its
- * button is in the bar, its handle the separator of the panes (`PaneSeparator`, horizontal, drawn as
- * that of the Gantt) and its keys are those of the grid: Shift and F2 take the focus to it, opening
- * it if it is closed; Escape, pressed in it, gives the focus back to the grid. What the pane holds
- * is the screen's: the grid knows nothing of a description.
+ * button is in the bar, its handle the separator of the panes (`PaneSeparator`, horizontal, drawn
+ * as that of the Gantt) and its keys are those of the grid: Shift and F2 take the focus to it,
+ * opening it if it is closed; Escape, pressed in it, gives the focus back to the grid. What the
+ * pane holds is the screen's: the grid knows nothing of a description.
  */
 "use client";
 
@@ -58,7 +58,10 @@ export interface DetailsPaneControl {
   readonly state: DetailsPanelState;
   /** Open or close the pane, give it a height; recorded with the settings of the grid. */
   readonly change: (next: Partial<DetailsPanelState>) => void;
-  /** Open the pane: the same function for as long as the grid lives, for the cells that hold it (#5202). */
+  /**
+   * Open the pane: the same function for as long as the grid lives, for the cells that hold it
+   * (#5202).
+   */
   readonly open: () => void;
   /** The key down on the body of the grid: Shift and F2 open the pane and give it the focus. */
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -67,8 +70,8 @@ export interface DetailsPaneControl {
 
 /**
  * Hold the pane of a grid: as the account keeps it, then as the user sets it — closed, 260 pixels
- * high, for an account that never set it. A change is kept in `extraRef`, which the grid records with
- * its settings once the user pauses (`record`): a grid that never changes it records none.
+ * high, for an account that never set it. A change is kept in `extraRef`, which the grid records
+ * with its settings once the user pauses (`record`): a grid that never changes it records none.
  */
 export function useDetailsPane(
   preferences: GridPreferences | undefined,
@@ -187,7 +190,8 @@ export function DetailsPane({
       style={{ height }}
       className="relative w-full shrink-0 rounded-md border bg-background"
     >
-      {/* The handle lies inside the pane, on its top edge: it covers nothing of the frame above. */}
+      {/* The handle lies inside the pane, on its top edge: it covers nothing of the frame
+         above. */}
       <PaneSeparator
         orientation="horizontal"
         label={t("resize")}
@@ -207,7 +211,8 @@ export function DetailsPane({
         tabIndex={-1}
         className="h-full overflow-auto px-3 pt-4 pb-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
         onKeyDown={(event) => {
-          // The editor may have taken the key itself (`defaultPrevented`): the pane gives the focus back all the same.
+          // The editor may have taken the key itself (`defaultPrevented`): the pane gives the focus
+          // back all the same.
           if (event.key === "Escape" && !event.nativeEvent.isComposing) {
             event.preventDefault();
             onEscape();

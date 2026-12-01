@@ -17,7 +17,9 @@ export interface ScaleWritten extends ScaleComparison {
   readonly passes: number;
 }
 
-/** The comparison in the file, none when there is no file; a file that is no comparison is refused. */
+/**
+ * The comparison in the file, none when there is no file; a file that is no comparison is refused.
+ */
 export function scaleRead(file: string): ScaleWritten | undefined {
   if (file === "" || !existsSync(file)) {
     return undefined;

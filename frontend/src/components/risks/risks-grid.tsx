@@ -37,7 +37,9 @@ export interface RisksGridProps {
   /** The states and the filters of the columns the address asks, told as chips under the bar. */
   readonly states?: readonly RiskState[] | undefined;
   readonly filters?: RiskFilters | undefined;
-  /** The day of the last marking of the project, for the shortcut of the review; none, no shortcut. */
+  /**
+   * The day of the last marking of the project, for the shortcut of the review; none, no shortcut.
+   */
   readonly lastMarkedOn?: string | undefined;
   /** The filters of the screen, which the bar folds into its panel (#2916); none, no panel. */
   readonly panel?: ReactNode;

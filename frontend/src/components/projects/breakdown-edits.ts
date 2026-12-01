@@ -32,7 +32,10 @@ export interface Slot {
   readonly kind: BreakdownKind;
   readonly pointer: string;
   readonly element: { label: string };
-  /** The list of what is sent it stands in, among its siblings: the work packages, or those of its parent. */
+  /**
+   * The list of what is sent it stands in, among its siblings: the work packages, or those of its
+   * parent.
+   */
   readonly list: object[];
   /** The list of what it holds — its order items, its deliverables; none under a deliverable. */
   readonly children?: object[];
@@ -41,7 +44,9 @@ export interface Slot {
   readonly remove: () => void;
 }
 
-/** The work breakdown of a reading as `setWorkBreakdown` writes it: each element, without its mark. */
+/**
+ * The work breakdown of a reading as `setWorkBreakdown` writes it: each element, without its mark.
+ */
 export function written(reading: WorkBreakdown): WorkPackage[] {
   return reading.work_packages.map(({ work_package_id, label, order_items }) => ({
     work_package_id,
@@ -98,12 +103,17 @@ export function slots(packs: WorkPackage[]): Slot[] {
   });
 }
 
-/** What a gesture sends: the work breakdown, the pointer of the element it adds or renames, its label. */
+/**
+ * What a gesture sends: the work breakdown, the pointer of the element it adds or renames, its
+ * label.
+ */
 export interface Edit {
   readonly sent: BreakdownWrite;
   /** The pointer of the element added or renamed; none for a deletion. */
   readonly at: string | undefined;
-  /** The label of the element the gesture is about, as the reading holds it — not as a row shows it. */
+  /**
+   * The label of the element the gesture is about, as the reading holds it — not as a row shows it.
+   */
   readonly label: string;
 }
 

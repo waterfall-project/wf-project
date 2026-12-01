@@ -19,8 +19,8 @@ import { PENDING_DAY } from "@/components/grid/chip-kit";
 import { type UserFilters, useUserChips } from "./user-chips";
 import { USER_KEPT } from "./user-address";
 
-// The chips of every filter of the table of the accounts, told from the address (#2916): their text,
-// the address once each is lifted, and their count on the button of the filters.
+// The chips of every filter of the table of the accounts, told from the address (#2916): their
+// text, the address once each is lifted, and their count on the button of the filters.
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 const page = vi.hoisted(() => ({ path: "/admin/users", search: "" }));
 
@@ -110,7 +110,9 @@ afterEach(() => {
 const NODE = nodes[0] ?? { id: "", code: "", label: "", level: 1 };
 const ROLE = roles[0] ?? { id: "", label: "" };
 
-/** The days of the periods: the 1st to the 5th of March, the end excluded as the contract has it. */
+/**
+ * The days of the periods: the 1st to the 5th of March, the end excluded as the contract has it.
+ */
 const FROM = "2026-03-01T00:00:00.000Z";
 const TO = "2026-03-06T00:00:00.000Z";
 
@@ -301,7 +303,8 @@ describe("the chips of the filters of the accounts", () => {
   });
 
   it("leave the focus where it is when a chip lifted changes nothing of the address, the chips going later [WF-IHM-0130-A] (#2916)", async () => {
-    // The chip told by the props and not by the address: lifting it asks no navigation that would arrive.
+    // The chip told by the props and not by the address: lifting it asks no navigation that would
+    // arrive.
     page.search = "";
     const { rerender } = render(table({ active: true }));
     await userEvent.click(
@@ -312,8 +315,8 @@ describe("the chips of the filters of the accounts", () => {
   });
 
   it("tell a period in the local days of the workstation, whatever its time zone [WF-IHM-0130-A]", () => {
-    // Midnight of the 1st to midnight of the 6th at Auckland (UTC+13 in March): the days are the 1st
-    // to the 5th there, though the instants fall on the 28th of February and the 5th in UTC.
+    // Midnight of the 1st to midnight of the 6th at Auckland (UTC+13 in March): the days are the
+    // 1st to the 5th there, though the instants fall on the 28th of February and the 5th in UTC.
     process.env.TZ = "Pacific/Auckland";
     page.search = "created_at_from=2026-02-28T11:00:00.000Z&created_at_to=2026-03-05T11:00:00.000Z";
     render(table());

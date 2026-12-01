@@ -27,7 +27,8 @@
  * (WF-IHM-0050, `useGridPaste`). A grid that enters a revision in progress places undo and redo,
  * not wired yet (WF-IHM-0110, `UndoCommands`). A screen may give its rows commands, in the bar on
  * the row of the active cell and in the menu of a cell on its row (`RowCommands`): the work
- * breakdown edited in its grid (EP-14/L44c), its selected rows dragged (`useRowSelection`, US-0460).
+ * breakdown edited in its grid (EP-14/L44c), its selected rows dragged (`useRowSelection`,
+ * US-0460).
  *
  * A grid whose rows name their parents is a tree, which folds and unfolds (WF-PLA-0080,
  * `useGridFold`): a `treegrid`, each row telling its level, its place among its siblings and
@@ -35,8 +36,8 @@
  * renders, numbers and moves through —, and the Gantt, a column of the grid, folds with it
  * (WF-PLA-0090). The button in a label folds its row; Alt and minus and Alt and plus fold and
  * unfold the row of the active cell — the row above it, from a row under which nothing folds —, Alt
- * and * unfolds the whole tree, Shift or not, as in Microsoft Project; the bar folds the tree down to a
- * level. The active cell stays on its row, or goes to the row folded over it.
+ * and * unfolds the whole tree, Shift or not, as in Microsoft Project; the bar folds the tree down
+ * to a level. The active cell stays on its row, or goes to the row folded over it.
  *
  * A grid that reads a comparison folds away, at « Écarts seulement », its rows without difference
  * (WF-IHM-0170, `folded-runs.tsx`): each run so folded is a row of its own among those it renders,
@@ -216,24 +217,28 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
   /**
    * What holds the grid, given the rows it shows — those of the answer, as its writes left them —:
    * and the row of its active cell — the Gantt of the planning lays them out once for all its cells
-   * (`GanttRows`), and brings the bar of the active row into its frame. One element around the grid,
-   * never a prop of each row (défaut n° 14).
+   * (`GanttRows`), and brings the bar of the active row into its frame. One element around the
+   * grid, never a prop of each row (défaut n° 14).
    */
   readonly around?:
     ((rows: readonly Row[], grid: ReactNode, active: Row | undefined) => ReactNode) | undefined;
-  /** The filters of the screen, as menus in the bar of the grid (#2916/L6); none, the bar as it is. */
+  /**
+   * The filters of the screen, as menus in the bar of the grid (#2916/L6); none, the bar as it is.
+   */
   readonly treeFilters?: ReactNode;
   /**
    * What the folds of a tree are kept for in the session, besides the grid: the revision it reads.
    */
   readonly foldScope?: string | undefined;
   /**
-   * What the reading asked of the server besides its fields and its sort — the search, the filters —,
-   * as it was sent: a reading so narrowed unfolds the rows above those it retains. None, or nothing
-   * in it, for a reading not narrowed.
+   * What the reading asked of the server besides its fields and its sort — the search, the filters
+   * —, as it was sent: a reading so narrowed unfolds the rows above those it retains. None, or
+   * nothing in it, for a reading not narrowed.
    */
   readonly narrowing?: Readonly<Record<string, unknown>> | undefined;
-  /** The row the address targets, unfolded down to and aimed at once hydrated (`useFoldCommands`). */
+  /**
+   * The row the address targets, unfolded down to and aimed at once hydrated (`useFoldCommands`).
+   */
   readonly target?: string | undefined;
   /** The commands the screen gives the rows of the grid; none for a grid it writes nothing from. */
   readonly commands?: RowCommands<Row> | undefined;
@@ -247,10 +252,10 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
    */
   readonly stacked?: boolean | undefined;
   /**
-   * Whether the rows of a flat table are selected, picked one by one (Ctrl or Cmd and a click, Ctrl and
-   * Space), all at once by the box of the header of the handles, and acted on from a bar above the
-   * grid (`SelectionBar`), with what the screen gives it (#2916/L4). Off by default; a tree keeps
-   * its contiguous selection, and shows the bar alone.
+   * Whether the rows of a flat table are selected, picked one by one (Ctrl or Cmd and a click, Ctrl
+   * and Space), all at once by the box of the header of the handles, and acted on from a bar above
+   * the grid (`SelectionBar`), with what the screen gives it (#2916/L4). Off by default; a tree
+   * keeps its contiguous selection, and shows the bar alone.
    */
   readonly selecting?: SelectionBarOptions<Row> | undefined;
   /**
@@ -263,10 +268,10 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
   /** What the screen puts at the end of the bar, at its right edge (`GridToolbar`, #3071). */
   readonly ending?: ReactNode;
   /**
-   * What the pane « Détails » under the grid holds (US-3740, `details-pane.tsx`), given the row of the
-   * active cell — as the writes left it — and how to take in the rows a write of the pane answered
-   * (`applied`); none, and the grid has no pane, no button for it in its bar. The pane is the grid's:
-   * its state is a preference of the account kept with the settings of the grid.
+   * What the pane « Détails » under the grid holds (US-3740, `details-pane.tsx`), given the row of
+   * the active cell — as the writes left it — and how to take in the rows a write of the pane
+   * answered (`applied`); none, and the grid has no pane, no button for it in its bar. The pane is
+   * the grid's: its state is a preference of the account kept with the settings of the grid.
    */
   readonly details?: ((view: DetailsView<Row, Totals>) => ReactNode) | undefined;
 }
@@ -341,7 +346,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     filtersOpen,
     details: keptDetailsOf(preferences),
   });
-  // The filters its screen keeps with its settings, as the page last showed them (`kept-filters.ts`).
+  // The filters its screen keeps with its settings, as the page last showed them
+  // (`kept-filters.ts`).
   const { recordShown, shown } = writer;
   const recordFilters = useCallback(
     (filters: KeptFilters) => {
@@ -387,7 +393,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const rowHeight = ROW_REM * useRootFontSize();
 
   // The address the last navigation of the grid — or of its screen — asked for: a search entered
-  // right after a sort, before the server answered, must carry the sort too (`pending-address.tsx`).
+  // right after a sort, before the server answered, must carry the sort too
+  // (`pending-address.tsx`).
   const { request } = usePendingAddress();
   // The preference of the last sort asked is written once the page shows what the address asked,
   // with the settings of then — a width changed meanwhile included: Next carries a server action
@@ -434,7 +441,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       ),
     );
   };
-  // The panel opened or closed is recorded at once: a discrete choice, found again on the next visit.
+  // The panel opened or closed is recorded at once: a discrete choice, found again on the next
+  // visit.
   const openFilters = (open: boolean) => {
     setFiltersOpen(open);
     extra.current = { ...extra.current, filtersOpen: open };
@@ -476,9 +484,9 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     difference: comparedDifference(config),
   });
   const shownRows = fold.shown;
-  // A row the grid writes — typed, pasted — stays shown while the rows without difference are folded
-  // away, even once read back unchanged (WF-IHM-0170): the focus and the active cell stay on it. An
-  // undo is no write of the grid: it keeps the row of the active cell (`keptUndo`).
+  // A row the grid writes — typed, pasted — stays shown while the rows without difference are
+  // folded away, even once read back unchanged (WF-IHM-0170): the focus and the active cell stay on
+  // it. An undo is no write of the grid: it keeps the row of the active cell (`keptUndo`).
   const keptWrites: typeof writes = {
     ...writes,
     write: (write) => {
@@ -533,7 +541,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const edge = EDGE_REM * useRootFontSize();
   const columns = table.getVisibleLeafColumns();
   const stretched = stretchedColumn(table, config);
-  // What the other columns leave the one that takes the rest, which its handle goes no narrower than.
+  // What the other columns leave the one that takes the rest, which its handle goes no narrower
+  // than.
   const rest = restOf(table, stretched, room);
   const cursor = useCursor(config, model.length, columns);
   // The row of the active cell stays rendered however far the grid scrolls: it holds the focus.
@@ -810,10 +819,10 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         // The grid takes the height its screen leaves it (`Screen`, `fill`), shrinking from that
         // of its rows down to a floor; never taller than the window, so that the rows in view
         // stay a window's worth whatever holds it. The header and the totals stick to its edges,
-        // the pinned columns to its start and to its end: a cell the focus brings into view comes out
-        // from under them. A refusal whose row scrolls out of view closes.
-        // The frame takes the width of its card, and the table the wider of the frame and of its
-        // columns, one of which takes what the others leave (`table-width.ts`, #3075).
+        // the pinned columns to its start and to its end: a cell the focus brings into view comes
+        // out from under them. A refusal whose row scrolls out of view closes. The frame takes the
+        // width of its card, and the table the wider of the frame and of its columns, one of which
+        // takes what the others leave (`table-width.ts`, #3075).
         container={{
           ref: scroller,
           className: "w-full max-h-svh rounded-md border",

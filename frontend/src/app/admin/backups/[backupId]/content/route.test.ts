@@ -103,7 +103,8 @@ describe("a backup, downloaded", () => {
     expect(response.status).toBe(200);
     const reader = response.body?.getReader();
     const first = await reader?.read();
-    // The first piece, before the stream is closed; the pieces after it however the route cuts them.
+    // The first piece, before the stream is closed; the pieces after it however the route cuts
+    // them.
     expect(new TextDecoder().decode(first?.value)).toBe("PGDMP");
     rest?.enqueue(new TextEncoder().encode("-sauvegarde"));
     rest?.enqueue(new TextEncoder().encode("-complète"));

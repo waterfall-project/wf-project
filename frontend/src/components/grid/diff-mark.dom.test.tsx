@@ -131,8 +131,8 @@ describe("the mark of a difference", () => {
       };
     });
     // The row of the active cell — the first, at the render — bears the shade of the active row
-    // instead of the tint of its difference (US-3690): its shade is there and its mark says it; every
-    // other row is tinted exactly where it writes a mark.
+    // instead of the tint of its difference (US-3690): its shade is there and its mark says it;
+    // every other row is tinted exactly where it writes a mark.
     expect(rows.filter(({ active }) => active)).toEqual([
       { active: true, shade: true, tint: false, character: true },
     ]);
@@ -184,9 +184,9 @@ describe("the mark of a difference", () => {
   });
 
   it("keeps the predecessors of a task a differential removes read only, where those of the others are entered", () => {
-    // The task « Reprise des essais de câblage », added by the amendment, read as the contract renders
-    // a removed node: in place, with no field it accepts (`editable_fields` empty), whence no
-    // `task.predecessors`.
+    // The task « Reprise des essais de câblage », added by the amendment, read as the contract
+    // renders a removed node: in place, with no field it accepts (`editable_fields` empty), whence
+    // no `task.predecessors`.
     const removed: NodeList = {
       ...amendment,
       items: amendment.items

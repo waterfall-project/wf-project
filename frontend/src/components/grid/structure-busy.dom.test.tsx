@@ -77,8 +77,8 @@ const skeleton = findOffer(
 
 // The columns these tests write in — the label, the attachment, the predecessors —, the others
 // hidden, the Gantt among them: each indentation renders the grid anew two or three times, and the
-// whole grid, its Gantt drawn, took twice as long, near a second for the test of a late answer on the
-// workstation, past its five seconds on a runner of the chain under coverage (#1474).
+// whole grid, its Gantt drawn, took twice as long, near a second for the test of a late answer on
+// the workstation, past its five seconds on a runner of the chain under coverage (#1474).
 const WRITTEN = new Set(["label", "work_breakdown", "predecessors"]);
 const PREFERENCES = {
   hidden_columns: PLANNING_GRID.columns
@@ -300,8 +300,9 @@ describe("a grid busy with any of its writes", () => {
   });
 
   it("applies nothing of an answer once the grid shows another structure: no reading anew, nor its version (#1224)", async () => {
-    // A move sent in the main structure, answered once the grid shows the amendment: the grid is not
-    // read anew for it, nor waits for it, and the next move of the amendment carries its own version.
+    // A move sent in the main structure, answered once the grid shows the amendment: the grid is
+    // not read anew for it, nor waits for it, and the next move of the amendment carries its own
+    // version.
     const hold = held();
     const client = serve({ [MOVE]: "nodes_indented" }, { route: MOVE, until: hold.until });
     const view = render(grid());
@@ -359,7 +360,8 @@ describe("a grid busy with any of its writes", () => {
     await vi.waitFor(() => {
       expect(moves(client)).toHaveLength(3);
     });
-    // The versions read differ from each other and from the page's: else these checks would not tell them apart.
+    // The versions read differ from each other and from the page's: else these checks would not
+    // tell them apart.
     expect(new Set([VERSION, reached("nodes_indented"), reached("nodes_moved")]).size).toBe(3);
     expect(moves(client)[2]).toMatchObject({ lock_version: reached("nodes_indented") });
     // Back on the main structure, the next move carries the version its own answer reached.

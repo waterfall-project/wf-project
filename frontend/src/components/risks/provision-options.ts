@@ -20,7 +20,10 @@ import { askSubprojects } from "@/components/context/reading";
 
 import type { ProvisionOptions } from "./provision-choices";
 
-/** The active categories of cost of the type provision for risks; none when the session may not read them. */
+/**
+ * The active categories of cost of the type provision for risks; none when the session may not read
+ * them.
+ */
 async function readCategories(): Promise<ProvisionOptions["categories"]> {
   const read = await readEveryPageUnlessRefused("listCostCategories", [{ status: 403 }], (page) =>
     serverClient().GET("/reference/cost-categories", { params: { query: page } }),

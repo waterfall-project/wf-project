@@ -471,7 +471,8 @@ describe("the modification of a project", () => {
       expect(refresh).toHaveBeenCalledOnce();
     });
     const answered = "Remplacement des automates et de la supervision du poste de commande.";
-    // The page read anew serves the version 7 again — the fake back keeps nothing: the answer stays.
+    // The page read anew serves the version 7 again — the fake back keeps nothing: the answer
+    // stays.
     rerender(inFrench(<ProjectIdentity project={witness} />));
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent(answered);
     // A reading newer than the answer prevails, and the form writes from it.
@@ -589,8 +590,8 @@ describe("the modification of a project", () => {
   });
 
   it("tells a code another project bears, the holder named generically when the refusal gives no label, the form open to correct it", async () => {
-    // The refusal of the contract (`project_code_taken`) without the label of the project that bears
-    // the code: a fallback held for robustness, should a server leave it out. The code of the
+    // The refusal of the contract (`project_code_taken`) without the label of the project that
+    // bears the code: a fallback held for robustness, should a server leave it out. The code of the
     // witness given to the project in pricing, which the refusal names.
     const taken = example("project_code_taken") as Problem & { status: 409 };
     serve({

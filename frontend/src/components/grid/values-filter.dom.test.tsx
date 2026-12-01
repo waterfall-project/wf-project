@@ -220,7 +220,8 @@ describe("the filter of a list on the values of a column", () => {
 
   it("offers no search to a short menu, and breaks no rule of accessibility (#2916)", async () => {
     const { container } = render(filter(["occurred"]));
-    // Closed, the page breaks no rule; open, the dialog is judged in a browser (`e2e/accessibility.spec.ts`).
+    // Closed, the page breaks no rule; open, the dialog is judged in a browser
+    // (`e2e/accessibility.spec.ts`).
     await expectAccessible(container);
     await openMenu("État");
     expect(screen.queryByRole("searchbox")).toBeNull();

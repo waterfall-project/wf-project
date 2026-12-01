@@ -134,7 +134,8 @@ export function usePendingAddress() {
   /**
    * Navigate to an address built from the query a change goes on from — saying a reading lifted,
    * for a screen that keeps the filters of its grid —, and keep it as asked. A filter that is no
-   * step of the user's way — the Kanban's — replaces the entry of the history instead of adding one.
+   * step of the user's way — the Kanban's — replaces the entry of the history instead of adding
+   * one.
    */
   const request = (build: (query: URLSearchParams) => string, how: "push" | "replace" = "push") => {
     const built = build(base());
@@ -159,8 +160,8 @@ export function usePendingAddress() {
  * whether the address shown is the one a navigation asked — or one composed on it before it
  * arrived, a sort clicked while the search sent was on its way —: an entry made while it was under
  * way survives its arrival (`useDatedState`). It is shared by a screen, a grid or a filter
- * (`PendingAddress`): a part that asks no navigation of its own, outside of them, knows of none, and
- * its entry is forgotten whenever the address changes it.
+ * (`PendingAddress`): a part that asks no navigation of its own, outside of them, knows of none,
+ * and its entry is forgotten whenever the address changes it.
  */
 export function useAskedArrival() {
   const { shown, underWay } = useAsked();

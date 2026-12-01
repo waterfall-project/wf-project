@@ -18,7 +18,9 @@ import { BASE_PARAMETER } from "@/navigation/context";
 /** The parameter of the address that names the structure a grid reads. */
 export const STRUCTURE_PARAMETER = "structure";
 
-/** What a structure is: the main one, a differential of an amendment, the own estimate of a risk. */
+/**
+ * What a structure is: the main one, a differential of an amendment, the own estimate of a risk.
+ */
 export type StructureKind = components["schemas"]["StructureKind"];
 
 /** A structure of the revision, as the banner names it and offers it. */

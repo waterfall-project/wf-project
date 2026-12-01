@@ -8,17 +8,16 @@
  * it, and no duration. Pure, so that its unit tests try it without a platform (`version.test.ts`).
  *
  * The operations of a screen are the steps of the journey of the grids a browser played
- * (`steps.ts`), and the workload of the project after them (`workload.ts`): to open a grid, the four
- * openings of the journey — the planning by its address, then the estimate, the remaining to commit
- * and the planning again by the navigation —; to filter, sort or search, the three gestures on the
- * estimate; to recompute after an entry, the duration that redates its task — the label entered
- * before it recomputes nothing —; to open a grid compared to a marked revision (EP-27), the four
- * openings of the grids compared to the reference — the planning by the base chosen in the banner,
- * then the estimate, the remaining to commit and the planning again by the navigation —; to
- * recompute in a grid compared, the duration entered anew there, until its marks are read anew;
- * the estimate compared is opened sorted, as the account keeps the sort of the step before
- * (`steps.ts`);
- * the workload, the projection of expenses and the indicators of the current revision
+ * (`steps.ts`), and the workload of the project after them (`workload.ts`): to open a grid, the
+ * four openings of the journey — the planning by its address, then the estimate, the remaining to
+ * commit and the planning again by the navigation —; to filter, sort or search, the three gestures
+ * on the estimate; to recompute after an entry, the duration that redates its task — the label
+ * entered before it recomputes nothing —; to open a grid compared to a marked revision (EP-27), the
+ * four openings of the grids compared to the reference — the planning by the base chosen in the
+ * banner, then the estimate, the remaining to commit and the planning again by the navigation —; to
+ * recompute in a grid compared, the duration entered anew there, until its marks are read anew; the
+ * estimate compared is opened sorted, as the account keeps the sort of the step before
+ * (`steps.ts`); the workload, the projection of expenses and the indicators of the current revision
  * (`project-screens.ts`), each screen opened by the navigation. The three background tasks are read
  * at their task, from its submission to its end. Each pass gives a value per operation, the median
  * of its samples within the pass; the median and the worst are those of every sample, and the
@@ -424,7 +423,9 @@ export function versionReport(
   };
 }
 
-/** A background task as the API answers it (`BackgroundTaskRef`), as far as the measure reads it. */
+/**
+ * A background task as the API answers it (`BackgroundTaskRef`), as far as the measure reads it.
+ */
 export interface TaskRead {
   readonly task_id: string;
   readonly status: string;
@@ -432,7 +433,9 @@ export interface TaskRead {
   readonly finished_at: string | null;
 }
 
-/** How long a background task took, from its submission to its end, in seconds, read at the task. */
+/**
+ * How long a background task took, from its submission to its end, in seconds, read at the task.
+ */
 export function taskSeconds(task: TaskRead, moment: (stamp: string) => number): number {
   if (task.status !== "succeeded" || task.finished_at === null) {
     throw new Error(`the task ${task.task_id} did not succeed: ${task.status}`);

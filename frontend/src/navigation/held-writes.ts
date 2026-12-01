@@ -20,16 +20,16 @@
  * the list it was asked from read otherwise, which tells a refusal on the reading it was asked from
  * alone. It holds no click then. One still under way, and refused after, is told by the bar of the
  * shell (`LeftRefusals`), which outlives every screen (#863): nothing is lost unsaid — save when
- * what asked it tells it still (`told`), a dialog left open telling the refusal at its fields, which
- * the bar does not say twice. One refused before its release was told where it was made, and is not
- * told again — save when its screen is `away` as the refusal arrives: left by « Précédent » or
- * « Suivant » for another path, and shown until the write answers, the router of Next waiting for it
- * when the write is awaited in a transition (`useHeldWrites`), it goes with what tells the refusal.
- * Brought back to its path after the refusal and before the router showed the entry traversed to —
- * « Suivant » pressed while the next page is read —, the screen never went and tells the refusal
- * itself: the bar, which told it meanwhile, takes it back (`broughtBack`, #1476), the history of
- * the messages noting it once, by the identity of its outcome. It is told twice in turn, the bar
- * first, the screen after; never twice at once.
+ * what asked it tells it still (`told`), a dialog left open telling the refusal at its fields,
+ * which the bar does not say twice. One refused before its release was told where it was made, and
+ * is not told again — save when its screen is `away` as the refusal arrives: left by « Précédent »
+ * or « Suivant » for another path, and shown until the write answers, the router of Next waiting
+ * for it when the write is awaited in a transition (`useHeldWrites`), it goes with what tells the
+ * refusal. Brought back to its path after the refusal and before the router showed the entry
+ * traversed to — « Suivant » pressed while the next page is read —, the screen never went and tells
+ * the refusal itself: the bar, which told it meanwhile, takes it back (`broughtBack`, #1476), the
+ * history of the messages noting it once, by the identity of its outcome. It is told twice in turn,
+ * the bar first, the screen after; never twice at once.
  *
  * Each refusal the bar tells is kept with what the write answered — its outcome, when it gave one —
  * and the screen it was made on, for the bar to note it in the history of the messages
@@ -46,7 +46,9 @@ import type { MessageScreen } from "@/components/notices/message-history";
 /** What a write answered: whether it was applied, or its outcome — applied when done. */
 export type WriteAnswer = boolean | Outcome<unknown>;
 
-/** A write refused once released: its refusal, when it answered one, and the screen it was made on. */
+/**
+ * A write refused once released: its refusal, when it answered one, and the screen it was made on.
+ */
 export interface LeftRefusal {
   readonly refusal: Exclude<Outcome<unknown>, { kind: "done" }> | undefined;
   readonly screen: MessageScreen | undefined;
@@ -132,9 +134,9 @@ export function broughtBack(away: () => boolean): void {
  * write tells it itself. Refused while `away` says, as the refusal arrives, that its screen is left
  * and about to go with what tells it, the write is kept among them whatever `told` says, released
  * or not — and taken back from them if its screen is brought back before it went (`broughtBack`).
- * `told` is read only in the callbacks of `answered`, a promise derived from the write that settles a
- * turn after it, so that what asked the write may set what `told` reads in its own `then`: a reading
- * made at the resolution itself would come too early.
+ * `told` is read only in the callbacks of `answered`, a promise derived from the write that settles
+ * a turn after it, so that what asked the write may set what `told` reads in its own `then`: a
+ * reading made at the resolution itself would come too early.
  */
 export function holdNavigation(
   write: Promise<WriteAnswer>,
@@ -202,7 +204,9 @@ export function holdNavigation(
   };
 }
 
-/** A gesture begins — a pointer goes down, a key is pressed —: its click waits for what it leaves. */
+/**
+ * A gesture begins — a pointer goes down, a key is pressed —: its click waits for what it leaves.
+ */
 export function gestureBegun(): void {
   ofGesture = new Set();
 }
@@ -221,7 +225,9 @@ export function heldClick(): Promise<boolean> | undefined {
   return allApplied(waited);
 }
 
-/** Whether every write waited for was applied, once all answered, those added meanwhile included. */
+/**
+ * Whether every write waited for was applied, once all answered, those added meanwhile included.
+ */
 async function allApplied(waited: Set<Held>): Promise<boolean> {
   waits.add(waited);
   try {

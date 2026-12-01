@@ -11,10 +11,10 @@
  *
  * A row number is resolved to the task it names by the grid, which knows the rows it read; a number
  * they do not name — a task a search or a filter left out — is asked of the server first
- * (`resolveRowNumber`, US-0650), in the numbering of the whole structure, and one that no task bears
- * is not entered (`unknownRow`). The value validated is neutral of language —
- * each link by its row, its task, its type and its lag in the contract's terms — and goes back to
- * text by the same names (`predecessorsText`). Never through a float (WF-DAT-0100).
+ * (`resolveRowNumber`, US-0650), in the numbering of the whole structure, and one that no task
+ * bears is not entered (`unknownRow`). The value validated is neutral of language — each link by
+ * its row, its task, its type and its lag in the contract's terms — and goes back to text by the
+ * same names (`predecessorsText`). Never through a float (WF-DAT-0100).
  */
 import type { components } from "@/api/generated/schema";
 import { formatDecimal, parseDecimal } from "@/i18n/format";
@@ -41,8 +41,8 @@ export type PredecessorWrite = components["schemas"]["PredecessorWrite"];
 export type PredecessorsProblem = "notPredecessors" | "unknownRow" | "unresolvedRow";
 
 /**
- * The text of the predecessors read: the value it validates — `null` for none —, why it does not, or
- * the row numbers to ask the server before it can tell.
+ * The text of the predecessors read: the value it validates — `null` for none —, why it does not,
+ * or the row numbers to ask the server before it can tell.
  */
 export type PredecessorsParsed =
   | { readonly value: string | null }

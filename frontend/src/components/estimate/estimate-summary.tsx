@@ -9,13 +9,14 @@
  * sub-project and by work package (#220) —, with the date they are computed at (WF-IHM-0020), or
  * that they are unavailable when the API did not give them.
  *
- * The figures lie in cards (`FiguresCard`, US-0550): the total with its deviations, then one card for each breakdown,
- * folded into a summary below 1024 points of width (`FoldingFigures`, US-0710, #1209, US-0760).
+ * The figures lie in cards (`FiguresCard`, US-0550): the total with its deviations, then one card
+ * for each breakdown, folded into a summary below 1024 points of width (`FoldingFigures`, US-0710,
+ * #1209, US-0760).
  *
  * Every figure is the API's, formatted in the language of the interface from its exact string:
  * nothing is summed, nor divided, nor hidden by a rule of the front (WF-ARC-0020). A deviation
- * the API does not give is not shown as zero: it is left out, as are the totals by work package of a
- * planning that is not structured in work packages — absent rather than nil. An amount the API
+ * the API does not give is not shown as zero: it is left out, as are the totals by work package of
+ * a planning that is not structured in work packages — absent rather than nil. An amount the API
  * cannot compute — an hourly rate missing (WF-DEV-0010) — is said so, with its reason, never made
  * up. A name the API leaves out is said missing, never replaced by an identifier.
  */
@@ -165,7 +166,10 @@ function Figure({
   );
 }
 
-/** A breakdown of the total, in a card of its own: each key named, its amount and, when given, its share. */
+/**
+ * A breakdown of the total, in a card of its own: each key named, its amount and, when given, its
+ * share.
+ */
 function Breakdown({
   name,
   items,
@@ -218,7 +222,9 @@ function Breakdown({
   );
 }
 
-/** The cards of the indicators: the total, the provisions and the deviations, then the breakdowns. */
+/**
+ * The cards of the indicators: the total, the provisions and the deviations, then the breakdowns.
+ */
 function Figures({
   indicators,
   currency,

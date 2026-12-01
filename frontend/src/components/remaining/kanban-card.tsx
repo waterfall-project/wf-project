@@ -173,9 +173,9 @@ function GestureItem({
 
 /**
  * The menu of the gestures of a card: every gesture it lists, available or not — an unavailable one
- * stays in the menu, and names what it lacks (WF-IHM-0090) —, the entry of the remaining to commit a
- * link to the grid on the task. The focus goes where the gesture sends it, not back to the button.
- * The card opens it too with Enter, Space or the menu key.
+ * stays in the menu, and names what it lacks (WF-IHM-0090) —, the entry of the remaining to commit
+ * a link to the grid on the task. The focus goes where the gesture sends it, not back to the
+ * button. The card opens it too with Enter, Space or the menu key.
  */
 function CardMenu({
   card,
@@ -268,7 +268,9 @@ function CardMenu({
   );
 }
 
-/** The date of the event of a gesture, asked on the card: the day's by default, a field of its own. */
+/**
+ * The date of the event of a gesture, asked on the card: the day's by default, a field of its own.
+ */
 function EventDate({
   gesture,
   onSubmit,

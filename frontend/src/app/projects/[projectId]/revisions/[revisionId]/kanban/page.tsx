@@ -45,7 +45,9 @@ export async function generateMetadata({
   return screenMetadata("functions.kanban", projectId);
 }
 
-/** What the board is given: the cards, the structure the gestures write in, the grid they lead to. */
+/**
+ * What the board is given: the cards, the structure the gestures write in, the grid they lead to.
+ */
 interface Board {
   readonly columns: KanbanColumns;
   readonly structure: KanbanStructure;

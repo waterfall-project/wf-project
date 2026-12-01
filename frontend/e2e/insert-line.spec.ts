@@ -14,14 +14,14 @@ import { isServerAction } from "./server-action";
 
 // The dialog « Insérer une ligne » (US-3650), on the remaining to commit of the witness project, in
 // progress, against the fake back. Its reference is the examples of the contract: two hundred
-// categories of cost — forty-nine of expense — and the roles of the witness under three nodes of the
-// organisation, which the dialog finds by what is typed or by the node. The fake back keeps nothing
-// and answers the first example of `createNode` whatever was sent: the node created is always the
-// same, and what the dialog sends — the place of each line, after the one just created — is read in
-// the writes it asks, the server actions of Next. The order of the lines under their task, in a
-// service that keeps them, is proven against the service by the twin of `remaining.spec.ts` (three
-// lines by « Insérer, puis une autre », read in the grid, the focus on the last), and on the bodies
-// by `structure-lines.dom.test.tsx`.
+// categories of cost — forty-nine of expense — and the roles of the witness under three nodes of
+// the organisation, which the dialog finds by what is typed or by the node. The fake back keeps
+// nothing and answers the first example of `createNode` whatever was sent: the node created is
+// always the same, and what the dialog sends — the place of each line, after the one just created —
+// is read in the writes it asks, the server actions of Next. The order of the lines under their
+// task, in a service that keeps them, is proven against the service by the twin of
+// `remaining.spec.ts` (three lines by « Insérer, puis une autre », read in the grid, the focus on
+// the last), and on the bodies by `structure-lines.dom.test.tsx`.
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const REMAINING = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;

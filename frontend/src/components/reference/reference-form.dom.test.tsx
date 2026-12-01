@@ -24,8 +24,8 @@ type FieldProblem = components["schemas"]["FieldProblem"];
 
 /**
  * A rule between fields that refuses the code whatever it holds, as a rule points at the one field
- * that breaks it: what no form of the screens does, the rules of each judging the fields that passed
- * alone — the order of the refusals, which they never meet, is proven here (#738).
+ * that breaks it: what no form of the screens does, the rules of each judging the fields that
+ * passed alone — the order of the refusals, which they never meet, is proven here (#738).
  */
 function refusingCode(): ReadonlyMap<string, FieldProblem> {
   return new Map([["code", { pointer: "/code", code: "BOUNDS_NOT_ORDERED" }]]);

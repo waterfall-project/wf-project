@@ -55,7 +55,8 @@ function revisionsPath(projectId: string, revisionId?: string): string {
 
 /**
  * Offer the opening of the current revision, as the project lists it; opened, the screen leads to
- * the revision created. The rate update the API proposes stays a proposal, applied from the revision.
+ * the revision created. The rate update the API proposes stays a proposal, applied from the
+ * revision.
  */
 export function CreateRevisionCommand({
   offer,

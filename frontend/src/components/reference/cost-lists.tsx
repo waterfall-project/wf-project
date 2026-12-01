@@ -193,8 +193,8 @@ export function CostCategoryList({
   nature,
 }: ListProps<CostCategory, CostCategorySort> & {
   /**
-   * The natures the categories may be restricted to or attached to, each with its type, in the order
-   * of the server.
+   * The natures the categories may be restricted to or attached to, each with its type, in the
+   * order of the server.
    */
   readonly natures: readonly NatureChoice[];
   /**

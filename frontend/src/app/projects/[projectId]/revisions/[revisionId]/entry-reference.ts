@@ -3,9 +3,9 @@
 /**
  * What the dialog « Insérer une ligne » of the estimate and of the remaining to commit creates a
  * line from (US-3650): the natures — the active cost types —, the categories and the roles the
- * screen has read for its cells, and the tree of the organisation the roles are filtered and grouped
- * by. The cost types and the tree are read once with the screen, never by the gesture; the active
- * ones are readable by any open session (`listCostTypes`, `listOrgNodes`, WF-REF-0150), a
+ * screen has read for its cells, and the tree of the organisation the roles are filtered and
+ * grouped by. The cost types and the tree are read once with the screen, never by the gesture; the
+ * active ones are readable by any open session (`listCostTypes`, `listOrgNodes`, WF-REF-0150), a
  * refusal leaves the list out, and with it the lines of the grid.
  */
 import "server-only";

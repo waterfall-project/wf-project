@@ -6,8 +6,8 @@
  * a past date cost (WF-DAT-0040), and what the portfolio costs read cold and read hot, with the
  * decision about warming the cache of the indicators (EP-11, « Pas de préchauffage du cache »).
  * Durations are those of the API as a user sees them, planning included: the time from the request
- * to the whole answer, never a plan read in an `EXPLAIN`. Pure but for `timeReads`, so that the unit
- * tests try the rest without a platform (`scale.test.ts`).
+ * to the whole answer, never a plan read in an `EXPLAIN`. Pure but for `timeReads`, so that the
+ * unit tests try the rest without a platform (`scale.test.ts`).
  */
 import type { Caller } from "./background";
 import { median } from "./report";
@@ -15,7 +15,9 @@ import { median } from "./report";
 /** The gap above which a duration is a finding, against its witness: a quarter. */
 export const GAP_FINDING = 0.25;
 
-/** A read measured: its name, its first duration (cold), then the median and worst of the others. */
+/**
+ * A read measured: its name, its first duration (cold), then the median and worst of the others.
+ */
 export interface ReadingSummary {
   readonly name: string;
   readonly first_s: number;
@@ -77,7 +79,9 @@ export function summary(name: string, first: number, others: readonly number[]):
   };
 }
 
-/** One platform of the comparison: how many projects it lists (`listProjects`), and what it read. */
+/**
+ * One platform of the comparison: how many projects it lists (`listProjects`), and what it read.
+ */
 export interface ScalePlatform {
   readonly projects: number;
   readonly reads: readonly ReadingSummary[];

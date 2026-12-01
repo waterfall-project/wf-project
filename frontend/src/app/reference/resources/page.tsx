@@ -17,19 +17,19 @@
  * its address is no longer read (#3076). Only a session that may modify the settings
  * (`resource_settings.write`) is offered the filter, without which the contract refuses the
  * deactivated objects (403): another reads the active ones alone. Each object carries the command
- * that reactivates it, as the server lists it. The roles are filtered by their code, by a node of the
- * organisation chosen among the active tree — read whole, and a second time when a search or a filter
- * narrows the grid of the tree, its state included unless it is the default —, by a category of cost
- * and by a calendar chosen among the active ones the session reads, each read whole as a list of
- * choices is (#303), and which the forms offer, whatever the lists show; the categories, which the
- * settings of the costs keep, are offered only when
- * the API gives them. A session that may modify the settings of the resources creates and modifies
- * the nodes, the roles and the calendars, and deactivates them as each lists it (EP-02/L43b): a
- * role is attached to a category of labour alone (WF-REF-0090), which each category says
- * (`cost_type_kind`, EP-14/L43g). The service keeps what is written and filters what is asked: the
- * screen shows no mock-up notice (US-0850). Bounds the API refuses (422, an upper bound below the
- * lower one) leave their list unread, the bound said at its field; any other read the API
- * refuses, or cannot answer, is thrown for the pages of the shell to say.
+ * that reactivates it, as the server lists it. The roles are filtered by their code, by a node of
+ * the organisation chosen among the active tree — read whole, and a second time when a search or a
+ * filter narrows the grid of the tree, its state included unless it is the default —, by a category
+ * of cost and by a calendar chosen among the active ones the session reads, each read whole as a
+ * list of choices is (#303), and which the forms offer, whatever the lists show; the categories,
+ * which the settings of the costs keep, are offered only when the API gives them. A session that
+ * may modify the settings of the resources creates and modifies the nodes, the roles and the
+ * calendars, and deactivates them as each lists it (EP-02/L43b): a role is attached to a category
+ * of labour alone (WF-REF-0090), which each category says (`cost_type_kind`, EP-14/L43g). The
+ * service keeps what is written and filters what is asked: the screen shows no mock-up notice
+ * (US-0850). Bounds the API refuses (422, an upper bound below the lower one) leave their list
+ * unread, the bound said at its field; any other read the API refuses, or cannot answer, is thrown
+ * for the pages of the shell to say.
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
@@ -234,9 +234,9 @@ function readCalendars(
 
 /**
  * The categories of cost and the calendars the roles may be filtered on, every active one the
- * session reads, as a list of choices is read (#303): the categories none when the API refuses them.
- * Each category says the type of its nature, by which a role is attached to a category of labour
- * alone (WF-REF-0090, `cost_type_kind`).
+ * session reads, as a list of choices is read (#303): the categories none when the API refuses
+ * them. Each category says the type of its nature, by which a role is attached to a category of
+ * labour alone (WF-REF-0090, `cost_type_kind`).
  */
 function readChoices(client: ApiClient) {
   return Promise.all([

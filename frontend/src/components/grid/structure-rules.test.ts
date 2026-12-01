@@ -43,8 +43,8 @@ const TRANSPORT = row("Transport exceptionnel");
 const MILESTONE = row("Réception usine");
 
 const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
-// What a line is created from, read from the examples of the contract: a category of expense, a role
-// and the category of labour that role belongs to.
+// What a line is created from, read from the examples of the contract: a category of expense, a
+// role and the category of labour that role belongs to.
 const ENTRY = entryReference();
 const ROLE = ENTRY.roles.find((role) => role.is_active) ?? fail("no active role");
 const LABOUR = ENTRY.categories.find((each) => each.cost_category_id === ROLE.cost_category_id);

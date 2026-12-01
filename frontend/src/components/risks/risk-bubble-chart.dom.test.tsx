@@ -132,7 +132,10 @@ function project(matrix: RiskMatrix = MATRIX) {
   );
 }
 
-/** The option the chart drew, in the palette above, with the series of zones, of the grid and of bubbles. */
+/**
+ * The option the chart drew, in the palette above, with the series of zones, of the grid and of
+ * bubbles.
+ */
 function drawn() {
   const option = charts.props.at(-1)?.option(PALETTE);
   const series = [option?.series].flat() as ScatterSeriesOption[];
@@ -310,7 +313,8 @@ describe("the risk matrix as a bubble chart", () => {
       { name: "Alert", xAxis: 0.6, yAxis: 0.1 },
       { xAxis: 1, yAxis: axis.max },
     ]);
-    // The axis reaches over the heaviest bubble of all, the dismissed one included (the automation engineer, 17.07 %), and the end of the last level.
+    // The axis reaches over the heaviest bubble of all, the dismissed one included (the automation
+    // engineer, 17.07 %), and the end of the last level.
     expect(axis.max).toBeGreaterThan(0.1707);
     expect(zones).toMatchObject({ silent: true, data: [] });
   });
@@ -410,7 +414,9 @@ describe("the risk matrix as a bubble chart", () => {
     expect((drawn().option?.yAxis as { max: number }).max).toBe(reference);
   });
 
-  /** The count the table of the counts gives at a level of probability and the first of severity. */
+  /**
+   * The count the table of the counts gives at a level of probability and the first of severity.
+   */
   function countAtLowestSeverity(probabilityLevel: number): string {
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     // Two rows of heads, then the levels of probability from the highest down to the first.
@@ -430,8 +436,8 @@ describe("the risk matrix as a bubble chart", () => {
     const { bubbles, option, zones } = drawn();
     expect(bubbles.map((each) => each.data)).toEqual([[]]);
     expect(zones?.markArea?.data).toHaveLength(16);
-    // The lowest level of severity holds the risks at probabilities 0.4 and 0.3 (level 3), and 0.05 (level 1);
-    // a cell counts only the identified ones (#1395): one at level 3, none at level 1.
+    // The lowest level of severity holds the risks at probabilities 0.4 and 0.3 (level 3), and 0.05
+    // (level 1); a cell counts only the identified ones (#1395): one at level 3, none at level 1.
     expect(countAtLowestSeverity(3)).toBe("1");
     expect(countAtLowestSeverity(1)).toBe("0");
     // No ratio to lay out: the top of the axis is the one of the last level alone, a number.
@@ -486,7 +492,8 @@ describe("the risk matrix as a bubble chart", () => {
         "1 risk is not drawn: its severity cannot be set as a share of the base of the project — No reference budget.",
       ),
     ).toBeInTheDocument();
-    // The highest ratio is gone from the axis, which falls back on the last level and stays a number.
+    // The highest ratio is gone from the axis, which falls back on the last level and stays a
+    // number.
     const max = (drawn().option?.yAxis as { max: number }).max;
     expect(max).toBeCloseTo(0.15);
     // The tooltip of the risk without a bubble says nothing.

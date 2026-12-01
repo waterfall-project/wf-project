@@ -145,7 +145,8 @@ function members(archive: Buffer): Map<string, Buffer> {
 
 /**
  * Assert that an archive downloaded is the backup the service took, byte for byte: each dump of the
- * length and of the digest its manifest gives — a byte rewritten on the way, and the digest differs.
+ * length and of the digest its manifest gives — a byte rewritten on the way, and the digest
+ * differs.
  */
 function expectWhole(archive: Buffer): void {
   const read = members(archive);

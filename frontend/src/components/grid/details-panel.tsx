@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * What the pane « Détails » of the planning holds (US-3740, WF-PLA-0130): the description of the
- * task of the active row, written in the editor of Markdown — loaded when the pane opens, never with
- * the page — or, where the planning may not be entered, shown formatted. The editor is mounted
+ * task of the active row, written in the editor of Markdown — loaded when the pane opens, never
+ * with the page — or, where the planning may not be entered, shown formatted. The editor is mounted
  * under a `key` of the task, so that a task of the same text, or a text modified and not yet saved,
  * never carries over to the next (#5264).
  *
  * The description is saved when the writer leaves the field — Escape, a click elsewhere, the other
  * row — or changes the row, by `updateTaskFacet` with the version read, the one the last save
- * answered once it did: the pane says « Enregistré ». The saves of a task go one after the other, each
- * from the version the one before answered. A refusal is told in the pane by the notice of the
+ * answered once it did: the pane says « Enregistré ». The saves of a task go one after the other,
+ * each from the version the one before answered. A refusal is told in the pane by the notice of the
  * screen — a version gone stale (412) with the offer to read the task again — and the text typed
  * stays in the editor: only the offer replaces it, by what the server holds. A description emptied
  * is written as none. A task with none shows the invite to write one.
@@ -36,7 +36,9 @@ import { MarkdownView } from "@/components/markdown/markdown-view";
 
 import type { PlanningNode } from "./planning";
 
-/** How a description is written: the task, the version it goes on from, the text — none, emptied. */
+/**
+ * How a description is written: the task, the version it goes on from, the text — none, emptied.
+ */
 export type SaveDescription = (
   nodeId: string,
   version: number,
@@ -169,7 +171,10 @@ export class DescriptionLedger {
     }
   }
 
-  /** Queue a save of a task, after those of the task, from the version they answered or the one read. */
+  /**
+   * Queue a save of a task, after those of the task, from the version they answered or the one
+   * read.
+   */
   enqueue(nodeId: string, label: string, read: number, text: string, save: SaveDescription) {
     const queued = (this.queues.get(nodeId) ?? Promise.resolve()).then(async () => {
       this.refusals.delete(nodeId);
@@ -280,7 +285,9 @@ export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps
   );
 }
 
-/** What a task leaves behind when its pane goes: the text typed and not saved, and how to save it. */
+/**
+ * What a task leaves behind when its pane goes: the text typed and not saved, and how to save it.
+ */
 interface Pending {
   text: string | undefined;
   run: (text: string) => void;
@@ -300,8 +307,8 @@ function TaskDetails({
 }) {
   const t = useTranslations("grid.details");
   useSyncExternalStore(ledger.subscribe, ledger.snapshot, ledger.snapshot);
-  // The text the editor starts from, fixed for as long as it is mounted: the one a save refused, else
-  // the server's. It does not follow the ledger — a later save would put the stale text back.
+  // The text the editor starts from, fixed for as long as it is mounted: the one a save refused,
+  // else the server's. It does not follow the ledger — a later save would put the stale text back.
   const [description] = useState(
     () => ledger.refusedTextOf(node.node_id) ?? node.task?.description ?? "",
   );

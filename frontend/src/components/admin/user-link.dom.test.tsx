@@ -44,7 +44,9 @@ vi.mock("next/navigation", async (original) => ({
 
 type Schemas = components["schemas"];
 
-/** Serve the fake back, which keeps the settings of the grid, and give it back to read its calls. */
+/**
+ * Serve the fake back, which keeps the settings of the grid, and give it back to read its calls.
+ */
 function serve(answers: FakeAnswers, timing: FakeTiming = {}): FakeClient {
   const client = fakeClient({ "PATCH /me/preferences": "preferences", ...answers }, timing);
   server.client = client;

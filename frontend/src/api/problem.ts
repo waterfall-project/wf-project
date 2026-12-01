@@ -76,8 +76,8 @@ export type Outcome<T> =
       readonly kind: ProblemKind;
       readonly problem: Problem;
       /**
-       * The object the refusal is about, `params.conflicting_object_id` — or that of its first refusal
-       * by field that names one —, when it names one.
+       * The object the refusal is about, `params.conflicting_object_id` — or that of its first
+       * refusal by field that names one —, when it names one.
        */
       readonly conflictingObjectId: string | null;
     }
@@ -422,9 +422,10 @@ function decodeAnswer<T>(answer: Answer<T>): Outcome<T> {
 }
 
 /**
- * The object a refusal is about: the one its envelope names (`params.conflicting_object_id`), or else
- * the first one its refusals by field name — a value already held, which a 409 `ALREADY_EXISTS` says
- * at each field it points at, by the object that holds it (WF-REF-0030, WF-REF-0040).
+ * The object a refusal is about: the one its envelope names (`params.conflicting_object_id`), or
+ * else the first one its refusals by field name — a value already held, which a 409
+ * `ALREADY_EXISTS` says at each field it points at, by the object that holds it (WF-REF-0030,
+ * WF-REF-0040).
  */
 function conflictingOf({ params, fields }: Problem): string | null {
   const named = [params, ...(fields ?? []).map((field) => field.params)]

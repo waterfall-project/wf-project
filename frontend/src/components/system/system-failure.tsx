@@ -72,8 +72,8 @@ function RealmSignOut() {
  * The way out a failure offers, if any: the sign-in page — at once for a request the front held no
  * session for, by a link for a read the API refused for want of one, a sign-in that asks for the
  * identifiers again for a session closed (#855) —, or the way out of the session of the realm for
- * an account Waterfall does not admit (#664). The screen of failure and the screen "not found" offer
- * the same (`src/app/not-found.tsx`).
+ * an account Waterfall does not admit (#664). The screen of failure and the screen "not found"
+ * offer the same (`src/app/not-found.tsx`).
  */
 export function FailureWayOut({ kind }: { readonly kind: Failure["kind"] }) {
   switch (kind) {

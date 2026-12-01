@@ -397,8 +397,8 @@ describe("the detail of the workload by role and by task", () => {
   }
 
   it("presents the detail under the chart, the grid of the same plan, with no choice of its own [WF-DEV-0090-A]", async () => {
-    // Propre à l'US : l'écran du plan de charge présente ce détail sous l'histogramme ; la base et le
-    // filtre par nœud d'organisation sont ceux de l'histogramme.
+    // Propre à l'US : l'écran du plan de charge présente ce détail sous l'histogramme ; la base et
+    // le filtre par nœud d'organisation sont ceux de l'histogramme.
     const page = html(await WorkloadPage(at({ org_node_id: ORG_NODE })));
     const chart = page.indexOf("Load by role and by month");
     const detail = page.indexOf('aria-label="Detail by role and by task"');
@@ -426,8 +426,8 @@ describe("the detail of the workload by role and by task", () => {
   ] as const)(
     "leads, on the basis %s, to the planning grid of the revision the API says it read, not the one of the address [WF-DEV-0090-A]",
     async (basis, answer) => {
-      // Depuis une tâche du détail, l'utilisateur atteint cette tâche dans la grille de planning, la
-      // révision conservée : the revision the basis reads (`context.revision_id`).
+      // Depuis une tâche du détail, l'utilisateur atteint cette tâche dans la grille de planning,
+      // la révision conservée : the revision the basis reads (`context.revision_id`).
       server.answers = { ...server.answers, [WORKLOAD_ROUTE]: answer };
       const links = planningLinks(html(await WorkloadPage(at({ basis }))));
       expect(links.length).toBeGreaterThan(0);

@@ -16,10 +16,11 @@ import { EstimateGrid } from "./estimate-grid";
 import type { NodeList } from "./nodes";
 import type { GridPreferences } from "./settings";
 
-// The columns a grid knows, which it records with its settings (US-0650): a column hidden by default
-// that the grid did not know stays hidden for an account that set the grid, and one the account
-// chose to show stays shown. The server of Next, as far as the grid needs it: the fake back behind
-// serverClient, which the server action recording the settings calls; the router and the address.
+// The columns a grid knows, which it records with its settings (US-0650): a column hidden by
+// default that the grid did not know stays hidden for an account that set the grid, and one the
+// account chose to show stays shown. The server of Next, as far as the grid needs it: the fake back
+// behind serverClient, which the server action recording the settings calls; the router and the
+// address.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
@@ -69,7 +70,8 @@ function subprojectShown(): boolean {
   return screen.queryByRole("columnheader", { name: /Sous-projet/ }) !== null;
 }
 
-// aucune exigence : propre à l'US (US-0650, une colonne masquée par défaut, nouvelle pour la grille).
+// aucune exigence : propre à l'US (US-0650, une colonne masquée par défaut, nouvelle pour la
+// grille).
 describe("a column hidden by default that a grid set by the account did not know", () => {
   it("stays hidden; shown by the account, it is recorded with every column the grid offers as known, and stays shown", async () => {
     const client = fakeClient({ [PREFERENCES]: "preferences" });

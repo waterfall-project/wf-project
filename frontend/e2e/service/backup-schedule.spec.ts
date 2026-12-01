@@ -438,7 +438,8 @@ function onTheLocation(path: string): string[] {
       .split("\n")
       .filter((name) => name !== "");
   } catch (error) {
-    // The folder is written with the first copy: none yet. Any other failure is not an empty folder.
+    // The folder is written with the first copy: none yet. Any other failure is not an empty
+    // folder.
     const said = (error as { stderr?: string }).stderr ?? "";
     if (said.includes("No such file or directory")) {
       return [];
@@ -447,7 +448,10 @@ function onTheLocation(path: string): string[] {
   }
 }
 
-/** Deposit what is due, as the planners do every five minutes: the container of the worker has the settings. */
+/**
+ * Deposit what is due, as the planners do every five minutes: the container of the worker has the
+ * settings.
+ */
 function planDue(): void {
   execFileSync("docker", ["exec", container("worker"), "waterfall-worker", "schedule"], {
     stdio: "ignore",

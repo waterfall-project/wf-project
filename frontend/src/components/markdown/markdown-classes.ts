@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * How a text written in Markdown is drawn (US-3740), the same in the view and in the editor, so that
- * a text reads as it was written: the tokens of the charter, without an ornament. The base styles of
- * Tailwind take the marks of lists and the sizes of headings away; these classes, set on the box of
- * the text, give them back.
+ * How a text written in Markdown is drawn (US-3740), the same in the view and in the editor, so
+ * that a text reads as it was written: the tokens of the charter, without an ornament. The base
+ * styles of Tailwind take the marks of lists and the sizes of headings away; these classes, set on
+ * the box of the text, give them back.
  */
 
 /** The classes of the box of a text: its blocks spaced, its lists marked, its links underlined. */

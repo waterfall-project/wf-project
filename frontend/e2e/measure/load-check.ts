@@ -99,7 +99,10 @@ export function refusalsOf(log: string): Refusal[] {
   return refusals.slice(0, REFUSALS_REPORTED);
 }
 
-/** The log of a container as `docker logs` gives it: k6 writes to its error output, after the output. */
+/**
+ * The log of a container as `docker logs` gives it: k6 writes to its error output, after the
+ * output.
+ */
 export function logText(output: { stdout?: string | null; stderr?: string | null }): string {
   return `${output.stdout ?? ""}\n${output.stderr ?? ""}`;
 }

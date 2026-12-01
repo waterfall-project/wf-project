@@ -107,7 +107,9 @@ function offline(onLine: boolean | undefined): boolean {
   return onLine === false;
 }
 
-/** Whether the browser does not know itself offline: no `navigator`, or no `onLine`, is not offline. */
+/**
+ * Whether the browser does not know itself offline: no `navigator`, or no `onLine`, is not offline.
+ */
 function notKnownOffline(): boolean {
   if (typeof navigator === "undefined") {
     return true;

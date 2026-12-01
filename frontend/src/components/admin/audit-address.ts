@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * What the screens of the accounts and of the access roles read of their address for the audit
- * columns of their tables (WF-DAT-0070, US-0360/L4, #936): each column of dates filtered on a period,
- * each column of authors on its author (WF-IHM-0130), under the names of the contract the two lists
- * share — `created_at_from` and `created_at_to`, `updated_at_from` and `updated_at_to`, two instants,
- * the start included and the end excluded, drawn from local days (`period.ts`, `day`); and
- * `created_by_user_id` or `created_by_kind`, `updated_by_user_id` or `updated_by_kind` — an account,
- * deactivated or anonymised included, or whether an account or the platform wrote the row. A filter
- * chosen only changes the address, and the page reads anew: the server filters, never the front.
+ * columns of their tables (WF-DAT-0070, US-0360/L4, #936): each column of dates filtered on a
+ * period, each column of authors on its author (WF-IHM-0130), under the names of the contract the
+ * two lists share — `created_at_from` and `created_at_to`, `updated_at_from` and `updated_at_to`,
+ * two instants, the start included and the end excluded, drawn from local days (`period.ts`,
+ * `day`); and `created_by_user_id` or `created_by_kind`, `updated_by_user_id` or `updated_by_kind`
+ * — an account, deactivated or anonymised included, or whether an account or the platform wrote the
+ * row. A filter chosen only changes the address, and the page reads anew: the server filters, never
+ * the front.
  *
  * Pure, and neither server nor client: the pages read, the filters write.
  */

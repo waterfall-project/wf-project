@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Whether the encart « Démarrer le projet » is folded, kept for the session of the tab
- * (`sessionStorage`, as the folds of the grids are): nothing is sent to the server. The server renders
- * the encart open and the browser folds it once hydrated — `useSyncExternalStore` reads the
- * storage, which the server does not have. Kept in memory alone when the browser refuses the storage.
+ * (`sessionStorage`, as the folds of the grids are): nothing is sent to the server. The server
+ * renders the encart open and the browser folds it once hydrated — `useSyncExternalStore` reads the
+ * storage, which the server does not have. Kept in memory alone when the browser refuses the
+ * storage.
  */
 import { useSyncExternalStore } from "react";
 

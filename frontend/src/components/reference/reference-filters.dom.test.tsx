@@ -40,7 +40,9 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams(page.search),
 }));
 
-/** The second page of fifty categories of the two hundred of the volumes, as the server pages them. */
+/**
+ * The second page of fifty categories of the two hundred of the volumes, as the server pages them.
+ */
 const MIDDLE = (example("volume/cost_categories_page") as { meta: ListPage }).meta;
 
 /** The roles, as the screen reads them: their own parameters of the address. */

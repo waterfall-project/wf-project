@@ -4,9 +4,9 @@
  * The dialogs of the gestures of structure of a grid (US-0460): the one that names a task about to
  * be created (WF-PLA-0130), the one that makes a line — « Insérer une ligne », its nature, its role
  * or its category found by a few letters, its quantity, which the contract requires of a node
- * created (`NodeCreate`, WF-DEV-0020) (US-3650) — and the confirmation of the deletion of a summary,
- * which carries its subordinates away (WF-PLA-0070). None writes: they hand what was entered to the
- * gesture, which sends it.
+ * created (`NodeCreate`, WF-DEV-0020) (US-3650) — and the confirmation of the deletion of a
+ * summary, which carries its subordinates away (WF-PLA-0070). None writes: they hand what was
+ * entered to the gesture, which sends it.
  */
 "use client";
 
@@ -106,8 +106,8 @@ function FormHeader({
 }
 
 /**
- * The dialog that names a task about to be created: its label, which the contract requires. Hands it
- * when it is valid.
+ * The dialog that names a task about to be created: its label, which the contract requires. Hands
+ * it when it is valid.
  */
 export function CreateForm({
   title,
@@ -223,9 +223,9 @@ function QuantityField({
  * few letters (`EntryPicker`), the quantity, and the label if one is wanted — all of it by the
  * keyboard, the search taking the focus. « Insérer » hands the line and closes; « Insérer, puis une
  * autre » hands it and, once the answer says it is written, starts over — the nature and the node
- * kept, the rest emptied, the focus back in the search — for the line to follow; a line handed while
- * a write is under way is ignored, and says so. The nature and the node proposed are `proposalFor`'s, from
- * the row the dialog is asked from and what the session employed last.
+ * kept, the rest emptied, the focus back in the search — for the line to follow; a line handed
+ * while a write is under way is ignored, and says so. The nature and the node proposed are
+ * `proposalFor`'s, from the row the dialog is asked from and what the session employed last.
  */
 export function LineForm({
   title,

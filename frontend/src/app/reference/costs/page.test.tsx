@@ -152,7 +152,8 @@ describe("the types of the natures the page hands the form of a category", () =>
       { include_inactive: "true", ...WHOLE },
     ]);
     const { every, natures } = handed();
-    // The third read gives the types: the disbursements deactivated there, active among the offered.
+    // The third read gives the types: the disbursements deactivated there, active among the
+    // offered.
     expect(disbursements(every)).toBe(false);
     expect(disbursements(natures)).toBe(true);
     expect((every as NatureChoice[]).map((nature) => [nature.code, nature.kind])).toEqual([
@@ -191,8 +192,8 @@ describe("the types of the natures the page hands the form of a category", () =>
   });
 
   it("never ask the deactivated objects of a session that only reads the cost settings, which the contract keeps for the permission to modify them, nor offer a filter of the state [WF-REF-0150-A]", async () => {
-    // `cost_settings.read` without `cost_settings.write`: the fake back would answer the deactivated
-    // ones whatever the permission, so the request of the page is what is proved.
+    // `cost_settings.read` without `cost_settings.write`: the fake back would answer the
+    // deactivated ones whatever the permission, so the request of the page is what is proved.
     withdrawn.permissions = ["cost_settings.write"];
     const page = await costsAt({
       include_inactive: "true",

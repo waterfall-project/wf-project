@@ -22,11 +22,11 @@ import { type GestureAdapter, type GestureWrite, useGestureEngine } from "./gest
 import { useStructureVersion } from "./structure-version";
 import type { RowCommands } from "./undo-commands";
 
-// The engine of the gestures (US-3700/L1) under an adapter of its own: the rows of a work breakdown,
-// three typed levels — a work package, its order items, their deliverables —, where a row moves up
-// or down among its siblings and goes under a row of the level just above it only, nothing being
-// indented. The adapter of the nodes of a structure is proven through its grids, its tests unchanged
-// (`structure-gestures.dom.test.tsx` and its neighbours).
+// The engine of the gestures (US-3700/L1) under an adapter of its own: the rows of a work
+// breakdown, three typed levels — a work package, its order items, their deliverables —, where a
+// row moves up or down among its siblings and goes under a row of the level just above it only,
+// nothing being indented. The adapter of the nodes of a structure is proven through its grids, its
+// tests unchanged (`structure-gestures.dom.test.tsx` and its neighbours).
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("next/navigation", async (original) => ({
@@ -182,7 +182,8 @@ function typedLevels(
         if (first === undefined) {
           return undefined;
         }
-        // The confirmation precedes the write: the dialog is asked for by the drop, as by a gesture.
+        // The confirmation precedes the write: the dialog is asked for by the drop, as by a
+        // gesture.
         if (options.confirming === true) {
           return { dialog: first, gesture: "under" };
         }

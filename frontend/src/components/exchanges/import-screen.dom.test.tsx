@@ -81,9 +81,10 @@ function open(part: ReactNode) {
 
 /**
  * An import as the screen reads it anew once its application was refused for good: `refused`, no
- * application offered. The contract has no example of an import `refused` — `import_apply_refused_permission`
- * is the refusal of the permission, whose import stays analysed —, so it is derived by hand from the
- * example of an import whose report asks a choice, which bears the radio the refusal must take away.
+ * application offered. The contract has no example of an import `refused` —
+ * `import_apply_refused_permission` is the refusal of the permission, whose import stays analysed
+ * —, so it is derived by hand from the example of an import whose report asks a choice, which bears
+ * the radio the refusal must take away.
  */
 function refused(): Import {
   return {

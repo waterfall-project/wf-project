@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The small parts of a dense grid (`dense-grid.tsx`): the spacer of the rows not rendered, what the cells of the body are doing, whether
- * the grid is busy, the name of a grid among several on its screen, and what holds the grid.
+ * The small parts of a dense grid (`dense-grid.tsx`): the spacer of the rows not rendered, what the
+ * cells of the body are doing, whether the grid is busy, the name of a grid among several on its
+ * screen, and what holds the grid.
  */
 "use client";
 
@@ -29,7 +30,9 @@ export function Spacer({ height, span }: { readonly height: number; readonly spa
   ) : null;
 }
 
-/** Whether the grid is busy: reading a sort or a search anew, or a command of its screen waiting. */
+/**
+ * Whether the grid is busy: reading a sort or a search anew, or a command of its screen waiting.
+ */
 export function gridBusy(
   reading: boolean,
   commands: { readonly busy: boolean },
@@ -146,7 +149,10 @@ export function comparedTotals<Totals>(
   return comparison === undefined || written !== undefined ? undefined : { ...comparison, caption };
 }
 
-/** The columns pinned at the end that the row of a run folded away leaves a cell, and what each draws. */
+/**
+ * The columns pinned at the end that the row of a run folded away leaves a cell, and what each
+ * draws.
+ */
 export function runEnds<Row extends RowData, Sort extends string, Totals>(
   table: GridTable<Row>,
   config: GridConfig<Row, Sort, Totals>,

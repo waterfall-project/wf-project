@@ -7,22 +7,22 @@
  *
  * - Of WF-INTF-0020-A, its sentence on the settings of FBS-3.1 to FBS-3.4: the manager creates or
  *   sets each of the nine objects from its screen — nodes of the organisation, roles of resources,
- *   calendars, natures and categories of cost, hourly rates, the correspondence of the extraction of
- *   the actual costs, the bounds of the risk matrix, the thresholds of the indices and the delay
+ *   calendars, natures and categories of cost, hourly rates, the correspondence of the extraction
+ *   of the actual costs, the bounds of the risk matrix, the thresholds of the indices and the delay
  *   between two reviews — and reads what it wrote after the page is read anew. The views of the
  *   portfolio and the project the manager is no contributor of are EP-11's.
  * - Of WF-ADM-0020-A, its two sentences: a role composed of `cost_settings.write` and `users.write`
  *   lets one account create a nature of cost and a local account; a role that holds all of the
- *   manager but `resource_settings.write` reads the roles of resources and is refused their creation
- *   (403 `PERMISSION_MISSING`, the permission named).
+ *   manager but `resource_settings.write` reads the roles of resources and is refused their
+ *   creation (403 `PERMISSION_MISSING`, the permission named).
  *
  * The predefined role holds `risk_settings.write` and `indicator_settings.write` (the back seeds
- * them, #2187): the account of the path holds « Manager » alone, which suffices for the nine objects
- * (WF-INTF-0020-A). The accounts are the paths' own; what a path writes is deactivated at its end
- * (the correspondence and the rate are written the same on each run), for the lists to stay short on
- * an installation that is played again. The role made to measure, which holds the reads too, is the
- * matter of #2188. The first path reads and rewrites singletons the `@shared` paths write
- * too: it is tagged `@realm-wide`, to play alone once they are done.
+ * them, #2187): the account of the path holds « Manager » alone, which suffices for the nine
+ * objects (WF-INTF-0020-A). The accounts are the paths' own; what a path writes is deactivated at
+ * its end (the correspondence and the rate are written the same on each run), for the lists to stay
+ * short on an installation that is played again. The role made to measure, which holds the reads
+ * too, is the matter of #2188. The first path reads and rewrites singletons the `@shared` paths
+ * write too: it is tagged `@realm-wide`, to play alone once they are done.
  */
 import { randomBytes } from "node:crypto";
 
@@ -91,7 +91,10 @@ async function openForm(command: Locator, form: Locator): Promise<void> {
   }).toPass({ timeout: WORKING });
 }
 
-/** Choose the option of a list that holds a text, by its value: the indentation of a tree is not ours. */
+/**
+ * Choose the option of a list that holds a text, by its value: the indentation of a tree is not
+ * ours.
+ */
 async function choose(list: Locator, text: string): Promise<void> {
   const value = await list.locator("option", { hasText: text }).first().getAttribute("value");
   if (value === null) {

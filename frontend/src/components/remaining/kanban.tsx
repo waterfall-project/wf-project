@@ -14,16 +14,16 @@
  *
  * A card is chosen — by a click, by the arrows from card to card and from column to column — and
  * makes the gestures its task lists (`available_commands`, WF-IHM-0090): start, complete, reopen,
- * or enter the remaining to commit, which leads to the grid of the remaining to commit on that task.
- * It makes them by dragging it to a column, by its menu, or at the keyboard — Shift and the right or
- * left arrow carry it to the neighbouring column, the equivalent of the drag (WF-IHM-0100). A task
- * is started or completed on a date the user enters, the day's by default. The answer of the API
- * replaces the card in the column of its new state, and the focus follows it; a refusal is told on
- * the card, and the gesture a card does not list to a column is told on it too. The card moved says
- * it is being updated while the tasks are read anew, and that it is not up to date, with a way to
- * read them again, when that reading is over without having brought its answer (the principle of
- * the busy state of the grids, #1224). The screen offers no
- * gesture the card does not list, and deduces none of the nature of the task or of its lines.
+ * or enter the remaining to commit, which leads to the grid of the remaining to commit on that
+ * task. It makes them by dragging it to a column, by its menu, or at the keyboard — Shift and the
+ * right or left arrow carry it to the neighbouring column, the equivalent of the drag
+ * (WF-IHM-0100). A task is started or completed on a date the user enters, the day's by default.
+ * The answer of the API replaces the card in the column of its new state, and the focus follows it;
+ * a refusal is told on the card, and the gesture a card does not list to a column is told on it
+ * too. The card moved says it is being updated while the tasks are read anew, and that it is not up
+ * to date, with a way to read them again, when that reading is over without having brought its
+ * answer (the principle of the busy state of the grids, #1224). The screen offers no gesture the
+ * card does not list, and deduces none of the nature of the task or of its lines.
  *
  * Its columns are panels (EP-25, US-2140/L2): a rounded border on the muted of the page under the
  * white cards, each titled by the shape of its state — the icon of the state of progress of the
@@ -130,7 +130,10 @@ export function Kanban({
   readonly structure: KanbanStructure;
   /** The address of the grid of the remaining to commit of the revision. */
   readonly remaining: string;
-  /** The label searched and the tasks ready, as the address names them: what the board shows of the columns. */
+  /**
+   * The label searched and the tasks ready, as the address names them: what the board shows of the
+   * columns.
+   */
   readonly filters: KanbanFilters;
 }) {
   const t = useTranslations("kanban");
@@ -180,7 +183,8 @@ export function Kanban({
     () => filtered(everyCard, filters, new Set(Object.keys(answered))),
     [everyCard, filters, answered],
   );
-  // The card chosen, unless a filter hides it: it is then no more chosen (the adjustment below says so).
+  // The card chosen, unless a filter hides it: it is then no more chosen (the adjustment below says
+  // so).
   const chosenNow = COLUMNS.some(([state]) =>
     shown[state].some((card) => card.node_id === selected),
   )
@@ -331,7 +335,10 @@ export function Kanban({
     write(card, asked, undefined);
   };
 
-  /** Tell, on the card, what an unavailable gesture lacks: dropped on its column, or chosen in its menu. */
+  /**
+   * Tell, on the card, what an unavailable gesture lacks: dropped on its column, or chosen in its
+   * menu.
+   */
   const refuse = (card: KanbanCard, refused: CardGesture) => {
     say(card.node_id, {
       kind: "said",

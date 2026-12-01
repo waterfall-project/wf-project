@@ -155,8 +155,8 @@ async function readWritable(
 
 /**
  * What the work breakdown is written from, to a session the project lets write it: the reading the
- * grid shows when it is whole, the one read whole besides when it is filtered — without a counter to
- * write from —; nothing to any other session.
+ * grid shows when it is whole, the one read whole besides when it is filtered — without a counter
+ * to write from —; nothing to any other session.
  */
 async function readWholeBreakdown(
   client: ReturnType<typeof serverClient>,

@@ -44,7 +44,9 @@ function followedLink(event: MouseEvent): HTMLAnchorElement | undefined {
     : undefined;
 }
 
-/** Hold the navigations of the page while a write is under way, and drop them when one is refused. */
+/**
+ * Hold the navigations of the page while a write is under way, and drop them when one is refused.
+ */
 export function useNavigationHold(): void {
   useEffect(() => {
     // The last click held: only it is made again.

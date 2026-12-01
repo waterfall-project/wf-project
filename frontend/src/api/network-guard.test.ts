@@ -152,11 +152,11 @@ const ALLOWED_IN_CLIENT: readonly string[] = [
 // (`allowedElements` of `help-panel.tsx`), its links being its own, followed in it; nor in the view
 // of a text a user wrote (`markdown-view.tsx`, US-3740), whose links the user follows. Nor do those
 // of the editor of Markdown (US-3740): @tiptap/react, @tiptap/pm, @tiptap/starter-kit,
-// @tiptap/extension-link and @tiptap/markdown, on ProseMirror, marked and linkifyjs, edit a document
-// in the page — none of them calls the network, and the editor has no node of an image, which
-// alone would load an address. The session of
-// the front (US-0350) does reach the network, and is examined for its own lists,
-// IDENTITY_MODULES and REDIS_MODULES: openid-client and jose speak to the identity provider,
+// @tiptap/extension-link and @tiptap/markdown, on ProseMirror, marked and linkifyjs, edit a
+// document in the page — none of them calls the network, and the editor has no node of an image,
+// which alone would load an address. The session of the front (US-0350) does reach the network, and
+// is examined for its own lists, IDENTITY_MODULES and REDIS_MODULES: openid-client and jose speak
+// to the identity provider,
 // @redis/client to Redis. @prometheus-io/client counts and writes metrics, and reaches nothing
 // (its gateway, which pushes over HTTP, is not used).
 const DEPENDENCIES = [

@@ -26,8 +26,8 @@ import { browserOffline } from "@/test/offline";
 import type { Subproject } from "./settings-grids";
 import { SubprojectList } from "./settings-lists";
 
-// The server of Next, as far as the list needs it: the fake back, the page read anew once a write is
-// answered, the address it reads.
+// The server of Next, as far as the list needs it: the fake back, the page read anew once a write
+// is answered, the address it reads.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -320,7 +320,8 @@ describe("the creation and the modification of a sub-project", () => {
   it("tells the modification of a sub-project answered for another one as a failure of the service, the form kept open", async () => {
     const client = serve();
     render(list());
-    // The example answers « PRJ-001/SP-ESS », whatever sub-project was modified: here « PRJ-001/SP-CMD ».
+    // The example answers « PRJ-001/SP-ESS », whatever sub-project was modified: here «
+    // PRJ-001/SP-CMD ».
     await userEvent.click(
       within(grid()).getByRole("button", { name: "Modifier «\u00A0PRJ-001/SP-CMD\u00A0»" }),
     );
@@ -543,8 +544,8 @@ describe("the deletion of a sub-project", () => {
   );
 
   it("leads from a deletion the estimate lines alone keep to the estimate filtered on the sub-project, and from no other", async () => {
-    // A counterfactual variant of `subprojects`: « PRJ-001/SP-ESS » lacking only the passing of the lines
-    // that bear it, the rest of the example kept. The lines of its main structure show in the
+    // A counterfactual variant of `subprojects`: « PRJ-001/SP-ESS » lacking only the passing of the
+    // lines that bear it, the rest of the example kept. The lines of its main structure show in the
     // estimate, to be passed out of it (EP-14/L42q); those of another structure, the link does not
     // reach.
     const passable: Subproject[] = SUBPROJECTS.map((row) =>
@@ -660,7 +661,8 @@ describe("the deletion of a sub-project", () => {
 
 describe("the commands a sub-project lists", () => {
   it("offers on a row only the commands it lists", () => {
-    // A counterfactual variant of the example: « PRJ-001/SP-CMD » listing no command, the rest kept.
+    // A counterfactual variant of the example: « PRJ-001/SP-CMD » listing no command, the rest
+    // kept.
     const rows: Subproject[] = SUBPROJECTS.map((row) =>
       row.code === "PRJ-001/SP-CMD" ? { ...row, available_commands: [] } : row,
     );

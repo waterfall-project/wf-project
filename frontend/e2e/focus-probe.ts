@@ -10,15 +10,15 @@
  * The page measures the focus itself, press by press, and keeps the readings until the walk reads
  * them, a batch of presses at a time: a reading of its own after each press had the walk wait for
  * the browser twice per element, which the load of a workstation made last past the delay of a
- * test (#1540). A press of Tab heard at its `keyup` — the focus moved by then, or kept, the trap the
- * walk must see — owes a reading, taken when the walk is next heard from: the next press of Tab, as
- * it goes down and before any listener the page set after the probe sees it, or the walk reading
- * the batch. That is the moment a reading of its own was taken, after the press and before the next
- * one, whatever the page did meanwhile on a timer or a frame. `focusin` would not do: it fires
- * neither when the focus stays where it is nor when it leaves the document. Once a reading finds
- * the focus back on the first element, the page stops: the presses left of the batch reach neither
- * the listeners the page set after the probe nor the focus, and the walk ends where it came back,
- * as when it read each press.
+ * test (#1540). A press of Tab heard at its `keyup` — the focus moved by then, or kept, the trap
+ * the walk must see — owes a reading, taken when the walk is next heard from: the next press of
+ * Tab, as it goes down and before any listener the page set after the probe sees it, or the walk
+ * reading the batch. That is the moment a reading of its own was taken, after the press and before
+ * the next one, whatever the page did meanwhile on a timer or a frame. `focusin` would not do: it
+ * fires neither when the focus stays where it is nor when it leaves the document. Once a reading
+ * finds the focus back on the first element, the page stops: the presses left of the batch reach
+ * neither the listeners the page set after the probe nor the focus, and the walk ends where it came
+ * back, as when it read each press.
  */
 import type { ElementHandle, Page } from "@playwright/test";
 
@@ -45,7 +45,9 @@ export interface Settled {
   readonly marked: boolean | undefined;
 }
 
-/** Where the focus is after a press, as the page tells it, and what it settled of the one before. */
+/**
+ * Where the focus is after a press, as the page tells it, and what it settled of the one before.
+ */
 export type Focus = { readonly settled: Settled | undefined } & (
   | { readonly kind: "document" | "tools" }
   | {
@@ -153,7 +155,8 @@ async function install(page: Page): Promise<void> {
     };
 
     // The boxes that clip an element, nearest first: the ancestors that hide what overflows them,
-    // along the chain of the blocks that hold it — a fixed element escapes all but a transformed one.
+    // along the chain of the blocks that hold it — a fixed element escapes all but a transformed
+    // one.
     const clippers = (element: Element): Element[] => {
       const found: Element[] = [];
       let position = getComputedStyle(element).position;

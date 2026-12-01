@@ -3,27 +3,29 @@
 /**
  * What a grid of the structure of a revision reads before it shows — the planning, the
  * estimate, the remaining to commit —, the same for each (EP-02, « Grille dense »): the reading
- * context of the address (WF-IHM-0020), the structure of the revision it reads — the one the address
- * names (`structure`) on the planning and the estimate, the main one by default and on every other
- * grid (US-0500) —, its version and its commands, and its nodes as the address asks them — the sort, the search, the filtered sub-project, the progress of the tasks
- * the screen narrows to, what a view that is no grid has the server select (`narrowed`), the lot
- * or the post a grid that filters by them retains (`byBreakdown`), all named as the contract
- * names them —, the sort the account keeps for the grid when the address asks none. A grid asks
- * the server what to render (`kinds`): the planning, the tasks alone; and, of each node, the
- * fields it reads alone (`fields`). A grid filtered by a lot or a post reads the work breakdown
- * whole besides, which offers them (`getWorkBreakdown`): the screen does without it, and offers
- * no filter, when the API refuses it — unless the screen needs it otherwise
- * (`needsBreakdown`). A project or a revision the API does not find is not found, as at the
- * other screens of a project; so is a structure the address names that the revision does not list.
+ * context of the address (WF-IHM-0020), the structure of the revision it reads — the one the
+ * address names (`structure`) on the planning and the estimate, the main one by default and on
+ * every other grid (US-0500) —, its version and its commands, and its nodes as the address asks
+ * them — the sort, the search, the filtered sub-project, the progress of the tasks the screen
+ * narrows to, what a view that is no grid has the server select (`narrowed`), the lot or the post a
+ * grid that filters by them retains (`byBreakdown`), all named as the contract names them —, the
+ * sort the account keeps for the grid when the address asks none. A grid asks the server what to
+ * render (`kinds`): the planning, the tasks alone; and, of each node, the fields it reads alone
+ * (`fields`). A grid filtered by a lot or a post reads the work breakdown whole besides, which
+ * offers them (`getWorkBreakdown`): the screen does without it, and offers no filter, when the API
+ * refuses it — unless the screen needs it otherwise (`needsBreakdown`). A project or a revision the
+ * API does not find is not found, as at the other screens of a project; so is a structure the
+ * address names that the revision does not list.
  *
- * A grid that compares — the planning, the estimate, the remaining to commit — reads the comparison of
- * its revision to the base its address names (`base_revision_id`, `compareRevisions`) in place of its
- * structure, when it reads the main one, with the same filters, the same sort, the same search and the
- * same fields: its rows bear the mark of a differential (US-2330) — and, for the remaining to commit,
- * every node in difference its progress filter leaves out besides (`include_differences`, US-2340);
- * on another structure, it reads its structure, compared to nothing. A base that is no marked revision of the project is refused by the
- * API, and said as any refusal of a read: a revision of another project is not found, a revision under
- * way is an unexpected answer (`readOrFail`), never a grid half read.
+ * A grid that compares — the planning, the estimate, the remaining to commit — reads the comparison
+ * of its revision to the base its address names (`base_revision_id`, `compareRevisions`) in place
+ * of its structure, when it reads the main one, with the same filters, the same sort, the same
+ * search and the same fields: its rows bear the mark of a differential (US-2330) — and, for the
+ * remaining to commit, every node in difference its progress filter leaves out besides
+ * (`include_differences`, US-2340); on another structure, it reads its structure, compared to
+ * nothing. A base that is no marked revision of the project is refused by the API, and said as any
+ * refusal of a read: a revision of another project is not found, a revision under way is an
+ * unexpected answer (`readOrFail`), never a grid half read.
  */
 import "server-only";
 
@@ -146,9 +148,9 @@ export interface GridReading<N extends NodeField, T extends TaskField, L extends
   readonly progress?: NonNullable<NodeFilters["progress"]>;
   /**
    * Whether a comparison read for the grid retains besides, under `progress`, every node in
-   * difference that it leaves out (`include_differences`) — the remaining to commit, where a line in
-   * difference of a task not started is shown unasked (WF-IHM-0150) —; not, when none is given, nor
-   * out of a comparison.
+   * difference that it leaves out (`include_differences`) — the remaining to commit, where a line
+   * in difference of a task not started is shown unasked (WF-IHM-0150) —; not, when none is given,
+   * nor out of a comparison.
    */
   readonly exposesDifferences?: boolean;
   /**
@@ -209,7 +211,9 @@ export interface GridScreen<Row> {
    * grid is mounted for: the grid of another structure starts anew (#819.3).
    */
   readonly structure: StructurePath;
-  /** The version of the structure read, which every write of the grid goes on from (#201, #819.7). */
+  /**
+   * The version of the structure read, which every write of the grid goes on from (#201, #819.7).
+   */
   readonly structureVersion: number;
   /** The planning start date of the structure read (`CostStructure.planning_start_on`). */
   readonly planningStart: string;
@@ -221,8 +225,8 @@ export interface GridScreen<Row> {
   /** The structure read as the server lists it, on every grid: what says an amendment is late. */
   readonly read: ListedStructure;
   /**
-   * The base the grid is compared to and those the banner offers, on a grid that compares read on the
-   * main structure (US-2330); none on any other, where the banner offers no base.
+   * The base the grid is compared to and those the banner offers, on a grid that compares read on
+   * the main structure (US-2330); none on any other, where the banner offers no base.
    */
   readonly base: BaseChoices | undefined;
   /**
@@ -312,8 +316,8 @@ function readStructure(
  * them: sorted, searched, restricted to the filtered sub-project and to the lot or the post
  * `breakdown` names, of the kinds the grid renders, the fields it reads alone — asked of the server
  * (`fields`, `kinds`), and projected (`projectNodes`), the server being free to render more than
- * asked, as the fake back does. A read the API refuses, or cannot answer, is thrown for the pages of the
- * shell to say (`readOrFail`): a grid left empty would say the revision has nothing. The one
+ * asked, as the fake back does. A read the API refuses, or cannot answer, is thrown for the pages
+ * of the shell to say (`readOrFail`): a grid left empty would say the revision has nothing. The one
  * exception is the risk of the origin filter that the server finds no risk occurred of the project
  * (`UNKNOWN_RISK`): the nodes are read without the filter, which is then said lifted (`origin`).
  * The structures are read at once; what is asked of the nodes waits for the session, whose

@@ -352,7 +352,8 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
             type: "scatter" as const,
             silent: true,
             data: [],
-            // A marked line draws at its own z (5 by default), not its series': under the bubbles (3).
+            // A marked line draws at its own z (5 by default), not its series': under the bubbles
+            // (3).
             markLine: {
               silent: true,
               z: 2,

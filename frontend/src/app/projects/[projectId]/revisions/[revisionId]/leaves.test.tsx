@@ -41,7 +41,9 @@ function html(page: ReactNode): string {
   );
 }
 
-/** The text of some markup: its tags removed until none is left, a tag split by another included. */
+/**
+ * The text of some markup: its tags removed until none is left, a tag split by another included.
+ */
 function textOf(markup: string): string {
   let text = markup;
   for (let before = ""; before !== text;) {

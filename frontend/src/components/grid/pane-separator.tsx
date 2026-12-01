@@ -45,7 +45,9 @@ export interface PaneSeparatorProps {
   readonly value: number;
   readonly min: number;
   readonly max: number;
-  /** Whether the pane it sizes is after it, so that the pointer going toward the start widens it. */
+  /**
+   * Whether the pane it sizes is after it, so that the pointer going toward the start widens it.
+   */
   readonly inverted: boolean;
   /** Give the pane a size, which the owner bounds. */
   readonly onSize: (size: number) => void;

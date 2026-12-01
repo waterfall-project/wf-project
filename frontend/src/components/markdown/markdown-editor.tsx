@@ -9,16 +9,16 @@
  * What the editor does not know is lost as soon as the text is modified: it reads a code span, a
  * block of code, a table, a rule, an image as nothing, flattens a quote and drops a strike, which
  * the view shows. So it gives nothing back — neither `onChange` nor `onBlur` — until the writer has
- * modified the text, and a parent saves only what it is given: a focus and a blur never write a loss.
- * The parent gives `markdown` back as it received it, unchanged and, if it likes, late: a text the
- * editor gave since the last time it took one from its parent is an echo and is left alone, so that
- * a delayed value — a debounce answering `Xa` after `Xab` was given — does not undo
- * the typing; any other text replaces the text written (and clears the modification). The editor
- * is not told which text it shows by the text alone: a parent that shows another text of the same
+ * modified the text, and a parent saves only what it is given: a focus and a blur never write a
+ * loss. The parent gives `markdown` back as it received it, unchanged and, if it likes, late: a
+ * text the editor gave since the last time it took one from its parent is an echo and is left
+ * alone, so that a delayed value — a debounce answering `Xa` after `Xab` was given — does not undo
+ * the typing; any other text replaces the text written (and clears the modification). The editor is
+ * not told which text it shows by the text alone: a parent that shows another text of the same
  * content — another task, a text read again — mounts it anew, under a `key` of its own (#5264).
  *
- * Heavy — ProseMirror and the parser of Markdown —, it is never imported directly by a screen: it is
- * loaded on demand through `lazy-markdown-editor.tsx`, in the browser only.
+ * Heavy — ProseMirror and the parser of Markdown —, it is never imported directly by a screen: it
+ * is loaded on demand through `lazy-markdown-editor.tsx`, in the browser only.
  */
 "use client";
 
@@ -34,7 +34,9 @@ import { MarkdownToolbar, type Pressed } from "./markdown-toolbar";
 
 /** What a form gives the editor, and what the editor tells it. */
 export interface MarkdownEditorProps {
-  /** The text, in Markdown; a new one replaces what the editor holds, without calling `onChange`. */
+  /**
+   * The text, in Markdown; a new one replaces what the editor holds, without calling `onChange`.
+   */
   readonly markdown: string;
   /** The accessible name of the text, the label of the field. */
   readonly label: string;
@@ -44,7 +46,9 @@ export interface MarkdownEditorProps {
   readonly onBlur?: (markdown: string) => void;
 }
 
-/** The classes of the text being written: the field of the charter, the text as the view draws it. */
+/**
+ * The classes of the text being written: the field of the charter, the text as the view draws it.
+ */
 const FIELD = cn(
   MARKDOWN_TEXT,
   EDITOR_HEADINGS,
@@ -113,8 +117,8 @@ export function MarkdownEditor({ markdown, label, onChange, onBlur }: MarkdownEd
     },
   });
 
-  // A text given anew — a text read again — replaces the one written, unless the writer gave it back
-  // by `onChange` since the last text given: an echo, however late, is not a new text.
+  // A text given anew — a text read again — replaces the one written, unless the writer gave it
+  // back by `onChange` since the last text given: an echo, however late, is not a new text.
   useEffect(() => {
     if (editor === null || emitted.current.has(markdown)) {
       return;

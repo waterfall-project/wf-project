@@ -45,7 +45,9 @@ function useProjectTitle(open: boolean, project: ShownProject | undefined): stri
   return project.label;
 }
 
-/** What the rail says of the project open: its code and its label, its label alone without a code. */
+/**
+ * What the rail says of the project open: its code and its label, its label alone without a code.
+ */
 function useProjectTooltip(title: string, project: ShownProject | undefined): string {
   const t = useTranslations("breadcrumbs");
   return project?.code == null ? title : t("project", { code: project.code, label: project.label });

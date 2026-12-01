@@ -11,15 +11,16 @@ import { inService, test } from "../mode";
 import { openRevision } from "../own-project";
 import { rowAt } from "../scroll";
 
-// The reading of the indicators (FBS-4.8) by the account « chef de projet » of the run, on a project
-// it creates (WF-INTF-0010-A): priced in the grid of the estimate, its revision marked by the worker
-// and designated as the reference, the code entered to take it In progress — the course of
-// `pricing.spec.ts` — then the screen of the indicators of the revision, which reads the indicators
-// the service serves for this project, not those of the witness. Before the marking, the duration of
-// the task is entered in the planning and read again once the screen is opened anew; after the
-// passage In progress, the extraction of the actual costs is imported in two steps from the screen of
-// the exchanges and read on the screen of the actual costs (FLX-07). The fake back keeps nothing of
-// the project it is asked to create (`context.spec.ts`), so the path plays against the service alone.
+// The reading of the indicators (FBS-4.8) by the account « chef de projet » of the run, on a
+// project it creates (WF-INTF-0010-A): priced in the grid of the estimate, its revision marked by
+// the worker and designated as the reference, the code entered to take it In progress — the course
+// of `pricing.spec.ts` — then the screen of the indicators of the revision, which reads the
+// indicators the service serves for this project, not those of the witness. Before the marking, the
+// duration of the task is entered in the planning and read again once the screen is opened anew;
+// after the passage In progress, the extraction of the actual costs is imported in two steps from
+// the screen of the exchanges and read on the screen of the actual costs (FLX-07). The fake back
+// keeps nothing of the project it is asked to create (`context.spec.ts`), so the path plays against
+// the service alone.
 
 test("the project manager of the run reads the indicators of a project she creates, plans, prices, takes In progress and imports the actual costs of, its revision marked: the reference budget is the amount priced, nothing refused (FBS-4.8, FLX-07) [WF-INTF-0010-A] [WF-INTF-0140-A] [WF-QUA-0050-A] (path of the project manager)", async ({
   page,

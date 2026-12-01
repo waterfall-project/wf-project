@@ -39,7 +39,9 @@ export function waterfallAccount(email: string): { origin: string; roles: number
   return origin === undefined || origin === "" ? undefined : { origin, roles: Number(roles) };
 }
 
-/** The settings an account keeps for a grid (`display_preferences.grids`), none if it keeps none. */
+/**
+ * The settings an account keeps for a grid (`display_preferences.grids`), none if it keeps none.
+ */
 export function gridPreferences(email: string, grid: string): unknown {
   const kept = sql(
     `select coalesce(display_preferences -> 'grids' -> :'grid', 'null') from user_account
@@ -108,10 +110,10 @@ commit;
 }
 
 /**
- * Close the sessions of an account in Waterfall, as a sign-out or a deactivation notes it, while the
- * realm misses it — its sessions left alive, as when Keycloak fails to close them (#855): the moment
- * noted, in milliseconds since the epoch. The account must exist: Waterfall creates it at its first
- * request.
+ * Close the sessions of an account in Waterfall, as a sign-out or a deactivation notes it, while
+ * the realm misses it — its sessions left alive, as when Keycloak fails to close them (#855): the
+ * moment noted, in milliseconds since the epoch. The account must exist: Waterfall creates it at
+ * its first request.
  */
 export function closeSessionsMissedByTheRealm(email: string): number {
   const moment = sql(

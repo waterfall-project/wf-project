@@ -6,26 +6,27 @@
  * would show its key on the screen, which no unit test sees — the tests of the components give them
  * the whole catalogue. The sources are read, by the parser of TypeScript.
  *
- * What is read: every module that runs in the browser — a module `"use client"`, and every module it
- * imports, a value at least, or loads by `import()`, as far as the imports go —, tests and their
- * helpers left out. A module without directive that a client module imports runs in the browser too;
- * a server component, which reads the catalogue on the server (`request.ts`), is not read.
+ * What is read: every module that runs in the browser — a module `"use client"`, and every module
+ * it imports, a value at least, or loads by `import()`, as far as the imports go —, tests and their
+ * helpers left out. A module without directive that a client module imports runs in the browser
+ * too; a server component, which reads the catalogue on the server (`request.ts`), is not read.
  *
  * In it, the namespace of each reading of the catalogue:
  * - `useTranslations("ns.sub")`, `createTranslator({ namespace })`: the first segment of the
  *   namespace;
  * - a translator without namespace — `useTranslations()`, `createTranslator` without one, a
- *   parameter typed `ReturnType<typeof useTranslations>` or by an alias of it —: the first segment of
- *   each key it is called with (`t`, `t.rich`, `t.markup`, `t.raw`, `t.has`), a literal, or a
+ *   parameter typed `ReturnType<typeof useTranslations>` or by an alias of it —: the first segment
+ *   of each key it is called with (`t`, `t.rich`, `t.markup`, `t.raw`, `t.has`), a literal, or a
  *   template whose text before its first substitution holds a dot. A translator without namespace
  *   handed to anything else than such a call, or the list of the dependencies of a hook, fails: its
  *   keys could not be read;
- * - the catalogue itself (`useMessages()`): each namespace read from it by name (`m.ns`, `m[ns]`); it
- *   may also be handed to `problemMessage` (`{ messages }`), which reads the `errors` and the
- *   `problemDetails` the census counts by the strings below; or spread into an object (`{ ...m }`), as a
- *   nested provider copies it with one more text; and a module that walks the catalogue by
- *   paths of its own (`problem.ts`, which calls `createTranslator` and types a `Catalogue`) has each
- *   string of its own that names a key counted — one with a dot, or the first argument of `label`.
+ * - the catalogue itself (`useMessages()`): each namespace read from it by name (`m.ns`, `m[ns]`);
+ *   it may also be handed to `problemMessage` (`{ messages }`), which reads the `errors` and the
+ *   `problemDetails` the census counts by the strings below; or spread into an object (`{ ...m }`),
+ *   as a nested provider copies it with one more text; and a module that walks the catalogue by
+ *   paths of its own (`problem.ts`, which calls `createTranslator` and types a `Catalogue`) has
+ *   each string of its own that names a key counted — one with a dot, or the first argument of
+ *   `label`.
  *
  * A key or a namespace whose first segment the source does not write fails, by its place: the
  * reading is rewritten so that it is written, without changing what it reads. So do the forms that
@@ -438,7 +439,9 @@ function namespaceOption(call: ts.CallExpression): ts.Expression | undefined {
     : undefined;
 }
 
-/** The namespace a call opens a translator on: `null` for none, `undefined` when not a translator. */
+/**
+ * The namespace a call opens a translator on: `null` for none, `undefined` when not a translator.
+ */
 function translatorNamespace(call: ts.CallExpression): ts.Expression | null | undefined {
   const name = callee(call);
   if (name === "useTranslations") {
@@ -635,7 +638,9 @@ function countRead(use: ts.Identifier, census: Census): void {
   }
 }
 
-/** Whether the catalogue is spread into an object, as a provider re-provides it with an addition. */
+/**
+ * Whether the catalogue is spread into an object, as a provider re-provides it with an addition.
+ */
 function isCopied(use: ts.Identifier): boolean {
   return ts.isSpreadAssignment(use.parent) && use.parent.expression === use;
 }

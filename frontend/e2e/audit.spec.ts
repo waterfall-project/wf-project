@@ -11,10 +11,10 @@ import { withinBox } from "./scroll";
 
 // The fake back serves the first example of each read: the session, whose role grants the whole
 // catalogue — the consultation of the journal included —, the journal of the installation on
-// 3 June 2026, thirty-six inscriptions, whatever the filters, the search, the sort or the page asked,
-// the authors and the projects the journal names, and the projects of the witness: the page and
-// component tests prove what the screen asks of each, and that a session without the consultation
-// finds it not found.
+// 3 June 2026, thirty-six inscriptions, whatever the filters, the search, the sort or the page
+// asked, the authors and the projects the journal names, and the projects of the witness: the page
+// and component tests prove what the screen asks of each, and that a session without the
+// consultation finds it not found.
 const JOURNAL = "/admin/audit-log";
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 /** The risks of the revision in progress, where the risk 752 occurred, its detail open. */

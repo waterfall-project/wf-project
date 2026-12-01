@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * A project the account of the run creates in the service, for the paths that write: the account is
- * its project manager as its creator (WF-PRJ-0060), and no other path reads it. The witness is never
- * written by a path (`mode.ts`: the account of the run is not a project manager of PRJ-001, #2193).
+ * its project manager as its creator (WF-PRJ-0060), and no other path reads it. The witness is
+ * never written by a path (`mode.ts`: the account of the run is not a project manager of PRJ-001,
+ * #2193).
  */
 import { randomBytes } from "node:crypto";
 
@@ -81,10 +82,10 @@ export async function createOwnProject(page: Page, prefix: string): Promise<OwnP
  * The steps of the creation of a project, timed in the browser (US-1890): the home loaded, the
  * dialog open, then, from the press of « Créer », the server action that creates the project
  * (`createProject`, asked and answered), the screen of the project the form leads to (its payload
- * asked, its headers answered, its body finished) and the address reached. Written in the log of the
- * run and in an annotation of the test, whether the creation passed or not — the slow path of the
- * guide measures before it corrects. An address missed is a refused creation (a deadlock, #2940),
- * not a slow one; see « Un parcours de bout en bout » in the guide.
+ * asked, its headers answered, its body finished) and the address reached. Written in the log of
+ * the run and in an annotation of the test, whether the creation passed or not — the slow path of
+ * the guide measures before it corrects. An address missed is a refused creation (a deadlock,
+ * #2940), not a slow one; see « Un parcours de bout en bout » in the guide.
  */
 class CreationSteps {
   private readonly started = Date.now();
@@ -149,9 +150,9 @@ class CreationSteps {
   }
 
   /**
-   * The first time a request of the creation reaches an event, from the press. The screen is the one
-   * asked once the action has answered: the links of the home to the projects it lists ask theirs
-   * before, in advance.
+   * The first time a request of the creation reaches an event, from the press. The screen is the
+   * one asked once the action has answered: the links of the home to the projects it lists ask
+   * theirs before, in advance.
    */
   private note(request: Request, event: string): void {
     if (this.pressed === undefined) {
@@ -171,8 +172,8 @@ class CreationSteps {
 }
 
 /**
- * Open a revision in progress on the project, as a user does from its revisions: the project goes to
- * pricing (WF-CYC-0090), and the address of the revision is reached.
+ * Open a revision in progress on the project, as a user does from its revisions: the project goes
+ * to pricing (WF-CYC-0090), and the address of the revision is reached.
  */
 export async function openRevision(page: Page, own: OwnProject): Promise<void> {
   await openHydrated(page, `${own.path}/revisions`);
@@ -187,9 +188,9 @@ export async function openRevision(page: Page, own: OwnProject): Promise<void> {
 
 /**
  * Write the contributors of a project by the API, under the token of its creator: she stays project
- * manager, and the other account is inscribed with the quality given. The screen of the contributors
- * proposes the accounts of the estimate alone (`listContributorSuggestions`), which a project just
- * created has none of.
+ * manager, and the other account is inscribed with the quality given. The screen of the
+ * contributors proposes the accounts of the estimate alone (`listContributorSuggestions`), which a
+ * project just created has none of.
  */
 export async function inscribe(
   browser: Browser,
@@ -231,7 +232,8 @@ export interface EmployedService {
  * The service and the labour role of the witness that every installation of the paths holds
  * (`fixtures/api`: the workshop of wiring and the cable fitter, active, whom no line employs). The
  * paths create nothing in the reference: a node or a role made here would stay in the installation
- * and change what the paths of the reference of the resources count (`reference-resources.spec.ts`).
+ * and change what the paths of the reference of the resources count
+ * (`reference-resources.spec.ts`).
  */
 export function wiringService(): EmployedService {
   return {

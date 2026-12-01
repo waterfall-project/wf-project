@@ -23,7 +23,8 @@ test.describe.configure({ mode: "parallel" });
 
 /**
  * The installation, which the reader of the administration does not read (it holds no
- * `installation.read`): the administrator of the installation reads it (`@administrator`, `mode.ts`).
+ * `installation.read`): the administrator of the installation reads it (`@administrator`,
+ * `mode.ts`).
  */
 const ADMINISTRATOR_ONLY: readonly string[] = ["FBS-1.6"];
 

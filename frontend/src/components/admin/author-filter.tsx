@@ -3,17 +3,17 @@
 /**
  * The filter of a table of the administration on the author of an audit column — who created its
  * rows, who last modified them (WF-DAT-0070, WF-IHM-0130, #936) —: a choice among any account, the
- * platform — an automatic process, by its own label —, and the accounts offered, each by the name its
- * rows keep of it, an account deactivated since still named and an anonymised one by the neutral
- * label (WF-ADM-0060). The accounts offered are those the page gives: the authors of the roles, all of
- * them; the authors of the page of the accounts shown — and, there, those a search finds among the
- * accounts (`findAccounts`, `listUsers` searched), the contract having no list of the authors. A
- * choice only changes the address, under the names of the contract — the account, or the kind of
- * author —, back to the first page, at once. The list has its search inside (`CheckMenu`): a text
- * typed filters the accounts offered, and, where the accounts may be searched, is sent to the
- * server once the typing pauses, the accounts it finds joining the list — no button to press
- * (#2916). An account chosen that the page does not offer
- * is named as the page read it (`named`), never by its identifier.
+ * platform — an automatic process, by its own label —, and the accounts offered, each by the name
+ * its rows keep of it, an account deactivated since still named and an anonymised one by the
+ * neutral label (WF-ADM-0060). The accounts offered are those the page gives: the authors of the
+ * roles, all of them; the authors of the page of the accounts shown — and, there, those a search
+ * finds among the accounts (`findAccounts`, `listUsers` searched), the contract having no list of
+ * the authors. A choice only changes the address, under the names of the contract — the account, or
+ * the kind of author —, back to the first page, at once. The list has its search inside
+ * (`CheckMenu`): a text typed filters the accounts offered, and, where the accounts may be
+ * searched, is sent to the server once the typing pauses, the accounts it finds joining the list —
+ * no button to press (#2916). An account chosen that the page does not offer is named as the page
+ * read it (`named`), never by its identifier.
  *
  * Every prop is data — the texts are given translated —, never a function: a server component
  * hands it over (défaut n° 12 de `typescript.md`).
@@ -46,13 +46,15 @@ export interface AuthorFilterProps {
   /** The accounts offered, in the order the page gives them. */
   readonly offered: readonly AuthorChoice[];
   /**
-   * The accounts the address chooses that the page does not offer, by the names it read of them: the
-   * one chosen is named so, never by its identifier (WF-ADM-0060).
+   * The accounts the address chooses that the page does not offer, by the names it read of them:
+   * the one chosen is named so, never by its identifier (WF-ADM-0060).
    */
   readonly named: readonly NamedAuthor[];
   /** Whether other accounts may be found by a search of the accounts. */
   readonly searchable: boolean;
-  /** The parameter of the page of a list the server pages, which a choice takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a choice takes back to its first.
+   */
   readonly page?: string | undefined;
 }
 
@@ -96,7 +98,8 @@ export function AuthorFilter({
   ];
   const [shown, show] = useOptimistic(value);
   const [, startTransition] = useTransition();
-  // The search of the server, one at a time: an answer for a text typed since is not told (défaut n° 1).
+  // The search of the server, one at a time: an answer for a text typed since is not told (défaut
+  // n° 1).
   const latest = useRef("");
   const query = useCallback(
     (text: string) => {

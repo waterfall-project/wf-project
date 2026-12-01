@@ -20,12 +20,12 @@ import { path, text } from "./routes";
 // several paths: the measure plays alone on its machine (`playwright.config.ts`), and would
 // otherwise say little of what a loaded one pays. Five departures are measured, after one that is
 // not; their median is held under one second of work. On a workstation, the front built for
-// production paid a median of about 180 to 215 ms under that slowdown depending on the run, 90 to 112 ms of it native work; the
-// development server of Next, which the paths played against when #1218 measured the departure,
-// 955 ms, of which 390 ms of native work: the development builds of React and Next — the debug
-// information of each element of the payload of the server revived, `jsxDEV`, the tracks of each
-// component —, not the grid itself, whose components took 18 ms to take down even there, nor its
-// styles or its layout, a few tens of milliseconds.
+// production paid a median of about 180 to 215 ms under that slowdown depending on the run, 90 to
+// 112 ms of it native work; the development server of Next, which the paths played against when
+// #1218 measured the departure, 955 ms, of which 390 ms of native work: the development builds of
+// React and Next — the debug information of each element of the payload of the server revived,
+// `jsxDEV`, the tracks of each component —, not the grid itself, whose components took 18 ms to
+// take down even there, nor its styles or its layout, a few tens of milliseconds.
 //
 // The project runs after all the other paths, alone on the machine, without trace:
 // `playwright.config.ts`.
@@ -76,7 +76,9 @@ async function counters(session: CDPSession): Promise<Counters> {
   return Object.fromEntries(COUNTERS.map((name) => [name, read(name)])) as Counters;
 }
 
-/** The work done between two readings of the counters, in milliseconds, the harness's taken away. */
+/**
+ * The work done between two readings of the counters, in milliseconds, the harness's taken away.
+ */
 function workBetween(before: Counters, after: Counters): Work {
   const spent = (name: (typeof COUNTERS)[number]) => (after[name] - before[name]) * 1_000;
   const total = spent("TaskDuration") - spent("DevToolsCommandDuration");

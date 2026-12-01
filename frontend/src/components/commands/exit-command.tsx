@@ -405,9 +405,9 @@ function ExitForm({
 }
 
 /**
- * Wait for the task that marks the revision: the exit applies when it succeeds, and the tracker reads
- * the page again, which lists the project as it now is (`readsAnew`). A task that fails applies
- * nothing.
+ * Wait for the task that marks the revision: the exit applies when it succeeds, and the tracker
+ * reads the page again, which lists the project as it now is (`readsAnew`). A task that fails
+ * applies nothing.
  */
 function AppliedWhenMarked({
   task,

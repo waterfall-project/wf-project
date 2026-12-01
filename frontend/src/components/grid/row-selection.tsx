@@ -20,12 +20,12 @@
  * which `drag` demands), the grid then dropping nothing. A drop is taken only of what the handles
  * drag, by its type (`DRAGGED_ROWS`).
  *
- * A flat table (no tree) may let its rows be picked one by one (`pick`, #2916/L4): Ctrl or Cmd and a
- * click on a handle add its row to the selection or take it off, Ctrl and Space do as much from the
- * keyboard, Shift and a click or an arrow still extend from the anchor to the row; the selection
- * is then a set of rows found by their identity, not an extent, that a reading anew thins to the rows
- * it still shows. The header of the handles has a box for all the rows shown. A tree keeps the
- * contiguous selection, and its drag, whatever it is asked.
+ * A flat table (no tree) may let its rows be picked one by one (`pick`, #2916/L4): Ctrl or Cmd and
+ * a click on a handle add its row to the selection or take it off, Ctrl and Space do as much from
+ * the keyboard, Shift and a click or an arrow still extend from the anchor to the row; the
+ * selection is then a set of rows found by their identity, not an extent, that a reading anew thins
+ * to the rows it still shows. The header of the handles has a box for all the rows shown. A tree
+ * keeps the contiguous selection, and its drag, whatever it is asked.
  *
  * A grid whose screen drags nothing (`RowCommands.drag`), and picks nothing, selects nothing, and
  * shows no handle. The
@@ -81,7 +81,10 @@ export interface RowDrag<Row> {
 interface Range {
   readonly anchor: string;
   readonly end: string;
-  /** The rows picked, where the grid picks them one by one: the selection is then these, not an extent. */
+  /**
+   * The rows picked, where the grid picks them one by one: the selection is then these, not an
+   * extent.
+   */
   readonly keys?: ReadonlySet<string> | undefined;
 }
 
@@ -136,8 +139,9 @@ function selectsAll(event: KeyboardEvent<HTMLElement>): boolean {
 }
 
 /**
- * What a key asks of the selection, on a handle: Space, Shift and Space, Escape, Shift and an arrow;
- * and, for a grid that picks, Ctrl or Cmd and Space, which toggles the row of the active cell.
+ * What a key asks of the selection, on a handle: Space, Shift and Space, Escape, Shift and an
+ * arrow; and, for a grid that picks, Ctrl or Cmd and Space, which toggles the row of the active
+ * cell.
  */
 function selectionKey(
   event: KeyboardEvent<HTMLElement>,
@@ -190,7 +194,9 @@ function droppingOf<Row>(commands: RowDragging<Row> | undefined): RowDrag<Row> |
 /** The commands of a screen the selection reads: the drag, whether busy, the row last moved. */
 type SelectionCommands<Row> = RowDragging<Row> & { readonly moved?: RowMoved<Row> | undefined };
 
-/** The keys of the rows between two keys, both included, among those shown; none unless both are. */
+/**
+ * The keys of the rows between two keys, both included, among those shown; none unless both are.
+ */
 function between(
   from: string,
   to: string,
@@ -270,14 +276,20 @@ function chosenOf<Row>(
   return bounds === undefined ? [] : rows.slice(bounds[0], bounds[1] + 1);
 }
 
-/** The contiguous selection that a click on the row of a key leaves: extended from the anchor, or alone. */
+/**
+ * The contiguous selection that a click on the row of a key leaves: extended from the anchor, or
+ * alone.
+ */
 function stretched(before: Range | undefined, key: string, extend: boolean): Range {
   return extend && before !== undefined
     ? { anchor: before.anchor, end: key }
     : { anchor: key, end: key };
 }
 
-/** The selection of all the rows, or none where all are selected already and it is not only to select. */
+/**
+ * The selection of all the rows, or none where all are selected already and it is not only to
+ * select.
+ */
 function allRange(keys: readonly string[], chosen: number, onlySelect: boolean): Range | undefined {
   return chosen === keys.length && !onlySelect ? undefined : everyRow(keys);
 }
@@ -291,7 +303,10 @@ function everyRow(keys: readonly string[]): Range | undefined {
     : { anchor: first, end: last, keys: new Set(keys) };
 }
 
-/** What a key of the selection asks of a row: select it alone, extend to it, or toggle it; none for the others. */
+/**
+ * What a key of the selection asks of a row: select it alone, extend to it, or toggle it; none for
+ * the others.
+ */
 function keyChoice(key: string): Choice | undefined {
   const choices: Readonly<Partial<Record<string, Choice>>> = {
     select: "alone",
@@ -311,7 +326,10 @@ function isWithin(bounds: readonly [number, number] | undefined, index: number):
   return bounds !== undefined && index >= bounds[0] && index <= bounds[1];
 }
 
-/** What a click on a handle asks: alone, extend, or — for a grid that picks, with Ctrl or Cmd — toggle. */
+/**
+ * What a click on a handle asks: alone, extend, or — for a grid that picks, with Ctrl or Cmd —
+ * toggle.
+ */
 function clickChoice(
   event: { readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean },
   pick: boolean,
@@ -453,8 +471,8 @@ function stayed(
 
 /**
  * The row moved that a reading anew takes the active cell to: followed only by a user who stayed
- * where the move left them; one gone on with the arrows, or into a field, keeps where they went, and
- * the move is followed no more.
+ * where the move left them; one gone on with the arrows, or into a field, keeps where they went,
+ * and the move is followed no more.
  */
 function movedFollowed<Row>(
   following: Following<Row> | undefined,
@@ -561,7 +579,10 @@ export function useRowSelection<Row>({
     const row = rows[index];
     return row === undefined ? [] : [row];
   };
-  /** Select the row at an index alone, extend the selection to it, or — where rows are picked — toggle it. */
+  /**
+   * Select the row at an index alone, extend the selection to it, or — where rows are picked —
+   * toggle it.
+   */
   const select = (index: number, choice: Choice) => {
     const key = keyAt(index);
     if (key === undefined) {
@@ -748,13 +769,16 @@ const DROP_CLASSES: Readonly<Record<DropPlace, string>> = {
   into: "[&>td]:bg-accent [&>td]:font-semibold",
 };
 
-/** The shade of the cells of a row selected or active, the computed ones — which open a dialog — kept. */
+/**
+ * The shade of the cells of a row selected or active, the computed ones — which open a dialog —
+ * kept.
+ */
 export const ROW_SHADE = "[&>td:not([aria-haspopup=dialog])]:bg-accent";
 
 /**
- * The attributes and the classes of a row of a grid that selects: its cells tinted, but the computed
- * ones — which open a dialog —, which keep the shade that tells them computed (WF-IHM-0030); and
- * what is dropped beside it, if anything (`data-drop`).
+ * The attributes and the classes of a row of a grid that selects: its cells tinted, but the
+ * computed ones — which open a dialog —, which keep the shade that tells them computed
+ * (WF-IHM-0030); and what is dropped beside it, if anything (`data-drop`).
  */
 export function selectedRow(selected: boolean | undefined, drop: DropPlace | undefined) {
   return {
@@ -775,9 +799,9 @@ const HANDLE_CELL =
 const NO_FOLD = { folds: false, keys: undefined };
 
 /**
- * The handle of a row, in the cell of its number: a cell of the grid like the others, reached by the
- * arrows, which selects and drags its row, is named by the number of its row and described by how
- * it selects and moves (`SelectionNotes`); a mark grips it, another where its row is selected.
+ * The handle of a row, in the cell of its number: a cell of the grid like the others, reached by
+ * the arrows, which selects and drags its row, is named by the number of its row and described by
+ * how it selects and moves (`SelectionNotes`); a mark grips it, another where its row is selected.
  */
 export function HandleCell({
   position,

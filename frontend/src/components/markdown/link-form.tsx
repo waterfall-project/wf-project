@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The form of a link of the editor of Markdown (US-3740), opened by the toolbar under it: the address
- * of the link the selection is in, or an empty field. Only an address `isSafeHref` admits is applied —
- * `http`, `https` or `mailto`, written in full —; any other is refused, said under the field, and the
- * text stays as it was. Applied without a selection, the address is written as its own text.
+ * The form of a link of the editor of Markdown (US-3740), opened by the toolbar under it: the
+ * address of the link the selection is in, or an empty field. Only an address `isSafeHref` admits
+ * is applied — `http`, `https` or `mailto`, written in full —; any other is refused, said under the
+ * field, and the text stays as it was. Applied without a selection, the address is written as its
+ * own text.
  *
  * It is a group, not a `<form>`: the editor is set in the forms of a revision (US-3750), and a form
  * within a form is not HTML — its submission would send the one around it.

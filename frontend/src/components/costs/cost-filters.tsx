@@ -96,7 +96,8 @@ function ScopeFilter({ scope }: { readonly scope: Scope | undefined }) {
 
 /**
  * The filter by sub-project: every one, none, or one of the project. One the address names that the
- * project does not hold stays chosen, as the banner says it, rather than the choice showing another.
+ * project does not hold stays chosen, as the banner says it, rather than the choice showing
+ * another.
  */
 function SubprojectFilter({
   subproject,

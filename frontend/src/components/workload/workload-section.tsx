@@ -11,8 +11,8 @@
  * computes nothing (WF-ARC-0020); a choice keeps the other parameters of the address, the
  * filters of the context among them, and the lists follow the address back through the history.
  * Only the bases the project admits are offered: the reference
- * budget with a reference revision, the remaining of a marked revision when the project has one, the
- * revision under way always. A basis the API refuses all the same is said unavailable, and why.
+ * budget with a reference revision, the remaining of a marked revision when the project has one,
+ * the revision under way always. A basis the API refuses all the same is said unavailable, and why.
  *
  * The section is the card of the screen (`SectionCard`), the choice in it. The card is named by
  * `aria-label`, and each list by an identifier of its own: an identifier of `useId` in a server
@@ -112,7 +112,9 @@ export interface WorkloadSectionProps {
   readonly shown: Revision | undefined;
 }
 
-/** The name of a marked revision: its version name, or that it has none — never the one under way. */
+/**
+ * The name of a marked revision: its version name, or that it has none — never the one under way.
+ */
 function useMarkedName(): (revision: Revision) => string {
   const t = useTranslations("workload");
   return (revision) => revision.version_name ?? t("unnamedRevision");

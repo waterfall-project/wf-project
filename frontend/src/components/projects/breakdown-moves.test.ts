@@ -149,8 +149,8 @@ describe("the moves of the work breakdown", () => {
     expect(under?.work_packages[1]?.order_items[1]?.order_item_id).toBe(ITEM_2.id);
     const deliverable = placed(FROM, 2, DELIVERABLE, { kind: "under", target: ITEM_2 });
     expect(order(deliverable)[0]).toEqual(["Lot 1", "Poste 1.1:0", "Poste 1.2:2"]);
-    // A level apart: a lot under a lot, an order item under an order item, a deliverable under a lot,
-    // a lot beside an order item.
+    // A level apart: a lot under a lot, an order item under an order item, a deliverable under a
+    // lot, a lot beside an order item.
     expect(placed(FROM, 2, LOT_1, { kind: "under", target: LOT_2 })).toBeUndefined();
     expect(placed(FROM, 2, ITEM_1, { kind: "under", target: ITEM_2 })).toBeUndefined();
     expect(placed(FROM, 2, DELIVERABLE, { kind: "under", target: LOT_2 })).toBeUndefined();

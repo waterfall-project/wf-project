@@ -18,8 +18,8 @@ import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 import { forgetEntry } from "./structure-entry";
 
-// The layout of the gestures a grid gives (US-3670): the keys of Insert, the main button of the bar,
-// the keys the menu shows — the estimate leads with lines, the planning with the tasks.
+// The layout of the gestures a grid gives (US-3670): the keys of Insert, the main button of the
+// bar, the keys the menu shows — the estimate leads with lines, the planning with the tasks.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 

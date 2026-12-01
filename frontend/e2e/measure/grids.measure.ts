@@ -125,7 +125,9 @@ interface Probed {
   readonly roundTrips: number[];
   /** The askings that got no answer of success: an error, or no answer at all. */
   readonly lost: number;
-  /** The askings among the lost that threw, with the first cause: no answer, not an error answer. */
+  /**
+   * The askings among the lost that threw, with the first cause: no answer, not an error answer.
+   */
   readonly thrown: { readonly count: number; readonly first: string | undefined };
 }
 

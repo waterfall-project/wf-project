@@ -81,7 +81,9 @@ function serve(answers: FakeAnswers, hold?: Promise<unknown>): FakeClient {
   return client;
 }
 
-/** The grid of the planning on an answer, entered; the attachment, when the work breakdown is given. */
+/**
+ * The grid of the planning on an answer, entered; the attachment, when the work breakdown is given.
+ */
 function grid(
   nodes: NodeList,
   {

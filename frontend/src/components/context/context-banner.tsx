@@ -12,16 +12,16 @@
  * of the indicators but the tracking of the milestones, which a sub-project does not have
  * (WF-IND-0020). A grid filtered by a lot or a post of the work breakdown gives its filter, which a
  * chip shows after those of the context, lifted by a link (`ChipLift`) that is the address shown
- * without it, or, by a click, the address last asked; so does « Écarts seulement » of a differential
- * and of the comparison of two revisions (US-0700). A grid that reads the structure its address
- * names — the planning, the estimate (US-0500) — gives it, and the banner names it, its kind
- * besides when it is not the main one — a differential, the own estimate of a risk —, and offers
- * the other structures of the revision to read instead (`StructureChoice`); a filter of the
+ * without it, or, by a click, the address last asked; so does « Écarts seulement » of a
+ * differential and of the comparison of two revisions (US-0700). A grid that reads the structure
+ * its address names — the planning, the estimate (US-0500) — gives it, and the banner names it, its
+ * kind besides when it is not the main one — a differential, the own estimate of a risk —, and
+ * offers the other structures of the revision to read instead (`StructureChoice`); a filter of the
  * context lifted leaves the grid on it. The three grids that compare — the planning, the estimate,
- * the remaining to commit —, read on the main structure, give the bases they may be compared to, and
- * the banner offers them (`BaseChoice`), names the base chosen and offers to lift the comparison
- * (US-2330). An icon before each fact, whose name the list of
- * definitions gives to a screen reader; the states in badges, in words.
+ * the remaining to commit —, read on the main structure, give the bases they may be compared to,
+ * and the banner offers them (`BaseChoice`), names the base chosen and offers to lift the
+ * comparison (US-2330). An icon before each fact, whose name the list of definitions gives to a
+ * screen reader; the states in badges, in words.
  *
  * A server component: what it shows is the reading of the page, and a filter is lifted by
  * following a link, not by a state of the browser. It hands the project on to the shell, which
@@ -113,8 +113,9 @@ export interface ContextBannerProps {
    */
   readonly structure?: StructureChoices | undefined;
   /**
-   * The base the grid of the screen is compared to, and the bases it may be: given by the three grids
-   * that compare, read on the main structure (US-2330); none on any other screen, which offers none.
+   * The base the grid of the screen is compared to, and the bases it may be: given by the three
+   * grids that compare, read on the main structure (US-2330); none on any other screen, which
+   * offers none.
    */
   readonly base?: BaseChoices | undefined;
 }
@@ -140,7 +141,10 @@ interface Chip {
 }
 
 const FACT = "flex items-center gap-1.5";
-/** What a state of the banner names — the project, the revision — before its value, in words (US-3790). */
+/**
+ * What a state of the banner names — the project, the revision — before its value, in words
+ * (US-3790).
+ */
 const STATE_NAME = "font-semibold";
 const ICON = "size-3.5 shrink-0 text-muted-foreground";
 
@@ -157,8 +161,8 @@ function addressDate(value: string, locale: Locale): string {
 }
 
 /**
- * The name of the sub-project a filter retains: its code and its label, « outside any sub-project »,
- * or, for a sub-project the project does not have, the identifier the address gives.
+ * The name of the sub-project a filter retains: its code and its label, « outside any sub-project
+ * », or, for a sub-project the project does not have, the identifier the address gives.
  */
 export function useSubprojectName(): (value: string, subproject: Subproject | undefined) => string {
   const t = useTranslations();
@@ -254,8 +258,8 @@ function useRevisionOptions(): (revisions: readonly ListedRevision[]) => Revisio
 }
 
 /**
- * The base of a comparison, on a grid that compares: the base chosen named — by its version name, or
- * as unnamed when the project does not list it —, with a link that lifts the comparison; and the
+ * The base of a comparison, on a grid that compares: the base chosen named — by its version name,
+ * or as unnamed when the project does not list it —, with a link that lifts the comparison; and the
  * choice of a base among those offered, when there are some, whose button says the base chosen to a
  * screen reader.
  */
@@ -377,10 +381,10 @@ function RevisionFacts({
 
 /**
  * The structure read, and the others of the revision offered when it has some — each named by its
- * label and whether it is merged, under the name of its kind but for the main one. A grid opened on a
- * differential, or on the own estimate of a risk, names it and its kind in a badge (WF-IHM-0020); the
- * main structure, which the head of the grid names already, is named to a screen reader alone — and
- * not at all when the revision has no other, nothing being offered.
+ * label and whether it is merged, under the name of its kind but for the main one. A grid opened on
+ * a differential, or on the own estimate of a risk, names it and its kind in a badge (WF-IHM-0020);
+ * the main structure, which the head of the grid names already, is named to a screen reader alone —
+ * and not at all when the revision has no other, nothing being offered.
  */
 function StructureFacts({ structure }: { readonly structure: StructureChoices }) {
   const t = useTranslations();

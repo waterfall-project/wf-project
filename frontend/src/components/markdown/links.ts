@@ -3,8 +3,8 @@
 /**
  * The addresses a link of a text written in Markdown may lead to (US-3740): `http`, `https` or
  * `mailto`, written in full. Read by the view, which renders any other link as its text, and by the
- * editor, which neither reads nor writes any other as a link. Without a directive: both sides of the
- * front read it.
+ * editor, which neither reads nor writes any other as a link. Without a directive: both sides of
+ * the front read it.
  */
 
 /** The schemes a link may have, as `URL.protocol` writes them. */
@@ -39,8 +39,8 @@ const BREAKING: Readonly<Record<string, string>> = {
 
 /**
  * An address typed for a link, as the Markdown writes it: trimmed, a space or a parenthesis encoded
- * — `[text](https://a.b/c d)` would end the link at the space and show the rest as text. The browser
- * reads the encoded address as the typed one.
+ * — `[text](https://a.b/c d)` would end the link at the space and show the rest as text. The
+ * browser reads the encoded address as the typed one.
  */
 export function typedHref(address: string): string {
   return address.trim().replace(/[ ()<>]/g, (character) => BREAKING[character] ?? character);

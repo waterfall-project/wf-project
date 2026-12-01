@@ -192,9 +192,9 @@ describe("the choice of the revision read", () => {
   ])(
     "goes on from the address last asked, %s: a filter lifted just before stays lifted",
     async (_, screenShares) => {
-      // A filter lifted from its chip, the address not arrived yet: the revision chosen goes on from
-      // the address asked (défaut n° 20 de `typescript.md`); the banner shares it between its chips
-      // and its choices whether or not the screen shares one around it.
+      // A filter lifted from its chip, the address not arrived yet: the revision chosen goes on
+      // from the address asked (défaut n° 20 de `typescript.md`); the banner shares it between its
+      // chips and its choices whether or not the screen shares one around it.
       banner(REVISIONS, `subproject_id=${SUBPROJECT}`, screenShares);
       await userEvent.click(within(region()).getByRole("link", { name: /^Lever le filtre/ }));
       expect(router.push).toHaveBeenLastCalledWith(REMAINING, { scroll: false });

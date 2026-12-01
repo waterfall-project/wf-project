@@ -49,9 +49,9 @@ export function lineWritten(
 }
 
 /**
- * What an answer does to a chain. The dialog stays open only for a line written and found; a refusal
- * — or an answer that names no such line — closes it, the focus following the last line the chain
- * did write, the one just written when it closes the chain.
+ * What an answer does to a chain. The dialog stays open only for a line written and found; a
+ * refusal — or an answer that names no such line — closes it, the focus following the last line the
+ * chain did write, the one just written when it closes the chain.
  */
 export function stepOf(outcome: Outcome<NodesWritten>, line: LineChain): ChainStep {
   const created = lineWritten(outcome, line.parent);

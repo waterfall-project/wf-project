@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The commands of the list of the backups (EP-02/L43c, EP-14/L42h): those each backup lists — its
- * marking, its download, its restoration —, the start of a backup, and the refusal of a download the
- * route came back with. The confirmation of a restoration is `restore-dialog.dom.test.tsx`, the
+ * marking, its download, its restoration —, the start of a backup, and the refusal of a download
+ * the route came back with. The confirmation of a restoration is `restore-dialog.dom.test.tsx`, the
  * deposit of a backup of another installation `backup-deposit.dom.test.tsx`.
  */
 import { act, render, screen, within } from "@testing-library/react";
@@ -346,7 +346,8 @@ describe("the commands of the backups", () => {
       );
     });
     expect(row(LAST_NIGHT)).toHaveTextContent("Marquée à conserver");
-    // The page read anew, as the fake back serves it, keeps the answer: it reads the backup as before.
+    // The page read anew, as the fake back serves it, keeps the answer: it reads the backup as
+    // before.
     rerender(backupList([...backups.items]));
     expect(
       within(row(LAST_NIGHT)).getByRole("button", {

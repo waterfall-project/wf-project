@@ -189,12 +189,12 @@ test(
   async ({ browser, request }) => {
     // Three people signed in twice, and the life of a session waited for: a path of one piece.
     test.setTimeout(90_000);
-    // Signed in under the idle life shortened to three seconds — not shortened once signed in, as the
-    // test of the service does (#860): the session of the front lives in Redis as long as the realm
-    // said at the sign-in (`refresh_expires_in`), and its access token for its own five minutes, which
-    // a shorter idle life given afterwards changes for neither — the screen would read on, without
-    // the front asking the realm anything. Three seconds leave the exchange of the code the margin the
-    // single second of #860 does not.
+    // Signed in under the idle life shortened to three seconds — not shortened once signed in, as
+    // the test of the service does (#860): the session of the front lives in Redis as long as the
+    // realm said at the sign-in (`refresh_expires_in`), and its access token for its own five
+    // minutes, which a shorter idle life given afterwards changes for neither — the screen would
+    // read on, without the front asking the realm anything. Three seconds leave the exchange of the
+    // code the margin the single second of #860 does not.
     const people = [local, DIRECTORY, EXTERNAL];
     // The screen aimed at, with its query.
     const aimed = `${ACCOUNT}?section=preferences&from=idle`;

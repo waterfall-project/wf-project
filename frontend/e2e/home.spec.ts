@@ -4,8 +4,9 @@
  * The home of a signed-in session (`/`), against the fake back and, tagged `@shared`, against the
  * service: it reads the projects (`listProjects`) and the readiness of the reference data
  * (`getReferenceReadiness`) the service serves since EP-04, and no longer renders « Introuvable »
- * for want of them (#1004). Its list in a card, « Créer un projet » filled at the right of the title
- * of the card, measured at 1366 points and at 911 — what a zoom of 150 % leaves of them (US-2130).
+ * for want of them (#1004). Its list in a card, « Créer un projet » filled at the right of the
+ * title of the card, measured at 1366 points and at 911 — what a zoom of 150 % leaves of them
+ * (US-2130).
  */
 import { expect, type Locator } from "@playwright/test";
 
@@ -78,8 +79,8 @@ for (const { width, height } of [
     expect(table.x).toBeGreaterThan(frame.x);
     expect(table.right).toBeLessThan(frame.right);
     expect(frame.width - table.width).toBeLessThanOrEqual(48);
-    // The bar against the frame of the scroller of the table, to the pixel the layout rounds off: a gap of
-    // 2 px or more would show here.
+    // The bar against the frame of the scroller of the table, to the pixel the layout rounds off: a
+    // gap of 2 px or more would show here.
     expect(Math.abs(bar.width - table.width)).toBeLessThanOrEqual(1);
     // Filled: the background of the primary, never the background of the card.
     const background = (element: Locator) =>

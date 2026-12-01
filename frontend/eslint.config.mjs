@@ -185,9 +185,9 @@ const TEXT_SYNTAX = [
 // and, whatever its value, a property of the `style` of an element that paints, draws a
 // border or a shadow, or sets a font, or a custom property, its key a name or a string; and
 // a colour given to `fill`, `stroke`, `color` or a stop of an SVG, other than
-// `currentColor`, `none` or a `url(…)`, anywhere in its value — a branch included. What stays with the review: a colour built by a
-// template with expressions or by a function, and a style or an SVG attribute given a
-// variable.
+// `currentColor`, `none` or a `url(…)`, anywhere in its value — a branch included. What stays with
+// the review: a colour built by a template with expressions or by a function, and a style or an SVG
+// attribute given a variable.
 const COLOUR =
   "Name a token of the charter, src/theme/globals.css; never write a colour or a font.";
 const DARK = "No variant for the dark mode: a token of src/theme/globals.css carries both modes.";
@@ -458,7 +458,8 @@ export default defineConfig([
   {
     // The load of k6 (bench/load.ts): the types of k6 declare a scenario as a class, BaseScenario,
     // where k6 reads a plain object and makes none, so the options of a load are object literals by
-    // their nature. The rule against an object literal in the place of an instance is off here only.
+    // their nature. The rule against an object literal in the place of an instance is off here
+    // only.
     files: ["bench/load.ts"],
     rules: { "@typescript-eslint/no-unsafe-class-instance-assignment": "off" },
   },

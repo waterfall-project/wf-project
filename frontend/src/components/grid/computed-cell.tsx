@@ -12,14 +12,14 @@
  * says itself what the value depends on — a risk, its severity and its provision — has its rules
  * named at once, and nothing asked.
  *
- * The cell is one of the grid, which the keyboard reaches as any other (`useGridKeyboard`): an entry
- * tried on it from the keyboard, or a click, opens its refusal, which the grid holds. Its popover
- * mounts on the first try only: a root of Radix in each computed cell would cost the hydration of
- * the first screen as many contexts, and the second of §4.6.2 counts it. The server is asked while
- * the refusal is open only, once for each question — the reading of the page, the row, the
- * field —: a page read anew asks nothing of a closed refusal, and asks afresh once it opens again,
- * the rows the answer named may have moved; a failure is asked again at the next opening. The
- * refusal reads out, in one live region, that it is reading, then what the server said.
+ * The cell is one of the grid, which the keyboard reaches as any other (`useGridKeyboard`): an
+ * entry tried on it from the keyboard, or a click, opens its refusal, which the grid holds. Its
+ * popover mounts on the first try only: a root of Radix in each computed cell would cost the
+ * hydration of the first screen as many contexts, and the second of §4.6.2 counts it. The server is
+ * asked while the refusal is open only, once for each question — the reading of the page, the row,
+ * the field —: a page read anew asks nothing of a closed refusal, and asks afresh once it opens
+ * again, the rows the answer named may have moved; a failure is asked again at the next opening.
+ * The refusal reads out, in one live region, that it is reading, then what the server said.
  */
 "use client";
 

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The toolbar of the editor of Markdown (US-3740): one button per form the editor writes, each named
- * by the catalogue and pressed when the selection is in that form. A toolbar of the keyboard, as
- * WAI-ARIA describes it: Tab enters it on one button and leaves it, the arrows, Home and End move
- * between its buttons. A press keeps the selection of the text: the button does not take it. Each
- * bears the tooltip of a command, with the keys that press it in the text.
+ * The toolbar of the editor of Markdown (US-3740): one button per form the editor writes, each
+ * named by the catalogue and pressed when the selection is in that form. A toolbar of the keyboard,
+ * as WAI-ARIA describes it: Tab enters it on one button and leaves it, the arrows, Home and End
+ * move between its buttons. A press keeps the selection of the text: the button does not take it.
+ * Each bears the tooltip of a command, with the keys that press it in the text.
  */
 "use client";
 
@@ -39,7 +39,8 @@ export type Pressed = Readonly<Record<Exclude<Command, "link">, boolean>>;
 
 /**
  * A button of the toolbar: its command, its icon, the keys TipTap presses it by, as
- * `aria-keyshortcuts` names them, and what it does to the text (none: the link, which opens its form).
+ * `aria-keyshortcuts` names them, and what it does to the text (none: the link, which opens its
+ * form).
  */
 interface Tool {
   readonly command: Command;

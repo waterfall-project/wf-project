@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the screen of the imports and exports offers, which both its server and its client parts read: the
- * import and the export of each kind of file, as the server offers its command (WF-IHM-0090); and
- * the address of the report of an import.
+ * What the screen of the imports and exports offers, which both its server and its client parts
+ * read: the import and the export of each kind of file, as the server offers its command
+ * (WF-IHM-0090); and the address of the report of an import.
  *
  * An import is a command of the project — `import_planning`, `import_estimate`,
  * `import_remaining`, `import_actual_costs` —, offered with or without a current revision, which

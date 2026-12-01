@@ -18,9 +18,9 @@ import type { NodeList, NodeSortColumn } from "./nodes";
 import type { GridQuery } from "./query";
 
 // What a comparison leaves of the entry of a grid (WF-IHM-0150, US-2340): the line a comparison
-// removes is read in its place, and no gesture of structure acts on it nor, where it would reach it,
-// around it; a block pasted on it is for the server to refuse, whole, with its reason. The server
-// of Next, as far as the grid needs it, as for the other tests.
+// removes is read in its place, and no gesture of structure acts on it nor, where it would reach
+// it, around it; a block pasted on it is for the server to refuse, whole, with its reason. The
+// server of Next, as far as the grid needs it, as for the other tests.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
@@ -40,8 +40,9 @@ const WRITES: readonly string[] = [
   `POST ${NODES}/move`,
 ];
 
-// The current revision of the witness compared to its reference: the line of the provision, its last
-// row, is removed (« Mise en service sur site » is the line before it, « Mise en service » its task).
+// The current revision of the witness compared to its reference: the line of the provision, its
+// last row, is removed (« Mise en service sur site » is the line before it, « Mise en service » its
+// task).
 const comparison = example("comparison_current") as NodeList;
 const REMOVED = comparison.items.findIndex((node) => node.difference === "removed");
 const BEFORE = REMOVED - 1;
@@ -49,7 +50,8 @@ const TASK = comparison.items.findIndex((node) => node.task?.label === "Mise en 
 const SIBLING = comparison.items.findIndex(
   (node) => node.task?.label === "Montage des armoires sur site",
 );
-// The same comparison, the task above « Mise en service » removed: the one it would be indented under.
+// The same comparison, the task above « Mise en service » removed: the one it would be indented
+// under.
 const withTaskRemoved: NodeList = {
   ...comparison,
   items: comparison.items.map((node, index) =>
@@ -149,8 +151,8 @@ describe("a block pasted on a comparison", () => {
     const block = [["Provision revue"]];
     labelAt(REMOVED).focus();
     await userEvent.paste(copied(block));
-    // The refusal (PASTE_TARGET_REMOVED, whole) is the server's, as the contract exemplifies it: the
-    // grid asks the plan and presents it, the reason and nothing accepted.
+    // The refusal (PASTE_TARGET_REMOVED, whole) is the server's, as the contract exemplifies it:
+    // the grid asks the plan and presents it, the reason and nothing accepted.
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     expect(dialog).toBeVisible();
     expect(dialog).toHaveTextContent("La cible du collage a disparu entre-temps");

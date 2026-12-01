@@ -207,7 +207,9 @@ describe("the report of an import, a file that would leave a line of provision w
   });
 });
 
-/** An import applied, read whole: both commands it lists are unavailable, each with its condition. */
+/**
+ * An import applied, read whole: both commands it lists are unavailable, each with its condition.
+ */
 function applied(): Import {
   const { items } = example("imports") as { items: Listed[] };
   const listed = items.find((entry) => entry.status === "applied");

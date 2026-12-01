@@ -128,8 +128,8 @@ export async function readCurrentRevision(project: Project): Promise<Revision | 
 
 /**
  * Every revision of a project, for a screen that lists them — the page of the project, the
- * revisions —: the same read as the banner's, once per request (`readRevisions`), not found when the
- * API does not find them.
+ * revisions —: the same read as the banner's, once per request (`readRevisions`), not found when
+ * the API does not find them.
  */
 export async function listProjectRevisions(projectId: string): Promise<readonly Revision[]> {
   return (await readRevisions(projectId)) ?? notFound();

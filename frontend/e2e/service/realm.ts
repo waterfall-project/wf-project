@@ -729,7 +729,9 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
       );
       return { id, email };
     },
-    /** The link that sets the password of a local account, each new one replacing the one before. */
+    /**
+     * The link that sets the password of a local account, each new one replacing the one before.
+     */
     link: async (id: string): Promise<string> =>
       (
         await posted<Schemas["PasswordSetupLink"]>(
@@ -827,7 +829,9 @@ function waiting(timeout: number | undefined): { timeout?: number } {
   return timeout === undefined ? {} : { timeout };
 }
 
-/** Set a password on the page of a link, opened: whether the realm took it is for the path to see. */
+/**
+ * Set a password on the page of a link, opened: whether the realm took it is for the path to see.
+ */
 export async function setPassword(page: Page, password: string, timeout?: number): Promise<void> {
   const wait = waiting(timeout);
   await page.getByLabel("Nouveau mot de passe").fill(password, wait);
@@ -868,8 +872,8 @@ export interface LocalPerson extends Person {
 
 /**
  * A local account created by the administrator, whose holder has set her password by her link:
- * the person who signs in with it, and its identifier in Waterfall. `timeout` is the wait of the pages
- * of the realm, the default without it.
+ * the person who signs in with it, and its identifier in Waterfall. `timeout` is the wait of the
+ * pages of the realm, the default without it.
  */
 export async function localAccount(
   browser: Browser,

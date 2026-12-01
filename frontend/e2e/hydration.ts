@@ -19,10 +19,10 @@ const WITNESS = "wf_last_project";
  * Whether React has hydrated every element of the page the keyboard can reach, read in the page:
  * React marks each element it hydrates with its props (`__reactProps$…`), a detail of its own, read
  * by the paths alone. The elements are those the walk by the keyboard may reach (`REACHABLE`,
- * #784): the walk needs them hydrated. The tools of the development server of Next live in a shadow root
- * of their own, out of reach of the search; the guards of the focus that Radix puts at the edges of
- * the document while a modal is open — the panel of the tasks, opened on a refused result — are
- * written by Radix itself, never by React, and left aside.
+ * #784): the walk needs them hydrated. The tools of the development server of Next live in a shadow
+ * root of their own, out of reach of the search; the guards of the focus that Radix puts at the
+ * edges of the document while a modal is open — the panel of the tasks, opened on a refused result
+ * — are written by Radix itself, never by React, and left aside.
  */
 function reachableHydrated(selector: string): boolean {
   const reachable = [
@@ -150,7 +150,9 @@ export interface CaughtScript {
   readonly body: Buffer;
 }
 
-/** The route of `holdScripts`, posed: `remove` takes it away once the scripts it caught are served. */
+/**
+ * The route of `holdScripts`, posed: `remove` takes it away once the scripts it caught are served.
+ */
 export interface HeldScripts {
   remove(): Promise<void>;
 }

@@ -12,8 +12,8 @@
  * project admits, the marked revisions of the project — every one of them, whatever the server
  * pages (`readEveryPage`, #303) — and its sub-projects (`listSubprojects`).
  *
- * A projection the API refuses is said unavailable, and why, the rest of the screen shown. Any other
- * answer follows the rule of the reads (`readOrFail`).
+ * A projection the API refuses is said unavailable, and why, the rest of the screen shown. Any
+ * other answer follows the rule of the reads (`readOrFail`).
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

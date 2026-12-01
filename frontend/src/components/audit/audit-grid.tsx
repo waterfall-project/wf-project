@@ -47,7 +47,10 @@ export function AuditGrid({
   readonly preferences: GridPreferences | undefined;
   /** What the session may consult: where its links lead. */
   readonly reach: AuditReach;
-  /** What the address filters the journal on, and the names found for it: told as chips under the bar. */
+  /**
+   * What the address filters the journal on, and the names found for it: told as chips under the
+   * bar.
+   */
   readonly filters?: AuditFilters | undefined;
   readonly names?: AuditNames | undefined;
   /** The filters of the screen, which the bar folds into its panel (#2916); none, no panel. */

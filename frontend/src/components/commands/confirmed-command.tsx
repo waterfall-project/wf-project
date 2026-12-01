@@ -67,7 +67,9 @@ export interface ConfirmedCommandProps<T> {
   readonly onDone?: ((data: T) => void) | undefined;
   /** What follows when the form is given up — « Cancel », or the command pressed again. */
   readonly onCancel?: (() => void) | undefined;
-  /** What a stale confirmation (412) is read anew by, where it is not the screen that is reloaded. */
+  /**
+   * What a stale confirmation (412) is read anew by, where it is not the screen that is reloaded.
+   */
   readonly reread?: Reread | undefined;
 }
 
@@ -165,7 +167,8 @@ export function ConfirmedCommand<T>({
           icon={icon}
           names={names}
           subject={subject}
-          // Closed while the screen is read anew, the confirmation does not open again before it is.
+          // Closed while the screen is read anew, the confirmation does not open again before it
+          // is.
           writing={waiting}
           disclosure={{
             expanded: shown,

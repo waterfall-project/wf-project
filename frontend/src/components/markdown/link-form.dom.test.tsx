@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The form of a link, the editor set in the form of a revision (US-3750): it is a named group, not a
- * form within a form, and Enter in its field applies the link without sending the form around.
+ * The form of a link, the editor set in the form of a revision (US-3750): it is a named group, not
+ * a form within a form, and Enter in its field applies the link without sending the form around.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";

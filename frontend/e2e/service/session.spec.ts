@@ -73,7 +73,9 @@ const SESSION_COOKIE = "__Host-wf_session";
 // A token of the realm, whatever its kind: three parts in base64url, the first two JSON objects.
 const TOKEN = /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/;
 
-/** Sign out from the menu of the account, reached by a redirect: it opens once React hydrated it. */
+/**
+ * Sign out from the menu of the account, reached by a redirect: it opens once React hydrated it.
+ */
 async function signOut(page: Page, person: Person): Promise<void> {
   await openMenu(accountButton(page, person), page.getByRole("menu"));
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
@@ -145,7 +147,8 @@ test("the browser holds none of the tokens the front obtains [WF-ARC-0030-A]", a
   await signIn(page, person, ACCOUNT);
 
   // The front keeps an opaque identifier of its session in a cookie, and nothing else of it.
-  // Those of its host, all of them: read for its address, the secure ones would be left out on HTTP.
+  // Those of its host, all of them: read for its address, the secure ones would be left out on
+  // HTTP.
   const cookies = (await context.cookies()).filter(({ domain }) => domain === front.hostname);
   expect(cookies.map(({ name }) => name)).toContain(SESSION_COOKIE);
   expect(cookies.filter(({ value }) => TOKEN.test(value))).toEqual([]);

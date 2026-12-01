@@ -138,14 +138,19 @@ interface Crumb {
   /** The width of the list, and of the steps on one line as they stand. */
   readonly width: number;
   readonly content: number;
-  /** The mean width of one word of the phrase that lengthens a name, with its space, in the font of a link. */
+  /**
+   * The mean width of one word of the phrase that lengthens a name, with its space, in the font of
+   * a link.
+   */
   readonly word: number;
 }
 
 /** The phrase that lengthens the name of the project: words, so that it wraps between them. */
 const PHRASE = "A long name of a project that wraps ";
 
-/** Measure the crumb of the open page; the width of a phrase is taken by a canvas, not by the DOM. */
+/**
+ * Measure the crumb of the open page; the width of a phrase is taken by a canvas, not by the DOM.
+ */
 function crumbOf(page: Page): Promise<Crumb> {
   return page.locator('[data-slot="breadcrumb-list"]').evaluate((list, phrase) => {
     const range = document.createRange();
@@ -222,9 +227,9 @@ test("the title of a screen of a project does not move for a project of a long n
       "the crumb names the project at its long name",
     ).toBeVisible({ timeout: WORKING });
     const two = await crumbOf(page);
-    // The crumb wraps — more than a line — and holds on two: the test proves nothing on a crumb that
-    // stays on its line. The crumb is not bounded to two lines: it is read whole (US-3780), and a
-    // name of three lines makes the bar taller, the title lower, which is the lesser evil.
+    // The crumb wraps — more than a line — and holds on two: the test proves nothing on a crumb
+    // that stays on its line. The crumb is not bounded to two lines: it is read whole (US-3780),
+    // and a name of three lines makes the bar taller, the title lower, which is the lesser evil.
     expect(two.height, "the crumb with a long name is on more than one line").toBeGreaterThan(
       one.height * 1.5,
     );

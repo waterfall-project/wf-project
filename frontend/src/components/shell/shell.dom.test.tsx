@@ -656,7 +656,10 @@ function commanding(): {
   return { Screen, answer };
 }
 
-/** « Précédent » or « Suivant » of the browser, towards `path`: the address changes, the screen stays. */
+/**
+ * « Précédent » or « Suivant » of the browser, towards `path`: the address changes, the screen
+ * stays.
+ */
 function traverse(path: string): void {
   window.history.replaceState(null, "", path);
   act(() => {
@@ -690,7 +693,8 @@ describe("the writes refused once their screen is gone (#863)", () => {
 
   it("are signalled to a user who changed screens meanwhile, each noted in the history of the messages in the sentence of its refusal, with the object it names and the screen the write was made on [WF-IHM-0080-A]", async () => {
     // Son aboutissement comme son échec sont signalés même si l'utilisateur a changé d'écran
-    // entre-temps : the screen is left before the write answers, and the refusal arrives on another.
+    // entre-temps : the screen is left before the write answers, and the refusal arrives on
+    // another.
     forgetMessages();
     const made = `/projects/${PROJECT}/settings`;
     window.history.replaceState(null, "", made);
@@ -777,7 +781,8 @@ describe("the writes refused once their screen is gone (#863)", () => {
 
   it("are signalled when made on a screen « Précédent » left already, refused once it is gone, whatever it says it tells [WF-IHM-0080-A]", async () => {
     // Son aboutissement comme son échec sont signalés même si l'utilisateur a changé d'écran
-    // entre-temps : a write made on the screen left, before the router shows the entry traversed to.
+    // entre-temps : a write made on the screen left, before the router shows the entry traversed
+    // to.
     window.history.replaceState(null, "", "/account");
     const { Screen, make } = writer();
     const view = shell({}, <Screen />);

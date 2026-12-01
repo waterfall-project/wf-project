@@ -3,8 +3,8 @@
 /*
  * The pages of a flat table (US-2080, #3073): at the right under the table, discreet — « Lignes par
  * page », the rows shown, « Précédent », the page among the pages, « Suivant » —, the two links in
- * their place, inert at the ends, everything read from the offset, the size and the total the server
- * answers, the navigation named after its list.
+ * their place, inert at the ends, everything read from the offset, the size and the total the
+ * server answers, the navigation named after its list.
  */
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";

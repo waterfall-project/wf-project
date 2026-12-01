@@ -117,8 +117,8 @@ describe("the reading context", () => {
   it.each(["planning", "estimate", "remaining"])(
     "reads the base of a comparison on the %s, and the cookie of the last context does not keep it [WF-IHM-0010-A]",
     (screen) => {
-      // La base n'est gardée ni dans les préférences du compte ni avec le dernier contexte du projet
-      // (US-2330) : une grille ouverte sans elle ne compare rien.
+      // La base n'est gardée ni dans les préférences du compte ni avec le dernier contexte du
+      // projet (US-2330) : une grille ouverte sans elle ne compare rien.
       const base = "01926f3a-7c00-7000-8000-000000000101";
       const pathname = `/projects/${PROJECT}/revisions/${REVISION}/${screen}`;
       const search = new URLSearchParams({ [BASE_PARAMETER]: base, subproject_id: SUBPROJECT });

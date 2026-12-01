@@ -3,13 +3,13 @@
 /**
  * The online help as files (WF-IHM-0140, US-0580), in each language of the interface (US-0670b):
  * every code of the FBS that has a screen has its page in French and in English, by the same name —
- * since US-0670/L5 (#1452), none waits for it any more in the list of the pages to come, which names
- * the lot that writes each and stays for a code the table would gain —; the page of a screen keeps
- * the fixed structure, said in its language; a French notion quotes the glossary of the specification
- * without rewriting it, an English one translates the same quotations, as many; the English pages
- * link to the pages the French ones link to, and cite in bold the labels of the English catalogue
- * where the French ones cite those of the French; every link leads to a page the help has, or will
- * have; no page holds raw HTML.
+ * since US-0670/L5 (#1452), none waits for it any more in the list of the pages to come, which
+ * names the lot that writes each and stays for a code the table would gain —; the page of a screen
+ * keeps the fixed structure, said in its language; a French notion quotes the glossary of the
+ * specification without rewriting it, an English one translates the same quotations, as many; the
+ * English pages link to the pages the French ones link to, and cite in bold the labels of the
+ * English catalogue where the French ones cite those of the French; every link leads to a page the
+ * help has, or will have; no page holds raw HTML.
  *
  * The list of the pages still to write never lies: a code that receives its file must leave it, and
  * a code it names must be one the table has. A page missing in one language is a failure there,
@@ -205,7 +205,8 @@ describe("the pages of the help", () => {
     "has a page in %s for every code of the FBS that has a screen, none left to come [WF-IHM-0140-A]",
     (language) => {
       // US-0670/L5 (#1452) wrote the last French pages, US-0670b their English translation: the
-      // list of the pages to come is empty, and every code of the table has its file in each language.
+      // list of the pages to come is empty, and every code of the table has its file in each
+      // language.
       expect(SCREENS_TO_COME).toEqual({});
       expect(HELP_CODES.filter((code) => !written({ kind: "screen", code }, language))).toEqual([]);
       // The list of the pages to come never lies: none of them written, each a code of the table.
@@ -680,7 +681,8 @@ describe("the reading of the help", () => {
       ...(await helps("FBS-4.2.4")),
     ]);
     expect(await helps("FBS-4.2.1")).toEqual(["workBreakdown.label", "workBreakdown.kind"]);
-    // The sub-projects with the columns of their commands, which a session that may modify them sees.
+    // The sub-projects with the columns of their commands, which a session that may modify them
+    // sees.
     expect(await helps("FBS-4.2.3")).toEqual([
       "subprojects.code",
       "subprojects.label",
@@ -762,7 +764,8 @@ describe("the reading of the help", () => {
       cpSync(DIRECTORIES[carried], path.join(root, "help", carried), { recursive: true });
       vi.spyOn(process, "cwd").mockReturnValue(root);
       // FBS-4.3 has a page, which this directory does not carry in one language, as a standalone
-      // build that forgot it or a translation forgotten: no page of the other language in its place.
+      // build that forgot it or a translation forgotten: no page of the other language in its
+      // place.
       for (const target of [
         { kind: "screen", code: "FBS-4.3" },
         { kind: "notion", name: "indices" },

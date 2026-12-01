@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The grids and the gestures shared by the tests of the submenus « Chronologies » and « Sous-projet »
- * of the menu of a cell (US-0480): the planning, the estimate and the remaining to commit rendered
- * on the examples, their variants, and how a test opens a menu and selects rows. Each test file
- * mocks the server of Next itself, on the holders exported here, and serves its own fake back.
+ * The grids and the gestures shared by the tests of the submenus « Chronologies » and « Sous-projet
+ * » of the menu of a cell (US-0480): the planning, the estimate and the remaining to commit
+ * rendered on the examples, their variants, and how a test opens a menu and selects rows. Each test
+ * file mocks the server of Next itself, on the holders exported here, and serves its own fake back.
  */
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -181,7 +181,9 @@ export function estimateGrid(
   );
 }
 
-/** The grid of the remaining to commit on the installation on site, its sub-projects given or not. */
+/**
+ * The grid of the remaining to commit on the installation on site, its sub-projects given or not.
+ */
 export function remainingGrid(offered: readonly ChoiceOption[] | null = subprojects) {
   return intl(
     <RemainingGrid

@@ -173,10 +173,10 @@ export function keptPageSize(preferences: GridPreferences | undefined): number |
 export type KeptGridSort = GridPreferences["sort"];
 
 /**
- * What a grid records of its panels besides its columns, its sort, its filters and its pages: whether
- * the panel of its filters is open, and the state of its panel « Détails ». Each one is recorded only
- * once it is known: a grid that never set it records none, and what the account keeps goes back as
- * it came.
+ * What a grid records of its panels besides its columns, its sort, its filters and its pages:
+ * whether the panel of its filters is open, and the state of its panel « Détails ». Each one is
+ * recorded only once it is known: a grid that never set it records none, and what the account keeps
+ * goes back as it came.
  */
 export interface RecordedExtra {
   readonly filtersOpen?: boolean | undefined;
@@ -187,11 +187,11 @@ export interface RecordedExtra {
  * The preferences to record for a grid: its settings, the sort to keep — the one a header just
  * asked, or the one the account kept, as it came —, the filters to keep — those the page last
  * showed (`kept-filters.ts`), or, for a grid whose screen keeps none, those the account kept, as
- * they came —, the size of its pages, the one chosen last, and what the account kept of it besides, as
- * it came: the grid is replaced whole. Each width is bounded as the reading bounds it — the room of
- * a window for a column pinned at the end (`GridShape.ended`), the widest column for the others —,
- * and the columns the grid offers are recorded as those it knows (`known_columns`); no shape given,
- * those the account kept go back as they came.
+ * they came —, the size of its pages, the one chosen last, and what the account kept of it besides,
+ * as it came: the grid is replaced whole. Each width is bounded as the reading bounds it — the room
+ * of a window for a column pinned at the end (`GridShape.ended`), the widest column for the others
+ * —, and the columns the grid offers are recorded as those it knows (`known_columns`); no shape
+ * given, those the account kept go back as they came.
  */
 export function recordedPreferences(
   preferences: GridPreferences | undefined,

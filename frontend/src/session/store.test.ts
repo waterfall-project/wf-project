@@ -226,7 +226,8 @@ describe("the store of the sessions of the front", () => {
 
   it("fails as Redis out of reach when the connection is lost once made, Redis killing it, and connects again after", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    // The store connects as a user of its own, whose connection only is killed, never another test's.
+    // The store connects as a user of its own, whose connection only is killed, never another
+    // test's.
     const [user, password] = [`store-${randomUUID()}`, randomUUID()];
     const admin = await createClient({ url: process.env.WATERFALL_TEST_REDIS_URL ?? "" }).connect();
     let door: Awaited<ReturnType<typeof doorToRedis>> | undefined;
@@ -242,8 +243,8 @@ describe("the store of the sessions of the front", () => {
         ),
       );
       expect(await readSession(randomUUID())).toBeUndefined();
-      // The door is shut before Redis kills the connection: the client that finds it lost is cut off
-      // when it reconnects, however late it comes, so the read below can only fail.
+      // The door is shut before Redis kills the connection: the client that finds it lost is cut
+      // off when it reconnects, however late it comes, so the read below can only fail.
       door.shut();
       expect(await admin.clientKill({ filter: "USER", username: user })).toBe(1);
       await expect(readSession(randomUUID())).rejects.toBeInstanceOf(StoreUnreachable);

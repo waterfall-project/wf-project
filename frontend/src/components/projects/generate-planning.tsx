@@ -3,21 +3,21 @@
 /**
  * « Engendrer le planning », on the screen of the work breakdown (FBS-4.2.1, US-0490, #1058): the
  * second step of the planning started from the encart of the project, after the work breakdown is
- * entered (WF-PRJ-0030). Offered as the revision in progress lists `generate_skeleton`, available or
- * naming what it lacks (WF-IHM-0090). It calls the same operation as the empty grid of the planning
- * (`generatePlanningSkeleton`) and reads the page anew once the server has answered — generated, so
- * that the state of the project follows (#819.6); refused with a conflict (409), so that the command
- * the server no longer offers is no longer offered (#819.5), the refusal told under it
- * (`OutcomeNotice`). Generated, the screen leads to the grid of the planning.
+ * entered (WF-PRJ-0030). Offered as the revision in progress lists `generate_skeleton`, available
+ * or naming what it lacks (WF-IHM-0090). It calls the same operation as the empty grid of the
+ * planning (`generatePlanningSkeleton`) and reads the page anew once the server has answered —
+ * generated, so that the state of the project follows (#819.6); refused with a conflict (409), so
+ * that the command the server no longer offers is no longer offered (#819.5), the refusal told
+ * under it (`OutcomeNotice`). Generated, the screen leads to the grid of the planning.
  *
  * A project without revision (#1358) lists the generation itself and opens the revision first
- * (`createRevision`, the rates kept), then generates on the revision it is given; the generation does
- * not open it by itself. Refused, the second call leaves the revision open with its structure empty: the
- * page is read anew, and the revision lists the command from then on. A conflict of the first — a
- * revision opened meanwhile — is read anew as well. The answer of a call that outlives the screen, or
- * the project it was made for, leads nowhere: the page the user is on is not taken away from them.
- * The button stays the same element through the reading anew, so that it keeps the focus and the
- * outcome told under it.
+ * (`createRevision`, the rates kept), then generates on the revision it is given; the generation
+ * does not open it by itself. Refused, the second call leaves the revision open with its structure
+ * empty: the page is read anew, and the revision lists the command from then on. A conflict of the
+ * first — a revision opened meanwhile — is read anew as well. The answer of a call that outlives
+ * the screen, or the project it was made for, leads nowhere: the page the user is on is not taken
+ * away from them. The button stays the same element through the reading anew, so that it keeps the
+ * focus and the outcome told under it.
  */
 "use client";
 
@@ -34,7 +34,10 @@ import type { CommandOffer } from "@/components/commands/offer";
 
 import { OPENED_REVISION } from "./start-offers";
 
-/** The revision the planning is generated in, what the project or the revision offers, and where the grid is. */
+/**
+ * The revision the planning is generated in, what the project or the revision offers, and where the
+ * grid is.
+ */
 export interface GeneratePlanningProps {
   readonly projectId: string;
   /** The revision in progress, or `undefined` for a project without one, which opens it. */

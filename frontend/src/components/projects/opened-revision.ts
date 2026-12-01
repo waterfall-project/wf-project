@@ -31,7 +31,8 @@ export function openedRevision(
 /**
  * Whether an import is the one that creates the first revision of the project: its application
  * writes in no revision yet (`revision_id` null) and its kind writes in one — the actual costs
- * write in none. Its report stays on the screen of the project, which has no revision to show it in.
+ * write in none. Its report stays on the screen of the project, which has no revision to show it
+ * in.
  */
 export function createsFirstRevision(
   entry: Pick<components["schemas"]["Import"], "kind" | "revision_id">,

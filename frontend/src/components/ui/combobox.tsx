@@ -3,31 +3,32 @@
 /**
  * A field to search a list in: a `combobox` and its `listbox`, as the pattern of the ARIA authoring
  * practices draws them (list autocomplete, the first option that matches made active), over the
- * popover of Radix (US-3650). It reads nothing: its options, in named groups, are given to it, and it
- * filters them on their text — every word typed found in the label or the keywords of an option,
+ * popover of Radix (US-3650). It reads nothing: its options, in named groups, are given to it, and
+ * it filters them on their text — every word typed found in the label or the keywords of an option,
  * without regard to case or accents.
  *
  * The focus stays in the field: the active option is told by `aria-activedescendant`, the arrows
  * move it, Enter picks it, a click too. A key it does not take — Tab, Enter with the list closed —
- * goes on to the caller, whose dialog or cell does with it what it does. Enter while a search goes on
- * and no option is active — nothing matches — is taken, and does nothing: the caller would otherwise
- * validate the value picked before, which the field no longer shows. Escape closes an open list;
- * with `onCancel`, it is handed to the caller at once, open or not, as a cell that abandons its entry
- * wants (US-3660). Radix would close the popover on Escape itself; it is held here so that one press
- * does one thing, and a dialog under the list stays open.
+ * goes on to the caller, whose dialog or cell does with it what it does. Enter while a search goes
+ * on and no option is active — nothing matches — is taken, and does nothing: the caller would
+ * otherwise validate the value picked before, which the field no longer shows. Escape closes an
+ * open list; with `onCancel`, it is handed to the caller at once, open or not, as a cell that
+ * abandons its entry wants (US-3660). Radix would close the popover on Escape itself; it is held
+ * here so that one press does one thing, and a dialog under the list stays open.
  *
- * Typing over the value picked starts a new search: the field selects its text as it takes the focus
- * or a click, and what is typed after the text shown, the caret at its end, is the search. The list
- * scrolls to the active option as it opens and as the keyboard or the search moves it, never as the
- * pointer does, which would slide the list under it. A blur of the field ends the search — a Tab out
- * of it —, unless the document itself lost the focus (another window): the browser gives the focus
- * back to the field as the window comes back, and the search is kept till then. That nothing
- * matches is said by a live region mounted with the field, whose text alone changes.
+ * Typing over the value picked starts a new search: the field selects its text as it takes the
+ * focus or a click, and what is typed after the text shown, the caret at its end, is the search.
+ * The list scrolls to the active option as it opens and as the keyboard or the search moves it,
+ * never as the pointer does, which would slide the list under it. A blur of the field ends the
+ * search — a Tab out of it —, unless the document itself lost the focus (another window): the
+ * browser gives the focus back to the field as the window comes back, and the search is kept till
+ * then. That nothing matches is said by a live region mounted with the field, whose text alone
+ * changes.
  *
  * The list is in a portal, at the end of the body: under a modal dialog of Radix, whose lock of the
- * scroll lets only the dialog scroll, the wheel might not scroll the list. The parcours of the dialog
- * « Insérer une ligne » (`e2e/insert-line.spec.ts`, US-3650/L2) proves that it does, so that no
- * remedy is applied; should a Radix change break it, the remedy is `portalContainer`, an element
+ * scroll lets only the dialog scroll, the wheel might not scroll the list. The parcours of the
+ * dialog « Insérer une ligne » (`e2e/insert-line.spec.ts`, US-3650/L2) proves that it does, so that
+ * no remedy is applied; should a Radix change break it, the remedy is `portalContainer`, an element
  * inside the dialog the list is drawn in, or a modal popover.
  */
 "use client";
@@ -150,8 +151,8 @@ function stepped(values: readonly string[], active: string | undefined, step: 1 
 }
 
 /**
- * The active option: the one the arrows or the pointer made so, if the list still holds it; else the
- * value picked, while no search goes on; else the first.
+ * The active option: the one the arrows or the pointer made so, if the list still holds it; else
+ * the value picked, while no search goes on; else the first.
  */
 function activeOf(
   values: readonly string[],
@@ -211,7 +212,9 @@ function keyAction(key: string, state: KeyState): (() => void) | undefined {
   }
 }
 
-/** The list of the options, in their named groups, the active one marked, the one picked checked. */
+/**
+ * The list of the options, in their named groups, the active one marked, the one picked checked.
+ */
 function OptionList<O extends ComboboxOption>({
   id,
   label,
@@ -341,8 +344,8 @@ export function Combobox<O extends ComboboxOption>({
   const optionId = (option: string) => `${own}-option-${String(places.get(option) ?? -1)}`;
   const anchor = useRef<HTMLDivElement>(null);
   // Whether the active option is to be scrolled to: asked as the list opens and as the keyboard or
-  // the search moves it, never by the pointer; done by the active option as it is drawn — the portal
-  // of the list draws it after the field has rendered.
+  // the search moves it, never by the pointer; done by the active option as it is drawn — the
+  // portal of the list draws it after the field has rendered.
   const follow = useRef(true);
   const scrollTo = (option: HTMLElement | null) => {
     if (option !== null && follow.current) {
@@ -439,7 +442,8 @@ export function Combobox<O extends ComboboxOption>({
             }}
             onKeyDown={onKeyDown}
             onBlur={() => {
-              // The window left, the field keeps its search, and the focus as the window comes back.
+              // The window left, the field keeps its search, and the focus as the window comes
+              // back.
               if (document.hasFocus()) {
                 close();
               }

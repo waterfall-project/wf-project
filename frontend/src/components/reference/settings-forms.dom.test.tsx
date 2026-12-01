@@ -671,7 +671,8 @@ describe("the form of the thresholds and the delay", () => {
     await vi.waitFor(() => {
       expect(refresh).toHaveBeenCalledOnce();
     });
-    // The page read anew serves the version 2 again — the fake back keeps nothing: the answer stays.
+    // The page read anew serves the version 2 again — the fake back keeps nothing: the answer
+    // stays.
     rerender(inFrench(<IndicatorSettings settings={witness} />));
     expect(screen.getByText(/6 semaines/)).toBeInTheDocument();
     // A reading newer than the answer prevails — the matrix written meanwhile by the other screen,

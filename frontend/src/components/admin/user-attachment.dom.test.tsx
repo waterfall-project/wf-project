@@ -13,8 +13,8 @@ import { example, type FakeAnswers, fakeClient, type Problem } from "@/test/fixt
 
 import type { User } from "./admin-grids";
 
-// The attachment of an account to a node of the organisation chart, in its cell (US-0840, #379): the
-// server of Next as far as the screen needs it, the fake back answering with the examples.
+// The attachment of an account to a node of the organisation chart, in its cell (US-0840, #379):
+// the server of Next as far as the screen needs it, the fake back answering with the examples.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 

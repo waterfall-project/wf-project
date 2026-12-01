@@ -10,12 +10,12 @@
  * settings the session read. A computed cell asks the server what its value depends on, by the
  * structure and its node; a cell entered is written by the structure and its node too; a block
  * pasted, by the structure and the version read of it. What a write answers — the nodes written,
- * the ancestors recalculated, the tasks rescheduled, the lines and tasks moved in time, the totals of the
- * structure — is read as the
- * grid reads it (`nodesWritten`, #218), the totals taken only by a grid read without a search nor
- * a filter, whose totals are those of the structure; a grid read with either reads its own anew by
- * the same request, once its writes answered (`readNodeTotals`). Its tree folds as the planning's,
- * the folds kept for the revision; a filter on a sub-project unfolds the rows above those it retains.
+ * the ancestors recalculated, the tasks rescheduled, the lines and tasks moved in time, the totals
+ * of the structure — is read as the grid reads it (`nodesWritten`, #218), the totals taken only by
+ * a grid read without a search nor a filter, whose totals are those of the structure; a grid read
+ * with either reads its own anew by the same request, once its writes answered (`readNodeTotals`).
+ * Its tree folds as the planning's, the folds kept for the revision; a filter on a sub-project
+ * unfolds the rows above those it retains.
  */
 "use client";
 
@@ -273,8 +273,8 @@ export function EstimateGrid({
     () => nodeDependencies(structure, nodes.items),
     [structure, nodes.items],
   );
-  // The sub-project of a line is chosen from the menu of its cell, among those of the project, where
-  // the estimate may be entered and the project lists its sub-projects.
+  // The sub-project of a line is chosen from the menu of its cell, among those of the project,
+  // where the estimate may be entered and the project lists its sub-projects.
   const { subprojects } = reference;
   // A reading that asks nothing but its fields and its sort is the whole structure.
   const whole = Object.keys(filters).length === 0;
@@ -291,8 +291,8 @@ export function EstimateGrid({
           },
     [editable, subprojects, whole],
   );
-  // The tasks and the lines are created and deleted where the estimate may be entered; the tasks where
-  // the planning may too. The version the structure moves on to is the next paste's.
+  // The tasks and the lines are created and deleted where the estimate may be entered; the tasks
+  // where the planning may too. The version the structure moves on to is the next paste's.
   const employed = useMemo(() => employedBy(nodes.items), [nodes.items]);
   const gestures = useStructureGestures<EstimateNode>(
     editable

@@ -36,11 +36,11 @@ import { accountAdministrator, localAccount, signIn } from "./service/realm";
 // with its description, a write of a sub-project or of the contributors the example of its success
 // — and it keeps nothing: any project it is asked is the witness.
 //
-// The service keeps what is written, and the account of the run is no project manager of the witness
-// (`mode.ts`, #2193): the paths read PRJ-001 and PRJ-002 as the loader wrote them, and the paths that
-// write have a twin, played in the service alone, on a project the account creates (`own-project.ts`):
-// created, then in pricing once a revision is opened, its sub-projects, its work breakdown and its
-// exits written, and read anew.
+// The service keeps what is written, and the account of the run is no project manager of the
+// witness (`mode.ts`, #2193): the paths read PRJ-001 and PRJ-002 as the loader wrote them, and the
+// paths that write have a twin, played in the service alone, on a project the account creates
+// (`own-project.ts`): created, then in pricing once a revision is opened, its sub-projects, its
+// work breakdown and its exits written, and read anew.
 const PROJECT = "/projects/01926f3a-7c00-7000-8000-000000000001";
 const CREATED = "/projects/01926f3a-7c00-7000-8000-000000000003";
 const CURRENT = "01926f3a-7c00-7000-8000-000000000102";
@@ -155,7 +155,8 @@ test("the home sorts its projects and filters them by state on the server, from 
   page: shared,
   playwright,
 }) => {
-  // Slow: it creates an account and its roles, signs in and creates a project (as `createOwnProject`).
+  // Slow: it creates an account and its roles, signs in and creates a project (as
+  // `createOwnProject`).
   test.slow();
   const home = await homeOfItsOwn(browser, playwright, shared);
   const page = home.page;
@@ -202,7 +203,8 @@ test("the home filters its projects by the period of their last modification on 
   page: shared,
   playwright,
 }) => {
-  // Slow: it creates an account and its roles, signs in and creates a project (as `createOwnProject`).
+  // Slow: it creates an account and its roles, signs in and creates a project (as
+  // `createOwnProject`).
   test.slow();
   const home = await homeOfItsOwn(browser, playwright, shared);
   const page = home.page;
@@ -221,8 +223,9 @@ test("the home filters its projects by the period of their last modification on 
     const apply = period.getByLabel("Au");
     await apply.fill("2026-03-16");
     await apply.press("Enter");
-    // Two instants under the names of the contract, drawn in the time zone of the browser: the start
-    // of the first day, the start of the day after the last; the sort kept, back to the first page.
+    // Two instants under the names of the contract, drawn in the time zone of the browser: the
+    // start of the first day, the start of the day after the last; the sort kept, back to the first
+    // page.
     const [from, to] = await page.evaluate(() => [
       new Date(2026, 2, 1).toISOString(),
       new Date(2026, 2, 17).toISOString(),
@@ -768,7 +771,8 @@ test("the contributors of a project created are written on the screen, the quali
   manager,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
-  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a skip.
+  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a
+  // skip.
   if (manager === undefined) {
     throw new Error("the service makes the manager of the worker");
   }
@@ -816,7 +820,8 @@ test("a labour line of a role of a service proposes the accounts of the service 
   manager,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
-  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a skip.
+  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a
+  // skip.
   if (manager === undefined) {
     throw new Error("the service makes the manager of the worker");
   }
@@ -824,7 +829,8 @@ test("a labour line of a role of a service proposes the accounts of the service 
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     // A project of its own with its tasks, and an account of its own attached to the service of the
-    // witness: it is the one the proposal is read for, the witness holding accounts of that service.
+    // witness: it is the one the proposal is read for, the witness holding accounts of that
+    // service.
     const seeded = await seedPlanning(page, browser, calls, manager, "Proposition");
     const administrator = await accountAdministrator(browser, calls);
     // The local accounts all bear one name, and the installation is shared: this one is renamed

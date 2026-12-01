@@ -161,7 +161,9 @@ function fresh(session: FrontSession): boolean {
   return session.expiresAt - Date.now() > REFRESH_MARGIN;
 }
 
-/** Refresh a session under its lock, held by `holder`: the session as it is then, its access token. */
+/**
+ * Refresh a session under its lock, held by `holder`: the session as it is then, its access token.
+ */
 async function renew(id: string, holder: string): Promise<string | undefined> {
   try {
     // Read again under the lock: the refresh of another may have ended just before.
@@ -229,8 +231,8 @@ async function requestSessionId(): Promise<string | undefined> {
 /**
  * The identifier of the session a request to a route of the front holds in its cookie, if any, read
  * from its header as `cookies()` reads it — by the class of Next behind it, the cookie given twice
- * taken at its last, its value decoded —, so that `/login` finds the identifier the ticket was armed
- * for (`armRequestSignOut`). The request Next hands a route is of its own class, which a
+ * taken at its last, its value decoded —, so that `/login` finds the identifier the ticket was
+ * armed for (`armRequestSignOut`). The request Next hands a route is of its own class, which a
  * `NextRequest` made of it does not take: one is made of its address and its headers alone, whose
  * cookies Next reads by that same class.
  */
@@ -244,8 +246,8 @@ export function sessionIdOf(request: Request): string | undefined {
 /**
  * Arm the sign-out of the session the request lost (#689), bound to the identifier its cookie
  * holds: `/login` takes the ticket only from the browser that holds this cookie, never from one a
- * link of another site brings, the ticket armed by a third party for a cookie of its own. The cookie
- * stays as it is (#724). Without it, there is no ticket: the request had no session to lose.
+ * link of another site brings, the ticket armed by a third party for a cookie of its own. The
+ * cookie stays as it is (#724). Without it, there is no ticket: the request had no session to lose.
  */
 export async function armRequestSignOut(): Promise<string | undefined> {
   const id = await requestSessionId();

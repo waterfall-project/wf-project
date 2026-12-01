@@ -11,7 +11,8 @@
  *
  * The filter is offered on the grid of a differential and on the comparison, where each node bears
  * a difference; never on the main structure nor on the own estimate of a risk, which bear none and
- * for which the server leaves the parameter without effect: the address's is then not read, nor said.
+ * for which the server leaves the parameter without effect: the address's is then not read, nor
+ * said.
  *
  * Pure, and neither server nor client: the page reads the address, the filter writes it.
  */
@@ -35,7 +36,8 @@ export const DIFFERENCE_VALUES = [
 
 /**
  * The differences the address retains, in the order of the contract; none when it names none or
- * only values the contract does not know — the server then reads no filter, which would refuse them.
+ * only values the contract does not know — the server then reads no filter, which would refuse
+ * them.
  */
 export function readDifferenceFilter(
   search: SearchParameters,

@@ -7,7 +7,9 @@
  * keeps in a ref; the command only applies what they say.
  */
 
-/** Which form is open, by its number (none when closed), and what a closed form has not told yet. */
+/**
+ * Which form is open, by its number (none when closed), and what a closed form has not told yet.
+ */
 export interface FormAnswers {
   /** The number of the form open, 0 when closed. */
   readonly shown: number;
@@ -25,7 +27,10 @@ export function askedBy(state: FormAnswers): number {
   return state.shown;
 }
 
-/** The form opened: the next number; `forget` says to drop the refusal told before, as a form mounted anew. */
+/**
+ * The form opened: the next number; `forget` says to drop the refusal told before, as a form
+ * mounted anew.
+ */
 export function openForm(state: FormAnswers): { state: FormAnswers; forget: boolean } {
   const opened = state.opened + 1;
   return { state: { shown: opened, opened, unseen: false }, forget: !state.unseen };

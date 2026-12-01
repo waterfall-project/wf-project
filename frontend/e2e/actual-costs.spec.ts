@@ -72,7 +72,8 @@ test("reads the actual costs of a project: the lines and their three totals, the
   await expect(page).toHaveURL(`${WHOLE}&sort_by=amount&sort_order=asc`, { timeout: WORKING });
   // The filters are folded into a panel, closed until the bar opens it (#2916).
   await openFilters(page);
-  // The arrows only move the focus in a menu of one choice: nothing is chosen, the menu stays open (#2916).
+  // The arrows only move the focus in a menu of one choice: nothing is chosen, the menu stays open
+  // (#2916).
   const scopeList = await openMenu(page, "Périmètre");
   await scopeList.getByRole("radio", { name: "Toutes les lignes" }).focus();
   await page.keyboard.press("ArrowDown");
@@ -86,7 +87,8 @@ test("reads the actual costs of a project: the lines and their three totals, the
   });
   // A menu of one choice closes on the choice, and says it.
   await expect(menuButton(page, "Périmètre")).toContainText("Exclues");
-  // A period applied on Enter: the form stays once the address arrives, and the focus on its field (#537).
+  // A period applied on Enter: the form stays once the address arrives, and the focus on its field
+  // (#537).
   const period = page.getByRole("form", { name: "Période des pièces" });
   const apply = period.getByLabel("Pièces du");
   await apply.fill("2026-04-01");
@@ -132,7 +134,8 @@ test("shows a line from the list to exclude it from the tracked scope with a rea
   test.slow();
   await openHydrated(page, COSTS);
   const grid = page.getByRole("grid", { name: "Coûts réels" });
-  // The twenty-third line is past the rows the grid renders as it opens, above the bar of its pages.
+  // The twenty-third line is past the rows the grid renders as it opens, above the bar of its
+  // pages.
   await scrollToPosition(grid, 23);
   await grid.getByRole("link", { name: "FA-2026-0412" }).click();
   await expect(page).toHaveURL(`${COSTS}?line=01926f3a-7c00-7000-8000-000000000c01`, {
@@ -227,16 +230,17 @@ test("imports the actual costs of a project the run creates, then excludes a lin
     const grid = page.getByRole("grid", { name: "Coûts réels" });
     const lines = grid.getByRole("row", { name: /FA-000\d/ });
     await expect(lines).toHaveCount(4, { timeout: WORKING });
-    // The line of the element `<code>/10001` is charged to the sub-project of that code, shown whole
-    // (US-3270); the others, whose element is the code of the project, to no sub-project.
+    // The line of the element `<code>/10001` is charged to the sub-project of that code, shown
+    // whole (US-3270); the others, whose element is the code of the project, to no sub-project.
     await expect(grid.getByRole("row", { name: /FA-0004/ })).toContainText(`${code}/10001`);
     await expect(grid.getByRole("row", { name: /FA-0001/ })).not.toContainText(`${code}/10001`);
     const totals = page.getByRole("region", { name: "Totaux des lignes retenues" });
     await expect(totals).toHaveText(
       /^Totaux des lignes retenues\s*Périmètre suivi\s*1\s360,50\s€\s*Exclu du périmètre suivi\s*0,00\s€\s*Total général\s*1\s360,50\s€\s*Dernier import/,
     );
-    // The date of the last import is the one the service served after a real import (WF-CRE-0050-A):
-    // an instant of the last minutes, not the placeholder of a project with no import.
+    // The date of the last import is the one the service served after a real import
+    // (WF-CRE-0050-A): an instant of the last minutes, not the placeholder of a project with no
+    // import.
     await expect(totals).not.toContainText("Aucun import");
     const imported = await totals.locator("time").getAttribute("datetime");
     expect(imported, "the date of the last import").not.toBeNull();
@@ -267,7 +271,8 @@ test("imports the actual costs of a project the run creates, then excludes a lin
     // Written, the line flips its command: Next settles the action, which lifts `aria-busy`, then
     // shows the page its `refresh()` read anew, where the line offers its reinstatement, a few
     // milliseconds later (n° 22). Only the reinstatement no longer busy says both have come; the
-    // exclusion no longer busy is a moment the polls of an expectation miss when the answer is slow.
+    // exclusion no longer busy is a moment the polls of an expectation miss when the answer is
+    // slow.
     await expect(
       line.getByRole("button", { name: "Réintégrer dans le périmètre suivi" }),
     ).toHaveAttribute("aria-busy", "false", { timeout: WORKING });

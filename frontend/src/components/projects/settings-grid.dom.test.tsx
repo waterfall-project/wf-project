@@ -56,7 +56,10 @@ function AllLists() {
   );
 }
 
-/** Open the panel of the filters of the list of a title (#2916): closed, it is hidden from the reader. */
+/**
+ * Open the panel of the filters of the list of a title (#2916): closed, it is hidden from the
+ * reader.
+ */
 async function openFilters(title: string): Promise<void> {
   const list = screen.getByRole("region", { name: title });
   await userEvent.click(within(list).getByRole("button", { name: /^Filtres/ }));

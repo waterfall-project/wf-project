@@ -182,7 +182,8 @@ describe("the size of the pages of a flat table", () => {
   it("is asked of the server by every reading, under the name of the contract [WF-IHM-0060-A]", () => {
     const query = readGridQuery(new URLSearchParams("limit=25"), ESTIMATE_SORT_COLUMNS);
     expect(asked(query, 50)).toEqual({ limit: 25, offset: 50 });
-    // Unasked and unkept, the size is still sent: the default of `limit`, fifty, is never relied on.
+    // Unasked and unkept, the size is still sent: the default of `limit`, fifty, is never relied
+    // on.
     expect(asked(readGridQuery(new URLSearchParams(""), ESTIMATE_SORT_COLUMNS))).toEqual({
       limit: 10,
     });
