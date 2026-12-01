@@ -874,7 +874,7 @@ Keycloak), qui reste voulu : c'est la réinitialisation. La garde du dernier adm
 
 ## US-3570 — Un compte que l'annuaire désactive est désactivé à la lecture suivante
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0070-A`
 - **opérations** : `startIdentitySync`, `getLatestIdentitySync`, `listUsers`
 - **issue** : #5388
