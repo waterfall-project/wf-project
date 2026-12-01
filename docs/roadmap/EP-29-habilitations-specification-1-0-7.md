@@ -838,7 +838,7 @@ le sens des 404 partout.
 
 ## US-3560 — Le lien de mot de passe, le renvoi d'invitation et le changement d'adresse d'un compte plus habilité que l'appelant sont refusés
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0090-A`
 - **opérations** : `createPasswordSetupLink`, `resendInvitation`, `updateUser`, `listUsers`,
   `getUser`

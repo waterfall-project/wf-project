@@ -52,7 +52,7 @@ class AccountState:
 
 
 def account_commands(
-    state: AccountState, *, may_change: bool, may_attribute: bool
+    state: AccountState, *, may_change: bool, may_attribute: bool, may_take: bool = True
 ) -> tuple[CommandAvailability, ...]:
     """Give the commands of an account its reader may exercise, in the order of the contract.
 
@@ -66,7 +66,9 @@ def account_commands(
     refused by the roles sent (WF-IHM-0090). For a local account not anonymised, and for the sole
     permission to change the accounts, the link that sets its password and the resending of its
     invitation follow, available while it is active, else lacking ``is_active_account``
-    (WF-ADM-0140, WF-ADM-0060); an account of the directory or of a provider has neither.
+    (WF-ADM-0140, WF-ADM-0060); an account of the directory or of a provider has neither, nor one
+    that holds a permission its reader lacks (``may_take`` false): whoever obtains its link takes
+    it, and a permission missing is not a state (WF-IHM-0090, US-3560).
     """
     if not may_change:
         return ()
@@ -82,7 +84,7 @@ def account_commands(
         )
     if may_attribute:
         commands.append(CommandAvailability("set_access_roles"))
-    if state.is_local and not state.is_anonymized:
+    if may_take and state.is_local and not state.is_anonymized:
         lacking = () if state.is_active else (IS_ACTIVE_ACCOUNT,)
         commands += (
             CommandAvailability("create_password_link", lacking),

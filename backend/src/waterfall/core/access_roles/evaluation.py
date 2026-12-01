@@ -8,7 +8,9 @@ without their signing in again. An action is evaluated when it is asked for, wha
 presented (WF-ADM-0110). A permission to consult that is missing makes the object absent for the
 caller: the refusal is that of an unknown object, which does not reveal that it exists (404). Any
 other permission that is missing is named by the refusal (403). Whether a permission consults is
-declared by the catalogue (``CONSULTATION``), not read from its code (#754).
+declared by the catalogue (``CONSULTATION``), not read from its code (#754). An account that holds
+a permission the caller lacks outranks him: what would give him that account — its password link,
+its invitation, its address — is refused, naming the first of them (``outranking``, US-3560).
 
 An action on a project has a second term, the quality of the caller on it, which the module of the
 projects reads (``contributor_kind``): the project exists for the caller who holds the permission
@@ -41,6 +43,7 @@ from waterfall.core.projects.interface import (
 from waterfall.platform.errors import NOT_FOUND, ForbiddenError, NotFoundError
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -145,6 +148,55 @@ class Standing:
     exists: bool
     # ``None`` for an account that is no contributor of the project.
     kind: ContributorKind | None
+
+
+def outranked(session: Session, actor: Actor, user_ids: Collection[UUID]) -> dict[UUID, str]:
+    """Give the accounts that hold a permission the actor lacks, each with the first of them.
+
+    The first in the order of the catalogue, by the roles the account holds that are not deleted;
+    an account that holds none the actor lacks is absent, as the actor's own account always is:
+    who acts on himself takes nothing he does not hold (US-3560, #3342). One query, whatever the
+    number of accounts: the table reads those of its page at once.
+    """
+    others = [user_id for user_id in user_ids if user_id != actor.user_id]
+    if not others:
+        return {}
+    rows = session.execute(
+        select(UserAccessRole.user_account_id, Permission.code)
+        .join(AccessRole, AccessRole.id == UserAccessRole.access_role_id)
+        .join(AccessRolePermission, AccessRolePermission.access_role_id == AccessRole.id)
+        .join(Permission, Permission.id == AccessRolePermission.permission_id)
+        .where(
+            UserAccessRole.user_account_id.in_(others),
+            AccessRole.deleted_at.is_(None),
+            Permission.code.not_in(actor.permissions),
+        )
+        .order_by(Permission.position)
+    )
+    first: dict[UUID, str] = {}
+    for user_id, code in rows:
+        first.setdefault(user_id, code)
+    return first
+
+
+def outranking(session: Session, actor: Actor, user_id: UUID) -> str | None:
+    """Give the first permission, in the order of the catalogue, an account holds and the actor not.
+
+    ``None`` when it holds none the actor lacks, or is the actor's own account (``outranked``).
+    """
+    return outranked(session, actor, [user_id]).get(user_id)
+
+
+def require_not_outranked(session: Session, actor: Actor, user_id: UUID) -> None:
+    """Refuse what would give the actor an account that holds a permission he lacks.
+
+    Its password link, its invitation, its address (US-3560, #3342): whoever obtains them takes
+    the account, and its permissions with it (WF-ADM-0090). 403 ``PERMISSION_MISSING``,
+    ``params.missing_permission`` naming the first of them (``outranking``).
+    """
+    missing = outranking(session, actor, user_id)
+    if missing is not None:
+        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": missing})
 
 
 def standing_on(session: Session, project_id: UUID, user_id: UUID) -> Standing:

@@ -18,6 +18,7 @@ from waterfall.core.users.states import ACTIVE
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -34,15 +35,20 @@ def not_local() -> ConflictError:
     return ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": IS_LOCAL_ACCOUNT})
 
 
-def lock_link_holder(session: Session, user_id: UUID) -> UserAccount:
+def lock_link_holder(
+    session: Session, user_id: UUID, judge: Callable[[], object] | None = None
+) -> UserAccount:
     """Lock the account a link is asked for and read it under the lock; refuse it if it has none.
 
-    Refused if unknown (404), not local, anonymised, or deactivated (409) — by the first condition
-    it lacks, in that order, as the contract says: the anonymisation is irreversible, and says so
-    before the deactivation it implies. The lock keeps it local, whole and active until the
-    transaction ends.
+    Refused if unknown (404), then by ``judge``, which refuses what the caller may not obtain of
+    this account — its module, not this one, knows the permissions (US-3560) —, then if not local,
+    anonymised, or deactivated (409) — by the first condition it lacks, in that order, as the
+    contract says: the anonymisation is irreversible, and says so before the deactivation it
+    implies. The lock keeps it local, whole and active until the transaction ends.
     """
     account = lock_account(session, user_id)
+    if judge is not None:
+        judge()
     if account.origin != LOCAL:
         raise not_local()
     if account.anonymized_at is not None:
@@ -52,10 +58,14 @@ def lock_link_holder(session: Session, user_id: UUID) -> UserAccount:
     return account
 
 
-def inscribe_link(session: Session, user_id: UUID, act: Act) -> None:
+def inscribe_link(
+    session: Session, user_id: UUID, act: Act, judge: Callable[[], object] | None = None
+) -> None:
     """Inscribe that a link was made for an account, which must still be able to have one.
 
-    The account is locked and read again: one deactivated, or changed of origin, while the
-    provider made the link is refused (409), and the link not given.
+    The account is locked and read again, and ``judge`` run under the lock: one deactivated, or
+    changed of origin, while the provider made the link is refused (409), one ``judge`` refuses
+    now — given a role meanwhile (US-3560) — by its refusal, and the link not given.
     """
-    inscribe(session, "password_link_create", lock_link_holder(session, user_id), act, {})
+    holder = lock_link_holder(session, user_id, judge)
+    inscribe(session, "password_link_create", holder, act, {})
