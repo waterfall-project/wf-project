@@ -89,12 +89,6 @@ export interface PageHeaderProps {
   /** The commands of the screen, at the right of its title, outlined (`expectCommandRule`). */
   readonly actions?: ReactNode;
   /**
-   * The family of the screen, which the header does not read (US-3800): one template for both, the
-   * title at the same place and size. A screen still says it — `screen-density.test.ts` holds the
-   * header and the body of a screen to the same family.
-   */
-  readonly density?: Density;
-  /**
    * Whether the header offers the help of the screen at the address; not on a screen that stands
    * in for another — not found, a session refused —, whose address names a screen it does not show.
    */

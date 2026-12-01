@@ -100,7 +100,6 @@ function SettingsHeader({ project }: { readonly project: Project }) {
     <PageHeader
       title={t("functions.projectSettings")}
       icon={FUNCTION_ICONS.project_settings}
-      density={FUNCTION_DENSITY.project_settings}
       subtitle={
         <span className="inline-flex items-center gap-2">
           {t("projectFacts.state")}

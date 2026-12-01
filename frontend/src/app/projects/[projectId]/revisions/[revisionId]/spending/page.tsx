@@ -166,11 +166,7 @@ function SpendingScreen({
   const { project } = reading;
   return (
     <Screen density={LEAF_DENSITY["FBS-4.4.5"]}>
-      <PageHeader
-        title={t("functions.spending")}
-        icon={LEAF_ICONS["FBS-4.4.5"]}
-        density={LEAF_DENSITY["FBS-4.4.5"]}
-      />
+      <PageHeader title={t("functions.spending")} icon={LEAF_ICONS["FBS-4.4.5"]} />
       <SpendingSection
         spending={read.spending}
         asked={asked}

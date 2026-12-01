@@ -280,7 +280,6 @@ function EstimateHeader({
     <PageHeader
       title={t("functions.estimate")}
       icon={FUNCTION_ICONS.estimate}
-      density={FUNCTION_DENSITY.estimate}
       subtitle={t("estimateGrid.summary", {
         structure: label,
         tasks: totals.task_count,

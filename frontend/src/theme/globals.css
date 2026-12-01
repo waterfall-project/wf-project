@@ -28,7 +28,9 @@
      three lines makes the bar taller, and the bar keeps the height of two lines at least
      (US-3780, US-3800): 1440 points, written here once and read as
      the variant `wide:` by `TopBar` and `Breadcrumbs`; the e2e path `page-header.spec.ts` holds it
-     at 1439 and 1440 points. */
+     at 1439 and 1440 points. In pixels where the other thresholds of Tailwind are in rem: with
+     mixed units the variants may be emitted in another order, and a `lg:` of the same property
+     could then win over a `wide:` — no element carries both today (not checked in Tailwind). */
   --breakpoint-wide: 1440px;
 }
 

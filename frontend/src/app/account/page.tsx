@@ -91,7 +91,6 @@ function AccountScreen({
       <PageHeader
         title={t("accountMenu.account")}
         icon={ACCOUNT_ICONS.account}
-        density="airy"
         actions={<OtherPages />}
       />
       <div className="grid max-w-3xl gap-5">

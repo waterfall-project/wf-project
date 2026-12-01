@@ -10,7 +10,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader } from "@/components/shell/page-header";
 import type { NavigationFunction } from "@/navigation/functions";
 
@@ -66,7 +66,6 @@ export function PortfolioHeader({
     <PageHeader
       title={t(LABELS[fn])}
       icon={FUNCTION_ICONS[fn]}
-      density={FUNCTION_DENSITY[fn]}
       subtitle={
         scope === undefined ? undefined : (
           <>

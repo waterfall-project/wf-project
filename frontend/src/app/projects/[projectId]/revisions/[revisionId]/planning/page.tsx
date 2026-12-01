@@ -92,7 +92,6 @@ function PlanningHeader({
     <PageHeader
       title={t("functions.planning")}
       icon={FUNCTION_ICONS.planning}
-      density={FUNCTION_DENSITY.planning}
       subtitle={t("planningGrid.summary", { structure: label, tasks: totals.task_count })}
     />
   );

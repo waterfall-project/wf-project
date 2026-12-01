@@ -93,7 +93,6 @@ function ProjectsHeader() {
     <PageHeader
       title={t("functionGroups.projectList")}
       icon={GROUP_ICONS["functionGroups.projectList"]}
-      density="airy"
     />
   );
 }

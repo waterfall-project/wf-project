@@ -8,7 +8,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader } from "@/components/shell/page-header";
 
 /** The functions whose settings are a screen of their own. */
@@ -25,12 +25,5 @@ export function SettingsHeader({
   readonly actions?: ReactNode;
 }) {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t(TITLES[screen])}
-      icon={FUNCTION_ICONS[screen]}
-      density={FUNCTION_DENSITY[screen]}
-      actions={actions}
-    />
-  );
+  return <PageHeader title={t(TITLES[screen])} icon={FUNCTION_ICONS[screen]} actions={actions} />;
 }

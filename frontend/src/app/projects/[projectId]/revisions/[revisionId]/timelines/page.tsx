@@ -129,7 +129,6 @@ function TimelinesScreen({
         <PageHeader
           title={t("functions.timelines")}
           icon={LEAF_ICONS["FBS-4.3.1"]}
-          density={LEAF_DENSITY["FBS-4.3.1"]}
           subtitle={t("timelines.summary")}
           actions={
             timelines.length === 0 && offer === undefined ? undefined : (

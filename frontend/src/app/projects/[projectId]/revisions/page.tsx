@@ -74,7 +74,6 @@ function RevisionsHeader({
     <PageHeader
       title={t("functions.revisions")}
       icon={FUNCTION_ICONS.revisions}
-      density={FUNCTION_DENSITY.revisions}
       actions={<RevisionCommands revision={revision} project={project} context={context} />}
     />
   );

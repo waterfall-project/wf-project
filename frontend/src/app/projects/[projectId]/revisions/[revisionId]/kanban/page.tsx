@@ -66,7 +66,6 @@ function KanbanScreen({
       <PageHeader
         title={t("functions.kanban")}
         icon={LEAF_ICONS["FBS-4.5.3"]}
-        density={LEAF_DENSITY["FBS-4.5.3"]}
         subtitle={t("kanban.summary")}
       />
       {board === undefined ? (
