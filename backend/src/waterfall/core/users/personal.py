@@ -136,9 +136,9 @@ class Avatar:
 def beyond_pixel_limit(image: Image.Image) -> bool:
     """Say whether an image opened, not yet decoded, has more pixels than it may.
 
-    A PNG may have ``MOST_PNG_PIXELS``; a JPEG, Pillow's limit, which Pillow only warns of past
-    the limit and refuses past twice it: this refuses the former as well, before its pixels are
-    decoded.
+    A PNG may have ``MOST_PNG_PIXELS`` pixels at most. A JPEG may have ``Image.MAX_IMAGE_PIXELS``
+    at most: Pillow only warns past it, and refuses past twice it, so this refuses it as soon as
+    it is past, before its pixels are decoded.
     """
     most = MOST_PNG_PIXELS if isinstance(image, PngImageFile) else Image.MAX_IMAGE_PIXELS
     return most is not None and image.width * image.height > most
