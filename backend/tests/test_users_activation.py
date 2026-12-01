@@ -359,18 +359,18 @@ def test_an_account_the_provider_admits_at_its_first_request_has_its_sign_in_not
 ) -> None:
     # [US-3550] A person unknown to Waterfall, admitted by the provider, signs in with that very
     # request: the account created has its first sign-in noted, at the moment of its token's.
-    monkeypatch.setattr(
-        watching,
-        "read_account",
-        lambda subject: ProviderAccount(
+
+    def read_account(subject: str) -> ProviderAccount:
+        return ProviderAccount(
             subject,
             "Annuaire",
             "Dominique",
             "dominique.annuaire@waterfall.test",
             is_federated=True,
             is_relayed=False,
-        ),
-    )
+        )
+
+    monkeypatch.setattr(watching, "read_account", read_account)
     signed_in = int(time.time()) - 60
     token = bearer(realm.token("kc-new", KEY, claims={"auth_time": signed_in}))
     assert client.get(ME, headers=token).status_code == 200
