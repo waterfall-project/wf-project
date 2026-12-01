@@ -410,6 +410,20 @@ def _beyond_rescue(
     )
 
 
+def _only_participants_added(
+    kinds: Mapping[UUID, ContributorKind], entries: Iterable[ContributorEntry]
+) -> bool:
+    """Tell whether a list differs from the one read by participants added, and by nothing else.
+
+    The only write a terminal project accepts (WF-CYC-0100, #3990): every line read is kept as it
+    is, every line added is a participant.
+    """
+    wanted = {entry.user_id: entry.kind for entry in entries}
+    return all(wanted.get(user_id) == kind for user_id, kind in kinds.items()) and all(
+        kind != MANAGER for user_id, kind in wanted.items() if user_id not in kinds
+    )
+
+
 def changes(
     kinds: Mapping[UUID, ContributorKind], entries: Iterable[ContributorEntry]
 ) -> list[tuple[AuditAction, UUID]]:
@@ -504,7 +518,8 @@ def set_contributors(
     """Write the whole list of the contributors at the counter read (``setContributors``).
 
     Under the lock of the project, the writer judged on the list as it stands (403, 404), then a
-    terminal project refused (409, ``project_not_terminal``), a counter that is not the list's
+    terminal project refused (409, ``project_not_terminal``) unless the list adds participants to
+    the one read and does nothing else (WF-CYC-0100, #3990), a counter that is not the list's
     (412), a rescue that does more than register project managers (403 ``NOT_CONTRIBUTOR``,
     #3988), each line whose account is unknown, deactivated or written twice (422,
     ``UNKNOWN_USER``, ``USER_INACTIVE``, ``VALIDATION_FAILED`` at the repeated line), and a list
@@ -521,7 +536,7 @@ def set_contributors(
     project = _locked(session, project_id)
     _, kinds = _stored(session, project_id)
     rescuing = _check_writer(session, kinds, viewer)
-    if project.state in TERMINAL:
+    if project.state in TERMINAL and not _only_participants_added(kinds, write.entries):
         raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_NOT_TERMINAL})
     if project.contributors_lock_version != write.lock_version:
         raise PreconditionFailedError(

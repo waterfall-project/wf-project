@@ -500,6 +500,7 @@ def test_a_terminal_project_refuses_the_write_of_its_list(
     api: ContractClient, stage: Scene
 ) -> None:
     put_in_state(stage.owner, stage.project["project_id"], "completed")
+    # The participant withdrawn: anything but participants added is refused (#3990).
     refused = write(api, stage, stage.manager, [(stage.manager.user_id, MANAGER)], 0)
     assert refusal(refused) == (
         409,

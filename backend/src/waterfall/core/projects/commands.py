@@ -32,6 +32,7 @@ BEFORE_IN_PROGRESS = ("created", "pricing")
 # (``exitProject``, WF-CYC-0060).
 EXITS = {"completed": "complete", "lost": "lose", "abandoned": "abandon"}
 
+MANAGE_CONTRIBUTORS = "manage_contributors"
 IS_CONTRIBUTOR = "is_contributor"
 IS_PROJECT_MANAGER = "is_project_manager"
 PROJECT_NOT_TERMINAL = "project_not_terminal"
@@ -62,7 +63,7 @@ RULES: tuple[Rule, ...] = (
     Rule("update", "project_settings.write", manager=True),
     Rule("update_win_probability", "project_settings.write", manager=True),
     Rule("update_work_breakdown", "project_settings.write", manager=True),
-    Rule("manage_contributors", "project_settings.write", manager=True),
+    Rule(MANAGE_CONTRIBUTORS, "project_settings.write", manager=True),
     Rule("manage_timelines", "planning.write"),
     Rule("create_revision", "revisions.write"),
     Rule("complete", "project_exit", manager=True),
@@ -184,7 +185,10 @@ def commands_of(
     actual costs, which writes no revision, names the mapping incomplete last (WF-REF-0190).
     """
     if state in TERMINAL:
-        return []
+        rule = next(rule for rule in RULES if rule.command == MANAGE_CONTRIBUTORS)
+        if rule.permission not in permissions:
+            return []
+        return [(rule.command, tuple(quality_conditions(kind, manager=rule.manager)))]
     listed: list[tuple[str, tuple[str, ...]]] = []
     for rule in RULES:
         # A project that has left Chiffrage cannot be declared lost any more (WF-CYC-0060).

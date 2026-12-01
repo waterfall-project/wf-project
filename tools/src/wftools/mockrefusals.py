@@ -510,9 +510,11 @@ def _terminal_examples() -> dict[str, JsonObject]:
             state_refused("project_not_terminal", SUBPROJECT_DELETE_TERMINAL_CORRELATION),
         ),
         "contributors_set_terminal.json": mocktext.example(
-            f"La liste des contributeurs enregistrée {on} : le projet clos ne liste plus "
-            f"manage_contributors, et {refused} ; rien n'est écrit (WF-CYC-0100, WF-PRJ-0060, "
-            f"WF-IHM-0090).",
+            f"La liste des contributeurs enregistrée {on} : une liste qui retire "
+            f"une ligne, change une qualité ou inscrit un chef de projet — seule l'inscription "
+            f"d'un participant aboutit, manage_contributors étant listée à sa cheffe de projet "
+            f"(project_completed) —, {refused} ; rien n'est écrit (WF-CYC-0100, WF-PRJ-0060, "
+            f"WF-IHM-0090 ; #3990).",
             state_refused("project_not_terminal", CONTRIBUTORS_TERMINAL_CORRELATION),
         ),
     }
