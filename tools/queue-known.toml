@@ -542,7 +542,8 @@ cause = "établie : le dépôt local de Maven vivait dans un montage de cache (`
 # projet (job `publish` d'`images.yml`, #4916) : une panne de connexion au registre, la même des
 # deux côtés. Le pull d'une image échoue à la résolution de la référence, avant tout téléchargement,
 # par `docker pull` ou par la construction d'une image qui en part (BuildKit, sans « failed to
-# resolve reference ») (#4894).
+# resolve reference ») (#4894). La connexion peut aussi tomber au téléchargement d'une couche
+# (`Get "https://ghcr.io/…/blobs/sha256:…": EOF`, `make production-trial`).
 # Depuis US-3270b, `wftools.retried` rejoue la commande (4 essais, pauses de 20, 40 et 60 s) : ce qui
 # reste est l'échec d'après tous les essais, que `wftools.retried: ghcr.io did not answer, in 4
 # attempts` suit, après le dernier message de Docker, que le motif reconnaît. Le motif est
@@ -552,8 +553,9 @@ cause = "établie : le dépôt local de Maven vivait dans un montage de cache (`
 class = "infrastructure"
 family = "ghcr.io, au pull du miroir comme au push des images"
 issue = "#4894"
-message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused|reset)|no such host)|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF)'''
-frequency = "2 passages le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679)"
+message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused|reset)|no such host)|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF|\": EOF)'''
+runs = [45392474366, 45460308679, 46736969123]
+frequency = "3 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
 cause = "établie : le registre ghcr.io est injoignable depuis le runner, au pull du miroir comme au push des images du projet (`publish` d'`images.yml`), `dial tcp … i/o timeout` au bout de 60 s ; `make e2e-service` ne finit pas de tirer `node:26-alpine`. Depuis US-3270b, la commande est rejouée quatre fois (`wftools.retried`) : l'échec qui reste est celui d'un registre injoignable pendant tous les essais"
 
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du

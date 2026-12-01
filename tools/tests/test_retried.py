@@ -140,6 +140,10 @@ AUTHORIZE = (
     "i/o timeout\n"
 )
 HANDSHAKE = 'Get "https://ghcr.io/v2/": net/http: TLS handshake timeout\n'
+LAYER = (
+    "failed to copy: httpReadSeeker: failed open: failed to do request: Get "
+    '"https://ghcr.io/v2/waterfall-project/mirror/grafana/grafana/blobs/sha256:6c1eb8f7": EOF\n'
+)
 PUSH = (
     "#12 pushing layers 60.0s\n"
     "ERROR: failed to push ghcr.io/waterfall-project/waterfall-back:sha-3175c44: Put "
@@ -157,6 +161,7 @@ OTHER_TIMEOUT = 'Get "https://registry-1.docker.io/v2/": dial tcp 1.2.3.4:443: i
         (AUTHORIZE, True),
         (HANDSHAKE, True),
         (PUSH, True),
+        (LAYER, True),
         (OTHER_TIMEOUT, False),
         (OTHER_HOST, False),
         (DENIED, False),
