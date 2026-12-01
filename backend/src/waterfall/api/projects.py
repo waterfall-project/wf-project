@@ -8,22 +8,21 @@ A project is created by the holder of the permission to create one (``project_cr
 other operation names the project and is judged by ``RequiresProject``: the permission of the
 settings of the project and the quality of the caller on it, which the module of the projects
 reads (WF-ADM-0110, WF-PRJ-0060). The list holds the projects the caller may open and no other.
-The code of a project is judged by the validation of the body, to name the barre oblique alone
-when a code holds it, however blank the rest (``PROJECT_CODE_INVALID``, #1658).
+The code of a project bears any character, a slash and dots included (WF-PRJ-0010, WF-CRE-0020;
+#3966): only blank, or too long, it is refused by the validation of the body.
 """
 
 from datetime import UTC
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import AfterValidator, AwareDatetime, Field
-from pydantic_core import PydanticCustomError
 from sqlalchemy.orm import Session
 
 from waterfall.api.actors import actor_ref
-from waterfall.api.authentication import Caller, Transaction
+from waterfall.api.authentication import Caller, ServicesOf, Transaction
 from waterfall.api.contract.base import ContractModel
 from waterfall.api.contract.models import (
     LockVersion,
@@ -60,35 +59,29 @@ from waterfall.platform.errors import (
     UnprocessableError,
     json_pointer,
 )
+from waterfall.platform.tasks import pending_task, submit
 
 router = APIRouter(tags=["projects"])
 
 CONSULT = "project_settings.read"
 CHANGE = "project_settings.write"
 CREATE = "project_create"
+# The task that makes the sets of partitions the creations take (#4801).
+FILLING: Final = "partition_reserve"
 DEFAULT_LIMIT = 50
 GREATEST_LIMIT = 500
 CODE_LENGTH = 50
-# The one separator of the element of the ERP that bears the code (WF-CRE-0020).
-FORBIDDEN_IN_CODE = "/"
-PROJECT_CODE_INVALID = "PROJECT_CODE_INVALID"
 # The fields of an update that are never null (a null sent is refused), and the other ones, which
 # a null empties; the contract types ``order_received_on`` and ``client`` so (WF-PRJ-0080).
 NEVER_NULL = ("label", "inflation_rate", "win_probability")
 
 
 def _checked(code: str) -> str:
-    """Refuse a code that holds the barre oblique, however blank the rest; or a blank one.
+    """Refuse a blank code.
 
-    The barre oblique comes first (contract, ``ProjectCode``, D-07); a code made of blanks only is
-    refused as any blank label is, and an empty one before, by the bounds of its length.
+    A code made of blanks only is refused as any blank label is, and an empty one before, by the
+    bounds of its length (``ProjectCode``).
     """
-    if FORBIDDEN_IN_CODE in code:
-        raise PydanticCustomError(
-            PROJECT_CODE_INVALID,
-            "a project code holds a character that separates the element of the ERP",
-            {"forbidden_characters": [FORBIDDEN_IN_CODE]},
-        )
     if not code.strip():
         message = "a project code is not blank"
         raise ValueError(message)
@@ -96,7 +89,7 @@ def _checked(code: str) -> str:
 
 
 # ``ProjectCode`` of the contract, judged field by field: the generated model gives one refusal
-# to a pattern that fails, where the contract names three.
+# to a pattern that fails, where the contract names two (empty, blank).
 Code = Annotated[str, Field(min_length=1, max_length=CODE_LENGTH), AfterValidator(_checked)]
 
 
@@ -256,9 +249,17 @@ def get_projects(
     response_model_exclude_unset=True,
 )
 def post_project(
-    body: ProjectCreateBody, actor: Acting, account: Caller, session: Transaction
+    body: ProjectCreateBody,
+    actor: Acting,
+    account: Caller,
+    session: Transaction,
+    services: ServicesOf,
 ) -> Project:
-    """Create a project once the minimal reference holds; its creator is its project manager."""
+    """Create a project once the minimal reference holds; its creator is its project manager.
+
+    Its partitions are a set of the reserve when one is free: the worker is then asked for another,
+    unless a filling is already queued or running (US-2830/L4, #4801).
+    """
     draft = ProjectDraft(
         label=body.label,
         description=body.description,
@@ -266,7 +267,19 @@ def post_project(
         code=body.code,
     )
     act = Act(account.user_id, utc_now())
-    return described(session, [create_project(session, draft, act, viewer_of(actor))])[0]
+
+    def refill() -> None:
+        """Ask the worker for another set, unless a filling is already waiting.
+
+        The check and the deposit are not under a lock: two creations together may deposit two
+        fillings. That is harmless — the filling is idempotent, and its fillings run one after the
+        other under the advisory lock of the partitions: the second finds the reserve full.
+        """
+        if pending_task(session, FILLING) is None:
+            submit(session, services.queue, FILLING, None)
+
+    created = create_project(session, draft, act, viewer_of(actor), when_taken=refill)
+    return described(session, [created])[0]
 
 
 @router.get(

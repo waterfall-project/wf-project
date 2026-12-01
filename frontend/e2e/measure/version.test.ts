@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { momentOf } from "./report";
+import { compareScale, portfolioReading, summary } from "./scale";
 import { STEPS } from "./steps";
 import {
   type Cache,
@@ -27,7 +28,9 @@ const CONDITIONS: Conditions = {
   load: { gestures: 600, reads_refused: 0, unauthorised: 0, duration_s: 600 },
 };
 
-/** The cost of the entry of the cache of the indicators, one scope read cold under the objective. */
+/**
+ * The cost of the entry of the cache of the indicators, one scope read cold under the objective.
+ */
 const CACHE: Cache = {
   subprojects: 2,
   scopes: 4,
@@ -133,10 +136,36 @@ describe("versionReport", () => {
     });
   });
 
-  it("names an operation the service does not serve with its epic, and no duration [WF-QUA-0060-A]", () => {
+  it("serves the portfolio view since EP-11: a duration, no operation left unserved [US-2970]", () => {
     const report = versionReport("0.4.0", new Date(), CONDITIONS, SAMPLES, CACHE);
-    const unserved = report.operations.filter((operation) => "unserved" in operation);
-    expect(unserved).toEqual([{ id: "portfolio-view", objective_s: 2, unserved: "EP-11" }]);
+    expect(report.operations.filter((operation) => "unserved" in operation)).toEqual([]);
+    expect(report.operations.find(({ id }) => id === "portfolio-view")).toMatchObject({
+      objective_s: 2,
+      median_s: 1.5,
+    });
+  });
+
+  it("carries the portfolio read cold and hot and the readings kept beside its operations, and nothing without them [US-2970]", () => {
+    const portfolio = portfolioReading(300, 2, 1.5, [0.4, 0.5]);
+    const kept = [summary("kept", 0.3, [0.2, 0.25])];
+    const plain = versionReport("0.4.0", new Date(), CONDITIONS, SAMPLES, CACHE);
+    expect(plain).not.toHaveProperty("portfolio");
+    expect(plain).not.toHaveProperty("kept");
+    const beside = versionReport("0.4.0", new Date(), CONDITIONS, SAMPLES, CACHE, {
+      portfolio,
+      kept,
+    });
+    expect(beside.portfolio).toEqual(portfolio);
+    expect(beside.kept).toEqual(kept);
+    expect(beside).not.toHaveProperty("scale");
+    const platform = { projects: 5, reads: [summary("read", 0.5, [0.02, 0.03])] };
+    const scale = {
+      taken_at: "2026-11-27T14:16:32.913Z",
+      passes: 2,
+      ...compareScale(platform, { ...platform, projects: 393 }),
+    };
+    const compared = versionReport("0.4.0", new Date(), CONDITIONS, SAMPLES, CACHE, { scale });
+    expect(compared.scale).toEqual(scale);
   });
 
   it("carries the cost of the cache on the indicators, which the service serves, and on no other [WF-QUA-0060-A]", () => {
@@ -193,6 +222,95 @@ describe("versionReport", () => {
     expect(cache?.note).toMatch(/#3802/);
   });
 
+  it("counts a step not reached at its bound, marks it unreached and documents it, without refusing the report [US-2970]", () => {
+    const quick = TABLE.filter((line) => line.unserved === undefined).flatMap(({ id }) => [
+      measured(id, 0, 0.4),
+      measured(id, 1, 0.6),
+      measured(id, 2, 0.5),
+    ]);
+    // portfolio.view is missed in one pass of three: counted at its bound of 180 s, the median
+    // holds.
+    const missed = quick.map((sample) =>
+      sample.operation === "portfolio-view" && sample.pass === 1
+        ? { ...sample, seconds: 180, unreached: "portfolio.view" }
+        : sample,
+    );
+    const report = versionReport("0.4.0", new Date(), CONDITIONS, missed, CACHE);
+    const view = report.operations.find(({ id }) => id === "portfolio-view");
+    expect(view).toMatchObject({
+      worst_s: 180,
+      median_s: 0.5,
+      unreached: [{ step: "portfolio.view", passes: 1, bound_s: 180 }],
+    });
+    expect(view !== undefined && "note" in view ? view.note : "").toMatch(
+      /Not reached, counted at their bound: portfolio\.view in 1 pass\(es\), 180 s\./,
+    );
+    // The other operations say nothing of it.
+    expect(
+      report.operations.filter((operation) => "unreached" in operation).map(({ id }) => id),
+    ).toEqual(["portfolio-view"]);
+  });
+
+  it("publishes a step not reached in any pass: its median is its bound, over its objective [US-2970]", () => {
+    const quick = TABLE.filter((line) => line.unserved === undefined).flatMap(({ id }) => [
+      measured(id, 0, 0.4),
+      measured(id, 1, 0.6),
+    ]);
+    const never = [0, 1].map((pass) => ({
+      operation: "workload-or-projection",
+      pass,
+      seconds: 180,
+      unreached: "spending.from-workload",
+    }));
+    const samples = [
+      ...quick.filter(({ operation }) => operation !== "workload-or-projection"),
+      ...never,
+      measured("workload-or-projection", 0, 0.5),
+      measured("workload-or-projection", 1, 0.7),
+    ];
+    const report = versionReport("0.4.0", new Date(), CONDITIONS, samples, CACHE);
+    const own = report.operations.find(({ id }) => id === "workload-or-projection");
+    expect(own).toMatchObject({
+      worst_s: 180,
+      unreached: [{ step: "spending.from-workload", passes: 2, bound_s: 180 }],
+    });
+    const note = own !== undefined && "note" in own ? own.note : "";
+    expect(note).toMatch(/Objective exceeded: .* for 2 s at the median/);
+    expect(note).toMatch(/spending\.from-workload in 2 pass\(es\), 180 s/);
+  });
+
+  it("says which steps were not played because the journey ended before them [US-2970]", () => {
+    const quick = TABLE.filter((line) => line.unserved === undefined).flatMap(({ id }) => [
+      measured(id, 0, 0.4),
+      measured(id, 1, 0.6),
+    ]);
+    const samples = [
+      ...quick,
+      ...[0, 1].map((pass) => ({
+        operation: "open-grid",
+        pass,
+        seconds: 180,
+        unreached: "remaining.from-estimate",
+        after: "estimate.from-planning",
+      })),
+    ];
+    const report = versionReport("0.4.0", new Date(), CONDITIONS, samples, CACHE);
+    const own = report.operations.find(({ id }) => id === "open-grid");
+    expect(own).toMatchObject({
+      unreached: [
+        {
+          step: "remaining.from-estimate",
+          passes: 2,
+          bound_s: 180,
+          after: "estimate.from-planning",
+        },
+      ],
+    });
+    expect(own !== undefined && "note" in own ? own.note : "").toMatch(
+      /remaining\.from-estimate in 2 pass\(es\), 180 s \(not played: the journey ended at estimate\.from-planning\)/,
+    );
+  });
+
   it("refuses an operation measured in a single pass, which has no dispersion to give", () => {
     const short = SAMPLES.filter(
       ({ operation, pass }) => operation !== "mark-revision" || pass === 0,
@@ -215,6 +333,7 @@ describe("the steps of the browser", () => {
       "indicators",
       "open-compared-grid",
       "open-grid",
+      "portfolio-view",
       "recompute-after-entry",
       "recompute-compared",
       "workload-or-projection",

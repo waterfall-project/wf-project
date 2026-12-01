@@ -98,6 +98,19 @@ TEST_SERVICE_OFFSETS = {
     "WATERFALL_TEST_STORAGE_PORT": 2,
 }
 """The services of the tests of a slot, in its block, at slot 0 too: they are new."""
+RELEASE_OFFSETS = {
+    "WATERFALL_RELEASE_HTTP_PORT": 90,
+    "WATERFALL_RELEASE_HTTPS_PORT": 91,
+    "WATERFALL_RELEASE_API_PORT": 92,
+    "WATERFALL_RELEASE_KEYCLOAK_PORT": 93,
+    "WATERFALL_RELEASE_POSTGRES_PORT": 94,
+    "WATERFALL_RELEASE_PROXY_PORT": 95,
+}
+"""The production platform of the paths of a version (``make e2e-release``, US-2990): its door,
+and the accesses ``compose.paths.yaml`` publishes on the loopback; in the block, at slot 0 too."""
+RELEASE_NETWORK = 220
+"""The second number of the networks of that platform at slot 0, one more for each slot: never
+10.213, the trial's, so that the platforms of two slots, and the trial, run side by side."""
 SLOT_OFFSETS = {
     "WATERFALL_POSTGRES_PORT": 10,
     "WATERFALL_REDIS_PORT": 11,
@@ -107,8 +120,11 @@ SLOT_OFFSETS = {
     "WATERFALL_PROXY_PORT": 15,
     "E2E_API_PORT": 20,
     "E2E_FRONT_PORT": 40,
+    "E2E_METRICS_FRONT_PORT": 80,
+    "E2E_METRICS_PORT": 81,
 }
-"""The service platform, the fake back and the first front of the paths, in the block of a slot."""
+"""The service platform, the fake back, the first front of the paths and the front of the path of
+the metrics with its point of metrics, in the block of a slot (the fronts take 40 to 79)."""
 TEST_SERVICES = {
     "db": ("postgres", "WATERFALL_TEST_DATABASE_URL", "WATERFALL_TEST_POSTGRES_PORT"),
     "redis": ("redis", "WATERFALL_TEST_REDIS_URL", "WATERFALL_TEST_REDIS_PORT"),
@@ -126,6 +142,8 @@ PORTS_OF_BEFORE = {
     "WATERFALL_PROXY_PORT": 4210,
     "E2E_API_PORT": 4110,
     "E2E_FRONT_PORT": 3100,
+    "E2E_METRICS_FRONT_PORT": 3180,
+    "E2E_METRICS_PORT": 3181,
 }
 """The same at slot 0, the ports of the main repository before the slots."""
 GIT_FATAL = 128
@@ -454,8 +472,18 @@ def process_table(environment: Mapping[str, str]) -> Path:
 
 
 def end_to_end_ports(slot: int) -> set[int]:
-    """Return the ports of the end-to-end paths of a slot: the fake back and the fronts."""
-    return {ports(slot)["E2E_API_PORT"], *front_ports(slot)}
+    """Return the ports of the end-to-end paths of a slot: the fake back, the fronts, the metrics.
+
+    The path of the metrics of the front starts a front of its own and its point of metrics, on
+    ``E2E_METRICS_FRONT_PORT`` and ``E2E_METRICS_PORT``, past the fronts of the others.
+    """
+    named = ports(slot)
+    return {
+        named["E2E_API_PORT"],
+        *front_ports(slot),
+        named["E2E_METRICS_FRONT_PORT"],
+        named["E2E_METRICS_PORT"],
+    }
 
 
 def stopper(environment: Mapping[str, str]) -> Callable[[int], None]:
@@ -503,8 +531,11 @@ def block(slot: int) -> int:
 
 
 def ports(slot: int) -> dict[str, int]:
-    """Return the ports of a slot: its block, or at slot 0 those of before, but for the tests."""
-    tests = {name: block(slot) + offset for name, offset in TEST_SERVICE_OFFSETS.items()}
+    """Return the ports of a slot: its block, or at slot 0 those of before, but for the new ones."""
+    tests = {
+        name: block(slot) + offset
+        for name, offset in (TEST_SERVICE_OFFSETS | RELEASE_OFFSETS).items()
+    }
     if slot == 0:
         return tests | PORTS_OF_BEFORE
     return tests | {name: block(slot) + offset for name, offset in SLOT_OFFSETS.items()}
@@ -522,6 +553,9 @@ def names(slot: int) -> dict[str, str]:
     return {
         "WATERFALL_SERVICE_PROJECT": f"waterfall-service{suffix}",
         "WATERFALL_TEST_PROJECT": f"waterfall-test{suffix}",
+        "WATERFALL_RELEASE_PROJECT": f"waterfall-release{suffix}",
+        "WATERFALL_RELEASE_REGISTRY_PROJECT": f"waterfall-release{suffix}-registry",
+        "WATERFALL_RELEASE_NETWORK": f"10.{RELEASE_NETWORK + slot}",
         "WATERFALL_KEYCLOAK_IMAGE": f"waterfall-keycloak{suffix}",
         "WATERFALL_OPENLDAP_IMAGE": f"waterfall-openldap{suffix}",
         "WATERFALL_FRONT_CHECK_IMAGE": f"waterfall-front:check{suffix}",
@@ -737,6 +771,8 @@ def compose_remover(
         for project in (
             names(slot)["WATERFALL_SERVICE_PROJECT"],
             names(slot)["WATERFALL_TEST_PROJECT"],
+            names(slot)["WATERFALL_RELEASE_PROJECT"],
+            names(slot)["WATERFALL_RELEASE_REGISTRY_PROJECT"],
         ):
             command = ["docker", "compose", "-p", project, "down", "--volumes"]
             try:

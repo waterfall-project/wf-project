@@ -8,7 +8,8 @@
  * read the cost settings (`cost_settings.read`) may read it — and be led to its page. Another reads
  * the condition alone, in the sentence of the unavailable command. A correspondence the API refuses
  * or cannot answer leaves the gap without columns: the condition and the way to the page stay, the
- * page of the correspondence saying the rest. Any other answer is thrown for the pages of the shell.
+ * page of the correspondence saying the rest. Any other answer is thrown for the pages of the
+ * shell.
  */
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
@@ -20,7 +21,9 @@ import type { ImportOffers, MappingGap } from "./offers";
 /** The page of the correspondence of the extraction of the actual costs (FBS-3.1.3). */
 const MAPPING_PAGE = leafOf("FBS-3.1.3");
 
-/** The refusals of the correspondence the screens do without: not readable, not found, or failing. */
+/**
+ * The refusals of the correspondence the screens do without: not readable, not found, or failing.
+ */
 const UNREADABLE = [...OPTIONAL_READ_REFUSALS, { status: 500 }, { status: 503 }] as const;
 
 /**

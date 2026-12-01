@@ -3,7 +3,8 @@
 /**
  * What the title of a report begins with, kept in one place for the path that asserts no report is
  * shown (`frontend/e2e/exchanges.spec.ts`, `ANY_REPORT`) and the test that the titles of the
- * catalogue all open with it (`report-titles.test.ts`, #4299). No dependency: Playwright imports it.
+ * catalogue all open with it (`report-titles.test.ts`, #4299). No dependency: Playwright imports
+ * it.
  */
 
 /** How many words of a title make what every report of the catalogue begins with. */

@@ -15,8 +15,8 @@
  * said, never a sentence written again.
  *
  * The history is the session's, in the browser: kept in the storage of the tab (`sessionStorage`)
- * across a reload, the last `MESSAGES_KEPT`, and forgotten on signing out — the next user of the tab
- * reads none of it. Nothing is asked of the API. A store outside React (défaut n° 18): only the
+ * across a reload, the last `MESSAGES_KEPT`, and forgotten on signing out — the next user of the
+ * tab reads none of it. Nothing is asked of the API. A store outside React (défaut n° 18): only the
  * button of the panel and the panel subscribe to it; a notice writes to it once it has told its
  * outcome — once per outcome, however often it renders it, and however many notices tell it —,
  * without announcing anything: the notice is the alert, the history repeats nothing aloud.
@@ -142,7 +142,10 @@ function restored(): MessageHistory {
   }
 }
 
-/** Keep the history in the storage of the tab; refused — a quota, a private window —, a reload loses it. */
+/**
+ * Keep the history in the storage of the tab; refused — a quota, a private window —, a reload loses
+ * it.
+ */
 function keep(kept: MessageHistory): void {
   try {
     if (kept.messages.length === 0) {

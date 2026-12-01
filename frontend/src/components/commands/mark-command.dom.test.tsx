@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -23,6 +25,7 @@ import {
   held,
   refusedConnection,
 } from "@/test/fixtures";
+import { heldLink } from "@/test/held-link";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 
@@ -72,7 +75,7 @@ function open(name = "revision", beside?: ReactNode) {
 }
 
 /** What `open` renders, within the reading the tests may hold (`held-reading.tsx`). */
-function revisionCommands(name: string, beside?: ReactNode) {
+function revisionCommands(name: string, beside?: ReactNode, description?: string) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
@@ -80,7 +83,13 @@ function revisionCommands(name: string, beside?: ReactNode) {
         <TaskPanel />
         <main>
           {beside}
-          <RevisionCommands revision={example(name) as Revision} context={CONTEXT} />
+          <RevisionCommands
+            revision={{
+              ...(example(name) as Revision),
+              ...(description === undefined ? {} : { description }),
+            }}
+            context={CONTEXT}
+          />
         </main>
       </TaskTracker>
     </NextIntlClientProvider>
@@ -99,6 +108,18 @@ async function mark(versionName: string) {
     await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), versionName);
   }
   await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+}
+
+/**
+ * Write a text in the editor of Markdown named so, in one transaction of the writer (happy-dom has
+ * no caret to type with); the editor is loaded on demand, so it is waited for.
+ */
+async function write(name: string, text: string) {
+  const field = await screen.findByRole("textbox", { name });
+  const { editor } = field as unknown as { editor: Editor };
+  act(() => {
+    editor.view.dispatch(editor.state.tr.insertText(text, Selection.atEnd(editor.state.doc).from));
+  });
 }
 
 /** Let the time of one read of the task go by, and the read be answered. */
@@ -292,7 +313,7 @@ describe("the marking of a revision", () => {
     expect(client.calls).toEqual([]);
   });
 
-  it("sends the description the user joins to the marking", async () => {
+  it("takes the description in the editor of Markdown, and sends it as written with the marking [WF-REV-0090-A]", async () => {
     const client = serve({
       [MARK]: { example: "task_mark_queued", status: 202 },
       [TASK]: "task_running",
@@ -300,14 +321,67 @@ describe("the marking of a revision", () => {
     open();
     await userEvent.click(markCommand());
     await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Description (facultative)" }),
-      "Taux 2026",
-    );
+    await write("Description (facultative)", "Taux 2026");
+    expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
     expect(marks(client)).toEqual([
       { version_name: "V2", lock_version: 4, description: "Taux 2026" },
     ]);
+  });
+
+  it("writes back, with the marking, the title, the list and the link the description kept holds, once it is modified [WF-REV-0090-A]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(
+      <Reading>
+        {revisionCommands(
+          "revision",
+          undefined,
+          "## Taux\n\n- [la note](https://example.com/note)",
+        )}
+      </Reading>,
+    );
+    await userEvent.click(markCommand());
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await write("Description (facultative)", "!");
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    const [body] = marks(client) as { description?: string }[];
+    expect(body?.description).toBe("## Taux\n\n- [la note](https://example.com/note)!");
+  });
+
+  it("starts the editor on the description kept at the opening, and sends none when it is left as it was, so that the marking carries it over [WF-REV-0090-A]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des **taux**")}</Reading>);
+    await userEvent.click(markCommand());
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    expect(field.querySelector("strong")).toHaveTextContent("taux");
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
+  });
+
+  it("sends a null description when the one kept is erased, and gives the focus to the editor from its label [WF-REV-0090-A]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des **taux**")}</Reading>);
+    await userEvent.click(markCommand());
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    await userEvent.click(screen.getByText("Description (facultative)", { selector: "label" }));
+    expect(field).toHaveFocus();
+    const { editor } = field as unknown as { editor: Editor };
+    act(() => {
+      editor.commands.clearContent(true);
+    });
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4, description: null }]);
   });
 
   it("tells a version name already taken, and follows no task", async () => {
@@ -336,8 +410,7 @@ describe("the marking of a revision", () => {
       () => screen.getByRole("form", { name: "Marquer la révision" }).getAttribute("aria-busy"),
     );
     await mark("V1");
-    const form = screen.getByRole("form", { name: "Marquer la révision" });
-    expect((await within(form).findByRole("alert")).textContent).toBe("Cet élément existe déjà.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Cet élément existe déjà.");
     expect(busyWhenTold.stop()).toEqual(["false"]);
     const tasks = tasksRegion();
     expect(within(tasks).queryByRole("list")).toBeNull();
@@ -347,9 +420,7 @@ describe("the marking of a revision", () => {
     serve({ [MARK]: { problem: { code: "STALE_LOCK_VERSION", status: 412 } } });
     open();
     await mark("V2");
-    const alert = within(screen.getByRole("form", { name: "Marquer la révision" })).getByRole(
-      "alert",
-    );
+    const alert = screen.getByRole("alert");
     await userEvent.click(within(alert).getByRole("button", { name: "Recharger" }));
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -413,6 +484,97 @@ describe("the marking of a revision", () => {
     expect(screen.getByRole("form")).toBeVisible();
   });
 
+  it("holds a link clicked while the marking is written, and does not follow it when the API refuses it; the command and « Annuler » run nothing meanwhile [US-3830]", async () => {
+    const answer = held();
+    server.client = fakeClient(
+      { [MARK]: { problem: { code: "PERMISSION_MISSING", status: 403 } } },
+      answer.timing,
+    );
+    open();
+    const link = heldLink();
+    try {
+      await mark("V2");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      // The write under way: the command and « Annuler » are inactive, and the form stays.
+      expect(markCommand()).toHaveAttribute("aria-disabled", "true");
+      expect(markCommand()).toHaveAttribute("aria-busy", "true");
+      const cancel = screen.getByRole("button", { name: "Annuler" });
+      expect(cancel).toHaveAttribute("aria-disabled", "true");
+      await userEvent.click(cancel);
+      await userEvent.click(markCommand());
+      expect(screen.getByRole("form", { name: "Marquer la révision" })).toBeInTheDocument();
+
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        CATALOGUES.fr.errors.PERMISSION_MISSING,
+      );
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(markCommand()).not.toHaveAttribute("aria-disabled");
+      expect(screen.getByRole("button", { name: "Annuler" })).not.toHaveAttribute("aria-disabled");
+    } finally {
+      link.remove();
+    }
+  });
+
+  it("follows a link clicked while the marking is written once the API has accepted it [US-3830]", async () => {
+    const answer = held();
+    server.client = fakeClient(
+      { [MARK]: { example: "task_mark_queued", status: 202 }, [TASK]: ["task_running"] },
+      answer.timing,
+    );
+    open();
+    const link = heldLink();
+    try {
+      await mark("V2");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await waitFor(() => {
+        expect(link.followed).toHaveBeenCalledOnce();
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("form")).toBeNull();
+      });
+    } finally {
+      link.remove();
+    }
+  });
+
+  it("announces the notice of a marking that may have been done from the one live region, which stays the same node when the entry closes while the page is read anew [US-3830]", async () => {
+    const lost = new TypeError("fetch failed", {
+      cause: Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }),
+    });
+    server.client = createApiClient({
+      address: "http://localhost:4010",
+      fetch: vi.fn(() => Promise.reject(lost)),
+    });
+    holdReading(router.refresh);
+    open();
+    await mark("V2");
+    const alert = await screen.findByRole("alert");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(alert).toHaveTextContent("l’opération a pu aboutir");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole("form")).toBeNull();
+    // The entry closed: the very element of the first announcement is still there, announced once.
+    expect(screen.getAllByRole("alert")).toEqual([alert]);
+    expect(alert.isConnected).toBe(true);
+    await act(async () => {
+      releaseReading();
+      await Promise.resolve();
+    });
+  });
+
   it("opens nothing on a marked revision, where the marking is unavailable", async () => {
     serve({});
     open("revision_marked");
@@ -430,7 +592,9 @@ describe("the marking whose task fails for own estimates out of date [US-3140] [
     router.refresh.mockReset();
   });
 
-  /** The commands of the revision, shown or not: the screen left and come back to while a task runs. */
+  /**
+   * The commands of the revision, shown or not: the screen left and come back to while a task runs.
+   */
   function screenOf(shown: boolean) {
     return (
       <Reading>

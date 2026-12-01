@@ -4,8 +4,8 @@
  * What the report says of the calendar gap of an MS Project schedule (WF-INTF-0080, WF-INTF-0040,
  * WF-PLA-0160): that the days of the project calendar of the file, or its constants, differ from
  * those of the installation — the hours per day on either side, day by day, and the working times
- * of the file —, each task whose own calendar differs from its applicable Waterfall calendar, named,
- * and that the calendar of the file is ignored, never imported. The choice of the rule is
+ * of the file —, each task whose own calendar differs from its applicable Waterfall calendar,
+ * named, and that the calendar of the file is ignored, never imported. The choice of the rule is
  * `DurationRule`'s.
  */
 import { useFormatter, useLocale, useTranslations } from "next-intl";

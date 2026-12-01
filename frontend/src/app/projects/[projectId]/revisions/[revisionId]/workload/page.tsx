@@ -34,7 +34,6 @@ import { planningOf, WorkloadDetailSection } from "@/components/workload/detail-
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import {
   BASIS_REFUSED,
-  type WorkloadAddress,
   type WorkloadAsked,
   type WorkloadBasis,
   type WorkloadRead,
@@ -88,35 +87,62 @@ function workloadAsked(address: SearchParameters): WorkloadAsked {
 
 /**
  * The workload on what the address asks — the marked revision sent only with the basis that takes
- * it, the node of organisation the server filters on —; the nodes of organisation and the marked
- * revisions of the project, which the choice offers.
+ * it, the first marked one when the address names none, the node of organisation the server filters
+ * on —; the nodes of organisation and the marked revisions of the project, which the choice offers.
  */
 async function readWorkload({ revision }: GridAddress, asked: WorkloadAsked) {
   const client = serverClient();
   const path = { project_id: revision.projectId };
-  const query = {
-    basis: asked.basis,
-    ...(asked.basis === "marked_remaining" && asked.revision !== undefined
-      ? { revision_id: asked.revision }
-      : {}),
-    ...(asked.orgNode === undefined ? {} : { org_node_id: asked.orgNode }),
-  };
-  const [workload, orgNodes, marked, session] = await Promise.all([
+  /** The workload on the marked revision given, which only the basis of a marked revision takes. */
+  const readPlan = (chosen: string | undefined) =>
     readOrRefused("getProjectWorkload", BASIS_REFUSED, () =>
-      client.GET("/projects/{project_id}/workload", { params: { path, query } }),
-    ),
-    readOrFail("listOrgNodes", () => client.GET("/reference/org-nodes")),
-    readEveryPage("listRevisions", (page) =>
-      client.GET("/projects/{project_id}/revisions", {
-        params: { path, query: { status: ["marked"], ...page } },
+      client.GET("/projects/{project_id}/workload", {
+        params: {
+          path,
+          query: {
+            basis: asked.basis,
+            ...(chosen === undefined ? {} : { revision_id: chosen }),
+            ...(asked.orgNode === undefined ? {} : { org_node_id: asked.orgNode }),
+          },
+        },
       }),
-    ),
-    requestSession(),
-  ]);
+    );
+  const readOthers = () =>
+    [
+      readOrFail("listOrgNodes", () => client.GET("/reference/org-nodes")),
+      readEveryPage("listRevisions", (page) =>
+        client.GET("/projects/{project_id}/revisions", {
+          params: { path, query: { status: ["marked"], ...page } },
+        }),
+      ),
+      requestSession(),
+    ] as const;
+  // The remaining of a marked revision takes one (422 without). Only when the address names none
+  // is the first marked revision of the project read — the one the old form sent, and the choice
+  // says so — and the plan waits for the list; every other read leaves with the rest.
+  const chosenByAddress = asked.basis === "marked_remaining" ? asked.revision : undefined;
+  const waitsForMarked = asked.basis === "marked_remaining" && asked.revision === undefined;
+  let chosen = chosenByAddress;
+  let workload;
+  let orgNodes;
+  let marked;
+  let session;
+  if (waitsForMarked) {
+    [orgNodes, marked, session] = await Promise.all(readOthers());
+    chosen = marked[0]?.revision_id;
+    workload = await readPlan(chosen);
+  } else {
+    [orgNodes, marked, session, workload] = await Promise.all([
+      ...readOthers(),
+      readPlan(chosenByAddress),
+    ]);
+  }
   return {
     workload: workload satisfies WorkloadRead,
     orgNodes,
     marked,
+    /** The marked revision the plan is read on, which the choice shows. */
+    revision: chosen,
     // Whether its tasks lead to the planning, and the settings of the grid of the detail.
     permissions: session?.permissions,
     preferences: session?.display_preferences?.grids?.[DETAIL_GRID_KEY] ?? undefined,
@@ -136,44 +162,29 @@ function offeredBases(reading: ProjectReading, marked: readonly Revision[]): Wor
   ];
 }
 
-/** The parameters of the address as Next hands them, the first value of each. */
-function parametersOf(search: PageSearchParams): WorkloadAddress["parameters"] {
-  return Object.entries(search).flatMap(([name, value]) => {
-    const first = typeof value === "string" ? value : value?.[0];
-    return first === undefined ? [] : [[name, first] as const];
-  });
-}
-
 /** The head of the screen, its workload, and the detail of the workload the API computed. */
 function WorkloadScreen({
   reading,
   read,
   asked,
-  address,
   context,
 }: {
   readonly reading: ProjectReading;
   readonly read: Awaited<ReturnType<typeof readWorkload>>;
   readonly asked: WorkloadAsked;
-  readonly address: WorkloadAddress;
   readonly context: ProjectContext;
 }) {
   const t = useTranslations();
   const { project } = reading;
   return (
     <Screen density={LEAF_DENSITY["FBS-4.4.4"]}>
-      <PageHeader
-        title={t("functions.workload")}
-        icon={LEAF_ICONS["FBS-4.4.4"]}
-        density={LEAF_DENSITY["FBS-4.4.4"]}
-      />
+      <PageHeader title={t("functions.workload")} icon={LEAF_ICONS["FBS-4.4.4"]} />
       <WorkloadSection
         workload={read.workload}
         asked={asked}
         bases={offeredBases(reading, read.marked)}
         marked={read.marked}
         orgNodes={read.orgNodes}
-        address={address}
         project={{ label: project.label, code: project.code ?? project.project_id }}
         shown={reading.revision}
       />
@@ -205,19 +216,14 @@ export default async function WorkloadPage({
     readProjectContext(at.pathname, at.context, []),
     readWorkload(at, asked),
   ]);
+  const shown = { ...asked, revision: read.revision ?? asked.revision };
   if (reading === "not_found") {
     notFound();
   }
   return (
     <>
       <ContextBanner reading={reading} />
-      <WorkloadScreen
-        reading={reading}
-        read={read}
-        asked={asked}
-        address={{ pathname: at.pathname, parameters: parametersOf(search) }}
-        context={at.context}
-      />
+      <WorkloadScreen reading={reading} read={read} asked={shown} context={at.context} />
     </>
   );
 }

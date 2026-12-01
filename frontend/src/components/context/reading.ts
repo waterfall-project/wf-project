@@ -13,8 +13,8 @@
  * a figure filtered or dated that is not.
  *
  * A screen that reads in a revision reads the revisions of its project too, every page of them
- * (`listRevisions`), which the banner offers to read instead (US-2330): once per request, beside the
- * project and the revision, and shared with the screens that list them (`readRevisions`).
+ * (`listRevisions`), which the banner offers to read instead (US-2330): once per request, beside
+ * the project and the revision, and shared with the screens that list them (`readRevisions`).
  */
 import "server-only";
 
@@ -135,10 +135,10 @@ const REVISIONS_REFUSED = [{ status: 404 }] as const satisfies readonly Expected
 
 /**
  * Read every revision of a project, once per request (`listRevisions`, every page), or `undefined`
- * when the API refuses them (404): the banner offers them, and does without them — a session that may
- * read a revision and not their list keeps its screen, without the choice —; the screens that list
- * them — the page of the project, the revisions — read the same answer, and are not found without
- * it.
+ * when the API refuses them (404): the banner offers them, and does without them — a session that
+ * may read a revision and not their list keeps its screen, without the choice —; the screens that
+ * list them — the page of the project, the revisions — read the same answer, and are not found
+ * without it.
  */
 export const readRevisions = cache((projectId: string) =>
   readEveryPageUnlessRefused("listRevisions", REVISIONS_REFUSED, (page) =>
@@ -197,9 +197,9 @@ async function readFilters(
 }
 
 /**
- * Start reading the revisions the banner offers, when the screen reads in a revision; none else. The
- * read goes beside the others, and is awaited only once they found the project and the revision: a
- * project not found is not found, whatever its revisions answered.
+ * Start reading the revisions the banner offers, when the screen reads in a revision; none else.
+ * The read goes beside the others, and is awaited only once they found the project and the
+ * revision: a project not found is not found, whatever its revisions answered.
  */
 function startRevisions(
   projectId: string,

@@ -62,8 +62,8 @@ function Note({ name, text }: { readonly name: string; readonly text: string | n
 
 /**
  * Where the provision line of the risk stands in the main structure: there while the API names it;
- * withdrawn at the occurrence of the risk (WF-RIS-0060); absent otherwise. Then the category and the
- * sub-project the risk designates for it, which it keeps whatever its state.
+ * withdrawn at the occurrence of the risk (WF-RIS-0060); absent otherwise. Then the category and
+ * the sub-project the risk designates for it, which it keeps whatever its state.
  */
 function ProvisionLine({ risk }: { readonly risk: Risk }) {
   const t = useTranslations("risks.detail.provisionLine");
@@ -143,7 +143,9 @@ export interface RiskDetailProps {
   readonly reviews: readonly RiskReview[];
   readonly projectId: string;
   readonly revisionId: string;
-  /** What the provision is chosen among, read while the risk lists `update` or `review` available. */
+  /**
+   * What the provision is chosen among, read while the risk lists `update` or `review` available.
+   */
   readonly options?: ProvisionOptions | undefined;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;

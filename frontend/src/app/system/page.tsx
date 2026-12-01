@@ -37,7 +37,6 @@ function StatusHeader({ version }: { readonly version: string }) {
     <PageHeader
       title={t("functions.systemStatus")}
       icon={FUNCTION_ICONS.system_status}
-      density={FUNCTION_DENSITY.system_status}
       subtitle={t("admin.status.version", { version })}
     />
   );

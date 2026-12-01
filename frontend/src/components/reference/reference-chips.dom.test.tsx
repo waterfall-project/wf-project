@@ -19,8 +19,8 @@ import { type HourlyRateGrid, RateGrid } from "./rate-grid";
 import { CalendarList, OrgNodeList, ResourceRoleList, type RoleFilters } from "./resource-lists";
 
 // The filters of the lists of the reference data folded into the bar of their table (#2916,
-// WF-IHM-0130, WF-IHM-0060): the chips told from the address, each lifted by the parameters it says,
-// and the panel, closed until « Filtres » opens it.
+// WF-IHM-0130, WF-IHM-0060): the chips told from the address, each lifted by the parameters it
+// says, and the panel, closed until « Filtres » opens it.
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 const page = vi.hoisted(() => ({ search: "" }));
 

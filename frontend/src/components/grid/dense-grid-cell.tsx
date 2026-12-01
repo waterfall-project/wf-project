@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What a cell of a dense grid shows: the number of the row, the label with its tree, what its column
- * renders, or its value.
+ * What a cell of a dense grid shows: the number of the row, the label with its tree, what its
+ * column renders, or its value.
  */
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 import { cn } from "@/components/ui/utils";
 import type { Locale } from "@/i18n/locale";
 
-import { formatCell, type GridColumn, type GridConfig } from "./columns";
+import { formatCell, type GridColumn, type GridConfig, labelColumn } from "./columns";
 import { FoldToggle } from "./fold";
 
 /** How far a level of the tree indents its label, in pixels. */
@@ -44,7 +45,7 @@ function TreeLabel<Row extends RowData, Sort extends string, Totals>({
     >
       <FoldToggle rowKey={config.rowKey(row)} placeholder />
       {tree.nature(row)}
-      <span className="truncate">{text}</span>
+      <TruncatedLabel>{text}</TruncatedLabel>
     </span>
   );
 }
@@ -68,5 +69,9 @@ export function cellContent<Row extends RowData, Sort extends string, Totals>(
       ? formatCell(column.format, column.value(row), locale, currency)
       : column.render(row);
   // The first column carries the tree, what it renders — a link to the row elsewhere — included.
-  return column === config.columns[0] ? <TreeLabel config={config} row={row} text={text} /> : text;
+  return column === labelColumn(config) ? (
+    <TreeLabel config={config} row={row} text={text} />
+  ) : (
+    text
+  );
 }

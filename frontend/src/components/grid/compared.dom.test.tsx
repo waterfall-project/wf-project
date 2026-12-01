@@ -81,7 +81,7 @@ function planningGrid(comparing: boolean, editable = true) {
         structureVersion={1}
         filters={{}}
         query={NO_QUERY}
-        preferences={undefined}
+        preferences={allShown(PLANNING_GRID.columns)}
         editable={editable}
         comparing={comparing}
       />
@@ -177,7 +177,8 @@ describe("the grid of the planning on a comparison", () => {
   });
 
   it("gives the sign and the text for the reader of the screen the class that excludes them from a selection [WF-IHM-0150-A]", () => {
-    // jsdom applies no style and copies nothing: this proves the class, not the copy of the browser.
+    // jsdom applies no style and copies nothing: this proves the class, not the copy of the
+    // browser.
     render(planningGrid(true));
     const finish = cellOf(DESIGN, "finish");
     const spoken = finish.querySelector<HTMLElement>(".sr-only");
@@ -322,7 +323,8 @@ describe("the grid of the planning on a comparison", () => {
   );
 
   it("holds a revision marked read only: no cell of the comparison is entered [WF-IHM-0150-A]", () => {
-    // Une révision marquée comparée reste en lecture seule : la structure n'offre pas `edit_planning`.
+    // Une révision marquée comparée reste en lecture seule : la structure n'offre pas
+    // `edit_planning`.
     render(planningGrid(true, false));
     const cells = ["label", "description", "duration", "finish"].map((column) =>
       cellOf(DESIGN, column),
@@ -429,7 +431,8 @@ describe("the grid of the remaining to commit on a comparison", () => {
 });
 
 // The bases and differences given by hand below are malformed or partial on purpose (#3781, #3795,
-// #3798): the contract cannot carry what it forbids, only the well-formed ones come from the example.
+// #3798): the contract cannot carry what it forbids, only the well-formed ones come from the
+// example.
 describe("the base of a cell, read as the contract types it (#3781)", () => {
   type TaskBase = components["schemas"]["ComparedTaskFacet"];
   type Instant = components["schemas"]["WorkInstant"];
@@ -538,6 +541,16 @@ describe("the base of a cell, read as the contract types it (#3781)", () => {
       expect(said(deltaFinish, { task: {} })).toBe("");
       expect(said(deltaFinish, { task: { finish: null } })).toBe("");
       expect(said(deltaFinish, null)).toBe("");
+    });
+
+    it("keeps the total float column without a base, and has no difference column for it [WF-REV-0080-A, WF-IHM-0150-A]", () => {
+      const grid = comparedGrid(PLANNING_GRID, true);
+      const keys = grid.columns.map((column) => column.key);
+      const column = grid.columns.find((candidate) => candidate.key === "total_float");
+      expect(column).toBeDefined();
+      expect(column?.base).toBeUndefined();
+      expect(keys).toContain("delta_duration");
+      expect(keys).not.toContain("delta_total_float");
     });
 
     it.each([

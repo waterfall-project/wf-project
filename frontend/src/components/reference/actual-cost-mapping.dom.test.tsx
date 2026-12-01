@@ -324,7 +324,8 @@ describe("the correspondence of the extraction of the actual costs, written", ()
     (_, path, limit) => {
       const lines = readFileSync(SCHEMAS, "utf-8").split("\n");
       const indentOf = (line: string) => line.length - line.trimStart().length;
-      // The lines nested under a key, whatever the line it stands on and the indentation of the file.
+      // The lines nested under a key, whatever the line it stands on and the indentation of the
+      // file.
       const under = (within: readonly string[], key: string): readonly string[] => {
         const at = within.findIndex((line) => line.trim() === `${key}:`);
         const rest = at === -1 ? [] : within.slice(at + 1);

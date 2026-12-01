@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The update of an amendment, or of the own estimate of a risk, in arrears (US-2640, US-3050, US-3140,
- * #4034), from the grid of its structure: the main structure has received writes since its base, and
- * the merge of an amendment is not offered before it carries them. The command opens a confirmation in the page, which
- * first reads the report of the update (`getStructureRebaseReport`) and presents it — what the main
- * structure received and the update carries into the differential, `added`, `updated`, `removed`;
- * what the differential keeps, `kept`, with the fields it keeps; the motives that refuse it, with
- * which the update cannot be confirmed —, then confirms with the two counters the report read
- * (`rebaseCostStructure`) — an own estimate shows the severity and the provision recomputed besides —; the page is read anew, the grid with it. A report gone stale (412) offers
- * to read it anew. Abandoning sends nothing: the report is a read.
+ * The update of an amendment, or of the own estimate of a risk, in arrears (US-2640, US-3050,
+ * US-3140, #4034), from the grid of its structure: the main structure has received writes since its
+ * base, and the merge of an amendment is not offered before it carries them. The command opens a
+ * confirmation in the page, which first reads the report of the update (`getStructureRebaseReport`)
+ * and presents it — what the main structure received and the update carries into the differential,
+ * `added`, `updated`, `removed`; what the differential keeps, `kept`, with the fields it keeps; the
+ * motives that refuse it, with which the update cannot be confirmed —, then confirms with the two
+ * counters the report read (`rebaseCostStructure`) — an own estimate shows the severity and the
+ * provision recomputed besides —; the page is read anew, the grid with it. A report gone stale
+ * (412) offers to read it anew. Abandoning sends nothing: the report is a read.
  *
- * The front computes nothing of the report: the differences are in the order received, the counts are
- * the lengths of what the server rendered.
+ * The front computes nothing of the report: the differences are in the order received, the counts
+ * are the lengths of what the server rendered.
  */
 "use client";
 
@@ -28,7 +29,9 @@ import { type ObjectNames, OutcomeNotice } from "@/components/commands/outcome-n
 
 import { type RebaseNature, ReportBody, type Report } from "./rebase-report";
 
-/** The structure an update is about — an amendment or the own estimate of a risk —, and where it is. */
+/**
+ * The structure an update is about — an amendment or the own estimate of a risk —, and where it is.
+ */
 export interface RebasedStructure {
   readonly projectId: string;
   readonly revisionId: string;
@@ -88,7 +91,10 @@ function ReportPanel({
   );
 }
 
-/** Offer the update of the amendment or the own estimate a grid reads, when its structure lists `rebase` available. */
+/**
+ * Offer the update of the amendment or the own estimate a grid reads, when its structure lists
+ * `rebase` available.
+ */
 export function RebaseStructureCommand({
   offer,
   structure,

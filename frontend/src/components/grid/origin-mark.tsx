@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The mark of a task or a line a risk occurred merged (WF-RIS-0060, US-1020): a small icon after the
- * nature of the row, in the label, that names the risk — `Node.origin_risk_id`, which the server
- * renders on the nodes the occurrence merged and on no other. The names come from the risks the
- * project lists as occurred, which the screen hands the grid (`OriginRisksProvider`); a risk the
- * list does not hold is said without its name. A node without the field, or without a risk, bears
- * nothing.
+ * The mark of a task or a line a risk occurred merged (WF-RIS-0060, US-1020): a small icon after
+ * the nature of the row, in the label, that names the risk — `Node.origin_risk_id`, which the
+ * server renders on the nodes the occurrence merged and on no other. The names come from the risks
+ * the project lists as occurred, which the screen hands the grid (`OriginRisksProvider`); a risk
+ * the list does not hold is said without its name. A node without the field, or without a risk,
+ * bears nothing.
  */
 "use client";
 
@@ -50,5 +50,9 @@ export function OriginMark({ node }: { readonly node: object }) {
   }
   const name = names[risk];
   const text = name === undefined ? t("unnamed") : t("named", { risk: name });
-  return <Zap role="img" aria-label={text} className="size-3.5 shrink-0 text-muted-foreground" />;
+  return (
+    <span title={text} className="inline-flex shrink-0">
+      <Zap role="img" aria-label={text} className="size-3.5 text-muted-foreground" />
+    </span>
+  );
 }

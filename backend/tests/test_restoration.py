@@ -12,7 +12,9 @@ is written back after (``write_back_after_restoration``). The service that runs 
 import hashlib
 import io
 import json
+import subprocess
 import tarfile
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
@@ -25,6 +27,7 @@ from indicators_support import indicator_row
 from installations import (
     Installation,
     Take,
+    before_the_schedule_of_the_backups,
     count,
     created,
     dropped,
@@ -35,6 +38,8 @@ from installations import (
     written_task,
 )
 from project_rows import AT, MARKED, insert_project, insert_revision
+from projects_support import PROJECTS, Scene, create, person
+from projects_support import scene as make_scene
 from realm import KEY, TestRealm
 from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError
@@ -52,6 +57,7 @@ from waterfall.core.backups.interface import (
 )
 from waterfall.core.backups.tables import Backup
 from waterfall.core.indicators.tables import RevisionIndicator
+from waterfall.core.projects.interface import projects_present
 from waterfall.core.revisions.tables import Revision
 from waterfall.core.users.interface import anonymize_account
 from waterfall.core.users.tables import UserAccount
@@ -61,17 +67,27 @@ from waterfall.platform.database import create_database_engine, engine_url, utc_
 from waterfall.platform.errors import UnavailableError, UnprocessableError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
-from waterfall.platform.restoration import begin_keeping, keep
+from waterfall.platform.restoration import (
+    UnsureColumnError,
+    begin_keeping,
+    keep,
+    referred,
+    table_of,
+)
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker import backup
 from waterfall.worker.backup import DATABASES, MANIFEST, BackupTask, dump
+from waterfall.worker.marking import mark
 from waterfall.worker.restore import RestoreError, errors_of, extracted, replace
 from waterfall.worker.runner import Timing, Worker
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from openapi_core import OpenAPI
+    from projects_support import Person
+    from sqlalchemy import Engine
 
     from waterfall.platform.keycloak import Keycloak
     from waterfall.platform.queue import TaskQueue
@@ -221,6 +237,139 @@ def test_an_inscription_made_while_the_backup_ran_is_written_back_once_and_the_b
     assert (last.action, last.object_kind, last.object_id) == ("restore", "backup", taken.id)
 
 
+def carried(api: ContractClient, reader: Person, owner: Engine) -> tuple[dict[str, str], ...]:
+    """Read what a platform carries: its projects, their revisions, and its accounts.
+
+    The projects and their revisions as the service lists them to a session that reads every
+    project, the accounts as their owner reads them: each by its identifier.
+    """
+    every = "states=created,pricing,in_progress"
+    listed = api.get(f"{PROJECTS}?{every}", headers=reader.headers)
+    assert listed.status_code == 200, listed.text
+    projects = {each["project_id"]: each["label"] for each in listed.json()["items"]}
+    revisions: dict[str, str] = {}
+    for project_id in projects:
+        found = api.get(f"{PROJECTS}/{project_id}/revisions", headers=reader.headers)
+        assert found.status_code == 200, found.text
+        for each in found.json()["items"]:
+            revisions[each["revision_id"]] = f"{each['status']}:{each['version_name']}"
+    with owner.connect() as connection:
+        accounts = {str(each): "" for each in connection.scalars(select(UserAccount.id))}
+    return projects, revisions, accounts
+
+
+def open_and_mark(
+    api: ContractClient, who: Person, project_id: str, marking: Worker, name: str
+) -> None:
+    """Open the current revision of a project, then mark it under a name by the worker."""
+    path = f"{PROJECTS}/{project_id}/revisions"
+    opened = api.post(path, headers=who.headers, json={})
+    assert opened.status_code == 201, opened.text
+    sent = {"version_name": name, "lock_version": opened.json()["lock_version"]}
+    asked = api.post(f"{path}/{opened.json()['revision_id']}/mark", headers=who.headers, json=sent)
+    assert asked.status_code == 202, asked.text
+    assert marking.step()
+
+
+@dataclass(frozen=True)
+class Carrying:
+    """A platform that carries projects: its API, its sessions, its owner, a worker that marks."""
+
+    api: ContractClient
+    stage: Scene
+    owner: Engine
+    marking: Worker
+
+
+@pytest.fixture
+def carrying(
+    installation: Installation, backups_api: ContractClient, realm: TestRealm, queue: TaskQueue
+) -> Iterator[Carrying]:
+    """Give the installation a project, its sessions, and a worker that marks the revisions."""
+    owner = create_database_engine(installation.owner["waterfall"])
+    stage = make_scene(backups_api, owner, installation.database, realm)
+    queue.prepare()
+    handlers = {"revision_mark": mark}
+    marking = Worker(installation.database, queue, handlers, "marking", Timing(0, 0.1))
+    yield Carrying(backups_api, stage, owner, marking)
+    owner.dispose()
+
+
+@pytest.mark.requirement("WF-ARC-0040-A")
+def test_a_backup_then_a_restoration_give_back_the_projects_the_revisions_and_the_accounts(
+    installation: Installation, take: Take, carrying: Carrying, tmp_path: Path
+) -> None:
+    # « Une sauvegarde puis une restauration de PostgreSQL et de la base du fournisseur d'identité
+    # restituent tous les projets, révisions et comptes. » (WF-ADM-0160, tenu par EP-03 et EP-04),
+    # rejoué sur une plateforme qui porte des projets et leurs révisions, faits par le service : un
+    # projet dont une révision est marquée et une autre ouverte, un projet dont la révision est
+    # marquée après la sauvegarde. Ce que la plateforme porte après elle — un projet, un compte, ce
+    # marquage, une ligne du fournisseur d'identité — n'est plus là ensuite, et le compte qui lit
+    # est celui que la sauvegarde portait.
+    api, stage, owner, marking = carrying.api, carrying.stage, carrying.owner, carrying.marking
+    first, manager = stage.project["project_id"], stage.manager
+    second = create(api, manager, label="Second projet")["project_id"]
+    open_and_mark(api, manager, first, marking, "v1.0")
+    opened = api.post(f"{PROJECTS}/{first}/revisions", headers=manager.headers, json={})
+    assert opened.status_code == 201, opened.text
+    held = carried(api, stage.reader, owner)
+    assert len(held[0]) == 2
+    assert sorted(held[1].values()) == ["draft:None", "marked:v1.0"]
+    backup_task = take()
+    create(api, manager, label="Projet postérieur")
+    account(installation.database, "Durand", "Paul")
+    open_and_mark(api, manager, second, marking, "v2.0")
+    provider = create_database_engine(installation.owner["identity_provider"])
+    try:
+        with provider.begin() as connection:
+            connection.execute(text("INSERT INTO realm VALUES ('after-the-backup')"))
+        assert carried(api, stage.reader, owner) != held
+        restore(installation, backup_task, tmp_path)
+        assert carried(api, stage.reader, owner) == held
+        with provider.connect() as connection:
+            realms = connection.scalars(text("SELECT id FROM realm ORDER BY id")).all()
+        assert realms == ["waterfall"]
+    finally:
+        provider.dispose()
+
+
+@pytest.mark.requirement("WF-ADM-0190-A")
+def test_after_a_restoration_a_project_made_after_the_backup_is_named_by_its_inscription_not_led_to(
+    installation: Installation, take: Take, carrying: Carrying, realm: TestRealm, tmp_path: Path
+) -> None:
+    # « Après une restauration, une inscription qui cite un projet créé après la sauvegarde
+    # s'affiche avec le libellé et le code de ce projet, sans mener à lui. » : a project made
+    # through the service after the backup, the journal read by an account that holds the reading
+    # of every project and the consultation of the projects (``can_open`` follows ``GET
+    # /projects/{id}``, which asks for both); the restoration writes the inscription back, the
+    # project is gone, and the inscription names it by what it was — and still leads to the one
+    # the backup holds.
+    api, stage, database = carrying.api, carrying.stage, installation.database
+    reading = ("audit_log.read", "project_settings.read", "all_projects_read")
+    reader = person(database, realm, *reading)
+    kept = stage.project["project_id"]
+    backup_task = take()
+    later = create(api, stage.manager, label="Projet postérieur", code="PRJ-777")
+    restore(installation, backup_task, tmp_path)
+    with database.transaction() as session:
+        assert projects_present(session, [UUID(later["project_id"])]) == frozenset()
+    journal = api.get("/api/v1/audit-events?actions=project_create", headers=reader.headers)
+    facets = api.get("/api/v1/audit-events/facets", headers=reader.headers)
+    assert journal.status_code == 200, journal.text
+    assert facets.status_code == 200, facets.text
+    expected = {
+        later["project_id"]: ("PRJ-777", "Projet postérieur", False),
+        kept: (None, stage.project["label"], True),
+    }
+    seen = {each["project"]["project_id"]: each["project"] for each in journal.json()["items"]}
+    named = {each["project_id"]: each for each in facets.json()["projects"]}
+    for found in (seen, named):
+        assert set(found) == set(expected)
+        for project_id, (code, label, opens) in expected.items():
+            project = found[project_id]
+            assert (project["code"], project["label"], project["can_open"]) == (code, label, opens)
+
+
 @pytest.mark.requirement("WF-ADM-0160-A")
 def test_a_task_restored_pending_fails_and_the_backup_kept_keeps_its_state_and_its_archive(
     installation: Installation,
@@ -257,6 +406,34 @@ def test_a_task_restored_pending_fails_and_the_backup_kept_keeps_its_state_and_i
     assert (tasks[backup_task].status, tasks[backup_task].problem) == ("succeeded", None)
     assert (tasks[backup_task].result or {}).get("verification") == "passed"
     assert tasks[restoration].status == "succeeded"
+
+
+@pytest.mark.story("US-2940")
+def test_after_a_restoration_a_task_of_a_backup_that_no_backup_kept_names_leaves_the_list(
+    installation: Installation, take: Take, tmp_path: Path
+) -> None:
+    # #2879: the dump holds a task of a backup succeeded, that no backup the restoration keeps
+    # names: listed, it would name a backup the list does not hold. It is no longer there after the
+    # restoration. A task of a backup the dump holds queued stays, failed (WF-ADM-0160), and the
+    # task of the backup kept keeps its state.
+    unnamed = written_task(installation.database, "backup", "succeeded")
+    queued = written_task(installation.database, "backup", "queued")
+    backup_task = take()
+    restore(installation, backup_task, tmp_path)
+    with installation.database.transaction() as session:
+        tasks = {row.id: row.status for row in session.scalars(select(BackgroundTask))}
+    assert unnamed not in tasks
+    assert (tasks[queued], tasks[backup_task]) == ("failed", "succeeded")
+
+
+@pytest.mark.story("US-2940")
+def test_a_column_written_back_unsure_names_the_column_it_refers_to_or_says_it_has_none() -> None:
+    # #989: the requester of a task refers to the accounts, by the key the tables of the users
+    # declare; a column without its key is an error that names it, not a row written back unsure.
+    tasks = table_of(BackgroundTask)
+    assert referred(tasks, "requested_by") is table_of(UserAccount).c.id
+    with pytest.raises(UnsureColumnError, match=r"background_task\.correlation_id refers to 0"):
+        referred(tasks, "correlation_id")
 
 
 @pytest.mark.requirement("WF-SEC-0030-A")
@@ -331,12 +508,15 @@ def test_a_backup_of_an_earlier_revision_is_migrated_before_the_role_of_the_serv
     # The backup is taken at 0012, which lacks the reports of the readings of the accounts (0013);
     # the installation is then brought to the head. The restoration keeps, replaces, migrates, and
     # only then writes back: the rights kept name that table, which the migrations make again.
+    # The rotation, which reads the schedule of the backups (0051), is not what is tried here.
     subject = f"subject-{uuid4()}"
     held = role(installation.database, "Sauvegardes", permissions=("backups.read",))
     account(installation.database, "Martin", "Claire", roles=(held,), idp_subject=subject)
     owner = create_database_engine(installation.owner["waterfall"])
     downgrade(owner, "0012")
-    take()
+
+    with before_the_schedule_of_the_backups():
+        take()
     upgrade(owner)
     with installation.database.transaction() as session:
         backup_task, revision = session.execute(
@@ -593,27 +773,26 @@ def test_a_value_the_server_quotes_is_masked_whole_whatever_it_holds_and_its_lan
     # « Une recherche des secrets et des jetons connus dans les journaux ne les trouve pas. » A
     # value may hold a quotation mark or a line break that cuts it — splitlines() cuts on \x1e as
     # on \n —, a few bytes may follow it, a server may quote with “ ” or „ “ after « ERROR: », or
-    # with « » after « ERREUR: » : nothing of the value is kept, in any case.
+    # with « » after « ERREUR: » : nothing of the value is kept, in any case. Each error is said
+    # alone, as pg_restore says it, stopped at its first.
     marker = "s3cr3t"
     realm = 'pg_restore: error: COPY failed for table "realm": ERROR:  malformed array literal: '
     query = "pg_restore: error: could not execute query: "
     account = 'pg_restore: error: COPY failed for table "account": ERROR:  invalid input syntax: '
     client = 'pg_restore: error: COPY failed for table "client": ERROR:  invalid input value '
     encoding = "pg_restore: error: could not execute query: ERROR:  invalid byte sequence for "
-    said = "\n".join(
-        [
-            f'{realm}"{{"{marker} x"}}"',
-            f"{query}ERREUR:  valeur « {marker} » refusée",
-            f'{account}"ab"{marker}"',
-            f"DETAIL:  Failing row contains ({marker}).",
-            f'{realm}"{{{marker}\nx}}"',
-            f'{realm}"{{{marker}\x1ex}}"',
-            f"{client}\u201c{marker}\u201d refused",
-            f"{client}\u201e{marker}\u201c refused",
-            f'{encoding}encoding "UTF8": 0x{marker}',
-        ]
-    ).encode()
-    kept = errors_of(said)
+    said = [
+        f'{realm}"{{"{marker} x"}}"',
+        f"{query}ERREUR:  valeur « {marker} » refusée",
+        f'{account}"ab"{marker}"',
+        f"DETAIL:  Failing row contains ({marker}).",
+        f'{realm}"{{{marker}\nx}}"',
+        f'{realm}"{{{marker}\x1ex}}"',
+        f"{client}\u201c{marker}\u201d refused",
+        f"{client}\u201e{marker}\u201c refused",
+        f'{encoding}encoding "UTF8": 0x{marker}',
+    ]
+    kept = [line for each in said for line in errors_of(each.encode())]
     assert kept == [
         f'{realm}"..."',
         f"{query}...",
@@ -625,6 +804,42 @@ def test_a_value_the_server_quotes_is_masked_whole_whatever_it_holds_and_its_lan
         f'{encoding}encoding "..."',
     ]
     assert marker not in "".join(kept)
+
+
+@pytest.mark.story("US-2940")
+@pytest.mark.requirement("WF-OBS-0020-A")
+def test_a_line_of_error_made_up_in_a_value_restored_is_not_kept() -> None:
+    # #998: a value holds a line break, then a line made to look like an error of pg_restore,
+    # whose message the server would not quote. pg_restore stops at its first error: that one
+    # alone is kept, its value masked, and nothing that follows it, the line made up included.
+    marker = "s3cr3t"
+    realm = 'pg_restore: error: COPY failed for table "realm": ERROR:  malformed array literal: '
+    said = f'{realm}"{{x\npg_restore: error: a: ERROR:  {marker}}}"\nCONTEXT:  COPY realm'
+    assert errors_of(said.encode()) == [f'{realm}"..."']
+
+
+@pytest.mark.story("US-2940")
+@pytest.mark.requirement("WF-OBS-0020-A")
+def test_a_pg_restore_that_dies_without_a_line_of_error_leaves_its_code_of_return_in_the_journal(
+    database_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # #993: pg_restore stopped by a signal says no error: the journal keeps its code of return,
+    # which says it, and an internal error is raised.
+    target = created(database_url, f"waterfall_test_killed_{uuid4().hex}")
+    dumped = tmp_path / "killed.dump"
+    dumped.write_bytes(b"")
+
+    def killed(arguments: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(arguments, -9, b"", b"")
+
+    monkeypatch.setattr(subprocess, "run", killed)
+    try:
+        with captured_logs() as logs, pytest.raises(RestoreError):
+            replace("waterfall", dumped, target, tmp_path)
+    finally:
+        dropped(database_url, target)
+    (failed,) = logs.named("restore.replace_failed")
+    assert (failed["returncode"], failed["said"]) == (-9, [])
 
 
 def test_a_database_the_restoration_cannot_reach_is_unavailable_and_journaled_as_the_restoration(

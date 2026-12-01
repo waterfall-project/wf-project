@@ -38,8 +38,8 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => SCREEN,
   useSearchParams: () => new URLSearchParams(),
 }));
-// The grid is rendered as it is, and what the page hands it is kept: the static markup of a closed menu
-// does not say whether the sub-projects were given.
+// The grid is rendered as it is, and what the page hands it is kept: the static markup of a closed
+// menu does not say whether the sub-projects were given.
 vi.mock("@/components/grid/remaining-grid", async (original) => {
   const actual = await original<typeof import("@/components/grid/remaining-grid")>();
   return {
@@ -153,6 +153,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
   };
 });
 
@@ -175,7 +177,9 @@ describe("the screen of the remaining to commit", () => {
     expect(query).toEqual({ progress: "started", subproject_id: SUBPROJECT });
     expect(fields?.split(",").sort()).toEqual(nodeFieldNames(REMAINING_FIELDS).sort());
     const banner = page.slice(0, page.indexOf("</section>"));
-    expect(text(banner)).toContain("Subproject: SP-CMD — Poste de commande, on the grid only");
+    expect(text(banner)).toContain(
+      "Subproject: PRJ-001/SP-CMD — Poste de commande, on the grid only",
+    );
     expect(text(banner)).not.toContain("Calculation date");
     expect(queryOf(INDICATORS)).toEqual({ revision_id: REVISION });
   });
@@ -360,6 +364,8 @@ describe("the screen of the remaining to commit", () => {
     const calls = server.clients.flatMap((client) => client.calls.map((call) => call.route));
     expect(calls).not.toContain("GET /reference/cost-categories");
     expect(calls).not.toContain("GET /reference/resource-roles");
+    expect(calls).not.toContain("GET /reference/cost-types");
+    expect(calls).not.toContain("GET /reference/org-nodes");
   });
 
   it("opens the grid to entry on a project in progress, where tasks and lines are created and deleted, and reads the categories a line is created from", async () => {
@@ -383,11 +389,11 @@ describe("the screen of the remaining to commit", () => {
     await remainingAt();
     expect(handed).toHaveLength(1);
     expect(handed[0]?.subprojects).toEqual([
-      { id: SUBPROJECT, label: "Poste de commande", code: "SP-CMD" },
+      { id: SUBPROJECT, label: "Poste de commande", code: "PRJ-001/SP-CMD" },
       {
         id: "01926f3a-7c00-7000-8000-000000000802",
         label: "Essais et mise en service",
-        code: "SP-ESS",
+        code: "PRJ-001/SP-ESS",
       },
     ]);
   });
@@ -400,25 +406,39 @@ describe("the screen of the remaining to commit", () => {
     expect(handed[0]?.editable).toBe(false);
   });
 
-  it("hands the grid the type of the cost of the categories and the roles a line is created from [WF-DEV-0020-A]", async () => {
+  it("hands the grid what a line is created from: the type of the cost of the categories, the roles, the natures and the tree of the organisation [WF-DEV-0020-A]", async () => {
     await remainingAt();
-    expect(handed[0]?.categories?.some(({ kind }) => kind === "non_labor")).toBe(true);
-    expect(handed[0]?.categories?.some(({ kind }) => kind === "labor")).toBe(true);
-    expect(handed[0]?.categories?.every(({ kind }) => kind !== undefined)).toBe(true);
-    expect(handed[0]?.roles?.map(({ label }) => label)).toContain("Ingénieur électricien");
+    const entry = handed[0]?.entry;
+    expect(entry?.categories.some((each) => each.cost_type_kind === "non_labor")).toBe(true);
+    expect(entry?.categories.some((each) => each.cost_type_kind === "labor")).toBe(true);
+    expect(entry?.roles.map(({ label }) => label)).toContain("Ingénieur électricien");
+    expect(entry?.costTypes.map(({ code }) => code)).toEqual(["DEB", "MO", "PRV"]);
+    expect(entry?.nodes.map(({ code }) => code)).toContain("BE-ELEC");
     const calls = server.clients.flatMap((client) => client.calls.map((call) => call.route));
     expect(calls).toContain("GET /reference/resource-roles");
+    expect(calls).toContain("GET /reference/cost-types");
+    expect(calls).toContain("GET /reference/org-nodes");
   });
 
-  it("hands the grid no role when the API refuses the list, the grid still entered [WF-DEV-0020-A]", async () => {
+  it("hands the grid no role when the API refuses the list, the lines of expense still offered [WF-DEV-0020-A]", async () => {
     server.answers = {
       ...server.answers,
       "GET /reference/resource-roles": { problem: { code: "PERMISSION_MISSING", status: 403 } },
     };
     await remainingAt();
     expect(handed).toHaveLength(1);
-    expect(handed[0]?.roles).toBeUndefined();
-    expect(handed[0]?.categories).toBeDefined();
+    expect(handed[0]?.entry?.roles).toEqual([]);
+    expect(handed[0]?.entry?.categories.length).toBeGreaterThan(0);
+    expect(handed[0]?.editable).toBe(true);
+  });
+
+  it("hands the grid no line to create when the API refuses the categories or the cost types, the grid still entered [WF-DEV-0020-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/cost-types": { problem: { code: "PERMISSION_MISSING", status: 403 } },
+    };
+    await remainingAt();
+    expect(handed[0]?.entry).toBeUndefined();
     expect(handed[0]?.editable).toBe(true);
   });
 
@@ -491,8 +511,8 @@ describe("the screen of the remaining to commit", () => {
     server.answers = { ...server.answers, [COMPARISON]: "comparison_current" };
     const page = await remainingAt({ base_revision_id: reference });
     // The tasks started alone are asked, and the lines in difference besides, which the server
-    // retains whatever their task (`include_differences`): the fake back serves the comparison of the
-    // mounting on site, none of whose tasks is started.
+    // retains whatever their task (`include_differences`): the fake back serves the comparison of
+    // the mounting on site, none of whose tasks is started.
     const query = queryOf(COMPARISON);
     expect(query?.progress).toBe("started");
     expect(query?.include_differences).toBe("true");

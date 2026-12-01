@@ -5,10 +5,10 @@
  * the planning by its address; go to that of the estimate, filter it by a lot, sort it, search it;
  * go to that of the remaining to commit, then back to the planning; enter a label, then a duration
  * that redates its task. Then the same grids compared to the reference (EP-27, US-2390): the base
- * chosen in the banner on the planning, the estimate, the remaining to commit and the planning again
- * by the navigation, which carries the base, and a duration entered anew in the planning compared.
- * Each step lasts from its gesture to the grid usable, as `usable.ts` defines it for the measure of
- * the second of §4.6.2:
+ * chosen in the banner on the planning, the estimate, the remaining to commit and the planning
+ * again by the navigation, which carries the base, and a duration entered anew in the planning
+ * compared. Each step lasts from its gesture to the grid usable, as `usable.ts` defines it for the
+ * measure of the second of §4.6.2:
  *
  * - a grid opened by its address, from the start of the navigation; by a link of the navigation,
  *   from the click: the first frame at which the new grid is drawn and hydrated, as the script of
@@ -60,6 +60,20 @@ import { MEASURE_WINDOW } from "./window";
 export const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 export const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 
+/**
+ * The revision the grids are opened on: that of the witness, the current one of PRJ-001 — until a
+ * measure on the reference set (US-2970), whose history marks it and opens a later one, says
+ * which it is (`measuredRevision`).
+ */
+let measured = REVISION;
+
+/**
+ * Open the grids on the revision `revision`: the current one of PRJ-001 on the platform measured.
+ */
+export function measuredRevision(revision: string): void {
+  measured = revision;
+}
+
 /** The steps of the journey, in its order: the names the report gives them. */
 export const STEPS = [
   "planning.by-address",
@@ -105,7 +119,7 @@ const REMAINING: GridScreen = {
 
 /** The address of the screen of a grid. */
 function address(screen: GridScreen): string {
-  return `/projects/${PROJECT}/revisions/${REVISION}/${screen.segment}`;
+  return `/projects/${PROJECT}/revisions/${measured}/${screen.segment}`;
 }
 
 /** Where the start of a gesture by a key that sends — Enter — is kept, beside that of a click. */
@@ -471,7 +485,7 @@ async function gridsShown(page: Page): Promise<string> {
  * the bounds of each of its waits, so that a wait that never ends — a page that never answers —
  * ends the step rather than the whole measure.
  */
-const STEP_BOUND = 180_000;
+export const STEP_BOUND = 180_000;
 
 /** Play a step within its bound; past it, the step fails. */
 async function bounded<T>(step: Step, play: () => Promise<T>): Promise<T> {
@@ -496,13 +510,15 @@ export interface Timed {
   readonly step: Step;
   readonly span: Interval | undefined;
   readonly destination: string;
+  /** The step that ended the journey of the pass, when this one was not played for it. */
+  readonly after?: Step;
 }
 
 /**
  * Play the journey once for a user, writing a task of its own, its label marked by `tag`. A step
  * that does not reach its end ends the journey of the pass: it and the steps after it have no span,
- * and the report counts them incomplete; for a user alone, they fail the measure once its report
- * is written (`brokenSteps`).
+ * and the report of a version counts them at their bound, `unreached` (`version.ts`); for a user
+ * alone, they fail the measure once its report is written (`brokenSteps`).
  */
 export async function journey(player: Player, target: Target, tag: string): Promise<Timed[]> {
   const { page, requests } = player;
@@ -605,10 +621,10 @@ export async function journey(player: Player, target: Target, tag: string): Prom
     ],
   ];
   const timed: Timed[] = [];
-  let reached = true;
+  let missed: Step | undefined;
   for (const [step, play] of plays) {
-    if (!reached) {
-      timed.push({ step, span: undefined, destination: "" });
+    if (missed !== undefined) {
+      timed.push({ step, span: undefined, destination: "", after: missed });
       continue;
     }
     try {
@@ -621,7 +637,7 @@ export async function journey(player: Player, target: Target, tag: string): Prom
     } catch (error) {
       const [why = ""] = (error instanceof Error ? error.message : String(error)).split("\n");
       console.log(`${step}: not reached at ${page.url()}, ${await gridsShown(page)} (${why})`);
-      reached = false;
+      missed = step;
       timed.push({ step, span: undefined, destination: "" });
     }
   }

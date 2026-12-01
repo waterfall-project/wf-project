@@ -255,6 +255,7 @@ def test_the_pull_of_the_work_image_tries_again_on_a_silence_and_not_on_a_refusa
             "PATH": f"{bin_directory}:{os.environ['PATH']}",
             "RUNNER_TEMP": str(tmp_path),
             "E2E_IMAGE": "ghcr.io/x/e2e@sha256:0",
+            "PULL_BOUND": str(step["env"]["PULL_BOUND"]),
         },
         capture_output=True,
         text=True,

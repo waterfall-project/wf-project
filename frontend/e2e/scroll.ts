@@ -73,10 +73,10 @@ export async function scrollToPosition(grid: Locator, position: number): Promise
  * the same.
  *
  * The box, the element and the window are read at one moment, in one task of the page: read one
- * after the other, each could come from another layout. The grid of the planning lays out anew as it
- * hydrates — the legend of its Gantt, held until the Gantt measures its column, goes, and the grid
- * grows into its place —: under load, its box was read before and its totals after, each in place in
- * its own layout, out of place against each other (#1522).
+ * after the other, each could come from another layout. The grid of the planning lays out anew as
+ * it hydrates — the legend of its Gantt, held until the Gantt measures its column, goes, and the
+ * grid grows into its place —: under load, its box was read before and its totals after, each in
+ * place in its own layout, out of place against each other (#1522).
  */
 export async function withinBox(grid: Locator, element: Locator): Promise<boolean> {
   const frame = await scroller(grid).elementHandle();

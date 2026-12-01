@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { PlaywrightTestConfig } from "@playwright/test";
@@ -36,6 +36,10 @@ const VARIABLES = [
   "TEST_PARALLEL_INDEX",
   "CI",
   "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY",
+  "E2E_RELEASE_BASE_URL",
+  "E2E_RELEASE_DOMAIN",
+  "E2E_RELEASE_RESOLVE",
+  "E2E_RELEASE_DOOR_SPKI",
 ];
 
 /** The configuration of the harness, read anew under the environment of the test. */
@@ -76,6 +80,24 @@ function againstTheService(): void {
   // Read by the configuration from the log of the proxy, which the run of the service has.
   vi.stubEnv("E2E_SERVICE_STARTED", "2026-10-21T00:00:00.000000000Z");
   vi.stubEnv("WATERFALL_API_ADDRESS", "http://127.0.0.1:4210");
+}
+
+/** The settings of the part `release`, as `wftools.releasepaths` gives them (US-2990). */
+const RELEASE = {
+  E2E_RELEASE_BASE_URL: "https://waterfall.localhost:20191",
+  E2E_RELEASE_DOMAIN: "waterfall.localhost",
+  E2E_RELEASE_RESOLVE: "127.0.0.1",
+  E2E_RELEASE_DOOR_SPKI: "a-fingerprint-of-the-key-of-the-door",
+} as const;
+
+/** Play the paths of a version on the Compose of production, as `make e2e-release` does. */
+function againstARelease(): void {
+  vi.stubEnv("E2E_PART", "release");
+  vi.stubEnv("E2E_SERVICE_STARTED", "2026-11-29T00:00:00.000000000Z");
+  vi.stubEnv("WATERFALL_API_ADDRESS", "http://127.0.0.1:20195");
+  for (const [variable, value] of Object.entries(RELEASE)) {
+    vi.stubEnv(variable, value);
+  }
 }
 
 beforeEach(() => {
@@ -224,9 +246,17 @@ describe("the end-to-end harness", () => {
     vi.stubEnv("E2E_BUILT", "1");
     const config = await harness();
     expect(serversOf(config).map((server) => server.command)).toEqual([
-      "pnpm start --hostname 0.0.0.0 --port 3100",
+      "mkdir -p .e2e && pnpm start --hostname 0.0.0.0 --port 3100 >> .e2e/front.log 2>&1",
     ]);
     expect(projectsOf(config).map(([name]) => name)).not.toContain("measure");
+  });
+
+  it("keeps the output of the build in the log of the front too, against the service", async () => {
+    againstTheService();
+    const config = await harness();
+    expect(serversOf(config)[0]?.command).toBe(
+      "mkdir -p .e2e && WATERFALL_API_ADDRESS=http://127.0.0.1:9 pnpm build >> .e2e/front.log 2>&1 && mkdir -p .e2e && pnpm start --hostname 0.0.0.0 --port 3100 >> .e2e/front.log 2>&1",
+    );
   });
 
   it("plays the paths against the service in projects, those that change the whole after the others (US-1910)", async () => {
@@ -322,7 +352,9 @@ describe("the paths against the development server, on a workstation (E2E_DEV_SE
   it("plays the paths against the service on next dev, on every interface", async () => {
     againstTheService();
     vi.stubEnv("E2E_DEV_SERVER", "1");
-    expect((await frontOf()).command).toBe("pnpm dev --hostname 0.0.0.0 --port 3100");
+    expect((await frontOf()).command).toBe(
+      "mkdir -p .e2e && pnpm dev --hostname 0.0.0.0 --port 3100 >> .e2e/front.log 2>&1",
+    );
   });
 
   it("never plays the measure against it: the measure alone is built and started", async () => {
@@ -485,9 +517,9 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
     "is told the workers by make e2e WORKERS=%j, which passes none to Playwright itself",
     (named, told) => {
       // The recipe of make e2e run, its installation and its Playwright replaced (the tools of the
-      // fake back, Redocly and Prism, are binaries of the store of pnpm that the installation fills,
-      // and make e2e starts neither: #1901, #2913): what Playwright would be started under, and with
-      // which arguments. Run apart from the make that runs the tests: in the chain,
+      // fake back, Redocly and Prism, are binaries of the store of pnpm that the installation
+      // fills, and make e2e starts neither: #1901, #2913): what Playwright would be started under,
+      // and with which arguments. Run apart from the make that runs the tests: in the chain,
       // `make coverage-front SHARD=2/2` hands its part to make e2e through the environment and
       // MAKEFLAGS, which then plays `--shard=2/2` of the paths (US-0590b).
       const environment = { ...process.env };
@@ -497,6 +529,8 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
       // Makefile takes them from the environment before it asks the registry of slots (US-1100).
       environment.E2E_API_PORT = "4110";
       environment.E2E_FRONT_PORT = "3100";
+      environment.E2E_METRICS_FRONT_PORT = "3180";
+      environment.E2E_METRICS_PORT = "3181";
       const run = execFileSync(
         "make",
         [
@@ -517,4 +551,117 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
       expect(playwright).toBe("exec playwright test e2e/accessibility.spec.ts");
     },
   );
+});
+
+/** The test titles of a file of the paths, each on its line as the files write them. */
+function titlesOf(file: string): string[] {
+  const source = readFileSync(file, "utf-8");
+  return [...source.matchAll(/^test(?:\.\w+)?\(\s*"([^"]+)"/gm)].map((match) => match[1] ?? "");
+}
+
+/** Every file of the paths under `e2e/`, its sub-directories included. */
+function pathFiles(): string[] {
+  const root = join(import.meta.dirname, "../../e2e");
+  return readdirSync(root, { recursive: true, encoding: "utf-8" })
+    .filter((name) => /\.(?:spec|setup|teardown)\.ts$/.test(name))
+    .map((name) => join(root, name));
+}
+
+describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-0050-A]", () => {
+  it("is a part of the harness", async () => {
+    vi.stubEnv("E2E_PART", "nothing");
+    await expect(harness()).rejects.toThrow(/E2E_PART must be one of [^:]*\brelease\b/);
+  });
+
+  it("plays the administrator of the restored set, the paths of a version on its workers, the backup of the platform after them, then the guard of the contract", async () => {
+    againstARelease();
+    expect(projectsOf(await harness())).toEqual([
+      ["release-administrator", []],
+      ["release", ["release-administrator"]],
+      ["release-backup", ["release-administrator", "release"]],
+      ["contract", []],
+    ]);
+  });
+
+  it("plays the path that backs the whole platform up apart from the others, whose tasks would queue behind its backup (#4122)", async () => {
+    againstARelease();
+    const projects = (await harness()).projects ?? [];
+    const backup = projects.find(({ name }) => name === "release-backup");
+    const beside = projects.find(({ name }) => name === "release");
+    const path = "e2e/service/administrator-path.spec.ts";
+    const matches = (patterns: unknown) =>
+      [patterns].flat().some((pattern) => pattern instanceof RegExp && pattern.test(path));
+    expect(matches(backup?.testMatch)).toBe(true);
+    expect(matches(beside?.testIgnore)).toBe(true);
+  });
+
+  it("starts no server: the platform of the version serves its own front, behind its door", async () => {
+    againstARelease();
+    expect(serversOf(await harness())).toEqual([]);
+  });
+
+  it("reaches the door by its name at the loopback, its certificate accepted by its key alone", async () => {
+    againstARelease();
+    const config = await harness();
+    for (const project of config.projects ?? []) {
+      expect(project.use?.baseURL).toBe(RELEASE.E2E_RELEASE_BASE_URL);
+      expect(project.use?.launchOptions?.args).toEqual([
+        "--host-resolver-rules=MAP waterfall.localhost 127.0.0.1",
+        "--ignore-certificate-errors-spki-list=a-fingerprint-of-the-key-of-the-door",
+      ]);
+      expect(project.use?.ignoreHTTPSErrors).toBeUndefined();
+    }
+  });
+
+  it.each(Object.keys(RELEASE))("refuses a run without %s", async (variable) => {
+    againstARelease();
+    vi.stubEnv(variable, undefined);
+    await expect(harness()).rejects.toThrow(
+      `E2E_PART=release needs ${variable}: run make e2e-release`,
+    );
+  });
+
+  it("refuses a run without the address of the API, the proxy of the contract", async () => {
+    againstARelease();
+    vi.stubEnv("WATERFALL_API_ADDRESS", undefined);
+    await expect(harness()).rejects.toThrow(
+      "E2E_PART=release plays against the service WATERFALL_API_ADDRESS names",
+    );
+  });
+
+  it("refuses E2E_SERVICE_SERIAL=1, which plays the last part of the paths against the service alone", async () => {
+    againstARelease();
+    vi.stubEnv("E2E_SERVICE_SERIAL", "1");
+    await expect(harness()).rejects.toThrow("E2E_SERVICE_SERIAL=1 plays the last part");
+  });
+
+  it("leaves out the paths that change the realm, the whole platform or an object unique to the installation, played side by side", async () => {
+    againstARelease();
+    const played = (await harness()).projects?.filter(({ name }) =>
+      ["release", "release-backup"].includes(name ?? ""),
+    );
+    expect(played?.map((project) => project.grepInvert)).toEqual([
+      [/@realm-wide/, /@platform-wide/, /@serial/],
+      [/@realm-wide/, /@platform-wide/, /@serial/],
+    ]);
+  });
+
+  it("has no path of a version among those it leaves out, which no run would then play", () => {
+    const left = pathFiles().flatMap((file) =>
+      titlesOf(file).filter(
+        (title) =>
+          title.includes("[WF-QUA-0050-A]") && /@realm-wide|@platform-wide|@serial/.test(title),
+      ),
+    );
+    expect(left).toEqual([]);
+  });
+
+  it("finds the paths of a version where it looks for them", () => {
+    const found = pathFiles().flatMap((file) =>
+      titlesOf(file).filter((title) => title.includes("[WF-QUA-0050-A]")),
+    );
+    // The seven flows and the three paths of the actors, in eight tests, and the witness of the
+    // fake back, which the part leaves out by its file.
+    expect(found.length).toBeGreaterThanOrEqual(8);
+  });
 });

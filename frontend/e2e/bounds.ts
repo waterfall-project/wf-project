@@ -49,18 +49,22 @@ export const WORKING = 15_000;
  * How long a slow read is waited for, in milliseconds: the measure waits so for a grid, a page
  * settled, an answer, under the load of eight users at once, where the estimate took past fifteen
  * seconds to show (`measure/steps.ts`); and a path of the service waits so for the remaining to
- * commit compared, the heaviest read of PRJ-001 (#4326).
+ * commit compared, the heaviest read of PRJ-001 (#4326), and for the address of any comparison of
+ * PRJ-001, which the browser shows only with the payload of the screen compared (#5016: the address
+ * overran `WORKING` in runs 45765660534, 46383753405 and 46501787494; the whole paths of the
+ * comparison took 19.2 to 49.4 s in the eight passages of the queue of 2026-11-30, runs 46463194829
+ * to 46509212817, no passage measuring the address alone).
  *
  * Measured on 2026-11-21 by `make e2e-service` on a quiet slot (`revisions.spec.ts`, the comparison
  * of the current revision of PRJ-001 to its reference): the address of the remaining to commit
  * compared 0.11 s after the click, its grid shown 3.5 s after it. In the queue, at one process of
  * the API under three workers, the same wait overran `WORKING` twice (runs 44769093797,
- * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de l'écran »:
- * a read slowed by the load, not an error: the quiet measure is under a quarter of `WORKING`, and the
- * queue took it past it. The read is not accelerated, nothing in the measure asks it. Forty
- * seconds, eleven times the quiet measure, and less than what `test.slow` leaves of the budget of
- * the path when the wait comes: a read really degraded fails on this wait, which names the grid,
- * and not on the « Test timeout » of the whole path.
+ * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de
+ * l'écran »: a read slowed by the load, not an error: the quiet measure is under a quarter of
+ * `WORKING`, and the queue took it past it. The read is not accelerated, nothing in the measure
+ * asks it. Forty seconds, eleven times the quiet measure, and less than what `test.slow` leaves of
+ * the budget of the path when the first wait comes: a read really degraded fails on this wait,
+ * which names the grid, and not on the « Test timeout » of the whole path.
  */
 export const LOADED = 40_000;
 
@@ -132,13 +136,6 @@ export const COMPARING_REVISION_102 = 50_000;
 export const RATE_PATH_IN_SERVICE = 45_000;
 
 /**
- * The same for the path that names the project and the revision on each screen
- * (`context.spec.ts:34`). Measured on 2026-11-24 and 25: 12.2 to 15.5 s; the queue without L3 took it
- * 22.3 s and with L3 past 30 s. Sixty seconds, four times the worst. Constat #4911.
- */
-export const CONTEXT_PATH_IN_SERVICE = 60_000;
-
-/**
  * The same for the path that pastes a block in the own estimate of a risk
  * (`paste.spec.ts:437`), in place of the `test.slow` of the fake back, which never plays it.
  * Measured on 2026-11-24 and 25: 29.3 to 30.7 s; the queue without L3 took it 44.7 s and with L3
@@ -189,6 +186,23 @@ export const REDATING_PATH_IN_SERVICE = 150_000;
  */
 export const MARKING = 60_000;
 
+/**
+ * How long a tooltip is given to show after the pointer enters a cut box, in milliseconds
+ * (`legibility.spec.ts`): a `title` set by a render that follows the `mouseenter`
+ * (`TruncatedLabel`), or the tooltip of a command, which opens after its rest of 300 ms
+ * (`HOVER_DELAY_MS` of `command-tooltip.tsx`) and a render. Not measured on its own: more than six
+ * times that rest, and a tenth of `WORKING`, which a screen of grid under load is given to show.
+ */
+export const TOOLTIP_SHOWN = 2_000;
+
+/**
+ * How long the pointer is given to reach a cut box, in milliseconds (`legibility.spec.ts`): the
+ * action of `hover()` waits for the box to be visible, stable and not covered, and one that a
+ * tooltip left open covers would wait the thirty seconds of the test. Not measured: a third of
+ * `WORKING`, for an answer that names the box that could not be reached.
+ */
+export const POINTER_REACHES = 5_000;
+
 /*
  * The budgets of the paths themselves, below: what a whole test is given, or a wait that is not the
  * showing of a screen of PRJ-001 (`WORKING`). None is a measure; a path that overruns one is first
@@ -206,7 +220,8 @@ export const TABBING = 30_000;
  * How long a path that opens the planning of a thousand tasks is given, whole, in milliseconds:
  * `opening.spec.ts` opens each grid of it several times and counts what it sends, and
  * `departure.spec.ts` slows the processor four times (US-0800) to leave it for another screen. Each
- * opening is bounded by its own wait, this is the sum of those a path makes; twelve times `WORKING`.
+ * opening is bounded by its own wait, this is the sum of those a path makes; twelve times
+ * `WORKING`.
  */
 export const OPENING_PATH = 180_000;
 
@@ -226,3 +241,44 @@ export const ACCOUNT_RESET = 90_000;
  * (twenty-five minutes), which only a path where every wait overran would reach.
  */
 export const FIFTY_ENTRIES_UNDONE = 20 * 60_000;
+
+/**
+ * How long the path of the administrator is given, whole, in milliseconds
+ * (`service/administrator-path.spec.ts`): the administrator signed in, four screens of the
+ * administration, three writes (an account, its role, a backup) and the account left anonymised by
+ * the API. No screen of the thousand tasks, and none of the waits of the path is a measure: twenty
+ * times `WORKING`, for the sign-in and the screens of a runner under load.
+ */
+export const ADMINISTRATOR_PATH = 300_000;
+
+/**
+ * How long the worker is given to take a backup the administrator started, and the tracker to show
+ * it done, in milliseconds (`service/administrator-path.spec.ts`): a task taken from the queue, a
+ * dump of the database and a copy of the files of the installation. Not measured on its own: twelve
+ * times `WORKING`, three times `MARKING`, which is the room a task is given to be taken.
+ */
+export const BACKUP_DONE = 180_000;
+
+/**
+ * How long the path of the project manager is given, whole, in milliseconds
+ * (`service/project-manager-indicators.spec.ts`): a project created and its planning entered, its
+ * estimate priced, a revision marked, designated as the reference and the project taken In
+ * progress, the extraction of its actual costs imported in two steps and read, a second revision
+ * marked, the indicators read. Each of its waits keeps its own bound (`WORKING`, `MARKING`): two
+ * markings (`MARKING`, 120 s), thirteen waits of `WORKING` in the path and its helpers (195 s) and
+ * ten openings of a screen that each keep `WORKING` too (150 s), some 465 s in all. This is the
+ * budget under that sum, not a measure — a path where every wait overran would exceed it —: a pass
+ * on a quiet slot (2026-11-26) took 18.9 s, and 360 s is nineteen times that, for the sign-in and
+ * the screens of a runner under load.
+ */
+export const PROJECT_MANAGER_PATH = 360_000;
+
+/**
+ * How long a backup the planners deposit is given to be taken, verified and copied to the external
+ * location, in milliseconds (`service/backup-schedule.spec.ts`): the minute the schedule is set to
+ * (a margin of forty seconds at least, then the command of the planners), then a task taken from
+ * the queue, a dump and a copy of the files, its verification and its copy. Not measured on its
+ * own: `BACKUP_DONE` and the minute, which is two minutes and a half in all, doubled for a runner
+ * under load.
+ */
+export const SCHEDULED_BACKUP_COPIED = 2 * (BACKUP_DONE + 60_000) + 60_000;

@@ -6,25 +6,50 @@ Usage: ``python -m wftools.production``.
 
 The platform of ``deploy/compose/compose.prod.yaml`` is started on the images tagged
 ``WATERFALL_IMAGE_TAG`` — the commit of the checkout unless it names another —, which the chain
-either just built (``make check-production``) or just published (``images.yml``), under a local
-name, ``WATERFALL_DOMAIN`` (``waterfall.localhost`` by default), with ``compose.prod.local.yaml``:
-Caddy makes its certificate from its own authority, whose root this tool alone trusts. Its secrets
-come from the environment, as the chain gives them; no file holds them. Then it holds that:
+either just built (``make check-production``) or just published (``images.yml``), each designated by
+its digest, as the Compose designates them (#3726): the three ``WATERFALL_DIGEST_<NAME>`` the
+publication wrote — the images of ghcr.io —, or else, for images built here and never pushed, those
+the pushes of the three to a registry of the trial say, which the Compose reads them from
+(``wftools.trialregistry``, ``WATERFALL_REGISTRY``). The platform runs under ``WATERFALL_DOMAIN``,
+``waterfall.example.org`` by default: a public name, whose certificate the trial gives the door as
+an operator would (``WATERFALL_DOOR_DIRECTORY``), issued by an authority made for the trial, whose
+root the front trusts, and this tool alone (WF-CMP-0030); under a local name — ``localhost``,
+``*.localhost``, ``*.internal`` —, with ``compose.prod.local.yaml``, Caddy makes it from its own
+authority, whose root this tool reads from it. Its secrets come from the environment, as the chain
+gives them; no file holds them. Then it holds that:
 
 - the bootstrap, ``docker compose run --rm install``, writes the link of the first administrator;
 - the API answers its liveness probe, ``status`` ``ok``;
 - the owner of the tables, ``waterfall``, is no superuser, and can create neither a role nor a
   database: the administrator of the server is ``postgres``, the services' of initialisation alone;
+- PostgreSQL, Redis, the API, Keycloak, the object storage and Prometheus refuse a connection in the
+  clear and serve in TLS, and nothing else of them is reached from the network of the platform
+  (``wftools.transport``, US-2840, WF-SEC-0010);
 - the platform answers in HTTP by sending to the same page in HTTPS, at its published address
   (WF-SEC-0010); in HTTPS, with the headers that keep the browser there and its pages to
-  themselves, HSTS first;
+  themselves, HSTS first, under the certificate given, if it was;
 - the console of Keycloak and its realm master are not served (404);
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
 - asked for by ``WATERFALL_TRIAL_RESTORATION=1``, as the chain does, a backup and its restoration by
   the API, which the service of the restoration runs, followed by the liveness probe to its end
-  (``wftools.restoration_trial``, US-0440, #948).
+  (``wftools.restoration_trial``, US-0440, #948), and the test of a restoration under Compose
+  (``deploy/compose/restore-test.sh``) on a backup the schedule took, which leaves nothing of its
+  ephemeral platform behind (``wftools.restoretest_trial``, US-2930);
+- no component, Keycloak and the supervision included, tried to reach a server outside the
+  platform: it runs on networks without a way out, its users let in by a door
+  (``compose.isolated.yaml``), and every name its services asked that is not the platform's, which
+  the sink of its names writes down, fails the trial, naming the service that asked
+  (``wftools.egress``, US-3010, WF-CMP-0030) — Caddy's asking for a certificate under a public name
+  included.
+
+Given ``WATERFALL_PRODUCTION_CGROUP_PARENT`` (a slice of the cgroups of the host, which the
+chain bounds to four cores and eight gigabytes before it starts the trial, ``production.yml``),
+every container of the platform, and of the ephemeral platform of the test of a restoration, runs
+under it, by the override ``wftools.bounded`` writes: the platform holds all of the above on a
+machine of those characteristics, data components and supervision included (WF-CMP-0020-A,
+US-2810).
 
 Every request reaches the platform at the loopback, under the name of the domain, which no resolver
 is asked for. The platform is removed at the end, its volumes with it, whatever the outcome; what
@@ -34,6 +59,7 @@ beside its other platforms.
 """
 
 import http.client
+import ipaddress
 import json
 import os
 import re
@@ -44,13 +70,16 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from html import unescape
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, bounded, egress, transport, trialregistry
+from wftools.images import DIGEST, IMAGES, digest_variable
 from wftools.restoration_trial import (
+    API_REACHED,
     Administrator,
     Api,
     Ask,
@@ -60,20 +89,76 @@ from wftools.restoration_trial import (
     probe_of,
     wanted,
 )
+from wftools.restoretest_trial import GRACE, Run, restore_test, scheduled_backup
+from wftools.transport import SERVED, TransportError, check_clear_refused
+from wftools.trialregistry import RegistryError
 
 COMPOSE = REPOSITORY / "deploy" / "compose"
-FILES = (COMPOSE / "compose.prod.yaml", COMPOSE / "compose.prod.local.yaml")
-DOMAIN = "waterfall.localhost"
+LOCAL = COMPOSE / "compose.prod.local.yaml"
+"""The file that makes Caddy certify a local name from its own authority, the trial's alone."""
+FILES = (COMPOSE / "compose.prod.yaml", LOCAL, COMPOSE / "compose.isolated.yaml")
+SINK = "egress-sink"
+"""The service of ``compose.isolated.yaml`` that writes down every name asked from inside."""
+ENDED = (
+    "authority",
+    "door-authority",
+    "postgres-volume",
+    "waterfall-database",
+    "components",
+    "migrate",
+    "service-database-role",
+    "backup-database-role",
+    "keycloak-database",
+    "install",
+    "storage-buckets",
+)
+"""The services that run once and leave, by the order of their fixed address, from ``.0.101``.
+
+Docker no longer lists them when the trial reads the names asked, so ``compose.isolated.yaml``
+gives each an address of its own, and the request of a service that has ended is named by it."""
+FIRST_ENDED = 101
+DOMAIN = "waterfall.example.org"
+"""The name of the trial unless told another: a public one, whose certificate the trial gives."""
+LOCAL_NAMES = (".localhost", ".internal")
+"""The names Caddy certifies from its own authority, ``localhost`` besides."""
+NAME = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
+DOOR = "WATERFALL_DOOR_DIRECTORY"
+"""The setting that gives the certificate of the door: the folder of tls.crt, tls.key and ca.crt."""
+DOOR_ROOT = "ca.crt"
+AUTHORITY_SUBJECT = "/CN=Waterfall trial authority"
+EXTENSIONS = """[req]
+distinguished_name = name
+[name]
+[authority]
+basicConstraints = critical, CA:TRUE
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+[door]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:{domain}
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+authorityInfoAccess = OCSP;URI:http://ocsp.authority.example.net/
+"""
+"""What openssl writes in the root of the authority of test, and in the certificate of the door.
+
+The certificate of the door names an OCSP responder outside the platform, as an authority of the
+operator's may: Caddy staples OCSP by default, and would ask it (see ``Caddyfile.prod``).
+"""
 PROJECT = "waterfall-production-trial"
 ADMIN = "administrateur@waterfall.test"
 # The currency and the name of the company a local trial installs, unless the environment says
 # others: those of the witness (EP-05).
 CURRENCY = "EUR"
 COMPANY_NAME = "Delmas Automatismes"
+# The capacity a local trial declares of each space, unless the environment says another: 10 GiB.
+CAPACITY = str(10 * 1024**3)
 AUTHORITY = "caddy:/data/caddy/pki/authorities/local/root.crt"
 LIVENESS = (
-    "import urllib.request; "
-    "print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"
+    f"import urllib.request; {API_REACHED}"
+    "print(urllib.request.urlopen(API + '/api/v1/health', timeout=5, context=TRUSTED)"
     ".read().decode())"
 )
 OWNER_RIGHTS = (
@@ -83,10 +168,15 @@ OWNER_RIGHTS = (
 SESSION_COOKIE = "__Host-wf_session"
 HTTPS_PORT = 443
 HTTP_PORT = 80
+PARENT = "WATERFALL_PRODUCTION_CGROUP_PARENT"
+"""The slice of the cgroups the containers of the platform run under, when it is bounded."""
+OVERRIDE = "WATERFALL_PRODUCTION_OVERRIDE"
+"""The file of Compose that puts the production under that slice, which ``main`` writes."""
 REDIRECTIONS = frozenset({301, 302, 303, 307, 308})
 MOST_REDIRECTIONS = 20
 OK = 200
 NOT_FOUND = 404
+NOT_FOUND_CODE = "NOT_FOUND"
 SECURITY_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",
     "X-Content-Type-Options": "nosniff",
@@ -96,12 +186,14 @@ SECURITY_HEADERS = {
 """The headers Caddy sets on every answer in HTTPS (Caddyfile.prod)."""
 HIDDEN = ("/auth/admin/", "/auth/realms/master/")
 """The console of Keycloak and its realm master, which Caddy does not serve."""
+METRICS = ("/metrics", "/api/v1/metrics")
+"""The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
+answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
 TIMEOUT = 30.0
 _LINK = re.compile(r"^https://\S+$", re.MULTILINE)
 _FORM_ACTION = re.compile(r'<form[^>]*\baction="([^"]*)"')
 _CONFIRMATION = re.compile(r'href="([^"]*login-actions/action-token[^"]*)"')
 
-Run = Callable[[list[str]], int]
 Read = Callable[[list[str]], tuple[int, str]]
 
 
@@ -140,17 +232,27 @@ Send = Callable[[str, str, bytes | None, Mapping[str, str]], Answer]
 
 @dataclass(frozen=True, slots=True)
 class Platform:
-    """Where the trial reaches the platform: its domain and its two ports on the loopback."""
+    """Where the trial reaches the platform: its domain and its two ports on the loopback.
+
+    ``door`` is the folder of the certificate of the door the trial gives, under a public name.
+    """
 
     domain: str
     https_port: int
     http_port: int
+    door: Path | None = None
 
     @property
     def address(self) -> str:
         """Return the address the browser reaches the platform at."""
         port = "" if self.https_port == HTTPS_PORT else f":{self.https_port}"
         return f"https://{self.domain}{port}"
+
+    @property
+    def local(self) -> bool:
+        """Tell whether Caddy certifies the domain from its own authority (compose.prod.local)."""
+        named = self.domain == "localhost" or self.domain.endswith(LOCAL_NAMES)
+        return named or is_address(self.domain)
 
 
 @dataclass(slots=True)
@@ -257,12 +359,39 @@ def check_security_headers(browser: Browser, platform: Platform) -> None:
             raise ProductionError(message)
 
 
-def check_console_hidden(browser: Browser, platform: Platform) -> None:
-    """Hold that the console of Keycloak and its realm master are not served."""
+def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
+    """Hold that Caddy answers 404, at the first request, to the console and the realm master.
+
+    Not ``wftools.charttrial.check_console_not_served``, which follows the redirection of the front
+    and admits its screen "not found": behind Caddy the front is never reached.
+    """
     for path in HIDDEN:
         answer = browser.request("GET", f"{platform.address}{path}")
         if answer.status != NOT_FOUND:
             message = f"{path} answered {answer.status}, not {NOT_FOUND}: it is served"
+            raise ProductionError(message)
+
+
+def _code(body: str) -> object:
+    """Return the ``code`` of the error envelope in a body, or None when it is not one."""
+    try:
+        envelope: object = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(envelope, dict):
+        return None
+    return cast("dict[str, object]", envelope).get("code")
+
+
+def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
+    """Hold that the public door answers 404 to the point of metrics, at both of its addresses."""
+    for path in METRICS:
+        answer = browser.request("GET", f"{platform.address}{path}")
+        if answer.status != NOT_FOUND:
+            message = f"{path} answered {answer.status}, not {NOT_FOUND}: the metrics are served"
+            raise ProductionError(message)
+        if _code(answer.body) != NOT_FOUND_CODE:
+            message = f"{path} answered {NOT_FOUND} without the NOT_FOUND of the contract"
             raise ProductionError(message)
 
 
@@ -309,9 +438,19 @@ def check_signed_in(browser: Browser, platform: Platform, email: str) -> None:
         raise ProductionError(message)
 
 
-def compose_command(project: str) -> list[str]:
-    """Return the command of Compose on the production platform under a local name."""
-    files = [word for path in FILES for word in ("--file", str(path))]
+def compose_command(project: str, override: Path | None = None, *, local: bool = True) -> list[str]:
+    """Return the command of Compose on the production platform, isolated.
+
+    Under a local name, with ``compose.prod.local.yaml``; under another, without: the door serves
+    the certificate given. ``override`` is a file added after the others: the bound of the
+    resources.
+    """
+    given = FILES if local else tuple(path for path in FILES if path != LOCAL)
+    files = [
+        word
+        for path in (*given, *([override] if override else []))
+        for word in ("--file", str(path))
+    ]
     return ["docker", "compose", "--project-name", project, *files]
 
 
@@ -322,6 +461,25 @@ def _output(read: Read, command: list[str]) -> str:
         message = f"{' '.join(command[:2])} … {' '.join(command[-3:])} failed ({code})"
         raise ProductionError(message)
     return output
+
+
+def check_bounded(compose: list[str], read: Read, parent: str) -> None:
+    """Fail unless the containers the platform started run under the slice ``parent``.
+
+    A file of Compose the platform did not read, or a runner that did not make the slice, would
+    leave it unbounded, and the trial would pass holding nothing of WF-CMP-0020-A.
+    """
+    names = _output(read, [*compose, "ps", "--all", "--quiet"]).split()
+    if not names:
+        message = f"no container of the platform to run under {parent}"
+        raise ProductionError(message)
+    inspect = ["docker", "inspect", "--format", "{{.Name}} {{.HostConfig.CgroupParent}}", *names]
+    out = [line.split() for line in _output(read, inspect).splitlines() if line.strip()]
+    loose = [line[0].lstrip("/") for line in out if line[1:] != [parent]]
+    if loose or len(out) != len(names):
+        message = f"containers outside the slice {parent}: {', '.join(loose) or 'unread'}"
+        raise ProductionError(message)
+    print(f"  the {len(names)} containers of the platform run under {parent}")
 
 
 def trial(
@@ -342,16 +500,29 @@ def trial(
     rights = [*psql, "--tuples-only", "--no-align", f"--command={OWNER_RIGHTS}"]
     check_owner(_output(read, rights))
     print("  the owner of the tables, waterfall, is no superuser")
+    try:
+        check_clear_refused(_output(read, transport_command(compose)))
+    except TransportError as error:
+        raise ProductionError(str(error)) from error
+    print(f"  {', '.join(SERVED)} refuse a connection in the clear, and serve in TLS")
     with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
         authority = Path(folder) / "root.crt"
-        _output(read, [*compose, "cp", AUTHORITY, str(authority)])
+        if platform.door is None:
+            _output(read, [*compose, "cp", AUTHORITY, str(authority)])
+        else:
+            authority = platform.door / DOOR_ROOT
         sent = send(authority)
         check_https_alone(Browser(sent), platform)
         print(f"  HTTP sends to {platform.address}")
         check_security_headers(Browser(sent), platform)
         print(f"  HTTPS answers with {', '.join(SECURITY_HEADERS)}")
-        check_console_hidden(Browser(sent), platform)
+        if platform.door is not None:
+            # Made for this trial, the authority signed nothing else, and its key is no more.
+            print(f"  the door presents the certificate given in {DOOR}, of an authority of test")
+        check_console_answers_not_found(Browser(sent), platform)
         print(f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}")
+        check_metrics_hidden(Browser(sent), platform)
+        print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
         browser = Browser(sent)
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
@@ -368,9 +539,57 @@ def trial(
     return signed_in, sent
 
 
+def check_no_egress(compose: list[str], read: Read, project: str, domain: str) -> None:
+    """Fail if a service asked a name outside the platform, naming it and the service."""
+    log = _output(read, [*compose, "logs", "--no-color", "--no-log-prefix", SINK])
+    found = egress.attempts(log, domain)
+    if not found:
+        print("  no component asked for a server outside the platform")
+        return
+    networks = [f"{project}_default", f"{project}_storage"]
+    inspected = _output(
+        read, ["docker", "network", "inspect", *networks, "--format", "{{json .Containers}}"]
+    )
+    named = containers_of(inspected)
+    said = "; ".join(f"{who(named, attempt.client)} asked for {attempt.name}" for attempt in found)
+    message = f"a component tried to leave the network of the platform: {said}"
+    raise ProductionError(message)
+
+
+def who(named: dict[str, str], client: str) -> str:
+    """Name the client of a request: a container still on the networks, or a service that ended."""
+    if client in named:
+        return named[client]
+    host = client.rsplit(".", 1)[-1]
+    if client.split(".")[2:3] == ["0"] and host.isdigit():
+        place = int(host) - FIRST_ENDED
+        if 0 <= place < len(ENDED):
+            return f"{ENDED[place]} (ended)"
+    return client
+
+
+def containers_of(inspected: str) -> dict[str, str]:
+    """Read the containers of the networks inspected, one JSON object a line, by their address."""
+    named: dict[str, str] = {}
+    for written in inspected.splitlines():
+        if not written.strip():
+            continue
+        containers = cast("dict[str, dict[str, str]]", json.loads(written) or {})
+        for container in containers.values():
+            address = container.get("IPv4Address", "").partition("/")[0]
+            if address:
+                named[address] = container.get("Name", address)
+    return named
+
+
 def liveness_command(compose: list[str]) -> list[str]:
     """Return the command that asks the API its liveness probe, inside its container."""
     return [*compose, "exec", "-T", "api", "python", "-c", LIVENESS]
+
+
+def transport_command(compose: list[str]) -> list[str]:
+    """Return the command that tries every server in the clear, inside the container of the API."""
+    return [*compose, "exec", "-T", "api", *transport.COMPOSE.command()]
 
 
 def back_up_and_restore(
@@ -382,7 +601,13 @@ def back_up_and_restore(
 ) -> None:
     """Back the platform up by its API, and restore it (``wftools.restoration_trial``)."""
     signed_in, sent = signed
-    administrator = Administrator(signed_in, sent, platform.address, restoration.client_secret)
+    administrator = Administrator(
+        signed_in,
+        sent,
+        platform.address,
+        restoration.client_secret,
+        (ProductionError, TrialError, OSError),
+    )
     api = Api(compose, restoration.ask)
     probe = probe_of(read, liveness_command(compose))
     RestorationTrial(api, administrator, probe, restoration.clock).run()
@@ -453,18 +678,132 @@ def platform_of(environment: Mapping[str, str]) -> Platform:
     return Platform(domain, https_port, http_port)
 
 
-def environment_of(environment: Mapping[str, str], tag: str, platform: Platform) -> dict[str, str]:
-    """Return the environment Compose starts the platform with: what is given, and the defaults."""
+def is_address(domain: str) -> bool:
+    """Tell whether ``domain`` is an IP address, which Caddyfile.prod ranges with local names."""
+    try:
+        ipaddress.ip_address(domain)
+    except ValueError:
+        return False
+    return True
+
+
+def given_door(platform: Platform, folder: Path) -> tuple[Platform, dict[str, str]]:
+    """Give the door of a platform under a public name its certificate, in ``folder``.
+
+    Return the platform that knows it, and the setting that gives it to Compose; under a local
+    name, the platform as it is and no setting: Caddy makes it.
+    """
+    if platform.local:
+        return platform, {}
+    door = door_certificate(folder, platform.domain)
+    return replace(platform, door=door), {DOOR: str(door)}
+
+
+def door_certificate(folder: Path, domain: str) -> Path:
+    """Give the door the certificate of ``domain``, in ``folder``, as an operator gives it.
+
+    An authority made for the trial signs it, then its key is removed: the door can present no other
+    certificate its root holds. Return the folder of ``WATERFALL_DOOR_DIRECTORY``: ``tls.crt``,
+    ``tls.key`` and ``ca.crt``, the root, readable by Caddy and by ``door-authority``.
+    """
+    if not NAME.fullmatch(domain) or is_address(domain):
+        message = f"{domain!r} is no name a certificate is issued for"
+        raise ProductionError(message)
+    door = folder / "door"
+    door.mkdir(mode=0o755)
+    extensions = folder / "door.cnf"
+    extensions.write_text(EXTENSIONS.format(domain=domain), encoding="utf-8")
+    key = folder / "authority.key"
+    root = door / DOOR_ROOT
+    made = ["openssl", "req", "-x509", "-new", "-config", str(extensions), "-days", "1", "-noenc"]
+    made += ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"]
+    signed = ["-CA", str(root), "-CAkey", str(key), "-subj", f"/CN={domain}"]
+    try:
+        for extension, keyed, written, more in (
+            ("authority", key, root, ["-subj", AUTHORITY_SUBJECT]),
+            ("door", door / "tls.key", door / "tls.crt", signed),
+        ):
+            files = ["-keyout", str(keyed), "-out", str(written)]
+            done = subprocess.run(
+                [*made, "-extensions", extension, *files, *more],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if done.returncode != 0:
+                message = f"openssl made no {extension} certificate: {done.stderr.strip()}"
+                raise ProductionError(message)
+    finally:
+        key.unlink(missing_ok=True)
+    return door
+
+
+def digests_of(environment: Mapping[str, str], pushed: Mapping[str, str]) -> dict[str, str]:
+    """Return the variable that designates each image by its digest: the three given, or none.
+
+    Given, they are the publication's; none given, those of the images the trial pushed to its own
+    registry, by name of image. Two of three would run images of two origins.
+    """
+    given = {digest_variable(image): environment.get(digest_variable(image)) for image in IMAGES}
+    if any(given.values()) and not all(given.values()):
+        message = f"give the digests of the three images, or none: {', '.join(given)}"
+        raise ProductionError(message)
+    found = {
+        variable: value or pushed.get(image.name, "")
+        for (variable, value), image in zip(given.items(), IMAGES, strict=True)
+    }
+    for variable, value in found.items():
+        if not DIGEST.fullmatch(value):
+            message = f"{variable} is not the digest of an image (sha256:…): {value!r}"
+            raise ProductionError(message)
+    return found
+
+
+def environment_of(
+    environment: Mapping[str, str], platform: Platform, pushed: Mapping[str, str]
+) -> dict[str, str]:
+    """Return the environment Compose starts the platform with: what is given, and the defaults.
+
+    Each image by its digest, as given or as the trial pushed it (``digests_of``).
+    """
     email = environment.get("WATERFALL_ADMIN_EMAIL") or ADMIN
     return {
         **environment,
-        "WATERFALL_IMAGE_TAG": tag,
+        **digests_of(environment, pushed),
         "WATERFALL_DOMAIN": platform.domain,
         "WATERFALL_ADMIN_EMAIL": email,
         "WATERFALL_ACME_EMAIL": environment.get("WATERFALL_ACME_EMAIL") or email,
         "WATERFALL_CURRENCY": environment.get("WATERFALL_CURRENCY") or CURRENCY,
         "WATERFALL_COMPANY_NAME": environment.get("WATERFALL_COMPANY_NAME") or COMPANY_NAME,
+        **{
+            name: environment.get(name) or CAPACITY
+            for name in ("WATERFALL_DATABASE_CAPACITY_BYTES", "WATERFALL_STORAGE_CAPACITY_BYTES")
+        },
     }
+
+
+def local_images(
+    given: Mapping[str, str],
+    tag: str,
+    run: Run,
+    read: Read,
+    project: str = trialregistry.PROJECT,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return what the trial adds to its environment, and the digest of each image it pushed.
+
+    Digests given: nothing is added, they are those of ghcr.io's. None: the images of the tag,
+    built here, are pushed to a registry of the trial (``trialregistry``), under ``project``, which
+    Compose reads them from by the digests the pushes said.
+    """
+    if any(given.get(digest_variable(image)) for image in IMAGES):
+        return {}, {}
+    address = trialregistry.start(run, read, project)
+    try:
+        digests = trialregistry.publish(tag, address, read)
+    except RegistryError:
+        trialregistry.stop(run, project)
+        raise
+    return {"WATERFALL_REGISTRY": trialregistry.location(address)}, digests
 
 
 def main(
@@ -476,32 +815,61 @@ def main(
 ) -> int:
     """Start the platform, hold it, and remove it; fail naming what it does not do."""
     given = dict(os.environ if environment is None else environment)
+    registry: list[str] = []
     try:
         platform = platform_of(given)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
-        started = environment_of(given, tag, platform)
-    except (ProductionError, OSError, subprocess.CalledProcessError) as error:
+        added, pushed = local_images(given, tag, run or runner(given), read or _reader(given))
+        registry = list(added)
+        started = environment_of({**given, **added}, platform, pushed)
+        with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
+            started = {**started, **bounded.environment(started.get(PARENT), Path(folder))}
+            platform, door = given_door(platform, Path(folder))
+            started = {**started, **door}
+            commands = (run or runner(started), read or _reader(started))
+            return hold(started, tag, platform, commands, (send, ask))
+    except (ProductionError, RegistryError, OSError, subprocess.CalledProcessError) as error:
         print(f"wftools.production: {error}", file=sys.stderr)
         return 1
-    run = run or _runner(started)
-    read = read or _reader(started)
+    finally:
+        if registry:
+            trialregistry.stop(run or runner(given))
+
+
+def hold(
+    started: Mapping[str, str],
+    tag: str,
+    platform: Platform,
+    commands: tuple[Run, Read],
+    extras: tuple[Callable[[Platform], Callable[[Path], Send]], Ask | None],
+) -> int:
+    """Start the platform on the environment made, hold it, and remove it."""
+    run, read = commands
+    send, ask = extras
     restoration = None
-    if wanted(given):
-        secret = given.get("WATERFALL_FRONT_CLIENT_SECRET", "")
+    if wanted(started):
+        secret = started.get("WATERFALL_FRONT_CLIENT_SECRET", "")
         restoration = Restoration(ask or _asker(started), secret)
-    compose = compose_command(given.get("WATERFALL_PRODUCTION_PROJECT") or PROJECT)
+    project = started.get("WATERFALL_PRODUCTION_PROJECT") or PROJECT
+    given = started.get(OVERRIDE)
+    compose = compose_command(project, Path(given) if given else None, local=platform.local)
     up = [*compose, "up", "--detach", "--wait", "--quiet-pull"]
     print(f"  the images {tag}, at {platform.address}", flush=True)
     failed = True
     try:
         if code := run(up):
             return code
+        if parent := started.get(PARENT):
+            check_bounded(compose, read, parent)
         email = started["WATERFALL_ADMIN_EMAIL"]
         signed = trial(compose, read, platform, email, send(platform))
         if restoration is None:
             print("  the backup and its restoration are left out (WATERFALL_TRIAL_RESTORATION)")
         else:
+            scheduled_backup(compose, read)
             back_up_and_restore(compose, read, platform, signed, restoration)
+            restore_test(compose, run, read, project)
+        check_no_egress(compose, read, project, platform.domain)
         failed = False
     except (ProductionError, TrialError) as error:
         print(f"wftools.production: {error}", file=sys.stderr)
@@ -519,11 +887,23 @@ def _head() -> str:
     ).stdout.strip()
 
 
-def _runner(environment: Mapping[str, str]) -> Run:
-    def run(command: list[str]) -> int:
-        return subprocess.run(
-            command, cwd=REPOSITORY, env=dict(environment), check=False
-        ).returncode
+def runner(environment: Mapping[str, str]) -> Run:
+    """Return the function that runs a command, bounded by its ``limit`` if it has one."""
+
+    def run(command: list[str], limit: float | None = None) -> int:
+        with subprocess.Popen(command, cwd=REPOSITORY, env=dict(environment)) as process:
+            try:
+                return process.wait(timeout=limit)
+            except subprocess.TimeoutExpired:
+                # TERM, not KILL: the script removes its platform in a trap. ``command`` is
+                # ``env ... sh script``, and ``env`` executes: the process is the shell itself.
+                process.terminate()
+                try:
+                    process.wait(timeout=GRACE)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                raise
 
     return run
 

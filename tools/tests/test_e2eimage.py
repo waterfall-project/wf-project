@@ -14,6 +14,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import threading
 import time
 import tomllib
@@ -22,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 
-from wftools import REPOSITORY, e2eimage
+from wftools import REPOSITORY, e2eimage, slots
 from wftools import registry as shared
 
 if TYPE_CHECKING:
@@ -113,8 +114,20 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
     # Dockerfile, downloaded only when the image changes. back.yml and spec.yml, which install
     # packages of their own, are other networks of US-1900, outside the paths.
     # What the workflows do, without their comments, which may name what they no longer do.
+    # One exception, named: the job `browsers` of e2e.yml installs Chrome and Edge, which Playwright
+    # takes from the vendors' packages and the image does not carry (US-0290, EP-14, « Les
+    # navigateurs »; putting them in the image is #5165). It alone runs `make e2e-browsers`, and
+    # that command runs apt inside `playwright install`, out of what a workflow can show: the
+    # test holds the job to the other interdictions, `--with-deps` included, and no more.
     for name in ("ci.yml", "e2e.yml", "service.yml"):
-        text = json.dumps(workflow(name))
+        content = workflow(name)
+        text = json.dumps(content)
+        if name == "e2e.yml":
+            runs = [step["run"] for step in content["jobs"]["browsers"]["steps"] if "run" in step]
+            assert runs == ["make e2e-browsers", "make e2e-compat"]
+            assert text.count("make e2e-browsers") == 1
+            # The command, and the name of the artifact of the traces of the same job.
+            text = text.replace("make e2e-browsers", "").replace("test-results-e2e-browsers", "")
         for forbidden in ("archive.ubuntu.com", "apt-get", "dpkg", "e2e-browsers", "--with-deps"):
             assert forbidden not in text, f"{name} names {forbidden}"
 
@@ -236,6 +249,14 @@ def test_the_browser_alone_plays_in_the_image_the_paths_on_the_runner() -> None:
     assert browser is not None
     assert "wftools.e2eimage run --image $(E2E_IMAGE)" in makefile
     assert "@playwright/test/cli.js run-server --host 127.0.0.1" in browser.group(1)
+    # WF-QUA-0050-A: without --unsafe `playwright run-server` drops two launch arguments of the part
+    # release, --ignore-certificate-errors-spki-list (the key of the door) and
+    # --host-resolver-rules (the names of the platform), and the browser meets an invalid authority.
+    # --unsafe is looked for among the options of the run-server command, in whatever order they
+    # come: the command ends where the shell puts it in the background.
+    server = re.search(r"cli\.js run-server ([^&]*) &", browser.group(1))
+    assert server is not None
+    assert "--unsafe" in server.group(1).split()
     assert (
         "export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/" in browser.group(1)
     )
@@ -248,9 +269,68 @@ def test_the_paths_against_the_service_play_in_the_image_pulled_first() -> None:
     # Tried again, as the registry is asked again before (#2530).
     assert "for attempt in 1 2 3 4" in found[pulled]["run"]
     played = next(i for i, step in enumerate(found) if step.get("run") == "make check-service")
-    built = next(i for i, step in enumerate(found) if step.get("run") == "make build-keycloak")
+    # [US-2800] Each attempt is bounded (#5135): a hanging pull gives neither failure nor success.
+    run = found[pulled]["run"]
+    bound = found[pulled]["env"]["PULL_BOUND"]
+    # One value: the one `timeout` waits and the one the message cites.
+    assert 'timeout -k 10 "$PULL_BOUND" docker pull' in run
+    assert "within $PULL_BOUND s at attempt" in run
+    assert '"$status" = 124' in run
+    attempts_and_waits = 4 * (int(bound) + 10) + 3 * 20
+    job_limit = workflow("service.yml")["jobs"]["paths"]["timeout-minutes"]
+    assert attempts_and_waits < found[pulled]["timeout-minutes"] * 60 < job_limit * 60
+    # Loaded, not built: keycloak-image builds it once (#4790).
+    built = next(i for i, step in enumerate(found) if step.get("run") == "make load-keycloak")
     assert pulled < built < played
     assert found[played]["env"]["E2E_IMAGE"] == "${{ inputs.image }}"
+
+
+class ResetLoader(yaml.SafeLoader):
+    """A safe loader that knows Compose's `!reset` tag, which it reads as None."""
+
+
+ResetLoader.add_constructor("!reset", lambda _loader, _node: None)
+
+
+def test_keycloak_is_built_once_per_run_and_loaded_by_the_parts() -> None:
+    # Four parts building it asked Maven Central four times at once (#4790): one job of ci.yml
+    # builds it, the parts load it and Compose does not build it again.
+    building = [
+        f"{path.name}:{name}"
+        for path in sorted(WORKFLOWS.glob("*.yml"))
+        for name, job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items()
+        if any("make build-keycloak" in step.get("run", "") for step in job.get("steps", []))
+    ]
+    assert building == ["ci.yml:keycloak-image"]
+    ci = workflow("ci.yml")["jobs"]
+    assert "keycloak-image" in ci["service"]["needs"]
+    assert "keycloak-image" in ci["gate"]["needs"]
+    paths = workflow("service.yml")["jobs"]["paths"]
+    assert paths["env"]["WATERFALL_KEYCLOAK_LOADED"] == "1"
+    assert any(step.get("run") == "make load-keycloak" for step in paths["steps"])
+    known = tomllib.loads((REPOSITORY / "tools" / "queue-known.toml").read_text(encoding="utf-8"))
+    entry = next(e for e in known["known"] if e.get("issue") == "#4790")
+    assert re.search(entry["job"], "keycloak-image")
+    loaded = REPOSITORY / "deploy" / "compose" / "compose.keycloak-loaded.yaml"
+    override = ResetLoader(loaded.read_text(encoding="utf-8")).get_single_data()["services"]
+    compose = REPOSITORY / "deploy" / "compose" / "compose.service.yaml"
+    base = yaml.safe_load(compose.read_text(encoding="utf-8"))["services"]
+    built = {
+        name
+        for name, service in base.items()
+        if service.get("image", "").startswith("${WATERFALL_KEYCLOAK_IMAGE") and "build" in service
+    }
+    assert built
+    assert override == {name: {"build": None} for name in built}
+    printed = subprocess.run(
+        ["make", "-n", "--no-print-directory", "service-up", "WATERFALL_KEYCLOAK_LOADED=1"],
+        cwd=REPOSITORY,
+        env=os.environ | slots.variables(0),  # the slot's variables, so that no register is asked
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "-f deploy/compose/compose.keycloak-loaded.yaml" in printed.stdout, printed.stderr
 
 
 def test_the_image_carries_the_python_of_the_tools_at_a_pinned_patch() -> None:
@@ -530,3 +610,126 @@ def test_a_command_played_is_stopped_with_the_tool() -> None:
     assert e2eimage.Docker().play(["sleep", "30"]) == -signal.SIGTERM
     assert time.monotonic() - started < 10
     timer.join()
+
+
+@pytest.mark.story("US-2800")
+def test_keycloak_maven_repository_is_a_layer_and_package_runs_offline() -> None:
+    # [US-2800] #4790: a cache mount is never exported to the cache of GitHub Actions, so the
+    # layer of the dependencies came back CACHED over an empty repository, and `mvn package`
+    # downloaded everything, with no retry, and took a 429 from Maven Central.
+    raw = (REPOSITORY / "deploy" / "keycloak" / "Dockerfile").read_text(encoding="utf-8")
+    dockerfile = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
+    stages = dockerfile.split("AS extension", 1)[1].split("\nFROM ")
+    extension = stages[0]
+    production = next(stage for stage in stages if " AS production" in stage)
+    assert "--mount=type=cache" not in extension
+    copied = extension.index("COPY extension/pom.xml ./")
+    resolving = extension.index(":go-offline")
+    assert copied < resolving < extension.index("COPY extension/src")
+    warm_up = extension.split("COPY extension/src", 1)[0].replace("\\\n", "")
+    command = next(line for line in warm_up.splitlines() if ":go-offline" in line)
+    assert re.search(r"mvn [^&]*maven-dependency-plugin:[0-9.]+:go-offline package", command)
+    # The stub test and the stub main class make surefire and the compiler resolve their
+    # artifacts; `rm -rf src target` keeps them out of the real build.
+    assert "WarmUpTest" in warm_up
+    assert "src/main/java" in warm_up
+    assert "rm -rf src target" in warm_up
+    package = extension.split("COPY extension/src", 1)[1]
+    assert re.search(r"mvn [^\n]*--offline[^\n]* package|mvn [^\n]* -o package", package)
+    # Resolver 2 (Maven 3.10) retries a refused request with a growing pause, 429 included.
+    options = re.search(r'ENV MAVEN_OPTS="([^"]*)"', extension.replace("\\\n", ""))
+    assert options
+    settings = dict(item[2:].split("=", 1) for item in options.group(1).split())
+    prefix = "aether.transport.http."
+    assert int(settings[prefix + "connectTimeout"]) > 0
+    assert int(settings[prefix + "requestTimeout"]) > 0
+    assert int(settings[prefix + "retryHandler.count"]) >= 5
+    assert int(settings[prefix + "retryHandler.intervalMax"]) > int(
+        settings[prefix + "retryHandler.interval"]
+    )
+    assert "429" in settings[prefix + "retryHandler.serviceUnavailable"].split(",")
+    assert "MAVEN_OPTS" not in production
+    known = tomllib.loads((REPOSITORY / "tools" / "queue-known.toml").read_text(encoding="utf-8"))
+    assert any(e.get("issue") == "#4790" for e in known["known"])
+
+
+def keycloak_warm_up() -> str:
+    """Return the shell of the Maven warm-up of the image of Keycloak, its lines joined."""
+    raw = (REPOSITORY / "deploy" / "keycloak" / "Dockerfile").read_text(encoding="utf-8")
+    code = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
+    line = next(line for line in code.replace("\\\n", "").splitlines() if ":go-offline" in line)
+    return line.removeprefix("RUN ")
+
+
+# What the fake mvn does at each attempt: hang, hang and ignore the stop (killed, 137), refuse, or
+# answer at the second.
+WARM_UPS = [
+    ("exec /bin/sleep 30", 3, "within 1 s at attempt 3"),
+    ("trap '' TERM; exec /bin/sleep 30", 3, "within 1 s at attempt 3"),
+    ("echo refused >&2; exit 1", 3, "dependencies at attempt 3"),
+    ('[ "$(wc -l < "$COUNT")" -ge 2 ]', 2, None),
+]
+
+
+@pytest.mark.story("US-2800")
+@pytest.mark.parametrize(("behaviour", "attempts", "said"), WARM_UPS)
+def test_keycloak_maven_warm_up_bounds_each_attempt_and_says_it(
+    tmp_path: Path, behaviour: str, attempts: int, said: str | None
+) -> None:
+    # [US-2800] #5145: Maven retries a refused request for minutes without a word, so a Central
+    # that refused kept the layer silent until the limit of the job; each attempt is now bounded,
+    # one that expires is said, and the next one asks again what the previous one did not get.
+    script = keycloak_warm_up()
+    assert "bound=240 &&" in script
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    count = tmp_path / "count"
+    count.touch()
+    (bin_directory / "mvn").write_text(
+        f'#!/bin/sh\necho "$*" >> "$COUNT"\n{behaviour}\n', encoding="utf-8"
+    )
+    (bin_directory / "sleep").write_text("#!/bin/sh\n", encoding="utf-8")
+    for fake in bin_directory.iterdir():
+        fake.chmod(0o755)
+    started = time.monotonic()
+    result = subprocess.run(
+        [
+            "sh",
+            "-c",
+            script.replace("bound=240 &&", "bound=1 &&").replace("timeout -k 10", "timeout -k 1"),
+        ],
+        cwd=tmp_path,
+        env={"PATH": f"{bin_directory}:{os.environ['PATH']}", "COUNT": str(count)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert time.monotonic() - started < 20
+    calls = count.read_text(encoding="utf-8").splitlines()
+    assert len(calls) == attempts
+    # By its coordinates, not by its prefix; -U asks again what a previous attempt was refused.
+    for call in calls:
+        assert call.split() == [
+            "--batch-mode",
+            "--quiet",
+            "-U",
+            "org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline",
+            "package",
+        ]
+    if said is None:
+        assert result.returncode == 0
+        assert not (tmp_path / "src").exists()
+    else:
+        assert result.returncode == 1
+        assert result.stderr.count("Maven Central did not give the dependencies") == 3
+        assert said in result.stderr
+        # An attempt killed after ignoring the stop (137) expired as one stopped (124) did.
+        expired = result.stderr.count("within 1 s at attempt")
+        assert expired == (3 if "within" in said else 0)
+    # Three attempts and their pauses end under the limit of the job, with the rest of the job: 91 s
+    # at most beside the layer in the 41 green jobs keycloak-image of the runs 45937627168 to
+    # 46192108864 (2026-11-27 and 28), in 46025717356.
+    limit = workflow("ci.yml")["jobs"]["keycloak-image"]["timeout-minutes"] * 60
+    bound = int(re.findall(r"bound=(\d+) &&", script)[0])
+    assert limit > 3 * (bound + 10) + 2 * 30 + 91
+    assert "timeout -k 10" in script

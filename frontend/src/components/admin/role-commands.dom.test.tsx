@@ -744,7 +744,8 @@ describe("the writes of a same role, one at a time (#2261)", () => {
       within(grid).getByRole("button", { name: "Supprimer «\u00a0Administrateur\u00a0»" }),
     );
     const confirmation = await screen.findByRole("alertdialog");
-    // A cell of the role is written while the confirmation is open (set from the code, not a press).
+    // A cell of the role is written while the confirmation is open (set from the code, not a
+    // press).
     act(() => {
       box.click();
     });

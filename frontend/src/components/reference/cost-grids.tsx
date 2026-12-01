@@ -4,9 +4,9 @@
  * The configurations of the dense grids of the natures and the categories of cost (FBS-3.1.1,
  * #510), which share the settings of the costs with the grid of the hourly rates. Each has the key
  * of its settings in the account (WF-ADM-0040) and its own names in the address (`prefixedAddress`:
- * `type_`, `category_`), under which its page asks the API by the names of the contract — the grid of
- * the rates keeps those of the contract. Both are flat tables whose every column the server sorts
- * (WF-IHM-0060), searched, filtered and paged by it (WF-IHM-0130):
+ * `type_`, `category_`), under which its page asks the API by the names of the contract — the grid
+ * of the rates keeps those of the contract. Both are flat tables whose every column the server
+ * sorts (WF-IHM-0060), searched, filtered and paged by it (WF-IHM-0130):
  *
  * - the natures, by their code, their name, their type and their state (WF-REF-0030), filtered by
  *   type (`kinds`) and by state;

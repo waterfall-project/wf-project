@@ -4,9 +4,9 @@
  * The sheet of shadcn/ui, copied into the repository as far as the shell needs it: on a narrow
  * screen, the side bar slides over the page from its left edge; the panel of the tasks and the
  * messages, from the right (`TaskPanel`). A dialog of Radix — the focus held within it, Escape or a
- * press outside closing it and giving the focus back. No overlay: the page stays in sight beside it,
- * without a scrim no token was measured for. The side bar has no close button, the trigger of the
- * bar closing it as it opened it; the panel has its own.
+ * press outside closing it and giving the focus back. No overlay: the page stays in sight beside
+ * it, without a scrim no token was measured for. The side bar has no close button, the trigger of
+ * the bar closing it as it opened it; the panel has its own.
  */
 "use client";
 

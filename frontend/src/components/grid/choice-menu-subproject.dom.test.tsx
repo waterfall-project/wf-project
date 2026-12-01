@@ -44,8 +44,8 @@ import { estimateReference } from "@/test/reference";
 // lines, of tasks not started, name their sub-project among the fields they accept — those of
 // `nodes_estimate`, under tasks completed or started, no longer do (F-01). Some tests render a
 // variant of a row, passed to the grid as a prop and never served as an answer (guide, « Tests »),
-// each saying what it changes: the version of a row, so that its own is sent; the sub-project a line
-// bears.
+// each saying what it changes: the version of a row, so that its own is sent; the sub-project a
+// line bears.
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -74,8 +74,8 @@ describe("the submenu « Sous-projet » of a line", () => {
     const radios = within(menu).getAllByRole("menuitemradio");
     expect(radios.map((radio) => radio.textContent)).toEqual([
       "Aucun sous-projet",
-      "SP-CMD — Poste de commande",
-      "SP-ESS — Essais et mise en service",
+      "PRJ-001/SP-CMD — Poste de commande",
+      "PRJ-001/SP-ESS — Essais et mise en service",
     ]);
     expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual([
       "true",
@@ -123,8 +123,8 @@ describe("the submenu « Sous-projet » of a line", () => {
         .map((radio) => radio.textContent),
     ).toEqual([
       "Aucun sous-projet",
-      "SP-CMD — Poste de commande",
-      "SP-ESS — Essais et mise en service",
+      "PRJ-001/SP-CMD — Poste de commande",
+      "PRJ-001/SP-ESS — Essais et mise en service",
     ]);
   });
 
@@ -134,7 +134,9 @@ describe("the submenu « Sous-projet » of a line", () => {
     render(estimateGrid());
     const menu = await openSubmenu(WIRING, "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     await waitFor(() => {
       expect(sent(client, LINE)).toHaveLength(1);
@@ -194,8 +196,8 @@ describe("the submenu « Sous-projet » of a line", () => {
   });
 
   it("tells the refusal of a sub-project that has actual costs at the row, naming the sub-project [WF-PRJ-0050-A]", async () => {
-    // Le passage à un autre sous-projet d'une ligne d'une tâche démarrée, dont le sous-projet a reçu
-    // des coûts réels, est refusé et nomme ce sous-projet.
+    // Le passage à un autre sous-projet d'une ligne d'une tâche démarrée, dont le sous-projet a
+    // reçu des coûts réels, est refusé et nomme ce sous-projet.
     const client = serve({
       [LINE]: {
         problem: example("estimate_line_subproject_has_actual_costs") as Problem & { status: 422 },
@@ -204,7 +206,9 @@ describe("the submenu « Sous-projet » of a line", () => {
     render(estimateGrid());
     const menu = await openSubmenu(WIRING, "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     const alert = await screen.findByRole("alert");
     const row = installation.items[WIRING]?.row_number ?? 0;
@@ -228,7 +232,9 @@ describe("the submenu « Sous-projet » of a line", () => {
     await select(WIRING, COMMISSIONING);
     const menu = await openSubmenu(WIRING, "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     await waitFor(() => {
       expect(sent(client, LINE)).toHaveLength(3);
@@ -251,7 +257,9 @@ describe("the submenu « Sous-projet » of a line", () => {
     await select(THREE[0], THREE[2]);
     const menu = await openSubmenu(THREE[0], "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     const second = installation.items[THREE[1]]?.row_number ?? 0;
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -274,7 +282,7 @@ describe("the submenu « Sous-projet » of a line", () => {
     await select(THREE[0], THREE[2]);
     const menu = await openSubmenu(THREE[0], "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-CMD — Poste de commande" }),
+      within(menu).getByRole("menuitemradio", { name: "PRJ-001/SP-CMD — Poste de commande" }),
     );
     await waitFor(() => {
       expect(sent(client, LINE)).toHaveLength(1);
@@ -288,7 +296,7 @@ describe("the submenu « Sous-projet » of a line", () => {
     render(estimateGrid(threeLines()));
     const menu = await openSubmenu(THREE[0], "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-CMD — Poste de commande" }),
+      within(menu).getByRole("menuitemradio", { name: "PRJ-001/SP-CMD — Poste de commande" }),
     );
     expect(sent(client, LINE)).toHaveLength(0);
     expect(router.refresh).not.toHaveBeenCalled();
@@ -300,7 +308,9 @@ describe("the submenu « Sous-projet » of a line", () => {
     render(estimateGrid());
     const first = await openSubmenu(WIRING, "Sous-projet");
     await userEvent.click(
-      within(first).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(first).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     await waitFor(() => {
       expect(sent(client, LINE)).toHaveLength(1);
@@ -381,7 +391,9 @@ describe("the submenu « Sous-projet » of a line of the remaining to commit", (
     expect(cellAt(WIRING, "subproject")).toHaveAttribute("aria-readonly", "true");
     const menu = await openSubmenu(WIRING, "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     await waitFor(() => {
       expect(sent(client, LINE)).toHaveLength(1);
@@ -397,7 +409,9 @@ describe("the submenu « Sous-projet » of a line of the remaining to commit", (
     expect(cellAt(COMMISSIONING, "subproject")).toHaveTextContent("Poste de commande");
     const menu = await openSubmenu(COMMISSIONING, "Sous-projet");
     await userEvent.click(
-      within(menu).getByRole("menuitemradio", { name: "SP-ESS — Essais et mise en service" }),
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
     );
     await waitFor(() => {
       expect(cellAt(COMMISSIONING, "subproject")).toHaveTextContent("Essais et mise en service");

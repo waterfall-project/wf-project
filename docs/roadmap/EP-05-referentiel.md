@@ -907,6 +907,9 @@ donne un droit.
   `INACTIVE_REFERENCE_OBJECT` sur `/parent_id`, jugé sur le parent envoyé quand il change ; un
   parent inconnu par `UNKNOWN_ORG_NODE`, absent par `VALUE_REQUIRED` (`null` est la racine) ; un
   seul motif, inconnu, puis boucle, puis désactivé ;
+- écart : `WF-REF-0070-A` — « Un nœud placé avant un frère se lit avant lui, à la réouverture comme pour un autre utilisateur ; un nœud créé sans rang prend le dernier parmi ses frères. » :
+  ajouté par la spécification 1.0.11 (#4945) ; EP-38 le réalise, avec le rang des nœuds, sa
+  migration et le contrat ;
 - `WF-ADM-0030-A` — « Un utilisateur rattaché à un nœud ne dispose d'aucun accès supplémentaire. » :
   les permissions effectives d'un compte rattaché sont celles de ses rôles, et une action refusée
   avant le rattachement l'est encore après ;

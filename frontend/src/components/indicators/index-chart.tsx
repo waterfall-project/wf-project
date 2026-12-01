@@ -10,10 +10,11 @@
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * indicators beside it when the address asks a date (`as_of`): the evolution always runs to the
- * current day. The table of the values is the text alternative of the chart: each point, its revision, its
- * date in local time, its value or why it has none, and its zone by `Signal` (WF-IHM-0070). The
- * chart draws the values as the API wrote them, the strings themselves: ECharts reads a position
- * from them, and the figures shown are formatted from the same strings (`formatDecimal`).
+ * current day. The table of the values is the text alternative of the chart: each point, its
+ * revision, its date in local time, its value or why it has none, and its zone by `Signal`
+ * (WF-IHM-0070). The chart draws the values as the API wrote them, the strings themselves: ECharts
+ * reads a position from them, and the figures shown are formatted from the same strings
+ * (`formatDecimal`).
  */
 "use client";
 
@@ -54,7 +55,9 @@ const FIELDS = {
   schedule: { point: "schedule_index", watch: "schedule_watch", alert: "schedule_alert" },
 } as const;
 
-/** The name of a scope: the project and « unassigned » by the catalogue, a sub-project by its label. */
+/**
+ * The name of a scope: the project and « unassigned » by the catalogue, a sub-project by its label.
+ */
 function useScopeName() {
   const t = useTranslations();
   return useCallback(

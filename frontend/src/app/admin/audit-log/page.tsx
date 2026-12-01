@@ -86,19 +86,13 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 function AuditHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("auditLog")}
-      icon={FUNCTION_ICONS.audit_log}
-      density={FUNCTION_DENSITY.audit_log}
-    />
-  );
+  return <PageHeader title={t("auditLog")} icon={FUNCTION_ICONS.audit_log} />;
 }
 
 /**
- * The authors and the projects the whole journal names, to choose among in its filters: the accounts
- * by the names they show today, deactivated ones included, none for an anonymised one (WF-ADM-0060),
- * the projects by their codes and labels, whether the session may open them or not.
+ * The authors and the projects the whole journal names, to choose among in its filters: the
+ * accounts by the names they show today, deactivated ones included, none for an anonymised one
+ * (WF-ADM-0060), the projects by their codes and labels, whether the session may open them or not.
  */
 async function readFacets(): Promise<{
   readonly authors: AuthorChoice[];

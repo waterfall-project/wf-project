@@ -114,11 +114,7 @@ describe("the refusal of a cell that would leave a task without a working hour (
     render(grid(estimate));
     cell(LABOUR, "resource_role").focus();
     await userEvent.keyboard("{Enter}");
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Rôle" }),
-      "Monteur câbleur",
-    );
-    await userEvent.keyboard("{Tab}");
+    await userEvent.keyboard("{Control>}a{/Control}Monteur{Enter}{Tab}");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Une tâche n’aurait plus aucune heure travaillée");
     expect(alert).toHaveTextContent("Rôle dont le calendrier n’a aucune heure");
@@ -131,9 +127,9 @@ describe("the refusal of a cell that would leave a task without a working hour (
   });
 
   it("names the roles of the refusal of the contract as it gives them, though the roles the session reads do not hold the monteur câbleur [WF-PLA-0010-A]", async () => {
-    // An estimator reads the active roles alone (`resource_settings.read` missing), and here not the
-    // monteur câbleur: no line of the grid bears it, no role read names it; the refusal of the contract
-    // names it itself (#1684).
+    // An estimator reads the active roles alone (`resource_settings.read` missing), and here not
+    // the monteur câbleur: no line of the grid bears it, no role read names it; the refusal of the
+    // contract names it itself (#1684).
     const client = fakeClient({
       [LINE]: { problem: example("estimate_line_without_hours") as Problem & { status: 422 } },
     });
@@ -166,11 +162,7 @@ describe("the refusal of a cell that would leave a task without a working hour (
     );
     cell(LABOUR, "resource_role").focus();
     await userEvent.keyboard("{Enter}");
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Rôle" }),
-      "Technicien de mise en service",
-    );
-    await userEvent.keyboard("{Tab}");
+    await userEvent.keyboard("{Control>}a{/Control}Technicien{Enter}{Tab}");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
       "Rôle dont le calendrier n’a aucune heure : Monteur câbleur (MONT-CAB).",

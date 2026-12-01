@@ -48,9 +48,9 @@ from waterfall.core.revisions.interface.bases import (
     differential_base,
     differential_up_to_date,
     holds_its_lineages,
+    in_no_base,
     not_a_base,
     read_against_base,
-    structures_but_bases,
 )
 
 # ``closing`` (US-1380/L1): what the later modules do before a revision is marked or abandoned.
@@ -61,6 +61,12 @@ from waterfall.core.revisions.interface.closing import (
     RevisionClosing,
     closers,
     register_closing,
+)
+
+# ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples.
+from waterfall.core.revisions.interface.inventory import (
+    count_marked_revisions,
+    sampled_marked_revisions,
 )
 
 # ``marking`` (US-0970; what EP-07 keeps, US-1490/L1, US-1500/L2; the indicators, EP-10).
@@ -326,6 +332,7 @@ __all__ = [
     "consume_own_estimate",
     "copy_consumed_estimate",
     "copy_revision",
+    "count_marked_revisions",
     "create_differential",
     "create_own_estimate",
     "create_project_partitions",
@@ -339,6 +346,7 @@ __all__ = [
     "differential_up_to_date",
     "hold_current_revision",
     "holds_its_lineages",
+    "in_no_base",
     "keep_project_ratios",
     "last_marked_at_instant",
     "last_marked_revision",
@@ -407,6 +415,7 @@ __all__ = [
     "revisions_present",
     "run_marking",
     "run_merge",
+    "sampled_marked_revisions",
     "structure_commands",
     "structure_counted",
     "structure_counters",
@@ -414,7 +423,6 @@ __all__ = [
     "structure_in_revision",
     "structure_phase_conditions",
     "structure_rescheduled",
-    "structures_but_bases",
     "submit_marking",
     "submit_merge",
     "update_rates",

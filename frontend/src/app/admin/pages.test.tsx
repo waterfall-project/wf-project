@@ -725,8 +725,8 @@ describe("the access roles", () => {
     server.answers = { ...server.answers, "GET /me": "me_estimator" };
     const matrix = rows(rendered(await AccessRolesPage(searched())), "Permissions par fonction");
     // A header, forty permissions of the functions — the functions in reading alone read only
-    // (#739) —, the consultation of the journal of audit, the two of the installation (FBS-1.6), eight
-    // irreversible and two structuring.
+    // (#739) —, the consultation of the journal of audit, the two of the installation (FBS-1.6),
+    // eight irreversible and two structuring.
     expect(matrix).toHaveLength(54);
     // Named by the catalogue, never by a code of the FBS (#518).
     expect(matrix).toContain(
@@ -869,11 +869,13 @@ describe("the state of the system", () => {
   });
 });
 
-/** The sort the server gives the backups unasked, which the page asks when the address says nothing. */
+/**
+ * The sort the server gives the backups unasked, which the page asks when the address says nothing.
+ */
 
 describe("the accounts, the size of the pages", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await UsersPage(searched(search));

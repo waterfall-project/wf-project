@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { LEAVING_REVISION_102, WAY_BACK_PATH_IN_SERVICE, WORKING } from "./bounds";
 import { compile } from "./compile";
 import { setExpanded } from "./hydration";
-import { inService, test } from "./mode";
+import { test } from "./mode";
 
 // The session of the fake back grants the whole catalogue of permissions: every function
 // of the navigation is offered.
@@ -50,9 +50,9 @@ test("a user who opened no project reads the cost settings, then the resource se
   await expect(page.getByRole("link", { name: "Retour au projet" })).toHaveCount(0);
 });
 
-// Against the fake back only: the service serves no portfolio (EP-11 lifts it) and no status
-// screen (EP-13 lifts it, #2307); the administration is read elsewhere, under `@administration`
-// (listed as not replayed in the guide).
+// Against the fake back only: the service serves no portfolio (EP-11 lifts it); the administration
+// and the state of the system are reached below, under `@administration` (listed as not replayed
+// in the guide).
 test("a user who opened no project reaches the portfolio, the administration and the status screen from `/` [WF-IHM-0010-A]", async ({
   page,
 }) => {
@@ -66,26 +66,16 @@ test("a user who opened no project reaches the portfolio, the administration and
   await expect(page.getByRole("link", { name: "Retour au projet" })).toHaveCount(0);
 });
 
-// Played in service too (`@shared @administration`, US-1330): the account that reads the administration
-// and the state, opened from the screen it signed in at.
+// Played in service too (`@shared @administration`, US-1330): the account that reads the
+// administration and the state, opened from the screen it signed in at.
 test("a user who opened no project reaches the administration and the status screen from the navigation [WF-IHM-0010-A] @shared @administration", async ({
   page,
 }) => {
   // The screens of their own reached by a click, compiled first (`e2e/compile.ts`).
-  await compile(page.request, "/admin/users", ...(inService ? [] : ["/system"]));
+  await compile(page.request, "/admin/users", "/system");
   await page.goto("/account");
   await open(page, "Gestion des utilisateurs", "Administration");
   await expect(page).toHaveURL("/admin/users");
-  if (inService) {
-    // The service does not serve the state of the system before EP-13 (`getSystemStatus`): its link
-    // is offered, and the screen is read against the fake back alone.
-    await expect(
-      page.getByRole("navigation", { name: "Fonctions" }).getByRole("link", {
-        name: "Surveillance de l’état du système",
-      }),
-    ).toBeVisible();
-    return;
-  }
   await open(page, "Surveillance de l’état du système", "Administration");
   await expect(page).toHaveURL("/system");
   await expect(page).toHaveTitle("Surveillance de l’état du système — Waterfall");
@@ -94,36 +84,39 @@ test("a user who opened no project reaches the administration and the status scr
 });
 
 // Played in service too (`@shared`, EP-08): it leads to the risks of PRJ-001, which the service
-// serves, and leaves the project by a function the service serves too — the settings of costs, the
-// portfolio being EP-11's.
+// serves, and leaves the project by a function the service serves too — the settings of indicators
+// (#5021), the portfolio being EP-11's.
 test("the way back to the previous project from a function outside any project finds the same context [WF-IHM-0010-A] @shared", async ({
   page,
 }) => {
   if (inService) test.setTimeout(WAY_BACK_PATH_IN_SERVICE);
   // From the risks, not from the remaining to commit: the remaining of PRJ-001 is the slowest read
-  // of the service (#4326), which the path does not need, and which took it from 26 to 37 s, past
-  // the 30 s of a test, under `test.slow` (#4714). The screen of its own reached by a click,
-  // compiled first (`e2e/compile.ts`).
-  await compile(page.request, "/reference/costs");
+  // of the service (#4326), which the path does not need (#4714). The function outside any project
+  // is the settings of indicators, not of costs: the screen of costs reads five lists of the
+  // service at each of its three visits, the one of indicators reads the settings once. Played six
+  // at once, eighteen times: 12.4 s on average with the costs, 5.2 s with the indicators (#5021).
+  // The screen of its own reached by a click, compiled first (`e2e/compile.ts`).
+  await compile(page.request, "/reference/indicators");
   await page.goto(`${IN_PROJECT}/risks${CONTEXT}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gestion des risques");
   await expect(page).toHaveTitle(
     "Gestion des risques · Modernisation du poste de commande — Waterfall",
   );
 
-  await open(page, "Paramètres de coûts", "Paramètres applicatifs");
+  await open(page, "Paramètres d’indicateurs", "Paramètres applicatifs");
   await page.getByRole("link", { name: "Retour au projet" }).click();
   await expect(page).toHaveURL(`${IN_PROJECT}/risks${CONTEXT}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gestion des risques");
 
   // The context outlives the page: a new visit to a function outside any project leads
   // back to it, from the cookie of the front.
-  await page.goto("/reference/costs");
+  await page.goto("/reference/indicators");
   await page.getByRole("link", { name: "Retour au projet" }).click();
   await expect(page).toHaveURL(`${IN_PROJECT}/risks${CONTEXT}`);
 });
 
-// Played in service too (`@shared`, EP-06): it leads to the planning of PRJ-001, which the service serves.
+// Played in service too (`@shared`, EP-06): it leads to the planning of PRJ-001, which the service
+// serves.
 test("the address of a project leads to its revision, the reading context and its filters kept, the way to the screens of the revision then offered [WF-IHM-0010-A] @shared", async ({
   page,
 }) => {
@@ -157,6 +150,6 @@ test("a screen of the project itself, read without a revision, offers the functi
 // Played in service too (`@shared`, EP-04): the home is served (US-0920/L2).
 test("the tab bears the icon of the product @shared", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Projets — Waterfall");
+  await expect(page).toHaveTitle("Liste des projets — Waterfall");
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /^\/icon\.svg/);
 });

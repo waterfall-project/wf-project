@@ -70,7 +70,8 @@ export function AmountDeltasTable({ deltas }: { readonly deltas: readonly Amount
 export function AmountDeltasCommand({ deltas }: { readonly deltas: readonly AmountDelta[] }) {
   const t = useTranslations("grid.compared.amountDeltas");
   const [open, setOpen] = useState(false);
-  // The dialog has no trigger of Radix to give the focus back to: the command is the one it opened from.
+  // The dialog has no trigger of Radix to give the focus back to: the command is the one it opened
+  // from.
   const command = useRef<HTMLButtonElement>(null);
   return (
     <>

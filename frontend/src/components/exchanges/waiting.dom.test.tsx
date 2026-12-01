@@ -20,8 +20,8 @@ import { ImportReport } from "./import-report";
 import { exportOffers } from "./offers";
 
 // The commands of the exchanges that start a background task wait for it, saying so (#3103); the
-// rest of the screen is in `exchanges.dom.test.tsx`. The server of Next, as far as the exchanges need
-// it, and its router, whose refresh reads the screen anew.
+// rest of the screen is in `exchanges.dom.test.tsx`. The server of Next, as far as the exchanges
+// need it, and its router, whose refresh reads the screen anew.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));

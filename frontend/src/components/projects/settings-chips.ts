@@ -51,7 +51,9 @@ export function useSubprojectChips(actualCosts: boolean | undefined): FilterChip
   return kit.chips;
 }
 
-/** The chips of the capacities and of the state of the accounts the contributors are restricted to. */
+/**
+ * The chips of the capacities and of the state of the accounts the contributors are restricted to.
+ */
 export function useContributorChips(
   kinds: readonly ContributorKind[] | undefined,
   active: boolean | undefined,

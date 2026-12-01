@@ -3,14 +3,20 @@
 import { describe, expect, it } from "vitest";
 
 import { example } from "@/test/fixtures";
+import { entryReference } from "@/test/reference";
 
 import type { NodeList } from "./nodes";
 import {
   bodyOf,
   gestureOfKey,
   gesturesOn,
+  keysOf,
+  LINES_FIRST,
+  menuOn,
+  TASKS_FIRST,
   dropOf,
   moveOf,
+  type EntryReference,
   refusalsOn,
   shownOn,
   type StructureGestures,
@@ -37,23 +43,39 @@ const TRANSPORT = row("Transport exceptionnel");
 const MILESTONE = row("Réception usine");
 
 const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
-const CATEGORY = {
-  id: "01926f3a-7c00-7000-8000-000000000405",
-  label: "Matériel",
-  active: true,
-  kind: "non_labor",
-} as const;
-const ROLE = { id: "01926f3a-7c00-7000-8000-000000000406", label: "Ingénieur", active: true };
+// What a line is created from, read from the examples of the contract: a category of expense, a
+// role and the category of labour that role belongs to.
+const ENTRY = entryReference();
+const ROLE = ENTRY.roles.find((role) => role.is_active) ?? fail("no active role");
+const LABOUR = ENTRY.categories.find((each) => each.cost_category_id === ROLE.cost_category_id);
+const CATEGORY =
+  ENTRY.categories.find((each) => each.is_active && each.cost_type_kind === "non_labor") ??
+  fail("no category of expense");
+
+/** Fail the file, for an example that lacks what a test reads. */
+function fail(message: string): never {
+  throw new Error(message);
+}
+
+/** The reference data, with the categories and the roles replaced. */
+function entryOf(
+  categories: EntryReference["categories"],
+  roles: EntryReference["roles"],
+): EntryReference {
+  return { ...ENTRY, categories, roles };
+}
+
 /** What a grid offers, the tasks and the lines unless said. */
 function offered(patch: Partial<StructureGestures> = {}): StructureGestures {
   return {
     structure: STRUCTURE,
     tasks: true,
     lines: true,
-    categories: [CATEGORY],
-    roles: [ROLE],
+    entry: ENTRY,
+    employed: [],
     rows: estimate.items,
     version: 4,
+    layout: TASKS_FIRST,
     ...patch,
   };
 }
@@ -86,29 +108,30 @@ describe("the gestures a row takes", () => {
       "down",
       "delete",
     ]);
-    const NONE = { categories: undefined, roles: undefined };
-    expect(gesturesOn(LEAF, offered(NONE))).toEqual([
+    expect(gesturesOn(LEAF, offered({ entry: undefined }))).toEqual([
       "below",
       "child",
       "outdent",
       "down",
       "delete",
     ]);
-    const INACTIVE = { categories: [{ ...CATEGORY, active: false }], roles: [] };
-    expect(gesturesOn(LINE, offered(INACTIVE))).toEqual(["down", "delete"]);
-    // A category of labour or of provision is not offered, so that alone it offers no line.
-    const OTHER = [
-      { ...CATEGORY, kind: "labor" },
-      { ...CATEGORY, kind: "provision" },
-    ] as const;
-    expect(gesturesOn(LINE, offered({ categories: OTHER, roles: [] }))).toEqual(["down", "delete"]);
-    // A role alone, or a category of expense alone, offers it.
-    expect(gesturesOn(LINE, offered({ categories: undefined }))).toEqual([
-      "line",
-      "down",
-      "delete",
-    ]);
-    expect(gesturesOn(LINE, offered({ roles: undefined }))).toEqual(["line", "down", "delete"]);
+    const INACTIVE = entryOf(
+      ENTRY.categories.map((each) => ({ ...each, is_active: false })),
+      [],
+    );
+    expect(gesturesOn(LINE, offered({ entry: INACTIVE }))).toEqual(["down", "delete"]);
+    // A category of labour without a role, or of provision, is not offered, so that alone it offers
+    // no line.
+    const OTHER = entryOf(
+      ENTRY.categories.filter((each) => each.cost_type_kind !== "non_labor"),
+      [],
+    );
+    expect(gesturesOn(LINE, offered({ entry: OTHER }))).toEqual(["down", "delete"]);
+    // A role alone — its category of labour —, or a category of expense alone, offers it.
+    const LABOUR_ONLY = entryOf(LABOUR === undefined ? [] : [LABOUR], ENTRY.roles);
+    expect(gesturesOn(LINE, offered({ entry: LABOUR_ONLY }))).toEqual(["line", "down", "delete"]);
+    const EXPENSE_ONLY = entryOf([CATEGORY], []);
+    expect(gesturesOn(LINE, offered({ entry: EXPENSE_ONLY }))).toEqual(["line", "down", "delete"]);
     // A line moves where the grid lists the lines.
     expect(gesturesOn(LINE, offered({ lines: false }))).toEqual([]);
     expect(gesturesOn(undefined, offered({ tasks: false }))).toEqual([]);
@@ -204,37 +227,43 @@ describe("the gestures a milestone makes unavailable [WF-PLA-0050-A]", () => {
 
 describe("the gesture a key asks", () => {
   it("asks a task below on Insert, a line below a line, a first task from no row", () => {
-    expect(gestureOfKey(LEAF, PRESSED)).toBe("below");
-    expect(gestureOfKey(LINE, PRESSED)).toBe("line");
-    expect(gestureOfKey(undefined, PRESSED)).toBe("first");
+    expect(gestureOfKey(LEAF, PRESSED, TASKS_FIRST)).toBe("below");
+    expect(gestureOfKey(LINE, PRESSED, TASKS_FIRST)).toBe("line");
+    expect(gestureOfKey(undefined, PRESSED, TASKS_FIRST)).toBe("first");
   });
 
   it("asks a sub-task on Alt+Insert, a line on Ctrl+Insert, the deletion on Ctrl+Delete", () => {
-    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true })).toBe("child");
-    expect(gestureOfKey(LEAF, { ...PRESSED, ctrlKey: true })).toBe("line");
-    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete", ctrlKey: true })).toBe("delete");
+    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true }, TASKS_FIRST)).toBe("child");
+    expect(gestureOfKey(LEAF, { ...PRESSED, ctrlKey: true }, TASKS_FIRST)).toBe("line");
+    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete", ctrlKey: true }, TASKS_FIRST)).toBe(
+      "delete",
+    );
   });
 
   it("asks an indentation on Alt+Shift+Right, an outdentation on Alt+Shift+Left, a move by a rank on Alt+Shift+Up and Down", () => {
     const arrow = { ...PRESSED, key: "ArrowRight", altKey: true, shiftKey: true };
-    expect(gestureOfKey(LEAF, arrow)).toBe("indent");
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowLeft" })).toBe("outdent");
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowUp" })).toBe("up");
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowDown" })).toBe("down");
+    expect(gestureOfKey(LEAF, arrow, TASKS_FIRST)).toBe("indent");
+    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowLeft" }, TASKS_FIRST)).toBe("outdent");
+    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowUp" }, TASKS_FIRST)).toBe("up");
+    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowDown" }, TASKS_FIRST)).toBe("down");
     // Shift and an arrow alone extend the selection.
-    expect(gestureOfKey(LEAF, { ...arrow, key: "ArrowDown", altKey: false })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...arrow, shiftKey: false })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...arrow, altKey: false })).toBeUndefined();
+    expect(
+      gestureOfKey(LEAF, { ...arrow, key: "ArrowDown", altKey: false }, TASKS_FIRST),
+    ).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, shiftKey: false }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, altKey: false }, TASKS_FIRST)).toBeUndefined();
     // AltGr is Ctrl and Alt together, and Cmd is the Mac's own.
-    expect(gestureOfKey(LEAF, { ...arrow, ctrlKey: true })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...arrow, metaKey: true })).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, ctrlKey: true }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...arrow, metaKey: true }, TASKS_FIRST)).toBeUndefined();
   });
 
   it("leaves Shift+Insert to the paste, a bare Delete to the cell, and any other key", () => {
-    expect(gestureOfKey(LEAF, { ...PRESSED, shiftKey: true })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete" })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...PRESSED, key: "a" })).toBeUndefined();
-    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true, ctrlKey: true })).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...PRESSED, shiftKey: true }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...PRESSED, key: "Delete" }, TASKS_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...PRESSED, key: "a" }, TASKS_FIRST)).toBeUndefined();
+    expect(
+      gestureOfKey(LEAF, { ...PRESSED, altKey: true, ctrlKey: true }, TASKS_FIRST),
+    ).toBeUndefined();
   });
 });
 
@@ -242,11 +271,11 @@ describe("the body of the node a gesture creates", () => {
   const named = { label: "Étude", line: undefined };
   const line = {
     label: "Pièces",
-    line: { entry: { kind: "category", id: CATEGORY.id }, quantity: "2" },
+    line: { entry: { kind: "category", id: CATEGORY.cost_category_id }, quantity: "2" },
   } as const;
   const labour = {
     label: "Pièces",
-    line: { entry: { kind: "role", id: ROLE.id }, quantity: "2" },
+    line: { entry: { kind: "role", id: ROLE.resource_role_id }, quantity: "2" },
   } as const;
 
   it("places a task below a row after it among its siblings, by the node it follows", () => {
@@ -275,17 +304,48 @@ describe("the body of the node a gesture creates", () => {
     expect(bodyOf("line", LEAF, labour)).toEqual({
       kind: "estimate_line",
       parent_id: LEAF.node_id,
-      estimate_line: { label: "Pièces", resource_role_id: ROLE.id, quantity: "2" },
+      estimate_line: { label: "Pièces", resource_role_id: ROLE.resource_role_id, quantity: "2" },
     });
     expect(bodyOf("line", LEAF, line)).toEqual({
       kind: "estimate_line",
       parent_id: LEAF.node_id,
-      estimate_line: { label: "Pièces", cost_category_id: CATEGORY.id, quantity: "2" },
+      estimate_line: {
+        label: "Pièces",
+        cost_category_id: CATEGORY.cost_category_id,
+        quantity: "2",
+      },
+    });
+  });
+
+  it("places a line after the line a dialog has just created, in the order they are entered [US-3650]", () => {
+    expect(bodyOf("line", LEAF, line, "created-1")).toEqual({
+      kind: "estimate_line",
+      parent_id: LEAF.node_id,
+      after_node_id: "created-1",
+      estimate_line: {
+        label: "Pièces",
+        cost_category_id: CATEGORY.cost_category_id,
+        quantity: "2",
+      },
+    });
+    expect(bodyOf("line", LINE, line, "created-2")).toEqual({
+      kind: "estimate_line",
+      parent_id: LINE.parent_id,
+      after_node_id: "created-2",
+      estimate_line: {
+        label: "Pièces",
+        cost_category_id: CATEGORY.cost_category_id,
+        quantity: "2",
+      },
     });
   });
 
   it("places a line under a task, or below a line after it", () => {
-    const estimateLine = { label: "Pièces", cost_category_id: CATEGORY.id, quantity: "2" };
+    const estimateLine = {
+      label: "Pièces",
+      cost_category_id: CATEGORY.cost_category_id,
+      quantity: "2",
+    };
     expect(bodyOf("line", LEAF, line)).toEqual({
       kind: "estimate_line",
       parent_id: LEAF.node_id,
@@ -509,5 +569,51 @@ describe("the nodes a differential removes", () => {
     expect(dropOf([BEFORE], REMOVED, "after", scope)).toBeUndefined();
     expect(dropOf([BEFORE], REMOVED, "before", scope)).toBeUndefined();
     expect(dropOf([REMOVED], MOUNTING, "into", scope)).toBeUndefined();
+  });
+});
+
+describe("the layout a grid gives its gestures [US-3670]", () => {
+  const lines = offered({ layout: LINES_FIRST });
+
+  it("offers a task a line first, then its moves and deletion, then the gestures of the tasks", () => {
+    expect(shownOn(LEAF, lines)).toEqual(["line", "down", "delete", "below", "child", "outdent"]);
+    expect(shownOn(LEAF, lines)[0]).toBe("line");
+    const { body, submenu } = menuOn(LEAF, lines);
+    expect(body[0]).toBe("line");
+    expect(body).toContain("delete");
+    expect(submenu).toEqual(expect.arrayContaining(["below", "child"]));
+    expect(body).not.toContain("below");
+  });
+
+  it("offers a line after the line first, and no submenu of tasks", () => {
+    const { body, submenu } = menuOn(LINE, lines);
+    expect(body[0]).toBe("line");
+    expect(submenu).toEqual([]);
+  });
+
+  it("asks a line of a summary or a milestone on Insert, which takes none: the gesture is not offered [US-3670]", () => {
+    for (const row of [SUMMARY, MILESTONE]) {
+      expect(gestureOfKey(row, PRESSED, LINES_FIRST)).toBe("line");
+      expect(gesturesOn(row, lines)).not.toContain("line");
+    }
+  });
+
+  it("keeps the order of the planning, with no submenu", () => {
+    const { body, submenu } = menuOn(LEAF, offered());
+    expect(body[0]).toBe("below");
+    expect(submenu).toEqual([]);
+  });
+
+  it("asks a line on Insert and the task below on Ctrl+Insert where the grid inserts lines", () => {
+    expect(gestureOfKey(LEAF, PRESSED, LINES_FIRST)).toBe("line");
+    expect(gestureOfKey(LINE, PRESSED, LINES_FIRST)).toBe("line");
+    expect(gestureOfKey(LEAF, { ...PRESSED, ctrlKey: true }, LINES_FIRST)).toBe("below");
+    expect(gestureOfKey(LEAF, { ...PRESSED, altKey: true }, LINES_FIRST)).toBe("child");
+    expect(gestureOfKey(undefined, PRESSED, LINES_FIRST)).toBe("first");
+    expect(keysOf("line", LINES_FIRST)).toBe("Insert");
+    expect(keysOf("below", LINES_FIRST)).toBe("Control+Insert");
+    expect(keysOf("child", LINES_FIRST)).toBe("Alt+Insert");
+    expect(keysOf("below", TASKS_FIRST)).toBe("Insert");
+    expect(keysOf("line", TASKS_FIRST)).toBe("Control+Insert");
   });
 });

@@ -13,10 +13,10 @@
  *
  * The totals row says how many the list holds — the elements of the work breakdown the filters
  * retain, by kind, never those shown for the context of what they retain (#574); the rows of the
- * answer for the others —, the search and the filters applying to it (WF-IHM-0130), never a sum. The
- * sub-projects and the contributors sort by the columns of the contract, the server sorting, as the
- * address asks it under the names of their grid. The work breakdown is edited in its grid, as the
- * project lists `update_work_breakdown`, its commands in its bar and in the menu of its cells
+ * answer for the others —, the search and the filters applying to it (WF-IHM-0130), never a sum.
+ * The sub-projects and the contributors sort by the columns of the contract, the server sorting, as
+ * the address asks it under the names of their grid. The work breakdown is edited in its grid, as
+ * the project lists `update_work_breakdown`, its commands in its bar and in the menu of its cells
  * (`breakdown-commands.tsx`, EP-14/L44c).
  */
 "use client";
@@ -25,9 +25,10 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { DenseGrid } from "@/components/grid/dense-grid";
+import type { GridConfig } from "@/components/grid/columns";
 import type { GridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
-import { formatLocale } from "@/i18n/format";
+import { formatConjunction } from "@/i18n/format";
 
 import { useBreakdownCommands, useBreakdownRows } from "./breakdown-commands";
 import { useContributorRows } from "./contributor-commands";
@@ -56,7 +57,10 @@ interface GridProps<Row, Sort extends string> {
   readonly rows: readonly Row[];
   readonly query: GridQuery<Sort>;
   readonly preferences: GridPreferences | undefined;
-  /** The filters of the screen, which the bar of the grid folds into its panel (#2916); none, no panel. */
+  /**
+   * The filters of the screen, which the bar of the grid folds into its panel (#2916); none, no
+   * panel.
+   */
   readonly panel?: ReactNode;
 }
 
@@ -83,13 +87,24 @@ export type SettingsGridProps =
     } & GridProps<Subproject, SubprojectSort>)
   | ({
       readonly kind: "contributors";
-      /** The capacities the address restricts the contributors to, and the state of their accounts. */
+      /**
+       * The capacities the address restricts the contributors to, and the state of their accounts.
+       */
       readonly kinds?: readonly ContributorKind[] | undefined;
       readonly active?: boolean | undefined;
     } & GridProps<Contributor, ContributorSort>);
 
 /** The grid of the sub-projects, with the columns of the commands of its rows. */
 const EDITABLE_SUBPROJECT_GRID = subprojectGrid(true);
+
+/**
+ * The grid of the work breakdown once its commands give its rows handles (US-3700): the column of
+ * the handles numbers the rows by their place among those shown, as the API numbers none of them.
+ */
+const EDITED_BREAKDOWN_GRID: GridConfig<BreakdownRow, never, null> = {
+  ...BREAKDOWN_GRID,
+  handles: true,
+};
 
 /** Render the grid of the sub-projects, each row as the server last answered it. */
 function SubprojectGrid({
@@ -133,7 +148,7 @@ function BreakdownGrid({
   const chips = useBreakdownChips(kinds);
   const locale = useLocale();
   const shown = useBreakdownRows(rows);
-  const commands = useBreakdownCommands();
+  const commands = useBreakdownCommands(shown);
   const retained = BREAKDOWN_KINDS.map((kind) => ({
     kind,
     count: shown.filter((row) => row.matched && row.kind === kind).length,
@@ -142,13 +157,13 @@ function BreakdownGrid({
     .map((counted) => t("retained", counted));
   return (
     <DenseGrid
-      config={BREAKDOWN_GRID}
+      config={commands?.drag === undefined ? BREAKDOWN_GRID : EDITED_BREAKDOWN_GRID}
       rows={shown}
       totals={null}
       totalsCaption={() =>
         retained.length === 0
           ? t(shown.length === 0 && !filtered ? "noOrderItem" : "noneRetained")
-          : new Intl.ListFormat(formatLocale(locale), { type: "conjunction" }).format(retained)
+          : formatConjunction(retained, locale)
       }
       query={query}
       preferences={preferences}

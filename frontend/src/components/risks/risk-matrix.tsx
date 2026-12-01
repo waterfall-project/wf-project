@@ -31,7 +31,10 @@ function useLevelName() {
       : t("between", { lower: formatPercent(lower, locale), upper: formatPercent(upper, locale) });
 }
 
-/** Render the counts of the matrix: its axes named by their bounds, each cell by its signal and count. */
+/**
+ * Render the counts of the matrix: its axes named by their bounds, each cell by its signal and
+ * count.
+ */
 export function RiskCountsTable({ matrix }: { readonly matrix: RiskMatrix }) {
   const t = useTranslations("risks.matrix");
   const name = useLevelName();

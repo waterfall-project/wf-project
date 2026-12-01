@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The columns the grid of the estimate offers, for the tests of its settings: its own, and those of
- * the difference to a base, whatever it reads (US-2340). An account that set the grid before has not
- * seen the latter: they are hidden, as any column it did not know (US-0650). A module of the
+ * the difference to a base, whatever it reads (US-2340). An account that set the grid before has
+ * not seen the latter: they are hidden, as any column it did not know (US-0650). A module of the
  * browser, as the grid it names the columns of: tests of the project `dom` alone import it.
  */
 "use client";

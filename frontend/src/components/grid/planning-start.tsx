@@ -3,14 +3,14 @@
 /**
  * The planning start date of the structure a grid of the planning reads (WF-PLA-0020,
  * `CostStructure.planning_start_on`), above the grid: the day the automatic tasks without a
- * predecessor start on, shown as the server gives it; and, where the structure lists `edit_planning`,
- * the command that changes it (`updateCostStructure`), confirmed in a form that asks the day. The
- * server judges it on the default calendar: a day without a working hour is refused
- * (`NON_WORKING_DAY`), the refusal said under the field with the working day that follows, and
- * nothing is written. Written, the tasks the server redates take their place in the grid (the page
- * is read anew), the version the structure moved on to is told to the account of the grid, which
- * counts the write among its own so that its gestures wait for it, and the date shown is the one the
- * server answered while the page read is older.
+ * predecessor start on, shown as the server gives it; and, where the structure lists
+ * `edit_planning`, the command that changes it (`updateCostStructure`), confirmed in a form that
+ * asks the day. The server judges it on the default calendar: a day without a working hour is
+ * refused (`NON_WORKING_DAY`), the refusal said under the field with the working day that follows,
+ * and nothing is written. Written, the tasks the server redates take their place in the grid (the
+ * page is read anew), the version the structure moved on to is told to the account of the grid,
+ * which counts the write among its own so that its gestures wait for it, and the date shown is the
+ * one the server answered while the page read is older.
  */
 "use client";
 
@@ -46,7 +46,9 @@ export interface PlanningStartProps {
   readonly editable: boolean;
 }
 
-/** A date answered by a write, for the structure it was written in, with the version it moved on to. */
+/**
+ * A date answered by a write, for the structure it was written in, with the version it moved on to.
+ */
 interface Written {
   readonly structure: string;
   readonly on: PlanningDate;

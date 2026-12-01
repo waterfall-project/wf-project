@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The choice of a revision, in the banner of the reading context (US-2330, WF-IHM-0020): a button,
- * as narrow as an icon, whose accessible name says the revision chosen, and that opens a menu of the
- * revisions offered in the order the server lists them, the one chosen checked — as the choice of
- * the structure (`StructureChoice`). By the pointer as by the keyboard: the button opens the menu at
- * Enter, Space or the down arrow, the arrows go from one revision to the next, Enter chooses.
+ * as narrow as an icon, whose accessible name says the revision chosen, and that opens a menu of
+ * the revisions offered in the order the server lists them, the one chosen checked — as the choice
+ * of the structure (`StructureChoice`). By the pointer as by the keyboard: the button opens the
+ * menu at Enter, Space or the down arrow, the arrows go from one revision to the next, Enter
+ * chooses.
  *
- * `RevisionMenu` is the menu alone, which leaves to its caller what a choice does: the revision read
- * (`ReadRevisionChoice`), the base of a comparison (`BaseChoice`), whose button shows an icon of its
- * own. A choice only changes the address, from the
- * address last asked (`usePendingAddress`), shared by the screen between its banner and its grid
- * (`PendingAddress`): a filter of the sub-project chosen just before is kept (défaut n° 20 de
- * `typescript.md`); the menu shows the revision chosen checked until the page read anew arrives
- * (défaut n° 21).
+ * `RevisionMenu` is the menu alone, which leaves to its caller what a choice does: the revision
+ * read (`ReadRevisionChoice`), the base of a comparison (`BaseChoice`), whose button shows an icon
+ * of its own. A choice only changes the address, from the address last asked (`usePendingAddress`),
+ * shared by the screen between its banner and its grid (`PendingAddress`): a filter of the
+ * sub-project chosen just before is kept (défaut n° 20 de `typescript.md`); the menu shows the
+ * revision chosen checked until the page read anew arrives (défaut n° 21).
  *
  * Every prop of `ReadRevisionChoice` is data, the texts given translated: the banner, a server
  * component, hands it over (défaut n° 12).

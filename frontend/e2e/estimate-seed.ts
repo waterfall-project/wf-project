@@ -54,7 +54,9 @@ export interface SeededEstimate {
 
 /** What a path asks of the estimate beyond its nodes. */
 export interface EstimateOptions {
-  /** The annual inflation rate of the project, a ratio (`"0.02"`), set before its revision opens. */
+  /**
+   * The annual inflation rate of the project, a ratio (`"0.02"`), set before its revision opens.
+   */
   readonly inflation?: string;
   /** Date the task two years after the year of reference of the revision, a manual task. */
   readonly dated?: boolean;

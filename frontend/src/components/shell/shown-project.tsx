@@ -108,8 +108,8 @@ export function useShownProject(projectId: string | undefined): ShownProject | u
 
 /**
  * What reads, when asked, the label of the project the address shows — none when the screen has not
- * handed it on, or shows another —, without subscribing to it: the history of the messages notes the
- * project of the screen a notice was told on, and nothing renders again when it changes.
+ * handed it on, or shows another —, without subscribing to it: the history of the messages notes
+ * the project of the screen a notice was told on, and nothing renders again when it changes.
  */
 export function useShownProjectLabel(): () => string | undefined {
   const { read } = useContext(ShownContext);

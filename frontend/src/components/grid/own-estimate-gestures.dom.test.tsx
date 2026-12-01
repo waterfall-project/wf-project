@@ -11,6 +11,7 @@ import { OwnEstimateEntry } from "@/components/revisions/own-estimate-entry";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example, fakeClient, held } from "@/test/fixtures";
 import { SHOWN } from "@/test/grid-preferences";
+import { menuItemIn } from "@/test/menu";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
@@ -56,7 +57,8 @@ const UPDATE = {
 } as const;
 const [LABOUR, REWORK, RECABLING] = [4, 5, 6];
 const read = example("nodes_risk_estimate") as NodeList;
-// The rows as the page read them before the update: those the gestures touch, at a counter it moved.
+// The rows as the page read them before the update: those the gestures touch, at a counter it
+// moved.
 const BEFORE = 0;
 const estimate: NodeList = {
   ...read,
@@ -128,7 +130,7 @@ async function openMenu(row: number): Promise<HTMLElement> {
 
 async function choose(row: number, name: string) {
   const menu = await openMenu(row);
-  await userEvent.click(within(menu).getByRole("menuitem", { name }));
+  await userEvent.click(await menuItemIn(menu, name));
 }
 
 /** The last of the items a submenu lists. */
@@ -153,8 +155,7 @@ function counterOf(row: number): number {
 async function enterRole(): Promise<void> {
   cell(LABOUR, "resource_role").focus();
   await userEvent.keyboard("{Enter}");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Rôle" }), "Monteur câbleur");
-  await userEvent.keyboard("{Tab}");
+  await userEvent.keyboard("{Control>}a{/Control}Monteur{Enter}{Tab}");
 }
 
 describe("the gestures on an own estimate in arrears whose update signals nothing", () => {
@@ -220,8 +221,8 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
   it("withholds the inscription to the timelines after the update, and tells to enter it again [US-3140] [WF-RIS-0070-A]", async () => {
     const client = fakeClient({ ...UPDATE, [TRACKING]: "node_tracked" });
     server.client = client;
-    // A variant, passed to the grid and never served: the tasks, which list their timelines among the
-    // fields they accept, as the example does not.
+    // A variant, passed to the grid and never served: the tasks, which list their timelines among
+    // the fields they accept, as the example does not.
     const tasks: NodeList = {
       ...read,
       items: read.items

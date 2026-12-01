@@ -110,7 +110,7 @@ export const GROUP_ICONS: Readonly<Record<FunctionGroup["label"], LucideIcon>> =
   "functionGroups.administration": Wrench,
   "functionGroups.portfolio": Briefcase,
   "functionGroups.applicationSettings": BookOpen,
-  "functionGroups.projects": FolderKanban,
+  "functionGroups.projectList": FolderKanban,
 };
 
 /**

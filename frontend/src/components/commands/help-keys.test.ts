@@ -7,10 +7,10 @@
  * a command of the front: it is wired or removed from both catalogues.
  *
  * A key is read when a source names it whole (`"modify.help"`, `commands.workload.help`), or when a
- * source builds the key from the name of the command (`` `${command}.help` ``) and names the command
- * in a string. The commands of a project and of a revision, whose keys the sources build from the
- * contract, are read from the tables that build them: the exits, the imports, and the commands the
- * list of a revision presents itself.
+ * source builds the key from the name of the command (`` `${command}.help` ``) and names the
+ * command in a string. The commands of a project and of a revision, whose keys the sources build
+ * from the contract, are read from the tables that build them: the exits, the imports, and the
+ * commands the list of a revision presents itself.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,7 +42,10 @@ function sources(): string[] {
 
 type Helps = Readonly<Record<string, unknown>>;
 
-/** The paths below `commands` of the keys that end in a `help`, `modify.help`, `project.update.help`. */
+/**
+ * The paths below `commands` of the keys that end in a `help`, `modify.help`,
+ * `project.update.help`.
+ */
 function helpPaths(commands: Helps, prefix = ""): string[] {
   return Object.entries(commands).flatMap(([name, value]) => {
     if (typeof value !== "object" || value === null) {

@@ -272,6 +272,34 @@ def test_the_filter_panel_state_is_read_as_a_boolean_by_the_lax_models_and_refus
     assert [field["pointer"] for field in refusal(response)[2]] == ["/grids/users/filters_open"]
 
 
+@pytest.mark.story("US-3740")
+def test_the_details_panel_of_a_grid_is_kept_as_written_and_refused_null(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # US-3740/L1: `details_panel`, kept as written like `filters_open`, the grid replaced whole;
+    # absent, the front reads the panel closed, 260 pixels high. Its height is kept at both bounds,
+    # and a `null` is refused on the field: the grid would otherwise forget it silently.
+    user_id, headers = person(database, realm, display_preferences={"grids": {"users": USERS_GRID}})
+    read = api.get(ME, headers=headers).json()["display_preferences"]["grids"]
+    assert "details_panel" not in read["users"]
+    for panel in ({"open": True, "height": 120}, {"open": False, "height": 800}):
+        grid = {**USERS_GRID, "details_panel": panel}
+        response = api.patch(PREFERENCES, headers=headers, json={"grids": {"planning": grid}})
+        assert response.status_code == 200, response.text
+        read = api.get(ME, headers=headers).json()["display_preferences"]["grids"]
+        assert read == {"users": USERS_GRID, "planning": grid}
+        assert preferences_of(database, user_id)["grids"]["planning"]["details_panel"] == panel
+    sent = {"grids": {"planning": {"details_panel": None}}}
+    response = api.patch(PREFERENCES, headers=headers, json=sent)
+    assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
+    assert [field["pointer"] for field in refusal(response)[2]] == ["/grids/planning/details_panel"]
+    kept = preferences_of(database, user_id)["grids"]["planning"]["details_panel"]
+    assert kept == {"open": False, "height": 800}
+    # A grid written without it no longer holds it, as for its neighbours: absent.
+    response = api.patch(PREFERENCES, headers=headers, json={"grids": {"planning": USERS_GRID}})
+    assert response.json()["grids"] == {"users": USERS_GRID, "planning": USERS_GRID}
+
+
 @pytest.mark.requirement("WF-ADM-0040-A")
 def test_the_layout_of_a_timeline_is_kept_by_timeline_and_forgotten_when_sent_null(
     api: ContractClient, database: Database, realm: TestRealm
@@ -339,6 +367,15 @@ def test_the_patterns_of_the_series_of_the_charts_are_a_preference_kept_absent_u
         ({"grids": {"users": {"page_size": None}}}, "/grids/users/page_size"),
         ({"grids": {"users": {"filters_open": None}}}, "/grids/users/filters_open"),
         ({"grids": {"users": {"filters_open": "open"}}}, "/grids/users/filters_open"),
+        ({"grids": {"users": {"details_panel": None}}}, "/grids/users/details_panel"),
+        (
+            {"grids": {"users": {"details_panel": {"open": None, "height": 260}}}},
+            "/grids/users/details_panel/open",
+        ),
+        (
+            {"grids": {"users": {"details_panel": {"open": True}}}},
+            "/grids/users/details_panel/height",
+        ),
         ({"timelines": None}, "/timelines"),
         ({"timelines": {"t1": {"lanes": None}}}, "/timelines/t1/lanes"),
         ({"timelines": {"t1": {}}}, "/timelines/t1/lanes"),
@@ -474,6 +511,35 @@ def test_a_table_already_past_its_bound_is_refused_with_the_bound_it_holds_at_mo
     assert [fault.params for fault in from_empty.value.fields] == [{"max_length": 100}]
 
 
+@pytest.mark.story("US-3020")
+@pytest.mark.parametrize("table", ["timelines", "grids", "charts"])
+def test_a_table_of_a_hundred_and_one_entries_is_read_and_changed_never_in_error(
+    api: ContractClient, database: Database, realm: TestRealm, table: str
+) -> None:
+    # #2236: a table older than the bound is kept by the write (``merged``), and the contract
+    # bounds it at a hundred entries: it is read and written back as a hundred, never a 500.
+    entry = {"timelines": STEERING, "charts": UNFOLDED}.get(table, USERS_GRID)
+    held = {table: {f"e{rank:03}": entry for rank in range(101)}}
+    user_id, headers = person(database, realm, display_preferences=held)
+    read = api.get(ME, headers=headers)
+    assert read.status_code == 200, read.text
+    assert len(read.json()["display_preferences"][table]) == 100
+    other = api.patch(PREFERENCES, headers=headers, json={"theme": "dark"})
+    assert other.status_code == 200, other.text
+    assert len(other.json()[table]) == 100
+    assert len(preferences_of(database, user_id)[table]) == 101
+    grown = api.patch(PREFERENCES, headers=headers, json={table: {"more": entry}})
+    assert refusal(grown)[:2] == (422, "VALIDATION_FAILED")
+    # The bound the write tolerates for a table of 101: it may stay as long, and not grow.
+    assert [(field["pointer"], field["params"]) for field in refusal(grown)[2]] == [
+        (f"/{table}", {"max_length": 101})
+    ]
+    forgotten = api.patch(PREFERENCES, headers=headers, json={table: {"e000": None, "e001": None}})
+    assert forgotten.status_code == 200, forgotten.text
+    assert len(forgotten.json()[table]) == 99
+    assert len(preferences_of(database, user_id)[table]) == 99
+
+
 @pytest.mark.parametrize("table", ["timelines", "grids", "charts"])
 def test_a_table_the_changes_would_take_past_a_hundred_entries_is_refused_and_kept(
     api: ContractClient, database: Database, realm: TestRealm, table: str
@@ -565,7 +631,8 @@ def test_preferences_at_their_bounds_are_written(
 
 
 # A value the contract does not admit, refused by its true cause: a lane under the first, by
-# ``VALUE_OUT_OF_RANGE``, the bound named; a number of lines per page not of the four, by the same
+# ``VALUE_OUT_OF_RANGE``, the bound named, as a height of the details panel out of 120 to 800
+# (US-3740/L1); a number of lines per page not of the four, by the same
 # code without parameter; a value of another kind — a boolean for a number, an integer for a
 # theme, a string or a decimal not of the four for a number of lines (#1236) —, by
 # ``VALIDATION_FAILED``.
@@ -576,6 +643,22 @@ NOT_ADMITTED: list[tuple[dict[str, Any], dict[str, Any]]] = [
             "pointer": "/timelines/t1/lanes/n1",
             "code": "VALUE_OUT_OF_RANGE",
             "params": {"minimum": 0},
+        },
+    ),
+    (
+        {"grids": {"planning": {"details_panel": {"open": True, "height": 119}}}},
+        {
+            "pointer": "/grids/planning/details_panel/height",
+            "code": "VALUE_OUT_OF_RANGE",
+            "params": {"minimum": 120},
+        },
+    ),
+    (
+        {"grids": {"planning": {"details_panel": {"open": False, "height": 801}}}},
+        {
+            "pointer": "/grids/planning/details_panel/height",
+            "code": "VALUE_OUT_OF_RANGE",
+            "params": {"maximum": 800},
         },
     ),
     (

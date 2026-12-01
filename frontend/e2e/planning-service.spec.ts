@@ -4,15 +4,16 @@ import { expect } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { pick } from "./check-menu";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { EARLY, SEEDED, seedPlanning } from "./planning-seed";
 import { isServerAction } from "./server-action";
 
-// What the fake back cannot replay: it keeps nothing of what is written, and the witness holds no task
-// in the service before its filler (US-1480). The paths below play against the service on a planning
-// the run writes (`planning-seed.ts`), the six tasks of the plan, and are tagged `@shared`.
+// What the fake back cannot replay: it keeps nothing of what is written, and the witness holds no
+// task in the service before its filler (US-1480). The paths below play against the service on a
+// planning the run writes (`planning-seed.ts`), the six tasks of the plan, and are tagged
+// `@shared`.
 const SERVICE_ONLY = "the service keeps what is written, which the fake back does not";
 
 test("reads from the service the columns of the planning, the three kinds of task, a task not started, and the physical progress of a leaf @shared [WF-PLA-0080-A]", async ({
@@ -26,7 +27,17 @@ test("reads from the service the columns of the planning, the three kinds of tas
   const seeded = await seedPlanning(page, browser, request, manager, "Planning lu");
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
-  // Chacune des colonnes citées est présente.
+  // Chacune des colonnes citées est présente : visible par défaut, ou montrée par le choix des
+  // colonnes.
+  await showColumns(page, [
+    "Description",
+    "Avancement",
+    "Avancement physique",
+    "Marge",
+    "Rattachement",
+    "Démarrée le",
+    "Terminée le",
+  ]);
   for (const name of [
     "N°",
     "Libellé",
@@ -76,13 +87,17 @@ test("draws the links and the hierarchy of the planning, the critical path the s
 }) => {
   test.skip(!inService, SERVICE_ONLY);
   test.slow();
-  // The seed links 2 → 3 → 4 → 5, finish to start, and adds a 7th task, manual and dated long before
-  // the finish of 5, which it follows: a link in conflict. Task 6, linked to none, is off the path.
+  // The seed links 2 → 3 → 4 → 5, finish to start, and adds a 7th task, manual and dated long
+  // before the finish of 5, which it follows: a link in conflict. Task 6, linked to none, is off
+  // the path.
   const seeded = await seedPlanning(page, browser, request, manager, "Planning lié", {
     links: true,
   });
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  // The mark of the critical path lives in the column « Marge », hidden as the grid opens
+  // (US-3720): shown before the columns are read, which it moves.
+  await showColumns(page, ["Marge"]);
   const at = await columnsOf(grid, {
     predecessors: "Prédécesseurs",
     start: "Début",
@@ -94,7 +109,8 @@ test("draws the links and the hierarchy of the planning, the critical path the s
     row(number, label).getByRole("gridcell").nth(at.gantt).getByRole("img");
 
   // Les liaisons et la hiérarchie sont visibles: the predecessors by their row number in the grid,
-  // each link drawn in the Gantt by its arrow in the row of the successor, the hierarchy by the level.
+  // each link drawn in the Gantt by its arrow in the row of the successor, the hierarchy by the
+  // level.
   await expect(row(3, SEEDED[3])).toBeVisible({ timeout: WORKING });
   for (const [number, label, predecessor] of [
     [3, SEEDED[3], "2"],
@@ -240,8 +256,8 @@ test("attaches tasks to the order items of the work breakdown from their cell, a
 }) => {
   test.skip(!inService, SERVICE_ONLY);
   test.slow();
-  // The work breakdown « Lot A » with « Poste A1 » and « Poste A2 » is written by `setWorkBreakdown`
-  // in the seed; the attachment is written from the cell by `updateTaskFacet`.
+  // The work breakdown « Lot A » with « Poste A1 » and « Poste A2 » is written by
+  // `setWorkBreakdown` in the seed; the attachment is written from the cell by `updateTaskFacet`.
   const seeded = await seedPlanning(page, browser, request, manager, "Planning rattaché", {
     breakdown: true,
   });
@@ -249,6 +265,7 @@ test("attaches tasks to the order items of the work breakdown from their cell, a
   const second = seeded.orderItems["Poste A2"] ?? "";
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Rattachement"]);
   const at = await columnsOf(grid, { attachment: "Rattachement" });
   const row = (number: number, label: string) =>
     grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
@@ -282,7 +299,8 @@ test("attaches tasks to the order items of the work breakdown from their cell, a
   await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
   await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toHaveCount(0);
 
-  // « Poste A2 » is borne by row 3, a leaf: it and its parent, the summary, and none of its siblings.
+  // « Poste A2 » is borne by row 3, a leaf: it and its parent, the summary, and none of its
+  // siblings.
   await pick(page, "Lot ou poste", "Poste\u00a0: Poste A2", "radio");
   await expect(page).toHaveURL(new RegExp(`order_item_id=${second}`), { timeout: WORKING });
   await expect(row(3, SEEDED[3])).toBeVisible({ timeout: WORKING });
@@ -402,20 +420,23 @@ test("the account of the run, holding « Chef de projet » beside « Manager »,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
   test.slow();
-  // Un utilisateur porteur du rôle « chef de projet » crée un projet et atteint, sur un projet où il
-  // est habilité, la planification (FBS-4.3) et l’échange des fichiers FLX-01 et FLX-02 : the rest of
-  // the table of the flows is EP-07 to EP-10's: the estimate by `exchanges.spec.ts`.
+  // Un utilisateur porteur du rôle « chef de projet » crée un projet et atteint, sur un projet où
+  // il est habilité, la planification (FBS-4.3) et l’échange des fichiers FLX-01 et FLX-02 : the
+  // rest of the table of the flows is EP-07 to EP-10's: the estimate by `exchanges.spec.ts`.
   const seeded = await seedPlanning(page, browser, request, manager, "Chef de projet");
   await openHydrated(page, seeded.planning);
   await expect(page.getByRole("treegrid", { name: "Grille de planning" })).toBeVisible({
     timeout: WORKING,
   });
-  await page.getByRole("main").getByRole("link", { name: "Imports et exports" }).click();
+  await page
+    .getByRole("navigation", { name: "Fonctions" })
+    .getByRole("link", { name: "Imports et exports", exact: true })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imports et exports", {
     timeout: WORKING,
   });
-  // FLX-02: the export of the schedule is offered to her. FLX-01, the import of a schedule, is played
-  // by US-1430/L4 (#2589), with the import in two steps.
+  // FLX-02: the export of the schedule is offered to her. FLX-01, the import of a schedule, is
+  // played by US-1430/L4 (#2589), with the import in two steps.
   const exports = page.getByRole("region", { name: "Demander un export" });
   await expect(
     exports.getByRole("combobox", { name: "Fichier à exporter" }).getByRole("option"),

@@ -23,7 +23,9 @@ import { forgetTasks } from "./storage";
 /** The key of the storage of the tab under which the account that wrote the stores is kept. */
 export const OWNER_KEY = "wf_session_owner";
 
-/** Whether the stores of the tab were written by this account: the same identifier kept with them. */
+/**
+ * Whether the stores of the tab were written by this account: the same identifier kept with them.
+ */
 export function isOwner(account: string): boolean {
   try {
     return window.sessionStorage.getItem(OWNER_KEY) === account;

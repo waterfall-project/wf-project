@@ -7,9 +7,9 @@
  * settings of the other.
  *
  * The accounts are local accounts the administrator of the installation creates, each holding the
- * roles « Manager » and « Chef de projet ». The first creates the project and opens a revision, as a
- * user does; the contributors are written by the API under her token, the screen of the contributors
- * proposing the accounts of the estimate alone (`listContributorSuggestions`).
+ * roles « Manager » and « Chef de projet ». The first creates the project and opens a revision, as
+ * a user does; the contributors are written by the API under her token, the screen of the
+ * contributors proposing the accounts of the estimate alone (`listContributorSuggestions`).
  */
 import {
   type APIRequestContext,

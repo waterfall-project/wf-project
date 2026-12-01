@@ -49,9 +49,9 @@ ses exigences avant l'ouverture des issues de ses lots.
   courbes de valeur acquise ;
 - les lectures du portefeuille qui suivent : une opportunité dans sa matrice, un coût à la
   survenance négatif dans sa couverture agrégée ;
-- les écrans des risques, et la reprise de celui d'un projet : le graphique à bulles toujours
-  visible, en bulles rondes dont le diamètre suit la gravité, et au registre la tendance de chaque
-  risque depuis la revue précédente ;
+- les écrans des risques, et au registre la tendance de chaque risque depuis la revue précédente ;
+  le graphique à bulles toujours visible, en bulles rondes dont le diamètre suit la gravité, d'abord
+  repris ici, passe à EP-37 (US-3810, décision de l'auteur du 2026-11-28) ;
 - sa tranche du jeu de données de référence (WF-QUA-0040) — les trois risques de PRJ-001 relus comme
   des différentiels, le 751 ajoutant, modifiant et abandonnant —, rechargée par `waterfall-api
   load-witness`, et les exemples du contrat qui suivent ;
@@ -209,7 +209,8 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
   détail du rendu d'ECharts, contre la règle « jamais par une classe CSS » (FTE-09, pour sa part des
   risques ; le reste est à EP-36, #4448). Reporté ici au cadrage d'EP-36 du 2026-11-21 (décision de
   l'auteur) : US-3160 redessine ces bulles et réécrit ce parcours, qui les trouve alors par ce que
-  l'écran nomme. Corrigé par US-3160.
+  l'écran nomme. Corrigé par US-3160, puis reporté → EP-37 (US-3810) avec le graphique, le
+  2026-11-28 (décision de l'auteur).
 - #4409 — outil : le faux back sert la structure principale à l'adresse du devis propre d'un risque
   (`listNodes ?structure=204`), faute d'aiguiller par chemin les structures de nature `risk`.
   Relevé par EP-08 (US-3060/L7), reporté ici le 2026-11-21 (décision de l'auteur) : cet EPIC écrit
@@ -256,7 +257,7 @@ Constats relevés à la livraison d'US-3070/L3 et d'US-3140/L1, tranchés par l'
   collage dans le devis propre, le contexte, la comparaison à la référence. La cause est celle de
   #4874. L3 leur pose des bornes mesurées dans la famille de `REDATING` → US-3070/L3b. Une part de
   `context.spec.ts:34` précède L3 : si ce parcours échoue encore une fois la cause corrigée, il
-  reçoit son propre lot ;
+  reçoit son propre lot. Élargi le 2026-11-25 à `service/reference-manager.spec.ts:154` ;
 - #4883 — e2e : le pire cas d'un parcours qui cumule deux bornes `REDATING` n'est pas chiffré →
   un `test.setTimeout` mesuré au 7ᵉ tour de L3, puis la famille retirée par US-3070/L3b ;
 - #4818 — front : un geste de structure, le sous-projet d'une ligne ou l'inscription aux
@@ -269,6 +270,24 @@ Constats relevés à la livraison d'US-3070/L3 et d'US-3140/L1, tranchés par l'
   rafraîchissement de la grille après un rejeu, à nommer → US-3140/L3 ;
 - #4878 — front : l'occupation partagée entre deux grilles d'un devis propre — clos sans suite, un
   écran n'en montre qu'une.
+
+Question d'US-3070/L3b tranchée par l'auteur le 2026-11-26 (option C) :
+
+- #4911, #4920, #4921 → US-3070/L3b, qui corrige les lectures et retire la famille de bornes
+  mesurées, sauf `REDATING` ;
+- #4874, #4883 → US-3090/L4 #5085, qui réalise l'issue de spécification #5083, retenue par
+  l'auteur le même jour : `REDATING` reste pour `reference-resources.spec.ts:126` et `:300`
+  jusqu'à ce lot, qui suit US-3090/L1.
+
+Notés par l'auteur le 2026-11-30 et le 2026-12-01, depuis EP-13 et EP-37, sans lot :
+
+- #4911 — la part propre de `context.spec.ts:34` est corrigée dans EP-13 par US-2990/L4b #5360 :
+  le parcours est scindé en trois tests, un par écran, sous la borne de 30 s. EP-30 les reçoit en
+  reprenant `main` ; ce qu'US-3070/L3b mesure ou borne dans ce parcours porte sur ces trois tests ;
+- #5418 (fermé) — des lignes de commentaire du front commencent encore par une ponctuation
+  fermante, ou par un tiret suivi d'une ponctuation. Chaque lot recoupe celles des fichiers qu'il
+  touche, dont `row-selection.tsx`, `structure-rules.ts` et `chart.tsx` ; la commande qui les
+  relève est dans #5418.
 
 ## Conception
 
@@ -426,6 +445,9 @@ au lot. Ses deux premières sections sont les décisions de l'auteur, qui s'impo
   forme de la bulle — rond, losange, triangle —, et contre la taille en racine carrée, bornée,
   qu'EP-15 avait retenue. Écarté : un diamètre strictement proportionnel, qui réduit un petit risque
   à un point.
+- **Le graphique passe à EP-37** (décision de l'auteur du 2026-11-28, au cadrage d'EP-37) : les deux
+  points ci-dessus se livrent par US-3810 d'EP-37, qui se livre avant EP-30. Restent ici la tendance
+  et l'opportunité dessinée par la valeur absolue de sa gravité.
 - **La tendance d'un risque se mesure à la révision marquée précédente**, sur le produit signé de sa
   gravité par sa probabilité ; un risque identifié qui ne l'était pas dans cette révision est dit
   nouveau, par une icône ; le registre se filtre et se trie sur elle, comme sur ses autres colonnes
@@ -887,6 +909,26 @@ leurs bases en retard, recomposés à leur mise à jour. Si la mesure montre aut
 correction change une règle de cette conception, L3b pose la question avant d'écrire. Les mesures
 de la définition de fini (WF-QUA-0060) se rejouent après L3b.
 
+Troisième rejet (décision de l'auteur du 2026-11-25) : les bornes mesurées sur le poste ne tiennent
+pas dans la file, 2 à 3 fois plus lente, et chaque passage trouve un nouveau parcours ralenti. Une
+bascule fusionnée lente ferait payer chaque lot suivant à la file. L3 ne repasse donc pas seul en
+file. US-3070/L3b part de sa branche, sans attendre L4 (la piste ne dépend pas de l'élagage), et
+une seule pull request porte les deux lots. La file y juge la vraie vitesse, sans bornes élargies.
+US-3070/L4 part d'`epic/EP-30` une fois les deux fusionnés.
+
+La mesure d'US-3070/L3b (décision de l'auteur du 2026-11-26, option C, #4912) a trouvé deux causes.
+Les lectures listaient en Python les nœuds des devis propres entiers (`labour_categories`,
+`category_is_employed`) : elles joignent maintenant les lignes en base, sans changer de règle, et
+le palier `service` passe de 13,2 à 7,8 min. Les écritures du référentiel qui redatent ou
+rechiffrent rejouent chaque devis propre entier (le PUT des unités de durée : 19,2 s, dont 12,8 s
+dans trois devis propres). Les laisser en retard, recomposés à leur mise à jour, les ramène à 3,9 s,
+mais contredit la Vérif de WF-PRJ-0040-A, et la mise à jour d'un devis propre (US-3090/L1) n'existe
+pas encore. L3b se livre donc avec la correction des lectures, et retire toute la famille de bornes
+sauf `REDATING`, gardée pour `reference-resources.spec.ts:126` et `:300`. Un autre parcours qui
+dépasserait encore `WORKING` dans la file est un constat, pas une borne de plus. Le devis propre
+en retard sur un rechiffrage du référentiel est porté à la spécification (#5083, retenue par
+l'auteur le 2026-11-26) ; US-3090/L4 le réalise et retire `REDATING` (#4874, #4883).
+
 **Hors périmètre.** La gravité et la provision (US-3080) ; la mise à jour et ses refus (US-3090) ;
 la survenance (US-3100) ; les écrans (US-3140) ; le témoin (US-3150).
 
@@ -909,10 +951,11 @@ opportunité, **afin que** la provision dise ce que le risque pèserait vraiment
 **Critères d'acceptation.**
 
 - `WF-RIS-0010-A` — « La gravité et le montant de la provision ne sont pas saisissables, et suivent
-  toute modification de la structure propre ou de la probabilité. » : aucune écriture ne porte la
-  gravité ni la provision ; toute saisie dans le devis propre, toute mise à jour (US-3090) et tout
-  réexamen de la probabilité recalculent, dans la même écriture, la gravité enregistrée et le
-  montant de la ligne de provision ; une écriture de la structure principale ne les change pas ;
+  toute modification de la structure propre (ou de sa mise à jour) ou de la probabilité. » : aucune
+  écriture ne porte la gravité ni la provision ; toute saisie dans le devis propre, toute mise à
+  jour (US-3090) et tout réexamen de la probabilité recalculent, dans la même écriture, la gravité
+  enregistrée et le montant de la ligne de provision ; une écriture de la structure principale ne
+  les change pas ;
 - `WF-RIS-0010-A` — « Un risque survenu dont le devis propre totalisait 200 présente une gravité de
   200 dans la révision suivante, qui ne reprend pas ce devis. » : la gravité d'un risque survenu est
   son coût à la survenance, lu de son évaluation dans la révision où il est survenu comme dans
@@ -1115,6 +1158,10 @@ gravité d'un projet qui n'existe plus.
 - propre à l'US : la fusion d'un avenant, la survenance d'un autre risque, un import et toute saisie
   de la structure principale mettent les devis propres en retard, et ne leur font rien d'autre
   (décision de l'auteur du 2026-11-21) ;
+- `WF-PRJ-0040-A` (Vérif, dans la forme de #5083, retenue par l'auteur le 2026-11-26) : une
+  écriture du référentiel qui redate ou rechiffre la révision en cours — inflation, taux,
+  calendrier par défaut, unités de durée — met de même les devis propres en retard, sans les
+  rejouer ni changer leur gravité ou leur provision ; leur mise à jour les rechiffre (US-3090/L4) ;
 - propre à l'US : une désignation sur une tâche que le projet a terminée depuis est gardée par la
   mise à jour, sans être signalée : c'est la survenance qui l'applique et le signale (US-3100) ;
 - propre à l'US : un risque dont le devis propre est en retard le dit par ses commandes : le
@@ -1479,7 +1526,7 @@ question au sous-projet d'une ligne et aux gestes de structure.
 
 ---
 
-## US-3160 — L'écran des risques revu : le graphique à bulles toujours visible, et la tendance de chaque risque
+## US-3160 — La tendance de chaque risque au registre, et l'opportunité dans le graphique
 
 - **statut** : à faire
 - **exigences** : `WF-RIS-0040-A`
@@ -1487,9 +1534,9 @@ question au sous-projet d'une ligne et aux gestes de structure.
   `updateMyPreferences`
 - **issue** : #4580
 
-**En tant que** chef de projet, **je veux** voir d'emblée le nuage des risques, en bulles dont la
-taille dit la gravité, et lire au registre quels risques pèsent plus ou moins qu'à la revue
-précédente, **afin de** mener la revue des risques par ce qui a bougé.
+**En tant que** chef de projet, **je veux** lire au registre quels risques pèsent plus ou moins qu'à
+la revue précédente, **afin de** mener la revue des risques par ce qui a bougé. Le graphique à
+bulles, d'abord repris ici, passe à US-3810 d'EP-37 (décision de l'auteur du 2026-11-28).
 
 **Critères d'acceptation.**
 
@@ -1499,7 +1546,8 @@ précédente, **afin de** mener la revue des risques par ce qui a bougé.
 - `WF-RIS-0040-A` — « Le tri par provision classe les risques du plus lourd au plus léger. » : tenu
   par EP-08, non touché ici ;
 - `WF-RIS-0040-A` — « Un risque dont la probabilité augmente change de couleur conformément à la
-  matrice. » : tenu par EP-08 ; sa bulle prend la couleur de sa zone, et reste ronde ;
+  matrice. » : tenu par EP-08 ; sa bulle prend la couleur de sa zone, et reste ronde (US-3810,
+  EP-37) ;
 - `WF-RIS-0040-A` — « Les trois totaux — identifiés, survenus, écartés — sont distincts, et la
   réserve pour risques de la référence est affichée en regard. » : tenu par EP-08, non touché ici ;
 - `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité est passé
@@ -1531,29 +1579,17 @@ précédente, **afin de** mener la revue des risques par ce qui a bougé.
   un nom accessible et une infobulle, et se lit sans sa couleur, par sa forme (WF-IHM-0070) ; aucune
   n'a déjà un autre sens dans l'application, où `ArrowUpRight` ouvre une révision, `Star` désigne la
   référence et `Zap` marque ce qui est issu d'un risque ;
-- propre à l'US : le graphique à bulles de l'écran des risques d'un projet est toujours dessiné,
-  au-dessus de la grille ; la commande de pliage disparaît, et la préférence gardée sous
-  `risk_matrix` n'est plus lue ; à 768 de haut, la page défile pour atteindre le bas de la grille
-  (décision de l'auteur du 2026-11-21, contre #1252) ;
-- propre à l'US : chaque risque identifié est une bulle ronde, de la couleur de sa zone, quelle que
-  soit cette zone ; la zone se lit sans sa couleur par son nom, écrit dans sa case, et par le trait
-  de ses côtés : une copie d'écran en niveaux de gris laisse lire la zone de chaque bulle
-  (WF-IHM-0070 ; décision de l'auteur du 2026-11-21, contre la forme par zone de #1395) ;
-- propre à l'US : le diamètre d'une bulle est proportionnel à la gravité du risque en montant,
-  rapportée à la plus forte du graphique, sans descendre sous un minimum qui la laisse visible et
-  cliquable ; une opportunité est dessinée par la valeur absolue de sa gravité, au plus bas niveau
-  (US-3140) ;
-- propre à l'US : le graphique des risques du portefeuille, qui partage ce composant, dessine les
-  mêmes bulles rondes au même diamètre ;
-- propre à l'US : l'infobulle d'une bulle, le clic vers le risque ou vers son projet, l'export en
-  image avec sa provenance, la table des décomptes sous le graphique et les axes linéaires aux
-  valeurs exactes sont gardés (#1253, #1395) ;
-- propre à l'US : le parcours de l'écran trouve les bulles par ce que l'écran nomme — un nom
-  accessible, ou la table sous le graphique —, et non par un attribut de leur tracé, que la
-  bibliothèque de graphiques change sans prévenir (#4633) ;
-- propre à l'US : l'aide en ligne de l'écran dit ce que la taille d'une bulle mesure et ce que la
-  tendance compare ; aucune réponse n'est écrite à la main, le faux back servant les exemples du
-  contrat ; les parcours de l'écran sont rejoués, et l'écran passe l'audit d'accessibilité.
+- propre à l'US : dans le graphique à bulles, qu'US-3810 d'EP-37 redessine en bulles rondes
+  toujours visibles, une opportunité est dessinée par la valeur absolue de sa gravité, au plus bas
+  niveau (US-3140) ;
+- propre à l'US : l'aide en ligne de l'écran dit ce que la tendance compare ; aucune réponse n'est
+  écrite à la main, le faux back servant les exemples du contrat ; les parcours de l'écran sont
+  rejoués, et l'écran passe l'audit d'accessibilité.
+- reporté → EP-37 (US-3810), le 2026-11-28 (décision de l'auteur) : le graphique toujours dessiné et
+  sans pliage, les bulles rondes de la couleur de leur zone, lisibles sans couleur, leur diamètre
+  proportionnel à la gravité, le même dessin au portefeuille, les fonctions gardées du graphique,
+  le parcours qui trouve les bulles par ce que l'écran nomme (#4633), et ce que l'aide dit de la
+  taille d'une bulle. EP-37 se livre avant EP-30 ; ces critères y sont repris mot pour mot.
 
 **Notes de réalisation.** Le graphique est `risk-bubble-chart.tsx`, partagé par l'écran des risques
 d'un projet et par celui du portefeuille : la forme par zone (`ZONE_SYMBOL`), la taille
@@ -1561,7 +1597,8 @@ d'un projet et par celui du portefeuille : la forme par zone (`ZONE_SYMBOL`), la
 tient (`folded`, `onFold`) et que le contrat garde par compte (`ChartPreferences`). La tendance est
 peu coûteuse parce que cet EPIC enregistre la gravité avec l'évaluation du risque dans chaque
 révision (US-3080) : le registre lit l'évaluation de la révision marquée précédente. Décisions de
-l'auteur du 2026-10-23 (#1395) et sur #1252 et #1253, dont cette US reprend deux points.
+l'auteur du 2026-10-23 (#1395) et sur #1252 et #1253, dont US-3810 d'EP-37 reprend deux points ;
+le graphique y est redessiné avant EP-30, qui n'y ajoute que l'opportunité.
 
 **Hors périmètre.** Toute autre reprise des écrans des risques ; les vues du portefeuille hors de ce
 graphique ; l'évolution d'un risque sur plus de deux révisions, piste d'après le MVP.

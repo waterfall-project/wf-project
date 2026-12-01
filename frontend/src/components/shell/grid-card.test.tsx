@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The card of a grid (EP-25, US-2310/L2, #3421): it holds what it is given, the planning start date
- * above the grid among it, in the order it is given (WF-IHM-0100-A), and it names nothing of its own.
- * A server component with no state, so tried in the node project; that it fills the window and that
- * its rows keep their height is measured in a browser by `e2e/work-cards.spec.ts`, and its
+ * above the grid among it, in the order it is given (WF-IHM-0100-A), and it names nothing of its
+ * own. A server component with no state, so tried in the node project; that it fills the window and
+ * that its rows keep their height is measured in a browser by `e2e/work-cards.spec.ts`, and its
  * accessibility — keyboard, contrast, zoom — by `e2e/accessibility.spec.ts`, which draws these
  * screens by `tableScreens()` of `e2e/routes.ts` (#3423).
  */

@@ -64,7 +64,9 @@ const first = (example("volume/cost_categories") as { items: CostCategory[] }).i
 /** A category the server created today under the disbursements, attached to no line nor rate. */
 const created = example("cost_category_created") as CostCategory;
 
-/** The natures of the witness, as the page offers them to a category: the labour one deactivated. */
+/**
+ * The natures of the witness, as the page offers them to a category: the labour one deactivated.
+ */
 const NATURES: readonly NatureChoice[] = types.items.map((nature) => ({
   ...natureChoice(nature),
   active: nature.code !== "MO",
@@ -231,7 +233,8 @@ describe("the creation of a nature or a category", () => {
     const nature = within(dialog("Nouvelle catégorie de coût")).getByRole("combobox", {
       name: "Nature",
     });
-    // Un objet désactivé n'apparaît plus dans les listes de choix : the labour nature is not offered.
+    // Un objet désactivé n'apparaît plus dans les listes de choix : the labour nature is not
+    // offered.
     expect(
       within(nature)
         .getAllByRole("option")
@@ -316,7 +319,8 @@ describe("the creation of a nature or a category", () => {
     expect(within(form).getByRole("alert")).toHaveTextContent(
       /^Les données saisies ne sont pas valides\.$/,
     );
-    // Noted whole, once, the notice of the rest noting nothing more; a creation names no object yet.
+    // Noted whole, once, the notice of the rest noting nothing more; a creation names no object
+    // yet.
     expect(readMessages().messages).toEqual([
       expect.objectContaining({
         tone: "refusal",

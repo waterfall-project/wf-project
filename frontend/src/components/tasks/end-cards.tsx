@@ -4,8 +4,8 @@
  * The cards of the ends of the background tasks (WF-IHM-0080, US-2170): a user who went to another
  * screen while a treatment ran is told its end there, by a card floating in the corner of the
  * window, over the page — which it does not move, unlike a banner —, for each success and each
- * failure; a follow-up interrupted says nothing of the task, and has none. Mounted by the shell, fed
- * by the tracker, which keeps them (`Tracking.cards`).
+ * failure; a follow-up interrupted says nothing of the task, and has none. Mounted by the shell,
+ * fed by the tracker, which keeps them (`Tracking.cards`).
  *
  * A card says the end as the log of the ends does, and the motive of a failure; it offers what
  * follows: « Télécharger » the file of an export — read anew first, as from the panel —, else
@@ -21,9 +21,9 @@
  * Announced without taking the focus: by the log of the ends of the shell, which reads out the
  * same sentence as the card shows it — the cards themselves are no live region, which would read
  * each end twice. The end is noted in the history of the messages by that log too, which the panel
- * « Tâches et messages » keeps: a card closed is read again there. A card closed while the focus was
- * in it — by its cross, or opened — gives the focus to the next card, else the one before, else to
- * the button of the bar that opens the panel; its offer gone, to its own cross.
+ * « Tâches et messages » keeps: a card closed is read again there. A card closed while the focus
+ * was in it — by its cross, or opened — gives the focus to the next card, else the one before, else
+ * to the button of the bar that opens the panel; its offer gone, to its own cross.
  */
 "use client";
 

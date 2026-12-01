@@ -12,7 +12,8 @@ import { menuSummary, openMenu } from "@/test/check-menu";
 import { CheckMenu } from "./check-menu";
 import { ValuesFilter } from "./values-filter";
 
-// Menus of the filters (#2916): the keys, the closing, the burst of choices before the server answers.
+// Menus of the filters (#2916): the keys, the closing, the burst of choices before the server
+// answers.
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 const page = vi.hoisted(() => ({ search: "" }));
 

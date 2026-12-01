@@ -131,6 +131,8 @@ paths = [
     # (US-2450, PLC-06).
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
+    # The command of Docker tried again when ghcr.io does not answer, which build-keycloak plays.
+    "tools/src/wftools/retried.py",
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/marks.py",
 ]
@@ -230,6 +232,19 @@ paths = [
     "deploy/compose/keycloak-database.sql",
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
+    # Those of its Prometheus, which the tests that read it start (US-2880).
+    "deploy/compose/prometheus.sh",
+    "deploy/compose/prometheus.yml",
+    "deploy/compose/prometheus-alerts.yml",
+    "deploy/compose/alertmanager.sh",
+    "deploy/compose/grafana-datasource.yml",
+    "deploy/compose/grafana-dashboards.yml",
+    "deploy/compose/grafana-dashboard.json",
+    # In TLS, as in production (US-2840).
+    "deploy/compose/prometheus-web.yml",
+    "deploy/compose/prometheus-client.yml",
+    "deploy/compose/alertmanager-web.yml",
+    "deploy/compose/alertmanager-client.yml",
     "deploy/keycloak/**",
     "deploy/openldap/**",
     ".github/workflows/service.yml",
@@ -240,8 +255,12 @@ paths = [
     "deploy/e2e/**",
     "tools/src/wftools/e2eimage.py",
     "tools/src/wftools/registry.py",
+    "tools/src/wftools/retried.py",
     # The parts of the paths, spread by the seconds they took (US-1910).
     "tools/src/wftools/e2eparts.py",
+    # The search of the secrets and of the story of an identifier in the logs, which the paths play
+    # after them (WF-OBS-0020, US-2900).
+    "tools/src/wftools/logsearch.py",
     # The launcher the Makefile starts the slots by, and the slots that run its heavy checks
     # (US-2450, PLC-06).
     "tools/src/wftools/launch.py",
@@ -260,8 +279,30 @@ target = "check-service"
 paths = [
     "deploy/compose/compose.prod.yaml",
     "deploy/compose/compose.prod.local.yaml",
+    # The registry the trial pushes the images built here to, and starts the platform from.
+    "deploy/compose/compose.registry.local.yaml",
+    # The networks without a way out the trial runs it on, and the sink of the names asked from
+    # inside, which the trial reads at its end (US-3010).
+    "deploy/compose/compose.isolated.yaml",
+    "tools/src/wftools/egress.py",
     "deploy/compose/Caddyfile.prod",
     "deploy/compose/production.env.example",
+    # The encryption between its services (US-2840): the proxy of the storage, the access to
+    # PostgreSQL, and the trial of the clear refused.
+    "deploy/compose/Caddyfile.storage",
+    "deploy/compose/pg_hba.conf",
+    "tools/src/wftools/transport.py",
+    # Prometheus in TLS (TFX-14), and its health checked so.
+    "deploy/compose/prometheus-web.yml",
+    "deploy/compose/prometheus-client.yml",
+    # The front, Alertmanager and Grafana in TLS (#4508), and their health checked so.
+    "deploy/compose/Caddyfile.front",
+    "deploy/compose/alertmanager-web.yml",
+    "deploy/compose/alertmanager-client.yml",
+    # The test of a restoration, which the trial plays after the restoration (US-2930).
+    "deploy/compose/compose.restore-test.yaml",
+    "deploy/compose/restore-test.sh",
+    "deploy/compose/restore-test-database.sql",
     "deploy/compose/garage.toml",
     "deploy/compose/storage-buckets.sh",
     "deploy/compose/postgres-volume.sh",
@@ -269,12 +310,31 @@ paths = [
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
     "deploy/compose/waterfall-database.sql",
+    "deploy/compose/prometheus.sh",
+    "deploy/compose/prometheus.yml",
+    "deploy/compose/prometheus-alerts.yml",
+    # Alertmanager and Grafana, which it starts and holds with them (US-2880).
+    "deploy/compose/alertmanager.sh",
+    "deploy/compose/grafana-datasource.yml",
+    "deploy/compose/grafana-dashboards.yml",
+    "deploy/compose/grafana-dashboard.json",
+    # The encryption between the services the chart serves as the Compose does (US-2840): the proxies
+    # in TLS of the front and of the storage, the access to PostgreSQL, and the servers of the
+    # supervision in TLS.
+    "deploy/compose/Caddyfile.front",
+    "deploy/compose/Caddyfile.storage",
+    "deploy/compose/pg_hba.conf",
+    "deploy/compose/prometheus-web.yml",
+    "deploy/compose/alertmanager-web.yml",
     # The launcher the Makefile starts the slots by, and the slot guard of production-trial (PLC-06).
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/bounded.py",
+    "tools/src/wftools/trialregistry.py",
     "tools/src/wftools/restoration_trial.py",
+    "tools/src/wftools/restoretest_trial.py",
     "tools/src/wftools/images.py",
     ".github/workflows/production.yml",
     # The same images published, and the same trial on them, after a merge.
@@ -282,6 +342,122 @@ paths = [
     ".github/actions/**",
 ]
 target = "check-production"
+
+[families.chart]
+# The chart of Waterfall (US-2800): linted and rendered in every tier, its tests holding it against
+# the Compose of production, whose files it mounts (deploy/helm/waterfall/files/ links to them) and
+# whose images and scheduler it reads; installed on a cluster of kind from the three images built
+# here, in the full tier only, as the production family starts the Compose. What its checks run: the
+# pinned Helm, kind and kubectl, the lint, the trial and what it takes from the production trial.
+paths = [
+    "deploy/helm/**",
+    "deploy/compose/compose.prod.yaml",
+    "deploy/compose/garage.toml",
+    "deploy/compose/storage-buckets.sh",
+    "deploy/compose/postgres-volume.sh",
+    "deploy/compose/keycloak-database.sql",
+    "deploy/compose/service-database-role.sql",
+    "deploy/compose/backup-database-role.sql",
+    "deploy/compose/waterfall-database.sql",
+    # The databases of the test of a restoration, which its Job makes as the Compose does (US-2930).
+    "deploy/compose/restore-test-database.sql",
+    # The rules of the alerts the chart renders, and what the Compose starts Prometheus with, which its
+    # tests play against it (US-2880).
+    "deploy/compose/prometheus.sh",
+    "deploy/compose/prometheus.yml",
+    "deploy/compose/prometheus-alerts.yml",
+    # The script of Alertmanager and the dashboard of Grafana the chart delivers, and what its tests
+    # start them with (US-2880).
+    "deploy/compose/alertmanager.sh",
+    "deploy/compose/grafana-datasource.yml",
+    "deploy/compose/grafana-dashboards.yml",
+    "deploy/compose/grafana-dashboard.json",
+    # The encryption between the services the chart serves as the Compose does (US-2840): the proxies
+    # in TLS of the front and of the storage, the access to PostgreSQL, and the servers of the
+    # supervision in TLS.
+    "deploy/compose/Caddyfile.front",
+    "deploy/compose/Caddyfile.storage",
+    "deploy/compose/pg_hba.conf",
+    "deploy/compose/prometheus-web.yml",
+    "deploy/compose/alertmanager-web.yml",
+    # The command the hook of the certificates runs in the image of Waterfall (US-2850), which the
+    # trial installs.
+    "backend/src/waterfall/platform/authority.py",
+    "backend/src/waterfall/platform/authority_secrets.py",
+    # The launcher the Makefile starts the slots by, and the turns of the heavy runs the trial waits for.
+    "tools/src/wftools/launch.py",
+    "tools/src/wftools/slots.py",
+    "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/bounded.py",
+    "tools/src/wftools/kubetools.py",
+    "tools/src/wftools/kubeversions.py",
+    "tools/kubernetes-maintained.toml",
+    "tools/src/wftools/chart.py",
+    "tools/src/wftools/chartauthority.py",
+    "tools/src/wftools/chartdata.py",
+    "tools/src/wftools/chartimages.py",
+    "tools/src/wftools/chartk3s.py",
+    "tools/src/wftools/chartload.py",
+    "tools/src/wftools/chartrestoretest.py",
+    "tools/src/wftools/chartrun.py",
+    "tools/src/wftools/chartstateless.py",
+    "tools/src/wftools/charttrial.py",
+    "tools/src/wftools/chartupgrade.py",
+    "tools/src/wftools/production.py",
+    # What production.py reads the sink of the names by (US-3010).
+    "tools/src/wftools/egress.py",
+    "tools/src/wftools/trialregistry.py",
+    "tools/src/wftools/restoration_trial.py",
+    "tools/src/wftools/restoretest_trial.py",
+    "tools/src/wftools/transport.py",
+    "tools/src/wftools/images.py",
+    "tools/tests/test_chart.py",
+    "tools/tests/test_chartcomponents.py",
+    "tools/tests/test_chartprometheus.py",
+    "tools/tests/test_chartprovided.py",
+    "tools/tests/test_chartrestoretest.py",
+    "tools/tests/test_chartsecurity.py",
+    "tools/tests/test_chartstateless.py",
+    "tools/tests/test_chartupgrade.py",
+    "tools/tests/test_chartdrain.py",
+    "tools/tests/test_chartcertificates.py",
+    "tools/tests/test_charttransport.py",
+    "tools/tests/test_alerts.py",
+    "tools/tests/test_chartnotification.py",
+    "tools/tests/test_notification.py",
+    ".github/workflows/chart.yml",
+    ".github/actions/**",
+]
+target = "check-chart"
+
+[families.migrations]
+# The migrations of the branch against the last published version, without the chart (US-2850,
+# #4089), in the full tier only, on a runner of its own: the tests of the back of that version on the
+# schema the branch migrates, and a backup its production platform takes, restored then migrated by
+# the branch (WF-DAT-0140). Woken by the migrations and its own tools alone, the only change that can
+# change its result: not by the chart, which no migration added would wake, nor by the back, which
+# would pay it at each change of its code.
+paths = [
+    "backend/src/waterfall/migrations/**",
+    "backend/tests/test_earlier_backup.py",
+    # The launcher the Makefile starts the slots by, and the slots that run its heavy checks on the
+    # services of the tests of the back (US-2450, US-1110).
+    "tools/src/wftools/launch.py",
+    "tools/src/wftools/slots.py",
+    "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/migrationtests.py",
+    "tools/src/wftools/migrationbackup.py",
+    # The known failures of the version, which judge the outcomes the plugin writes.
+    "tools/src/wftools/migrationknown.py",
+    "tools/src/wftools/migrationreport.py",
+    "tools/migrations-known.toml",
+    "tools/tests/test_migrationtests.py",
+    "tools/tests/test_migrationbackup.py",
+    "tools/tests/test_migrationknown.py",
+    "tools/tests/test_migrationreport.py",
+    ".github/workflows/migrations.yml",
+]
+target = "check-migrations"
 
 [families.front]
 # The client of the front is generated from the contract: a contract change checks it. The
@@ -306,6 +482,7 @@ paths = [
     "deploy/e2e/**",
     "tools/src/wftools/e2eimage.py",
     "tools/src/wftools/registry.py",
+    "tools/src/wftools/retried.py",
     # What spreads the parts of the paths by their measured durations (US-1910).
     "tools/src/wftools/e2eparts.py",
     # The launcher the Makefile starts the slots by, and the slots that run its heavy checks
@@ -401,7 +578,10 @@ by = "make fixtures"
 # tools/tests/test_mockrefusals.py), and those the contract declared without a code, a condition
 # nor an example (wftools.mockdeclared, held by tools/tests/test_mockdeclared.py), and those the
 # service served undeclared (wftools.mockservedrefusals, held by
-# tools/tests/test_mockservedrefusals.py), and the examples
+# tools/tests/test_mockservedrefusals.py), and the examples of the contract of the exchanges that
+# EP-33 changes (wftools.mockimportfindings, held by tools/tests/test_mockimportfindings.py), and
+# those of the WBS element compared whole and of the free subproject code (wftools.mockfreecodes,
+# held by tools/tests/test_mockfreecodes.py), and the examples
 # of the majors of the review of the 2026-10-31 (wftools.mockreview, held by
 # tools/tests/test_mockreview.py), and the chronology of the witness the loader of the projects
 # reads (wftools.mockchronology, held by tools/tests/test_mockchronology.py), and its tasks the
@@ -640,6 +820,9 @@ paths = [
     "fixtures/api/audit_events_administration.json",
     "fixtures/api/audit_events_auditor.json",
     "fixtures/api/audit_events_restored.json",
+    "fixtures/api/audit_events_manager_changed.json",
+    "fixtures/api/audit_events_manager_added.json",
+    "fixtures/api/audit_events_manager_removed.json",
     "fixtures/api/audit_facets.json",
     "fixtures/api/org_nodes_reader.json",
     "fixtures/api/resource_roles_reader.json",
@@ -673,7 +856,6 @@ paths = [
     "fixtures/api/project_exit_revision_required.json",
     "fixtures/api/project_exit_version_name_required.json",
     "fixtures/api/project_exit_version_name_taken.json",
-    "fixtures/api/project_code_invalid.json",
     "fixtures/api/project_participant.json",
     "fixtures/api/project_rescue.json",
     "fixtures/api/project_background_task_running.json",
@@ -739,9 +921,9 @@ paths = [
     "fixtures/api/access_roles_date_invalid.json",
     "fixtures/api/resource_role_calendar_unknown.json",
     "fixtures/api/resource_role_hours_refused.json",
-    "fixtures/api/import_actual_costs_wbs_invalid.json",
     "fixtures/api/import_remaining_ambiguous_label.json",
     "fixtures/api/import_remaining_duplicate_lineage.json",
+    "fixtures/api/import_remaining_unknown_subproject.json",
     "fixtures/api/project_exit_terminal.json",
     "fixtures/api/project_exit_lost_in_progress.json",
     "fixtures/api/project_exit_unconfirmed.json",
@@ -851,6 +1033,17 @@ paths = [
     "fixtures/api/import_duration_rule_applied.json",
     "fixtures/api/import_apply_refused_permission.json",
     "fixtures/api/import_remaining_completed_task.json",
+    "fixtures/api/import_apply_structure_changed.json",
+    "fixtures/api/file_upload_permission_missing.json",
+    "fixtures/api/file_upload_pending_limit.json",
+    "fixtures/api/file_upload_filename_nul.json",
+    "fixtures/api/import_actual_costs_task_purged.json",
+    "fixtures/api/import_estimate_column_missing.json",
+    "fixtures/api/import_remaining_column_missing.json",
+    "fixtures/api/import_remaining_amount_rounded.json",
+    "fixtures/api/import_actual_costs_unknown_elements.json",
+    "fixtures/api/subproject_code_of_project.json",
+    "fixtures/api/project_code_of_subproject.json",
     "fixtures/api/users_by_access_role.json",
     "fixtures/api/users_without_access_role.json",
     "fixtures/api/users_search.json",

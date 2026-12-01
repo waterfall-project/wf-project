@@ -516,7 +516,8 @@ describe("the grid of the resource roles", () => {
       screen.getByRole("button", { name: "Réactiver «\u00a0Programmeur d'automates\u00a0»" }),
     );
     expect(screen.getByRole("status")).toHaveTextContent("est indisponible");
-    // The roles filtered by a node meanwhile: another reading of their list, which it says nothing of.
+    // The roles filtered by a node meanwhile: another reading of their list, which it says nothing
+    // of.
     page.search = `role_org_node_id=${nodes[1]?.org_node_id ?? ""}`;
     rerender(roleGrid());
     expect(screen.getByRole("status")).toHaveTextContent(/^$/);
@@ -625,8 +626,8 @@ describe("the grid of the calendars", () => {
       "Par défaut",
       "État",
     ]);
-    // By label, as the list without sort gives them: the standard week, the default one, second; the
-    // other offers its designation as it lists it (`set_default`).
+    // By label, as the list without sort gives them: the standard week, the default one, second;
+    // the other offers its designation as it lists it (`set_default`).
     expect(cell(0, "is_default")).toHaveTextContent("Désigner");
     expect(cell(1, "is_default")).toHaveTextContent("Calendrier par défaut");
   });
@@ -773,8 +774,8 @@ describe("the reactivation of each kind of object", () => {
   const REACTIVATE = AUTOMATION?.available_commands ?? [];
 
   it("says a 409 the server opposes as any refusal, by the condition it names", async () => {
-    // The refusal of the reactivation of a node whose parent is deactivated, as its example gives it,
-    // in a simple table: the list says it by the condition it names.
+    // The refusal of the reactivation of a node whose parent is deactivated, as its example gives
+    // it, in a simple table: the list says it by the condition it names.
     const refused = example("org_node_reactivation_refused") as Problem & { status: 409 };
     serve({ "PUT /reference/org-nodes/{org_node_id}/activation": { problem: refused } });
     render(

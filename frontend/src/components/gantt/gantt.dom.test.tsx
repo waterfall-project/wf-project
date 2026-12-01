@@ -9,12 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { NodeList, NodeSortColumn } from "@/components/grid/nodes";
+import { PLANNING_GRID } from "@/components/grid/planning";
 import { PlanningGrid } from "@/components/grid/planning-grid";
 import type { GridQuery } from "@/components/grid/query";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import { allShown } from "@/test/grid-preferences";
 
 import { WRITE_DELAY } from "@/components/grid/settings";
 
@@ -42,6 +44,9 @@ const STRUCTURE = {
 };
 // The studies of the witness, without their lines (`nodes_planning`).
 const planning = example("nodes_planning") as NodeList;
+// The columns the planning hides by default shown but the timelines, as the grid of an account that
+// chose them has them (US-3720): the columns the Gantt covers when it widens.
+const SHOWN_NOW = { ...allShown(PLANNING_GRID.columns), hidden_columns: ["timelines"] };
 
 /** Render the grid of the planning, its Gantt last, in a language. */
 function renderPlanning(locale: Locale = "fr", nodes: NodeList = planning) {
@@ -53,7 +58,7 @@ function renderPlanning(locale: Locale = "fr", nodes: NodeList = planning) {
         structureVersion={1}
         filters={{}}
         query={NO_QUERY}
-        preferences={undefined}
+        preferences={SHOWN_NOW}
         undoable
       />
     </NextIntlClientProvider>,
@@ -73,11 +78,25 @@ function ZoomIn() {
   );
 }
 
+/**
+ * The bar of a row, its place in the drawing as a length of pixels: where it starts, how long it
+ * is.
+ */
+function barSpan(cell: HTMLElement, drawn: number): { from: number; to: number } {
+  const rect = cell.querySelector("rect[rx]");
+  const share = (name: string) =>
+    (Number.parseFloat(rect?.getAttribute(name) ?? "NaN") / 100) * drawn;
+  const from = share("x");
+  return { from, to: from + share("width") };
+}
+
 /** The cell of the Gantt in the row of a label. */
 function ganttOf(label: string): HTMLElement {
   const row = screen
     .getAllByRole("row")
-    .find((candidate) => candidate.querySelectorAll("td")[1]?.textContent === label);
+    .find((candidate) =>
+      [...candidate.querySelectorAll("td")].slice(1, 3).some((cell) => cell.textContent === label),
+    );
   const cell = row?.querySelector<HTMLElement>('td[data-column="gantt"]');
   if (cell === undefined || cell === null) {
     throw new Error(`no Gantt in the row of ${label}`);
@@ -87,7 +106,7 @@ function ganttOf(label: string): HTMLElement {
 
 /** The handle on the left edge of the Gantt, which splits the table from it. */
 function splitHandle(): HTMLElement {
-  return screen.getByRole("separator", { name: "Largeur de la colonne Gantt" });
+  return screen.getByRole("separator", { name: "Largeur du Gantt" });
 }
 
 /** The widths of the columns of the planning the grid recorded, in the order it recorded them. */
@@ -140,8 +159,8 @@ describe("the Gantt of the planning", () => {
   });
 
   it("names the link in conflict in the bar of the manual task and in that of its predecessor [WF-PLA-0020-A]", () => {
-    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans le Gantt,
-    // avec ce prédécesseur.
+    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans le
+    // Gantt, avec ce prédécesseur.
     const [review, desks] = ["Revue de conception", "Pupitres opérateurs"].map((label) =>
       planning.items.find((node) => node.task?.label === label),
     );
@@ -151,6 +170,7 @@ describe("the Gantt of the planning", () => {
     const conflict = {
       predecessor_node_id: review.node_id,
       successor_node_id: desks.node_id,
+      manual_node_id: desks.node_id,
       link_type: "finish_to_start" as const,
     };
     renderPlanning("fr", {
@@ -185,6 +205,34 @@ describe("the Gantt of the planning", () => {
       "Du 13/04/2026 au 24/04/2026 — critique — Liaison en conflit\u00a0: 5FD vers la ligne 4",
     );
     expect(bar("Dossier de conception")).toHaveAccessibleName("Du 09/04/2026 au 15/04/2026");
+  });
+
+  it("names the manual task of a link to a summary task in the bar of that manual task and in that of its predecessor [WF-PLA-0020-A]", () => {
+    const [review, studies, desks] = ["Revue de conception", "Études", "Pupitres opérateurs"].map(
+      (label) => planning.items.find((node) => node.task?.label === label),
+    );
+    if (review === undefined || studies === undefined || desks === undefined) {
+      throw new Error("the example of the planning lacks its tasks");
+    }
+    const conflict = {
+      predecessor_node_id: review.node_id,
+      successor_node_id: studies.node_id,
+      manual_node_id: desks.node_id,
+      link_type: "finish_to_start" as const,
+    };
+    renderPlanning("fr", {
+      ...planning,
+      items: planning.items.map((node) =>
+        node.task && (node.node_id === review.node_id || node.node_id === desks.node_id)
+          ? { ...node, task: { ...node.task, link_conflicts: [conflict] } }
+          : node,
+      ),
+    });
+    const bar = (label: string) => within(ganttOf(label)).getByRole("img");
+    const named = ` — Liaison en conflit\u00a0: 5FD vers la ligne ${String(studies.row_number)} — tâche manuelle à la ligne ${String(desks.row_number)}`;
+    expect(bar("Pupitres opérateurs").getAttribute("aria-label")?.endsWith(named)).toBe(true);
+    expect(bar("Revue de conception").getAttribute("aria-label")?.endsWith(named)).toBe(true);
+    expect(bar("Études")).not.toHaveAccessibleName(/conflit/);
   });
 
   it("names each bar by the dates the API gives, a milestone by its day, the critical path in words [WF-PLA-0090-A]", () => {
@@ -325,7 +373,8 @@ describe("the Gantt of the planning", () => {
         </GanttRows>
       </NextIntlClientProvider>
     );
-    // Before the measure (the first render, no effect run): the legend holds its place, no band yet.
+    // Before the measure (the first render, no effect run): the legend holds its place, no band
+    // yet.
     const first = document.createElement("div");
     first.innerHTML = renderToString(drawing(400));
     expect(first.querySelector("[role=group]")).not.toBeNull();
@@ -369,7 +418,8 @@ describe("the Gantt of the planning", () => {
     );
     const view = render(drawing(undefined));
     // The mount is over with no axis in it: the legend has gone. An axis rendered next is not
-    // waited for: its measure alone decides, the legend back for a wide frame, gone for a narrow one.
+    // waited for: its measure alone decides, the legend back for a wide frame, gone for a narrow
+    // one.
     expect(screen.queryByRole("group", { name: "Légende du Gantt" })).toBeNull();
     view.rerender(drawing(4000));
     expect(screen.getByRole("group", { name: "Légende du Gantt" })).toBeInTheDocument();
@@ -504,9 +554,8 @@ describe("the Gantt of the planning", () => {
     expect(description).not.toHaveClass("sticky");
     const frame = screen.getByRole("treegrid", { name: "Grille de planning" }).parentElement;
     expect(frame).toHaveStyle({ scrollPaddingInlineEnd: "400px" });
-    // Its handle is on its left edge, where it meets the table.
-    expect(header).toContainElement(splitHandle());
-    expect(splitHandle()).toHaveClass("left-0");
+    // Its separator is no longer in its header: it lies over the whole frame (US-3730).
+    expect(header).not.toContainElement(splitHandle());
   });
 
   // aucune exigence : propre à l'US (US-0530, la colonne du Gantt épinglée et sa poignée).
@@ -514,14 +563,14 @@ describe("the Gantt of the planning", () => {
     renderPlanning();
     const handle = splitHandle();
     // 1 200 points of room — the holder of the frame, less its borders and its scroll bar —, less
-    // the row numbers (48) and the label (240), and the widest column between, where the active
-    // cell shows (160).
-    expect(handle).toHaveAttribute("aria-valuemax", "752");
+    // the row numbers (48), the mode (44) and the label (240), and the widest column between, where
+    // the active cell shows (160).
+    expect(handle).toHaveAttribute("aria-valuemax", "708");
     fireEvent.pointerDown(handle, { button: 0, clientX: 500, pointerId: 1 });
     fireEvent.pointerMove(handle, { clientX: 300, pointerId: 1 });
     expect(handle).toHaveAttribute("aria-valuenow", "600");
     fireEvent.pointerMove(handle, { clientX: -2000, pointerId: 1 });
-    expect(handle).toHaveAttribute("aria-valuenow", "752");
+    expect(handle).toHaveAttribute("aria-valuenow", "708");
     fireEvent.pointerMove(handle, { clientX: 5000, pointerId: 1 });
     expect(handle).toHaveAttribute("aria-valuenow", "40");
     fireEvent.pointerUp(handle, { pointerId: 1 });
@@ -576,6 +625,144 @@ describe("the Gantt of the planning", () => {
     expect(ganttOf("Études").querySelector("svg")?.style.width).toBe("");
     // Nothing is written: the grid asked the server nothing, its preferences included.
     expect(server.client?.calls).toEqual([]);
+  });
+
+  it("places the bar of a task that begins where another ends, the link reaching to the right, at each level of the scale [WF-PLA-0090-A]", async () => {
+    // The two tasks of the witness linked finish to start, on the Monday 13 April of 8 hours: A
+    // works the first four, B the last four.
+    const [, studies, , review] = planning.items;
+    const same = (item: typeof studies, from: string, to: string) =>
+      item?.task === undefined || item.task === null
+        ? []
+        : [
+            {
+              ...item,
+              task: {
+                ...item.task,
+                start: { date: "2026-04-13", hours: from },
+                finish: { date: "2026-04-13", hours: to },
+              },
+            },
+          ];
+    const items = [...same(studies, "0", "4"), ...same(review, "4", "8")];
+    const labels = items.map((item) => item.task.label);
+    expect(items).toHaveLength(2);
+    renderPlanning("fr", { ...planning, items });
+    const percent = (value: string | null) => Number.parseFloat(value ?? "NaN");
+    const check = () => {
+      const [first, second] = labels.map((label) => ganttOf(label).querySelector("rect[rx]"));
+      const end =
+        percent(first?.getAttribute("x") ?? null) + percent(first?.getAttribute("width") ?? null);
+      expect(percent(second?.getAttribute("x") ?? null)).toBeCloseTo(end);
+      const link = ganttOf(labels[1] ?? "").querySelector('line[y1="50%"][y2="50%"]');
+      expect(link).not.toBeNull();
+      expect(percent(link?.getAttribute("x2") ?? null)).toBeGreaterThanOrEqual(
+        percent(link?.getAttribute("x1") ?? null),
+      );
+    };
+    // Fitted to the project, then each zoom in: the weeks over their days, the worked hours.
+    check();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom avant" }));
+    check();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom avant" }));
+    check();
+  });
+
+  // [US-3350] : propre à l'US, le compte des graduations ; aucune mesure, un compte.
+  it("draws the graduations and the days off of the frame alone, a count the width of the frame bounds, not the length of the project [US-3350]", async () => {
+    const task = planning.items.find((item) => item.task !== null && item.task !== undefined);
+    if (task?.task === undefined || task.task === null) {
+      throw new Error("no task");
+    }
+    // Three years of days of 8 hours: 8 760 graduations of hours in all.
+    const long = {
+      ...task,
+      task: {
+        ...task.task,
+        start: { date: "2026-01-01", hours: "0" },
+        finish: { date: "2028-12-31", hours: "8" },
+      },
+    };
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+    const view = render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <GanttRows rows={[long]} scope="count" hoursPerDay={8}>
+          <ZoomIn />
+          <GanttAxis width={600} />
+          <GanttCell row={long} />
+        </GanttRows>
+      </NextIntlClientProvider>,
+    );
+    // Fitted to the column, then each level in turn down to the hours: 20 points an hour.
+    for (let level = 0; level < 4; level += 1) {
+      await userEvent.click(view.container.querySelector("button") ?? document.body);
+    }
+    const drawing = view.container.querySelector<SVGElement>("[data-gantt] svg");
+    expect(Number.parseInt(drawing?.style.width ?? "0", 10)).toBeGreaterThan(100_000);
+    const lines = () => drawing?.querySelectorAll(":scope > line").length ?? -1;
+    const bands = () => drawing?.querySelectorAll("rect[data-day-off]").length ?? -1;
+    // Two frames of 600 points at 20 points a graduation, and the rounding of the day: not 8 760.
+    const bound = (2 * 600) / 20 + 16;
+    expect(lines()).toBeGreaterThan(0);
+    expect(lines()).toBeLessThanOrEqual(bound);
+    // The example of the contract has its Saturdays and Sundays at 0: some bands, and few.
+    expect(bands()).toBeGreaterThan(0);
+    expect(bands()).toBeLessThanOrEqual(2);
+    const before = lines();
+    const firstLine = () => drawing?.querySelector(":scope > line")?.getAttribute("x1");
+    const firstBefore = firstLine();
+    // Far along the axis the count is the same: it follows the frame, not the project.
+    const frame = view.container.querySelector<HTMLElement>("div.overflow-x-auto");
+    act(() => {
+      if (frame !== null) {
+        frame.scrollLeft = 100_000;
+        fireEvent.scroll(frame);
+      }
+    });
+    expect(lines()).toBeGreaterThan(0);
+    expect(lines()).toBeLessThanOrEqual(bound);
+    expect(Math.abs(lines() - before)).toBeLessThanOrEqual(20);
+    // What is drawn has moved with the scroll: the window no longer starts where it did.
+    expect(firstBefore).toBeTruthy();
+    expect(firstLine()).not.toBe(firstBefore);
+  });
+
+  // WF-IHM-0100-A, WF-PLA-0090-A : la barre de la tâche active est ramenée dans le cadre.
+  it("brings the bar of the active task into the frame as the active cell goes down, and writes nothing [WF-IHM-0100-A] [WF-PLA-0090-A]", async () => {
+    // A planning of two years: the review of the design comes at the end of 2027.
+    const items = planning.items.map((item) =>
+      item.task?.label === "Revue de conception"
+        ? {
+            ...item,
+            task: {
+              ...item.task,
+              start: { date: "2027-12-06", hours: "0" },
+              finish: { date: "2027-12-10", hours: "8" },
+            },
+          }
+        : item,
+    );
+    renderPlanning("fr", { ...planning, items });
+    // Two zooms in from the level fitted to the project.
+    await userEvent.click(screen.getByRole("button", { name: "Zoom avant" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zoom avant" }));
+    const drawing = ganttOf("Études de détail").querySelector("svg");
+    const drawn = Number.parseFloat(drawing?.style.width ?? "NaN");
+    expect(drawn).toBeGreaterThan(1400);
+    const frame = screen.getAllByRole("columnheader").at(-1)?.querySelector("div.overflow-x-auto");
+    const before = frame?.scrollLeft ?? 0;
+    await userEvent.click(ganttOf("Études de détail"));
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    const bar = barSpan(ganttOf("Revue de conception"), drawn);
+    const left = frame?.scrollLeft ?? 0;
+    // The task before it, and the bar of this one, in the frame: seen, with the focus.
+    expect(bar.from).toBeGreaterThan(1400);
+    expect(left).toBeGreaterThan(before);
+    expect(bar.to).toBeGreaterThan(left);
+    expect(bar.from).toBeLessThanOrEqual(left + 1400);
+    expect(server.client?.calls.filter((call) => call.route !== "PATCH /me/preferences")).toEqual(
+      [],
+    );
   });
 
   it("zooms by the menu of a cell too, where a narrow bar has no room for its buttons [WF-PLA-0090-A]", async () => {

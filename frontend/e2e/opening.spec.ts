@@ -31,8 +31,8 @@ import { withinBox } from "./scroll";
 // which may show before a click does anything —, which the test tells by the keys React gives the
 // last element of the grid, the last cell of its totals (`__reactProps$…`), as it hydrates it: an
 // internal of React, read here and nowhere in the front.
-// The later of the two is set against the second. A script given to each document watches every frame
-// for them, and writes the times it finds, as the start, on the clock of the operating system
+// The later of the two is set against the second. A script given to each document watches every
+// frame for them, and writes the times it finds, as the start, on the clock of the operating system
 // (`performance.timeOrigin`), which survives the document when a click loads another. Nothing of
 // the harness counts: neither Playwright's round trips nor its polling. The definition lives in
 // `usable.ts`, which the measure of the journey of the grids against the service shares (`make
@@ -267,8 +267,8 @@ async function measure(way: string, open: () => Promise<Opening>): Promise<void>
 
 /**
  * Open the screen of a grid by its address and from the navigation, and set every opening
- * against the second (`report`); then check, by the view of Playwright, that what the measure waited for is there,
- * and that the document holds no field of a node the grid does not read.
+ * against the second (`report`); then check, by the view of Playwright, that what the measure
+ * waited for is there, and that the document holds no field of a node the grid does not read.
  */
 async function measuresTheSecond(page: Page, screen: GridScreen, from: GridScreen) {
   const requests = followRequests(page);

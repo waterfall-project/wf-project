@@ -52,7 +52,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { FALLBACK_LOCALE } from "@/i18n/locale";
 import { asksIdentifiers } from "@/navigation/login";
 
-import { Dropped, Unreachable } from "./client";
+import { ComponentUnreachable, Dropped, Unreachable } from "./client";
 import {
   type AccountRefusalCode,
   accountRefusalOf,
@@ -66,6 +66,9 @@ export { kindOf, type ProblemKind } from "./problem-kind";
 /** The error envelope of the contract (WF-ARC-0110). */
 export type Problem = components["schemas"]["Problem"];
 
+/** A refusal by field of the envelope. */
+type FieldProblem = components["schemas"]["FieldProblem"];
+
 /** What an action gives back: the answer of the API, its refusal, or the API out of reach. */
 export type Outcome<T> =
   | { readonly kind: "done"; readonly data: T }
@@ -73,8 +76,8 @@ export type Outcome<T> =
       readonly kind: ProblemKind;
       readonly problem: Problem;
       /**
-       * The object the refusal is about, `params.conflicting_object_id` — or that of its first refusal
-       * by field that names one —, when it names one.
+       * The object the refusal is about, `params.conflicting_object_id` — or that of its first
+       * refusal by field that names one —, when it names one.
        */
       readonly conflictingObjectId: string | null;
     }
@@ -148,20 +151,32 @@ export function isGatewayFailure(response: Response, body: unknown): boolean {
   return GATEWAY_STATUSES.has(response.status) && !isProblem(body);
 }
 
+/** Whether the catalogue of the fallback language has a text for a code: none is shown bare. */
+function knownCode(code: string): boolean {
+  return Object.hasOwn(CATALOGUES[FALLBACK_LOCALE].errors, code);
+}
+
+/** A refusal by field the catalogue can render: its code known, or the generic refusal. */
+function knownField(field: FieldProblem): FieldProblem {
+  return knownCode(field.code) ? field : { pointer: field.pointer, code: "VALIDATION_FAILED" };
+}
+
 /**
  * The envelope of a refusal the catalogue can render. A body that is none — the page of a
  * proxy in front of the API — or whose code the catalogue does not know — a service newer than
  * the front — stands as the unexpected error of the service, at the status the answer carried:
  * never the bare key of a text nobody wrote. An envelope whose code the catalogue does not know
  * keeps its correlation identifier when it has the form of the contract, for the notice to give
- * the reference the operator finds in the logs (WF-OBS-0020, #2264).
+ * the reference the operator finds in the logs (WF-OBS-0020, #2264). A refusal by field whose code
+ * the catalogue does not know stands as the generic refusal of validation, `VALIDATION_FAILED`,
+ * without its parameters, which were those of the unknown code, its pointer kept (US-3840).
  */
 function envelope(body: unknown, status: number): Problem {
   if (!isProblem(body)) {
     return { code: "INTERNAL_ERROR", status };
   }
-  if (Object.hasOwn(CATALOGUES[FALLBACK_LOCALE].errors, body.code)) {
-    return body;
+  if (knownCode(body.code)) {
+    return body.fields === undefined ? body : { ...body, fields: body.fields.map(knownField) };
   }
   const correlation: unknown = body.correlation_id;
   return isCorrelation(correlation)
@@ -407,9 +422,10 @@ function decodeAnswer<T>(answer: Answer<T>): Outcome<T> {
 }
 
 /**
- * The object a refusal is about: the one its envelope names (`params.conflicting_object_id`), or else
- * the first one its refusals by field name — a value already held, which a 409 `ALREADY_EXISTS` says
- * at each field it points at, by the object that holds it (WF-REF-0030, WF-REF-0040).
+ * The object a refusal is about: the one its envelope names (`params.conflicting_object_id`), or
+ * else the first one its refusals by field name — a value already held, which a 409
+ * `ALREADY_EXISTS` says at each field it points at, by the object that holds it (WF-REF-0030,
+ * WF-REF-0040).
  */
 function conflictingOf({ params, fields }: Problem): string | null {
   const named = [params, ...(fields ?? []).map((field) => field.params)]
@@ -450,6 +466,19 @@ export async function decodeOrLost<T>(call: () => Promise<Answer<T>>): Promise<O
   }
   if (answer instanceof Dropped) {
     return { kind: "unreachable", sent: true };
+  }
+  if (answer instanceof ComponentUnreachable) {
+    // A component the front needs before the request leaves is down: nothing was sent, and the
+    // action is refused naming it (WF-EXP-0040-A), as the API names one it cannot reach.
+    return {
+      kind: "refused",
+      problem: {
+        code: "COMPONENT_UNAVAILABLE",
+        status: 503,
+        params: { component: answer.component },
+      },
+      conflictingObjectId: null,
+    };
   }
   return answer instanceof Unreachable ? { kind: "unreachable" } : decodeAnswer(answer);
 }

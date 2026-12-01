@@ -1,0 +1,18 @@
+{
+  "summary": "Les préférences enregistrées après l'ouverture du volet « Détails » de la grille de planning, agrandi à 320 pixels de haut : il se retrouve ouvert, à cette hauteur, au rechargement et sur le planning de tout autre projet ; une grille qui ne l'a jamais écrit a son volet fermé, à 260 pixels (EP-37/US-3740).",
+  "value": {
+    "language": "default",
+    "theme": "default",
+    "highlight_tasks_added_after_reference": false,
+    "grids": {
+      "planning": {
+        "hidden_columns": [],
+        "column_widths": {},
+        "details_panel": {
+          "open": true,
+          "height": 320
+        }
+      }
+    }
+  }
+}

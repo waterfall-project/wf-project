@@ -7,18 +7,18 @@
  * `sort_by`, `sort_order`, `search`, the kind `is_predefined`, the bounds of the holders
  * `holder_count_min` and `holder_count_max`, the periods and the authors of the creation and of the
  * last modification of the roles — `created_at_from`, `updated_by_user_id`… —, a bound or a period
- * refused (422) leaving the grid unread, said at its field —, the authors offered those of the roles
- * unfiltered, an account chosen that none of them cites read by its names (`readChosenAuthors`);
- * the volumes of §4.6.2 count no roles, three of them predefined: the list holds in one page, which the contract does not
- * page —; and the matrix of the permissions by function of the second level, as `listPermissions`
- * gives the catalogue, a column for each role the table retains, in its order (WF-ADM-0100). A
- * session that may modify the roles creates one in line, renames and deletes it in the table, and
- * writes its permissions in the matrix (US-0380/L2), the roles answered shared by both
- * (`RoleAnswers`); another, none. An address that says nothing of the table — neither sort, nor
- * search, nor filter — leads, before anything is read, to the address of the search and the filters
- * the account keeps for it, if it keeps any (`restoredAddress`, WF-IHM-0060). No screen creates
- * a permission. A read the API refuses, or cannot answer, is thrown for the pages of the shell to
- * say.
+ * refused (422) leaving the grid unread, said at its field —, the authors offered those of the
+ * roles unfiltered, an account chosen that none of them cites read by its names
+ * (`readChosenAuthors`); the volumes of §4.6.2 count no roles, three of them predefined: the list
+ * holds in one page, which the contract does not page —; and the matrix of the permissions by
+ * function of the second level, as `listPermissions` gives the catalogue, a column for each role
+ * the table retains, in its order (WF-ADM-0100). A session that may modify the roles creates one in
+ * line, renames and deletes it in the table, and writes its permissions in the matrix (US-0380/L2),
+ * the roles answered shared by both (`RoleAnswers`); another, none. An address that says nothing of
+ * the table — neither sort, nor search, nor filter — leads, before anything is read, to the address
+ * of the search and the filters the account keeps for it, if it keeps any (`restoredAddress`,
+ * WF-IHM-0060). No screen creates a permission. A read the API refuses, or cannot answer, is thrown
+ * for the pages of the shell to say.
  */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -69,13 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The title of the screen. */
 function AccessRolesHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("accessRoles")}
-      icon={FUNCTION_ICONS.access_roles}
-      density={FUNCTION_DENSITY.access_roles}
-    />
-  );
+  return <PageHeader title={t("accessRoles")} icon={FUNCTION_ICONS.access_roles} />;
 }
 
 /** The refusal of bounds or of a period the server cannot apply (`listAccessRoles`, 422). */
@@ -83,8 +77,9 @@ const BOUNDS_REFUSED = [{ status: 422, code: "VALIDATION_FAILED" }] as const;
 
 /**
  * Read the roles as the grid asks them — or the bounds and the periods the API refuses —, which the
- * matrix shows too, the catalogue of the permissions, and the authors of the roles: those of the list
- * unfiltered, read again only when the grid narrows it — the contract has no list of the authors.
+ * matrix shows too, the catalogue of the permissions, and the authors of the roles: those of the
+ * list unfiltered, read again only when the grid narrows it — the contract has no list of the
+ * authors.
  */
 async function readRoles(filters: {
   readonly query: GridQuery<AccessRoleSort>;
@@ -146,8 +141,8 @@ export default async function AccessRolesPage({
   });
   // An account chosen as an author that no role cites, read by its names.
   const named = await readChosenAuthors(audit, authors);
-  // What the list shows of its filters, a side of a bound or of a period the API refused said at its
-  // field.
+  // What the list shows of its filters, a side of a bound or of a period the API refused said at
+  // its field.
   const filters = {
     predefined,
     holders,

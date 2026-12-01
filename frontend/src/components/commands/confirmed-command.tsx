@@ -28,6 +28,7 @@ import {
 
 import type { Outcome } from "@/api/problem";
 import { DoneNotice } from "@/components/notices/done-notice";
+import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
 
 import { Command } from "./command";
@@ -42,6 +43,8 @@ export interface ConfirmedCommandProps<T> {
   readonly label: string;
   /** What the command does, translated (`commands.<command>.help`): its tooltip says it. */
   readonly help: string;
+  /** The variant of its button, which the card of a principal command gives it. */
+  readonly variant?: PrincipalVariant | undefined;
   /** The icon before its name (`commandIcon`). */
   readonly icon: ReactElement;
   /** What the command does, which describes the button that confirms. */
@@ -62,9 +65,15 @@ export interface ConfirmedCommandProps<T> {
   readonly done: (data: T) => string;
   /** What follows once it is done, besides what is said. */
   readonly onDone?: ((data: T) => void) | undefined;
-  /** What a stale confirmation (412) is read anew by, where it is not the screen that is reloaded. */
+  /** What follows when the form is given up — « Cancel », or the command pressed again. */
+  readonly onCancel?: (() => void) | undefined;
+  /**
+   * What a stale confirmation (412) is read anew by, where it is not the screen that is reloaded.
+   */
   readonly reread?: Reread | undefined;
-  /** Whether the confirmation is open as the command is mounted: a step that waited for it led here. */
+  /**
+   * Whether the confirmation is open as the command is mounted: a step that waited for it led here.
+   */
   readonly initiallyOpen?: boolean | undefined;
 }
 
@@ -73,6 +82,7 @@ export function ConfirmedCommand<T>({
   offer,
   label,
   help,
+  variant,
   icon,
   statement,
   submit,
@@ -84,6 +94,7 @@ export function ConfirmedCommand<T>({
   run,
   done,
   onDone,
+  onCancel,
   reread,
   initiallyOpen = false,
 }: ConfirmedCommandProps<T>) {
@@ -126,6 +137,11 @@ export function ConfirmedCommand<T>({
     button.current?.focus();
   };
 
+  const cancel = () => {
+    onCancel?.();
+    close();
+  };
+
   const confirm = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (waiting || !ready) {
@@ -152,16 +168,20 @@ export function ConfirmedCommand<T>({
           offer={offer}
           label={label}
           help={help}
+          variant={variant}
           icon={icon}
           names={names}
           subject={subject}
-          // Closed while the screen is read anew, the confirmation does not open again before it is.
+          // Closed while the screen is read anew, the confirmation does not open again before it
+          // is.
           writing={waiting}
           disclosure={{
             expanded: shown,
             controls: form,
             toggle: () => {
-              if (!open) {
+              if (open) {
+                onCancel?.();
+              } else {
                 setOutcome(undefined);
               }
               setOpen(!open);
@@ -198,7 +218,7 @@ export function ConfirmedCommand<T>({
               aria-disabled={busy ? true : undefined}
               onClick={() => {
                 if (!busy) {
-                  close();
+                  cancel();
                 }
               }}
             >

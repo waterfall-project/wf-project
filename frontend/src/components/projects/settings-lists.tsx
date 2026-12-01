@@ -30,7 +30,12 @@ import { ValuesFilter } from "@/components/grid/values-filter";
 import { listReads } from "@/components/reference/address";
 import { ListBody, ReferenceCard } from "@/components/reference/section";
 
-import { BreakdownCommands, type BreakdownEditing, BreakdownHead } from "./breakdown-commands";
+import {
+  BreakdownCommands,
+  type BreakdownEditing,
+  BreakdownHead,
+  WorkPackageCommand,
+} from "./breakdown-commands";
 import {
   ContributorCommands,
   type ContributorEditing,
@@ -137,7 +142,19 @@ export function WorkBreakdownList({
   return (
     // Keyed by the project: an answer of the server never outlives its project.
     <BreakdownCommands key={project} editing={editing}>
-      <ListCard title={t("title")} icon={ListTree} empty={none && !edited ? t("none") : undefined}>
+      <ListCard
+        title={t("title")}
+        icon={ListTree}
+        empty={none && !edited ? t("none") : undefined}
+        principal={
+          edited
+            ? {
+                does: "create",
+                command: (variant) => <WorkPackageCommand variant={variant} />,
+              }
+            : undefined
+        }
+      >
         {partial || none ? (
           <p className="text-sm text-muted-foreground">
             {t(partial ? partialNote(shown.query.search, kinds) : "none")}

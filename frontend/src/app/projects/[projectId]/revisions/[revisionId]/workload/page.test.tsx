@@ -12,15 +12,19 @@ import {
   type FakeAnswers,
   type FakeClient,
   fakeClient,
+  type FakeTiming,
   type Problem,
 } from "@/test/fixtures";
 
 import WorkloadPage, { generateMetadata } from "./page";
 
-const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
-  answers: {},
-  clients: [],
-}));
+const server = vi.hoisted(
+  (): { answers: FakeAnswers; clients: FakeClient[]; timing: FakeTiming } => ({
+    answers: {},
+    clients: [],
+    timing: {},
+  }),
+);
 
 // One client for the whole of a page, made at its first call.
 vi.mock("@/api/server", () => ({
@@ -29,7 +33,7 @@ vi.mock("@/api/server", () => ({
     if (made !== undefined) {
       return made;
     }
-    const client = fakeClient(server.answers);
+    const client = fakeClient(server.answers, server.timing);
     server.clients.push(client);
     return client;
   },
@@ -89,14 +93,24 @@ function queryOf(route: string): Record<string, string> | undefined {
   return call === undefined ? undefined : Object.fromEntries(call.query);
 }
 
-/** The options of a list of the page, by the name of its parameter. */
-function options(page: string, name: string): (string | undefined)[] {
-  const select = new RegExp(`<select[^>]*name="${name}"[^>]*>(.*?)</select>`).exec(page);
+/** The options of a list of the page, by its identifier; the first lifts the filter. */
+function options(page: string, id: string): (string | undefined)[] {
+  const select = new RegExp(`<select[^>]*id="workload-${id}"[^>]*>(.*?)</select>`).exec(page);
   return [...(select?.[1] ?? "").matchAll(/<option[^>]*>(.*?)<\/option>/g)].map((m) => m[1]);
+}
+
+/** The value of the option a list of the page shows chosen; empty when it shows the first. */
+function selected(page: string, id: string): string {
+  const select = new RegExp(`<select[^>]*id="workload-${id}"[^>]*>(.*?)</select>`).exec(page);
+  const option = [...(select?.[1] ?? "").matchAll(/<option([^>]*)>/g)].find((m) =>
+    /\bselected\b/.test(m[1] ?? ""),
+  );
+  return /value="([^"]*)"/.exec(option?.[1] ?? "")?.[1] ?? "";
 }
 
 beforeEach(() => {
   server.clients = [];
+  server.timing = {};
   server.answers = {
     "GET /me": "me",
     "GET /projects/{project_id}": "project",
@@ -158,7 +172,69 @@ describe("the screen of the workload of a project", () => {
     expect(page).toContain("Basis: Remaining of a marked revision — revision “Référence”");
   });
 
-  it("sends no marked revision with another basis, and offers the three bases, the marked revisions and the nodes, the choice keeping the other parameters [WF-DEV-0070-A]", async () => {
+  it("reads the first marked revision when the address names the basis of a marked revision and none, and says which [US-3820] [WF-DEV-0070-A]", async () => {
+    server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+    const page = html(await WorkloadPage(at({ basis: "marked_remaining" })));
+    const first = (example("revisions_marked") as { items: { revision_id: string }[] }).items[0]
+      ?.revision_id;
+    expect(first).toBeDefined();
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "marked_remaining", revision_id: first });
+    expect(selected(page, "revision")).toBe(first);
+  });
+
+  /**
+   * Whether the workload was asked while the list of the marked revisions was still held: the
+   * order of the two reads, which the answer alone does not tell.
+   */
+  async function workloadAskedBeforeTheMarkedListAnswers(
+    search: Record<string, string>,
+  ): Promise<boolean> {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.timing = {
+      hold: (route) => (route === "GET /projects/{project_id}/revisions" ? gate : undefined),
+    };
+    const page = WorkloadPage(at(search));
+    await new Promise((resolve) => setImmediate(resolve));
+    const early = server.clients
+      .flatMap((client) => client.calls)
+      .some((call) => call.route === WORKLOAD_ROUTE);
+    release();
+    await page;
+    return early;
+  }
+
+  it("waits for the marked revisions to read the first one only on the basis of a marked revision the address names none of [US-3820] [WF-DEV-0070-A]", async () => {
+    server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+    expect(await workloadAskedBeforeTheMarkedListAnswers({ basis: "marked_remaining" })).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    [
+      "the basis of a marked revision the address names one of",
+      { basis: "marked_remaining", workload_revision: MARKED },
+    ],
+    ["the revision under way", {}],
+    ["the budget of the reference", { basis: "reference_budget" }],
+  ])(
+    "reads the workload with the other reads, not after the marked revisions, on %s [US-3820] [WF-DEV-0070-A]",
+    async (_, search) => {
+      server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_marked_remaining" };
+      expect(await workloadAskedBeforeTheMarkedListAnswers(search)).toBe(true);
+    },
+  );
+
+  it("reads the remaining of the revision under way when the address names no basis [US-3820] [WF-DEV-0070-A]", async () => {
+    const page = html(await WorkloadPage(at({ workload_revision: MARKED })));
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "current_remaining" });
+    expect(selected(page, "basis")).toBe("");
+  });
+
+  it("sends no marked revision with another basis, and offers the three bases, the marked revisions and the nodes, the lists written in the address, not in a form [US-3820] [WF-DEV-0070-A]", async () => {
     server.answers = { ...server.answers, [WORKLOAD_ROUTE]: "workload_reference_budget" };
     const page = html(
       await WorkloadPage(
@@ -166,21 +242,24 @@ describe("the screen of the workload of a project", () => {
       ),
     );
     expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "reference_budget" });
+    // The revision under way, which the address does not name, lifts the filter: it comes first.
     expect(options(page, "basis")).toEqual([
+      "Remaining of the current revision",
       "Budget of the reference revision",
       "Remaining of a marked revision",
-      "Remaining of the current revision",
     ]);
-    expect(options(page, "workload_revision")).toEqual(["Référence", "Offre v1.0"]);
-    expect(options(page, "org_node_id")).toEqual([
+    expect(options(page, "revision")).toEqual([
+      "Choose a marked revision",
+      "Référence",
+      "Offre v1.0",
+    ]);
+    expect(options(page, "org-node")).toEqual([
       "All nodes",
       "DT · Direction technique",
       "\u2003BE-ELEC · Bureau d&#x27;études électricité",
       "\u2003\u2003AT-CABL · Atelier de câblage",
       "\u2003ACHATS · Service des achats",
     ]);
-    expect(page).toContain('type="hidden" name="as_of" value="2026-03-16"');
-    expect(page).not.toContain('type="hidden" name="basis"');
     // Each field named by its label.
     expect(page).toContain('<label data-slot="label" class');
     expect(page).toMatch(/for="workload-basis"[^>]*>Basis<\/label>/);
@@ -191,8 +270,8 @@ describe("the screen of the workload of a project", () => {
     server.answers = { ...server.answers, "GET /projects/{project_id}": "project_pricing" };
     const page = html(await WorkloadPage(at()));
     expect(options(page, "basis")).toEqual([
-      "Remaining of a marked revision",
       "Remaining of the current revision",
+      "Remaining of a marked revision",
     ]);
   });
 
@@ -218,8 +297,8 @@ describe("the screen of the workload of a project", () => {
     };
     const page = html(await WorkloadPage(at()));
     expect(options(page, "basis")).toEqual([
-      "Budget of the reference revision",
       "Remaining of the current revision",
+      "Budget of the reference revision",
     ]);
   });
 
@@ -318,8 +397,8 @@ describe("the detail of the workload by role and by task", () => {
   }
 
   it("presents the detail under the chart, the grid of the same plan, with no choice of its own [WF-DEV-0090-A]", async () => {
-    // Propre à l'US : l'écran du plan de charge présente ce détail sous l'histogramme ; la base et le
-    // filtre par nœud d'organisation sont ceux de l'histogramme.
+    // Propre à l'US : l'écran du plan de charge présente ce détail sous l'histogramme ; la base et
+    // le filtre par nœud d'organisation sont ceux de l'histogramme.
     const page = html(await WorkloadPage(at({ org_node_id: ORG_NODE })));
     const chart = page.indexOf("Load by role and by month");
     const detail = page.indexOf('aria-label="Detail by role and by task"');
@@ -347,8 +426,8 @@ describe("the detail of the workload by role and by task", () => {
   ] as const)(
     "leads, on the basis %s, to the planning grid of the revision the API says it read, not the one of the address [WF-DEV-0090-A]",
     async (basis, answer) => {
-      // Depuis une tâche du détail, l'utilisateur atteint cette tâche dans la grille de planning, la
-      // révision conservée : the revision the basis reads (`context.revision_id`).
+      // Depuis une tâche du détail, l'utilisateur atteint cette tâche dans la grille de planning,
+      // la révision conservée : the revision the basis reads (`context.revision_id`).
       server.answers = { ...server.answers, [WORKLOAD_ROUTE]: answer };
       const links = planningLinks(html(await WorkloadPage(at({ basis }))));
       expect(links.length).toBeGreaterThan(0);

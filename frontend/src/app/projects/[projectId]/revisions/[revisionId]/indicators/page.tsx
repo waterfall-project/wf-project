@@ -357,11 +357,7 @@ function Sections({
 function IndicatorsHeader() {
   const t = useTranslations();
   return (
-    <PageHeader
-      title={t("functions.projectIndicators")}
-      icon={FUNCTION_ICONS.project_indicators}
-      density={FUNCTION_DENSITY.project_indicators}
-    />
+    <PageHeader title={t("functions.projectIndicators")} icon={FUNCTION_ICONS.project_indicators} />
   );
 }
 

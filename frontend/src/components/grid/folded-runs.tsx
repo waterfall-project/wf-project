@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * « Écarts seulement » in the bar of a grid that reads a comparison (WF-IHM-0170, US-2360), and the
- * row that stands in the place of each run of rows it folds away (`difference-fold.ts`): it says how
- * many rows it folds, and unfolds them, by the keyboard as by the pointer.
+ * row that stands in the place of each run of rows it folds away (`difference-fold.ts`): it says
+ * how many rows it folds, and unfolds them, by the keyboard as by the pointer.
  *
  * The row of a run is a row of the grid, among those it renders and counts (`aria-rowindex`,
  * `aria-rowcount`), but no row of the answer: no command, no entry, no paste, no selection reaches
@@ -13,9 +13,9 @@
  * or from the header —, and leave it to them; Enter, Space, or the keys that unfold a row (Alt and
  * plus, Alt and *), unfold it. The active cell stays the one stop of the grid in the order of
  * tabulation: the cell of a run takes the focus from the arrows alone, as the button in it, out of
- * that order, takes the click. Once unfolded, the first row of the run is the active cell, the focus
- * on it. A reader of the screen hears the cell as it takes the focus: the number of rows folded, and
- * a button that unfolds them, said collapsed.
+ * that order, takes the click. Once unfolded, the first row of the run is the active cell, the
+ * focus on it. A reader of the screen hears the cell as it takes the focus: the number of rows
+ * folded, and a button that unfolds them, said collapsed.
  */
 "use client";
 
@@ -34,6 +34,7 @@ import {
 } from "react";
 
 import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/components/ui/utils";
 
 import { BODY_ROW, CELL_BACKGROUND } from "./cell-attributes";
 import type { RowDifference } from "./columns";
@@ -47,11 +48,14 @@ import {
 } from "./difference-fold";
 import { foldShortcutHere, type GridFold, rowAfterFold, unfoldKeys, useFoldReach } from "./fold";
 import { type CellPosition, type Cursor, HEADER_ROW, moved, positionOf } from "./grid-keyboard";
+import type { Pinning } from "./pinning";
 
 /** The attribute that names the run of the cell that stands for it. */
 const RUN_ATTRIBUTE = "data-run";
 
-/** The places of a grid, and the run whose cell holds the focus, kept rendered wherever it scrolls. */
+/**
+ * The places of a grid, and the run whose cell holds the focus, kept rendered wherever it scrolls.
+ */
 export interface RunSlots extends GridSlots {
   /** The place of the run whose cell holds the focus, if one does. */
   readonly focused: number | undefined;
@@ -124,9 +128,9 @@ function reached(
 }
 
 /**
- * Reach the runs of a grid from its cells, unfold them, and fold the rows without difference away or
- * back: the active cell stays on its row — or goes to the row above it that stays —, by its index
- * among the rows that stay.
+ * Reach the runs of a grid from its cells, unfold them, and fold the rows without difference away
+ * or back: the active cell stays on its row — or goes to the row above it that stays —, by its
+ * index among the rows that stay.
  */
 export function useRunCommands<Row>({
   fold,
@@ -252,16 +256,26 @@ export function useRunCommands<Row>({
   };
 }
 
+/** A column pinned at the end, which the row of a run leaves its own cell: what it draws there. */
+export interface RunEnd {
+  readonly id: string;
+  readonly pinning: Pinning;
+  readonly content: ReactNode;
+}
+
 /**
  * The row of a run folded away: one cell across the grid, the focus of the arrows, which says how
  * many rows it folds and unfolds them — its button at the start of the frame, out of the order of
- * tabulation, the click leaving the focus to the row it unfolds.
+ * tabulation, the click leaving the focus to the row it unfolds. The columns pinned at the end —
+ * the Gantt — keep a cell of their own, which draws what crosses the run (#3785): the cell of the
+ * run spans the others.
  */
 export function FoldedRunRow({
   run,
   before,
   index,
   span,
+  ended,
   commands,
 }: {
   readonly run: FoldedRun;
@@ -270,6 +284,8 @@ export function FoldedRunRow({
   /** Its place among the rows the grid renders. */
   readonly index: number;
   readonly span: number;
+  /** The columns pinned at the end, among those it spans, each in a cell of its own. */
+  readonly ended: readonly RunEnd[];
   readonly commands: RunCommands;
 }) {
   const t = useTranslations("grid.differenceFold");
@@ -277,7 +293,7 @@ export function FoldedRunRow({
   return (
     <TableRow aria-rowindex={index + 2} className={`${BODY_ROW} h-7`}>
       <TableCell
-        colSpan={span}
+        colSpan={Math.max(span - ended.length, 1)}
         tabIndex={-1}
         data-run={run.key}
         aria-keyshortcuts={keys}
@@ -310,14 +326,24 @@ export function FoldedRunRow({
           {t("run", { count: run.keys.length })}
         </button>
       </TableCell>
+      {ended.map(({ id, pinning, content }) => (
+        <TableCell
+          key={id}
+          data-run-end={id}
+          style={{ left: pinning.left, right: pinning.right }}
+          className={cn(CELL_BACKGROUND, "overflow-hidden", pinning.className)}
+        >
+          {content}
+        </TableCell>
+      ))}
     </TableRow>
   );
 }
 
 /**
  * The difference the server marks on a row, which the rows without difference are folded away by,
- * while the grid reads a comparison; none otherwise — on a differential, « Écarts seulement » is the
- * filter of the server (US-0700).
+ * while the grid reads a comparison; none otherwise — on a differential, « Écarts seulement » is
+ * the filter of the server (US-0700).
  */
 export function comparedDifference<Row>(config: {
   readonly comparing?: boolean;
@@ -326,7 +352,10 @@ export function comparedDifference<Row>(config: {
   return config.comparing === true ? config.difference : undefined;
 }
 
-/** The filters of the bar of a grid, and « Écarts seulement » after them while it reads a comparison. */
+/**
+ * The filters of the bar of a grid, and « Écarts seulement » after them while it reads a
+ * comparison.
+ */
 export function withFoldToggle(filters: ReactNode, toggle: RunCommands["toggle"]): ReactNode {
   return toggle === undefined ? (
     filters
@@ -338,7 +367,9 @@ export function withFoldToggle(filters: ReactNode, toggle: RunCommands["toggle"]
   );
 }
 
-/** « Écarts seulement » in the bar of a grid that reads a comparison: it folds, it filters nothing. */
+/**
+ * « Écarts seulement » in the bar of a grid that reads a comparison: it folds, it filters nothing.
+ */
 function DifferencesFoldToggle({
   toggle,
 }: {

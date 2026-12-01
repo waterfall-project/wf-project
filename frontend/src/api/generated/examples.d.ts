@@ -15,7 +15,7 @@ export interface Examples {
     200: "access_role";
   };
   "GET /audit-events": {
-    200: "audit_events" | "audit_events_administration" | "audit_events_anonymized_actor" | "audit_events_anonymized_object" | "audit_events_auditor" | "audit_events_by_actor" | "audit_events_by_object_label" | "audit_events_correlation" | "audit_events_empty" | "audit_events_exited" | "audit_events_import_applied" | "audit_events_page" | "audit_events_project" | "audit_events_restored" | "audit_events_revision_abandoned" | "audit_events_search";
+    200: "audit_events" | "audit_events_administration" | "audit_events_anonymized_actor" | "audit_events_anonymized_object" | "audit_events_auditor" | "audit_events_by_actor" | "audit_events_by_object_label" | "audit_events_correlation" | "audit_events_empty" | "audit_events_exited" | "audit_events_import_applied" | "audit_events_manager_added" | "audit_events_manager_changed" | "audit_events_manager_removed" | "audit_events_page" | "audit_events_project" | "audit_events_restored" | "audit_events_revision_abandoned" | "audit_events_search";
   };
   "GET /audit-events/facets": {
     200: "audit_facets" | "audit_facets_anonymized";
@@ -33,7 +33,7 @@ export interface Examples {
     200: "external_backup_locations" | "external_backup_locations_none";
   };
   "GET /health": {
-    200: "liveness" | "liveness_maintenance";
+    200: "liveness" | "liveness_maintenance" | "liveness_maintenance_abandoned";
   };
   "GET /health/ready": {
     200: "readiness";
@@ -57,7 +57,7 @@ export interface Examples {
     200: "portfolio_cost_curve" | "portfolio_cost_curve_credit" | "portfolio_cost_curve_payment_delays";
   };
   "GET /portfolio/cost-structure": {
-    200: "volume/portfolio_cost_structure";
+    200: "volume/portfolio_cost_structure" | "volume/portfolio_cost_structure_hourly_rate_missing";
   };
   "GET /portfolio/performance": {
     200: "volume/portfolio_performance";
@@ -105,7 +105,7 @@ export interface Examples {
     200: "imports" | "imports_empty" | "imports_page";
   };
   "GET /projects/{project_id}/imports/{import_id}": {
-    200: "import_actual_costs_analysed" | "import_actual_costs_column_ignored" | "import_actual_costs_dotted_code" | "import_actual_costs_duplicate_line" | "import_actual_costs_first" | "import_actual_costs_wbs_invalid" | "import_analysed" | "import_analysing" | "import_apply_refused_permission" | "import_estimate_task_without_hours" | "import_planning_calendar_gap" | "import_planning_mismatch" | "import_planning_non_working_day" | "import_planning_other_constants" | "import_planning_provision_moved" | "import_planning_rejected" | "import_remaining_ambiguous_label" | "import_remaining_analysed" | "import_remaining_completed_task" | "import_remaining_completed_tasks" | "import_remaining_duplicate_lineage" | "import_remaining_subproject_held";
+    200: "import_actual_costs_analysed" | "import_actual_costs_column_ignored" | "import_actual_costs_dotted_code" | "import_actual_costs_duplicate_line" | "import_actual_costs_first" | "import_actual_costs_task_purged" | "import_actual_costs_unknown_elements" | "import_analysed" | "import_analysing" | "import_apply_refused_permission" | "import_estimate_task_without_hours" | "import_planning_calendar_gap" | "import_planning_mismatch" | "import_planning_non_working_day" | "import_planning_other_constants" | "import_planning_provision_moved" | "import_planning_rejected" | "import_remaining_ambiguous_label" | "import_remaining_amount_rounded" | "import_remaining_analysed" | "import_remaining_completed_task" | "import_remaining_completed_tasks" | "import_remaining_duplicate_lineage" | "import_remaining_subproject_held" | "import_remaining_unknown_subproject";
   };
   "GET /projects/{project_id}/indicators": {
     200: "project_indicators" | "project_indicators_marked" | "project_indicators_subproject" | "project_indicators_without_current_revision";
@@ -252,7 +252,7 @@ export interface Examples {
     200: "backup_released" | "backup_retained";
   };
   "PATCH /me/preferences": {
-    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
+    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_details_panel" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
   };
   "PATCH /projects/{project_id}": {
     200: "project_updated";

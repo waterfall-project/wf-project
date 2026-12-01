@@ -17,9 +17,9 @@
  * (`rate.<year>`) —, the years being those of the whole grid on every page. Its totals row says how
  * many categories the server retained and the currency of the rates, never a sum; its pages lead
  * to the others (`ListPages`). The page filters it, beside it, on the state of the categories
- * and on the bounds of the rate of a year (`RateFilterBar`, #545). The state of each category says the deactivated ones, which the
- * page reads when the address asks for them (WF-REF-0150); the list of the categories reactivates
- * them.
+ * and on the bounds of the rate of a year (`RateFilterBar`, #545). The state of each category says
+ * the deactivated ones, which the page reads when the address asks for them (WF-REF-0150); the list
+ * of the categories reactivates them.
  *
  * A session that may enter the rates adds the column of a year the grid has none for (WF-REF-0060),
  * from the end of the bar of the grid — its messages, « Retirer la colonne », « Année », then

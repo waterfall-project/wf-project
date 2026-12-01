@@ -29,10 +29,10 @@ import { browserOffline, browserOnline } from "@/test/offline";
 import { Kanban } from "./kanban";
 import { columnsOf, type KanbanColumns, type StartableTasks } from "./kanban-cards";
 
-// The gestures of the cards: the cards are those the contract lists (`startable_tasks`), the answers
-// of the gestures its examples, and the fake back keeps nothing — it answers the example whatever
-// was sent, so that what a gesture sends is read in the calls it records, and what the screen does
-// with the answer in the card it shows.
+// The gestures of the cards: the cards are those the contract lists (`startable_tasks`), the
+// answers of the gestures its examples, and the fake back keeps nothing — it answers the example
+// whatever was sent, so that what a gesture sends is read in the calls it records, and what the
+// screen does with the answer in the card it shows.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 
@@ -97,7 +97,7 @@ const REFUSED = {
   problem: example("task_reopen_not_started_refused") as Problem & { status: 409 },
 };
 
-/** The first cards of each column of an example, enough to try every gesture, few enough to be fast. */
+/** The first cards of each column of an example, enough for every gesture, few enough for speed. */
 function columnsOfExample(name: string): KanbanColumns {
   const all = columnsOf(example(name) as StartableTasks);
   return {
@@ -221,7 +221,7 @@ describe("the gestures of the cards of the Kanban", () => {
     expect(labels("Non démarrées")).toContain("Réception usine");
 
     await choose("Réception usine", /^Terminer/);
-    // The date of the event is asked, the day's proposed, and nothing is written before it is given.
+    // The date of the event is asked, the day's proposed, nothing is written before it is given.
     const field = await within(card("Réception usine")).findByLabelText("Date de l’événement");
     expect(field).toHaveValue("2026-06-03");
     expect(field).toHaveFocus();
@@ -270,7 +270,7 @@ describe("the gestures of the cards of the Kanban", () => {
       name: "Gestes de la tâche Montage des armoires sur site",
     });
     const entries = within(menu).getAllByRole("menuitem");
-    // In the order of the API: start, complete, enter the remaining to commit; nothing it does not list.
+    // In the order of the API: start, complete, enter the remaining to commit; nothing unlisted.
     expect(entries.map((entry) => entry.textContent)).toEqual([
       "Démarrer",
       "Terminer",
@@ -483,7 +483,7 @@ describe("the gestures of the cards of the Kanban", () => {
       expect(written(client)).toHaveLength(1);
     });
     expect(written(client)[0]).toMatchObject({ progress: "completed", occurred_on: "2026-06-03" });
-    // Its card lists the completion available, and the remaining to commit is not offered: it has no line.
+    // Its card lists the completion available, not the remaining to commit: it has no line.
     expect(columnsOfExample("startable_tasks").started[0]?.commands.map((c) => c.command)).toEqual([
       "complete",
     ]);
@@ -522,7 +522,7 @@ describe("the gestures of the cards of the Kanban", () => {
   it("says on the card why a gesture a drop asks is unavailable, and writes nothing [WF-IHM-0090-A]", () => {
     const client = serve({});
     board();
-    // The completion of a task not started lacks conditions: dropped on the completed ones, it says so.
+    // The completion of a task not started lacks conditions: dropped on completed ones, it says so.
     dragTo("Montage des armoires sur site", "Terminées");
     expect(within(card("Montage des armoires sur site")).getByRole("alert").textContent).toBe(
       "«\u00A0Terminer\u00A0» est indisponible. Conditions non remplies\u00A0: la tâche est un jalon et tâche sans ligne hors provision.",
@@ -959,8 +959,8 @@ describe("the gestures of the cards of the Kanban", () => {
     again(columnsOfExample("startable_tasks"));
     expect(labels("Terminées")).toContain("Réception usine");
     expect(labels("Non démarrées")).not.toContain("Réception usine");
-    // Read once the write is seen — the same node, at the version answered, with its gestures —: the
-    // card read replaces the answer, and lists what the API lists for it.
+    // Read once the write is seen — the same node, at the version answered, with its gestures —:
+    // the card read replaces the answer, and lists what the API lists for it.
     const read = columnsOfExample("startable_tasks");
     const [milestone] = read.not_started.filter((each) => each.label === "Réception usine");
     if (milestone === undefined) {

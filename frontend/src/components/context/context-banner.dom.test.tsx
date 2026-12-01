@@ -147,7 +147,7 @@ describe("the banner of the reading context", () => {
     const chips = screen.getByRole("list", { name: "Active filters" });
     const items = within(chips).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "Subproject: SP-CMD — Poste de commande",
+      "Subproject: PRJ-001/SP-CMD — Poste de commande",
       "Calculation date: 31 May 2026",
     ]);
     expect(items[0]).toBeVisible();
@@ -156,7 +156,7 @@ describe("the banner of the reading context", () => {
     ).toHaveAttribute("href", `${REMAINING}?subproject_id=${SUBPROJECT}`);
     expect(
       screen.getByRole("link", {
-        name: "Remove the filter “Subproject: SP-CMD — Poste de commande”",
+        name: "Remove the filter “Subproject: PRJ-001/SP-CMD — Poste de commande”",
       }),
     ).toHaveAttribute("href", `${REMAINING}?as_of=2026-05-31`);
     await expectAccessible(container);
@@ -179,12 +179,12 @@ describe("the banner of the reading context", () => {
       "listitem",
     );
     expect(chips.map((chip) => chip.textContent)).toEqual([
-      "Subproject: SP-CMD — Poste de commande, on the grid only",
+      "Subproject: PRJ-001/SP-CMD — Poste de commande, on the grid only",
       "Calculation date: 31 May 2026",
     ]);
     expect(
       screen.getByRole("link", {
-        name: "Remove the filter “Subproject: SP-CMD — Poste de commande, on the grid only”",
+        name: "Remove the filter “Subproject: PRJ-001/SP-CMD — Poste de commande, on the grid only”",
       }),
     ).toHaveAttribute("href", `${REMAINING}?as_of=2026-05-31`);
   });
@@ -204,7 +204,9 @@ describe("the banner of the reading context", () => {
     );
     expect(
       within(screen.getByRole("list", { name: "Active filters" })).getByRole("listitem"),
-    ).toHaveTextContent("Subproject: SP-CMD — Poste de commande, except the milestone tracking");
+    ).toHaveTextContent(
+      "Subproject: PRJ-001/SP-CMD — Poste de commande, except the milestone tracking",
+    );
   });
 
   it("keeps the revision a function of the project carries when a filter is lifted", () => {
@@ -276,6 +278,17 @@ describe("the banner of the reading context", () => {
     expect(screen.queryByText("Révision du calcul")).not.toBeInTheDocument();
   });
 
+  it("says in words, before each state, what it qualifies: the project and the revision [US-3790] [WF-IHM-0020-A]", () => {
+    banner(reading(REMAINING, "revision"));
+    const region = screen.getByRole("region", { name: "Contexte de lecture" });
+    const terms = within(region).getAllByRole("term");
+    expect(terms.slice(0, 2).map((term) => term.textContent)).toEqual(["Projet", "Révision"]);
+    // Seen, not read to a screen reader alone.
+    for (const term of terms.slice(0, 2)) {
+      expect(term.querySelector(".sr-only")).toBeNull();
+    }
+  });
+
   it("shows the project alone, without chips, on a function of the project without a revision", () => {
     banner(reading(`/projects/${PROJECT}/lifecycle`, undefined));
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
@@ -285,5 +298,34 @@ describe("the banner of the reading context", () => {
     );
     expect(within(region).queryByText("Révision")).toBeNull();
     expect(within(region).queryByRole("list")).toBeNull();
+  });
+
+  it("shows the description of the revision read formatted, at the head of the revision, and none without one [US-3750] [WF-REV-0090-A]", async () => {
+    const read = reading(REMAINING, "revision");
+    const written =
+      "## Changements\n\n- reprise des **taux**\n- [la note](https://example.com/note)";
+    const { container } = banner({
+      ...read,
+      revision: { ...(example("revision") as Revision), description: written },
+    });
+    const region = screen.getByRole("region", { name: "Contexte de lecture" });
+    // Shown flat, at the head of the revision: no fold to open, the text is visible as it is.
+    expect(container.querySelector("details")).toBeNull();
+    const shown = within(region).getByRole("region", { name: "Description de la révision" });
+    expect(within(shown).getByText("Changements")).toBeVisible();
+    expect(within(shown).getAllByRole("listitem")[0]).toBeVisible();
+    // Above the title of the page, its titles are no headings: the outline skips no level.
+    expect(within(region).queryByRole("heading")).toBeNull();
+    expect(within(region).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(region).getByRole("link", { name: "la note" })).toHaveAttribute(
+      "href",
+      "https://example.com/note",
+    );
+    expect(region).not.toHaveTextContent("##");
+    await expectAccessible(container);
+    cleanup();
+
+    banner(reading(REMAINING, "revision"));
+    expect(screen.queryByText("Description de la révision")).toBeNull();
   });
 });

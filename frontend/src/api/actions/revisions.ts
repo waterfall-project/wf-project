@@ -80,7 +80,8 @@ export async function createRevision(
 
 /**
  * Abandon the current revision (WF-REV-0010): the project returns to its last marked revision. The
- * page is not read anew here: its address names a revision that is no more, and the screen leaves it.
+ * page is not read anew here: its address names a revision that is no more, and the screen leaves
+ * it.
  */
 export async function abandonRevision(
   projectId: string,
@@ -137,8 +138,8 @@ export async function readRateUpdateProposal(
 
 /**
  * Apply the update of the rates the API proposes to the current revision, for the categories
- * retained, from the version read (WF-REV-0060): the API answers the revision, or refuses a revision
- * marked (409) or read in an older version (412).
+ * retained, from the version read (WF-REV-0060): the API answers the revision, or refuses a
+ * revision marked (409) or read in an older version (412).
  */
 export async function applyRateUpdate(
   projectId: string,
@@ -157,8 +158,8 @@ export async function applyRateUpdate(
 
 /**
  * Prepare an amendment (WF-REV-0100): a differential of the main structure of the current revision,
- * under the label the user gave. The API answers the structure created, which the screen opens in the
- * grid of the planning, or refuses a revision that is no more current (409).
+ * under the label the user gave. The API answers the structure created, which the screen opens in
+ * the grid of the planning, or refuses a revision that is no more current (409).
  */
 export async function prepareAmendment(
   projectId: string,
@@ -176,9 +177,9 @@ export async function prepareAmendment(
 }
 
 /**
- * Read what merging an amendment would do (WF-REV-0050): the report that is shown before anything is
- * applied, with the two counters the confirmation carries. A read, which writes nothing: abandoning at
- * this step is not confirming.
+ * Read what merging an amendment would do (WF-REV-0050): the report that is shown before anything
+ * is applied, with the two counters the confirmation carries. A read, which writes nothing:
+ * abandoning at this step is not confirming.
  */
 export async function readMergeReport(
   projectId: string,
@@ -197,10 +198,16 @@ export async function readMergeReport(
   );
 }
 
-/** What confirming the merge of an amendment takes: its version name, and the counters the report read. */
+/**
+ * What confirming the merge of an amendment takes: its version name, and the counters the report
+ * read.
+ */
 export interface AmendmentMerge {
   readonly versionName: string;
-  /** The description joined to the revision marked, as at the marking (WF-REV-0020); none when empty. */
+  /**
+   * The description joined to the revision marked, as at the marking (WF-REV-0020); none when
+   * empty.
+   */
   readonly description?: string | undefined;
   readonly mainStructureLockVersion: number;
   readonly amendmentLockVersion: number;
@@ -208,9 +215,9 @@ export interface AmendmentMerge {
 
 /**
  * Merge an amendment into the main structure, marking the revision under the version name given
- * (WF-REV-0050): the API hands the merge to the worker and answers at once with the reference of the
- * background task (WF-ARC-0090), which the tracker of the shell follows. A report that went stale — a
- * counter moved since it was read — is refused (412), and nothing is merged.
+ * (WF-REV-0050): the API hands the merge to the worker and answers at once with the reference of
+ * the background task (WF-ARC-0090), which the tracker of the shell follows. A report that went
+ * stale — a counter moved since it was read — is refused (412), and nothing is merged.
  */
 export async function mergeAmendment(
   projectId: string,
@@ -240,10 +247,11 @@ export async function mergeAmendment(
 }
 
 /**
- * Abandon an amendment (WF-REV-0100): the differential, and the base that nobody reads, are deleted,
- * from the counter the screen read. The page is not read anew here: its address names a structure that
- * is no more, and the screen leaves it for the main structure. A differential merged, a revision
- * marked or a project terminal are refused (409), a counter that moved since it was read, 412.
+ * Abandon an amendment (WF-REV-0100): the differential, and the base that nobody reads, are
+ * deleted, from the counter the screen read. The page is not read anew here: its address names a
+ * structure that is no more, and the screen leaves it for the main structure. A differential
+ * merged, a revision marked or a project terminal are refused (409), a counter that moved since it
+ * was read, 412.
  */
 export async function abandonAmendment(
   projectId: string,
@@ -268,10 +276,10 @@ export async function abandonAmendment(
 
 /**
  * Read what updating an amendment, or the own estimate of a risk, from the main structure would do
- * (#4034, US-3140): the report that is shown
- * before anything is written — what the main structure received since its base, what the structure
- * keeps, what refuses —, with the two counters the confirmation carries, and, for an own estimate, the
- * severity and the provision the update would record. A read, which writes nothing.
+ * (#4034, US-3140): the report that is shown before anything is written — what the main structure
+ * received since its base, what the structure keeps, what refuses —, with the two counters the
+ * confirmation carries, and, for an own estimate, the severity and the provision the update would
+ * record. A read, which writes nothing.
  */
 export async function readRebaseReport(
   projectId: string,
@@ -297,11 +305,11 @@ export interface StructureRebase {
 }
 
 /**
- * Update an amendment, or the own estimate of a risk, from the main structure (#4034): the API writes
- * into it what the report presented and makes the main structure its new base, answering the
+ * Update an amendment, or the own estimate of a risk, from the main structure (#4034): the API
+ * writes into it what the report presented and makes the main structure its new base, answering the
  * structure, up to date. A report gone stale — a counter moved since it was read — is refused (412)
- * and nothing is written, as a reason of the report (422) or a structure already up to date (409). The
- * page is read anew: the grid of the structure is the server's again.
+ * and nothing is written, as a reason of the report (422) or a structure already up to date (409).
+ * The page is read anew: the grid of the structure is the server's again.
  */
 export async function rebaseStructure(
   projectId: string,
@@ -329,11 +337,11 @@ export async function rebaseStructure(
 }
 
 /**
- * Recompose the own estimate of a risk that a marking pruned (US-3140, `recomposeCostStructure`): the
- * API makes it whole again, from the main structure of the marked revision it names, what it
- * designates unchanged, and answers the structure — up to date, or out of date when the main structure
- * has changed since. It takes no body and asks no confirmation. The page is read anew: the grid of the
- * own estimate is the server's again.
+ * Recompose the own estimate of a risk that a marking pruned (US-3140, `recomposeCostStructure`):
+ * the API makes it whole again, from the main structure of the marked revision it names, what it
+ * designates unchanged, and answers the structure — up to date, or out of date when the main
+ * structure has changed since. It takes no body and asks no confirmation. The page is read anew:
+ * the grid of the own estimate is the server's again.
  */
 export async function recomposeStructure(
   projectId: string,

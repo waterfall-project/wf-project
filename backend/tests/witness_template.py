@@ -33,6 +33,7 @@ loader writes how long it took, which the end of the run says (``took``).
 """
 
 import fcntl
+import hashlib
 import json
 import math
 import os
@@ -102,6 +103,16 @@ _ALONE = 30
 _POLL = 0.2
 
 
+def _role_password(name: str) -> str:
+    """Derive the password of the role of a template from its name; none is ever written.
+
+    The role lives as long as the run, on the test server of the loopback, and signs in on
+    throwaway copies: its password protects nothing, so the workers derive it from the name the
+    run writes instead of reading it from a file.
+    """
+    return hashlib.sha256(f"witness-role:{name}".encode()).hexdigest()
+
+
 @dataclass(frozen=True)
 class Template:
     """The template of a run: its directory, the name of its database, the password of its role."""
@@ -114,16 +125,16 @@ class Template:
     def planned(cls) -> Template:
         """Name the template of a new run, in a directory of its own, where its workers read it."""
         directory = Path(tempfile.mkdtemp(prefix="waterfall-witness-"))
-        template = cls(directory, f"waterfall_witness_{uuid4().hex[:16]}", uuid4().hex)
-        settings = {"name": template.name, "password": template.password}
-        (directory / _SETTINGS).write_text(json.dumps(settings), encoding="utf-8")
+        name = f"waterfall_witness_{uuid4().hex[:16]}"
+        template = cls(directory, name, _role_password(name))
+        (directory / _SETTINGS).write_text(json.dumps({"name": name}), encoding="utf-8")
         return template
 
     @classmethod
     def read(cls, directory: Path) -> Template:
         """Read the template the run named, from its directory."""
         settings = cast("dict[str, str]", json.loads((directory / _SETTINGS).read_text("utf-8")))
-        return cls(directory, settings["name"], settings["password"])
+        return cls(directory, settings["name"], _role_password(settings["name"]))
 
     @property
     def service(self) -> str:

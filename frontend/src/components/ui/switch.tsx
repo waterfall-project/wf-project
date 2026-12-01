@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The switch of shadcn/ui, copied into the repository: a state on or off, which Radix gives the role
- * of a switch and its keyboard — Space turns it. A track with the border of the `input` token, filled
- * with the primary token when on, its thumb on the background token, the ring of the charter under
- * the focus; no shadow, no transition.
+ * The switch of shadcn/ui, copied into the repository: a state on or off, which Radix gives the
+ * role of a switch and its keyboard — Space turns it. A track with the border of the `input` token,
+ * filled with the primary token when on, its thumb on the background token, the ring of the charter
+ * under the focus; no shadow, no transition.
  */
 "use client";
 

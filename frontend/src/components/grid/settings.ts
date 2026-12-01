@@ -31,6 +31,29 @@ import { pageSizeOf } from "./query";
 /** The settings of a grid, as the account keeps them. */
 export type GridPreferences = components["schemas"]["GridPreferences"];
 
+/**
+ * The state of the panel « Détails » under a grid (US-3740), as the account keeps it: whether it is
+ * open, and its height in pixels, kept while it is closed (`GridPreferences.details_panel`).
+ */
+export type DetailsPanelState = NonNullable<GridPreferences["details_panel"]>;
+
+/** The height of the panel when the account has set none, and the bounds of the contract. */
+export const DETAILS_HEIGHT = 260;
+export const DETAILS_MIN = 120;
+export const DETAILS_MAX = 800;
+
+/** The state of the panel the account keeps for a grid; none, if it never set it. */
+export function keptDetailsOf(
+  preferences: GridPreferences | undefined,
+): DetailsPanelState | undefined {
+  return preferences?.details_panel;
+}
+
+/** A height of the panel within the bounds of the contract, whole pixels. */
+export function boundedHeight(height: number): number {
+  return Math.min(DETAILS_MAX, Math.max(DETAILS_MIN, Math.round(height)));
+}
+
 /** The settings of a grid, as the table holds them: visibility and width by column. */
 export interface GridSettings {
   /** The columns hidden, each `false`; a column absent shows. */
@@ -100,6 +123,15 @@ export function initialSettings(
 }
 
 /**
+ * The settings a grid has by default, those of an account that has kept none: the columns the grid
+ * hides (`GridColumn.hidden`) hidden, every width its own. « Colonnes par défaut » (US-3720) sets
+ * them; nothing else of the preferences of the grid changes.
+ */
+export function defaultSettings(columns: readonly SettledColumn[]): GridSettings {
+  return initialSettings(undefined, columns);
+}
+
+/**
  * What the preferences of a grid record of its columns besides their settings: those pinned at its
  * end, whose width is bounded by the room of their frame, and the keys of all it offers, which it
  * records as the columns it knows (`known_columns`).
@@ -141,14 +173,25 @@ export function keptPageSize(preferences: GridPreferences | undefined): number |
 export type KeptGridSort = GridPreferences["sort"];
 
 /**
+ * What a grid records of its panels besides its columns, its sort, its filters and its pages:
+ * whether the panel of its filters is open, and the state of its panel « Détails ». Each one is
+ * recorded only once it is known: a grid that never set it records none, and what the account keeps
+ * goes back as it came.
+ */
+export interface RecordedExtra {
+  readonly filtersOpen?: boolean | undefined;
+  readonly details?: DetailsPanelState | undefined;
+}
+
+/**
  * The preferences to record for a grid: its settings, the sort to keep — the one a header just
  * asked, or the one the account kept, as it came —, the filters to keep — those the page last
  * showed (`kept-filters.ts`), or, for a grid whose screen keeps none, those the account kept, as
- * they came —, the size of its pages, the one chosen last, and what the account kept of it besides, as
- * it came: the grid is replaced whole. Each width is bounded as the reading bounds it — the room of
- * a window for a column pinned at the end (`GridShape.ended`), the widest column for the others —,
- * and the columns the grid offers are recorded as those it knows (`known_columns`); no shape given,
- * those the account kept go back as they came.
+ * they came —, the size of its pages, the one chosen last, and what the account kept of it besides,
+ * as it came: the grid is replaced whole. Each width is bounded as the reading bounds it — the room
+ * of a window for a column pinned at the end (`GridShape.ended`), the widest column for the
+ * others —, and the columns the grid offers are recorded as those it knows (`known_columns`); no
+ * shape given, those the account kept go back as they came.
  */
 export function recordedPreferences(
   preferences: GridPreferences | undefined,
@@ -157,7 +200,7 @@ export function recordedPreferences(
   filters?: Readonly<Record<string, string>>,
   size?: number,
   shape?: GridShape,
-  extra: { readonly filtersOpen?: boolean | undefined } = {},
+  extra: RecordedExtra = {},
 ): GridPreferences {
   const ended = shape?.ended ?? new Set<string>();
   const recorded: GridPreferences = {
@@ -182,7 +225,9 @@ export function recordedPreferences(
   const sorted = sort === undefined ? paged : { ...paged, sort };
   const opened =
     extra.filtersOpen === undefined ? sorted : { ...sorted, filters_open: extra.filtersOpen };
-  return filters === undefined ? opened : { ...opened, filters };
+  const detailed =
+    extra.details === undefined ? opened : { ...opened, details_panel: extra.details };
+  return filters === undefined ? detailed : { ...detailed, filters };
 }
 
 /** What the writer of the settings gives the grid. */

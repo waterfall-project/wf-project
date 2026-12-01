@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
- * The guard of the tooltips of the commands (US-0580, #1071): a button bears `CommandTooltip`, never
- * a `title`, which the browser shows late, unstyled, without the dark theme, and never on the focus
- * of the keyboard. The rule is in `docs/dev/README.md`, « The tooltips of the commands »; nothing
- * else holds it: the sources are read, as the guard of `useId` reads them, here by the parser of
- * TypeScript, which tells an attribute of an element from a word of a comment or of a text.
+ * The guard of the tooltips of the commands (US-0580, #1071): a button bears `CommandTooltip`,
+ * never a `title`, which the browser shows late, unstyled, without the dark theme, and never on the
+ * focus of the keyboard. The rule is in `docs/dev/README.md`, « The tooltips of the commands »;
+ * nothing else holds it: the sources are read, as the guard of `useId` reads them, here by the
+ * parser of TypeScript, which tells an attribute of an element from a word of a comment or of a
+ * text.
  *
  * A button is what the user presses: a `<button>`, `Button` and the commands built on it
  * (`CellCommand`, `Command`), a switch, an item or a trigger of a menu, an element of the role
- * `button`, and a link drawn as a button (`buttonVariants`). The commands of objects, of the dialogs,
- * of the headers of the columns and of the computed values passed to `CommandTooltip` with
+ * `button`, and a link drawn as a button (`buttonVariants`). The commands of objects, of the
+ * dialogs, of the headers of the columns and of the computed values passed to `CommandTooltip` with
  * US-0580/L2 (#1137): no button of the front bears a `title` any more.
  *
  * What the reading of one source tells is read: the classes of a button written in place or through
@@ -144,6 +145,28 @@ function isButton(
   );
 }
 
+/** Whether an element holds, below it, a `TruncatedLabel` or an element with a `title`. */
+function titledInside(element: ts.JsxElement, file: ts.SourceFile): boolean {
+  let found = false;
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      if (
+        node.tagName.getText(file) === "TruncatedLabel" ||
+        node.attributes.properties.some(
+          (property) => ts.isJsxAttribute(property) && property.name.getText(file) === "title",
+        )
+      ) {
+        found = true;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  for (const child of element.children) {
+    visit(child);
+  }
+  return found;
+}
+
 /** The buttons of a source that bear a `title`, each by its tag and its line. */
 function titledButtons(source: string, name = "source.tsx"): string[] {
   const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -164,9 +187,14 @@ function titledButtons(source: string, name = "source.tsx"): string[] {
             ts.isJsxSpreadAttribute(property) && readsWhere(property.expression, holdsTitle),
         );
       const tag = node.tagName.getText(file);
-      if (titled && isButton(tag, attributes, file)) {
-        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-        found.push(`${tag}:${line.toString()}`);
+      if (isButton(tag, attributes, file)) {
+        // Or the text of the button: `TruncatedLabel` or a `title` on an element inside it is the
+        // browser's tooltip on the button as much as one on the button itself.
+        const inside = ts.isJsxOpeningElement(node) && titledInside(node.parent, file);
+        if (titled || inside) {
+          const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+          found.push(`${tag}:${line.toString()}`);
+        }
       }
     }
     ts.forEachChild(node, visit);
@@ -200,6 +228,9 @@ describe("the buttons of the front", () => {
       "const ACTION = buttonVariants({ size: 'sm' });\n<Link href={href} title={x} className={ACTION} />",
       "const LINK = buttonVariants();\n<Link href={href} title={x} className={cn(LINK, 'w-full')} />",
       "<Button {...{ title: x }}>x</Button>",
+      // The text of a button, cut and titled: the same browser's tooltip.
+      "<Button><TruncatedLabel>{label}</TruncatedLabel></Button>",
+      "<button type='button'><span title={x}>y</span></button>",
       "<Button {...(unmet === undefined ? {} : { title: unmet })}>x</Button>",
       "const hint = { title: unmet };\n<Button {...hint}>x</Button>",
       // The namesake of the block that holds the button, not one of another block.
@@ -223,6 +254,8 @@ describe("the buttons of the front", () => {
       "function a() { const hint = { title: x }; return <i {...hint} />; }\nfunction b() { const hint = { label: x }; return <Button {...hint}>x</Button>; }",
       "function a() { const LINK = buttonVariants(); return LINK; }\nfunction b() { const LINK = 'text-sm'; return <Link title={x} className={LINK} />; }",
       "<span {...{ title: x }}>x</span>",
+      "<span><TruncatedLabel>{label}</TruncatedLabel></span>",
+      "<Button><span className='truncate'>{label}</span></Button>",
     ]) {
       expect(titledButtons(plain), plain).toEqual([]);
     }

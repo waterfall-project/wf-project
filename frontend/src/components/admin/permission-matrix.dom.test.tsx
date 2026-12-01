@@ -62,13 +62,15 @@ function withCode(role: Schemas["AccessRole"], code: string): string[] {
   return ORDER.filter((each) => each === code || role.permissions.includes(each));
 }
 
-/** Every code of the catalogue, in its order: what a write sends, whatever rows the matrix shows. */
+/**
+ * Every code of the catalogue, in its order: what a write sends, whatever rows the matrix shows.
+ */
 const ORDER = permissions.map((permission) => permission.code);
 
 /**
  * The permissions of the catalogue whose codes are given, in its order: a window of the matrix, so
- * that a test renders a few rows and not the fifty-one of the catalogue, each with a cell for each of
- * the seven roles (défaut n° 23 de `typescript.md`).
+ * that a test renders a few rows and not the fifty-one of the catalogue, each with a cell for each
+ * of the seven roles (défaut n° 23 de `typescript.md`).
  */
 function windowOf(...codes: string[]): Schemas["Permission"][] {
   return permissions.filter((permission) => codes.includes(permission.code));
@@ -184,10 +186,12 @@ describe("the matrix of the permissions", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  /** A function of one permission, one of two, and the actions outside any function: every shape. */
+  /**
+   * A function of one permission, one of two, and the actions outside any function: every shape.
+   */
   function shapesOf() {
-    // The rules of axe hold for each row alike, and the sixty rows took longer to check than the test
-    // may last under load (EP-02/L46): a control of its own for each side (#847).
+    // The rules of axe hold for each row alike, and the sixty rows took longer to check than the
+    // test may last under load (EP-02/L46): a control of its own for each side (#847).
     return permissions.filter((permission) =>
       [null, "FBS-1.2", "FBS-1.5"].includes(permission.fbs_code ?? null),
     );

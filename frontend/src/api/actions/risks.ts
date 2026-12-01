@@ -4,11 +4,12 @@
  * The server actions of the risks of a project — one declared (`createRisk`) or modified from the
  * version read — its identity (`updateRisk`), its provision (`updateRiskProvision`) —, reviewed
  * (`reviewRisk`), deleted (`deleteRisk`) or declared occurred (`readRiskOccurrenceReport`,
- * `declareRiskOccurrence`), and read anew once its own estimate is updated (`readRisk`): the browser asks the server of Next, which calls the API (§4.3.1), and
- * gets back the outcome the one decoder makes of its answer (`src/api/problem.ts`). A write
- * answered reads the page anew, which lists what the server now retains — but for the deletion,
- * which the screen leaves for the address without the risk, and the occurrence, handed to the
- * worker, which the tracker of the shell follows.
+ * `declareRiskOccurrence`), and read anew once its own estimate is updated (`readRisk`): the
+ * browser asks the server of Next, which calls the API (§4.3.1), and gets back the outcome the one
+ * decoder makes of its answer (`src/api/problem.ts`). A write answered reads the page anew, which
+ * lists what the server now retains — but for the deletion, which the screen leaves for the address
+ * without the risk, and the occurrence, handed to the worker, which the tracker of the shell
+ * follows.
  */
 "use server";
 
@@ -28,7 +29,9 @@ import { serverClient } from "@/api/server";
 
 type Schemas = components["schemas"];
 
-/** The identity of a risk, data of the project (`updateRisk`), without the counter it is sent with. */
+/**
+ * The identity of a risk, data of the project (`updateRisk`), without the counter it is sent with.
+ */
 export type RiskIdentity = Omit<Schemas["RiskUpdate"], "lock_version">;
 
 /** The provision of a risk, an entry of the revision in progress (`updateRiskProvision`). */
@@ -47,8 +50,8 @@ export type RiskModification = { readonly id: string; readonly lockVersion: numb
 
 /**
  * Declare a risk (WF-RIS-0010), or modify one from the version read: the API answers it as it now
- * is — a declaration with the structure of its own estimate, which the screen leads to —, or refuses
- * it: the commands that lack (409, `active_provision_category`, `at_least_one_task`,
+ * is — a declaration with the structure of its own estimate, which the screen leads to —, or
+ * refuses it: the commands that lack (409, `active_provision_category`, `at_least_one_task`,
  * `risk_identified` for the provision of a risk no longer identified), a field (422).
  *
  * A modification of both writes the identity first, then the provision from the version the first
@@ -163,7 +166,8 @@ export async function reviewRisk(
 /**
  * Delete a risk with its own estimate and its line of provision (WF-RIS-0020): refused (409) when a
  * marked revision cites it (`risk_not_cited`) or it occurred (`risk_not_occurred`). The page is not
- * read anew here: it names the risk, which is gone, and the screen leaves it for the address without.
+ * read anew here: it names the risk, which is gone, and the screen leaves it for the address
+ * without.
  */
 export async function deleteRisk(
   projectId: string,

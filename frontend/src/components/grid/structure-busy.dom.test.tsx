@@ -18,6 +18,7 @@ import {
   held,
   reached,
 } from "@/test/fixtures";
+import { menuItemIn } from "@/test/menu";
 import { APPLY, BLOCK, cell, copied, FIRST, pasteOn, PREVIEW, renderGrid } from "@/test/paste-grid";
 
 import type { NodeList, NodeSortColumn } from "./nodes";
@@ -76,13 +77,14 @@ const skeleton = findOffer(
 
 // The columns these tests write in — the label, the attachment, the predecessors —, the others
 // hidden, the Gantt among them: each indentation renders the grid anew two or three times, and the
-// whole grid, its Gantt drawn, took twice as long, near a second for the test of a late answer on the
-// workstation, past its five seconds on a runner of the chain under coverage (#1474).
+// whole grid, its Gantt drawn, took twice as long, near a second for the test of a late answer on
+// the workstation, past its five seconds on a runner of the chain under coverage (#1474).
 const WRITTEN = new Set(["label", "work_breakdown", "predecessors"]);
 const PREFERENCES = {
   hidden_columns: PLANNING_GRID.columns
     .map((column) => column.key)
     .filter((key) => !WRITTEN.has(key)),
+  known_columns: PLANNING_GRID.columns.map((column) => column.key),
 };
 
 /** Serve the fake back, the calls of a route held until `hold` settles, and give it back. */
@@ -283,10 +285,7 @@ describe("a grid busy with any of its writes", () => {
     );
     fireEvent.contextMenu(cell(FIRST - 1, "label"), { clientX: 300, clientY: 200 });
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(within(menu).getByRole("menuitem", { name: "Insérer au-dessous" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(await menuItemIn(menu, "Insérer au-dessous")).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     await act(async () => {
       hold.release();
@@ -297,14 +296,13 @@ describe("a grid busy with any of its writes", () => {
     });
     fireEvent.contextMenu(cell(FIRST - 1, "label"), { clientX: 300, clientY: 200 });
     const after = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(within(after).getByRole("menuitem", { name: "Insérer au-dessous" })).not.toHaveAttribute(
-      "aria-disabled",
-    );
+    expect(await menuItemIn(after, "Insérer au-dessous")).not.toHaveAttribute("aria-disabled");
   });
 
   it("applies nothing of an answer once the grid shows another structure: no reading anew, nor its version (#1224)", async () => {
-    // A move sent in the main structure, answered once the grid shows the amendment: the grid is not
-    // read anew for it, nor waits for it, and the next move of the amendment carries its own version.
+    // A move sent in the main structure, answered once the grid shows the amendment: the grid is
+    // not read anew for it, nor waits for it, and the next move of the amendment carries its own
+    // version.
     const hold = held();
     const client = serve({ [MOVE]: "nodes_indented" }, { route: MOVE, until: hold.until });
     const view = render(grid());
@@ -362,7 +360,8 @@ describe("a grid busy with any of its writes", () => {
     await vi.waitFor(() => {
       expect(moves(client)).toHaveLength(3);
     });
-    // The versions read differ from each other and from the page's: else these checks would not tell them apart.
+    // The versions read differ from each other and from the page's: else these checks would not
+    // tell them apart.
     expect(new Set([VERSION, reached("nodes_indented"), reached("nodes_moved")]).size).toBe(3);
     expect(moves(client)[2]).toMatchObject({ lock_version: reached("nodes_indented") });
     // Back on the main structure, the next move carries the version its own answer reached.

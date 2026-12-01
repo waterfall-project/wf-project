@@ -8,8 +8,8 @@ import { inService, test } from "./mode";
 import { addOwnTask, identifyRisk } from "./risk-seed";
 
 // What the fake back cannot replay: the success of a task of occurrence (#1830) — its exemples hold
-// the queued task alone, and the contract is not given another — and the risk it then reads occurred.
-// The path plays against the service, on a project the run creates and takes In progress.
+// the queued task alone, and the contract is not given another — and the risk it then reads
+// occurred. The path plays against the service, on a project the run creates and takes In progress.
 const SERVICE_ONLY =
   "the service keeps what is written and runs the task, which the fake back does not";
 
@@ -46,7 +46,8 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // Left for the own estimate in the same tab, by the links of the shell; a cell is entered.
     await page.getByRole("link", { name: "Chiffrage et devis", exact: true }).click();
     await expect(page).toHaveURL(/\/estimate/, { timeout: WORKING });
-    // #1369: the structure of the own estimate of the risk created is listed, and opens (against the service).
+    // #1369: the structure of the own estimate of the risk created is listed, and opens (against
+    // the service).
     await page.getByRole("button", { name: /^Changer de structure/ }).click();
     await page.getByRole("menuitemradio", { name: /Fuite du toit/ }).click();
     await expect(page).toHaveURL(/structure=/, { timeout: WORKING });

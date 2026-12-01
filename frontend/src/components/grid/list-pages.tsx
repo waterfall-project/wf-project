@@ -16,14 +16,14 @@
  *
  * A page turned only changes the address, under the name of the page of the list, from the address
  * last asked (`usePendingLink`): when that address reads the list otherwise than the one shown — a
- * sort, a search or a filter of its own under way (`readingOf`) —, the link leads to its first page,
- * the place of a row in the list shown meaning nothing in the other; a sort or a page of another
- * list of the screen leaves it as it is (#294).
+ * sort, a search or a filter of its own under way (`readingOf`) —, the link leads to its first
+ * page, the place of a row in the list shown meaning nothing in the other; a sort or a page of
+ * another list of the screen leaves it as it is (#294).
  *
- * A flat table of which the account chooses the size of the pages (`PagedList.size`) offers it first
- * — « Lignes par page » (`page-size.tsx`) —, as long as it holds more rows than the smallest page,
- * even when it holds a single page: a size chosen too large must be taken back. A list whose pages
- * have a size of their own, or a tree, offers none.
+ * A flat table of which the account chooses the size of the pages (`PagedList.size`) offers it
+ * first — « Lignes par page » (`page-size.tsx`) —, as long as it holds more rows than the smallest
+ * page, even when it holds a single page: a size chosen too large must be taken back. A list whose
+ * pages have a size of their own, or a tree, offers none.
  *
  * Every prop is data, never a function: a server component hands it over (défaut n° 12 de
  * `typescript.md`).
@@ -83,13 +83,18 @@ type Naming =
 /** Whether a link leads to the page before or after the one shown. */
 type Direction = "previous" | "next";
 
-/** The look of « Précédent » and « Suivant »: a ghost of a button, in the size of the table's text. */
+/**
+ * The look of « Précédent » and « Suivant »: a ghost of a button, in the size of the table's text.
+ */
 const TURN = cn(
   buttonVariants({ variant: "ghost", size: "sm" }),
   "h-7 gap-1 px-2 text-xs font-normal",
 );
 
-/** A link to another page of a list, or to its first one when the address last asked reads it otherwise. */
+/**
+ * A link to another page of a list, or to its first one when the address last asked reads it
+ * otherwise.
+ */
 function PageLink({
   list,
   offset,
@@ -120,8 +125,8 @@ function PageLink({
 }
 
 /**
- * A link at an end of the list, inert: kept in its place, drawn as the link, marked as one that leads
- * nowhere (`aria-disabled`), and out of the order of the keyboard, having no address.
+ * A link at an end of the list, inert: kept in its place, drawn as the link, marked as one that
+ * leads nowhere (`aria-disabled`), and out of the order of the keyboard, having no address.
  */
 function InertTurn({
   direction,
@@ -173,11 +178,11 @@ export function pageSpan(page: ListPage, shown: number): PageSpan {
 }
 
 /**
- * Render the pages of a list, of `shown` rows, its navigation named by the texts of the list or after
- * its title: « Lignes par page » as soon as the list holds more rows than the smallest page
- * (`total > 10`), even when it holds a single page; the rows shown, « Précédent », the page among the
- * pages, and « Suivant », inert at an end. Nothing when the list holds neither a page to turn to nor
- * that choice.
+ * Render the pages of a list, of `shown` rows, its navigation named by the texts of the list or
+ * after its title: « Lignes par page » as soon as the list holds more rows than the smallest page
+ * (`total > 10`), even when it holds a single page; the rows shown, « Précédent », the page among
+ * the pages, and « Suivant », inert at an end. Nothing when the list holds neither a page to turn
+ * to nor that choice.
  */
 export function ListPages({
   list,
@@ -189,7 +194,7 @@ export function ListPages({
   readonly page: ListPage;
   readonly shown: number;
 } & Naming) {
-  const t = useTranslations(naming.texts ?? NAMED);
+  const t = useTranslations((naming.texts satisfies ListTexts | undefined) ?? NAMED);
   const named = useTranslations(NAMED);
   const said = useTranslations("grid.pages");
   const { beyond, previous, next } = pageOffsets(page, shown);
@@ -203,8 +208,8 @@ export function ListPages({
   const listTitle =
     naming.title ?? (naming.texts !== undefined && t.has("title") ? t("title") : label);
   const span = pageSpan(page, shown);
-  // The name of a link says its visible word first, then its list (WCAG 2.5.3), so that the links of
-  // the several lists of a screen are told apart.
+  // The name of a link says its visible word first, then its list (WCAG 2.5.3), so that the links
+  // of the several lists of a screen are told apart.
   const turn = (direction: Direction, offset: number | undefined) => {
     const text = said(direction);
     const name = said(direction === "previous" ? "previousNamed" : "nextNamed", {

@@ -1,0 +1,55 @@
+2026-11-27T04:17:53.6362625Z #19 [extension 4/6] RUN mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java &&     for attempt in 1 2 3; do       mvn --batch-mode --quiet dependency:go-offline package && rm -rf src target && exit 0;       echo "Maven Central did not give the dependencies at attempt $attempt" >&2;       [ "$attempt" = 3 ] || sleep 30;     done; exit 1
+2026-11-27T04:17:55.8304318Z #19 2.346 [ERROR] No plugin found for prefix 'dependency' in the current project and in the plugin groups [org.apache.maven.plugins, org.codehaus.mojo] available from the repositories [local (/root/.m2/repository), central (https://repo.maven.apache.org/maven2)] -> [Help 1]
+2026-11-27T04:17:56.0003138Z #19 2.346 [ERROR] 
+2026-11-27T04:17:56.0003849Z #19 2.346 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:17:56.0004457Z #19 2.346 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:17:56.0004850Z #19 2.346 [ERROR] 
+2026-11-27T04:17:56.0005317Z #19 2.346 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:17:56.0006080Z #19 2.346 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/NoPluginFoundForPrefixException
+2026-11-27T04:17:56.0006668Z #19 2.365 Maven Central did not give the dependencies at attempt 1
+2026-11-27T04:18:28.0222347Z #19 34.54 [ERROR] No plugin found for prefix 'dependency' in the current project and in the plugin groups [org.apache.maven.plugins, org.codehaus.mojo] available from the repositories [local (/root/.m2/repository), central (https://repo.maven.apache.org/maven2)] -> [Help 1]
+2026-11-27T04:18:28.1963736Z #19 34.54 [ERROR] 
+2026-11-27T04:18:28.1964246Z #19 34.54 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:18:28.1964874Z #19 34.54 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:18:28.1965293Z #19 34.54 [ERROR] 
+2026-11-27T04:18:28.1965795Z #19 34.54 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:18:28.1966614Z #19 34.54 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/NoPluginFoundForPrefixException
+2026-11-27T04:18:28.1967248Z #19 34.56 Maven Central did not give the dependencies at attempt 2
+2026-11-27T04:19:00.1579699Z #19 66.67 [ERROR] No plugin found for prefix 'dependency' in the current project and in the plugin groups [org.apache.maven.plugins, org.codehaus.mojo] available from the repositories [local (/root/.m2/repository), central (https://repo.maven.apache.org/maven2)] -> [Help 1]
+2026-11-27T04:19:00.1583041Z #19 66.67 [ERROR] 
+2026-11-27T04:19:00.1584193Z #19 66.67 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:19:00.1585574Z #19 66.67 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:19:00.1586582Z #19 66.67 [ERROR] 
+2026-11-27T04:19:00.1587644Z #19 66.67 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:19:00.1589301Z #19 66.67 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/NoPluginFoundForPrefixException
+2026-11-27T04:19:00.2675414Z #19 66.72 Maven Central did not give the dependencies at attempt 3
+2026-11-27T04:19:00.2692335Z #19 ERROR: process "/bin/sh -c mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\\n' > src/test/java/WarmUpTest.java &&     for attempt in 1 2 3; do       mvn --batch-mode --quiet dependency:go-offline package && rm -rf src target && exit 0;       echo \"Maven Central did not give the dependencies at attempt $attempt\" >&2;       [ \"$attempt\" = 3 ] || sleep 30;     done; exit 1" did not complete successfully: exit code: 1
+2026-11-27T04:19:00.2696858Z ------
+2026-11-27T04:19:00.2700062Z  > [extension 4/6] RUN mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java &&     for attempt in 1 2 3; do       mvn --batch-mode --quiet dependency:go-offline package && rm -rf src target && exit 0;       echo "Maven Central did not give the dependencies at attempt $attempt" >&2;       [ "$attempt" = 3 ] || sleep 30;     done; exit 1:
+2026-11-27T04:19:00.2703902Z 34.54 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/NoPluginFoundForPrefixException
+2026-11-27T04:19:00.2705022Z 34.56 Maven Central did not give the dependencies at attempt 2
+2026-11-27T04:19:00.2707155Z 66.67 [ERROR] No plugin found for prefix 'dependency' in the current project and in the plugin groups [org.apache.maven.plugins, org.codehaus.mojo] available from the repositories [local (/root/.m2/repository), central (https://repo.maven.apache.org/maven2)] -> [Help 1]
+2026-11-27T04:19:00.2709219Z 66.67 [ERROR] 
+2026-11-27T04:19:00.2709932Z 66.67 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:19:00.2711017Z 66.67 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:19:00.2712698Z 66.67 [ERROR] 
+2026-11-27T04:19:00.2713527Z 66.67 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:19:00.2714922Z 66.67 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/NoPluginFoundForPrefixException
+2026-11-27T04:19:00.2715974Z 66.72 Maven Central did not give the dependencies at attempt 3
+2026-11-27T04:19:00.2716584Z ------
+2026-11-27T04:19:00.2716930Z Dockerfile:43
+2026-11-27T04:19:00.2717289Z --------------------
+2026-11-27T04:19:00.2717995Z   42 |     -Daether.transport.http.retryHandler.serviceUnavailable=429,502,503,504"
+2026-11-27T04:19:00.2718900Z   43 | >>> RUN mkdir -p src/main/java src/test/java && \
+2026-11-27T04:19:00.2719642Z   44 | >>>     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java && \
+2026-11-27T04:19:00.2720473Z   45 | >>>     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java && \
+2026-11-27T04:19:00.2721251Z   46 | >>>     for attempt in 1 2 3; do \
+2026-11-27T04:19:00.2722320Z   47 | >>>       mvn --batch-mode --quiet dependency:go-offline package && rm -rf src target && exit 0; \
+2026-11-27T04:19:00.2723483Z   48 | >>>       echo "Maven Central did not give the dependencies at attempt $attempt" >&2; \
+2026-11-27T04:19:00.2724335Z   49 | >>>       [ "$attempt" = 3 ] || sleep 30; \
+2026-11-27T04:19:00.2725368Z   50 | >>>     done; exit 1
+2026-11-27T04:19:00.2725826Z   51 |     COPY extension/src ./src
+2026-11-27T04:19:00.2726314Z --------------------
+2026-11-27T04:19:00.2728913Z ERROR: failed to build: failed to solve: process "/bin/sh -c mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\\n' > src/test/java/WarmUpTest.java &&     for attempt in 1 2 3; do       mvn --batch-mode --quiet dependency:go-offline package && rm -rf src target && exit 0;       echo \"Maven Central did not give the dependencies at attempt $attempt\" >&2;       [ \"$attempt\" = 3 ] || sleep 30;     done; exit 1" did not complete successfully: exit code: 1
+2026-11-27T04:19:00.2852108Z make: *** [Makefile:588: build-keycloak] Error 1
+2026-11-27T04:19:00.2868682Z ##[error]Process completed with exit code 2.

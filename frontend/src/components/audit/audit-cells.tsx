@@ -26,7 +26,7 @@ import { useAccountNaming } from "@/components/account/account-name";
 import { AnonymizedName, KeptName } from "@/components/account/anonymized-name";
 import { usePendingLink } from "@/components/grid/pending-address";
 import { LocalTime, useLocalTimestamp } from "@/components/local-time";
-import { formatLocale } from "@/i18n/format";
+import { formatConjunction } from "@/i18n/format";
 
 import { type AuditObjectKind, correlationHref, historyHref } from "./audit-address";
 
@@ -58,7 +58,9 @@ export function ActorCell({ actor }: { readonly actor: AuditEvent["actor"] }) {
   );
 }
 
-/** The parameters of an inscription, as the contract gives them: codes, identifiers, labels kept. */
+/**
+ * The parameters of an inscription, as the contract gives them: codes, identifiers, labels kept.
+ */
 type AuditParams = AuditEvent["params"];
 type PermissionCode = components["schemas"]["PermissionCode"];
 type AuditAccessRole = components["schemas"]["AuditAccessRole"];
@@ -75,8 +77,8 @@ type AuditAccessRole = components["schemas"]["AuditAccessRole"];
 function useAuditDetails(action: AuditEvent["action"], params: AuditParams): string | undefined {
   const t = useTranslations();
   const said = useTranslations("admin.auditLog.details");
-  const list = new Intl.ListFormat(formatLocale(useLocale()), { type: "conjunction" });
-  const listed = (items: readonly string[]) => list.format(items);
+  const locale = useLocale();
+  const listed = (items: readonly string[]) => formatConjunction(items, locale);
   const permissions = (codes: readonly PermissionCode[]) =>
     listed(codes.map((code) => t(`permissions.${code}`)));
   const roles = (held: readonly AuditAccessRole[]) => listed(held.map((role) => role.label));
@@ -92,8 +94,8 @@ function useAuditDetails(action: AuditEvent["action"], params: AuditParams): str
     attached === true && said("attached", { origin: t("enums.UserOrigin.directory") }),
   ];
   // The parameters the contract keeps of an action (`AuditParams`): the state a project exited to,
-  // the reason given, the kind of exchange applied; the instant of the backup taken is the cell's own,
-  // written in the time zone of the workstation once the browser has.
+  // the reason given, the kind of exchange applied; the instant of the backup taken is the cell's
+  // own, written in the time zone of the workstation once the browser has.
   const exit = ({ to_state, reason, import_kind }: AuditParams) => [
     to_state !== undefined &&
       said("toState", { state: t(`enums.ProjectExit.to_state.${to_state}`) }),
@@ -146,8 +148,8 @@ function useAuditDetails(action: AuditEvent["action"], params: AuditParams): str
  * Render the action of an inscription, in words, and under it what it did to its object, in the
  * language of the reader — its whole sentence on hover, the cell cutting it short; the action alone
  * when its object says it all. The column sorts by the action: what it did is a part of it, never a
- * column of its own, which the server could not sort (WF-IHM-0060). Its two lines of small type hold
- * in a row (`ROW_REM`) by a line as high as the type; each cuts its text short across only
+ * column of its own, which the server could not sort (WF-IHM-0060). Its two lines of small type
+ * hold in a row (`ROW_REM`) by a line as high as the type; each cuts its text short across only
  * (`overflow-x: clip`), for the descenders and the accents, which pass the line, to show whole.
  */
 export function ActionCell({ event }: { readonly event: AuditEvent }) {
@@ -185,8 +187,8 @@ function ActionDetails({
 
 /**
  * The second line of the cell of a restoration: what it did, then the instant of the backup it
- * restored, written by the browser in its time zone (`LocalTime`); the same words, instant included,
- * are the title when the cell cuts the line short (#1673).
+ * restored, written by the browser in its time zone (`LocalTime`); the same words, instant
+ * included, are the title when the cell cuts the line short (#1673).
  */
 function RestoredDetails({
   details,

@@ -78,9 +78,9 @@ function estimateGrid(editable = true, locale: Locale = "fr") {
 }
 
 /**
- * A grid that offers undo and redo and is wired on no history: the commands are placed, unavailable.
- * The grids of the screens are all wired on the server's history; this is the state a grid not yet
- * wired stays in (`DenseGrid`, `undo`).
+ * A grid that offers undo and redo and is wired on no history: the commands are placed,
+ * unavailable. The grids of the screens are all wired on the server's history; this is the state a
+ * grid not yet wired stays in (`DenseGrid`, `undo`).
  */
 function UnwiredGrid() {
   const t = useTranslations("estimateGrid");
@@ -285,19 +285,18 @@ describe("undo and redo, placed in the grids", () => {
     render(estimateGrid());
     const cell = focusLabel();
     await userEvent.pointer({ keys: "[MouseRight]", target: cell });
-    // The gestures of structure, then the folding of the row, the grid being a tree, then undo and
-    // redo; each with the keys it sets on its item, shown off a Mac (US-0580).
+    // The gestures of structure, the tasks' in their submenu, then the folding of the row, the grid
+    // being a tree, then undo and redo; each with the keys it sets on its item, shown off a Mac
+    // (US-0580).
     expect(
       within(cellMenu())
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
     ).toEqual([
-      "Insérer au-dessousInser",
-      "Insérer une sous-tâcheAlt+Inser",
-      "Insérer une ligneCtrl+Inser",
-      "DésindenterAlt+Maj+←",
+      "Insérer une ligneInser",
       "DescendreAlt+Maj+↓",
       "SupprimerCtrl+Suppr",
+      "Structure des tâches",
       "Plier la ligneAlt+-",
       "Tout déplierAlt+*",
       "AnnulerCtrl+Z",
@@ -381,7 +380,8 @@ describe("undo and redo, placed in the grids", () => {
   });
 
   it("sends the undo of the revision when Undo is pressed in the grid of the estimate [WF-IHM-0110-A]", async () => {
-    // The contract cites no change undone; the empty history it does cite is enough to see the call.
+    // The contract cites no change undone; the empty history it does cite is enough to see the
+    // call.
     const route = "POST /projects/{project_id}/revisions/{revision_id}/undo";
     client = fakeClient({
       [route]: { problem: example("undo_history_empty") as Problem & { readonly status: 409 } },

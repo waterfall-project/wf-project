@@ -56,7 +56,6 @@ test("leads from the estimate to the workload on the reference budget, drawn in 
     "Zone",
   ]);
   await region.getByLabel("Nœud d’organisation").selectOption(ORG_NODE);
-  await region.getByRole("button", { name: "Afficher" }).click();
   // The choice is an address, the context kept: the server asks the API, the front filters nothing.
   await expect(page).toHaveURL(
     new RegExp(
@@ -78,7 +77,6 @@ test("reads the workload of the revision under way from its address, the context
   });
   await expect(region.getByText(/^Base : /)).toBeVisible();
   await region.getByLabel("Nœud d’organisation").selectOption(ORG_NODE);
-  await region.getByRole("button", { name: "Afficher" }).click();
   await expect(page).toHaveURL(new RegExp(`as_of=2026-03-16&.*org_node_id=${ORG_NODE}$`), {
     timeout: WORKING,
   });
@@ -107,7 +105,7 @@ test("exports the workload, at the keyboard, as a PNG image drawn on a canvas, n
   await expect(page.locator("canvas")).toHaveCount(0);
 });
 
-test("offers the revision under way and only the other bases the project admits, the marked revision chosen with its basis alone @shared [WF-DEV-0070-A]", async ({
+test("offers the revision under way and only the other bases the project admits, and reads the plan on the first marked revision when the basis alone is chosen @shared [WF-DEV-0070-A]", async ({
   page,
 }) => {
   await openHydrated(page, `${SCREEN}?basis=current_remaining`);
@@ -118,10 +116,20 @@ test("offers the revision under way and only the other bases the project admits,
     .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
   // A basis the project does not admit is absent, never offered to be refused (409, 422). The
   // witness PRJ-001 has a reference revision (the offer 100, designated by the loader) and marked
-  // ones (100, 101), as the fake back's project does: both offer the three bases, the reference
-  // budget first.
-  expect(bases).toEqual(["reference_budget", "marked_remaining", "current_remaining"]);
+  // ones (100, 101), as the fake back's project does: it offers the three bases.
+  // The revision under way, which lifts the filter, comes first (the value of its option is empty),
+  // then the reference budget, then the remaining of a marked revision.
+  expect(bases).toEqual(["", "reference_budget", "marked_remaining"]);
   await expect(region.getByLabel("Révision marquée")).toHaveCount(1);
+  // The basis chosen alone: the address names no revision, the first marked one is read (never
+  // refused, 422) and the list of the marked revisions says which.
+  await region.getByLabel("Base", { exact: true }).selectOption("marked_remaining");
+  await expect(page).toHaveURL(/basis=marked_remaining/, { timeout: WORKING });
+  await expect(region.getByLabel("Révision marquée")).not.toHaveValue("", { timeout: WORKING });
+  await expect(page.getByText("n’est pas disponible")).toHaveCount(0);
+  await expect(page.getByRole("figure", { name: "Charge par rôle et par mois" })).toBeVisible({
+    timeout: WORKING,
+  });
 });
 
 test("presents the detail of the plan under its chart, a tree grid from the role to the task with a column for each month, read only @shared [WF-DEV-0090-A]", async ({
@@ -177,4 +185,31 @@ test("leads from a task of the detail to its row in the planning grid of the rev
   await expect(target).toBeInViewport();
   const label = page.getByRole("gridcell").filter({ hasText: new RegExp(`^${TASK}$`) });
   await expect(planning.getByRole("row").filter({ has: label })).toHaveAttribute("aria-level", "3");
+});
+
+test("brings the lists of the choice back with the address at « Précédent » [US-3820]", async ({
+  page,
+}) => {
+  await openHydrated(page, `${SCREEN}?basis=current_remaining`);
+  const region = page.getByRole("region", { name: "Plan de charge du projet" });
+  const node = region.getByLabel("Nœud d’organisation");
+  await expect(node).toHaveValue("");
+  await node.selectOption(ORG_NODE);
+  await expect(page).toHaveURL(new RegExp(`org_node_id=${ORG_NODE}$`), { timeout: WORKING });
+  await expect(node).toHaveValue(ORG_NODE);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/org_node_id=/, { timeout: WORKING });
+  await expect(node).toHaveValue("");
+  await page.goForward();
+  await expect(node).toHaveValue(ORG_NODE);
+  // The basis comes back the same way: chosen, then gone with « Précédent ».
+  const basis = region.getByLabel("Base", { exact: true });
+  await basis.selectOption("reference_budget");
+  await expect(page).toHaveURL(/basis=reference_budget/, { timeout: WORKING });
+  await expect(basis).toHaveValue("reference_budget");
+  await page.goBack();
+  await expect(page).not.toHaveURL(/basis=reference_budget/, { timeout: WORKING });
+  await expect(basis).toHaveValue("");
+  await page.goForward();
+  await expect(basis).toHaveValue("reference_budget");
 });

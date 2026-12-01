@@ -83,9 +83,9 @@ function queryOf(end: string): URLSearchParams | undefined {
 
 /**
  * The comments React writes into the markup it streams, and only those: the separator of two texts
- * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`, `<!--/$-->`)
- * and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain strings, with
- * no pattern: they remove no other text.
+ * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`,
+ * `<!--/$-->`) and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain
+ * strings, with no pattern: they remove no other text.
  */
 const REACT_MARKERS = [
   "<!-- -->",
@@ -146,6 +146,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/estimate-indicators/missing-rates": "missing_rates_none",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/risks": "risks",
@@ -158,8 +160,8 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
   it("hands the grid read only on the main structure of a project in progress, and entered on a project in pricing [WF-DEV-0050-A]", async () => {
     // Sur un projet En cours, la grille de devis de la structure principale ne propose aucune
     // saisie ni aucune commande d'écriture : the structure lists `edit_estimate` unavailable
-    // (`project_before_in_progress`), and the planning available besides, which opens nothing of the
-    // estimate. The front reads the structure, it deduces no phase from the project.
+    // (`project_before_in_progress`), and the planning available besides, which opens nothing of
+    // the estimate. The front reads the structure, it deduces no phase from the project.
     const inProgress = await estimateFor("me");
     expect(inProgress?.editable).toBe(false);
     // Handed so, the grid takes no entry and no paste: every cell reads `aria-readonly`.
@@ -169,6 +171,22 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     server.answers = { ...server.answers, [STRUCTURES]: "structures_without_tasks" };
     const inPricing = await estimateFor("me");
     expect([inPricing?.editable, inPricing?.tasksEditable]).toEqual([true, true]);
+  });
+
+  it("reads the natures and the tree of the organisation for « Insérer une ligne » only where the estimate is entered, and hands them to its grid alone [US-3650]", async () => {
+    const routes = () => server.clients.flatMap((client) => client.calls.map((call) => call.route));
+    const readOnly = await estimateFor("me");
+    expect(readOnly?.editable).toBe(false);
+    expect(routes()).not.toContain("GET /reference/cost-types");
+    expect(routes()).not.toContain("GET /reference/org-nodes");
+    expect(readOnly?.reference.entry).toBeUndefined();
+    server.clients = [];
+    server.answers = { ...server.answers, [STRUCTURES]: "structures_without_tasks" };
+    const entered = await estimateFor("me");
+    expect(entered?.editable).toBe(true);
+    expect(routes()).toContain("GET /reference/cost-types");
+    expect(routes()).toContain("GET /reference/org-nodes");
+    expect(entered?.reference.entry?.costTypes.length).toBeGreaterThan(0);
   });
 
   /** The version of a structure, as the example of the list of the structures gives it. */
@@ -195,7 +213,8 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     "hands the grid entered on $kind the address names, at its version, the project in progress",
     async ({ structure }) => {
       // The differential and the own estimate of a risk list `edit_estimate` available whatever
-      // the state of the project (`structures`): their estimate is entered where the main one is not.
+      // the state of the project (`structures`): their estimate is entered where the main one is
+      // not.
       await estimatePage("me", { structure });
       const grid = grids.estimate.at(-1);
       expect(grid?.structure.structure_id).toBe(structure);
@@ -228,8 +247,9 @@ describe("the reference data the estimate is entered from", () => {
   });
 
   it("asks the active ones alone of a session that only reads the cost and resource settings, which the contract keeps for the permission to modify them [WF-REF-0150-A]", async () => {
-    // The consultation alone: the permissions to read kept, those to modify withdrawn. The fake back
-    // answers the deactivated ones whatever is asked, so the request of the page is what is proved.
+    // The consultation alone: the permissions to read kept, those to modify withdrawn. The fake
+    // back answers the deactivated ones whatever is asked, so the request of the page is what is
+    // proved.
     withdrawn.permissions = ["cost_settings.write", "resource_settings.write"];
     const grid = await estimateFor("me");
     expect(queryOf("/cost-categories")?.has("include_inactive")).toBe(false);
@@ -238,7 +258,8 @@ describe("the reference data the estimate is entered from", () => {
   });
 
   it("ignores `include_inactive` in the address, the permissions of the reference alone deciding what its lists read (#3076)", async () => {
-    // An address of before, which the switch of the screens of the reference wrote: never read here.
+    // An address of before, which the switch of the screens of the reference wrote: never read
+    // here.
     withdrawn.permissions = ["cost_settings.write", "resource_settings.write"];
     await estimatePage("me", { include_inactive: "true" });
     expect(queryOf("/cost-categories")?.has("include_inactive")).toBe(false);

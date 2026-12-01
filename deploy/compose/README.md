@@ -9,14 +9,21 @@ Cette notice installe Waterfall sur une machine seule, à partir des images que 
 sur `ghcr.io/waterfall-project`, derrière un frontal HTTPS (US-0430, WF-ARC-0050). Le fichier
 Compose est `compose.prod.yaml` ; les autres fichiers de ce répertoire servent la plateforme de
 développement et la plateforme de service, sauf ceux qu'il monte : `Caddyfile.prod`,
-`garage.toml`, `storage-buckets.sh`, `postgres-volume.sh` et les scripts SQL des rôles et des
-bases.
+`garage.toml`, `storage-buckets.sh`, `postgres-volume.sh`, les scripts SQL des rôles et des
+bases, ceux de Prometheus : `prometheus.sh`, `prometheus.yml` et `prometheus-alerts.yml`, ceux
+d'Alertmanager, `alertmanager.sh`, `alertmanager-web.yml` et `alertmanager-client.yml`, ceux de
+Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et `grafana-dashboard.json`, et ceux
+du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometheus-web.yml` et
+`prometheus-client.yml`.
 
 La plateforme compte un frontal Caddy, seul port ouvert, qui obtient ses certificats de Let's
-Encrypt et sert le front à la racine et Keycloak sous `/auth`, hors sa console ; le front, l'API, le worker et le
+Encrypt et sert le front à la racine, Keycloak sous `/auth`, hors sa console, et Grafana sous `/grafana` ; le front, l'API, le worker et le
 planificateur de ses tâches ; PostgreSQL, qui porte deux bases, celle de Waterfall et celle de
 Keycloak ; Redis ; Garage, le stockage objet, et ses compartiments `backups` et `imports` ;
-Keycloak et l'application de son royaume. Les données vivent dans des volumes nommés.
+Keycloak et l'application de son royaume ; Prometheus, qui collecte les métriques du front, de
+l'API et du worker et évalue les règles des alertes, Alertmanager, qui les notifie par courriel, et Grafana, le tableau
+de bord de l'exploitant (« Superviser »). Les données vivent dans des
+volumes nommés.
 
 Redis est employé sous la licence AGPLv3, comme Waterfall lui-même, depuis sa version 8 ; le dépôt
 ne redistribue pas Redis : la plateforme tire son image du registre public.
@@ -32,8 +39,13 @@ Il faut :
 - une machine Linux avec Docker Engine et son greffon Compose (`docker compose version`) ;
 - un nom pour elle, que le DNS fait pointer sur son adresse publique ;
 - les ports 80 et 443 ouverts depuis Internet : Let's Encrypt vérifie le nom par le port 80, et
-  Caddy y renvoie tout vers HTTPS ;
+  Caddy y renvoie tout vers HTTPS — sauf si l'exploitant donne lui-même le certificat
+  (« Le certificat de la porte ») ;
 - ce répertoire, `deploy/compose`, copié sur la machine — ou le dépôt cloné.
+
+Sur un réseau sans accès à Internet, les images viennent d'un registre interne, et les noms du
+serveur de messagerie, de l'autorité de certification et du serveur de temps sont ceux du réseau :
+[`docs/exploitation/reseau-isole.md`](../../docs/exploitation/reseau-isole.md) dit comment.
 
 Puis :
 
@@ -50,13 +62,20 @@ Puis :
    ```
 
 3. Remplir `.env` : le nom de la machine (`WATERFALL_DOMAIN`), l'adresse que Let's Encrypt
-   prévient (`WATERFALL_ACME_EMAIL`), l'étiquette (`WATERFALL_IMAGE_TAG`), l'adresse du premier
+   prévient (`WATERFALL_ACME_EMAIL`), les empreintes des images (`WATERFALL_DIGEST_FRONT`,
+   `WATERFALL_DIGEST_WATERFALL`, `WATERFALL_DIGEST_KEYCLOAK`, les trois lignes de `digests.env`,
+   l'artefact du passage de `images.yml` qui a publié la version, que « Mettre à jour » dit où
+   retrouver), l'adresse du premier
    administrateur (`WATERFALL_ADMIN_EMAIL`), la langue de l'installation, sa devise
    (`WATERFALL_CURRENCY`, trois lettres majuscules, qui ne change plus ensuite) et le nom de
    l'entreprise (`WATERFALL_COMPANY_NAME`, que portent les fichiers exportés), son fuseau horaire
    (`WATERFALL_TIME_ZONE`, un nom de la base IANA comme `Europe/Paris`, `UTC` si on le laisse vide, dans
-   lequel s'entend le jour courant, et qui ne change plus ensuite), et chaque secret, tiré au hasard
-   comme le modèle l'indique. Git ignore `.env` ; en garder une copie à part.
+   lequel s'entend le jour courant, et qui ne change plus ensuite), la capacité en octets de l'espace
+   où PostgreSQL et le stockage objet gardent leurs données (`WATERFALL_DATABASE_CAPACITY_BYTES`,
+   `WATERFALL_STORAGE_CAPACITY_BYTES`, sans lesquelles l'alerte d'un stockage plein ne pourrait pas
+   apparaître), le serveur de messagerie des alertes s'il y en a un (`WATERFALL_ALERT_SMTP_HOST` et
+   les valeurs qui le suivent dans le modèle), et chaque secret, dont le mot de passe du tableau de
+   bord (`WATERFALL_GRAFANA_ADMIN_PASSWORD`, sans lequel Grafana ne démarre pas), tiré au hasard comme le modèle l'indique. Git ignore `.env` ; en garder une copie à part.
 4. Démarrer :
 
    ```sh
@@ -86,6 +105,63 @@ tables, qui n'est pas superutilisateur et ne crée ni rôle ni base (`WATERFALL_
 l'API, le worker et le planificateur, par le rôle du service, qui ne tient que ce que les tables lui
 accordent ; les sauvegardes, par le rôle de sauvegarde.
 
+### Le chiffrement entre les services
+
+Tout échange à l'intérieur de la plateforme est chiffré (US-2840, WF-SEC-0010) : PostgreSQL, Redis,
+l'API, Keycloak, Prometheus — que l'API et Grafana lisent en HTTPS (TFX-14,
+`prometheus-web.yml`) —, Alertmanager — à qui Prometheus envoie les alertes en HTTPS
+(`alertmanager-web.yml`) — et Grafana ne servent qu'en TLS, le stockage objet derrière un
+mandataire TLS (`storage-proxy`, `Caddyfile.storage`) — Garage, qui ne chiffre pas, n'est joint que
+par lui, sur un réseau qu'ils sont seuls à partager —, et le front de même (`front-proxy`,
+`Caddyfile.front`) : le serveur de Next n'écoute que sur le réseau `front`, qu'il est seul à partager
+avec son mandataire, à son nom sur ce réseau, `front-next`, et la porte, comme Keycloak sur son
+canal arrière (TFX-17), le joint à `https://front-proxy:3443` (#4508). Chacun des deux redémarre
+seul : le mandataire retrouve le front par ce nom. Chaque client — la porte comprise, vers le front,
+Keycloak et Grafana — vérifie le certificat du serveur et son nom contre la racine de l'autorité de
+la plateforme ; une connexion en clair est refusée. Keycloak, seule instance, garde ses caches pour
+lui (`KC_CACHE=local`) : il n'ouvre aucun port de grappe, ni 7800 ni 57800, où JGroups parlerait en
+clair. Seuls les points de métriques restent en HTTP, sur un port que la porte ne route pas
+(TFX-09).
+
+Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
+besoin de ceux qui mènent à la racine —, et sa clé, `ca.key`, non chiffrée, dans le répertoire
+`authority` voisin de ce fichier (ou celui que nomme `WATERFALL_AUTHORITY_DIRECTORY`), lisible de
+root seul ; git l'ignore. Sinon, le service `authority` en crée une au premier démarrage et la
+garde dans le volume `authority`, que nul autre service ne monte. À chaque démarrage, il émet de
+nouveau le certificat de chaque serveur, valable deux ans, dans un volume propre à ce serveur, et
+écrit la racine dans le volume `trust`, que lisent les clients. Une autorité fournie qu'il ne lit
+pas — clé absente, chiffrée ou qui n'est pas celle du certificat, certificat qui n'est pas d'une
+autorité ou n'est plus valable — l'arrête en le disant, et la plateforme avec lui. Un serveur
+démarré sans son certificat s'arrête en nommant le fichier ; un processus de l'API, du worker ou
+de la restauration refuse de démarrer sur une adresse en clair, en la nommant.
+
+Rien d'autre ne renouvelle ces certificats : une plateforme qui ne redémarre pas en deux ans les
+voit expirer, et ses services ne se joignent plus. Redémarrer le service `authority` les renouvelle ;
+chaque serveur ne relit le sien qu'à son propre démarrage, d'où le plus simple, arrêter la
+plateforme et la redémarrer (`down`, sans `--volumes`, puis `up --detach --wait`), qui relance
+`authority` avant tout autre service.
+
+Pour changer d'autorité, déposer la nouvelle dans `authority`, puis arrêter la plateforme et la
+redémarrer (`down`, sans `--volumes`, puis `up --detach --wait`) : chaque serveur relit alors un
+certificat qu'elle signe, et chaque client la nouvelle racine. Pour que la plateforme en recrée une
+à elle, retirer le volume `authority` à l'arrêt.
+
+### Le certificat de la porte
+
+Caddy obtient de Let's Encrypt le certificat du nom de la plateforme. Celui qu'émet l'autorité de
+l'exploitant le remplace, sur un réseau sans accès à Internet notamment (WF-CMP-0030) : `tls.crt`,
+le certificat de `WATERFALL_DOMAIN` suivi de ceux des autorités intermédiaires, `tls.key`, sa clé,
+non chiffrée, lisible de root seul, et `ca.crt`, la racine qui les signe, dans le répertoire `door`
+voisin de ce fichier — git l'ignore —, que nomme `WATERFALL_DOOR_DIRECTORY=./door` dans `.env`.
+Caddy le sert tel quel et ne demande alors de certificat à personne ; le service `door-authority`
+écrit cette racine après celle de la plateforme, et le front, qui joint Keycloak par la porte, se
+fie aux deux — pour tous les noms qu'il joint, l'API et Redis compris : mieux vaut déposer la racine
+d'une autorité dédiée à la porte, ou d'un intermédiaire dédié, non celle de toute l'entreprise
+(`docs/exploitation/reseau-isole.md`). Rien ne le renouvelle : déposer le suivant avant son
+expiration, puis arrêter la plateforme et la redémarrer (`down`, sans `--volumes`, puis `up --detach --wait`).
+[`docs/exploitation/reseau-isole.md`](../../docs/exploitation/reseau-isole.md) dit comment le
+déposer. Sans ce réglage, rien ne change.
+
 ## Amorcer
 
 Une fois la plateforme démarrée, l'amorçage (US-0420) crée l'installation, ses trois rôles
@@ -114,23 +190,27 @@ chaque démarrage ; un réglage fait à la main dans la console y revient.
 
 Pour ouvrir la console quand même, le temps d'une intervention, une surcharge Compose locale
 publie Keycloak sur la seule boucle locale de la machine, et lui dit que sa console s'y trouve.
-Elle s'écrit à côté des autres, sous le nom `compose.admin.yaml` par exemple :
+Keycloak ne sert qu'en HTTPS, avec le certificat que l'autorité de la plateforme lui a émis, qui
+vaut aussi pour `localhost` (« Le chiffrement entre les services »). La surcharge s'écrit à côté
+des autres, sous le nom `compose.admin.yaml` par exemple :
 
 ```yaml
 services:
   keycloak:
     environment:
-      KC_HOSTNAME_ADMIN: http://localhost:8080/auth
+      KC_HOSTNAME_ADMIN: https://localhost:8443/auth
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8443:8443"
 ```
 
 ```sh
 docker compose -f compose.prod.yaml -f compose.admin.yaml up --detach --wait keycloak
 ```
 
-Depuis un poste, un tunnel SSH y mène : `ssh -L 8080:127.0.0.1:8080 <machine>`, puis
-`http://localhost:8080/auth/admin/master/console/` dans le navigateur du poste, avec
+Depuis un poste, un tunnel SSH y mène : `ssh -L 8443:127.0.0.1:8443 <machine>`, puis
+`https://localhost:8443/auth/admin/master/console/` dans le navigateur du poste — qui avertit,
+sauf si on y importe la racine de la plateforme, que donne `docker compose -f compose.prod.yaml cp
+caddy:/trust/root.crt .` —, avec
 l'utilisateur `admin` et le mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD`. L'intervention
 finie, Keycloak redémarre sans la surcharge, et le port se referme :
 
@@ -140,8 +220,35 @@ docker compose -f compose.prod.yaml up --detach --wait keycloak
 
 ## Mettre à jour
 
+L'ordre des migrations et des instances d'une montée, et ce que le journal dit d'un verrou attendu :
+`docs/exploitation/mise-a-jour.md`.
+
 1. Prendre une sauvegarde (ci-dessous).
-2. Changer `WATERFALL_IMAGE_TAG` dans `.env`.
+2. Remplacer dans `.env` les trois empreintes `WATERFALL_DIGEST_…` par celles de la nouvelle
+   version. La plateforme ne désigne ses images que par leur empreinte, jamais par une étiquette,
+   qu'un travail qui peut écrire les paquets du registre pourrait déplacer (#3726). On les trouve :
+
+   - dans l'artefact `digests` du passage d'`images.yml` qui a publié la version : le fichier
+     `digests.env`, dont les trois lignes se copient telles quelles dans `.env`. L'artefact expire
+     après 90 jours et se télécharge avec une session GitHub : on garde ces lignes avec les
+     secrets, version par version, dès qu'on les a ;
+   - à défaut, en les lisant au registre, une image après l'autre :
+
+     ```sh
+     for image in wf-project-frontend wf-project-backend wf-project-keycloak; do
+       docker buildx imagetools inspect ghcr.io/waterfall-project/$image:<version> --format '{{.Manifest.Digest}}'
+     done
+     ```
+
+     Les versions publiées jusqu'à la 0.3.0 comprise portent les anciens noms des paquets : `front`,
+     `waterfall` et `keycloak` au lieu de `wf-project-frontend`, `wf-project-backend` et
+     `wf-project-keycloak`.
+
+     Cette lecture se fait **par l'étiquette** de la version, que quelqu'un qui peut
+     écrire les paquets aurait pu déplacer : on la fait **une fois**, on vérifie que la version et
+     les trois empreintes sont bien celles de la publication annoncée (étiquette de commit de
+     l'image, ou passage d'`images.yml`), et on garde les empreintes lues.
+
 3. Tirer les images et relancer :
 
    ```sh
@@ -149,7 +256,25 @@ docker compose -f compose.prod.yaml up --detach --wait keycloak
    docker compose -f compose.prod.yaml up --detach --wait
    ```
 
-Le service `migrate` applique les migrations sous le rôle propriétaire avant que l'API, qui ne
+Le service `components` contrôle d'abord les composants (`waterfall-check-components`, WF-CMP-0020-A) :
+PostgreSQL en version majeure 18 et réglé pour au moins 1 024 verrous par transaction, Redis en
+version 8 ou plus et jamais en mode cluster (Redis Cluster n'est pas pris en charge), Keycloak en
+version 26 ou plus. Un composant qui ne convient pas arrête la plateforme avant les migrations, en le
+disant (`docker compose logs components`) ; il lit la version de Keycloak par l'extension, avec le compte de
+service du royaume (`WATERFALL_SERVICE_CLIENT_SECRET`), et attend donc que `keycloak-realm` ait
+appliqué le royaume : il ne tient pas le mot de passe de l'administrateur de `master`. L'API, le worker et le
+service de restauration refusent aussi de démarrer sur un PostgreSQL qui ne convient pas (#3964).
+
+La plateforme entière — composants de données et supervision compris — tient sur une machine de quatre
+cœurs et de huit gigaoctets (WF-CMP-0020-A) : la chaîne démarre ce Compose, avec la sauvegarde, la
+restauration et le test de restauration, dans une tranche de cgroups bornée à ces ressources, sans
+swap (`.github/actions/bound-platform`, `wftools.bounded`). Mesuré sur le Compose seul : 2,4 Gio au
+repos, 4,9 Gio au démarrage, où Keycloak et l'application du royaume sont deux JVM à la fois ; la
+supervision en pèse 5 %, et ses limites de mémoire (`mem_limit`) sont fixées dans `compose.prod.yaml`,
+avec la mesure. Le nombre de processus de l'API (`WATERFALL_API_PROCESSES`) se choisit avec cette
+mémoire : un processus tient de 0,6 à 1,2 Go.
+
+Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
 nouveau le royaume de l'image, et un réglage changé à la main dans la console y revient.
 L'interruption dure le temps du redémarrage.
@@ -172,15 +297,70 @@ des données trouvées et celle attendue, 18, et renvoie ici
 (`docker compose -f compose.prod.yaml logs postgres-volume`). Il refuse de même les données de
 toute autre majeure que celle de la plateforme.
 
+Depuis l'arrivée de Prometheus (US-2880), `.env` déclare les deux capacités de l'étape 3 de
+« Installer » : sans elles, la plateforme ne démarre plus, et le dit.
+
+## Superviser
+
+Prometheus collecte, dans le réseau de la plateforme et sur des ports qu'aucune porte ne sert, les
+métriques du front et du worker (`WATERFALL_METRICS_PORT`) et celles de l'API ; il garde ses séries
+quinze jours dans le volume `prometheus-data`, et ne publie aucun port. Il évalue les règles des sept
+alertes de WF-OBS-0030 — un composant arrêté, une tâche en file depuis plus que le seuil, l'échec
+d'une sauvegarde planifiée, de sa copie externe et d'une lecture des comptes, un espace occupé au-delà
+du seuil, un taux d'erreur des requêtes au-delà du seuil sur sa fenêtre —, chacune nommée par son
+code du contrat, et qui cesse avec sa cause ; et une huitième, `restoration_abandoned`, tant
+qu'une restauration abandonnée garde la plateforme en maintenance (« Restaurer », #1016), que
+l'écran d'état, non servi en maintenance, ne montre pas : l'écran de maintenance le dit.
+
+Les seuils et la fenêtre sont des réglages de `.env`, livrés à quinze minutes, 85 % et 5 % sur cinq
+minutes : `WATERFALL_TASK_QUEUE_AGE_THRESHOLD_SECONDS`, `WATERFALL_STORAGE_USAGE_THRESHOLD`,
+`WATERFALL_ERROR_RATE_THRESHOLD` et `WATERFALL_ERROR_RATE_WINDOW_SECONDS`. `prometheus.sh` les
+écrit dans les règles à chaque démarrage de Prometheus, et refuse de démarrer, en la nommant, une
+valeur qui n'en est pas une. Pour en changer un : le modifier dans `.env`, puis
+`docker compose -f compose.prod.yaml up --detach --wait`, qui recrée Prometheus. Les alertes en
+cours se lisent dans Prometheus lui-même :
+
+```sh
+docker compose -f compose.prod.yaml exec prometheus wget -qO- http://127.0.0.1:9090/api/v1/alerts
+```
+
+Alertmanager notifie chaque alerte par courriel, par le serveur de messagerie que `.env` nomme :
+`WATERFALL_ALERT_SMTP_HOST` (`hôte:port`), l'expéditeur `WATERFALL_ALERT_SMTP_FROM` et le
+destinataire `WATERFALL_ALERT_RECIPIENT`, avec `WATERFALL_ALERT_SMTP_USER` et le secret
+`WATERFALL_ALERT_SMTP_PASSWORD` si le serveur demande de s'authentifier, et
+`WATERFALL_ALERT_SMTP_REQUIRE_TLS=false` s'il ne parle pas TLS. Sans serveur, il ne notifie rien :
+les alertes restent sur l'écran d'état et sur le tableau de bord. `alertmanager.sh` écrit sa
+configuration à chaque démarrage, et refuse de démarrer, en la nommant, une valeur qui n'en est pas
+une.
+
+Grafana porte le tableau de bord de l'exploitant, livré par `grafana-dashboard.json` : les composants,
+la file, les espaces, le taux d'erreur et les alertes en cours, lus sur la seule source Prometheus. Il
+se sert à `https://<domaine>/grafana`, par la porte, avec son compte propre, hors de Keycloak :
+`WATERFALL_GRAFANA_ADMIN_USER` (`operator` par défaut) et `WATERFALL_GRAFANA_ADMIN_PASSWORD`, sans
+lequel Grafana ne démarre pas. Il ne lit ni PostgreSQL ni Redis, et n'a pas de volume : son compte
+est réécrit à chaque démarrage, si bien que le mot de passe de `.env` est celui qui l'ouvre. Pendant
+l'arrêt de PostgreSQL, l'alerte d'indisponibilité s'y lit toujours.
+
 ## Sauvegarder
 
 La sauvegarde de Waterfall (WF-ADM-0150) est une tâche du worker, que demande un administrateur
 (`startBackup`) et qu'il télécharge ensuite (`downloadBackup`) : le worker vide les deux bases par
 le rôle de sauvegarde, membre de `pg_read_all_data`, qui ne peut ni écrire ni couper un déclencheur
 (#895), et range l'archive dans le compartiment `backups` de Garage, dans le volume
-`storage-data`. Une copie hors de la machine se fait en téléchargeant l'archive. L'écran des
+`storage-data`. De chaque base, il ne vide que le schéma `public`, avec les extensions et les
+grands objets : le schéma `platform` de Waterfall, où la restauration tient la maintenance, reste à
+l'installation (US-2830). Keycloak doit donc garder ses tables dans `public`, où il les met par
+défaut : ne réglez pas `KC_DB_SCHEMA`, ou ses tables manqueraient à la sauvegarde. `pg_read_all_data`
+ne lit pas les grands objets que Keycloak écrit (`cluster_event`) : à chaque démarrage, `backup-database-role`
+les rend lisibles au rôle de sauvegarde, ceux qui existent et ceux que Keycloak écrira (#4170). Une copie hors de la machine se fait en téléchargeant l'archive. L'écran des
 sauvegardes de l'administration la demande et la télécharge une fois branché sur le service
 (US-0440/L3).
+
+Une sauvegarde planifiée se copie d'elle-même sur un emplacement externe — un compartiment S3 d'un
+autre site, ou un partage monté — que déclare un fichier JSON, un secret, que l'API et le worker
+montent tous deux (`WATERFALL_EXTERNAL_LOCATIONS_FILE` du `.env`, `external-locations.none.json`,
+qui ne déclare rien, à défaut). Son format, le montage d'un partage, la copie et sa relecture hors
+de la plateforme : `docs/exploitation/copie-externe.md`.
 
 Une copie à froid des volumes reste possible, plateforme arrêtée (`down`, sans `--volumes`) :
 
@@ -213,50 +393,75 @@ Waterfall et leurs mots de passe. Une sauvegarde d'une version plus récente que
 refusée, avant que rien ne change.
 
 Une restauration interrompue — le service arrêté, une base ou Keycloak injoignable — reprend depuis
-le début, et ne lève la maintenance qu'une fois finie ; après trois tentatives, la plateforme reste
-en maintenance, et les journaux disent pourquoi :
+le début, et ne lève la maintenance qu'une fois finie. Avant de garder le journal et la liste des
+sauvegardes, elle attend la fin des écritures admises avant la maintenance — le verrou de vidange,
+que chaque écriture de l'API et du worker prend en partage et qu'elle prend en exclusif —, et
+refuse en 503 celles qui arrivent après (#2229). Elle ne tient pas la maintenance plus de quatre
+heures, le délai de remise en service de WF-EXP-0050 (#1016) : après trois tentatives, ou ce délai
+passé, ou une maintenance posée sans l'état de sa restauration, le service `restore` l'abandonne —
+à la tentative suivante, à son démarrage ou dans la minute — et passe sa tâche en échec. Les
+journaux disent pourquoi (`task.failed`, avec `reason`) :
 
 ```sh
 docker compose -f compose.prod.yaml logs restore keycloak-realm
 ```
 
-Interrompue après le vidage des caches de Keycloak, une restauration trouve Keycloak servant le
-royaume de la sauvegarde, dont les secrets ne sont pas ceux de `.env` : sa reprise fait d'abord
-appliquer de nouveau le royaume de l'installation par `keycloak-realm`. Si cela échoue, le journal
-de `restore` le dit (`restore.realm_not_given_back`) avec le recours, que l'exploitant applique
-avant la tentative suivante — `keycloak-realm` applique le royaume de l'installation à chaque
-démarrage, quel que soit l'administrateur du royaume `master` que la base de Keycloak tient :
+Ce délai n'est vérifié qu'entre deux tentatives : une tentative dont `pg_restore` pend tient la
+maintenance au-delà de quatre heures, tant qu'elle ne finit ni n'échoue.
+
+Interrompue une fois les bases sur le point d'être remplacées, une restauration peut trouver
+Keycloak servant le royaume de la sauvegarde, dont les secrets ne sont pas ceux de `.env` — ses
+caches vidés, ou Keycloak redémarré seul (#1017) : sa reprise fait d'abord appliquer de nouveau le
+royaume de l'installation par `keycloak-realm`. Si cela échoue, le journal de `restore` le dit
+(`restore.realm_not_given_back`) avec le recours, que l'exploitant applique avant la tentative
+suivante — `keycloak-realm` applique le royaume de l'installation à chaque démarrage, quel que
+soit l'administrateur du royaume `master` que la base de Keycloak tient :
 
 ```sh
 docker compose -f compose.prod.yaml restart keycloak
 docker compose -f compose.prod.yaml restart keycloak-realm
 ```
 
-Abandonnée, ses trois tentatives épuisées, une restauration laisse la maintenance posée et ne se
-reprend plus d'elle-même ; la reprise automatique au redémarrage relève d'EP-13 (#1016). La
-maintenance est une clé de Redis, `waterfall:tasks:maintenance`, qui nomme la tâche de la
-restauration, compte ses tentatives et la dit abandonnée (`"abandoned": true`) :
+Abandonnée avant de toucher aux bases, une restauration les laisse telles qu'elles étaient : ce
+qu'elle avait gardé est retiré, la maintenance levée, et la plateforme reprend son service.
+Abandonnée une fois le remplacement des bases commencé, ou sans l'état qui dirait s'il l'était, elle
+les laisse telles que la tentative les a laissées, à demi remplacées peut-être : la maintenance
+est **gardée**, et rien ne la lève seul (#1016). Le journal le dit (`databases_changed` à vrai,
+avec l'action à mener), l'alerte `restoration_abandoned` se déclenche, et l'écran de maintenance du
+front le dit, renvoyant ici. La maintenance est la ligne de la table `platform.maintenance` de la
+base `waterfall`, hors du schéma `public` que la restauration remplace : vider Redis ne la lève
+pas (#956). La table `platform.restoration` nomme la tâche de la restauration, compte ses
+tentatives, dit depuis quand elle tient la maintenance (`held_at`), si le remplacement des bases a
+pu commencer (`caches_cleared`) et si elle est abandonnée, la maintenance gardée (`abandoned`) :
 
 ```sh
-docker compose -f compose.prod.yaml exec redis redis-cli GET waterfall:tasks:maintenance
+docker compose -f compose.prod.yaml exec postgres psql -U postgres -d waterfall \
+  -c "SELECT task_id, attempts, held_at, caches_cleared, abandoned FROM platform.restoration"
 ```
 
-La cause corrigée d'après les journaux, l'exploitant lève la maintenance en retirant la clé :
+Aucune commande de Waterfall ne lève cette maintenance : l'exploitant agit sur ces deux tables,
+après avoir lu le journal de `restore` et corrigé la cause (Keycloak, l'espace, l'archive). Le
+recours sûr est de **relancer la restauration** abandonnée : elle reprend depuis le début, avec la
+même sauvegarde, trois tentatives et un nouveau délai de quatre heures, reprend ce qu'elle avait
+gardé, et lève la maintenance une fois finie :
 
 ```sh
-docker compose -f compose.prod.yaml exec redis redis-cli DEL waterfall:tasks:maintenance
+docker compose -f compose.prod.yaml exec postgres psql -U postgres -d waterfall \
+  -c "UPDATE platform.restoration SET abandoned = false, attempts = 1, held_at = now()"
 ```
 
-`redis-cli` s'authentifie par la variable `REDISCLI_AUTH` du conteneur `redis`, que Compose tire
-de `WATERFALL_REDIS_PASSWORD` : le mot de passe ne s'écrit pas sur la ligne de commande.
+Le service `restore` la redépose dans la minute. Une maintenance posée sans l'état de sa
+restauration ne se relance pas ainsi : rien ne dit quelle sauvegarde elle restaurait (sa ligne de
+`platform.restoration` a un `payload` vide). Un `UPDATE` qui la remet en marche la retrouve
+abandonnée aussitôt, le journal disant `no_payload` : elle ne se lève que par ce qui suit. Sinon,
+après avoir vérifié que les deux bases sont utilisables — remplacées entières, ou jamais
+touchées —, l'exploitant **lève la maintenance** ; ce que la restauration avait gardé reste,
+qu'une restauration demandée ensuite à l'écran des sauvegardes reprend :
 
-Lever la maintenance ne termine pas la tâche. Si la base de Waterfall la tient encore en file ou
-en cours — l'abandon avant le remplacement des bases, ou après la réinscription de ce que la
-restauration garde —, le service `restore` la redépose dans la minute et la reprend depuis le
-début, maintenance comprise : la levée est alors une relance. Si la base ne la tient pas —
-l'abandon entre le remplacement et la réinscription —, la plateforme sert les bases telles que
-l'abandon les a laissées, sans le journal d'audit ni la liste des sauvegardes réinscrits : il faut
-alors demander une nouvelle restauration, qui reprend ce que la première avait gardé.
+```sh
+docker compose -f compose.prod.yaml exec postgres psql -U postgres -d waterfall \
+  -c "DELETE FROM platform.restoration; DELETE FROM platform.maintenance"
+```
 
 ## Les processus de l'API
 
@@ -270,8 +475,11 @@ la base, Keycloak, Redis, le stockage — et les ferme quand il s'arrête ; aucu
 utilisateur ce qu'un autre ignorerait (WF-ARC-0080) : une requête est servie de même par n'importe
 lequel.
 
-Chaque processus garde une réserve de quinze connexions à PostgreSQL, cinq ouvertes et dix de plus
-quand elles sont toutes prises. Le serveur porte les deux bases, celle de Waterfall et celle de
+Chaque processus garde une réserve de quinze connexions à PostgreSQL : pour les requêtes, cinq
+ouvertes et huit de plus quand elles sont toutes prises ; deux de plus, à part, pour la sonde de la
+base et la lecture de son état (`/health/ready` et `/metrics`), qu'une lecture lente ne prive pas de
+la sonde, et qui répondent même quand toutes
+celles des requêtes sont prises. Le serveur porte les deux bases, celle de Waterfall et celle de
 Keycloak, et `max_connections` doit tenir toutes les connexions à la fois. Le fichier Compose le
 calcule au démarrage de PostgreSQL, à partir du même réglage :
 
@@ -339,14 +547,96 @@ Le navigateur, lui, avertit sur ce certificat. `WATERFALL_HTTPS_PORT` et `WATERF
 déplacent les ports publiés ; un port HTTPS autre que 443 entre dans l'adresse de la plateforme.
 
 `make production-trial` fait ainsi l'essai de la chaîne (`wftools.production`) : sur les images de
-`WATERFALL_IMAGE_TAG` — le commit du dépôt par défaut, que `make images` construit —, sous le nom
-`waterfall.localhost`, il démarre la plateforme, l'amorce, vérifie la sonde de vie de l'API, que
+`WATERFALL_IMAGE_TAG` — le commit du dépôt par défaut, que `make images` construit —, désignées par
+leur empreinte, comme en production. Si l'environnement donne les trois `WATERFALL_DIGEST_…` (ceux
+de la publication), ce sont ceux-là, du registre de ghcr.io. Sinon l'image construite ici n'a pas
+d'empreinte que Docker retrouve, et le commit d'une pull request n'est pas publié : l'essai démarre un
+registre qui ne vit que le temps de l'essai (`compose.registry.local.yaml`, sur 127.0.0.1), y pousse
+les trois images, lit l'empreinte que chaque envoi annonce et démarre la plateforme depuis ce
+registre (`WATERFALL_REGISTRY`) par ces empreintes, puis le retire. Sous le nom public
+`waterfall.example.org`, dont il dépose le certificat, émis par une autorité de test faite pour lui
+(« Le certificat de la porte »), et sur des réseaux sans sortie (`compose.isolated.yaml`) — ou sous
+un nom local que donne `WATERFALL_DOMAIN`, avec `compose.prod.local.yaml` —, il démarre la
+plateforme, l'amorce, vérifie la sonde de vie de l'API, que
 HTTP renvoie à la même page sur l'adresse publiée, port compris, que HTTPS répond avec HSTS et les
 autres en-têtes de Caddy, que la console de Keycloak et le royaume `master` répondent 404, et que le premier administrateur fixe son mot de passe par le lien, se
 connecte par le front et Keycloak et que le front le nomme ; avec `WATERFALL_TRIAL_RESTORATION=1`,
 il demande à l'API une sauvegarde puis sa restauration, qu'il suit par la sonde de vie jusqu'à
 `ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; puis il retire la
 plateforme et ses volumes. Ses secrets viennent de l'environnement, comme `production.env.example` les nomme.
+
+## Les parcours d'une version
+
+`make e2e-release` (US-2990, `wftools.releasepaths`) joue les parcours de bout en bout d'une version
+sur ce Compose de production, démarré des images de la version désignées par leur empreinte — les
+trois `WATERFALL_DIGEST_…` donnés, ou celles des images de `WATERFALL_IMAGE_TAG` construites ici,
+poussées dans un registre de l'exécution comme le fait `make production-trial` —, sous le nom local
+`waterfall.localhost`, sur les réseaux sans sortie de `compose.isolated.yaml`. Le jeu de données de
+référence de `REFERENCE_ARCHIVES` (`make service-reference-backup`) y est restauré avant le
+démarrage de Keycloak et de l'API, comme le fait `make service-reference-restore` ; puis Playwright
+joue la partie `E2E_PART=release`, et l'exécution échoue si un composant a demandé un nom hors de la
+plateforme. La plateforme est retirée à la fin, volumes compris ; après une interruption,
+`make e2e-down` la retire. Les secrets sont ceux de `make service-up`, ceux de la plateforme qui a
+fait l'archive : l'administrateur du royaume `master` restauré est le sien.
+
+La chaîne la joue à la publication d'une version (`images.yml`, US-2990/L4) : sur les images que la
+fusion qui monte la version vient de publier, avec l'archive que la chaîne engendre elle-même sur sa
+plateforme de service, à ses secrets publics, et garde dans le cache d'Actions ; l'étiquette de
+version n'est posée qu'après elle (`make release-version`), et son échec la laisse sans version.
+
+La cible prend le poste pour elle seule (le tour exclusif, US-2210/L2), une fois les tours lourds en
+cours finis : les parcours passent par une porte de l'hôte (`*.localhost`) et Chromium lève
+`net::ERR_NETWORK_CHANGED` quand un autre créneau crée ou retire un réseau Docker. Sur un runner de
+la chaîne, le tour est immédiat.
+
+La surcharge `compose.paths.yaml`, donnée après `compose.isolated.yaml`, n'ajoute que des accès :
+aucune image ni aucun réglage des services de production ne change, hormis l'amont de l'API que
+joint le front, qui devient Prism (`contract-proxy`, `prism proxy --errors`, avec les deux jambes de
+`frontend/bench/contract-proxy.ts`), dans le réseau interne. Un relais, `access`, publie sur la
+boucle locale, aux ports du créneau, l'API, l'administration de Keycloak — dont le royaume `master`,
+que la porte cache —, PostgreSQL et Prism ; la porte elle-même n'écoute que sur la boucle locale.
+Les parcours passent par la porte, Caddy, comme un utilisateur ; les accès directs servent à leur
+préparation et à la garde du contrat, jamais au parcours lui-même.
+
+`E2E_PART=release` (`frontend/playwright.config.ts`) ne démarre aucun serveur. Il donne d'abord à
+l'administrateur du jeu restauré le mot de passe des parcours, par l'administration de Keycloak
+(`e2e/reference/administrator.setup.ts`, comme `make e2e-reference`), puis joue chaque parcours qui
+cite `WF-QUA-0050-A` — les sept flux et les parcours du chef de projet, du manager et de
+l'administrateur, ceux d'`e2e/service/` et ceux, partagés, d'`e2e/` —, sur plusieurs workers, sans
+ceux qui changent le royaume, la plateforme entière ou un objet unique de l'installation
+(`@realm-wide`, `@platform-wide`, `@serial`, dont aucun ne cite l'exigence) ; le parcours de
+l'administrateur après les autres, parce que sa sauvegarde du jeu restauré tient l'unique worker de
+la plateforme une quinzaine de secondes et retarderait les tâches qu'ils attendent ; et la garde du
+contrat en dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
+clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
+(`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
+l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
+garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
+fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism sort vers l'API en TLS. Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
+accepte une adresse `https://`, et se fie à la racine de la plateforme.
+
+L'environnement que Playwright reçoit, en plus de celui de l'exécution (les secrets de
+`service-up` compris) ; `<…_PORT>` sont les `WATERFALL_RELEASE_…_PORT` du créneau
+(`make slot`, bloc + 90 à 95) :
+
+| Variable | Valeur |
+|---|---|
+| `E2E_PART` | `release` |
+| `E2E_RELEASE_BASE_URL` | `https://waterfall.localhost:<HTTPS_PORT>` : la porte, la `baseURL` des parcours |
+| `E2E_RELEASE_DOMAIN`, `E2E_RELEASE_RESOLVE` | `waterfall.localhost`, résolu sur `127.0.0.1` (Chromium : `--host-resolver-rules=MAP waterfall.localhost 127.0.0.1` ; le poste peut le résoudre en `::1`, où rien n'écoute) |
+| `E2E_RELEASE_DOOR_SPKI` | l'empreinte SHA-256, en base64, de la clé publique du certificat que sert la porte, de l'autorité propre de Caddy : ce que Chromium accepte par `--ignore-certificate-errors-spki-list` |
+| `NODE_EXTRA_CA_CERTS` | `frontend/.e2e/release/roots.crt` : la racine de la plateforme, puis celle de la porte, auxquelles Node se fie |
+| `E2E_RELEASE_PLATFORM_AUTHORITY` | `frontend/.e2e/release/platform.crt` : la racine de la plateforme seule, qui certifie l'API, Keycloak et PostgreSQL, pour `localhost` et `127.0.0.1` aussi |
+| `WATERFALL_FRONT_ADDRESS` | la porte, comme `E2E_RELEASE_BASE_URL` |
+| `WATERFALL_KEYCLOAK_ADDRESS` | `https://waterfall.localhost:<HTTPS_PORT>/auth` : Keycloak tel que le navigateur le joint, l'émetteur des jetons |
+| `E2E_RELEASE_KEYCLOAK_ADMIN` | `https://127.0.0.1:<KEYCLOAK_PORT>/auth` : Keycloak en direct, son administration et le royaume `master` (`admin`, `WATERFALL_KEYCLOAK_ADMIN_PASSWORD`) |
+| `WATERFALL_API_ADDRESS` | `http://127.0.0.1:<PROXY_PORT>` : l'API par Prism, comme pour `make e2e-service` |
+| `E2E_RELEASE_API` | `https://127.0.0.1:<API_PORT>` : l'API en direct, en TLS |
+| `E2E_RELEASE_DATABASE` | `postgresql://waterfall@127.0.0.1:<POSTGRES_PORT>/waterfall?sslmode=verify-full&sslrootcert=…` : la base, en TLS, mot de passe `WATERFALL_POSTGRES_PASSWORD` |
+| `E2E_SERVICE_DATABASE` | le conteneur de PostgreSQL, où `docker exec … psql -U waterfall` passe par le socket local |
+| `E2E_CONTRACT_PROXY` | le conteneur de Prism, dont les parcours lisent le journal |
+| `E2E_ADMIN_EMAIL` | l'administrateur du jeu restauré, `administrateur@waterfall.test` sauf `E2E_ADMIN_EMAIL` donné |
+| `E2E_WORKERS`, `TESTS` | comme pour `make e2e-reference` |
 
 ## Déployer la démonstration publique
 
@@ -389,6 +679,11 @@ sudo mkdir -p /var/log/caddy
 docker login ghcr.io                                       # seulement si l'image du front n'est pas publique
 docker compose -f compose.demo.yaml up --detach --build --wait
 ```
+
+La démonstration désigne l'image du front par une étiquette, `WATERFALL_IMAGE_TAG`, et non par une
+empreinte, à dessein : la désignation par empreinte (#3726) vise la plateforme de production et le
+chart, qui gardent des données ; la maquette n'en garde aucune et ne sert qu'un front contre un faux
+back.
 
 Le compte partagé est `WATERFALL_DEMO_USER` et le mot de passe dont on a mis le hash. Sans eux,
 Caddy répond 401 à toute requête, hors `/robots.txt`, qui interdit l'indexation.

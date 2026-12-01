@@ -28,6 +28,7 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { SECOND_TASK_DAYS, seedPlanning } from "./planning-seed";
 import { rowAt, scrollToFoot } from "./scroll";
+import { ScreenSteps } from "./screen-steps";
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -56,7 +57,8 @@ test("the history of the revisions of a project, each attribute of a revision in
   await expect(current).toContainText("Révision en cours");
   await expect(current).toContainText("En cours d’élaboration");
   await expect(current).toContainText("Non marquée");
-  // The cell of the column « Année de référence » itself: the text of a row runs its cells together.
+  // The cell of the column « Année de référence » itself: the text of a row runs its cells
+  // together.
   const yearColumn = (await history.getByRole("columnheader").allTextContents()).indexOf(
     "Année de référence",
   );
@@ -195,21 +197,40 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
   // the fake back, the offer v1.0 designated in the witness of the service.
   const reference = page.getByRole("menuitemradio", { name: /\(référence\)$/ });
   const named = (await reference.innerText()).replace(/\s*\(référence\)$/, "");
-  await reference.click();
+  // The address of the comparison comes with the payload of the screen compared, which the server
+  // renders once the read of the comparison is answered (`router.push` of Next commits the address
+  // with its payload): the wait is that of the read, `LOADED`, not `WORKING` (#5016). Measured on a
+  // quiet slot (2026-11-30): the read of the comparison, the only one of the click, 2.0 s at the
+  // API, the address 3.0 s after the click on the estimate, 2.6 s on the planning. In the queue
+  // (`service / paths`, epic/EP-37 and epic/EP-13, 2026-11-30, runs 46463194829 to 46509212817) the
+  // whole path of the estimate, address included, took 28.6 to 49.4 s over eight passages, that of
+  // the planning 19.2 to 36.3 s; and the address overran `WORKING` three times, the estimate
+  // failing in 26.3 to 30.5 s (runs 45765660534 on 2026-11-26, 46383753405 and 46501787494 on
+  // 2026-11-30): the log says the address still absent at fifteen seconds, not how long the read
+  // took, nothing then measured it. No passage of the queue measures the address alone, so `LOADED`
+  // is a bound under what the whole paths took, not a measured duration: each step is written in
+  // the log of the run, with the payload under way (`ScreenSteps`), for the next passage to
+  // measure.
   // Against the service, the address waits for the read of revision 102 compared, which overran
-  // `WORKING` (`COMPARING_REVISION_102`, #4911).
-  await expect(page).toHaveURL(new RegExp(`${BASE}/${screen}\\?${REFERENCE_PARAMETER}$`), {
-    timeout: inService ? COMPARING_REVISION_102 : WORKING,
+  // `LOADED` (`COMPARING_REVISION_102`, #4911).
+  const steps = new ScreenSteps(page, `comparison on the ${screen}`);
+  await steps.timed("base chosen, address shown", async () => {
+    await reference.click();
+    await expect(page).toHaveURL(new RegExp(`${BASE}/${screen}\\?${REFERENCE_PARAMETER}$`), {
+      timeout: inService ? COMPARING_REVISION_102 : LOADED,
+    });
   });
-  await expect(comparedTo).toContainText(named);
+  await steps.timed("base named in the banner", () => expect(comparedTo).toContainText(named));
   return { comparedTo, named, compared: new URL(page.url()).search };
 }
 
 // The comparison of PRJ-001 is played in two paths, the estimate in one, the planning and the
-// remaining to commit in the other. Each read of it compared took 11 to 24 s in the queue, where the
-// quiet measure is 3.5 s (`LOADED`): the six of a single path, each under its own bound, overran its
-// ninety seconds together (run 45006353429, 92 s, #4678). Each path keeps the margin of `test.slow`
-// for three or four of them.
+// remaining to commit in the other: the six of a single path, each under its own bound, overran its
+// ninety seconds together (run 45006353429, 92 s, #4678). In the queue on 2026-11-30 (runs
+// 46463194829 to 46509212817) the estimate took 28.6 to 49.4 s, the planning with the remaining
+// 19.2 to 36.3 s, where `test.slow` gives ninety: the margin holds with the address now waited for
+// under `LOADED`. The bounds of one path added (`LOADED` for the address, `WORKING` for that of the
+// remaining, `LOADED` for each grid) exceed ninety seconds, but no passage came near them together.
 test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A]", async ({
   page,
 }) => {
@@ -278,8 +299,8 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
   else test.slow();
   const { comparedTo, named, compared } = await compareToReference(page, "planning");
   const planning = page.getByRole("treegrid", { name: "Grille de planning" });
-  // The planning compared is a read slowed by the queue: past 15 s, the screen still « Chargement
-  // de l'écran », where the quiet measure is far under (`LOADED`, #4326, #4678).
+  // The grid of the planning comes with the payload whose arrival the address awaited: it is shown
+  // at once, the bound is that of a read slowed by the queue (`LOADED`, #4326, #4678).
   await expect(planning).toBeVisible({ timeout: LOADED });
 
   // The branches without difference fold, each run said in its place with its number of rows, and
@@ -318,9 +339,9 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
 });
 
 // The writing of a finish needs a service that remembers it, and a project the account of the run
-// writes: PRJ-001 is never written by a path (#2193), so the path makes its own, as the cycle of the
-// revisions does (`revision-cycle.spec.ts`) — its six tasks, its revision marked by the worker, a
-// current revision opened, which is the grid compared to the revision marked.
+// writes: PRJ-001 is never written by a path (#2193), so the path makes its own, as the cycle of
+// the revisions does (`revision-cycle.spec.ts`) — its six tasks, its revision marked by the worker,
+// a current revision opened, which is the grid compared to the revision marked.
 const SERVICE_ONLY =
   "the fake back keeps nothing of what is written, and answers each write by its first example";
 
@@ -330,7 +351,8 @@ test("a finish pushed from the planning is read modified, with the date of the b
   request,
   manager,
 }) => {
-  // Wanted, not a gap: the fake back plays no write of a finish, as the issue and the criterion say.
+  // Wanted, not a gap: the fake back plays no write of a finish, as the issue and the criterion
+  // say.
   test.skip(!inService, SERVICE_ONLY);
   test.slow();
   const seeded = await seedPlanning(page, browser, request, manager, "Fin repoussée");
@@ -357,6 +379,7 @@ test("a finish pushed from the planning is read modified, with the date of the b
     .getByRole("region", { name: "Historique des révisions" })
     .getByRole("button", { name: "Ouvrir une révision en cours" })
     .click();
+  await main.getByRole("button", { name: "Ouvrir la révision" }).click();
   await expect(page).not.toHaveURL(opened, { timeout: WORKING });
   const current = new URL(page.url()).searchParams.get("revision_id");
   expect(current, "the revision opened is named by the address").not.toBeNull();
@@ -368,7 +391,8 @@ test("a finish pushed from the planning is read modified, with the date of the b
   );
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
   const at = await columnsOf(grid, { label: "Libellé", duration: "Durée", finish: "Fin" });
-  // The row of the second task of the plan, by its place in the answer: its name changes as it is marked.
+  // The row of the second task of the plan, by its place in the answer: its name changes as it is
+  // marked.
   const row = rowAt(grid, 2);
   const finish = row.getByRole("gridcell").nth(at.finish);
   await expect(finish).toBeVisible({ timeout: WORKING });

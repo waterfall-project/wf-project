@@ -177,7 +177,7 @@
     },
     {
       "code": "FBS-4",
-      "label": "functionGroups.projects",
+      "label": "functionGroups.projectList",
       "route": "/",
       "functions": [
         {

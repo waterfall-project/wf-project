@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * A risk the account of the run identifies in the service, for the paths that read or write its own
- * estimate (US-2640): the account is no contributor of PRJ-001 (#2193), so each path takes a project
- * of its own to In progress — the reference is read-only, the risks are declared on the current
- * revision, opened as a copy — and identifies the risk from the register, as a user does.
+ * estimate (US-2640): the account is no contributor of PRJ-001 (#2193), so each path takes a
+ * project of its own to In progress — the reference is read-only, the risks are declared on the
+ * current revision, opened as a copy — and identifies the risk from the register, as a user does.
  */
 import {
   type APIRequestContext,
@@ -30,7 +30,9 @@ export interface IdentifiedRisk {
   readonly own: string;
 }
 
-/** Take a project of the run to In progress, open its current revision and identify a risk there. */
+/**
+ * Take a project of the run to In progress, open its current revision and identify a risk there.
+ */
 export async function identifyRisk(
   page: Page,
   browser: Browser,

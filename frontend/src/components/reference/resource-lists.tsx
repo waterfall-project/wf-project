@@ -3,21 +3,21 @@
 /**
  * The settings of the resources (FBS-3.2, US-0250), each list a dense grid under its title (#301,
  * #511), in the order the server gave it, each column filtered by the server — the figures between
- * bounds (#533, #545, WF-IHM-0130): the nodes of the organisation, as a tree that folds, read whole — each by its
- * label set in by its depth under the node it is attached to, its code and its depth, in the order of
- * the tree the server gives (WF-REF-0070) —, filtered by code, depth and state, the ancestors of the
- * nodes retained shown; the resource roles, by their label and their code, with their node, their
- * category and their calendar, and their single capacity (WF-REF-0090, WF-REF-0100), filtered by
- * code, node, category, calendar and state, and bounded on its monthly hours and its headcount, a
- * page of the list the server pages; the
- * calendars, seven values of hours, the default one marked (WF-REF-0110, WF-REF-0120), searched and
- * filtered by state, a page too; the constants the units of duration
- * convert by (WF-PLA-0160). An object attached is named as the server resolves it. Every figure as
- * the API gives it. A deactivated object, which a list shows when the address asks for them, offers
- * the command that changes its state as the server lists it (WF-REF-0150, WF-IHM-0090). A session
- * that may modify the settings of the resources creates a node, a role or a calendar from the head of
- * its list, modifies each from its row, and designates the default calendar (EP-02/L43b,
- * `resource-commands.tsx`); no command deletes one (WF-REF-0010).
+ * bounds (#533, #545, WF-IHM-0130): the nodes of the organisation, as a tree that folds, read
+ * whole — each by its label set in by its depth under the node it is attached to, its code and its
+ * depth, in the order of the tree the server gives (WF-REF-0070) —, filtered by code, depth and
+ * state, the ancestors of the nodes retained shown; the resource roles, by their label and their
+ * code, with their node, their category and their calendar, and their single capacity (WF-REF-0090,
+ * WF-REF-0100), filtered by code, node, category, calendar and state, and bounded on its monthly
+ * hours and its headcount, a page of the list the server pages; the calendars, seven values of
+ * hours, the default one marked (WF-REF-0110, WF-REF-0120), searched and filtered by state, a page
+ * too; the constants the units of duration convert by (WF-PLA-0160). An object attached is named as
+ * the server resolves it. Every figure as the API gives it. A deactivated object, which a list
+ * shows when the address asks for them, offers the command that changes its state as the server
+ * lists it (WF-REF-0150, WF-IHM-0090). A session that may modify the settings of the resources
+ * creates a node, a role or a calendar from the head of its list, modifies each from its row, and
+ * designates the default calendar (EP-02/L43b, `resource-commands.tsx`); no command deletes one
+ * (WF-REF-0010).
  *
  * A list says it is empty only when it holds nothing and nothing narrows it: a search or a filter
  * that retains nothing keeps its grid, the search shown to be changed; a page asked beyond its end
@@ -215,6 +215,7 @@ export function OrgNodeList({
               preferences={preferences}
               editable={editable}
               filters={filters}
+              tree={nodes}
               panel={panel}
               narrowing={{
                 search: query.search,
@@ -275,7 +276,9 @@ export function ResourceRoleList({
   refused,
 }: ListProps<ResourceRole, ResourceRoleSort> & {
   readonly page: ListPage;
-  /** The nodes of organisation the roles may be restricted or attached to, in the order of the tree. */
+  /**
+   * The nodes of organisation the roles may be restricted or attached to, in the order of the tree.
+   */
   readonly nodes: readonly NodeOffered[];
   /** The categories of cost the roles may be restricted to, in the order of the server. */
   readonly categories: readonly Choice[] | undefined;
@@ -450,8 +453,8 @@ export function CalendarList({
   const t = useTranslations("reference");
   const title = t("calendars.title");
   const narrowed = some(query.search, state);
-  // The state is the one filter of the calendars, offered to a session that reads the deactivated ones,
-  // and to any whose address already carries one: its chip and « Effacer » lift it.
+  // The state is the one filter of the calendars, offered to a session that reads the deactivated
+  // ones, and to any whose address already carries one: its chip and « Effacer » lift it.
   const panel =
     editable || state !== undefined ? (
       <FilterFields hint={false}>

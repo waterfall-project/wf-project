@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example, fakeClient, type Problem } from "@/test/fixtures";
-import { estimateReference } from "@/test/reference";
+import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
 import type { NodeList, NodeSortColumn } from "./nodes";
@@ -41,7 +41,9 @@ const planning = example("nodes_planning") as NodeList;
 const REMAINING_LINK = { name: "Mettre son reste à engager à zéro" };
 const REMAINING = `/projects/${STRUCTURE.project_id}/revisions/${STRUCTURE.revision_id}/remaining`;
 
-/** Each grid, with a task started, a summary refused for a subordinate started, a task completed. */
+/**
+ * Each grid, with a task started, a summary refused for a subordinate started, a task completed.
+ */
 const GRIDS = [
   ["estimate", "Câblage des armoires", "Poste de commande", "Relance du fournisseur"],
   ["remaining to commit", "Câblage des armoires", "Poste de commande", "Relance du fournisseur"],
@@ -80,7 +82,7 @@ function grid(name: (typeof GRIDS)[number][0]) {
           nodes={estimate}
           filters={{ progress: ["started"] }}
           editable
-          categories={estimateReference().categories ?? []}
+          entry={entryReference()}
         />
       )}
     </NextIntlClientProvider>

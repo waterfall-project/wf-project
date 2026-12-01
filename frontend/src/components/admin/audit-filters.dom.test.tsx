@@ -180,7 +180,8 @@ describe("the filter of a table on the author of an audit column", () => {
     const client = serve({ "GET /users": "users_search" });
     render(accounts());
     const modified = await author("Modifié par");
-    // No button to press: the search is inside the list, and goes to the server as the typing pauses.
+    // No button to press: the search is inside the list, and goes to the server as the typing
+    // pauses.
     expect(screen.queryByRole("button", { name: "Chercher" })).toBeNull();
     await userEvent.type(
       within(modified).getByRole("searchbox", {

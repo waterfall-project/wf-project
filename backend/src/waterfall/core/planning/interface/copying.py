@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The copy of the nodes of a revision opened from a marked one: nodes, tasks and links.
+"""The copy of the nodes of a revision opened from a marked one: nodes, tasks, links, conflicts.
 
 Registered after the copy of the structures (``register_copy``), whose copies it finds in
 ``RevisionCopy.identifiers``. Each table is copied by one ``INSERT … SELECT``, joined to the
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, Uuid, case, insert, literal, null, select
 
 from waterfall.core.planning.interface.facets import facets
-from waterfall.core.planning.tables import Node, Task, TaskLink
+from waterfall.core.planning.tables import Node, Task, TaskLink, TaskLinkConflict
 from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.projects.interface import work_breakdown_items
 from waterfall.platform.database import Base, UtcDateTime, among, copied_columns, copies, unnested
@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 NODE = Base.metadata.tables[Node.__tablename__]
 TASK = Base.metadata.tables[Task.__tablename__]
 LINK = Base.metadata.tables[TaskLink.__tablename__]
+CONFLICT = Base.metadata.tables[TaskLinkConflict.__tablename__]
 
 
 def _stamp(copy: RevisionCopy) -> dict[str, ColumnElement[Any]]:
@@ -92,13 +93,14 @@ def copy_links(copy: RevisionCopy, nodes: dict[UUID, UUID], structures: dict[UUI
     """
     session = copy.session
     found = session.execute(
-        select(
-            TaskLink.id, TaskLink.structure_id, TaskLink.predecessor_id, TaskLink.successor_id
-        ).where(
+        select(TaskLink.id, TaskLink.structure_id, TaskLink.predecessor_id, TaskLink.successor_id)
+        .where(
             TaskLink.project_id == copy.project_id,
             TaskLink.revision_id == copy.source,
             among(TaskLink.structure_id, structures),
         )
+        # In the order of the identifiers: the copies are drawn in this order (WF-QUA-0040-A).
+        .order_by(TaskLink.id)
     ).all()
     # A link keeps its two tasks in its own structure (``_in_structure``), and every node of a
     # structure copied is copied above, but those left out, which no link names.
@@ -109,11 +111,13 @@ def copy_links(copy: RevisionCopy, nodes: dict[UUID, UUID], structures: dict[UUI
     ]
     if not kept:
         return
+    link_sources = [each for each, _, _, _ in kept]
+    link_copies = [new_id() for _ in kept]
     link = unnested(
         "copied_link",
         {
-            "source": [each for each, _, _, _ in kept],
-            "copy": [new_id() for _ in kept],
+            "source": link_sources,
+            "copy": link_copies,
             "structure": [structures[structure_id] for _, structure_id, _, _ in kept],
             "predecessor": [nodes[predecessor_id] for _, _, predecessor_id, _ in kept],
             "successor": [nodes[successor_id] for _, _, _, successor_id in kept],
@@ -136,6 +140,68 @@ def copy_links(copy: RevisionCopy, nodes: dict[UUID, UUID], structures: dict[UUI
         .where(LINK.c.project_id == copy.project_id)
     )
     session.execute(insert(LINK).from_select(names, rows))
+    links = dict(zip(link_sources, link_copies, strict=True))
+    _copy_conflicts(copy, links, nodes, structures)
+
+
+def _copy_conflicts(
+    copy: RevisionCopy,
+    links: dict[UUID, UUID],
+    nodes: dict[UUID, UUID],
+    structures: dict[UUID, UUID],
+) -> None:
+    """Copy the tasks in manual mode the links copied in conflict cannot satisfy (#3984).
+
+    With their links, as each link keeps ``in_conflict``: the replay of the copy that follows
+    (``redate_copy``) writes them again, as any replay does. Found by the links copied, as the links
+    are (``copy_links``), and their copies given: not joined to the copies of every node.
+    """
+    session = copy.session
+    found = session.execute(
+        select(TaskLinkConflict.link_id, TaskLinkConflict.node_id, TaskLinkConflict.structure_id)
+        .where(
+            TaskLinkConflict.project_id == copy.project_id,
+            TaskLinkConflict.revision_id == copy.source,
+            among(TaskLinkConflict.link_id, links),
+        )
+        .order_by(TaskLinkConflict.link_id, TaskLinkConflict.node_id)
+    ).all()
+    kept = [
+        (link_id, node_id, structure_id)
+        for link_id, node_id, structure_id in found
+        if node_id in nodes and structure_id in structures
+    ]
+    if not kept:
+        return
+    conflict = unnested(
+        "copied_conflict",
+        {
+            "link": [link_id for link_id, _, _ in kept],
+            "node": [node_id for _, node_id, _ in kept],
+            "link_copy": [links[link_id] for link_id, _, _ in kept],
+            "node_copy": [nodes[node_id] for _, node_id, _ in kept],
+            "structure_copy": [structures[structure_id] for _, _, structure_id in kept],
+        },
+    )
+    names, columns = copied_columns(
+        CONFLICT,
+        {
+            "link_id": conflict.c.link_copy,
+            "node_id": conflict.c.node_copy,
+            "revision_id": literal(copy.target, Uuid()),
+            "structure_id": conflict.c.structure_copy,
+        },
+    )
+    rows = (
+        select(*columns)
+        .select_from(CONFLICT)
+        .join(
+            conflict,
+            (conflict.c.link == CONFLICT.c.link_id) & (conflict.c.node == CONFLICT.c.node_id),
+        )
+        .where(CONFLICT.c.project_id == copy.project_id)
+    )
+    session.execute(insert(CONFLICT).from_select(names, rows))
 
 
 def _copy(copy: RevisionCopy, *, attached: bool, left_out: frozenset[UUID] = frozenset()) -> None:
@@ -150,9 +216,11 @@ def _copy(copy: RevisionCopy, *, attached: bool, left_out: frozenset[UUID] = fro
     """
     session, ids = copy.session, copy.identifiers
     sources = session.execute(
-        select(Node.id, Node.structure_id, Node.lineage_id).where(
-            Node.project_id == copy.project_id, Node.revision_id == copy.source
-        )
+        select(Node.id, Node.structure_id, Node.lineage_id)
+        .where(Node.project_id == copy.project_id, Node.revision_id == copy.source)
+        # In the order of the identifiers, not of the pages: the copies are drawn in this order, and
+        # two openings of one revision give the same identifiers (WF-QUA-0040-A).
+        .order_by(Node.id)
     ).all()
     nodes = {
         each: copy.imposed.node(ids[structure_id], lineage_id) or new_id()

@@ -3,26 +3,26 @@
 /**
  * The commands of the table of the accounts (US-0360, #379), for a session that may modify them
  * (`users.write`): the table is its own entry — the names of a local account in their cells
- * (`admin-grids.tsx`), its state on a switch, its access roles in a list of several choices, the link
- * by which its holder sets a password and the anonymisation of a deactivated one (`user-cells.tsx`) —,
- * and « Créer un compte local » heads it (`user-dialogs.tsx`). No command deletes an account
- * (WF-ADM-0060).
+ * (`admin-grids.tsx`), its state on a switch, its access roles in a list of several choices, the
+ * link by which its holder sets a password and the anonymisation of a deactivated one
+ * (`user-cells.tsx`) —, and « Créer un compte local » heads it (`user-dialogs.tsx`). No command
+ * deletes an account (WF-ADM-0060).
  *
  * The accounts the server answered a write with are kept here until the page read anew holds them,
- * one source for every cell of a row: the account answered prevails over the same account read while
- * it is newer, by its counter (`lock_version`), and the next write of the row, whatever its cell,
- * goes from its version (défaut n° 22 de `typescript.md`). The writes of a row go one after the
- * other: a name entered while another write of its row is under way waits for its answer, and goes
- * from the version it answered; the switch, the roles and the anonymisation of the row are marked busy
- * and unavailable the while. What a write asked shows until the server answers. The anonymisation,
- * irreversible, is confirmed first, in a dialog outside the grid that names the account and says so
- * (`AnonymizationDialog`), as the deletion of a role is. What a write did is said in the region of
- * the table, named after it, as the condition an unavailable command lacks; a refusal of the switch,
- * of the roles, of the anonymisation or of the link, above it by the catalogue of the codes of error,
- * on the reading it was asked from alone (`Reactivations`, défaut n° 1), that of a name, at its cell.
- * The navigations of the page wait for each write, and do not take place when it is refused: the
- * list holds those whose refusal it tells (`held` of the list, #688), the cell those of a name.
- * Every prop is data, never a function (défaut n° 12).
+ * one source for every cell of a row: the account answered prevails over the same account read
+ * while it is newer, by its counter (`lock_version`), and the next write of the row, whatever its
+ * cell, goes from its version (défaut n° 22 de `typescript.md`). The writes of a row go one after
+ * the other: a name entered while another write of its row is under way waits for its answer, and
+ * goes from the version it answered; the switch, the roles and the anonymisation of the row are
+ * marked busy and unavailable the while. What a write asked shows until the server answers. The
+ * anonymisation, irreversible, is confirmed first, in a dialog outside the grid that names the
+ * account and says so (`AnonymizationDialog`), as the deletion of a role is. What a write did is
+ * said in the region of the table, named after it, as the condition an unavailable command lacks; a
+ * refusal of the switch, of the roles, of the anonymisation or of the link, above it by the
+ * catalogue of the codes of error, on the reading it was asked from alone (`Reactivations`, défaut
+ * n° 1), that of a name, at its cell. The navigations of the page wait for each write, and do not
+ * take place when it is refused: the list holds those whose refusal it tells (`held` of the list,
+ * #688), the cell those of a name. Every prop is data, never a function (défaut n° 12).
  */
 "use client";
 
@@ -80,7 +80,9 @@ export interface Asked {
   readonly org_node_id?: string | null;
 }
 
-/** A write of an account from the version the screen holds, and what is said once it is answered. */
+/**
+ * A write of an account from the version the screen holds, and what is said once it is answered.
+ */
 export interface UserWrite {
   /** The command and the account, whose refusal a new one of them replaces: `activation <id>`. */
   readonly target: string;
@@ -158,7 +160,9 @@ export interface UserWrites {
 
 const WritesContext = createContext<UserWrites | undefined>(undefined);
 
-/** The writes of the table of the accounts; none outside it, or for a session that may not write. */
+/**
+ * The writes of the table of the accounts; none outside it, or for a session that may not write.
+ */
 export function useUserWrites(): UserWrites | undefined {
   return useContext(WritesContext);
 }
@@ -174,9 +178,9 @@ export function UserCommands({ children }: { readonly children: ReactNode }) {
   const locale = useLocale();
   const timeZone = useTimeZone();
   const messages = useMessages();
-  // A write refused as stale says here what to do on this screen: the sentence of the code, shared by
-  // every screen, is left as it is. Two constraints follow. The provider below copies the props of
-  // the one of the shell (`shell.tsx`: locale, messages, time zone): a prop the shell adds there
+  // A write refused as stale says here what to do on this screen: the sentence of the code, shared
+  // by every screen, is left as it is. Two constraints follow. The provider below copies the props
+  // of the one of the shell (`shell.tsx`: locale, messages, time zone): a prop the shell adds there
   // (`now`, `formats`, `onError`) must be copied here too, or this subtree loses it unseen. And the
   // sentence holds for every 412 of the subtree: each write of it must go through `reserve`, which
   // reads the account anew, or the sentence would promise a row that is not checked.
@@ -230,8 +234,8 @@ function focusBack(trigger: HTMLElement, list: (() => void) | undefined) {
 
 /**
  * The accounts answered and asked, the region that says what the last write did — rendered from the
- * start, so that a reader of the screen hears what is put in it —, the creation of an account and the
- * link given.
+ * start, so that a reader of the screen hears what is put in it —, the creation of an account and
+ * the link given.
  */
 function Writes({ children }: { readonly children: ReactNode }) {
   const t = useTranslations("admin.users");
@@ -256,7 +260,8 @@ function Writes({ children }: { readonly children: ReactNode }) {
   // The accounts whose email is asked, as the last press left them: a second press of the same
   // command may come before the render that marks it busy.
   const resendHeld = useRef(new Set<string>());
-  // Whether a link is asked or shown, as the last press left it: two presses may come before a render.
+  // Whether a link is asked or shown, as the last press left it: two presses may come before a
+  // render.
   const linkHeld = useRef(false);
   // The account whose anonymisation is asked — kept while the confirmation closes —, and whether
   // the confirmation is open.
@@ -387,8 +392,8 @@ function Writes({ children }: { readonly children: ReactNode }) {
           const outcome = await reserve(row, {
             send: (user) => {
               sentFrom = user.lock_version;
-              // A refusal by field says its reason — a node deactivated since, #3271 — as the cell of
-              // the attachment tells it.
+              // A refusal by field says its reason — a node deactivated since, #3271 — as the cell
+              // of the attachment tells it.
               return send(user).then(byField).catch(rejectedWrite());
             },
           });

@@ -51,8 +51,9 @@ import { OverdueCell, OwnLinesCell } from "./remaining-cells";
 /**
  * What the columns of the remaining to commit read of a node, beyond what every grid reads: the
  * progress, the finish and its overrun of a task, and its amounts; the figures of a line, its
- * amounts, and whether it takes a re-estimation. The page asks for these alone (`fields`) and
- * hands the grid these alone (`projectNodes`).
+ * amounts, whether it takes a re-estimation, and its category, which the dialog « Insérer une
+ * ligne » reads for the nature it proposes and the categories it lists first (US-3650). The page
+ * asks for these alone (`fields`) and hands the grid these alone (`projectNodes`).
  */
 export const REMAINING_FIELDS = {
   node: [],
@@ -78,6 +79,7 @@ export const REMAINING_FIELDS = {
     "uses_inactive_object",
     "subproject_id",
     "subproject_label",
+    "cost_category_id",
   ],
 } as const satisfies AnyNodeFields;
 
@@ -192,7 +194,7 @@ export const REMAINING_GRID: GridConfig<RemainingNode, NodeSortColumn, NodeTotal
       label: "previousQuantity",
       help: "remaining.previousQuantity",
       format: "decimal",
-      width: 96,
+      width: 144,
       contract: "previous_quantity",
       value: (node) => node.estimate_line?.previous_quantity ?? null,
     },
@@ -201,7 +203,7 @@ export const REMAINING_GRID: GridConfig<RemainingNode, NodeSortColumn, NodeTotal
       label: "previousHours",
       help: "remaining.previousHours",
       format: "decimal",
-      width: 112,
+      width: 168,
       contract: "previous_hours",
       value: (node) => node.estimate_line?.previous_hours ?? null,
     },
@@ -210,7 +212,7 @@ export const REMAINING_GRID: GridConfig<RemainingNode, NodeSortColumn, NodeTotal
       label: "previousUnitDisbursement",
       help: "remaining.previousUnitDisbursement",
       format: "money",
-      width: 128,
+      width: 168,
       contract: "previous_unit_disbursement",
       value: (node) => node.estimate_line?.previous_unit_disbursement ?? null,
     },
@@ -219,7 +221,7 @@ export const REMAINING_GRID: GridConfig<RemainingNode, NodeSortColumn, NodeTotal
       label: "previousReestimatedAmount",
       help: "remaining.previousReestimatedAmount",
       format: "money",
-      width: 128,
+      width: 168,
       computed: COMPUTED_PREVIOUS,
       contract: "previous_reestimated_amount",
       value: (node) => node.estimate_line?.previous_reestimated_amount,

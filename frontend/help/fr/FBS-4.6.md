@@ -4,7 +4,7 @@
 
 Le registre des risques du projet, tels que la révision lue les tient : leur probabilité, leur gravité, leur provision, le coût à la survenance d’un risque survenu, leur état. Un risque est un événement incertain qui affecterait le coût ou les délais ; ses conséquences se chiffrent dans un devis qui lui est propre, et sa provision — sa gravité pondérée par sa probabilité — se range, tant qu’il est identifié, sur une tâche de la structure principale. Survenu, il n’est plus un risque mais un fait : son devis propre rejoint la structure principale.
 
-De haut en bas : les [provisions des risques retenus](FBS-4.6.2.md) et la couverture des risques ; le filtre par état ; la matrice des risques, repliée derrière sa commande ; le [registre des risques](FBS-4.6.1.md) ; et, quand un risque est choisi, son détail à côté du registre — sa description, ses actions de mitigation, sa ligne de provision avec sa catégorie et son sous-projet, l’historique de ses réexamens.
+De haut en bas : les [provisions des risques retenus](FBS-4.6.2.md) et la couverture des risques ; le filtre par état ; la matrice des risques, toujours dessinée : la page défile pour atteindre le bas du registre ; le [registre des risques](FBS-4.6.1.md) ; et, quand un risque est choisi, son détail à côté du registre — sa description, ses actions de mitigation, sa ligne de provision avec sa catégorie et son sous-projet, l’historique de ses réexamens.
 
 ## Ses commandes
 
@@ -15,7 +15,7 @@ En tête de l’écran :
 Au-dessus du registre :
 
 - **Filtrer par état** : **Tous les états**, **Identifié**, **Survenu**, **Écarté** ; les provisions et le registre suivent le filtre ; la matrice, elle, ne montre que les risques identifiés, quel que soit le filtre.
-- **Graphique** déplie ou replie la matrice des risques, un nuage de bulles — la probabilité en abscisse, la gravité en part de l’assiette du projet en ordonnée, chaque bulle aussi grande que la gravité en montant, de la couleur et de la forme de sa zone (rond, losange, triangle), sur un fond blanc —, avec sous elle le décompte des risques identifiés par case. Une bulle cliquée ouvre le détail de son risque.
+- **La matrice des risques** est un nuage de bulles — la probabilité en abscisse, la gravité en part de l’assiette du projet en ordonnée, chaque bulle ronde, de la couleur de sa zone, dont le diamètre mesure la gravité du risque en montant, rapportée à la plus forte du graphique, sur un fond blanc ; la zone se lit aussi sans couleur, par son nom écrit dans sa case et le trait de ses côtés —, avec sous elle le décompte des risques identifiés par case. Une bulle cliquée ouvre le détail de son risque.
 - **Rechercher un libellé** et **Colonnes**.
 
 Dans le détail d’un risque :
@@ -31,6 +31,8 @@ Ces saisies ne se font que sur la révision en cours, là où elle liste « Mod
 ## Ses colonnes et ses valeurs calculées
 
 La gravité, la provision et le coût à la survenance sont calculés par le serveur : la gravité est le total du devis propre du risque ; la provision d’un risque identifié, sa gravité pondérée par sa probabilité, celle d’un risque survenu ou écarté, la provision qu’il portait dans la révision de référence ; le coût à la survenance, le total du devis propre quand le risque a été déclaré survenu. Ils ne se saisissent pas : une cellule calculée nomme les règles dont sa valeur dépend. Le pied du registre porte le total général des provisions.
+
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol. Dans la colonne « Case de la matrice », une icône dit la zone du risque : un rond coché pour nominal, un triangle pour vigilance, un octogone pour alerte ; son infobulle la nomme.
 
 ## Les gestes au clavier
 

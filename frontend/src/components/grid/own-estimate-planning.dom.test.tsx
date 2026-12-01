@@ -16,8 +16,9 @@ import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 
-// The planning of an own estimate in arrears (US-3140): its cells are entries as those of the estimate
-// are, the predecessors among them, written after an update that signals nothing without a question.
+// The planning of an own estimate in arrears (US-3140): its cells are entries as those of the
+// estimate are, the predecessors among them, written after an update that signals nothing without a
+// question.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
@@ -41,8 +42,8 @@ const STRUCTURE = {
   revision_id: "01926f3a-7c00-7000-8000-000000000102",
   structure_id: "01926f3a-7c00-7000-8000-000000000206",
 };
-// The nodes as the structure lists them once updated, and as the page read them before: the mounting
-// of the cabinets at a counter the update moved on.
+// The nodes as the structure lists them once updated, and as the page read them before: the
+// mounting of the cabinets at a counter the update moved on.
 const read = example("nodes_nested") as NodeList;
 const MOUNTING = read.items.findIndex(
   (node) => node.task?.label === "Montage des armoires sur site",
@@ -139,8 +140,9 @@ describe("the predecessors entered into the planning of an own estimate in arrea
 
   it("tells the refusal of the predecessors a node no longer accepts once updated, on their cell, and writes nothing [US-3140] [WF-RIS-0070-A] (#4820)", async () => {
     // The nodes as the update left them are the example `nodes_risk_estimate`, whose second row no
-    // longer lists `task.predecessors` among the fields it accepts (`entry-guard.ts`, `notAccepted`,
-    // VALIDATION_FAILED on FIELD_NOT_ACCEPTED); the page read it before, still accepting them.
+    // longer lists `task.predecessors` among the fields it accepts (`entry-guard.ts`,
+    // `notAccepted`, VALIDATION_FAILED on FIELD_NOT_ACCEPTED); the page read it before, still
+    // accepting them.
     const left = example("nodes_risk_estimate") as NodeList;
     const ROW = 1;
     const page: NodeList = {
@@ -191,7 +193,8 @@ describe("the predecessors entered into the planning of an own estimate in arrea
     await userEvent.clear(within(screen.getByRole("treegrid")).getByRole("textbox"));
     await userEvent.keyboard("{Enter}");
     expect(await screen.findByText("Ce champ ne se saisit pas sur cette ligne.")).toBeVisible();
-    // Said on the cell of the predecessors, the one the user corrects, not merely somewhere on screen.
+    // Said on the cell of the predecessors, the one the user corrects, not merely somewhere on
+    // screen.
     await vi.waitFor(() => {
       expect(cellAt(ROW, "predecessors")).toHaveAccessibleDescription(
         /Ce champ ne se saisit pas sur cette ligne\./,

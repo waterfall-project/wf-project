@@ -4,9 +4,9 @@
  * The filters of the audit columns of the tables of the accounts and of the access roles
  * (WF-IHM-0130, #936), as the address asks them (`audit-address.ts`): for the creation and for the
  * last modification, a period of local days, both included — sent as the start of the first and the
- * start of the day after the last (`PeriodFilter`, `day`), a side the API refused said at its field —,
- * and an author (`AuthorFilter`), an account chosen that the page does not offer named as the page
- * read it.
+ * start of the day after the last (`PeriodFilter`, `day`), a side the API refused said at its
+ * field —, and an author (`AuthorFilter`), an account chosen that the page does not offer named as
+ * the page read it.
  *
  * The filters stand in a section folded at the bottom of the panel (`AuditSection`, #2916).
  *
@@ -33,7 +33,9 @@ export function AuditFilterBar({
   readonly authors: readonly AuthorChoice[];
   /** Whether other accounts may be found by a search of the accounts. */
   readonly searchable: boolean;
-  /** The parameter of the page of a list the server pages, which a filter takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a filter takes back to its first.
+   */
   readonly page?: string | undefined;
 }) {
   const t = useTranslations("grid.columns");

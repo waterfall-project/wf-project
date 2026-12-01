@@ -8,13 +8,13 @@
  * sentence of WF-INTF-0020-A it completes.
  *
  * - Of WF-INTF-0020-A, its sentence on the views of the portfolio (FBS-2) and the project the
- *   manager is no contributor of: the seven views are read at the date of calculation of the witness,
- *   3 June 2026, which the address names (`as_of`), each saying the date the server computed it at;
- *   the project of the slice opens from the list by its label, and the list of its contributors,
- *   read by the API under the token of the account, holds the project manager of the witness and
- *   not the manager (#4513): the loader of the slice gives each project that sole contributor, so
- *   that an account made for the path, which contributes to none of them, proves what the
- *   `can_open` of the list means only if it is checked not to be one.
+ *   manager is no contributor of: the seven views are read at the date of calculation of the
+ *   witness, 3 June 2026, which the address names (`as_of`), each saying the date the server
+ *   computed it at; the project of the slice opens from the list by its label, and the list of its
+ *   contributors, read by the API under the token of the account, holds the project manager of the
+ *   witness and not the manager (#4513): the loader of the slice gives each project that sole
+ *   contributor, so that an account made for the path, which contributes to none of them, proves
+ *   what the `can_open` of the list means only if it is checked not to be one.
  *
  * The account is made for the path, holds « Manager » alone, and writes nothing.
  */
@@ -36,7 +36,10 @@ heldToTheContract();
 const ACCOUNT = "/account";
 /** The date of calculation of the witness, which the service reads the portfolio at. */
 const AS_OF = "as_of=2026-06-03";
-/** The seven views of the portfolio, each by its address, the title of its screen and the reading the witness expects of it. */
+/**
+ * The seven views of the portfolio, each by its address, the title of its screen and the reading
+ * the witness expects of it.
+ */
 const VIEWS = [
   ["/portfolio/projects", "Portefeuille de projets", "portfolio_projects"],
   ["/portfolio/workload", "Plan de charge agrégé", "portfolio_workload"],
@@ -47,7 +50,10 @@ const VIEWS = [
   ["/portfolio/pilot-health", "Santé du pilotage", "pilot_health"],
 ] as const;
 
-/** What the witness expects of a view: the states of its reading and the count of projects of its perimeter. */
+/**
+ * What the witness expects of a view: the states of its reading and the count of projects of its
+ * perimeter.
+ */
 function expectedReading(name: string): { states: string; count: number } {
   const file = `${import.meta.dirname}/../../../fixtures/witness/portfolio/readings/${name}.json`;
   const reading = JSON.parse(readFileSync(file, "utf8")) as {
@@ -56,12 +62,20 @@ function expectedReading(name: string): { states: string; count: number } {
   };
   return { states: reading.query.states, count: reading.value.scope.project_count };
 }
-/** A project of the slice of the portfolio the witness holds, in progress, with its only contributor. */
+/**
+ * A project of the slice of the portfolio the witness holds, in progress, with its only
+ * contributor.
+ */
 const OPENED = {
   id: "01926f3a-7c00-7000-8000-001100000001",
   code: "PRJ-301",
   label: "Modernisation de la chaufferie — Valence",
 } as const;
+/**
+ * Whether the platform holds the reference set restored, the witness and its slice among its
+ * projects (`make e2e-release`, US-2990), rather than the witness alone.
+ */
+const RESTORED = process.env.E2E_PART === "release";
 /** The project manager of the witness, the sole contributor of each project of the slice. */
 const WITNESS_MANAGER = "01926f3a-7c00-7000-8000-000000000301";
 
@@ -69,12 +83,13 @@ test.beforeEach(async ({ request }) => {
   await compileAnswered(request, "/auth/callback", ACCOUNT, ...VIEWS.map(([address]) => address));
 });
 
-test("a holder of the role « Manager » alone opens each of the seven views of the portfolio at the date of the witness, then, from the list, a project of its slice it is no contributor of [WF-INTF-0020-A]", async ({
+test("a holder of the role « Manager » alone opens each of the seven views of the portfolio at the date of the witness, then, from the list, a project of its slice it is no contributor of (path of the manager) [WF-INTF-0020-A] [WF-QUA-0050-A]", async ({
   browser,
   page,
   playwright,
 }) => {
-  // Seven screens of the portfolio read by the service, the account made first: a path of one piece.
+  // Seven screens of the portfolio read by the service, the account made first: a path of one
+  // piece.
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
@@ -97,11 +112,15 @@ test("a holder of the role « Manager » alone opens each of the seven views of 
       await expect(page.getByRole("main")).toContainText("calculé au 3 juin 2026", {
         timeout: WORKING,
       });
-      // The perimeter holds the projects the witness reads in it: a view that read none says so.
-      await expect(page.getByRole("main")).toContainText(
-        new RegExp(`\\b${String(count)} projets · .*calculé au 3 juin 2026`),
-        { timeout: WORKING },
-      );
+      // The perimeter holds the projects the witness reads in it: a view that read none says so. On
+      // the reference set restored (`make e2e-release`), which holds the witness and its slice
+      // among hundreds of projects, it holds them and others: at least as many as the witness
+      // reads.
+      const perimeter = /\b(\d+) projets · .*calculé au 3 juin 2026/;
+      await expect(page.getByRole("main")).toContainText(perimeter, { timeout: WORKING });
+      const held = Number(perimeter.exec((await page.getByRole("main").textContent()) ?? "")?.[1]);
+      expect(held).toBeGreaterThanOrEqual(count);
+      expect(held).toBeLessThanOrEqual(RESTORED ? Number.POSITIVE_INFINITY : count);
     }
 
     // From the list, the project of the slice: its row found by its code, opened from its label.

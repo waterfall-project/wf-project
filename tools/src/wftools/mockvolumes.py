@@ -32,6 +32,7 @@ from wftools.mockportfolio import (
     WATCH_THRESHOLD,
     portfolio,
     portfolio_cost_structure,
+    portfolio_cost_structure_missing_rate,
     portfolio_filtered,
     portfolio_page,
     portfolio_performance,
@@ -139,6 +140,17 @@ def volumes() -> dict[str, JsonObject]:
             "électricité ; aucune ventilation du coût réel (WF-PTF-0080, WF-IND-0020). Aucun "
             "projet terminé n'est dans la période par défaut.",
             portfolio_cost_structure(rows),
+        ),
+        "portfolio_cost_structure_hourly_rate_missing.json": _example(
+            f"La structure des coûts du même portefeuille au {_day(TODAY.date())} si le projet "
+            "témoin n'avait pas de taux horaire pour l'ingénierie électrique en 2026, l'année "
+            "de référence de sa révision : sa main-d'œuvre n'entre dans aucun montant, et la "
+            "nature « Main-d'œuvre » et l'atelier de câblage, qu'elle touche, ont une part non "
+            "calculable, qui nomme la catégorie et l'année qui manquent, et un montant partiel, "
+            "la somme de ce que les autres projets calculent ; toute autre part de la même "
+            "ventilation, dont le total ne se calcule pas, ne se calcule pas non plus, sans "
+            "paramètre (WF-DEV-0010, WF-PTF-0080).",
+            portfolio_cost_structure_missing_rate(rows),
         ),
         "portfolio_risks.json": _example(
             f"Les risques des projets en cours du portefeuille du §4.6.2 au "

@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the commands and the forms of every list of the reference data share (EP-02/L43): the objects
- * as the server answers a write of them, their kinds, and the objects a form offers to attach one to
- * — among the active ones alone, a deactivated one being no longer offered to an entry (WF-REF-0010),
- * save the one the object is attached to, marked deactivated when it is; named without a mark when
- * the list was not read, its state unknown, or when it is active though not offered — a category
- * of a role whose nature left labour, which the contract forbids since EP-14/L42r and the screen
- * holds as a guard alone (#714) —, the categories of labour among them (WF-REF-0090).
+ * What the commands and the forms of every list of the reference data share (EP-02/L43): the
+ * objects as the server answers a write of them, their kinds, and the objects a form offers to
+ * attach one to — among the active ones alone, a deactivated one being no longer offered to an
+ * entry (WF-REF-0010), save the one the object is attached to, marked deactivated when it is; named
+ * without a mark when the list was not read, its state unknown, or when it is active though not
+ * offered — a category of a role whose nature left labour, which the contract forbids since
+ * EP-14/L42r and the screen holds as a guard alone (#714) —, the categories of labour among them
+ * (WF-REF-0090).
  *
  * Neither server nor client: the lists and the components of the browser read it alike.
  */
@@ -55,7 +56,9 @@ export interface Offered extends Choice {
   readonly deactivated: boolean;
 }
 
-/** The object a form keeps attached to, by the name its row gives it — and its depth, for a node. */
+/**
+ * The object a form keeps attached to, by the name its row gives it — and its depth, for a node.
+ */
 export interface Attached {
   readonly id: string;
   readonly label: string;

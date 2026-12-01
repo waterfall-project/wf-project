@@ -7,8 +7,9 @@
  * task that analyses it goes to the tracker of the shell (WF-ARC-0090), and the screen shows the
  * report of the import — its analysis under way, until the tracker offers to read the screen anew.
  * Nothing is judged of the content of the file here: its format and its version are the
- * analysis' to check (WF-INTF-0070), and a refusal is told under the form (`OutcomeNotice`); its
- * size only, past the largest an import takes (§4.6.2), is refused at once. An extraction of
+ * analysis' to check (WF-INTF-0070), and a refusal is told under the form (`OutcomeNotice`) —
+ * or, the form cancelled while the file was sent, under the commands (#4902); its size only, past
+ * the largest an import takes (§4.6.2), is refused at once. An extraction of
  * actual costs declares the period it covers, if the user gives it.
  */
 "use client";
@@ -23,6 +24,7 @@ import type { Outcome } from "@/api/problem";
 import { Command } from "@/components/commands/command";
 import { commandIcon, PROJECT_COMMAND_ICONS } from "@/components/commands/icons";
 import { OutcomeNotice, useReadAnew } from "@/components/commands/outcome-notice";
+import { WaitingIcon, waitingAttributes } from "@/components/commands/waiting";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -53,7 +55,15 @@ export interface ImportCommandsProps {
 interface FileFormProps extends Omit<ImportCommandsProps, "offers" | "gap"> {
   readonly id: string;
   readonly kind: ExchangeKind;
+  /** Closes this opening of the form, and no other: the one that is open by then stays. */
   readonly onClose: () => void;
+  /** Tells whether the file is being sent, from the press to the answer, whether open or not. */
+  readonly onSending: (sending: boolean) => void;
+  /**
+   * Tells the refusal of a file sent by a form cancelled meanwhile, which has no place left to tell
+   * it under: the screen of the exchanges says it, outside the form (#4902).
+   */
+  readonly onAbandoned: (outcome: Outcome<unknown>) => void;
 }
 
 /** The extraction of actual costs declares the period it covers (WF-INTF-0140, WF-CRE-0050). */
@@ -102,7 +112,7 @@ function PeriodFields({
 type FileProblem = "missing" | "tooLarge";
 
 /** Ask the file to import, deposit it, open its analysis, and show the report of the import. */
-function FileForm({ id, kind, projectId, start, onClose }: FileFormProps) {
+function FileForm({ id, kind, projectId, start, onClose, onSending, onAbandoned }: FileFormProps) {
   const t = useTranslations("exchanges.import");
   const open = useOpenImport(projectId, start);
   const field = useId();
@@ -117,8 +127,15 @@ function FileForm({ id, kind, projectId, start, onClose }: FileFormProps) {
   // An import lost once sent: the form waits until the screen has been read anew (US-2240).
   const reading = useReadAnew(outcome);
   const waiting = busy || reading;
+  // Whether the form is still on the screen when the answer comes: cancelled, it is unmounted and
+  // a state set here would fall into the void.
+  const mounted = useRef(false);
   useEffect(() => {
+    mounted.current = true;
     input.current?.focus();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   // The form is checked here, not by the browser: a file missing, or larger than an import
@@ -140,7 +157,15 @@ function FileForm({ id, kind, projectId, start, onClose }: FileFormProps) {
         ? { kind, period_from: from === "" ? null : from, period_to: to === "" ? null : to }
         : { kind };
     setBusy(true);
+    onSending(true);
     void open(asked, file).then((result) => {
+      onSending(false);
+      if (!mounted.current) {
+        if (result.kind !== "done") {
+          onAbandoned(result);
+        }
+        return;
+      }
       setBusy(false);
       if (result.kind === "done") {
         onClose();
@@ -185,8 +210,8 @@ function FileForm({ id, kind, projectId, start, onClose }: FileFormProps) {
         <PeriodFields from={from} to={to} onFrom={setFrom} onTo={setTo} />
       ) : null}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" aria-disabled={reading ? true : undefined}>
-          <FileSearch aria-hidden="true" />
+        <Button type="submit" size="sm" {...waitingAttributes(waiting)}>
+          <WaitingIcon waiting={waiting} icon={<FileSearch aria-hidden="true" />} />
           {t("analyse")}
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
@@ -227,18 +252,49 @@ function MappingNote({ gap }: { readonly gap: MappingGap }) {
   );
 }
 
+/** The form open: its kind, and which opening it is, which a late answer is compared to (n° 24). */
+interface Opened {
+  readonly kind: ExchangeKind;
+  readonly opening: number;
+}
+
 /** Offer the import of each kind of file, and open the choice of its file when pressed. */
 export function ImportCommands({ projectId, offers, start, gap }: ImportCommandsProps) {
   const t = useTranslations("exchanges.import.kinds");
   const helps = useTranslations("commands");
   const form = useId();
-  const [open, setOpen] = useState<ExchangeKind>();
+  const [open, setOpen] = useState<Opened>();
+  // A file is being sent: no command opens another form until the answer, as the commands of a form
+  // of the risks wait for its write (`OpensForm`, #4429).
+  const [sending, setSending] = useState(false);
+  // The refusal of a file whose form was cancelled while it was sent, told here, outside the form.
+  const [abandoned, setAbandoned] = useState<Outcome<unknown>>();
+  const reading = useReadAnew(abandoned);
   const buttons = useRef<Partial<Record<ExchangeKind, HTMLButtonElement | null>>>({});
-  const close = () => {
-    setOpen(undefined);
-    if (open !== undefined) {
-      buttons.current[open]?.focus();
+  // How many times a form was opened, and which opening is open — set as it opens and closes, never
+  // in an effect, which a late answer would pass before.
+  const openings = useRef(0);
+  const current = useRef<number>(undefined);
+  const closeOpening = (opened: Opened) => {
+    // The answer of a file closes the form that sent it, if it is still the one open: a form
+    // cancelled meanwhile leaves nothing to close, and the focus is not taken from where the user
+    // is.
+    if (current.current !== opened.opening) {
+      return;
     }
+    current.current = undefined;
+    setOpen(undefined);
+    buttons.current[opened.kind]?.focus();
+  };
+  const toggle = (kind: ExchangeKind) => {
+    if (open?.kind === kind) {
+      closeOpening(open);
+      return;
+    }
+    setAbandoned(undefined);
+    openings.current += 1;
+    current.current = openings.current;
+    setOpen({ kind, opening: openings.current });
   };
   return (
     <div className="space-y-2">
@@ -250,11 +306,12 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
             label={t(kind)}
             help={helps(`project.${IMPORT_COMMAND[kind]}.help`)}
             icon={commandIcon(PROJECT_COMMAND_ICONS[IMPORT_COMMAND[kind]])}
+            writing={sending || reading}
             disclosure={{
-              expanded: open === kind,
+              expanded: open?.kind === kind,
               controls: form,
               toggle: () => {
-                setOpen(open === kind ? undefined : kind);
+                toggle(kind);
               },
               ref: (button) => {
                 buttons.current[kind] = button;
@@ -268,14 +325,25 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
       )}
       {open === undefined ? null : (
         <FileForm
-          key={open}
+          key={open.opening}
           id={form}
-          kind={open}
+          kind={open.kind}
           projectId={projectId}
           start={start}
-          onClose={close}
+          onClose={() => {
+            closeOpening(open);
+          }}
+          onSending={setSending}
+          onAbandoned={setAbandoned}
         />
       )}
+      <OutcomeNotice
+        outcome={abandoned}
+        reading={reading}
+        onClear={() => {
+          setAbandoned(undefined);
+        }}
+      />
     </div>
   );
 }

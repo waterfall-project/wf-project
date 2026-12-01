@@ -10,6 +10,7 @@ import type { components } from "@/api/generated/schema";
 import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
+import { pressPadDecimal } from "@/test/numpad";
 import {
   example,
   type FakeAnswers,
@@ -65,14 +66,13 @@ const planning = example("nodes_planning") as NodeList;
 const nested = example("nodes_nested") as NodeList;
 const breakdown = breakdownItems(example("work_breakdown") as WorkBreakdownReading);
 
-// The columns the grid shows by itself but the Gantt, which no test here enters: drawn at each of
-// the renders an entry makes, it doubled the time of the slowest test, past a second under the
-// coverage (#1474).
+// Every column but the timelines and the Gantt, which no test here enters: drawn at each of the
+// renders an entry makes, the Gantt doubled the time of the slowest test, past a second under the
+// coverage (#1474). The columns hidden by default — the description, the attachment — show: the
+// account chose them (`known_columns`).
 const PREFERENCES = {
-  hidden_columns: [
-    ...PLANNING_GRID.columns.filter((column) => column.hidden === true).map((column) => column.key),
-    "gantt",
-  ],
+  hidden_columns: ["timelines", "gantt"],
+  known_columns: PLANNING_GRID.columns.map((column) => column.key),
 };
 
 /** The index of a row of a list, by the label of its task. */
@@ -288,6 +288,57 @@ describe("the cells of a task entered in the grid of the planning", () => {
     },
   );
 
+  it("types the comma of French in the cell of a duration on the decimal key of the pad [US-3680]", async () => {
+    const client = serve({ [TASK]: "task_renamed" });
+    render(grid(planning));
+    const details = rowOf(planning, "Études de détail");
+    const field = await entered(details, "duration");
+    await userEvent.clear(field);
+    await userEvent.type(field, "1");
+    pressPadDecimal(field);
+    await userEvent.type(field, "5{Enter}");
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    expect(written(client)[0]?.body).toEqual({
+      duration: { value: "1.5", unit: "d" },
+      lock_version: 1,
+    });
+  });
+
+  it("opens a cell of duration on the separator of the language at the decimal key of the pad [US-3680]", async () => {
+    serve({});
+    render(grid(planning));
+    const details = rowOf(planning, "Études de détail");
+    cellAt(details, "duration").focus();
+    pressPadDecimal(cellAt(details, "duration"));
+    expect(await screen.findByRole("textbox")).toHaveValue(",");
+  });
+
+  it("opens a cell of predecessors on the native point at the decimal key of the pad, and types the separator of the language once it is open [US-3680] [#5250]", async () => {
+    serve({});
+    render(grid(planning));
+    const reception = rowOf(planning, "Réception des études");
+    cellAt(reception, "predecessors").focus();
+    pressPadDecimal(cellAt(reception, "predecessors"));
+    const field = await screen.findByRole("textbox");
+    expect(field).toHaveValue(".");
+    pressPadDecimal(field);
+    expect(field).toHaveValue(".,");
+  });
+
+  it("opens nothing at the decimal key of the pad that gives Delete, NumLock off [US-3680]", () => {
+    const client = serve({});
+    render(grid(planning));
+    const details = rowOf(planning, "Études de détail");
+    const before = cellAt(details, "duration").textContent;
+    cellAt(details, "duration").focus();
+    pressPadDecimal(cellAt(details, "duration"), { key: "Delete" });
+    expect(within(screen.getByRole("treegrid")).queryByRole("textbox")).toBeNull();
+    expect(cellAt(details, "duration").textContent).toBe(before);
+    expect(written(client)).toEqual([]);
+  });
+
   it("writes the label and the description, emptied to none, each alone with the version read", async () => {
     const client = serve({ [TASK]: ["task_description_entered", "task_description_entered"] });
     render(grid(planning));
@@ -331,20 +382,14 @@ describe("the cells of a task entered in the grid of the planning", () => {
   });
 
   it("goes on to the next row once the last cell of a row is validated, writing nothing unchanged", async () => {
-    // Libellé, description, mode, durée, prédécesseurs, rattachement: Tab along the row, the computed
+    // Libellé, durée, prédécesseurs, description, rattachement: Tab along the row, the computed
     // dates traversed; validated, the last places the cursor on the row below, at the cell the row
     // was started from.
     const client = serve({});
     render(grid(planning));
     const details = rowOf(planning, "Études de détail");
     await enter(details, "label");
-    for (const column of [
-      "description",
-      "scheduling_mode",
-      "duration",
-      "predecessors",
-      "work_breakdown",
-    ]) {
+    for (const column of ["duration", "predecessors", "description", "work_breakdown"]) {
       await userEvent.keyboard("{Tab}");
       expect(cellAt(details, column)).toHaveFocus();
       await userEvent.keyboard("{Enter}");
@@ -439,7 +484,8 @@ describe("the predecessors of a task entered in the grid of the planning", () =>
         ),
       };
       render(grid(shared, { locale }));
-      // The cell keeps its number and its unit together by a no-break space; the entry types a plain one.
+      // The cell keeps its number and its unit together by a no-break space; the entry types a
+      // plain one.
       const read = cellAt(row, "predecessors").textContent.replace(/\s/gu, " ");
       expect(read).toMatch(/\+50 %$/u);
       const field = await entered(row, "predecessors");
@@ -448,10 +494,10 @@ describe("the predecessors of a task entered in the grid of the planning", () =>
   );
 
   it("writes the links typed in place of the task's, the four types and a lead among them, and takes the row answered and the successor the server redated in place of those read [WF-PLA-0030-A] [WF-PLA-0020-A]", async () => {
-    // « 14FD+2 j ; 10DD ; 16FF-1 sem ; 18DF+50% »: the four types, a lag, none, a lead, a share. The
-    // fake back answers by its first example: the mounting 2 d after « Réception usine », and
-    // « Mise en service », which it redates without writing it, moved from 21/12/2026 to
-    // 23/12/2026 — the successor shown as the server dated it, the front dating nothing.
+    // « 14FD+2 j ; 10DD ; 16FF-1 sem ; 18DF+50% »: the four types, a lag, none, a lead, a share.
+    // The fake back answers by its first example: the mounting 2 d after « Réception usine », and «
+    // Mise en service », which it redates without writing it, moved from 21/12/2026 to 23/12/2026 —
+    // the successor shown as the server dated it, the front dating nothing.
     const client = serve({ [PREDECESSORS]: "predecessor_set" });
     render(grid(nested));
     const mounting = rowOf(nested, "Montage des armoires sur site");

@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The days off of a task in the Gantt (US-0530/L5, WF-PLA-0090): the days at 0 hours of the calendar
- * that applies to it, as the planning gives it (`TaskFacet.calendar_hours`) — the contract knows no
- * public holiday. Neither server nor client, and no DOM: the cells of the Gantt draw its bands in
- * SVG, and the export of the Gantt as an image draws the same ones on a canvas (`dayOffBands`).
+ * The days off of a task in the Gantt (US-0530/L5, WF-PLA-0090): the days at 0 hours of the
+ * calendar that applies to it, as the planning gives it (`TaskFacet.calendar_hours`) — the contract
+ * knows no public holiday. Neither server nor client, and no DOM: the cells of the Gantt draw its
+ * bands in SVG, and the export of the Gantt as an image draws the same ones on a canvas
+ * (`dayOffBands`).
  */
 import type { components } from "@/api/generated/schema";
 
@@ -14,13 +15,18 @@ import { DAY } from "./scale";
 /** The hours of each day of the week of a calendar. */
 type WeeklyHours = components["schemas"]["WeeklyHours"];
 
-/** A stretch of consecutive days off, in milliseconds: from its first midnight to the one after its last. */
+/**
+ * A stretch of consecutive days off, in milliseconds: from its first midnight to the one after its
+ * last.
+ */
 export interface DayOffBand {
   readonly from: number;
   readonly to: number;
 }
 
-/** The fewest pixels a day takes for its tint to be drawn: under it, a day is no more than a hair. */
+/**
+ * The fewest pixels a day takes for its tint to be drawn: under it, a day is no more than a hair.
+ */
 export const MIN_DAY_WIDTH = 1;
 
 /**

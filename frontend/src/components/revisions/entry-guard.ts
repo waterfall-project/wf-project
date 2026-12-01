@@ -4,12 +4,13 @@
  * What stands between a grid and its writes when the structure it reads must be updated first
  * (US-3140): the own estimate of a risk in arrears, which the service refuses every entry on
  * (`own_estimate_up_to_date`, WF-RIS-0070). A write of the grid goes through `useEntryGuard` — the
- * write alone where nothing stands in the way — and the guard, provided by `own-estimate-entry.tsx`,
- * reads the report of the update, applies it when it signals nothing, and then writes the entry as
- * the user made it: from the nodes read again after the update, the counter of the node and of the
- * structure being theirs, which the update rewrote (`Entry`). A write that offers no way to be built
- * again is withheld, told as the service would tell it (`withheld`); so is any write when the report
- * signals, which the screen presents to confirm or to correct.
+ * write alone where nothing stands in the way — and the guard, provided by
+ * `own-estimate-entry.tsx`, reads the report of the update, applies it when it signals nothing, and
+ * then writes the entry as the user made it: from the nodes read again after the update, the
+ * counter of the node and of the structure being theirs, which the update rewrote (`Entry`). A
+ * write that offers no way to be built again is withheld, told as the service would tell it
+ * (`withheld`); so is any write when the report signals, which the screen presents to confirm or to
+ * correct.
  */
 "use client";
 
@@ -27,7 +28,9 @@ export interface FreshNode {
   readonly editable_fields: readonly EditableField[];
 }
 
-/** The nodes of a structure read again after its update, and the counter the structure moved on to. */
+/**
+ * The nodes of a structure read again after its update, and the counter the structure moved on to.
+ */
 export interface Fresh {
   readonly nodes: ReadonlyMap<string, FreshNode>;
   /** The counter of the structure, which a paste carries. */
@@ -78,9 +81,9 @@ export function useEntryGuard(): EntryGuard {
 }
 
 /**
- * The refusal of a write the update withholds, as the service words its own (`STATE_FORBIDS_OPERATION`,
- * `own_estimate_up_to_date`): the screen says it through the notice of the write, and presents the
- * report of the update by its side.
+ * The refusal of a write the update withholds, as the service words its own
+ * (`STATE_FORBIDS_OPERATION`, `own_estimate_up_to_date`): the screen says it through the notice of
+ * the write, and presents the report of the update by its side.
  */
 export function withheld<T>(): Outcome<T> {
   return {
@@ -95,9 +98,9 @@ export function withheld<T>(): Outcome<T> {
 }
 
 /**
- * The refusal of an entry whose node the update removed, as the service tells a node it does not have
- * (`NOT_FOUND`): nothing is written, and the grid tells it where the entry was made — the one message
- * of the entry, the screen saying apart that the own estimate was updated.
+ * The refusal of an entry whose node the update removed, as the service tells a node it does not
+ * have (`NOT_FOUND`): nothing is written, and the grid tells it where the entry was made — the one
+ * message of the entry, the screen saying apart that the own estimate was updated.
  */
 export function notFound<T>(): Outcome<T> {
   return {
@@ -108,9 +111,9 @@ export function notFound<T>(): Outcome<T> {
 }
 
 /**
- * The refusal of an entry into a field its node no longer accepts once updated, as the service tells
- * it (`VALIDATION_FAILED`, `FIELD_NOT_ACCEPTED` on the field of the body): nothing is written, and the
- * grid tells it on the cell, the one message of the entry.
+ * The refusal of an entry into a field its node no longer accepts once updated, as the service
+ * tells it (`VALIDATION_FAILED`, `FIELD_NOT_ACCEPTED` on the field of the body): nothing is
+ * written, and the grid tells it on the cell, the one message of the entry.
  */
 export function notAccepted<T>(field: string): Outcome<T> {
   return {

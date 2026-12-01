@@ -30,13 +30,17 @@ export interface GridSort<Sort extends string> {
 
 /**
  * The numbers of rows a page of a flat table may hold, as the contract admits them
- * (`GridPreferences.page_size`, WF-IHM-0060), and the one it holds by default (`limit`, C-351).
+ * (`GridPreferences.page_size`, WF-IHM-0060), and the one it holds when the account has chosen
+ * none: ten (WF-IHM-0060-A) — not the default of `limit`, fifty, which the table never relies on:
+ * it always sends its size.
  */
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
-export const DEFAULT_PAGE_SIZE: PageSize = 50;
+export const DEFAULT_PAGE_SIZE: PageSize = 10;
 
-/** The page size a value names, as the address writes it or the preferences keep it; none otherwise. */
+/**
+ * The page size a value names, as the address writes it or the preferences keep it; none otherwise.
+ */
 export function pageSizeOf(value: unknown): PageSize | undefined {
   const size = typeof value === "string" && /^\d{1,3}$/.test(value) ? Number(value) : value;
   return PAGE_SIZES.find((candidate) => candidate === size);
@@ -48,7 +52,7 @@ export interface GridQuery<Sort extends string> {
   /** The search on the labels; none when the address holds none. */
   readonly search: string | undefined;
   /**
-   * The rows of a page: the address asks it, else the account keeps it, else fifty; a query built by
+   * The rows of a page: the address asks it, else the account keeps it, else ten; a query built by
    * hand (a tree) says none, explicitly.
    */
   readonly size: PageSize | undefined;
@@ -114,7 +118,10 @@ export function pagedList(address: GridAddress, ...filters: readonly string[]): 
   };
 }
 
-/** The size of a page a list asks of the server, as the address asks it; none for a query built by hand. */
+/**
+ * The size of a page a list asks of the server, as the address asks it; none for a query built by
+ * hand.
+ */
 export function limited<Sort extends string>(query: GridQuery<Sort>) {
   return query.size === undefined ? {} : { limit: query.size };
 }
@@ -167,9 +174,9 @@ function sortOf<Sort extends string>(
  * the contract accepts. Anything else in the address is not asked: the API would refuse it.
  * The address is the truth of the screen: the sort the account keeps for the grid serves only
  * when the address says nothing of the sort (WF-IHM-0060). A grid among several reads them under
- * its own names (`names`). The size of a page follows the same rule as the sort: the address's, when it
- * is one of the sizes admitted (`PAGE_SIZES`), else the one the account keeps for the grid (`size`), else
- * fifty.
+ * its own names (`names`). The size of a page follows the same rule as the sort: the address's,
+ * when it is one of the sizes admitted (`PAGE_SIZES`), else the one the account keeps for the grid
+ * (`size`), else ten (`DEFAULT_PAGE_SIZE`).
  */
 export function readGridQuery<Sort extends string>(
   search: SearchParameters,
@@ -194,9 +201,9 @@ export function readGridQuery<Sort extends string>(
 
 /**
  * The address of the same screen with the sort changed, the rest of its query kept — the
- * reading context, the search —, back to its first page. A sort lifted, back to the order of the plan, keeps `sort_by`,
- * empty: the page then asks no sort, and does not fall back on the one the account keeps,
- * whether or not the preference has been written yet.
+ * reading context, the search —, back to its first page. A sort lifted, back to the order of the
+ * plan, keeps `sort_by`, empty: the page then asks no sort, and does not fall back on the one the
+ * account keeps, whether or not the preference has been written yet.
  */
 export function sortHref<Sort extends string>(
   pathname: string,

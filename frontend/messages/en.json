@@ -2,7 +2,8 @@
   "app": {
     "name": "Waterfall",
     "title": "{screen} — Waterfall",
-    "projectTitle": "{screen} · {project} — Waterfall"
+    "projectTitle": "{screen} · {project} — Waterfall",
+    "projectScreen": "Project"
   },
   "languageSelector": {
     "label": "Language"
@@ -34,12 +35,8 @@
   },
   "breadcrumbs": {
     "label": "Breadcrumb",
-    "revision": "Revision"
-  },
-  "search": {
-    "label": "Search",
-    "placeholder": "Search for a function, a project…",
-    "comingSoon": "Search is to come: it arrives with the screens that list the functions and the projects."
+    "revision": "Revision",
+    "project": "{code} — {label}"
   },
   "accountMenu": {
     "label": "Account of {name}, {initials}",
@@ -232,7 +229,6 @@
       "deltaStartedOn": "Started-on difference",
       "deltaCompletedOn": "Completed-on difference",
       "deltaDuration": "Duration difference",
-      "deltaTotalFloat": "Float difference",
       "deltaUnitDisbursement": "Unit disbursement difference",
       "deltaBudgetedAmount": "Budgeted amount difference",
       "deltaReferenceAmount": "Reference amount difference",
@@ -298,6 +294,24 @@
       "unresolvedRow": "One of these numbers could not be checked: validate again in a moment."
     },
     "resize": "Width of the column {column}",
+    "details": {
+      "open": "Details",
+      "help": "Opens or closes the pane under the grid, where the description of the active task is written.",
+      "title": "Details",
+      "titleOf": "Details — {label}",
+      "resize": "Height of the “Details” pane",
+      "none": "Activate a task in the grid to read or write its description.",
+      "field": "Task description",
+      "invite": "Describe the context of this task: objective, assumptions, stakeholders…",
+      "empty": "This task has no description.",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "notSaved": "The description is not saved; your text is kept in the editor.",
+      "notSavedOf": "The description of “{label}” is not saved; go back to the task, your text is kept there.",
+      "reread": "Read the task again",
+      "note": "Task description"
+    },
+    "resizeGantt": "Width of the Gantt",
     "empty": "No row matches the request.",
     "search": {
       "label": "Search a label",
@@ -359,6 +373,7 @@
       "insertBelow": "Insert below",
       "insertChild": "Insert a sub-task",
       "insertLine": "Insert a line",
+      "taskStructure": "Task structure",
       "indent": "Indent",
       "outdent": "Outdent",
       "milestoneChild": "A milestone (a task of no duration) bears no subtasks.",
@@ -396,19 +411,21 @@
       "subprojectSet": "{others, plural, =0 {Subproject of “{label}” updated.} one {Subproject of “{label}” and of one other line updated.} other {Subproject of “{label}” and of # other lines updated.}}",
       "underHint": "{under}. {hint}",
       "labelField": "Label",
-      "entryField": "Role or category",
-      "rolesGroup": "Roles (labour)",
-      "expensesGroup": "Expense categories",
+      "insert": "Insert",
+      "insertAnother": "Insert, then another",
+      "lineWaiting": "Writing the line: anything submitted now is ignored, the next line waits for the answer.",
+      "entryRequired": "Choose a role or a category.",
       "quantityField": "Quantity",
       "taskHint": "Name the task. It is created as a leaf, automatic, of one day, without predecessor.",
-      "lineHint": "Choose the role or the expense category, and the quantity of the line. The other fields are entered in the grid.",
+      "lineHint": "Choose the cost type, then the role or the category by typing a few letters, and the quantity of the line. The other fields are entered in the grid.",
       "composedLabel": "Optional: by default, the label of the task that bears the line, followed by that of its role.",
       "busy": "Waits for the write under way to end."
     },
     "columnsMenu": {
       "open": "Columns",
       "openIn": "Columns of “{grid}”",
-      "title": "Columns shown"
+      "title": "Columns shown",
+      "defaults": "Default columns"
     },
     "filtering": {
       "barHelp": "Filters the grid on: {label}. Choice: {value}.",
@@ -511,7 +528,7 @@
     "trackingSeparator": ", ",
     "notComputableReason": " — {reason}",
     "skeletonGenerated": "Planning skeleton generated: {tasks, plural, one {# task} other {# tasks}} in the grid.",
-    "conflict": "Link in conflict: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}",
+    "conflict": "Link in conflict: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}{manual, select, unknown {} other { — manual task on row {manual}}}",
     "planningStart": {
       "shown": "<label>Planning start date</label>: <time>{date}</time>",
       "label": "Planning start date",
@@ -629,9 +646,10 @@
     },
     "matrix": {
       "title": "Risk matrix",
-      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up; each risk identified is a bubble at its exact values, as large as its severity in amount, in the colour and the shape of its zone, over the sixteen zones of the matrix.",
+      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up; each risk identified is a bubble at its exact values, round, in the colour of its zone, its diameter proportional to its severity in amount, relative to the heaviest of the chart, over the sixteen zones of the matrix, each named in its area.",
       "axisSeverity": "Severity (% of the base of the project)",
       "counts": "Count of the risks identified by cell of the matrix",
+      "bubble": "{label}, {zone} zone",
       "none": "No risk identified to draw.",
       "unplotted": "{count, plural, one {# risk is not drawn: its severity cannot be set as a share of the base of the project — {reason}} other {# risks are not drawn: their severity cannot be set as a share of the base of the project — {reason}}}",
       "file": "risk-matrix",
@@ -842,7 +860,10 @@
       "orgNode": "Organisation node",
       "amount": "Amount",
       "share": "Share",
-      "unnamed": "Unnamed"
+      "unnamed": "Unnamed",
+      "partial": "Partial",
+      "partialBecause": "Partial — {reason}",
+      "missingRate": "Missing hourly rate: {category} — {year}"
     },
     "risks": {
       "provisions": "Risk provisions",
@@ -991,6 +1012,7 @@
     "busy": "Waits for the gesture under way to end."
   },
   "contextBanner": {
+    "revisionDescription": "Description of the revision",
     "label": "Reading context",
     "project": "Project",
     "revision": "Revision",
@@ -1040,8 +1062,8 @@
     "above": ">{share}"
   },
   "chart": {
+    "marks": "Chart risks",
     "values": "Values of the chart",
-    "toggle": "Chart",
     "exportPng": "Export as PNG",
     "exportTitle": "{title} — {project}",
     "exportSubtitle": "Revision: {revision} · Computed on {date}",
@@ -1177,7 +1199,7 @@
     "orgNode": "Organisation node and its descendants",
     "allOrgNodes": "All nodes",
     "unknownOrgNode": "unknown node",
-    "show": "Show",
+    "chooseMarkedRevision": "Choose a marked revision",
     "reading": "Basis: {basis} — revision “{revision}”",
     "role": "Role",
     "month": "Month",
@@ -1231,7 +1253,7 @@
       "help": "Redoes the last entry undone."
     },
     "columns": {
-      "help": "Chooses the columns the grid shows."
+      "help": "Chooses the columns the grid shows, or restores those it shows by default, with their widths."
     },
     "outline": {
       "help": "Folds or unfolds the whole tree, or folds it down to a level."
@@ -1312,17 +1334,11 @@
     "startedOnly": {
       "help": "Shows or hides the tasks not started."
     },
-    "timelines": {
-      "help": "Opens the timelines of the project, as a frieze."
-    },
     "exportRequest": {
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
     "exchanges": {
       "help": "Opens the imports and exports of the revision."
-    },
-    "taskTree": {
-      "help": "Opens the task tree of the revision."
     },
     "workload": {
       "help": "Opens the workload of the revision, by role."
@@ -2017,7 +2033,7 @@
         "help": "Signed amount of the line, as the extraction gives it."
       },
       "subproject": {
-        "help": "Sub-project the line is charged to, after its WBS element; “No subproject” for a line charged to the project alone, followed by the code read when the element bears one the project does not have."
+        "help": "Sub-project the line is charged to, after its WBS element; “No subproject” for a line charged to the project alone."
       },
       "trackedScope": {
         "help": "Whether the line is in the tracked scope; a line excluded stays consultable and enters no indicator."
@@ -2074,6 +2090,33 @@
     "pending": "The help of this page is to come.",
     "sections": "The parts of the screen",
     "computed": "(value computed by the server)"
+  },
+  "markdownEditor": {
+    "toolbar": "Formatting",
+    "heading1": "Heading level 1",
+    "heading2": "Heading level 2",
+    "heading3": "Heading level 3",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "loading": "Loading the editor…",
+    "link": "Link",
+    "linkAddress": "Address of the link",
+    "linkRefused": "Only a full address in http, https or mailto is accepted.",
+    "linkApply": "Apply the link",
+    "linkRemove": "Remove the link",
+    "linkCancel": "Cancel",
+    "help": {
+      "heading1": "Makes the paragraph a first-level heading, or turns it back into text.",
+      "heading2": "Makes the paragraph a second-level heading, or turns it back into text.",
+      "heading3": "Makes the paragraph a third-level heading, or turns it back into text.",
+      "bold": "Sets the selection in bold, or takes the bold away.",
+      "italic": "Sets the selection in italics, or takes the italics away.",
+      "bulletList": "Makes the paragraphs a bulleted list, or takes them out of it.",
+      "orderedList": "Makes the paragraphs a numbered list, or takes them out of it.",
+      "link": "Makes the selection a link to an address in http, https or mailto, or changes it."
+    }
   },
   "outcome": {
     "unreachable": "The service cannot be reached; try again in a moment.",
@@ -2224,6 +2267,10 @@
   },
   "revisionCommands": {
     "create": "Open a current revision",
+    "createStatement": "A revision in progress is opened for the project. You can write its description: the marking takes it over unless you write it again.",
+    "createDescription": "Description of the revision (optional)",
+    "createSubmit": "Open the revision",
+    "createDone": "The current revision is opened.",
     "amendment": {
       "label": "Prepare an amendment",
       "statement": "A differential of the main structure is created under the label given, and opens in the planning grid, where you add and modify tasks and lines. Nothing is merged.",
@@ -2348,7 +2395,7 @@
   "projectForm": {
     "card": "Project",
     "create": "Create a project",
-    "createHint": "The project is born in the Created state, and you are its project manager. The project code may wait for the order.",
+    "createHint": "The project is born in the Created state, and you are its project manager. The project code may wait for the order; it is compared whole, without its trailing blanks, with the WBS element of the cost lines.",
     "modifyTitle": "Modify “{name}”",
     "modifyHint": "The inflation rate affects no marked revision.",
     "label": "Label",
@@ -2373,7 +2420,7 @@
       "withoutActualCosts": "Without actual costs charged",
       "create": "New subproject",
       "createTitle": "New subproject",
-      "formHint": "A subproject is known by the code the ERP gives it, unique within the project.",
+      "formHint": "A subproject is known by the code the ERP gives it, as the WBS element of its lines bears it: unique within the project, never the code of the project, compared whole without its trailing blanks.",
       "modify": "Modify",
       "modifyNamed": "Modify “{code}”",
       "delete": "Delete",
@@ -2419,6 +2466,8 @@
       "noOrderItem": "No order item",
       "element": "{kind, select, order_item {the order item} work_package {the work package} other {the deliverable}} “{label}”",
       "createWorkPackage": "New work package",
+      "addNone": "Add an element",
+      "selectRow": "Select a row of the work breakdown first.",
       "add": "{kind, select, work_package {Add an order item} other {Add a deliverable}}",
       "addUnder": "{kind, select, work_package {Add an order item to the work package} other {Add a deliverable to the order item}} “{label}”",
       "rename": "Rename",
@@ -2434,7 +2483,22 @@
       "renamed": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} renamed “{label}”.",
       "deleted": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” deleted.",
       "refusedFor": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}”: {problem}",
-      "gone": "{kind, select, order_item {The order item} work_package {The work package} other {The deliverable}} “{label}” is no longer in the work breakdown read: nothing was sent. Reload the page."
+      "gone": "{kind, select, order_item {The order item} work_package {The work package} other {The deliverable}} “{label}” is no longer in the work breakdown read: nothing was sent. Reload the page.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "firstAlready": "It is already the first among its siblings.",
+      "lastAlready": "It is already the last among its siblings.",
+      "oneRowOnly": "Select a single row: the work breakdown moves one element at a time.",
+      "moved": {
+        "up": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” moved up a rank.",
+        "down": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” moved down a rank.",
+        "beside": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” moved.",
+        "under": "{kind, select, order_item {Order item} work_package {Work package} other {Deliverable}} “{label}” placed under “{target}”."
+      },
+      "underTitle": "Place {element} under “{target}”?",
+      "underHint": "The order item and its deliverables go under the work package. The task that bears the order item keeps its attachment only if it is in the sub-tree of the task of the new work package; otherwise its attachment is removed, the task remaining.",
+      "underConfirm": "Place under",
+      "refusedAt": "Refused for {element}:"
     },
     "transitions": {
       "title": "History of states",
@@ -2560,6 +2624,22 @@
     "title": "Incomplete reference data",
     "explanation": "No project can be created until the common reference data has:"
   },
+  "combobox": {
+    "noMatch": "No results."
+  },
+  "entryPicker": {
+    "nature": "Cost type",
+    "role": "Role",
+    "category": "Category",
+    "roleSearch": "Code, label or node",
+    "categorySearch": "Code or label",
+    "categories": "Categories",
+    "employed": "Already used in this revision",
+    "node": "Node",
+    "nodeShort": "Node…",
+    "everyNode": "All nodes",
+    "subnodes": "Sub-nodes"
+  },
   "reference": {
     "currency": "Amounts in {currency}, the single currency of the installation.",
     "state": {
@@ -2616,6 +2696,25 @@
       "sameKindFor": "Only the cost types of the same type are offered. {unmet}",
       "ownOnly": "The type of the deactivated cost type cannot be read: it alone is offered.",
       "ownOnlyFor": "The type of the deactivated cost type cannot be read: it alone is offered. {unmet}"
+    },
+    "orgMoves": {
+      "under": "Move under…",
+      "root": "Move to the root",
+      "help": {
+        "under": "Places the node, with its descendants, under an active node of the tree.",
+        "root": "Places the node, with its descendants, at the root of the tree."
+      },
+      "noParent": "No active node can receive it.",
+      "alreadyRoot": "The node is already at the root.",
+      "title": "Move under a node",
+      "hint": "{others, plural, =0 {“{label}” and its descendants} one {“{label}” and one other node, with their descendants,} other {“{label}” and # other nodes, with their descendants,}} take place under the chosen node.",
+      "parent": "Node of arrival",
+      "choose": "Choose a node",
+      "confirm": "Move",
+      "moving": "Moving…",
+      "moved": "{others, plural, =0 {“{label}” moved under “{parent}”.} one {“{label}” and one other node moved under “{parent}”.} other {“{label}” and # other nodes moved under “{parent}”.}}",
+      "movedRoot": "{others, plural, =0 {“{label}” moved to the root.} one {“{label}” and one other node moved to the root.} other {“{label}” and # other nodes moved to the root.}}",
+      "refusedAt": "Move refused at “{label}”:"
     },
     "orgNodeForm": {
       "create": "New organisation node",
@@ -3144,7 +3243,7 @@
     "administration": "Administration",
     "portfolio": "Portfolio",
     "applicationSettings": "Application settings",
-    "projects": "Projects"
+    "projectList": "List of projects"
   },
   "installation": {
     "title": "Installation",
@@ -3265,11 +3364,11 @@
     "PROJECT_HORIZON_EXCEEDED": "The duration of the project would exceed fifteen years.",
     "FIELD_NOT_ACCEPTED": "This field is not entered on this line.",
     "SUBPROJECT_HAS_ACTUAL_COSTS": "This line cannot leave this subproject: its task has started, and the subproject has received actual costs.",
-    "SUBPROJECT_CODE_INVALID": "This code cannot name the tab of the subproject in the estimate-to-complete file.",
-    "PROJECT_CODE_INVALID": "The project code cannot contain a slash.",
+    "SUBPROJECT_CODE_INVALID": "This code is that of the project or of one of its subprojects: a subproject never bears the code of its project.",
     "DUPLICATE_COLUMN_LABEL": "This column label is already in the mapping, regardless of case, accents or surrounding spaces: each one names a single column.",
     "DUPLICATE_COST_LINE": "This line shares its document and item, blank item included, with other lines of the file: all of them are rejected, none is preferred. Correct or remove the duplicates in the file.",
     "DUPLICATE_LINEAGE": "This line carries a line identifier (“ID ligne”) that other lines of the file carry too: all of them are rejected, none is preferred, and the line of the revision is left as it is. Remove or correct the copies in the file.",
+    "AMOUNT_ROUNDED": "The amount of this line is rounded: the import writes the unit disbursement to the cent, and the amount written differs from the one in the file.",
     "COMPONENT_UNAVAILABLE": "A component of the service is unavailable.",
     "INTERNAL_ERROR": "Unexpected service error.",
     "ACCOUNT_DEACTIVATED": "This account is deactivated; contact an administrator.",
@@ -3281,8 +3380,7 @@
     "BACKUP_FROM_NEWER_VERSION": "This backup comes from a newer version than the one installed: it cannot be restored.",
     "TASK_INTERRUPTED_BY_RESTORE": "The restoration interrupted this task, under way when the restored backup was taken: it does not resume.",
     "PASTE_TARGET_REMOVED": "The target of the paste disappeared in the meantime: nothing was pasted.",
-    "WBS_ELEMENT_INVALID": "The WBS element of the line does not have the expected form: a project code, a slash, then a sub-project code.",
-    "WBS_ELEMENT_OUTSIDE_PROJECT": "The WBS element of the line belongs to another project.",
+    "WBS_ELEMENT_OUTSIDE_PROJECT": "The WBS element of the line is neither the code of the project nor that of one of its subprojects.",
     "AMBIGUOUS_TASK_LABEL": "This label is carried by several tasks: the report does not say which one it targets.",
     "TASK_TREE_IMAGE_TOO_LARGE": "The image of the task tree would exceed one hundred million pixels: nothing was drawn. Choose a shallower level."
   },
@@ -3302,11 +3400,10 @@
     "projects_listed": "{count, number} projects involved, listed below.",
     "codedName": "{label} ({code})",
     "projectState": "State of the project: {state}.",
-    "forbidden_characters": "Characters the code cannot hold: {characters}.",
-    "reserved_name": "“{name}” is a reserved name, which the code cannot bear.",
     "max_columns": "The grid accepts at most {max_columns, plural, one {# column} other {# columns}} from this cell.",
     "minimum": "Minimum value: {minimum}.",
     "maximum": "Maximum value: {maximum}.",
+    "pendingUploadsMaximum": "Maximum number of pending imports: {maximum}.",
     "component": "Unavailable component: {component}.",
     "expected_format": "Expected format: {format}.",
     "expected_version": "Expected version: {version}.",
@@ -3314,6 +3411,7 @@
     "missing_columns": "{count, plural, one {Required column missing from the file} other {Required columns missing from the file}}: {columns}.",
     "missingColumn": "{column} ({count, plural, one {declared label} other {declared labels}}: {labels})",
     "declaredLabel": "“{label}”",
+    "missingHeader": "“{header}” (sheet “{sheet}”)",
     "work_package_task": "Task of the work package: {task}.",
     "order_item_tasks": "{count, plural, one {Task of the order item at issue} other {Tasks of the order items at issue}}: {tasks}.",
     "subproject": "Subproject that has received actual costs, which the line does not leave: “{label}”.",
@@ -3326,9 +3424,9 @@
     "horizon_task_row": "Task concerned: {task}, row {row} of the pasted block.",
     "taskName": "“{label}”",
     "unknown_value": "Value read in the file: “{value}”.",
+    "unknown_subproject_code": "Code read at the head of the sheet “{sheet}”: “{code}”, which no subproject of the project bears.",
     "ambiguous_label": "Label read: “{label}”, shared by the tasks {tasks}.",
     "wbs_element": "Work breakdown element read: “{element}”.",
-    "project_code": "Project code read: “{code}”.",
     "duplicate_rows": "{count, plural, one {Other line} other {Other lines}} of the file with the same document and item: {rows}.",
     "project_terminal": "The project is closed: it no longer changes.",
     "revision_marked": "The revision is marked: it no longer changes.",
@@ -3339,6 +3437,7 @@
     "missingRateYear": "a category in {year}",
     "risks": "{count, plural, one {Risk at issue} other {Risks at issue}}: {risks}.",
     "riskName": "“{label}”",
+    "amount_rounded": "Amount in the file: {typed}; amount written: {written}.",
     "conflicting_object": "Object changed since: “{label}”."
   },
   "permissions": {
@@ -3456,7 +3555,8 @@
       "cache": "Cache",
       "object_storage": "File storage",
       "identity_provider": "Identity provider",
-      "metrics": "Metrics"
+      "metrics": "Metrics",
+      "front": "Web interface"
     },
     "AlertZone": {
       "nominal": "Nominal",
@@ -3598,6 +3698,9 @@
       "structure_abandon": "Amendment abandoned",
       "risk_occurrence": "Risk occurred",
       "project_exit": "Exit from the lifecycle",
+      "project_manager_add": "Project manager added",
+      "project_manager_remove": "Project manager removed",
+      "project_manager_change": "Capacity as project manager changed",
       "cost_line_exclude": "Cost line excluded",
       "cost_line_reinstate": "Cost line reinstated",
       "import_apply": "Import applied",
@@ -3623,6 +3726,7 @@
       "revision": "Revision",
       "cost_structure": "Cost structure",
       "risk": "Risk",
+      "contributor": "Contributor",
       "cost_line": "Cost line",
       "import": "Import",
       "user": "Account",
@@ -3743,6 +3847,8 @@
       "import_file_accepted": "file accepted by the report",
       "import_not_applied": "import not applied",
       "import_calendar_gap": "calendar gap in the report",
+      "import_structure_unchanged": "structure unchanged since the analysis",
+      "pending_uploads_below_limit": "fewer than twenty pending imports for the account",
       "is_local_account": "account created in Waterfall",
       "is_active_account": "active account",
       "is_deactivated_account": "deactivated account",
@@ -4195,7 +4301,8 @@
     "ImportSignal": {
       "code": {
         "NON_WORKING_DAY": "Non-working day",
-        "SUMMARY_TASK_DERIVED": "Summary task derived from its tasks"
+        "SUMMARY_TASK_DERIVED": "Summary task derived from its tasks",
+        "AMOUNT_ROUNDED": "Amount rounded"
       }
     },
     "ActualCostSourceColumn": {
@@ -4214,8 +4321,7 @@
     },
     "ImportReport": {
       "requires_confirmation_reasons": {
-        "lines_outside_project": "Lines outside the project",
-        "unknown_subproject": "Unknown subproject"
+        "lines_outside_project": "Lines outside the project"
       }
     },
     "Import": {
@@ -4324,6 +4430,14 @@
       "rejected": "{count, plural, =0 {No line rejected} one {# line rejected} other {# lines rejected}}",
       "refusals": "{count, plural, one {# reason rejects the whole file: nothing is applied} other {# reasons reject the whole file: nothing is applied}}",
       "rejectedTable": "Rejected lines",
+      "rowsLeft": "{count, plural, one {# more row is not shown.} other {# more rows are not shown.}}",
+      "showAll": "Show all",
+      "allShown": "{count, plural, one {The row is shown.} other {All # rows are shown.}}",
+      "unknownElements": "{count, plural, one {# WBS element is neither the code of the project nor that of a subproject: its lines are rejected; declare the subproject, then import again} other {# WBS elements are neither the code of the project nor that of a subproject: their lines are rejected; declare the subprojects, then import again}}",
+      "unknownElementsTable": "WBS elements unknown to the project",
+      "wbsElement": "WBS element",
+      "lineCount": "Lines",
+      "withoutElement": "No WBS element",
       "row": "Line",
       "motive": "Reason",
       "sheet": "Tab",
@@ -4402,6 +4516,8 @@
       }
     },
     "list": {
+      "purged": "The import the address names no longer exists: it was deleted at the end of its retention or on its abandonment.",
+      "purgedListed": "The import the address names no longer exists: it was deleted at the end of its retention or on its abandonment. The imports of the project are listed below.",
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
       "file": "File",
@@ -4422,6 +4538,8 @@
     "title": "Restoration of the platform under way",
     "pending": "The restoration is waiting: the platform is about to go under maintenance, and every user will then be signed out until it is done.",
     "maintenance": "The platform is under maintenance while it is restored: every user has been signed out, and can sign in again once the restoration is done.",
+    "abandonedTitle": "Restoration abandoned: the platform stays under maintenance",
+    "abandoned": "The restoration was abandoned after it began to replace the databases. The platform stays under maintenance and will not leave it by itself: the operator must restore again, or lift the maintenance after checking the databases. See the operating documentation, section \"Restaurer\".",
     "signedOutTitle": "Session ended",
     "signedOut": "Your session ended before the outcome of the restoration was known. Sign in again: the audit log tells it.",
     "doneTitle": "Restoration done",

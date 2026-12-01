@@ -38,7 +38,9 @@ function answering(body: BodyInit, headers: Record<string, string>): void {
   });
 }
 
-/** Ask the front for the result of a task, from a screen; by a hidden frame if `destination` says. */
+/**
+ * Ask the front for the result of a task, from a screen; by a hidden frame if `destination` says.
+ */
 function download(
   taskId = TASK,
   from: string | null = SCREEN,

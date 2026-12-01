@@ -24,6 +24,7 @@ import {
   held,
   refusedConnection,
 } from "@/test/fixtures";
+import { heldLink } from "@/test/held-link";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 
@@ -45,7 +46,10 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
-/** The counter the examples of the projects of the contract carry, which an exit sends back (WF-IHM-0110). */
+/**
+ * The counter the examples of the projects of the contract carry, which an exit sends back
+ * (WF-IHM-0110).
+ */
 const LOCK = (example("project") as Project).lock_version;
 const EXIT = "POST /projects/{project_id}/exit";
 const TASK = "GET /tasks/{task_id}";
@@ -618,12 +622,69 @@ describe("the exits of the lifecycle of a project", () => {
       () => screen.queryByRole("alert") !== null,
       () => screen.getByRole("button", { name: "Annuler" }).getAttribute("aria-disabled"),
     );
-    // Let go outside `act`, which would render both commits at once: as the browser gets the answer.
+    // Let go outside `act`, which would render both commits at once: as the browser gets the
+    // answer.
     answer.release();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Modernisation du poste de commande",
     );
     expect(heldWhenTold.stop()).toEqual([null]);
+  });
+
+  it("holds a link clicked while the exit is written, and does not follow it when the API refuses it; the command runs nothing meanwhile [US-3830]", async () => {
+    const answer = held();
+    serve({ [EXIT]: CONFLICT }, answer.timing);
+    open();
+    const link = heldLink();
+    try {
+      await confirm("Terminer le projet");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-disabled", "true");
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-busy", "true");
+      await userEvent.click(exit("Terminer le projet"));
+      expect(screen.getByRole("form", { name: "Terminer le projet" })).toBeInTheDocument();
+
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Modernisation du poste de commande",
+      );
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-busy", "true");
+    } finally {
+      link.remove();
+    }
+  });
+
+  it("follows a link clicked while the exit is written once the API has applied it, and gives the command back [US-3830]", async () => {
+    const answer = held();
+    serve({ [EXIT]: "project_completed" }, answer.timing);
+    open();
+    const link = heldLink();
+    try {
+      await confirm("Terminer le projet");
+      link.click();
+      expect(link.followed).not.toHaveBeenCalled();
+      expect(exit("Terminer le projet")).toHaveAttribute("aria-disabled", "true");
+
+      await act(async () => {
+        answer.release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await waitFor(() => {
+        expect(link.followed).toHaveBeenCalledOnce();
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("form")).toBeNull();
+      });
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-disabled");
+      expect(exit("Terminer le projet")).not.toHaveAttribute("aria-busy", "true");
+    } finally {
+      link.remove();
+    }
   });
 
   it("says the permission the API finds missing, and reads nothing again", async () => {

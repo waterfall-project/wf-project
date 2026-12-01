@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The shell every page renders in: the texts of the language of the request, handed to the
- * client components; the side bar, with the logo, the project open and the navigation among the
- * functions the session may read (WF-IHM-0010); the bar above the page, with where it sits, the
- * search, the background tasks and the menu of the account, where the language and the mode are
- * chosen.
+ * The shell every page renders in: the texts of the language of the request that the client
+ * components read, handed to them (`clientCatalogue`, US-3850); the side bar, with the logo, the
+ * project open and the navigation among the functions the session may read (WF-IHM-0010); the bar
+ * above the page, with where it sits, the background tasks and the menu of the account, where the
+ * language and the mode are chosen.
  *
  * Without an account there is no preference to write, and no permission to read a function:
  * the shell then offers neither the menu of the account nor the side bar — the browser and the
@@ -24,6 +24,7 @@ import { TaskTracker } from "@/components/tasks/task-tracker";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { clientCatalogue } from "@/i18n/client-namespaces";
 import { TIME_ZONE } from "@/i18n/format";
 import type { LanguagePreference, Locale } from "@/i18n/locale";
 import type { ThemePreference } from "@/theme/theme";
@@ -69,7 +70,11 @@ export function Shell({
   children,
 }: ShellProps) {
   return (
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone={TIME_ZONE}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={clientCatalogue(CATALOGUES[locale])}
+      timeZone={TIME_ZONE}
+    >
       {/* One provider for every tooltip of the application: from one to the next, no delay. */}
       <TooltipProvider>
         <TaskTracker
