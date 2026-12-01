@@ -89,7 +89,8 @@ describe("the sign-in route on the identity provider", () => {
     expect(signIn.ttl).toBeLessThanOrEqual(15 * 60);
     expect(query.has("prompt")).toBe(false);
     expect(signIn.value).toMatchObject({ signOut: false });
-    // The cookie of the session the browser held is forgotten here, where the sign-out leads (#724).
+    // The cookie of the session the browser held is forgotten here, where the sign-out leads
+    // (#724).
     expect(response.headers.getSetCookie()).toEqual([
       `wf_sign_in_${query.get("state") ?? ""}=1; Path=/auth/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=900`,
       "__Host-wf_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",

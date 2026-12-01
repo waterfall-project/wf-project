@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The configurations of the three dense grids of the settings of a project (FBS-4.2, #301): its
- * work breakdown (FBS-4.2.1), its sub-projects and its contributors. Three grids on one screen, each
- * with the key of its settings in the account (WF-ADM-0040) and its own names in the address
+ * work breakdown (FBS-4.2.1), its sub-projects and its contributors. Three grids on one screen,
+ * each with the key of its settings in the account (WF-ADM-0040) and its own names in the address
  * (`prefixedAddress`), under which its page asks the API by the names of the contract.
  *
  * - The work breakdown is a tree, as its order was entered (WF-PRJ-0020): each work package, its
- *   order items under it, their deliverables under them. It sorts by no column (`sorts: false`) — the
- *   order is the one entered, as `getWorkBreakdown` gives it —, folds and unfolds as the grids of
- *   the tasks do (`GridTree.parent`, `fold.tsx`), and is searched by the server on its labels and
- *   filtered on its kinds (`search`, `kinds`, EP-02/L42f): the work packages and the order items
- *   that hold an element retained come with it, without the rest they hold — a reading that is
- *   never the whole work breakdown, and never to be written back (`setWorkBreakdown`).
+ *   order items under it, their deliverables under them. It sorts by no column (`sorts: false`) —
+ *   the order is the one entered, as `getWorkBreakdown` gives it —, folds and unfolds as the grids
+ *   of the tasks do (`GridTree.parent`, `fold.tsx`), and is searched by the server on its labels
+ *   and filtered on its kinds (`search`, `kinds`, EP-02/L42f): the work packages and the order
+ *   items that hold an element retained come with it, without the rest they hold — a reading that
+ *   is never the whole work breakdown, and never to be written back (`setWorkBreakdown`).
  * - The sub-projects, each by the code the ERP knows it by, and whether actual costs are charged to
  *   it (WF-PRJ-0050): searched by the server on their code and their label, sorted by it on each
  *   column (`code`, `label`, `has_actual_costs`), filtered by it on their actual costs
@@ -94,8 +94,8 @@ export const BREAKDOWN_KINDS = Object.keys(EVERY_BREAKDOWN_KIND) as readonly Bre
 export const BREAKDOWN_KIND_FILTER = "breakdown_kinds";
 
 /**
- * A row of the tree of the work breakdown, with the identity of the row it is under, and whether the
- * filters of the reading retain it — or it is there for the context of what they retain (#574).
+ * A row of the tree of the work breakdown, with the identity of the row it is under, and whether
+ * the filters of the reading retain it — or it is there for the context of what they retain (#574).
  */
 export interface BreakdownRow {
   readonly id: string;
@@ -178,7 +178,9 @@ function BreakdownKindCell({ row }: { readonly row: BreakdownRow }) {
   return t(row.kind);
 }
 
-/** The grid of the work breakdown: a tree in the order entered, which folds; searched by the server. */
+/**
+ * The grid of the work breakdown: a tree in the order entered, which folds; searched by the server.
+ */
 export const BREAKDOWN_GRID: GridConfig<BreakdownRow, never, null> = {
   key: BREAKDOWN_GRID_KEY,
   name: "workBreakdown",

@@ -7,13 +7,14 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { createOwnProject } from "./own-project";
 
-// The gestures that reorganise the work breakdown in its grid (US-3700/L2, WF-PLA-0170-A), against the
-// fake back and, tagged `@shared`, against the service. The fake back keeps nothing and answers a write
-// with the work breakdown saved whatever was sent: its path proves that the gestures are offered at the
-// menu, at the keys and at the handle, and said done; what is written — the identifiers carried, the
-// counter read, the refusal told at the row — is proven by `breakdown-gestures.dom.test.tsx`. The
-// service keeps what is written: its path moves an order item and reads the work breakdown anew, and
-// has a refusal of the service — a counter gone stale by a write of another tab — told at the row.
+// The gestures that reorganise the work breakdown in its grid (US-3700/L2, WF-PLA-0170-A), against
+// the fake back and, tagged `@shared`, against the service. The fake back keeps nothing and answers
+// a write with the work breakdown saved whatever was sent: its path proves that the gestures are
+// offered at the menu, at the keys and at the handle, and said done; what is written — the
+// identifiers carried, the counter read, the refusal told at the row — is proven by
+// `breakdown-gestures.dom.test.tsx`. The service keeps what is written: its path moves an order
+// item and reads the work breakdown anew, and has a refusal of the service — a counter gone stale
+// by a write of another tab — told at the row.
 const PROJECT = "/projects/01926f3a-7c00-7000-8000-000000000001";
 const FAKE_BACK_ONLY =
   "the service keeps what is written: its twin plays the moves on a project of its own";
@@ -28,9 +29,9 @@ test("the work breakdown of the settings moves an order item by the menu of a ce
   const section = page.getByRole("main").getByRole("region", { name: "Lotissement" });
   const tree = section.getByRole("treegrid", { name: "Lotissement" });
   const said = (text: string) => section.getByRole("status").filter({ hasText: text });
-  // A gesture waits while the grid is busy — the write of the one before, then the reading anew that
-  // follows it, which comes after what the gesture said — and a key pressed then is taken and does
-  // nothing. The grid says it busy; it is ready for the next gesture once it no longer does.
+  // A gesture waits while the grid is busy — the write of the one before, then the reading anew
+  // that follows it, which comes after what the gesture said — and a key pressed then is taken and
+  // does nothing. The grid says it busy; it is ready for the next gesture once it no longer does.
   const settled = () => expect(tree).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
 
   // A second order item, which the fake back answers: the work breakdown saved, two of them.
@@ -83,8 +84,8 @@ test("the order items of a project created are moved by the keys and under anoth
   const tree = section.getByRole("treegrid", { name: "Lotissement" });
   const said = (text: RegExp | string) => section.getByRole("status").filter({ hasText: text });
 
-  // A second work package, with an order item of its own: the service gives a project a work package
-  // and an order item at its creation (WF-PRJ-0020).
+  // A second work package, with an order item of its own: the service gives a project a work
+  // package and an order item at its creation (WF-PRJ-0020).
   await section.getByRole("button", { name: "Nouveau lot" }).click();
   let form = page.getByRole("dialog", { name: "Nouveau lot" });
   await form.getByRole("textbox", { name: "Libellé" }).fill("Armoires");

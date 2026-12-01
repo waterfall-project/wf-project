@@ -11,13 +11,13 @@
  *
  * A grid the list checks is a name whose `.columns` that test reads (`ESTIMATE_GRID.columns`,
  * `userGrid(…).columns`) and that it imports or holds at its top: not a name it merely imports
- * (`commandColumns`, `KEPT_HEADING`), nor a variable of a loop (`catalogue`). What the guard reads of
- * a config: a name of the list, called or not, and its `.columns`; a name bound in the source,
+ * (`commandColumns`, `KEPT_HEADING`), nor a variable of a loop (`catalogue`). What the guard reads
+ * of a config: a name of the list, called or not, and its `.columns`; a name bound in the source,
  * followed; each branch of a ternary, of `??`, `||` and `&&`; the function `useMemo` is given,
  * never its dependencies; the first argument of `withDifference`; a list of spreads of grids; an
  * object whose spreads and whose `columns` are grids. The names of properties (`x.userGrid`) and
- * the conditions are not read. Any other form — a call of another function, a literal, a list with a
- * column of its own — is not a grid, and is reported: a false positive is better than a miss.
+ * the conditions are not read. Any other form — a call of another function, a literal, a list with
+ * a column of its own — is not a grid, and is reported: a false positive is better than a miss.
  *
  * What the reading cannot tell stays with the review: a config that mixes a parameter with other
  * columns; a `columns` written in shorthand or computed; a `.concat()` on a listed grid; a JSX
@@ -328,7 +328,10 @@ function readsLiteral(
   );
 }
 
-/** A function, by what it returns; a call: of a grid of the list, of `useMemo` (its function), of a wrapper (its config). */
+/**
+ * A function, by what it returns; a call: of a grid of the list, of `useMemo` (its function), of a
+ * wrapper (its config).
+ */
 function readsCall(
   node: ts.CallExpression | ts.ArrowFunction | ts.FunctionExpression,
   reader: Reader,

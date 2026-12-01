@@ -38,8 +38,8 @@ export const SCREEN: Readonly<Record<Density, string>> = {
 
 /**
  * The body of the title, the same on every screen (US-3800, #3545): the title does not move from
- * one screen to the next, whatever the density. Nor does the top margin of `SCREEN` — `pt-3` on both
- * —: the densities differ by the width of the body and the space inside it.
+ * one screen to the next, whatever the density. Nor does the top margin of `SCREEN` — `pt-3` on
+ * both —: the densities differ by the width of the body and the space inside it.
  */
 const TITLE = "text-xl";
 

@@ -12,6 +12,7 @@ import js from "@eslint/js";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import jsdoc from "eslint-plugin-jsdoc";
 import { defineConfig, globalIgnores } from "eslint/config";
+import stylistic from "@stylistic/eslint-plugin";
 import tseslint from "typescript-eslint";
 
 // The API is called through the generated client only (WF-ARC-0020): outside
@@ -184,9 +185,9 @@ const TEXT_SYNTAX = [
 // and, whatever its value, a property of the `style` of an element that paints, draws a
 // border or a shadow, or sets a font, or a custom property, its key a name or a string; and
 // a colour given to `fill`, `stroke`, `color` or a stop of an SVG, other than
-// `currentColor`, `none` or a `url(…)`, anywhere in its value — a branch included. What stays with the review: a colour built by a
-// template with expressions or by a function, and a style or an SVG attribute given a
-// variable.
+// `currentColor`, `none` or a `url(…)`, anywhere in its value — a branch included. What stays with
+// the review: a colour built by a template with expressions or by a function, and a style or an SVG
+// attribute given a variable.
 const COLOUR =
   "Name a token of the charter, src/theme/globals.css; never write a colour or a font.";
 const DARK = "No variant for the dark mode: a token of src/theme/globals.css carries both modes.";
@@ -266,7 +267,23 @@ export default defineConfig([
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" },
+    plugins: { "@stylistic": stylistic },
     rules: {
+      // A comment holds in 100 columns (US-3880). Only comments are measured: the code is left to
+      // Prettier, so `code` is set so high that no line of code reaches it. A line that carries
+      // a string, a template, a regular expression or an address is not measured either, which
+      // spares the titles of the tests and the long messages.
+      "@stylistic/max-len": [
+        "error",
+        {
+          code: 10000,
+          comments: 100,
+          ignoreStrings: true,
+          ignoreTemplateLiterals: true,
+          ignoreRegExpLiterals: true,
+          ignoreUrls: true,
+        },
+      ],
       // Cyclomatic complexity under 15 (US-0050): ESLint reports a value above the maximum.
       complexity: ["error", 14],
       // 1,000 lines at most, blank lines and comments included (US-0050).
@@ -441,7 +458,8 @@ export default defineConfig([
   {
     // The load of k6 (bench/load.ts): the types of k6 declare a scenario as a class, BaseScenario,
     // where k6 reads a plain object and makes none, so the options of a load are object literals by
-    // their nature. The rule against an object literal in the place of an instance is off here only.
+    // their nature. The rule against an object literal in the place of an instance is off here
+    // only.
     files: ["bench/load.ts"],
     rules: { "@typescript-eslint/no-unsafe-class-instance-assignment": "off" },
   },

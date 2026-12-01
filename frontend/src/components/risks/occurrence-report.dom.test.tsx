@@ -13,8 +13,9 @@ const REPORT = example("risk_occurrence_report") as OccurrenceReport;
 
 /**
  * The report as the contract gives it, with what the occurrence of #4133 and #4134 adds. The
- * difference `updated` of a task redated is derived by hand from the example `risk_occurrence_report`:
- * no example of the contract carries it (the contract is frozen, #4134 form 1).
+ * difference `updated` of a task redated is derived by hand from the example
+ * `risk_occurrence_report`: no example of the contract carries it (the contract is frozen, #4134
+ * form 1).
  */
 const REDATING: OccurrenceReport = {
   ...REPORT,
@@ -78,8 +79,8 @@ describe("le compte rendu de la survenance", () => {
   });
 
   it("ne signale pas de départ passé quand le contrat n'en donne aucun, que le report crée la révision ou non [US-2640] [WF-IHM-0020-A]", () => {
-    // The example has `creates_current_revision` false: that the absence of a note comes from the date
-    // alone is proven with the revision created, whose own note is the only one told.
+    // The example has `creates_current_revision` false: that the absence of a note comes from the
+    // date alone is proven with the revision created, whose own note is the only one told.
     const { unmount } = shown({ ...REPORT, own_estimate_past_planning_start_on: null });
     expect(screen.queryByRole("note")).toBeNull();
     unmount();

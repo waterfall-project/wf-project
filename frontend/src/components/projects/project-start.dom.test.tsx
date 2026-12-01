@@ -435,7 +435,8 @@ describe("the drop zone", () => {
         const choose = within(group).getByRole("button", { name: "Choisir un fichier" });
         expect(choose).toHaveAttribute("aria-disabled", "true");
         expect(within(group).getByRole("status")).toHaveTextContent("est envoyé");
-        // The import is abandoned, or another is shown: the zone is free, and says no more it is sent.
+        // The import is abandoned, or another is shown: the zone is free, and says no more it is
+        // sent.
         address.search = new URLSearchParams(search);
         view.rerender(shell(encart()));
         expect(within(group).queryByRole("status")).toBeNull();
@@ -587,8 +588,9 @@ describe("« Engendrer le planning »", () => {
     );
   }
 
-  // What the generation produces (a summary per work package and per post, their two end milestones) is
-  // the back's: the front sends the command and leads to the grid, which this test carries.
+  // What the generation produces (a summary per work package and per post, their two end
+  // milestones) is the back's: the front sends the command and leads to the grid, which this test
+  // carries.
   it("generates the planning on the revision, reads the page anew, and leads to the grid", async () => {
     const client = serve({ [SKELETON]: { example: "skeleton_generated", status: 201 } });
     open(generate());
@@ -724,7 +726,8 @@ describe("« Engendrer le planning » on a project without revision", () => {
     });
     unmount();
     hold.release();
-    // What leaves after the screen: the generation on the revision the opening answered, nothing else.
+    // What leaves after the screen: the generation on the revision the opening answered, nothing
+    // else.
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toEqual([CREATE, SKELETON]);
     });

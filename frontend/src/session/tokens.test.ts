@@ -298,7 +298,8 @@ describe("the token of a request", () => {
     // A cell of the grid of the estimate entered: its hours.
     const outcome = await updateEstimateLine(STRUCTURE, NODE, { hours: "15", lock_version: 3 });
 
-    // An outcome the screen says, and never a failure: the screen of failure would lead away at once.
+    // An outcome the screen says, and never a failure: the screen of failure would lead away at
+    // once.
     expect(outcome).toMatchObject({ kind: "signed_out", problem: { code: "SESSION_REQUIRED" } });
     expect(client.calls).toEqual([]);
     expect(await readSession(id)).toBeUndefined();

@@ -1,35 +1,37 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The work breakdown edited in its grid (FBS-4.2.1, EP-14/L44c): a work package added, an order item
- * added to a work package, a deliverable to an order item, an element renamed or deleted, from the
- * menu of a cell — on its row — and from the bar of the grid — on the row of the active cell. Each
- * gesture sends the work breakdown whole (`setWorkBreakdown`), made on its reading whole and with its
- * counter — a reading filtered has none, and the page then reads it whole besides (`whole`, decision
- * of EP-02/L42f) —, an element added sent without an identifier, which the server gives it
- * (WF-DAT-0060). They follow the command `update_work_breakdown` the project lists: absent, nothing
- * is offered; unavailable — a terminal project, a background task that writes in the revision in
- * progress or freezes it (EP-14/L42s) —, presented `aria-disabled`, described by the conditions it
- * lacks.
+ * The work breakdown edited in its grid (FBS-4.2.1, EP-14/L44c): a work package added, an order
+ * item added to a work package, a deliverable to an order item, an element renamed or deleted, from
+ * the menu of a cell — on its row — and from the bar of the grid — on the row of the active cell.
+ * Each gesture sends the work breakdown whole (`setWorkBreakdown`), made on its reading whole and
+ * with its counter — a reading filtered has none, and the page then reads it whole besides
+ * (`whole`, decision of EP-02/L42f) —, an element added sent without an identifier, which the
+ * server gives it (WF-DAT-0060). They follow the command `update_work_breakdown` the project lists:
+ * absent, nothing is offered; unavailable — a terminal project, a background task that writes in
+ * the revision in progress or freezes it (EP-14/L42s) —, presented `aria-disabled`, described by
+ * the conditions it lacks.
  *
- * The deletion of an element is confirmed first; that of a work package or of an order item says that
- * the tasks of the revision in progress that bear it remain and lose their attachment, the marked
- * revisions keeping it (WF-PLA-0170) — the reading does not say whether a task bears it, so every one
- * says so. The work breakdown answered, read whole, takes the place of the rows of a reading whole
- * while its counter is newer, and the page is read anew, the service having kept it; a reading filtered shows what it retains.
- * A refusal by field that points at the element a dialog writes — its label, its identifier — is said
- * at its field; one that points at another element is said naming it, by its kind and its label
- * (`UNKNOWN_WORK_BREAKDOWN_ITEM`, `DUPLICATE_WORK_BREAKDOWN_ITEM`); any other — the version stale
- * (412) with the offer to read the page anew — as any outcome: under the dialog while it is open,
- * above the grid once it is gone, as is every refusal of a deletion.
+ * The deletion of an element is confirmed first; that of a work package or of an order item says
+ * that the tasks of the revision in progress that bear it remain and lose their attachment, the
+ * marked revisions keeping it (WF-PLA-0170) — the reading does not say whether a task bears it, so
+ * every one says so. The work breakdown answered, read whole, takes the place of the rows of a
+ * reading whole while its counter is newer, and the page is read anew, the service having kept it;
+ * a reading filtered shows what it retains. A refusal by field that points at the element a dialog
+ * writes — its label, its identifier — is said at its field; one that points at another element is
+ * said naming it, by its kind and its label (`UNKNOWN_WORK_BREAKDOWN_ITEM`,
+ * `DUPLICATE_WORK_BREAKDOWN_ITEM`); any other — the version stale (412) with the offer to read the
+ * page anew — as any outcome: under the dialog while it is open, above the grid once it is gone, as
+ * is every refusal of a deletion.
  *
  * Every gesture writes from the counter of the reading its dialog opened on: while a write is under
  * way, the commands wait, inactive and saying why, for the dialog to open on the counter its answer
  * brings (#661, #734); an answer closes only the dialog it was sent from (#660, #672).
  *
- * The moves of an element — up, down, before or after a sibling, under an element of the level above
- * — are the gestures of the engine of the grids (`breakdown-gestures.tsx`, US-3700): the bar and the
- * menu of the commands carry them, the commands and the gestures wait for each other's writes.
+ * The moves of an element — up, down, before or after a sibling, under an element of the level
+ * above — are the gestures of the engine of the grids (`breakdown-gestures.tsx`, US-3700): the bar
+ * and the menu of the commands carry them, the commands and the gestures wait for each other's
+ * writes.
  */
 "use client";
 
@@ -114,7 +116,7 @@ export interface BreakdownEditing {
   readonly offer: CommandOffer | undefined;
   /** The counter of the reading the grid shows: null when it is filtered. */
   readonly counter: number | null;
-  /** The work breakdown read whole, which a gesture starts from; none when the page has not read it. */
+  /** The work breakdown read whole, which a gesture starts from; none before the page read it. */
   readonly whole: WorkBreakdown | undefined;
 }
 
@@ -143,7 +145,7 @@ interface Refusal {
   readonly named: readonly Named[];
 }
 
-/** What the commands of the work breakdown hold: what it was read from, what the server answered. */
+/** What the commands of the work breakdown hold: what it was read from, what the server said. */
 interface Commands {
   readonly editing: BreakdownEditing;
   /** What names the regions of the card and of the bar of its grid, which say the same write. */
@@ -151,7 +153,8 @@ interface Commands {
   readonly answered: WorkBreakdown | undefined;
   /**
    * The account of the writes of the project's work breakdown, which the gestures of its grid
-   * (`breakdown-gestures.tsx`) count theirs in: the commands wait for them as those wait for the commands'.
+   * (`breakdown-gestures.tsx`) count theirs in: the commands wait for them as those wait for the
+   * commands'.
    */
   readonly account: StructureAccount;
   readonly said: Said | undefined;
@@ -160,7 +163,7 @@ interface Commands {
   readonly opened: Opened | undefined;
   /** Whether a write is under way: the commands wait for its answer. */
   readonly writing: boolean;
-  /** Whether the screen is read anew after the refusal above the grid, a write lost once sent (US-2240). */
+  /** Whether the screen is read anew after the refusal above the grid of a lost write (US-2240). */
   readonly reading: boolean;
   readonly answer: (reading: WorkBreakdown) => void;
   readonly write: (writing: boolean) => void;
@@ -176,7 +179,7 @@ interface Commands {
 /** The commands of the work breakdown of a project; none outside it. */
 const BreakdownContext = createContext<Commands | undefined>(undefined);
 
-/** The account of a grid without commands, whose gestures are none: nothing is written, nothing waits. */
+/** The account of a grid without commands, with no gesture: nothing is written, nothing waits. */
 const NO_ACCOUNT: StructureAccount = {
   version: 0,
   reach: () => undefined,
@@ -194,7 +197,7 @@ function newer(read: WorkBreakdown, answered: WorkBreakdown | undefined) {
     : read;
 }
 
-/** The reading whole a gesture starts from, the newer one answered; none before the page read it. */
+/** The reading whole a gesture starts from, the newer answered; none before the page read it. */
 function wholeOf(commands: Pick<Commands, "editing" | "answered">): WorkBreakdown | undefined {
   const { whole } = commands.editing;
   return whole === undefined ? undefined : newer(whole, commands.answered);
@@ -223,7 +226,7 @@ export function useBreakdownRows(rows: readonly BreakdownRow[]): readonly Breakd
   );
 }
 
-/** The commands of the work breakdown of a project, for the grid they hold; none without `editing`. */
+/** The commands of a project's work breakdown, for the grid they hold; none without `editing`. */
 export function BreakdownCommands({
   editing,
   children,
@@ -393,7 +396,8 @@ function useRowCommands(): (row: BreakdownRow | undefined) => readonly RowComman
  * Whether the commands are offered, and in which state: none when the project does not list
  * `update_work_breakdown`, or lists it available before the work breakdown is read whole;
  * otherwise the commands, its offer, and whether they wait — a write under way, the screen read
- * anew, the command unavailable — and whether a gesture of the grid writes, which they wait for too.
+ * anew, the command unavailable — and whether a gesture of the grid writes, which they wait for
+ * too.
  */
 function useOffered():
   | {
@@ -490,7 +494,8 @@ export function useBreakdownCommands(
   // The presses of a command while the work breakdown is unavailable: each says what it lacks.
   const [presses, setPresses] = useState(0);
   const offered = useOffered();
-  // The gestures of rank and of place (US-3700), which wait for the commands as those wait for them.
+  // The gestures of rank and of place (US-3700), which wait for the commands as those wait for
+  // them.
   const gestures = useBreakdownGestures(
     offered && {
       project: offered.commands.editing.project,
@@ -534,7 +539,7 @@ export function useBreakdownCommands(
           // The creation of a work package is the principal command of the card, not of the bar.
           .filter((command) => command.key !== "workPackage")
           .map((command) => {
-            // No row, and the work breakdown offered: the command has nothing to act on, and says so.
+            // No row, and the work breakdown offered: the command has nothing to act on, says so.
             const idle = command.gesture === undefined && !waiting;
             return (
               <CommandTooltip
@@ -706,7 +711,7 @@ function useSend(commands: Commands, opened: Opened) {
   const t = useTranslations("projectLists.workBreakdown");
   const [pending, startTransition] = useTransition();
   const [refusal, setRefusal] = useState<Refusal>();
-  // A write lost once sent, told in the dialog: it waits until the screen has been read anew (US-2240).
+  // A write lost once sent, told in the dialog: it waits until the screen is read anew (US-2240).
   const reading = useReadAnew(refusal?.outcome);
   const holding = reading || commands.reading;
   const waiting = pending || holding;

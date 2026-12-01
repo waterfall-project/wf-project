@@ -225,7 +225,9 @@ function gridsOf(
   return { estimate, occurred: estimate ?? planning };
 }
 
-/** What stands for the grid when the server refused a filter of a column (422), the risks unread. */
+/**
+ * What stands for the grid when the server refused a filter of a column (422), the risks unread.
+ */
 function FiltersRefused() {
   const t = useTranslations("risks.filters");
   return <p className="text-sm text-destructive">{t("refused")}</p>;
@@ -399,9 +401,10 @@ export default async function RisksPage({
   );
   // The risks take neither a sub-project nor a date: the banner shows no filter (#302).
   const reading = readProjectContext(at.pathname, at.context, []);
-  // « Identifier un risque » as the revision lists `declare_risk`, and the modification and the review
-  // of the risk shown, as it lists `update` and `review`: the choices of the provision are read as
-  // soon as the revision and the risk are, beside the other reads, when any of these commands is available.
+  // « Identifier un risque » as the revision lists `declare_risk`, and the modification and the
+  // review of the risk shown, as it lists `update` and `review`: the choices of the provision are
+  // read as soon as the revision and the risk are, beside the other reads, when any of these
+  // commands is available.
   const declare = reading.then((read) =>
     read === "not_found" || read.revision === undefined
       ? undefined

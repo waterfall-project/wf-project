@@ -26,9 +26,9 @@
  * its payment delay, each written alone by `updateEstimateLine`, where the node names the field
  * among those it accepts (`editable_fields`, #219) and not among those it computes — a line of
  * labour takes no unit disbursement, another no role nor effort, a provision none of them
- * (WF-DEV-0020), which the grid never deduces from the nature of the category —; the label of a task
- * by `updateTaskFacet` (`estimateGrid`). Its sub-project is chosen in the menu of its cell, not
- * entered in its column: hidden until shown, the column only reads it (US-0480).
+ * (WF-DEV-0020), which the grid never deduces from the nature of the category —; the label of a
+ * task by `updateTaskFacet` (`estimateGrid`). Its sub-project is chosen in the menu of its cell,
+ * not entered in its column: hidden until shown, the column only reads it (US-0480).
  */
 import { ToggleLeft } from "lucide-react";
 
@@ -456,7 +456,8 @@ function entered(
 
 /**
  * What the amount re-estimated, inflation included, is corrected by, as its header names it
- * (WF-IHM-0140): the year of reference of the revision and the rate of inflation it keeps, formatted.
+ * (WF-IHM-0140): the year of reference of the revision and the rate of inflation it keeps,
+ * formatted.
  */
 export interface EstimateInflation {
   readonly year: string;

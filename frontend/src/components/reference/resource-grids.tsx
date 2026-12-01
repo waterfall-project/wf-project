@@ -8,21 +8,22 @@
  *
  * - The organisation is a tree (WF-REF-0070, no limit of depth): it sorts by no column
  *   (`sorts: false`) — the order is the tree's, as `listOrgNodes` gives it —, is read whole, never
- *   by pages, folds and unfolds as the grids of the tasks do (`GridTree.parent`, `fold.tsx`), and is
- *   searched and filtered by the server — its code, its depth, its state —, which gives the nodes
- *   retained with their ancestors (WF-PLA-0080).
+ *   by pages, folds and unfolds as the grids of the tasks do (`GridTree.parent`, `fold.tsx`), and
+ *   is searched and filtered by the server — its code, its depth, its state —, which gives the
+ *   nodes retained with their ancestors (WF-PLA-0080).
  * - The roles are a flat table: each column sorts (WF-IHM-0060), searched by the server — on their
  *   label and their code —, filtered by code, node, category, calendar and state, and paged by it.
- * - The calendars are a flat table: each column sorts, the hours of each day too, searched, filtered
- *   by state and paged by the server; the hours of a day are no filter (WF-IHM-0130-A).
+ * - The calendars are a flat table: each column sorts, the hours of each day too, searched,
+ *   filtered by state and paged by the server; the hours of a day are no filter (WF-IHM-0130-A).
  *
- * The columns of figures — the monthly hours and the headcount of a role — are bounded, the least and the most retained, under `<column>_min` and
- * `<column>_max` after the prefix of the grid, as the contract names them for every list (#545,
- * `RangeFilter`).
+ * The columns of figures — the monthly hours and the headcount of a role — are bounded, the least
+ * and the most retained, under `<column>_min` and `<column>_max` after the prefix of the grid, as
+ * the contract names them for every list (#545, `RangeFilter`).
  *
- * For a session that may modify the settings of the resources, each row offers its modification in a
- * column of its own, and a calendar active and not by default its designation (EP-02/L43b); the state
- * of each object carries the command that changes it as the server lists it (`commandColumns`).
+ * For a session that may modify the settings of the resources, each row offers its modification in
+ * a column of its own, and a calendar active and not by default its designation (EP-02/L43b); the
+ * state of each object carries the command that changes it as the server lists it
+ * (`commandColumns`).
  *
  * Neither server nor client: the page reads the keys, the names and the columns sorted; the grids,
  * in the browser, the rest — the functions that read a row never cross to the server.

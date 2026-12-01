@@ -4,22 +4,24 @@
  * The two commands of a risk that end it, each asking a confirmation in the page (US-0520,
  * WF-RIS-0020, WF-RIS-0060, WF-IHM-0110): « Supprimer le risque » and « Déclarer survenu ». Each
  * follows the command as the risk lists it — absent, nothing; unavailable, described by the
- * conditions it lacks: `risk_not_cited` for a risk a marked revision cites, which is dismissed rather
- * than deleted, `risk_not_occurred` and `risk_identified` for a risk occurred or dismissed —; the
- * server judges it all the same, and its refusal (`risk_delete_cited`) is told under the confirmation.
+ * conditions it lacks: `risk_not_cited` for a risk a marked revision cites, which is dismissed
+ * rather than deleted, `risk_not_occurred` and `risk_identified` for a risk occurred or
+ * dismissed —; the server judges it all the same, and its refusal (`risk_delete_cited`) is told
+ * under the confirmation.
  *
- * A risk deleted is gone: the screen leaves its detail for the address without it, the page not being
- * read anew for a risk it can no longer find. A risk declared occurred is handed to the worker, which
- * merges its own estimate into the main structure and withdraws its line of provision (202): the
- * tracker of the shell follows the task (WF-IHM-0080), and once it has succeeded the screen says so and
- * is read anew, the risk then listing no command of entry.
+ * A risk deleted is gone: the screen leaves its detail for the address without it, the page not
+ * being read anew for a risk it can no longer find. A risk declared occurred is handed to the
+ * worker, which merges its own estimate into the main structure and withdraws its line of provision
+ * (202): the tracker of the shell follows the task (WF-IHM-0080), and once it has succeeded the
+ * screen says so and is read anew, the risk then listing no command of entry.
  *
- * « Déclarer survenu » first reads the report of the occurrence (`getRiskOccurrenceReport`, US-0680)
- * and presents it in the confirmation (`occurrence-report.tsx`); it confirms with the counters of the
- * report shown (`declareRiskOccurrence`), and offers it only while the report carries no motive of
- * refusal. A report gone stale (412) offers to read it anew. A task of the worker that failed is not
- * run again from the tracker, which would confirm counters read before: the entry says to start again
- * from the screen of the risk, where the command reads the report anew and shows it.
+ * « Déclarer survenu » first reads the report of the occurrence (`getRiskOccurrenceReport`,
+ * US-0680) and presents it in the confirmation (`occurrence-report.tsx`); it confirms with the
+ * counters of the report shown (`declareRiskOccurrence`), and offers it only while the report
+ * carries no motive of refusal. A report gone stale (412) offers to read it anew. A task of the
+ * worker that failed is not run again from the tracker, which would confirm counters read before:
+ * the entry says to start again from the screen of the risk, where the command reads the report
+ * anew and shows it.
  */
 "use client";
 

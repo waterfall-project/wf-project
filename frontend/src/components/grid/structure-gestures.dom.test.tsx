@@ -232,7 +232,10 @@ const CREATE_COMPLETED_REFUSED = {
 const COMPLETED_REFUSED = {
   problem: example("node_delete_line_completed_refused") as Problem & { status: 409 },
 };
-/** The refusal of a deletion sent with a counter no longer the current one, as the fake back gives it (#1210). */
+/**
+ * The refusal of a deletion sent with a counter no longer the current one, as the fake back gives
+ * it (#1210).
+ */
 const STALE_REFUSED = {
   problem: example("node_delete_stale") as Problem & { status: 412 },
 };
@@ -331,7 +334,8 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
   });
 
   it("inserts a line without a label, which the server composes of its task and its role [WF-DEV-0020-A]", async () => {
-    // Le libellé d'une ligne est facultatif : absent, le serveur compose celui de la tâche et du rôle.
+    // Le libellé d'une ligne est facultatif : absent, le serveur compose celui de la tâche et du
+    // rôle.
     const client = serve({ [CREATE]: { example: "estimate_line_created_labelled", status: 201 } });
     render(estimateGrid());
     await choose(TASK, "Insérer une ligne");
@@ -345,8 +349,9 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
       parent_id: node(TASK)?.node_id,
       estimate_line: { cost_category_id: CATEGORY, quantity: "1" },
     });
-    // The label the server composes is its own to give — of the task and of the role, not of the row
-    // acted on, which it is not when the line is inserted below a sister line: told without a name.
+    // The label the server composes is its own to give — of the task and of the role, not of the
+    // row acted on, which it is not when the line is inserted below a sister line: told without a
+    // name.
     expect(await screen.findByText("Ligne créée.")).toBeVisible();
   });
 
@@ -734,7 +739,8 @@ describe("the refusal of a gesture, said to the row in cause", () => {
   });
 
   it("passes every write of the hook, the deletion too, through the reading of the reason of a field, which leaves a refusal without field as it is", async () => {
-    // `byField` holds for `deleteNode` too; the contract cites no field for it: told by its own code.
+    // `byField` holds for `deleteNode` too; the contract cites no field for it: told by its own
+    // code.
     serve({ [DELETE]: COMPLETED_REFUSED });
     render(estimateGrid());
     await choose(LINE, "Supprimer");

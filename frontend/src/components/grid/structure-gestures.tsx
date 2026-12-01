@@ -9,10 +9,11 @@
  * (`structure-rules.ts`), and by the rows the handles of the grid drag (`RowDrag`); the bar of the
  * grid, kept to one line, offers only the first task of a grid with no row to act on. The same
  * writes from the planning, the estimate and the remaining to commit (`createNode`, `deleteNode`):
- * which grid offers them is the command of the structure it reads, never a phase the front deduces
- * — the screen hands the gestures what the structure lists available (`tasks`, `lines`). This is the
- * adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`, US-3700),
- * which offers them, sends their writes and tells their answers as it does for every grid.
+ * which grid offers them is the command of the structure it reads, never a phase the front
+ * deduces — the screen hands the gestures what the structure lists available (`tasks`, `lines`).
+ * This is the adapter of the nodes of a structure for the engine of the gestures
+ * (`gesture-engine.tsx`, US-3700), which offers them, sends their writes and tells their answers as
+ * it does for every grid.
  *
  * An indentation moves the tasks under the one that precedes the first, in the last place, an
  * outdentation after their parent, under the parent of that one, as MS Project does; up and down
@@ -167,11 +168,11 @@ function refusesStarted(outcome: Outcome<unknown> | undefined): boolean {
 
 /**
  * The link a refusal to delete a task started carries: to its line in the grid of the remaining to
- * commit, where its remaining is brought to zero (`task_not_started`, WF-PLA-0070); none for another
- * refusal, nor for a task completed, which the grid of the started tasks does not show and which is
- * not re-estimated. For a summary task, whose refusal does not name the subordinate, the grid shows
- * the tasks started and completed, none searched (#2819). The grids of the planning, of the
- * estimate and of the remaining to commit all tell it.
+ * commit, where its remaining is brought to zero (`task_not_started`, WF-PLA-0070); none for
+ * another refusal, nor for a task completed, which the grid of the started tasks does not show and
+ * which is not re-estimated. For a summary task, whose refusal does not name the subordinate, the
+ * grid shows the tasks started and completed, none searched (#2819). The grids of the planning, of
+ * the estimate and of the remaining to commit all tell it.
  */
 function startedRefusal<Row extends GridNode>(
   refusal: Refusal<Row>,
@@ -202,8 +203,8 @@ function startedRefusal<Row extends GridNode>(
 }
 
 /**
- * The gesture the main button of the bar asks: what Insert inserts — a line where the grid leads with
- * lines — on the row to act on if it takes it, the first task where there is no row.
+ * The gesture the main button of the bar asks: what Insert inserts — a line where the grid leads
+ * with lines — on the row to act on if it takes it, the first task where there is no row.
  */
 function barGesture(row: GridNode | undefined, scope: StructureGestures): Gesture | undefined {
   if (row === undefined) {
@@ -226,9 +227,9 @@ interface NodesContext<Row extends GridNode> {
 }
 
 /**
- * The adapter of the nodes of a structure: the gestures `structure-rules.ts` gives a row, written by
- * `moveNodes`, `createNode` and `deleteNode`, and the submenus of the timelines of a task and of the
- * sub-project of a line (US-0480), written by `choices`.
+ * The adapter of the nodes of a structure: the gestures `structure-rules.ts` gives a row, written
+ * by `moveNodes`, `createNode` and `deleteNode`, and the submenus of the timelines of a task and of
+ * the sub-project of a line (US-0480), written by `choices`.
  */
 function nodesAdapter<Row extends GridNode>(
   at: NodesContext<Row>,
@@ -266,7 +267,8 @@ function nodesAdapter<Row extends GridNode>(
   };
   /**
    * Move the rows acted on — the selection, or the row alone —, the subordinates they bear with
-   * them, and read the grid anew: told by the first of the nodes that bear them, and how many others.
+   * them, and read the grid anew: told by the first of the nodes that bear them, and how many
+   * others.
    */
   const move = (
     tools: GestureTools<Row, Written>,
@@ -353,8 +355,9 @@ function nodesAdapter<Row extends GridNode>(
   /**
    * Write a change of the submenus on the rows it applies to, one write per row with its version,
    * each answer taking the place of the row read, and the grid read anew: told by the first of the
-   * rows, and how many others. A refusal is told for the row it was made at; the rows before it stay
-   * written. With `timeline`, the timeline is created first, named, and the rows are inscribed to it.
+   * rows, and how many others. A refusal is told for the row it was made at; the rows before it
+   * stay written. With `timeline`, the timeline is created first, named, and the rows are inscribed
+   * to it.
    */
   const choose = (
     tools: GestureTools<Row, Written>,
@@ -454,8 +457,8 @@ function nodesAdapter<Row extends GridNode>(
             taken: row !== undefined && (moves(gesture) || gesture in refusalsOn(row, scope, rows)),
           };
     },
-    // A dialog asks only a creation and the deletion of a summary, which carries others away: a leaf
-    // is deleted at once, and a move asks nothing.
+    // A dialog asks only a creation and the deletion of a summary, which carries others away: a
+    // leaf is deleted at once, and a move asks nothing.
     act: (gesture, row, acted, trigger, tools) => {
       if (moves(gesture)) {
         return move(tools, moveOf(gesture, acted, scope), row, acted, DONE[gesture], trigger);

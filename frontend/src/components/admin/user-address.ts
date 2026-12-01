@@ -2,16 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * What the screen of the accounts reads of its address besides the sort, the search (`query.ts`)
- * and the page (`offset`) of its grid: the filters of the list (WF-IHM-0130), under the names of the
- * contract — the origins of the accounts, `origins`, its values separated by commas, the node of
- * organisation they come under, `org_node_id`, the access roles they hold, `access_role_ids`, an
- * account retained when it holds one at least of them — or none at all, `without_access_role`,
- * « Sans rôle » —, and their state, `is_active` — the active
- * ones alone, or the deactivated ones alone; none, every account, the deactivated ones listed by
- * default (WF-ADM-0060), the page always asking `include_inactive=true`, which the address no longer
- * says: an address of before that hid the deactivated accounts by `include_inactive=false` is
- * ignored, as the switch of the screens of the reference data is (#3076); and the periods and the
- * authors of the audit columns
+ * and the page (`offset`) of its grid: the filters of the list (WF-IHM-0130), under the names of
+ * the contract — the origins of the accounts, `origins`, its values separated by commas, the node
+ * of organisation they come under, `org_node_id`, the access roles they hold, `access_role_ids`, an
+ * account retained when it holds one at least of them — or none at all, `without_access_role`, «
+ * Sans rôle » —, and their state, `is_active` — the active ones alone, or the deactivated ones
+ * alone; none, every account, the deactivated ones listed by default (WF-ADM-0060), the page always
+ * asking `include_inactive=true`, which the address no longer says: an address of before that hid
+ * the deactivated accounts by `include_inactive=false` is ignored, as the switch of the screens of
+ * the reference data is (#3076); and the periods and the authors of the audit columns
  * (`audit-address.ts`). A filter chosen only changes the address, back to the first page, and the
  * page reads anew: the server filters, never the front (WF-ARC-0020).
  *
@@ -73,8 +72,8 @@ const EVERY_ORIGIN: Readonly<Record<UserOrigin, number>> = {
 export const USER_ORIGINS = Object.keys(EVERY_ORIGIN) as readonly UserOrigin[];
 
 /**
- * The state the address restricts the accounts to: `is_active` as it names it; none, every account —
- * `include_inactive`, which an address of before wrote, is not read (#3076).
+ * The state the address restricts the accounts to: `is_active` as it names it; none, every
+ * account — `include_inactive`, which an address of before wrote, is not read (#3076).
  */
 export function readAccountState(search: SearchParameters): boolean | undefined {
   const value = search.get(IS_ACTIVE);
@@ -103,7 +102,8 @@ export const USER_FILTERS: readonly string[] = [
 
 /**
  * What the table of the accounts reads of the address and keeps with its settings — its search and
- * its filters —, which the page finds again when the address says nothing of it (`kept-address.ts`).
+ * its filters —, which the page finds again when the address says nothing of it
+ * (`kept-address.ts`).
  */
 export const USER_KEPT = keptReading(CONTRACT_ADDRESS, USER_FILTERS);
 

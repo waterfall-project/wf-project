@@ -107,8 +107,9 @@ export function startTime(instant: WorkInstant, calendar?: WeeklyHours): number 
 }
 
 /**
- * Where a task finishes on the axis: its day, plus its hours over those of that day on its calendar.
- * Without a calendar, or on a day without hours, the end of its last day, or its start at hour 0.
+ * Where a task finishes on the axis: its day, plus its hours over those of that day on its
+ * calendar. Without a calendar, or on a day without hours, the end of its last day, or its start at
+ * hour 0.
  */
 export function finishTime(instant: WorkInstant, calendar?: WeeklyHours): number {
   const share = shareOfDay(instant, calendar) ?? (ZERO.test(instant.hours) ? 0 : 1);

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Where the deletion of a sub-project that estimate lines of the revision in progress bear leads
- * (EP-14/L53): to the estimate of that revision, filtered on the sub-project, where the lines of its
- * main structure show, to be passed out of it (`subproject_without_estimate_lines`, WF-DAT-0080).
- * The page knows the revision and the session; the list, the conditions a deletion lacks. What both
- * read lives here, in a module without directive.
+ * (EP-14/L53): to the estimate of that revision, filtered on the sub-project, where the lines of
+ * its main structure show, to be passed out of it (`subproject_without_estimate_lines`,
+ * WF-DAT-0080). The page knows the revision and the session; the list, the conditions a deletion
+ * lacks. What both read lives here, in a module without directive.
  */
 import type { components } from "@/api/generated/schema";
 import type { CommandCondition } from "@/components/commands/offer";

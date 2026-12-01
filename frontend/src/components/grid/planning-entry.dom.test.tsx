@@ -484,7 +484,8 @@ describe("the predecessors of a task entered in the grid of the planning", () =>
         ),
       };
       render(grid(shared, { locale }));
-      // The cell keeps its number and its unit together by a no-break space; the entry types a plain one.
+      // The cell keeps its number and its unit together by a no-break space; the entry types a
+      // plain one.
       const read = cellAt(row, "predecessors").textContent.replace(/\s/gu, " ");
       expect(read).toMatch(/\+50 %$/u);
       const field = await entered(row, "predecessors");
@@ -493,10 +494,10 @@ describe("the predecessors of a task entered in the grid of the planning", () =>
   );
 
   it("writes the links typed in place of the task's, the four types and a lead among them, and takes the row answered and the successor the server redated in place of those read [WF-PLA-0030-A] [WF-PLA-0020-A]", async () => {
-    // « 14FD+2 j ; 10DD ; 16FF-1 sem ; 18DF+50% »: the four types, a lag, none, a lead, a share. The
-    // fake back answers by its first example: the mounting 2 d after « Réception usine », and
-    // « Mise en service », which it redates without writing it, moved from 21/12/2026 to
-    // 23/12/2026 — the successor shown as the server dated it, the front dating nothing.
+    // « 14FD+2 j ; 10DD ; 16FF-1 sem ; 18DF+50% »: the four types, a lag, none, a lead, a share.
+    // The fake back answers by its first example: the mounting 2 d after « Réception usine », and «
+    // Mise en service », which it redates without writing it, moved from 21/12/2026 to 23/12/2026 —
+    // the successor shown as the server dated it, the front dating nothing.
     const client = serve({ [PREDECESSORS]: "predecessor_set" });
     render(grid(nested));
     const mounting = rowOf(nested, "Montage des armoires sur site");

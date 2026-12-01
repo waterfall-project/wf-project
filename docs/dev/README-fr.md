@@ -4588,7 +4588,9 @@ un cas limite. Il est en anglais, comme le code.
 
 _Contrôle_ : aucun outil ne juge ce qu'un commentaire dit ; la revue le fait. La forme des
 docstrings, le code commenté et les `TODO` — toujours `TODO(#12): …`, avec le numéro de
-l'issue — sont contrôlés : voir « Lint, typage et format ».
+l'issue — sont contrôlés : voir « Lint, typage et format ». Dans le front, un commentaire ne dépasse
+pas 100 colonnes (`@stylistic/max-len`, réglée sur les commentaires seuls : le code est à Prettier,
+chaînes, gabarits, expressions régulières et adresses exceptés).
 
 ## Lint, typage et format
 

@@ -5,10 +5,10 @@
  * the table of the functions, drawn from `functions.json` as the links of `screens.spec.ts` are,
  * and those no table names (`routes.ts`), which `src/app/screens.test.ts` holds to the pages of
  * the application, and the grids of the planning and of the estimate on a differential, whose marks
- * tint their rows (US-0500). Each screen is opened by its address in a window of 1366 points, then narrowed
- * to 911 — what a zoom of 150 % leaves of 1366 points, the page reflowed as the browser reflows it
- * when its user zooms; a device scale factor would change the pixels, not the layout. At each
- * width:
+ * tint their rows (US-0500). Each screen is opened by its address in a window of 1366 points, then
+ * narrowed to 911 — what a zoom of 150 % leaves of 1366 points, the page reflowed as the browser
+ * reflows it when its user zooms; a device scale factor would change the pixels, not the layout. At
+ * each width:
  *
  * - axe's rules for WCAG A and AA hold — the contrast of every text among them, a text axe leaves
  *   « incomplete » with a measure that fails counted —, in the mode of a workstation set light and
@@ -235,8 +235,8 @@ for (const screen of WALKED_SCREENS) {
         }) => {
           await open(page, screen);
           await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
-          // The tooltip of Undo opens on its focus, with its keys in `<kbd>`, and no condition now that
-          // the service keeps the history of the entries (US-1560): the contrast is measured.
+          // The tooltip of Undo opens on its focus, with its keys in `<kbd>`, and no condition now
+          // that the service keeps the history of the entries (US-1560): the contrast is measured.
           const undo = page.getByRole("button", { name: "Annuler", exact: true });
           await undo.focus();
           const tooltip = page.locator("[data-slot=tooltip-content]");

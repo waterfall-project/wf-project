@@ -8,8 +8,8 @@ import { inService, test } from "./mode";
 import { identifyRisk } from "./risk-seed";
 
 // What the fake back cannot replay: the success of a task of occurrence (#1830) — its exemples hold
-// the queued task alone, and the contract is not given another — and the risk it then reads occurred.
-// The path plays against the service, on a project the run creates and takes In progress.
+// the queued task alone, and the contract is not given another — and the risk it then reads
+// occurred. The path plays against the service, on a project the run creates and takes In progress.
 const SERVICE_ONLY =
   "the service keeps what is written and runs the task, which the fake back does not";
 
@@ -46,24 +46,26 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // Left for the own estimate in the same tab, by the links of the shell; a cell is entered.
     await page.getByRole("link", { name: "Chiffrage et devis", exact: true }).click();
     await expect(page).toHaveURL(/\/estimate/, { timeout: WORKING });
-    // #1369: the structure of the own estimate of the risk created is listed, and opens (against the service).
+    // #1369: the structure of the own estimate of the risk created is listed, and opens (against
+    // the service).
     await page.getByRole("button", { name: /^Changer de structure/ }).click();
     await page.getByRole("menuitemradio", { name: /Fuite du toit/ }).click();
     await expect(page).toHaveURL(/structure=/, { timeout: WORKING });
     expect(page.url()).toBe(own);
     const grid = page.getByRole("treegrid", { name: "Grille de devis" });
     await expect(grid).toBeVisible({ timeout: WORKING });
-    // Its own estimate is empty: a task entered there is a write of the structure of the risk, which
-    // advances the counter of the risk (#1626).
+    // Its own estimate is empty: a task entered there is a write of the structure of the risk,
+    // which advances the counter of the risk (#1626).
     await page.getByRole("button", { name: "Insérer une tâche" }).click();
     const creation = page.getByRole("dialog", { name: "Insérer une tâche" });
     await creation.getByRole("textbox", { name: "Libellé" }).fill("Bâche");
     await creation.getByRole("button", { name: "Créer" }).click();
     await expect(page.getByText("« Bâche » créée.")).toBeVisible({ timeout: WORKING });
-    // Back to the detail in the same tab, without reloading the document: the commands read the risk
-    // anew at their mount, and the second review is written from the counter the entry advanced
-    // (#1626). The browser of this run reads the page anew on the way back by itself: the case proves
-    // the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the reading.
+    // Back to the detail in the same tab, without reloading the document: the commands read the
+    // risk anew at their mount, and the second review is written from the counter the entry
+    // advanced (#1626). The browser of this run reads the page anew on the way back by itself: the
+    // case proves the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the
+    // reading.
     await page.goBack();
     await page.goBack();
     await expect(detail).toBeVisible({ timeout: WORKING });

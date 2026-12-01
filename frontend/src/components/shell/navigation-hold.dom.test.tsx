@@ -20,7 +20,8 @@ import { example } from "@/test/fixtures";
 
 import { useNavigationHold } from "./navigation-hold";
 
-// The grid of the rates of the volumes, whose cell of 2015 for the mechanical engineering is written.
+// The grid of the rates of the volumes, whose cell of 2015 for the mechanical engineering is
+// written.
 const volume = example("volume/hourly_rate_grid") as {
   years: number[];
   rows: components["schemas"]["HourlyRateRow"][];

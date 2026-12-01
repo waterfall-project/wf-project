@@ -46,7 +46,10 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
-/** The counter the examples of the projects of the contract carry, which an exit sends back (WF-IHM-0110). */
+/**
+ * The counter the examples of the projects of the contract carry, which an exit sends back
+ * (WF-IHM-0110).
+ */
 const LOCK = (example("project") as Project).lock_version;
 const EXIT = "POST /projects/{project_id}/exit";
 const TASK = "GET /tasks/{task_id}";
@@ -619,7 +622,8 @@ describe("the exits of the lifecycle of a project", () => {
       () => screen.queryByRole("alert") !== null,
       () => screen.getByRole("button", { name: "Annuler" }).getAttribute("aria-disabled"),
     );
-    // Let go outside `act`, which would render both commits at once: as the browser gets the answer.
+    // Let go outside `act`, which would render both commits at once: as the browser gets the
+    // answer.
     answer.release();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Modernisation du poste de commande",

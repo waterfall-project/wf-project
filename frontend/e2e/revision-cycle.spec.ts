@@ -117,7 +117,8 @@ test("a project created, a revision opened, marked by the worker, the designatio
   const description = marking.getByRole("textbox", { name: "Description (facultative)" });
   await expect(description).toBeVisible({ timeout: WORKING });
   await description.click();
-  // The first "- " opens the list, and Enter in it opens the next item: a second "- " would nest one.
+  // The first "- " opens the list, and Enter in it opens the next item: a second "- " would nest
+  // one.
   await page.keyboard.type("# Reprise des taux\n- taux 2026\nindice 2025");
   // And a link, by the form of the editor, on the words selected: Enter in its address applies it
   // and sends nothing.
@@ -262,7 +263,8 @@ test("a reference that bears a task and a line is designated, the project stays 
   manager,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
-  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a skip.
+  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a
+  // skip.
   if (manager === undefined) {
     throw new Error("the service makes the manager of the worker");
   }
@@ -271,8 +273,8 @@ test("a reference that bears a task and a line is designated, the project stays 
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     // A project of its own, its revision opened and its tasks written, and a line under one of
-    // them, which employs the role of the service of the witness (a project is chiffré without a code,
-    // WF-PRJ-0010).
+    // them, which employs the role of the service of the witness (a project is chiffré without a
+    // code, WF-PRJ-0010).
     const seeded = await seedPlanning(page, browser, calls, manager, "Passage En cours");
     const next = main.getByRole("region", { name: "Prochain état" });
     const states = main.getByRole("table", { name: "Historique des états" });
@@ -292,7 +294,8 @@ test("a reference that bears a task and a line is designated, the project stays 
         await expect(states.getByRole("row").last()).toContainText("Chiffrage");
         await expect(next).toContainText("code projet renseigné");
         await expect(next).not.toContainText("révision de référence désignée");
-        // The revision now bears a task and a line: the condition is no longer named (WF-CYC-0050-A).
+        // The revision now bears a task and a line: the condition is no longer named
+        // (WF-CYC-0050-A).
         await expect(next).not.toContainText(
           "révision portant au moins une tâche et une ligne de devis",
         );

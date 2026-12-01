@@ -5,10 +5,10 @@
  * or folded into a rail of icons whose entries keep their names — a tooltip shows each on hover
  * and on the focus —; on a narrow screen, a sheet over the page, which closes once a link of it
  * is followed — to another page, to the same page with another query, to the page shown — and
- * once the address changes. Its state is kept as shadcn/ui keeps it, in a cookie (`sidebar-state.ts`),
- * and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded, it gives the focus
- * of what the rail hides — a function of a block, the logo — to what stays: the block, or the
- * button that folds it.
+ * once the address changes. Its state is kept as shadcn/ui keeps it, in a cookie
+ * (`sidebar-state.ts`), and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded,
+ * it gives the focus of what the rail hides — a function of a block, the logo — to what stays: the
+ * block, or the button that folds it.
  *
  * Adapted to the rules of the repository: its widths are tokens of the charter, not variables
  * set in a `style`; its texts come from the catalogue; its colours are the `sidebar-*` tokens,

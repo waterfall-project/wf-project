@@ -41,8 +41,8 @@ export function makesLines(kind: CostTypeKind | undefined): boolean {
 
 /**
  * The reference data a line is created from, as the contract gives it: the cost types, whose active
- * ones but the provision are its natures, the categories, the roles and the tree of the organisation
- * (`EntryPicker`). A grid that reads none of it offers no line.
+ * ones but the provision are its natures, the categories, the roles and the tree of the
+ * organisation (`EntryPicker`). A grid that reads none of it offers no line.
  */
 export interface EntryReference {
   readonly costTypes: readonly components["schemas"]["CostType"][];
@@ -70,7 +70,9 @@ function entryOffered(entry: EntryReference | undefined): boolean {
   );
 }
 
-/** What a grid offers of the gestures of structure, as the structure it reads lists its commands. */
+/**
+ * What a grid offers of the gestures of structure, as the structure it reads lists its commands.
+ */
 export interface StructureGestures {
   /** The structure the gestures write in. */
   readonly structure: StructurePath;
@@ -239,9 +241,9 @@ function byLevel(
 
 /**
  * The move a gesture makes of the nodes that bear a selection, contiguous siblings of one kind, as
- * MS Project does (`byLevel`, `byRank`), the nodes moved being those, but for a move up, which moves
- * the sibling above them. None where the grid does not show the neighbour or the parent the move
- * rests on: the place never rests on a row the grid leaves out.
+ * MS Project does (`byLevel`, `byRank`), the nodes moved being those, but for a move up, which
+ * moves the sibling above them. None where the grid does not show the neighbour or the parent the
+ * move rests on: the place never rests on a row the grid leaves out.
  */
 function placeOf(
   gesture: Moving,
@@ -280,11 +282,11 @@ function movesOf(rows: readonly GridNode[], scope: StructureGestures): readonly 
  * The gestures a row takes, in the order they are offered, none the grid does not list: a task a
  * task below it, a sub-task unless it is a milestone, a line unless it is a summary or a milestone;
  * a line a line below it; no row — the header, an empty grid — a first task. The moves are those of
- * the rows acted on — the selection the row stands in, or the row alone —: an indentation unless the
- * first is the first of its siblings, follows a milestone, or has the grid not show the sibling that
- * precedes it, an outdentation unless it is at the root or the grid does not show its parent, up and
- * down where the grid shows the sibling of their kind just above or just below. The deletion is that
- * of the row alone, offered where no selection of several rows is acted on.
+ * the rows acted on — the selection the row stands in, or the row alone —: an indentation unless
+ * the first is the first of its siblings, follows a milestone, or has the grid not show the sibling
+ * that precedes it, an outdentation unless it is at the root or the grid does not show its parent,
+ * up and down where the grid shows the sibling of their kind just above or just below. The deletion
+ * is that of the row alone, offered where no selection of several rows is acted on.
  */
 export function gesturesOn(
   row: GridNode | undefined,
@@ -360,7 +362,9 @@ export function refusalsOn(
   };
 }
 
-/** Whether an indentation of the rows acted on would put them under a milestone, shown just above. */
+/**
+ * Whether an indentation of the rows acted on would put them under a milestone, shown just above.
+ */
 function indentsUnderMilestone(acted: readonly GridNode[], scope: StructureGestures): boolean {
   const tops = topsOf(acted, scope.rows);
   const [first] = tops;
@@ -387,7 +391,9 @@ export function shownOn(
   );
 }
 
-/** The gestures a menu shows, in two groups: those of its body, and those of the submenu of tasks. */
+/**
+ * The gestures a menu shows, in two groups: those of its body, and those of the submenu of tasks.
+ */
 export interface MenuGestures {
   readonly body: readonly Gesture[];
   readonly submenu: readonly Gesture[];
@@ -436,8 +442,8 @@ const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
 };
 
 /**
- * The keys a gesture is asked by in a grid: where Insert inserts a line, the line has Insert and the
- * task below Ctrl+Insert, the other gestures of the tasks keeping theirs (US-3670).
+ * The keys a gesture is asked by in a grid: where Insert inserts a line, the line has Insert and
+ * the task below Ctrl+Insert, the other gestures of the tasks keeping theirs (US-3670).
  */
 export function keysOf(gesture: Gesture, layout: GestureLayout): string {
   if (layout.insert === "line" && (gesture === "line" || gesture === "below")) {
@@ -474,13 +480,13 @@ function movingKey(pressed: Pressed): Moving | undefined {
 /**
  * The gesture a key asks of a row, if it asks one. Where the grid lists tasks first (the planning),
  * Insert asks a task below — a line below a line — and Ctrl+Insert a line. Where it inserts lines
- * first (`LINES_FIRST`: the estimate and the remaining to commit), Insert asks a line and Ctrl+Insert
- * the task below. Alt+Insert asks a sub-task in both; Alt+Shift+Right an indentation, Alt+Shift+Left
- * an outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the deletion.
- * Insert asks "line" of a summary or a milestone, which takes none (`createdOn`): the key is then
- * taken by no gesture and does nothing, with no fall back on the task below.
- * Shift+Insert pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the
- * grid's too; Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
+ * first (`LINES_FIRST`: the estimate and the remaining to commit), Insert asks a line and
+ * Ctrl+Insert the task below. Alt+Insert asks a sub-task in both; Alt+Shift+Right an indentation,
+ * Alt+Shift+Left an outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the
+ * deletion. Insert asks "line" of a summary or a milestone, which takes none (`createdOn`): the key
+ * is then taken by no gesture and does nothing, with no fall back on the task below. Shift+Insert
+ * pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the grid's too;
+ * Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
  */
 export function gestureOfKey(
   row: GridNode | undefined,
@@ -506,9 +512,9 @@ export function gestureOfKey(
 }
 
 /**
- * The gesture Insert asks, with Ctrl or without, Alt aside. Where the grid inserts lines, Insert asks
- * a line and Ctrl+Insert the task below; elsewhere Insert asks the task below — a line below a line
- * — and Ctrl+Insert a line. No row: the first task.
+ * The gesture Insert asks, with Ctrl or without, Alt aside. Where the grid inserts lines, Insert
+ * asks a line and Ctrl+Insert the task below; elsewhere Insert asks the task below — a line below a
+ * line — and Ctrl+Insert a line. No row: the first task.
  */
 function insertKey(row: GridNode | undefined, ctrl: boolean, layout: GestureLayout): Gesture {
   if (row === undefined) {
@@ -539,9 +545,9 @@ function lineSite(
 /**
  * The body of the node a gesture creates from a row, with what its dialog gathered: a task below a
  * row after it among its siblings, a sub-task or a line at the end of the row, a line below a line
- * after it, or after the line a dialog has just created (`after`). The place is named by the node to
- * follow (`after_node_id`), never by a rank a filtered grid could not count; without it, the node
- * goes last under its parent (#1183). The server gives the rest: a task created is a leaf,
+ * after it, or after the line a dialog has just created (`after`). The place is named by the node
+ * to follow (`after_node_id`), never by a rank a filtered grid could not count; without it, the
+ * node goes last under its parent (#1183). The server gives the rest: a task created is a leaf,
  * automatic, of one day, without predecessor (WF-DEV-0050).
  */
 export function bodyOf(
@@ -608,8 +614,8 @@ function within(row: GridNode, nodes: readonly GridNode[], rows: readonly GridNo
 }
 
 /**
- * Whether a task bears rows of a kind dropped under it: tasks unless it is a milestone, lines unless
- * it is a summary too.
+ * Whether a task bears rows of a kind dropped under it: tasks unless it is a milestone, lines
+ * unless it is a summary too.
  */
 function bears(target: GridNode, kind: GridNode["kind"]): boolean {
   return (
@@ -622,10 +628,10 @@ function bears(target: GridNode, kind: GridNode["kind"]): boolean {
 /**
  * The place rows dropped beside a row take: under it, last of their kind, where it bears them
  * (`bears`); before it, after the sibling just above it, or first where it is the first of its
- * siblings; after it, the last row of the grid. The rows go at the level of the row they are dropped
- * before or after, which is of their kind. None where the grid does not show the sibling the place
- * rests on, nor where the place is among the rows dropped or under them, which would leave them
- * where they are or put them under themselves.
+ * siblings; after it, the last row of the grid. The rows go at the level of the row they are
+ * dropped before or after, which is of their kind. None where the grid does not show the sibling
+ * the place rests on, nor where the place is among the rows dropped or under them, which would
+ * leave them where they are or put them under themselves.
  */
 function dropPlace(
   tops: readonly GridNode[],
@@ -662,8 +668,8 @@ function dropPlace(
 
 /**
  * The body of the move of rows dropped beside a row (`DropPlace`): the nodes that bear them, in the
- * order of the grid, where `dropPlace` puts them. None where it puts them nowhere, or where they are
- * of a kind the grid does not move.
+ * order of the grid, where `dropPlace` puts them. None where it puts them nowhere, or where they
+ * are of a kind the grid does not move.
  */
 export function dropOf(
   nodes: readonly GridNode[],

@@ -307,8 +307,8 @@ describe("the home, the list of projects", () => {
 
   it("says the filter by default while it applies, with Created, Pricing and In progress pressed, and lifts it by « Every state » [WF-IHM-0130]", async () => {
     const html = await home();
-    // The menu of the states, closed, says how many it retains (`CheckMenu`, #2916); the chip of the
-    // filter by default says which, and that they are the default.
+    // The menu of the states, closed, says how many it retains (`CheckMenu`, #2916); the chip of
+    // the filter by default says which, and that they are the default.
     expect(text(html)).toContain("Filter by state 3 selected");
     expect(text(html)).toContain("State: Created, Pricing, In progress (by default)");
   });

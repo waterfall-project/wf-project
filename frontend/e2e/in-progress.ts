@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * A project the run creates, taken to In progress as a user does, and the extraction of its actual
- * costs imported by the API: what the paths that write the actual costs start from (US-1620, #2193).
- * The project is the account's own — the witness is never written by a path.
+ * costs imported by the API: what the paths that write the actual costs start from (US-1620,
+ * #2193). The project is the account's own — the witness is never written by a path.
  */
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 
@@ -64,8 +64,8 @@ export interface Between {
 }
 
 /**
- * Take a project seeded with a planning to In progress by the way of the cycle: a line under a task,
- * its revision marked by the worker, designated as the reference, and the code of the project
+ * Take a project seeded with a planning to In progress by the way of the cycle: a line under a
+ * task, its revision marked by the worker, designated as the reference, and the code of the project
  * entered. Returns the code, which the WBS elements of an extraction begin with. A path that
  * asserts what the screen says along the way gives it as `between`.
  */
@@ -172,7 +172,9 @@ export async function awaitReport(page: Page, report: Locator): Promise<void> {
   }).toPass({ timeout: WORKING });
 }
 
-/** Confirm the application of the report of an import, and follow its task in the shell to its end. */
+/**
+ * Confirm the application of the report of an import, and follow its task in the shell to its end.
+ */
 export async function applyReport(page: Page, report: Locator, name: string): Promise<void> {
   await report.getByRole("button", { name: "Appliquer l’import" }).click();
   const confirmation = report.getByRole("form", { name: "Confirmation de l’application" });

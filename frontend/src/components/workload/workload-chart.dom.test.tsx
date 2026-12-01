@@ -231,7 +231,8 @@ describe("the workload of a project", () => {
 
   it("draws its axis of months from the totals of the server, not from the roles [WF-DEV-0070-A]", async () => {
     // A variant of the example, not an answer of the fake back: the totals run one month past the
-    // last month of the example, which moves the upper bound of the axis, a tick every six months, to July 2030.
+    // last month of the example, which moves the upper bound of the axis, a tick every six months,
+    // to July 2030.
     expect(WORKLOAD.monthly_totals.at(-1)?.month).toBe("2029-08");
     workload((plan) => ({
       ...plan,

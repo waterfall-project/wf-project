@@ -24,13 +24,13 @@
  * its commands of a row were pressed again each second until the row answered, and the server
  * action answering past that second, a click pressed again then waited for the command its answer
  * had just taken away — or pressed the other one —, the state shared with no other path. Its
- * commands are now pressed until the request of their action is sent, and never after, by `pressOnce`
- * (#3252); it shows the deactivated ones by the filter of the state of each table, which replaced the
- * switch of the screen (US-2090, #3076, #3191). The path of
- * the deactivation of a nature failed for a cause of its own (#3190): it awaited the reactivation of
- * a row the page read anew had taken out of a list without the deactivated; in service it now reads
- * its nature alone, the deactivated shown. Neither failure was a state another path left, nor the
- * load of the API, which answered their writes within about a second (US-2060).
+ * commands are now pressed until the request of their action is sent, and never after, by
+ * `pressOnce` (#3252); it shows the deactivated ones by the filter of the state of each table,
+ * which replaced the switch of the screen (US-2090, #3076, #3191). The path of the deactivation of
+ * a nature failed for a cause of its own (#3190): it awaited the reactivation of a row the page
+ * read anew had taken out of a list without the deactivated; in service it now reads its nature
+ * alone, the deactivated shown. Neither failure was a state another path left, nor the load of the
+ * API, which answered their writes within about a second (US-2060).
  */
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
@@ -56,9 +56,9 @@ import {
 } from "./deactivated-costs";
 
 /**
- * A command of a row pressed once (`pressOnce`), its action answered (`answerOf`), and no command of
- * the page busy any more (`aria-busy`) before the state of the row is affirmed: the answer puts the
- * opposite command in the place of the one pressed, and a state affirmed while the first still
+ * A command of a row pressed once (`pressOnce`), its action answered (`answerOf`), and no command
+ * of the page busy any more (`aria-busy`) before the state of the row is affirmed: the answer puts
+ * the opposite command in the place of the one pressed, and a state affirmed while the first still
  * waits is read at the wrong moment (#3448).
  */
 async function pressSettled(
@@ -91,7 +91,10 @@ const ROW_COUNT = String(ROWS_READ + 2);
  * the service takes 2014 (index 5), which no other path writes.
  */
 const RATE_CELL = inService ? 5 : 6;
-/** The address that reads the grid of the rates by code, as the fake back serves it: the service has no other order. */
+/**
+ * The address that reads the grid of the rates by code, as the fake back serves it: the service has
+ * no other order.
+ */
 const BY_CODE = "/reference/costs?sort_by=code&sort_order=asc";
 
 test("reads the settings of the costs outside any project with no mock-up notice, and enters a rate on the dense grid of the hourly rates, the service keeping it (US-0250) @shared [WF-REF-0050-A]", async ({
@@ -104,7 +107,8 @@ test("reads the settings of the costs outside any project with no mock-up notice
   // The service keeps what is written: the screen no longer says the opposite.
   await expect(page.getByRole("note")).toHaveCount(0);
 
-  // The grid of the rates: a row for each category of labour over fifteen years, its totals row at the foot.
+  // The grid of the rates: a row for each category of labour over fifteen years, its totals row at
+  // the foot.
   const grid = page.getByRole("grid", { name: "Grille des taux horaires" });
   await expect(grid).toHaveAttribute("aria-rowcount", ROW_COUNT);
   await expect(grid.getByRole("columnheader", { name: "2012", exact: true })).toBeVisible();
@@ -127,7 +131,8 @@ test("reads the settings of the costs outside any project with no mock-up notice
     await expect(rate).toBeFocused({ timeout: 1_000 });
   }).toPass({ timeout: WORKING });
   if (!inService) {
-    // The fake back keeps nothing: the cell is empty. The service may hold the rate of a run before.
+    // The fake back keeps nothing: the cell is empty. The service may hold the rate of a run
+    // before.
     await expect(rate).toHaveText("");
   }
   // What is typed differs from what the fake back answers: the cell shows the answer, which the
@@ -223,7 +228,8 @@ for (const { width, height } of WINDOWS) {
     for (const box of [first, second, third]) {
       expect(box.height).toBeLessThanOrEqual(height);
     }
-    // The rates, a hundred and fifty rows, fill the window at most: their totals are one scroll away.
+    // The rates, a hundred and fifty rows, fill the window at most: their totals are one scroll
+    // away.
     await scroller(rates).evaluate((element) => {
       element.scrollIntoView({ block: "end" });
     });
@@ -515,10 +521,11 @@ test("creates a category and enters a rate beside it, the page read anew droppin
 
   // A rate entered on the grid, in a cell the witness leaves empty (MO-003 holds none for 2015, the
   // cell of the example of `setHourlyRate`, which is where the fake back answers), so that no rate
-  // of the witness is overwritten; in the fake back the first path enters the same rate in it. Answered by the
-  // service — by that example at the fake back. The page the creation read anew may arrive before the rate leaves, between its leaving and its answer, or
-  // after it: the same address read anew drops neither the cell pending nor its answer (défaut
-  // n° 22 de `typescript.md`), and the path does not depend on the order.
+  // of the witness is overwritten; in the fake back the first path enters the same rate in it.
+  // Answered by the service — by that example at the fake back. The page the creation read anew may
+  // arrive before the rate leaves, between its leaving and its answer, or after it: the same
+  // address read anew drops neither the cell pending nor its answer (défaut n° 22 de
+  // `typescript.md`), and the path does not depend on the order.
   const grid = page.getByRole("grid", { name: "Grille des taux horaires" });
   const mechanical = rowAt(grid, 3);
   // The code, the label, the state, then 2012 to 2015.
@@ -544,8 +551,9 @@ test("deactivates a nature from its row, the row showing what the service or the
   // In service the path reads its nature alone (`type_search`), every state shown (`all`): on the
   // list of the active ones alone the row of the nature deactivated left the grid as soon as the
   // page was read anew (`readAnew`), at once when Next applied the answer of the action with that
-  // reading, and the reactivation it offers was then never seen — the failures of the queue of 2026-11-14, one
-  // deactivation answered 200 and the grid read anew in less than two seconds (#3190).
+  // reading, and the reactivation it offers was then never seen — the failures of the queue of
+  // 2026-11-14, one deactivation answered 200 and the grid read anew in less than two seconds
+  // (#3190).
   const suffix = String(Date.now() % 1_000_000);
   const code = `NE-${suffix}`;
   await page.goto(
@@ -609,12 +617,12 @@ test("presents fixed the type of a nature whose category is employed, with its c
   await expect(deactivation).not.toHaveAttribute("aria-disabled", "true");
 
   // The type of the labour, whose categories the estimate employs, bear rates and serve roles, is
-  // fixed with its conditions (EP-14/L42r). The service plays two of the three with certainty, those
-  // of the rates and of the roles; the one of the estimates may be present or absent there, the
-  // journeys of EP-07 writing labour lines into the shared installation in an order not fixed. The
-  // fake back and the unit tests carry it.
-  // Une commande momentanément impossible est présentée indisponible, avec la condition qui manque.
-  // Its modification is opened from its row, pressed again until React opens it.
+  // fixed with its conditions (EP-14/L42r). The service plays two of the three with certainty,
+  // those of the rates and of the roles; the one of the estimates may be present or absent there,
+  // the journeys of EP-07 writing labour lines into the shared installation in an order not fixed.
+  // The fake back and the unit tests carry it. Une commande momentanément impossible est présentée
+  // indisponible, avec la condition qui manque. Its modification is opened from its row, pressed
+  // again until React opens it.
   const form = page.getByRole("dialog", { name: "Modifier « Main-d'œuvre »" });
   await expect(async () => {
     if (!(await form.isVisible())) {
@@ -641,20 +649,21 @@ test("presents fixed the type of a nature whose category is employed, with its c
 });
 
 /**
- * What a command to delete is called: the settings of the costs offer none (WF-REF-0010-A). « Effacer
- * les filtres », which the chips of the filters of a table bring, lifts filters and deletes nothing.
+ * What a command to delete is called: the settings of the costs offer none (WF-REF-0010-A). «
+ * Effacer les filtres », which the chips of the filters of a table bring, lifts filters and deletes
+ * nothing.
  */
 const DELETION = /supprim|effac(?!er les filtres)|delete/i;
 
 /*
- * The deactivated natures and categories, in two paths (#5334). They were one, which made its nature
- * and its category by the screen, deactivated them, showed them, reactivated them and proposed them
- * to the form of a role, and read the page seven times: in the queue, under three workers, it took
- * 55 s to 1.4 min against the 90 s `test.slow` gives it (runs 46374449366 to 46393049622), and
- * overran them twice (46397335513, 46461269854), each read of `/reference/costs` taking 5 to 10 s
- * there. Each path now makes what it does not prove by the API, under the token of its account —
- * a nature of labour and a category under it, deactivated for the second —, and leaves its nature
- * deactivated by the API, as the other paths leave theirs, whatever its end.
+ * The deactivated natures and categories, in two paths (#5334). They were one, which made its
+ * nature and its category by the screen, deactivated them, showed them, reactivated them and
+ * proposed them to the form of a role, and read the page seven times: in the queue, under three
+ * workers, it took 55 s to 1.4 min against the 90 s `test.slow` gives it (runs 46374449366 to
+ * 46393049622), and overran them twice (46397335513, 46461269854), each read of `/reference/costs`
+ * taking 5 to 10 s there. Each path now makes what it does not prove by the API, under the token of
+ * its account — a nature of labour and a category under it, deactivated for the second —, and
+ * leaves its nature deactivated by the API, as the other paths leave theirs, whatever its end.
  */
 
 test("shows the deactivated natures and categories by the filter of the state of each table, offers no deletion, proposes only the active natures to a category, and keeps the state of a table for the account (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
@@ -737,11 +746,11 @@ test("shows the deactivated natures and categories by the filter of the state of
       await pick(page, "État des objets de « Natures de coût »", "Désactivés", "radio");
       await expect(page).toHaveURL(/type_is_active=false/, { timeout: WORKING });
       await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible();
-      // The grid read under the filter before its absence is counted: the filter does not go through
-      // the transition of the grid (`aria-busy` may never rise), and the row of the nature, there
-      // before, would leave a zero that proves nothing. The answer to the contradictory reading — the
-      // active nature searched, the deactivated ones alone — has a row of its own, which says no
-      // line answers: seen, the table is the one read under the filter (#5372).
+      // The grid read under the filter before its absence is counted: the filter does not go
+      // through the transition of the grid (`aria-busy` may never rise), and the row of the nature,
+      // there before, would leave a zero that proves nothing. The answer to the contradictory
+      // reading — the active nature searched, the deactivated ones alone — has a row of its own,
+      // which says no line answers: seen, the table is the one read under the filter (#5372).
       await expect(
         natures.getByRole("gridcell", { name: "Aucune ligne ne répond à la demande." }),
       ).toBeVisible({
@@ -749,8 +758,8 @@ test("shows the deactivated natures and categories by the filter of the state of
       });
       await expect(active).toHaveCount(0, { timeout: WORKING });
     }
-    // Every category, the chip of their state lifted: the one under the nature, deactivated with it,
-    // names the nature it is employed under.
+    // Every category, the chip of their state lifted: the one under the nature, deactivated with
+    // it, names the nature it is employed under.
     await liftState(categoriesRegion, "Actifs (par défaut)").click();
     await expect(page).toHaveURL(/category_is_active=all/, { timeout: WORKING });
     await expect(stateChip(categoriesRegion, "")).toHaveCount(0);

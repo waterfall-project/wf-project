@@ -15,26 +15,26 @@ import { isServerAction } from "./server-action";
 
 // The timelines screen is served by the service (US-1400). The paths tagged `@shared` are played
 // against it with the witness it holds since the filler of US-1480/L2 loads its tasks (PRJ-001,
-// revisions 100 to 102) and its two timelines: the navigation from the planning (read only), the PNG
-// export and the two selections (WF-PLA-0140-A). The inscription on a project the run creates
+// revisions 100 to 102) and its two timelines: the navigation from the planning (read only), the
+// PNG export and the two selections (WF-PLA-0140-A). The inscription on a project the run creates
 // (WF-PLA-0060-A, the service path below) plays against it too: the account of the run is no
 // contributor of PRJ-001, #2193. The frieze and the focus (WF-IHM-0100-A) are played against the
 // service since the lines of the witness give its tasks the calendar of their role (#2594,
-// US-1570). On the fake back they prove the frieze is drawn alone and say so in an annotation, since
-// it draws every node whatever the timeline (#463): the lanes and the last rectangle are the
-// service's. The inscription on the
-// first task of the fake back (WF-PLA-0060-A, the first two paths) and the creation/deletion of a
-// timeline keep to the fake back, which is the only one to hold what they write.
+// US-1570). On the fake back they prove the frieze is drawn alone and say so in an annotation,
+// since it draws every node whatever the timeline (#463): the lanes and the last rectangle are the
+// service's. The inscription on the first task of the fake back (WF-PLA-0060-A, the first two
+// paths) and the creation/deletion of a timeline keep to the fake back, which is the only one to
+// hold what they write.
 //
-// The inscription of a task to a timeline, from the menu of its cell (US-0480, WF-PLA-0060), against
-// the fake back. It keeps nothing: it serves the first example of each read, and the first of
-// `setNodeTracking` whatever was sent, the task « Revue de conception » inscribed to the timeline
-// « Revue client » — the answer the grid shows in place of the row it read. What the grid sends is
-// proven by `choice-menu.dom.test.tsx`; the journey proves the menu, the answer shown in the column
-// that the account shows, and the sentence the screen says, in a browser. The journey reads the
-// structure by a mark the generator writes (`test_the_marks_the_journeys_read`): row 5, the task
-// « Revue de conception », not yet inscribed to a timeline; and by ranks among the tasks, which
-// `test_the_ranks_among_the_tasks_the_planning_journeys_read` holds (tools/tests/
+// The inscription of a task to a timeline, from the menu of its cell (US-0480, WF-PLA-0060),
+// against the fake back. It keeps nothing: it serves the first example of each read, and the first
+// of `setNodeTracking` whatever was sent, the task « Revue de conception » inscribed to the
+// timeline « Revue client » — the answer the grid shows in place of the row it read. What the grid
+// sends is proven by `choice-menu.dom.test.tsx`; the journey proves the menu, the answer shown in
+// the column that the account shows, and the sentence the screen says, in a browser. The journey
+// reads the structure by a mark the generator writes (`test_the_marks_the_journeys_read`): row 5,
+// the task « Revue de conception », not yet inscribed to a timeline; and by ranks among the tasks,
+// which `test_the_ranks_among_the_tasks_the_planning_journeys_read` holds (tools/tests/
 // test_mockstructure.py): row 5 is the 4th task, row 6, the milestone after it, the 5th.
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -82,7 +82,8 @@ test("inscribes a task to a timeline from the menu of its cell, sees it in the c
   await boxes.getByRole("menuitemcheckbox", { name: "Revue client" }).click();
   await expect(page.getByText(SAID)).toBeVisible({ timeout: WORKING });
   await expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
-  // The row answered stands in place of the row read: the task is in the column, and its box checked.
+  // The row answered stands in place of the row read: the task is in the column, and its box
+  // checked.
   await expect(review.getByRole("gridcell").nth(at.timelines)).toHaveText("Revue client", {
     timeout: WORKING,
   });
@@ -93,8 +94,8 @@ test("inscribes a task to a timeline from the menu of its cell, sees it in the c
   );
 
   // Taken out: the same menu unchecks it, and the screen says the timelines were updated again.
-  // The write is a server action, the one of the second click: the whole list, empty once the task is
-  // taken out.
+  // The write is a server action, the one of the second click: the whole list, empty once the task
+  // is taken out.
   const removal = page.waitForRequest(isServerAction);
   await again.getByRole("menuitemcheckbox", { name: "Revue client" }).click();
   expect((await removal).postData()).toContain('"entries":[]');
@@ -254,7 +255,8 @@ test("keeps the rectangle the keyboard reaches in view on a zoomed axis, and cut
   expect(await commissioning.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
     true,
   );
-  // Zoomed in until the axis outgrows the frame, the first rectangle is in view and the last is not.
+  // Zoomed in until the axis outgrows the frame, the first rectangle is in view and the last is
+  // not.
   const zoomIn = page.getByRole("button", { name: "Zoom avant" });
   // The finest level is the day: the button is unavailable once it is reached, reached still to say
   // why in its tooltip (US-0580).
@@ -455,7 +457,8 @@ test("shows a task once inscribed to a timeline the path made, and no longer onc
   // Une tâche inscrite apparaît dans la chronologie et disparaît lorsqu'elle est retirée.
   test.skip(!inService, "the fake back keeps no inscription: the grid test above proves the menu");
   test.slow();
-  // The account of the run is no contributor of PRJ-001 (#2193): the path writes on its own project.
+  // The account of the run is no contributor of PRJ-001 (#2193): the path writes on its own
+  // project.
   const own = await createOwnProject(page, "Chronologies");
   await openRevision(page, own);
   const base = revisionOf(own, page.url());

@@ -19,9 +19,9 @@ import { useOrgGestures } from "./org-gestures";
 import { type OrgNode } from "./resource-grids";
 import { type NodeOffered, OrgNodeList } from "./resource-lists";
 
-// The gestures of the tree of the organisation (US-3710): under a node, to the root, each written by
-// `updateOrgNode`, the node whole. The adapter is driven through a row and its menu, as the engine's
-// own tests do (`gesture-engine.dom.test.tsx`), and proven in the grid of the nodes.
+// The gestures of the tree of the organisation (US-3710): under a node, to the root, each written
+// by `updateOrgNode`, the node whole. The adapter is driven through a row and its menu, as the
+// engine's own tests do (`gesture-engine.dom.test.tsx`), and proven in the grid of the nodes.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));

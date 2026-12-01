@@ -18,20 +18,20 @@
  * The answers belong to the address they were written at (`reread`): a page read anew there —
  * `refresh` after a write elsewhere on the screen — keeps what was answered of a row while it is
  * newer than the row read anew, by the counter of the object written where the grid can tell
- * (`GridConfig.fresher`, `RowPart.versioned`); where it cannot, while the reading anew reads the row
- * as the one before did, the server having said nothing newer of it. A reading asked once the writes
- * answered — a grid compared to a base reads its comparison anew (`askedAnew`) — is newer than every
- * answer taken before it was asked, whatever their counters say: it takes their place, the marks it
- * carries with it, and only the answers given since stay laid over it.
+ * (`GridConfig.fresher`, `RowPart.versioned`); where it cannot, while the reading anew reads the
+ * row as the one before did, the server having said nothing newer of it. A reading asked once the
+ * writes answered — a grid compared to a base reads its comparison anew (`askedAnew`) — is newer
+ * than every answer taken before it was asked, whatever their counters say: it takes their place,
+ * the marks it carries with it, and only the answers given since stay laid over it.
  *
  * Which reading answers which demand is not told: the router may read once for two demands close
  * together, and a demand that fails reads nothing. So the first reading anew answers every demand
  * awaited, and takes the place of every answer taken before the latest of them was asked: a summary
  * a second write recalculated, at its version, never keeps out the marks of a reading read once for
- * both, and no demand left unread waits for a reading that has nothing to do with it. A reading read
- * for the first demand alone, before the second write was done, takes the place of that write too —
- * its counters say nothing on a fake back, which keeps nothing — until the reading of the second
- * demand brings it back.
+ * both, and no demand left unread waits for a reading that has nothing to do with it. A reading
+ * read for the first demand alone, before the second write was done, takes the place of that write
+ * too — its counters say nothing on a fake back, which keeps nothing — until the reading of the
+ * second demand brings it back.
  *
  * Pure, and neither server nor client: the cells written keep one of these by address, and change
  * it in their callbacks alone — a render lays a copy over a reading anew (`copyAnswers`).
@@ -60,7 +60,10 @@ export interface Answers<Row, Totals> {
   readTotals: Totals | undefined;
   /** The rows answered whole, by their key. */
   readonly rows: Map<string, Answered<Row>>;
-  /** The rows each answer wrote, by its place among the writes, which judge it whole on a reading anew. */
+  /**
+   * The rows each answer wrote, by its place among the writes, which judge it whole on a reading
+   * anew.
+   */
   readonly writtenBy: Map<number, readonly Row[]>;
   /** The parts of a row answered alone, by the key of the row, in the order of their answers. */
   readonly parts: Map<string, readonly AnsweredPart<Row>[]>;
@@ -303,7 +306,8 @@ function verdictsOf<Row, Totals>(
   // another write was under way and asked nothing itself —, gives way to it, its totals with it
   // (#3804). What this drops is caught up with: the write done that gave the answer laid the flag
   // of a screen to read anew, which stays until the write under way ends — answered, refused or
-  // failed alike (`settle`) —, and that reading brings the grid again. Without a demand, nothing is said.
+  // failed alike (`settle`) —, and that reading brings the grid again. Without a demand, nothing is
+  // said.
   const demanded = outdated !== Number.NEGATIVE_INFINITY;
   return {
     get: (order) => {
@@ -375,13 +379,13 @@ function forget<Row, Totals>(answers: Answers<Row, Totals>): void {
 /**
  * Lay the answers over a reading anew of their address, each answer judged whole: the rows it wrote
  * against those read anew, by their counter (`fresher`) — an answer newer than the reading keeps
- * all it gave, the rows it changed besides those it wrote, the summaries above them, and its totals,
- * whatever they read anew; one the reading caught up with gives way to it all. Where the counters say
- * nothing, each value stays while the reading anew reads its row — or its totals — as the reading
- * before did, the server having said nothing newer of it: a write answered before the reading
- * caught up, or the fake back, which keeps nothing. A part that judges by its own counter stays while
- * it changes the row read anew. A row the reading anew no longer holds is let go. A later answer
- * still prevails over an earlier one for the same row, as when they were taken.
+ * all it gave, the rows it changed besides those it wrote, the summaries above them, and its
+ * totals, whatever they read anew; one the reading caught up with gives way to it all. Where the
+ * counters say nothing, each value stays while the reading anew reads its row — or its totals — as
+ * the reading before did, the server having said nothing newer of it: a write answered before the
+ * reading caught up, or the fake back, which keeps nothing. A part that judges by its own counter
+ * stays while it changes the row read anew. A row the reading anew no longer holds is let go. A
+ * later answer still prevails over an earlier one for the same row, as when they were taken.
  *
  * The first reading anew answers every demand awaited (`asked`): it takes the place of every answer
  * taken before the latest demand, whatever the counters say — a summary recalculated keeps its

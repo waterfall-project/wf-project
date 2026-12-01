@@ -13,8 +13,8 @@
  * Each end — a task succeeded, failed, or whose follow-up the API interrupted — adds a line to
  * a log, which the shell reads out: the ends add up, none replaces the one before. A success or a
  * failure adds a card too, which the shell floats in the corner of the window until it is opened or
- * closed (`end-cards.tsx`): the file of an export downloaded by itself, its card no longer offers it
- * — served once (WF-DAT-0120) —; refused, its card tells why. Signing out forgets them all.
+ * closed (`end-cards.tsx`): the file of an export downloaded by itself, its card no longer offers
+ * it — served once (WF-DAT-0120) —; refused, its card tells why. Signing out forgets them all.
  *
  * A task is followed from the screen that started it, from what the tab kept of it across a
  * reload, or from the list of the tasks of its user the API gives — started from another tab or
@@ -56,8 +56,8 @@ const ENDING: Readonly<Record<TaskStatus, EndKind | undefined>> = {
  * Whether the result of a task is a file to download (`getBackgroundTaskResult`), for every kind of
  * the contract: an export's alone. Another gives its result to read where its object shows — the
  * report of a reading of the accounts on the screen of the accounts, a backup in their list —, and
- * the entry offers to read the screen anew, never to download it. A kind the contract adds fails the
- * type check until it is classified here.
+ * the entry offers to read the screen anew, never to download it. A kind the contract adds fails
+ * the type check until it is classified here.
  */
 const FILE_RESULT: Readonly<Record<TaskKind, boolean>> = {
   import_analysis: false,
@@ -170,9 +170,15 @@ export interface EndLine {
 
 /** The card of an end: the line of the log, and what became of the file it offers. */
 export interface EndCardLine extends EndLine {
-  /** Whether the file was downloaded by itself: served once (WF-DAT-0120), the card no longer offers it. */
+  /**
+   * Whether the file was downloaded by itself: served once (WF-DAT-0120), the card no longer offers
+   * it.
+   */
   readonly delivered?: boolean | undefined;
-  /** What the route of the result refused when the file was to download by itself: the card tells it. */
+  /**
+   * What the route of the result refused when the file was to download by itself: the card tells
+   * it.
+   */
   readonly refusal?: ResultRefusal | undefined;
 }
 
@@ -227,7 +233,8 @@ export type TrackingEvent =
   | { readonly type: "card_delivered"; readonly id: number }
   /**
    * The file of the card of an end refused when it was to download by itself, by the identifier of
-   * its line — and the task it ended, whose entry tells the refusal when the card is closed already.
+   * its line — and the task it ended, whose entry tells the refusal when the card is closed
+   * already.
    */
   | {
       readonly type: "card_refused";
@@ -270,8 +277,8 @@ function projectOf(path: string): string | undefined {
 
 /**
  * Whether the screen shown — its path — is read anew once a task has ended (#3103): a task that
- * succeeded or failed, never a follow-up interrupted, which says nothing of the task; started from a
- * screen of the same project — the revisions after a marking, the imports after an import —, or,
+ * succeeded or failed, never a follow-up interrupted, which says nothing of the task; started from
+ * a screen of the same project — the revisions after a marking, the imports after an import —, or,
  * outside a project, from the same screen — a backup. A task found again, its screen unknown, reads
  * nothing anew.
  */
@@ -284,7 +291,9 @@ export function readsAnew({ end, from }: Pick<EndLine, "end" | "from">, shown: s
   return project === undefined ? started === shown : project === projectOf(shown);
 }
 
-/** The log with one more end, kept whole: `tracking` keeps its last lines once the cards are made. */
+/**
+ * The log with one more end, kept whole: `tracking` keeps its last lines once the cards are made.
+ */
 function logged(
   log: readonly EndLine[],
   end: EndKind,
@@ -425,8 +434,8 @@ function found(state: Tracking, tasks: readonly BackgroundTask[]): Tracking {
 
 /**
  * The cards once the log has changed: one more, on top, for each success or failure logged since —
- * a follow-up interrupted has none —, then the log cut to its last lines: ends logged at once beyond
- * them each have their card all the same.
+ * a follow-up interrupted has none —, then the log cut to its last lines: ends logged at once
+ * beyond them each have their card all the same.
  */
 function carded(before: Tracking, after: Tracking): Tracking {
   if (after.log === before.log) {

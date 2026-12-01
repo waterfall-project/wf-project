@@ -4,9 +4,9 @@
  * The cells of the grid of the actual costs that show more than a value formatted: the sub-project
  * a line is charged to, by its code and its label as the server resolves them, or that it is
  * charged to the project alone — with the code read in its OTP element when the file gave one that
- * no sub-project of the project bears (WF-CRE-0020); whether it is in the tracked scope, in words and by
- * an icon, never by a colour alone (WF-CRE-0030). The columns of the file kept for information
- * are columns of their own (`costGrid`), their values as imported — never translated
+ * no sub-project of the project bears (WF-CRE-0020); whether it is in the tracked scope, in words
+ * and by an icon, never by a colour alone (WF-CRE-0030). The columns of the file kept for
+ * information are columns of their own (`costGrid`), their values as imported — never translated
  * (WF-CRE-0010). And, where the user may exclude a line or reinstate it, its number of document, a
  * link that shows its place in the tracked scope to change it (WF-CRE-0040), out of the order of
  * tabulation, the grid being one stop, which follows it on Enter (`grid-keyboard.ts`).

@@ -67,8 +67,8 @@ export const ROW_NUMBER_WIDTH = 48;
 const DIFF_MARK_WIDTH = 32;
 
 /**
- * The columns of the table, from those of the configuration: the marks of a difference first, if the
- * grid reads any, then the row numbers, if any.
+ * The columns of the table, from those of the configuration: the marks of a difference first, if
+ * the grid reads any, then the row numbers, if any.
  */
 function tableColumns<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,

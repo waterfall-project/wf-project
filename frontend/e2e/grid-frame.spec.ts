@@ -58,7 +58,10 @@ const FILTERED = [
 /** The least width, in points, that a filter of the bar keeps when the bar is short of room. */
 const FILTER_FLOOR = 90;
 
-/** The height of a bar on one line, in pixels, as measured on every screen: its buttons and its search are 28 high. */
+/**
+ * The height of a bar on one line, in pixels, as measured on every screen: its buttons and its
+ * search are 28 high.
+ */
 const ONE_LINE = 28;
 /** The half point a sub-pixel layout adds to a height measured against ONE_LINE. */
 const SUBPIXEL = 0.5;
@@ -91,7 +94,9 @@ interface Measure {
   readonly narrowBar: {
     readonly width: number;
     readonly height: number;
-    /** The widths of the children of the bar, and the gap between them, as laid out when narrowed. */
+    /**
+     * The widths of the children of the bar, and the gap between them, as laid out when narrowed.
+     */
     readonly children: readonly number[];
     readonly gap: number;
     /** The width of the search, a child with the role of one, when the bar is narrowed. */
@@ -122,8 +127,8 @@ function measureGrids(page: Page): Promise<Measure[]> {
       const box = frame.getBoundingClientRect();
       const covered: string[] = [];
       // The separator of the Gantt lies over the frame by design (US-3730): it is its handle — the
-      // vertical one so named, no wider than its zone of grasp. Any other separator, the handle of the
-      // panel « Détails » included, covers nothing of the frame (#5295).
+      // vertical one so named, no wider than its zone of grasp. Any other separator, the handle of
+      // the panel « Détails » included, covers nothing of the frame (#5295).
       const handle = (next: Element, rect: DOMRect): boolean =>
         next.getAttribute("role") === "separator" &&
         next.getAttribute("aria-orientation") === "vertical" &&
@@ -143,10 +148,10 @@ function measureGrids(page: Page): Promise<Measure[]> {
         level = level.parentElement;
       }
       const line = lineOf(bar);
-      // The height a bar takes in the column of the screen: its box less its negative margins. A bar
-      // that scrolls pads its box by 4 points a side and pulls it back by as much (`-my-1 py-1`),
-      // room for the focus ring that it would otherwise clip (#3459); the box grows, the screen
-      // does not lose a point, and it is the point lost that this measures.
+      // The height a bar takes in the column of the screen: its box less its negative margins. A
+      // bar that scrolls pads its box by 4 points a side and pulls it back by as much
+      // (`-my-1 py-1`), room for the focus ring that it would otherwise clip (#3459); the box
+      // grows, the screen does not lose a point, and it is the point lost that this measures.
       const occupied = (element: HTMLElement): number => {
         const style = getComputedStyle(element);
         return (
@@ -217,9 +222,9 @@ for (const address of SCREENS) {
           grid.narrowBar.height,
           `the narrowed bar of ${where} on one line`,
         ).toBeLessThanOrEqual(ONE_LINE + SUBPIXEL);
-        // The bar narrowed scrolls rather than squeezes: what it holds, its scroll width, is the sum
-        // of the least its children take, gaps included; none is squeezed under its own minimum,
-        // the search keeping its `min-w-24` (96 points).
+        // The bar narrowed scrolls rather than squeezes: what it holds, its scroll width, is the
+        // sum of the least its children take, gaps included; none is squeezed under its own
+        // minimum, the search keeping its `min-w-24` (96 points).
         const { children, gap, width } = grid.narrowBar;
         const least = children.reduce((sum, each) => sum + each, 0) + gap * (children.length - 1);
         expect(
@@ -328,7 +333,8 @@ for (const { address, neighbours } of [
     await open(page, address, { width: 1440, height: 900 });
     // The bar pads its box by 4 points a side and pulls it back by as much (`-my-1 py-1`): when the
     // column of the screen spaces its children by less, the box lies over a neighbour. Each edge of
-    // the box, taken a point inside, is the bar's; each edge of a neighbour, a point inside, is its own.
+    // the box, taken a point inside, is the bar's; each edge of a neighbour, a point inside, is its
+    // own.
     const hit = await page
       .locator("[data-grid-toolbar]")
       .first()
@@ -471,7 +477,8 @@ test("the height of a grid is measured again when the panel of its filters or th
   expect(shut.bottom - shut.top).toBeGreaterThan(opened.bottom - opened.top);
   await expectTotalsInWindow();
 
-  // A filter on: its chip under the bar pushes the frame down, bounded still; lifted, it comes back.
+  // A filter on: its chip under the bar pushes the frame down, bounded still; lifted, it comes
+  // back.
   await open(page, `${address}?object_kind=risk`, { width: 1366, height });
   const chipped = await frameBox(page);
   expect(chipped.top).toBeGreaterThan(closed.top);
@@ -506,11 +513,11 @@ test("a grid of a few rows is no taller than its content, in a window that would
 /**
  * The screens whose key figures lie in cards above their grid (US-0550), at the two widths of the
  * harness, in a window 768 high: the totals of the grid stay in the window at both. Two ways hold
- * the criterion at 911 (US-0710, #1209): on the estimate and the remaining to commit, `folded`, the cards are
- * folded into a summary that unfolds (`FoldingFigures`, below 1024 points) and are hidden; on the
- * others they stay visible, the actual costs, whose grid and journal of imports lie one under the
- * other below 1024, bounding the grid to the height of the window less where it starts
- * (`useRoomBelow`, `max-h-svh` alone not being enough). The risks always draw the chart of
+ * the criterion at 911 (US-0710, #1209): on the estimate and the remaining to commit, `folded`, the
+ * cards are folded into a summary that unfolds (`FoldingFigures`, below 1024 points) and are
+ * hidden; on the others they stay visible, the actual costs, whose grid and journal of imports lie
+ * one under the other below 1024, bounding the grid to the height of the window less where it
+ * starts (`useRoomBelow`, `max-h-svh` alone not being enough). The risks always draw the chart of
  * their matrix between the cards and the grid (US-3810): the page scrolls to the grid, and the
  * totals stay in the window once it is reached (`scrolls`).
  */
@@ -603,7 +610,10 @@ interface Width {
   readonly lined: readonly { readonly column: string; readonly pinned: boolean }[];
   /** Whether the words of the caption of the totals are cut; none for a grid without totals. */
   readonly cut: boolean | undefined;
-  /** The right edge of the pages under the table, if the screen sets some beside it, and the frame's. */
+  /**
+   * The right edge of the pages under the table, if the screen sets some beside it, and the
+   * frame's.
+   */
   readonly pages: number | undefined;
   readonly right: number;
 }

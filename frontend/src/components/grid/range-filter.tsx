@@ -10,18 +10,18 @@
  * (`filters.ts`), back to the first page of a list the server pages; a side left empty is no bound.
  * Each column is one command, « du … au … », applied on Enter or on leaving the form with something
  * typed — no button to press (#2916); leaving does not take the focus back from where it went.
- * A bound that is not a number of the language — or an amount of more than two decimals — is said at
- * its field, which takes the focus, and nothing is asked. The server filters, never the front, and
- * decides alone whether the bounds hold: a bound it refuses (422) — not a number of its type, an
- * upper bound below the lower one, which it names, the year of the rate missing — is said at its
+ * A bound that is not a number of the language — or an amount of more than two decimals — is said
+ * at its field, which takes the focus, and nothing is asked. The server filters, never the front,
+ * and decides alone whether the bounds hold: a bound it refuses (422) — not a number of its type,
+ * an upper bound below the lower one, which it names, the year of the rate missing — is said at its
  * field, which takes the focus when the list comes back refused. A filter may go with one more
  * choice — the year whose rate is bounded (`scope`) —, written while a bound is, lifted with the
  * last. A change goes on from the address last asked (`usePendingAddress`): a sort under way is
  * kept. What is entered is dated by the bounds and the choice of the address (`useDatedEntry`): the
  * bounds the address changes — sent and arrived, or back in the history — show anew, what was typed
  * and not sent given up, what was typed while the bounds sent were on their way kept, and the form,
- * never remounted, keeps the focus where it was. The button that lifts the bounds goes with the last
- * of them: lifting gives the focus to the first field of the bounds, never to the body of the
+ * never remounted, keeps the focus where it was. The button that lifts the bounds goes with the
+ * last of them: lifting gives the focus to the first field of the bounds, never to the body of the
  * document.
  *
  * Each field is named by its column and its side, both written beside it (« Heures par mois »,
@@ -104,7 +104,9 @@ export interface RangeFilterProps {
   /** The figure each bound is: an exact decimal, an amount, a depth, a count, a size in bytes. */
   readonly kind: FigureKind;
   readonly scope?: RangeScope | undefined;
-  /** The parameter of the page of a list the server pages, which a filter takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a filter takes back to its first.
+   */
   readonly page?: string | undefined;
 }
 
@@ -162,7 +164,9 @@ function figureOf(read: Read): string | undefined {
   return "figure" in read ? read.figure : undefined;
 }
 
-/** The sentence that says why a field is wrong: a fault of what was typed, or a refusal of the API. */
+/**
+ * The sentence that says why a field is wrong: a fault of what was typed, or a refusal of the API.
+ */
 function useProblem(): (fault: Fault | undefined, refusal: BoundRefusal | undefined) => string {
   const t = useTranslations("grid.range");
   const errors = useTranslations("errors");
@@ -181,7 +185,9 @@ function useProblem(): (fault: Fault | undefined, refusal: BoundRefusal | undefi
   };
 }
 
-/** The two fields of a column, each named by the column and its side, and what is wrong with them. */
+/**
+ * The two fields of a column, each named by the column and its side, and what is wrong with them.
+ */
 function ColumnFields({
   column,
   texts,
@@ -398,7 +404,8 @@ function SharedRangeFilter({ label, columns, kind, scope, page }: RangeFilterPro
       send(texts);
     }
   };
-  // Leaving the form with something typed applies it, without taking the focus back from where it went.
+  // Leaving the form with something typed applies it, without taking the focus back from where it
+  // went.
   const leave = (event: FocusEvent<HTMLFormElement>) => {
     const next = event.relatedTarget;
     if (next === null && !document.hasFocus()) {

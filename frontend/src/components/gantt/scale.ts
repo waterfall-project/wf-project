@@ -52,8 +52,9 @@ const HOURS_OF_DAY = { least: 1, most: 24 } as const;
 
 /**
  * The graduations of hours of a day, from the hours of a day of work of the installation — an exact
- * decimal of the contract (`Decimal`) —, computed on its digits, never through a floating point: the
- * nearest whole hour, half an hour up, from 1 to 24 (#1393). None for a text that is no decimal.
+ * decimal of the contract (`Decimal`) —, computed on its digits, never through a floating point:
+ * the nearest whole hour, half an hour up, from 1 to 24 (#1393). None for a text that is no
+ * decimal.
  */
 export function hoursOfDay(decimal: string): number | undefined {
   const digits = /^(-?)(\d+)(?:\.(\d+))?$/.exec(decimal);
@@ -179,8 +180,8 @@ export function revealedOffset(
 /**
  * The stretch of time the frame shows, widened so that it holds still while the drawing scrolls: in
  * whole days, from `first` to `last` — the axis —, snapped to half frames, so that it changes only
- * each half frame scrolled, and holds the frame wherever it stands in its step. The whole axis where
- * the drawing is fitted to its column, or the frame is not yet measured (US-3350).
+ * each half frame scrolled, and holds the frame wherever it stands in its step. The whole axis
+ * where the drawing is fitted to its column, or the frame is not yet measured (US-3350).
  */
 export function visibleSpan(
   axis: { readonly first: number; readonly last: number },

@@ -34,7 +34,8 @@ export function useRiskDialog(kept?: {
   // The opening that is open, set as it opens and closes — never in an effect, which a late answer
   // would pass before.
   const current = useRef<number>(undefined);
-  // Whether the screen the form was opened on is still shown, which a declaration answered leads from.
+  // Whether the screen the form was opened on is still shown, which a declaration answered leads
+  // from.
   const shown = useRef(true);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {

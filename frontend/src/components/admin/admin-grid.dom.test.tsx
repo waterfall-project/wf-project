@@ -131,7 +131,8 @@ function roleList(
   query: GridQuery<AccessRoleSort> = NO_QUERY,
   filters: RoleFilters = NO_ROLE_FILTER,
   shown: readonly AccessRole[] = roles,
-  // The panel of the filters is closed unless the account keeps it open: kept open for the tests that drive it.
+  // The panel of the filters is closed unless the account keeps it open: kept open for the tests
+  // that drive it.
   preferences: GridPreferences = { filters_open: true },
 ) {
   return inFrench(

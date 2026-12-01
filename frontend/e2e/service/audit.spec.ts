@@ -56,9 +56,10 @@ function inscription(page: Page, grid: string, label: string): Locator {
 }
 
 /**
- * Whether an inscription is dated of the moment it was made, give or take a minute, and presents the
- * day of that moment as the browser of its reader writes it in her language — the tag `formatLocale`
- * builds its formatters with —, not the day it is when the page is read, which midnight may change.
+ * Whether an inscription is dated of the moment it was made, give or take a minute, and presents
+ * the day of that moment as the browser of its reader writes it in her language — the tag
+ * `formatLocale` builds its formatters with —, not the day it is when the page is read, which
+ * midnight may change.
  */
 async function datedOfTheDay(row: Locator, after: number, locale: Locale): Promise<void> {
   const time = row.locator("time");

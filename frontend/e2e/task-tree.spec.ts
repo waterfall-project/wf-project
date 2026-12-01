@@ -17,7 +17,9 @@ const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const IN_REVISION = `/projects/${PROJECT}/revisions/${REVISION}`;
 
-/** The depth of the summaries of the planning, as the service says it for the request of the tree. */
+/**
+ * The depth of the summaries of the planning, as the service says it for the request of the tree.
+ */
 async function summaryDepth(browser: Browser, manager: LocalPerson | undefined): Promise<number> {
   if (manager === undefined) {
     throw new Error("a path in the service has its manager");
@@ -78,7 +80,8 @@ test("leads from the planning to its task tree, read only, its depth in the addr
   const depths = page.getByRole("navigation", { name: "Niveau affiché" });
   // Against the service the tree has the depth the service says (`meta.summary_depth`, #494), read
   // from the service itself, with the request the screen makes (the server of Next makes it, out of
-  // reach of the browser): the screen draws as many levels as it says, none being the project alone.
+  // reach of the browser): the screen draws as many levels as it says, none being the project
+  // alone.
   let summarized = false;
   if (inService) {
     const says = await summaryDepth(browser, manager);

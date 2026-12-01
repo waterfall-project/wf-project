@@ -10,21 +10,21 @@
  * nothing and dates nothing. Each answer has its place among the writes, and a row or totals a
  * later write answered are never taken back to an earlier one (`answers.ts`). A reading narrowed
  * by a search or a filter, whose totals the writes do not answer, reads them anew once its writes
- * all answered (`GridConfig.retotal`). A grid compared to a base is the one exception to the rule of
- * EP-02 (US-2340, decision of 2026-11-15): no write answers the marks of a comparison — which rows
- * differ from the base, the values of the base, the differences —, so once its writes all answered,
- * and one at least was done, it reads its screen anew, once (`CellRules.reread`, `router.refresh`),
- * as `retotal` reads the totals; the answers taken before it asked give way to that reading, those
- * given since stay laid over it, and the cursor and the cells under way are kept, the state of the
- * grid with them. Out of a comparison, nothing is read anew. Until the server answers, the cell
- * shows what was validated, as pending; a refusal leaves the row as it was, and is told as every
- * screen tells one (`OutcomeNotice`) — a session lost among them, which leads to the sign-in
- * page and back to the screen (WF-SEC-0020) —, the cell it refused named with it, which the grid
- * marks and has it describe (EP-14/L44d). A refusal by field is told by the reason of its field
- * (`byField`, #817.1), and only a refusal of the value marks the cell: the API out of reach, a
- * version gone stale or a session lost say nothing of what was entered (#819.2). A value the row
- * answered already holds writes nothing (#819.8). Each write is told the screen (`writing`), whose
- * gestures wait for it (#1224).
+ * all answered (`GridConfig.retotal`). A grid compared to a base is the one exception to the rule
+ * of EP-02 (US-2340, decision of 2026-11-15): no write answers the marks of a comparison — which
+ * rows differ from the base, the values of the base, the differences —, so once its writes all
+ * answered, and one at least was done, it reads its screen anew, once (`CellRules.reread`,
+ * `router.refresh`), as `retotal` reads the totals; the answers taken before it asked give way to
+ * that reading, those given since stay laid over it, and the cursor and the cells under way are
+ * kept, the state of the grid with them. Out of a comparison, nothing is read anew. Until the
+ * server answers, the cell shows what was validated, as pending; a refusal leaves the row as it
+ * was, and is told as every screen tells one (`OutcomeNotice`) — a session lost among them, which
+ * leads to the sign-in page and back to the screen (WF-SEC-0020) —, the cell it refused named with
+ * it, which the grid marks and has it describe (EP-14/L44d). A refusal by field is told by the
+ * reason of its field (`byField`, #817.1), and only a refusal of the value marks the cell: the API
+ * out of reach, a version gone stale or a session lost say nothing of what was entered (#819.2). A
+ * value the row answered already holds writes nothing (#819.8). Each write is told the screen
+ * (`writing`), whose gestures wait for it (#1224).
  *
  * The cells of a row leave one after the other: each is written from the row the server last
  * answered, so that the second carries the version the first gave it, whatever the pace of the
@@ -45,14 +45,15 @@
  * written is a failure of the service. A refusal stays told until the notice clears it, whatever
  * writes succeed after it. A navigation of the page waits for the writes under way, and does not
  * take place when one is refused: the refusal is told here, and the person decides; the grid gone,
- * its writes hold nothing (`useHeldWrites`, #688). Rows a paste wrote together take the place of those read the same way,
- * the cells of each row written after them starting from them (WF-IHM-0050). A cell written before
- * a paste and answered after it is taken as any answer, its place among the writes deciding which
- * of the two a row shows (#202); only its refusal is kept quiet when the paste wrote its row since
- * — the row shows the paste, the refusal no longer says anything of it.
+ * its writes hold nothing (`useHeldWrites`, #688). Rows a paste wrote together take the place of
+ * those read the same way, the cells of each row written after them starting from them
+ * (WF-IHM-0050). A cell written before a paste and answered after it is taken as any answer, its
+ * place among the writes deciding which of the two a row shows (#202); only its refusal is kept
+ * quiet when the paste wrote its row since — the row shows the paste, the refusal no longer says
+ * anything of it.
  *
- * What the writes answered is kept in one place per address, changed by the callbacks alone and laid
- * over each reading committed (`useLayoutEffect`, as no callback runs between a commit and its
+ * What the writes answered is kept in one place per address, changed by the callbacks alone and
+ * laid over each reading committed (`useLayoutEffect`, as no callback runs between a commit and its
  * layout effects); the state holds copies of it, which a render lays over a reading anew without
  * changing anything it does not own.
  */
@@ -218,9 +219,9 @@ export function byField<T>(outcome: Outcome<T>): Outcome<T> {
 
 /**
  * Whether an outcome refuses the value written (#819.2): a 422, which judges what was entered — its
- * field, a date the server computes, a project that would outlast its horizon. The API out of reach,
- * a version gone stale, a session lost, a state that forbids the write say nothing of the value: the
- * notice tells them, and the cell is not marked invalid.
+ * field, a date the server computes, a project that would outlast its horizon. The API out of
+ * reach, a version gone stale, a session lost, a state that forbids the write say nothing of the
+ * value: the notice tells them, and the cell is not marked invalid.
  */
 function refusesValue(answer: Outcome<unknown>): boolean {
   return answer.kind === "refused" && answer.problem.status === 422;
@@ -228,9 +229,9 @@ function refusesValue(answer: Outcome<unknown>): boolean {
 
 /**
  * The cell the refusal told is about once a write of a cell answered, by `cellKey`: that cell for a
- * refusal of its value; none for another failure, which the notice tells in place of the one before;
- * for a success, the one told before, unless it is this very cell, written since — the notice may
- * stay, the cell is no longer refused; a refusal a paste overtook changes nothing.
+ * refusal of its value; none for another failure, which the notice tells in place of the one
+ * before; for a success, the one told before, unless it is this very cell, written since — the
+ * notice may stay, the cell is no longer refused; a refusal a paste overtook changes nothing.
  */
 function refusedAfter(
   answer: Outcome<unknown>,
@@ -258,7 +259,10 @@ function changed<V>(map: ReadonlyMap<string, V>, key: string, value: V | undefin
   return next;
 }
 
-/** A write validated: the row, the column, how it writes, the value, and what the cell shows meanwhile. */
+/**
+ * A write validated: the row, the column, how it writes, the value, and what the cell shows
+ * meanwhile.
+ */
 export interface CellWrite<Row, Totals> {
   readonly row: Row;
   readonly column: string;
@@ -529,8 +533,9 @@ export function useCellWrites<Row, Totals>(
         };
       });
       settle(at, screen);
-      // Applied, or a refusal kept quiet: a navigation waits for no refusal the screen does not say.
-      // The outcome itself otherwise, for the bar of the shell to tell it once the grid is gone.
+      // Applied, or a refusal kept quiet: a navigation waits for no refusal the screen does not
+      // say. The outcome itself otherwise, for the bar of the shell to tell it once the grid is
+      // gone.
       return stale ? true : answer;
     });
     queues.current.set(key, queued);

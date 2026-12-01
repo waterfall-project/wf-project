@@ -141,9 +141,9 @@ function text(markup: string): string {
 
 /**
  * The comments React writes into the markup it streams, and only those: the separator of two texts
- * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`, `<!--/$-->`)
- * and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain strings, with
- * no pattern: they remove no other text.
+ * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`,
+ * `<!--/$-->`) and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain
+ * strings, with no pattern: they remove no other text.
  */
 const REACT_MARKERS = [
   "<!-- -->",
@@ -531,8 +531,9 @@ describe("the screen of the risks", () => {
     expect(text(page)).toContain(
       "Risk reserve 850,060.00 Remaining provisions 500,000.00 Cost of the occurred risks 200.00 reestimated Reestimated cost of the occurred risks (information) 200.00 Coverage variance 349,860.00",
     );
-    // The reestimated stands in regard of the cost, in its entry, not as a term of the variance: four
-    // terms, and the entry of the cost holds both amounts, the reestimated named in full to a reader.
+    // The reestimated stands in regard of the cost, in its entry, not as a term of the variance:
+    // four terms, and the entry of the cost holds both amounts, the reestimated named in full to a
+    // reader.
     const region = regionOf(page, "Risk coverage");
     const coverage = region.slice(0, region.indexOf("</dl>"));
     expect(coverage.match(/<dt/g)).toHaveLength(4);
@@ -541,7 +542,8 @@ describe("the screen of the risks", () => {
     );
     const entry = cost.slice(0, cost.indexOf("</dd></div>"));
     expect(entry.match(/aria-label="Computed"/g)).toHaveLength(2);
-    // The bullet is a hidden element of its own, drawn by the style, not a part of the translated word.
+    // The bullet is a hidden element of its own, drawn by the style, not a part of the translated
+    // word.
     expect(entry).toMatch(/<span[^>]*aria-hidden="true"[^>]*before:content-\[[^>]*><\/span>/);
     expect(entry).toMatch(/<span aria-hidden="true">reestimated<\/span>/);
     expect(entry).toMatch(
@@ -561,7 +563,8 @@ describe("the screen of the risks", () => {
       "Probability Severity, as a share of the base of the project " +
         "0% to under 1% 1% to under 5% 5% to under 10% 10% and over",
     );
-    // The highest probability at the top, its cells as the server classes them, counting only the identified risks (#1395).
+    // The highest probability at the top, its cells as the server classes them, counting only the
+    // identified risks (#1395).
     const rows = [...matrix.matchAll(/<tr>(.*?)<\/tr>/g)].slice(2).map((row) => row[1] ?? "");
     expect(rows.map((row) => text(row))).toEqual([
       "60% and over 0 0 0 0",

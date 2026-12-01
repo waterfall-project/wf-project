@@ -6,9 +6,9 @@
  * list (WF-CRE-0040) under the names of the contract — the scope, `in_tracked_scope`, and the
  * period of the documents, `from` and `to` —, and the page of each list the server pages: that of
  * the costs, `offset`, as the contract names it, and that of the journal of the imports,
- * `imports_offset`, with its own size, `imports_limit`. A filter chosen, a page turned only change the address, and the page reads
- * anew: the front filters, sorts and pages nothing (WF-ARC-0020). And the line whose place in the
- * tracked scope is shown to be changed, `line` (WF-CRE-0040).
+ * `imports_offset`, with its own size, `imports_limit`. A filter chosen, a page turned only change
+ * the address, and the page reads anew: the front filters, sorts and pages nothing (WF-ARC-0020).
+ * And the line whose place in the tracked scope is shown to be changed, `line` (WF-CRE-0040).
  *
  * Pure, and neither server nor client: the page reads, the screen writes.
  */
@@ -78,7 +78,9 @@ function dateOf(search: SearchParameters, name: string): string | undefined {
   return value !== null && isPlanningDate(value) ? value : undefined;
 }
 
-/** Read the filters the address asks of the list; a value the contract would refuse is not asked. */
+/**
+ * Read the filters the address asks of the list; a value the contract would refuse is not asked.
+ */
 export function readCostFilters(search: SearchParameters): CostFilters {
   const scope = search.get(SCOPE);
   return {
@@ -93,7 +95,9 @@ export function scopeParameter(scope: Scope | undefined): boolean | undefined {
   return scope === undefined ? undefined : scope === "tracked";
 }
 
-/** The page of a list the address asks, from the place of its first row; the first page otherwise. */
+/**
+ * The page of a list the address asks, from the place of its first row; the first page otherwise.
+ */
 export function readPage(search: SearchParameters, name: string): number {
   const value = search.get(name) ?? "";
   return /^\d{1,9}$/.test(value) ? Number(value) : 0;

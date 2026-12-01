@@ -6,15 +6,15 @@
  * or the selection it stands in — offers, how each shows and which keys ask it, which a dialog asks
  * first, and how each is written: the nodes of a structure (`structure-gestures.tsx`), whose levels
  * are free; a tree of typed levels, where nothing indents and « under » holds only for the level
- * above; a tree with no rank, where a row only goes under another. The engine offers them in the bar
- * of the grid, in the menu of a cell — the adapter's submenu after a separator — and from the keys,
- * and drops the rows the handles of the grid drag where the adapter accepts them: the handles and the
- * selection of the rows stay those of `DenseGrid` (`row-selection.tsx`).
+ * above; a tree with no rank, where a row only goes under another. The engine offers them in the
+ * bar of the grid, in the menu of a cell — the adapter's submenu after a separator — and from the
+ * keys, and drops the rows the handles of the grid drag where the adapter accepts them: the handles
+ * and the selection of the rows stay those of `DenseGrid` (`row-selection.tsx`).
  *
  * A write goes through `send`: it is counted in the account of the grid (`StructureAccount`), whose
  * writes the gestures wait for (#1224), its answer held as any command's (`useHeldCommand`). Done,
- * it tells the version it moved the account on to, says what it did in a status (`useSaid`), has the
- * grid's active cell follow the row it moved, and reads the grid anew — the server's reading
+ * it tells the version it moved the account on to, says what it did in a status (`useSaid`), has
+ * the grid's active cell follow the row it moved, and reads the grid anew — the server's reading
  * prevails. Refused, it is told above the grid, naming the row it was asked from, which the grid
  * marks and has the refusal describe; a refusal the adapter says comes from a reading gone stale
  * reads the grid anew too. While a write, or the reading anew that follows, is under way, the
@@ -102,8 +102,8 @@ export type KeyAsked<G extends string> =
 /**
  * A gesture open in a dialog: which, on what row, what opened it, and the how-many-th opening.
  * `After` is what a chain of creations writes — a node an answer wrote, which need not be a row of
- * the grid —, `Payload` what the adapter handed the dialog when it asked for it (a drop's place, the
- * links a deletion would cut): none for an adapter whose dialogs need nothing.
+ * the grid —, `Payload` what the adapter handed the dialog when it asked for it (a drop's place,
+ * the links a deletion would cut): none for an adapter whose dialogs need nothing.
  */
 export interface Opened<Row, G extends string, After = Row, Payload = undefined> {
   readonly gesture: G;
@@ -116,7 +116,9 @@ export interface Opened<Row, G extends string, After = Row, Payload = undefined>
   readonly after?: After;
 }
 
-/** A write refused: the outcome, the row it was asked from — none for no row —, what it was about. */
+/**
+ * A write refused: the outcome, the row it was asked from — none for no row —, what it was about.
+ */
 export interface Refusal<Row> {
   readonly outcome: Outcome<unknown>;
   readonly row: Row | undefined;
@@ -183,8 +185,8 @@ export interface MenuPlace<Row> {
 
 /**
  * What a gesture does once asked, or once a drop is made: a dialog it opens — with the payload it
- * hands it, and, for a drop, which gesture and on what row; a gesture asked opens its own on the row
- * it was asked from —, a write sent at once, or nothing — a move with no place to go.
+ * hands it, and, for a drop, which gesture and on what row; a gesture asked opens its own on the
+ * row it was asked from —, a write sent at once, or nothing — a move with no place to go.
  */
 export type Asked<Row, G extends string, Payload = undefined> =
   | "sent"
@@ -268,7 +270,9 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
     place: MenuPlace<Row>,
     tools: GestureTools<Row, After>,
   ) => ReactNode;
-  /** Whether a dialog of the adapter's own is open: the keys of the gestures wait until it is not. */
+  /**
+   * Whether a dialog of the adapter's own is open: the keys of the gestures wait until it is not.
+   */
   readonly asking?: boolean;
   /** What the adapter puts around the grid besides: the dialogs of its own. */
   readonly around?: (tools: GestureTools<Row, After>) => ReactNode;
@@ -470,7 +474,9 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     follow(step.follows);
     return true;
   };
-  /** Send a write, and take its answer: the grid read anew when done, the refusal told otherwise. */
+  /**
+   * Send a write, and take its answer: the grid read anew when done, the refusal told otherwise.
+   */
   const send = <Answer,>(
     write: GestureWrite<Row, Answer, After>,
     opening?: number,

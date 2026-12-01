@@ -52,12 +52,12 @@ import { UndoCommands, type UndoControl } from "./undo-commands";
 
 /**
  * The classes of the line of a bar: a bar with the filters of a tree, or one folded — its filters
- * in a panel under it, `folded` — never is narrower than its frame and scrolls sideways when what it
- * holds does not fit; a folded one takes the whole width of its frame (`w-full`), the other no more
- * than it (`max-w-full`). Any other is never narrower than what it needs on one line. A bar that
- * scrolls loses the least height a flex item has, so it never shrinks (`shrink-0`, US-2020, #3089):
- * in the column of a screen it is the frame of the grid that gives way, down to its floor. Its
- * padding and its negative margin leave the focus ring of a button — 3 points, `ring-[3px]` of
+ * in a panel under it, `folded` — never is narrower than its frame and scrolls sideways when what
+ * it holds does not fit; a folded one takes the whole width of its frame (`w-full`), the other no
+ * more than it (`max-w-full`). Any other is never narrower than what it needs on one line. A bar
+ * that scrolls loses the least height a flex item has, so it never shrinks (`shrink-0`, US-2020,
+ * #3089): in the column of a screen it is the frame of the grid that gives way, down to its floor.
+ * Its padding and its negative margin leave the focus ring of a button — 3 points, `ring-[3px]` of
  * `Button` — room without taller bar: a bar that scrolls clips what overflows it on either axis,
  * and 2 points would cut the ring (#3459).
  */
@@ -142,8 +142,8 @@ export interface GridToolbarProps {
    */
   readonly grid?: string | undefined;
   /**
-   * The width of the bar, as a CSS length: that of the frame of the table under it, undo and redo at
-   * its end, never wider than what holds it but for what it needs on one line; none, the whole
+   * The width of the bar, as a CSS length: that of the frame of the table under it, undo and redo
+   * at its end, never wider than what holds it but for what it needs on one line; none, the whole
    * width.
    */
   readonly width?: string | undefined;
@@ -152,13 +152,16 @@ export interface GridToolbarProps {
    * rows do not move (#2916/L4).
    */
   readonly covered?: boolean | undefined;
-  /** The commands the screen gives the bar, first in it: those of the work breakdown on its rows. */
+  /**
+   * The commands the screen gives the bar, first in it: those of the work breakdown on its rows.
+   */
   readonly commands?: ReactNode;
   /** The filters of a tree grid, as compact menus of the bar after its search (#2916/L6). */
   readonly treeFilters?: ReactNode;
   /**
    * For a flat table whose screen folds its filters into the bar: the button « Filtres (n) », the
-   * panel under the bar and the chips of the filters on (`filter-bar.tsx`); none, the bar as before.
+   * panel under the bar and the chips of the filters on (`filter-bar.tsx`); none, the bar as
+   * before.
    */
   readonly filters?: Filtering | undefined;
   /** Whether the panel of the filters is open, and how it opens and closes. */
@@ -170,14 +173,14 @@ export interface GridToolbarProps {
   readonly filterNames?: readonly string[] | undefined;
   /**
    * What the screen puts at the end of the bar, at its right edge, before undo and redo: the column
-   * of a year of the grid of the hourly rates, with its messages (US-2080, #3071). It takes the rest
-   * of the line and wraps on itself; the bar wraps it whole under the rest when the line is too
-   * short for it, rather than push the bar wider than its frame.
+   * of a year of the grid of the hourly rates, with its messages (US-2080, #3071). It takes the
+   * rest of the line and wraps on itself; the bar wraps it whole under the rest when the line is
+   * too short for it, rather than push the bar wider than its frame.
    */
   readonly ending?: ReactNode;
   /**
-   * The button « Détails » (US-3740): whether the pane under the grid is open, the identifier of the
-   * pane it controls and how it toggles it; none, and the grid has no pane, and no button.
+   * The button « Détails » (US-3740): whether the pane under the grid is open, the identifier of
+   * the pane it controls and how it toggles it; none, and the grid has no pane, and no button.
    */
   readonly details?: DetailsToggle | undefined;
 }

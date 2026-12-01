@@ -188,10 +188,11 @@ export function StartBackupButton({ variant }: { readonly variant: PrincipalVari
   // Busy from the press to the answer, and lifted in the very update that tells it — not a
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
-  // A write of the list lost once sent: the list is read anew, and this waits until it is back (US-2240).
+  // A write of the list lost once sent: the list is read anew, and this waits until it is back
+  // (US-2240).
   const reading = useListReading();
-  // The task of the last backup asked — else, mounted anew, the backup that runs (#3404): the command
-  // waits while it runs (WF-IHM-0080, #3279).
+  // The task of the last backup asked — else, mounted anew, the backup that runs (#3404): the
+  // command waits while it runs (WF-IHM-0080, #3279).
   const [started, setStarted] = useState<string>();
   const found = useRunningTask(BACKUP_AIM);
   const running = useTaskRunning(started ?? found);
@@ -277,8 +278,8 @@ function offerOf(backup: Backup, command: BackupCommand) {
 
 /**
  * Whether a backup is marked to be kept, by a mark and a word, and the command that changes its
- * marking as the backup lists it — to keep, or no longer —, named after its date: absent, available,
- * or unavailable with the condition it lacks, while a restoration runs.
+ * marking as the backup lists it — to keep, or no longer —, named after its date: absent,
+ * available, or unavailable with the condition it lacks, while a restoration runs.
  */
 export function RetentionCell({ backup }: { readonly backup: Backup }) {
   const t = useTranslations("admin.backups");
@@ -289,8 +290,8 @@ export function RetentionCell({ backup }: { readonly backup: Backup }) {
   const date = useLocalTimestamp(backup.taken_at);
   const own = useHeldCommand();
   const held = list?.held ?? own;
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a transition,
-  // whose end would wait for every other async action of the page (#1484).
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
   const retained = backup.is_retained;
   const offer = offerOf(backup, retained ? "release" : "retain");
@@ -433,10 +434,10 @@ function listed(backup: Backup): RestoreSubject {
 
 /**
  * The restoration open, within the list, on the backup as the page shows it now — the one read anew
- * after a date refused (`CONFIRMATION_REQUIRED`), so that the dialog states and sends the date read,
- * never again the one captured at the press; the one of the press when the page no longer holds it.
- * Closed, it gives the focus back to the cell of its command, or to the list when the page read anew
- * no longer holds it (`focusBack`).
+ * after a date refused (`CONFIRMATION_REQUIRED`), so that the dialog states and sends the date
+ * read, never again the one captured at the press; the one of the press when the page no longer
+ * holds it. Closed, it gives the focus back to the cell of its command, or to the list when the
+ * page read anew no longer holds it (`focusBack`).
  */
 export function RestoreOpened() {
   const commands = useContext(ListCommands);
@@ -459,7 +460,9 @@ export function RestoreOpened() {
   );
 }
 
-/** What the refusal of a download is about: the backup by its date, once the browser has written it. */
+/**
+ * What the refusal of a download is about: the backup by its date, once the browser has written it.
+ */
 function RefusedDownload({ backup }: { readonly backup: Backup }) {
   const t = useTranslations("admin.backups");
   const date = useLocalTimestamp(backup.taken_at);
@@ -470,8 +473,8 @@ function RefusedDownload({ backup }: { readonly backup: Backup }) {
  * The refusal of a download the route sent the browser back with, told above the list until
  * dismissed — kept from the first rendering, whatever the address says next —, the backup named by
  * its date when the page holds it. Rendered by the server, it is in the document before a reader of
- * the screen could hear it: it takes the focus once mounted, as a bound refused does. The address no
- * longer carries it once the page is revealed, so that a reload does not tell it again
+ * the screen could hear it: it takes the focus once mounted, as a bound refused does. The address
+ * no longer carries it once the page is revealed, so that a reload does not tell it again
  * (`afterReveal`) — dismissed early or not.
  */
 export function DownloadRefusal({
@@ -666,9 +669,9 @@ export function BackupDeposit() {
   const [upload, setUpload] = useState<FileUpload>();
   const [confirming, setConfirming] = useState(false);
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
-  // Busy from the press to the end of the deposit, and lifted in the very update that tells it — not a
-  // transition: a long deposit would hold the answer of every other async action of the page, a
-  // dialog's among them, until its end (#1484). The progress alone is told while it runs.
+  // Busy from the press to the end of the deposit, and lifted in the very update that tells it —
+  // not a transition: a long deposit would hold the answer of every other async action of the page,
+  // a dialog's among them, until its end (#1484). The progress alone is told while it runs.
   const [busy, setBusy] = useState(false);
   // A deposit lost once sent: it waits until the screen has been read anew (US-2240).
   const reading = useReadAnew(outcome);
@@ -691,7 +694,8 @@ export function BackupDeposit() {
     });
   };
   const subject = upload === undefined ? undefined : deposited(upload);
-  // The deposit done, noted in the history of the messages: the date in the time of the workstation.
+  // The deposit done, noted in the history of the messages: the date in the time of the
+  // workstation.
   useNoteMessage(
     upload,
     upload === undefined || subject === undefined

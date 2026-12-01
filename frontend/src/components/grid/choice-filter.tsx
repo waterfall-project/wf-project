@@ -59,7 +59,9 @@ export function ChoiceFilter({
   readonly chosen: string | undefined;
   /** The name of the object chosen when it is not offered; its identifier otherwise. */
   readonly unknown?: string | undefined;
-  /** The parameter of the page of a list the server pages, which a choice takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a choice takes back to its first.
+   */
   readonly page?: string | undefined;
 }) {
   const own = useId();

@@ -45,7 +45,9 @@ export function ImportPart({
   readonly offers: ImportOffers;
   /** The address of the screen, its context kept, from which the report of an import is shown. */
   readonly start: string;
-  /** What the correspondence of the extraction of actual costs lacks, when the session may read it. */
+  /**
+   * What the correspondence of the extraction of actual costs lacks, when the session may read it.
+   */
   readonly gap?: MappingGap | undefined;
 }) {
   const t = useTranslations("exchanges.import");

@@ -10,11 +10,12 @@ import { openHydrated } from "../hydration";
 import { inService, test } from "../mode";
 import { identifyRisk } from "../risk-seed";
 
-// The management of the risks (FBS-4.6) by the account « chef de projet » of the run, on a project it
-// creates (WF-INTF-0010-A, US-2650): a risk declared, its own estimate priced, the risk reviewed,
-// declared occurred — the task of the worker followed to its success — then an amendment prepared
-// and contractualised, which makes its revision the reference. The fake back keeps nothing of what
-// is written (`risks-service.spec.ts`, `amendment-service.spec.ts`), so the path plays the service alone.
+// The management of the risks (FBS-4.6) by the account « chef de projet » of the run, on a project
+// it creates (WF-INTF-0010-A, US-2650): a risk declared, its own estimate priced, the risk
+// reviewed, declared occurred — the task of the worker followed to its success — then an amendment
+// prepared and contractualised, which makes its revision the reference. The fake back keeps nothing
+// of what is written (`risks-service.spec.ts`, `amendment-service.spec.ts`), so the path plays the
+// service alone.
 
 test("the project manager of the run declares a risk on a project she creates, prices its own estimate, reviews it, declares it occurred, then prepares an amendment and contractualises it: the merge makes its revision the reference (FBS-4.6) [WF-INTF-0010-A] [US-2650]", async ({
   page,
@@ -26,7 +27,8 @@ test("the project manager of the run declares a risk on a project she creates, p
   test.slow();
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
-    // Declared: the register of the current revision, and the own estimate the declaration leads to.
+    // Declared: the register of the current revision, and the own estimate the declaration leads
+    // to.
     const { seeded, risks, own } = await identifyRisk(
       page,
       browser,
@@ -68,7 +70,8 @@ test("the project manager of the run declares a risk on a project she creates, p
     await expect(grid.getByRole("gridcell", { name: "Câbles" })).toBeVisible({
       timeout: WORKING,
     });
-    // The unit disbursement entered, the amount of the line is the one the service computes from it.
+    // The unit disbursement entered, the amount of the line is the one the service computes from
+    // it.
     const at = await columnsOf(grid, {
       disbursement: "Débours unit.",
       reference: /Montant \(année de réf\.\)$/,

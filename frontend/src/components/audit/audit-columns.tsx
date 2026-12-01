@@ -3,12 +3,12 @@
 /**
  * The configuration of the dense grid of the journal of audit (FBS-1.5, WF-SEC-0030), alone on its
  * screen, with the key of its settings in the account (WF-ADM-0040): each inscription with its
- * date, its author, its action and, under it, what it did — composed in the language of the reader from the
- * parameters the inscription keeps (WF-ARC-0110) —, the nature and the label of its object, its
- * project and the correlation of the request that produced it — every name as the inscription keeps
- * it, that of the moment of the action —, and the link to the history of its object. Read only: no cell is entered,
- * and nothing modifies nor deletes an inscription. The server searches the inscriptions on the label
- * of their object (`search`).
+ * date, its author, its action and, under it, what it did — composed in the language of the reader
+ * from the parameters the inscription keeps (WF-ARC-0110) —, the nature and the label of its
+ * object, its project and the correlation of the request that produced it — every name as the
+ * inscription keeps it, that of the moment of the action —, and the link to the history of its
+ * object. Read only: no cell is entered, and nothing modifies nor deletes an inscription. The
+ * server searches the inscriptions on the label of their object (`search`).
  *
  * The server sorts the inscriptions both ways on each of their columns (WF-IHM-0060) — the action
  * and the nature in the order of their enumeration, not of their words —, by their dates unasked,
@@ -18,14 +18,14 @@
  * unasked.
  *
  * The object and the project are links where the session may consult them (WF-ADM-0110): a project
- * the session may open — the inscription says it by `can_open` —, and of its objects a revision, which has an
- * address, and an object that lives in a revision, in the revision the inscription names
- * (`AuditObject.revision`) — a risk, in the risks of the revision, its detail open; the import of a
- * planning, an estimate or a remaining to commit, in its exchanges, its report shown; the
- * merged differential structure, among the cost structures the screen of the revisions shows of the
- * revision —; a line of actual cost and the import of actual costs
- * belong to the project and to no revision, and an account, a role or a backup has no screen of its
- * own: their names stand alone. The correlation is a link to the inscriptions of its request alone.
+ * the session may open — the inscription says it by `can_open` —, and of its objects a revision,
+ * which has an address, and an object that lives in a revision, in the revision the inscription
+ * names (`AuditObject.revision`) — a risk, in the risks of the revision, its detail open; the
+ * import of a planning, an estimate or a remaining to commit, in its exchanges, its report shown;
+ * the merged differential structure, among the cost structures the screen of the revisions shows of
+ * the revision —; a line of actual cost and the import of actual costs belong to the project and to
+ * no revision, and an account, a role or a backup has no screen of its own: their names stand
+ * alone. The correlation is a link to the inscriptions of its request alone.
  *
  * Neither server nor client: the page reads the key and the column sorted; the grid, in the
  * browser, the rest — the functions that read a row never cross to the server.
@@ -89,20 +89,22 @@ export function auditReach(permissions: readonly PermissionCode[]): AuditReach {
 }
 
 /**
- * The address of a project the session may open, or none: the server says it (`AuditProject.can_open`),
- * the front deduces nothing from the permissions of the session (WF-ADM-0110).
+ * The address of a project the session may open, or none: the server says it
+ * (`AuditProject.can_open`), the front deduces nothing from the permissions of the session
+ * (WF-ADM-0110).
  */
 function projectHref(project: NonNullable<AuditEvent["project"]>): string | undefined {
   return project.can_open ? `/projects/${project.project_id}` : undefined;
 }
 
 /**
- * The screen of an object that lives in a revision, in that revision, where the session may read its
- * function: a risk, in the risks of the revision, its detail open (`risks.read`); the import of a
- * planning, an estimate or a remaining to commit, in the exchanges of the revision, its report shown
- * (`planning.read`); the merged differential structure, among the cost structures of the revision, on
- * the screen of the revisions read in it (`revisions.read`). Otherwise the revision itself, which
- * leads to the first of its functions the session may read; none when it may read none.
+ * The screen of an object that lives in a revision, in that revision, where the session may read
+ * its function: a risk, in the risks of the revision, its detail open (`risks.read`); the import of
+ * a planning, an estimate or a remaining to commit, in the exchanges of the revision, its report
+ * shown (`planning.read`); the merged differential structure, among the cost structures of the
+ * revision, on the screen of the revisions read in it (`revisions.read`). Otherwise the revision
+ * itself, which leads to the first of its functions the session may read; none when it may read
+ * none.
  */
 function inRevision(
   project: string,

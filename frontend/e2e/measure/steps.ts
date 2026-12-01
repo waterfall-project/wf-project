@@ -5,10 +5,10 @@
  * the planning by its address; go to that of the estimate, filter it by a lot, sort it, search it;
  * go to that of the remaining to commit, then back to the planning; enter a label, then a duration
  * that redates its task. Then the same grids compared to the reference (EP-27, US-2390): the base
- * chosen in the banner on the planning, the estimate, the remaining to commit and the planning again
- * by the navigation, which carries the base, and a duration entered anew in the planning compared.
- * Each step lasts from its gesture to the grid usable, as `usable.ts` defines it for the measure of
- * the second of §4.6.2:
+ * chosen in the banner on the planning, the estimate, the remaining to commit and the planning
+ * again by the navigation, which carries the base, and a duration entered anew in the planning
+ * compared. Each step lasts from its gesture to the grid usable, as `usable.ts` defines it for the
+ * measure of the second of §4.6.2:
  *
  * - a grid opened by its address, from the start of the navigation; by a link of the navigation,
  *   from the click: the first frame at which the new grid is drawn and hydrated, as the script of
@@ -67,7 +67,9 @@ export const REVISION = "01926f3a-7c00-7000-8000-000000000102";
  */
 let measured = REVISION;
 
-/** Open the grids on the revision `revision`: the current one of PRJ-001 on the platform measured. */
+/**
+ * Open the grids on the revision `revision`: the current one of PRJ-001 on the platform measured.
+ */
 export function measuredRevision(revision: string): void {
   measured = revision;
 }

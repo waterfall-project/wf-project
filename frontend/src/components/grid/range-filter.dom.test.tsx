@@ -412,7 +412,8 @@ describe("the entry of the bounds, dated by the address (#553)", () => {
     const most = screen.getByRole("textbox", { name: "Taux horaire, au" });
     await userEvent.type(most, "abc{Enter}");
     expect(router.push).not.toHaveBeenCalled();
-    // The year is still refused, and comes first in the form: the bound typed wrong takes the focus.
+    // The year is still refused, and comes first in the form: the bound typed wrong takes the
+    // focus.
     expect(year).toHaveAttribute("aria-invalid", "true");
     expect(most).toHaveAttribute("aria-invalid", "true");
     await userEvent.keyboard("{Enter}");

@@ -3,7 +3,8 @@
 /*
  * The reads that go without a session cookie (`serverClient({ session: "optional" })`) are those of
  * the shell and no other: a screen that asked for it would not lead to the sign-in page when it has
- * no session (WF-SEC-0020-A, #2914). The option appears in these two modules alone: the session and the installation.
+ * no session (WF-SEC-0020-A, #2914). The option appears in these two modules alone: the session and
+ * the installation.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

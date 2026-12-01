@@ -152,8 +152,8 @@ function UserFilterPanel({
  * their creation and of their last modification (`AuditFilterBar`), a period the API refused said
  * at its field, the list unread; or that the installation has none — only when the list holds none
  * at all and nothing narrows it: a page asked beyond its end is no empty list; its pages say where
- * it stands (`ListPages`). In its card (`SectionCard`), « Créer un compte local » at the right of the
- * title, filled, the one filled command of the card, for a session that may modify the accounts
+ * it stands (`ListPages`). In its card (`SectionCard`), « Créer un compte local » at the right of
+ * the title, filled, the one filled command of the card, for a session that may modify the accounts
  * (`UserCommands`) — offered on an empty list too; for that session too, the region that says what
  * a write did, the refusals told above the card, and the grid its own entry.
  */
@@ -194,7 +194,9 @@ export function UserList({
    * alone; none, every account — what the grid shows, the choice says.
    */
   readonly active: boolean | undefined;
-  /** The periods and the authors of the audit columns, and the sides of a period the API refused. */
+  /**
+   * The periods and the authors of the audit columns, and the sides of a period the API refused.
+   */
   readonly audit: AuditFilters;
   /** The accounts offered as authors: those of the page shown. */
   readonly authors: readonly AuthorChoice[];
@@ -277,7 +279,9 @@ export interface RoleFilters {
   readonly holders: Bounds;
   /** The bounds the API refused (422), the list then unread; none when it was read. */
   readonly refused?: RefusedBounds | undefined;
-  /** The periods and the authors of the audit columns, and the sides of a period the API refused. */
+  /**
+   * The periods and the authors of the audit columns, and the sides of a period the API refused.
+   */
   readonly audit: AuditFilters;
   /** The accounts offered as authors: those of the roles unfiltered. */
   readonly authors: readonly AuthorChoice[];
@@ -322,8 +326,8 @@ function RoleFilterPanel({ filters }: { readonly filters: RoleFilters }) {
  * The access roles, each predefined or composed, with how many accounts hold it, filtered by kind,
  * between bounds of their holders and on their audit columns, in a card; for a session that may
  * modify them, « Nouveau rôle » at the right of its title, which opens the dialog of the creation,
- * its label entered in its cell and its deletion. Bounds or a period the API refuses (422) leave the
- * list unread, the side said at its field, a sentence standing for the grid.
+ * its label entered in its cell and its deletion. Bounds or a period the API refuses (422) leave
+ * the list unread, the side said at its field, a sentence standing for the grid.
  */
 export function AccessRoleList({
   roles,

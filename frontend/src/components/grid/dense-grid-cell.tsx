@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What a cell of a dense grid shows: the number of the row, the label with its tree, what its column
- * renders, or its value.
+ * What a cell of a dense grid shows: the number of the row, the label with its tree, what its
+ * column renders, or its value.
  */
 "use client";
 

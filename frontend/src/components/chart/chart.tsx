@@ -98,7 +98,8 @@ register([
 
 /**
  * What a chart of the application may draw: lines, bars and points on a grid, a legend, marked
- * lines and areas, a tooltip; and the shapes of a drawing of its own — the rectangles of a timeline.
+ * lines and areas, a tooltip; and the shapes of a drawing of its own — the rectangles of a
+ * timeline.
  */
 export type ChartOption = ComposeOption<
   | LineSeriesOption

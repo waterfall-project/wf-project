@@ -26,17 +26,18 @@
  * node: those cells are computed, traversed and never entered, the others entered (WF-IHM-0030,
  * WF-PLA-0020).
  *
- * Where the structure lists `edit_planning`, a task is entered from the keyboard alone, cell by cell
- * (US-0470, WF-IHM-0040), by `updateTaskFacet`: its label, its description, its mode, its duration
- * with the suffix of its unit (WF-PLA-0160), the start and the finish of a task in manual mode, and
- * its attachment — each where the node names its field among those it accepts (`editable_fields`),
- * never by its mode nor its nature. Its predecessors are typed as Microsoft Project writes them,
- * « 3FD+2 j ; 5DD » (`predecessors-entry.ts`), and written whole by `setPredecessors`, where the
- * structure lists `edit_planning`: the contract names no field for them.
+ * Where the structure lists `edit_planning`, a task is entered from the keyboard alone, cell by
+ * cell (US-0470, WF-IHM-0040), by `updateTaskFacet`: its label, its description, its mode, its
+ * duration with the suffix of its unit (WF-PLA-0160), the start and the finish of a task in manual
+ * mode, and its attachment — each where the node names its field among those it accepts
+ * (`editable_fields`), never by its mode nor its nature. Its predecessors are typed as Microsoft
+ * Project writes them, « 3FD+2 j ; 5DD » (`predecessors-entry.ts`), and written whole by
+ * `setPredecessors`, where the structure lists `edit_planning`: the contract names no field for
+ * them.
  *
- * The Gantt comes to the right of this grid, row for row (US-0220/L2): its columns keep to the width
- * the mock-up gives the grid beside it — the dates a little wider, for the mark of a computed date
- * before them —, and the Gantt widens with its column.
+ * The Gantt comes to the right of this grid, row for row (US-0220/L2): its columns keep to the
+ * width the mock-up gives the grid beside it — the dates a little wider, for the mark of a computed
+ * date before them —, and the Gantt widens with its column.
  */
 import { Contrast, Zap } from "lucide-react";
 
@@ -292,8 +293,8 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       contract: "work_breakdown",
       value: (node) => node.task?.work_breakdown_label,
     },
-    // The timelines the task is inscribed to (WF-PLA-0060), by their names; hidden until the account
-    // shows it, and read only: they are chosen in the menu of the cell (`row-choices.tsx`).
+    // The timelines the task is inscribed to (WF-PLA-0060), by their names; hidden until the
+    // account shows it, and read only: they are chosen in the menu of the cell (`row-choices.tsx`).
     {
       key: "timelines",
       label: "timelines",
@@ -377,9 +378,9 @@ export interface PlanningAttachment {
 }
 
 /**
- * How the grid of the planning writes the cells of a task (US-0470): the fields it changes, with the
- * row the server answers; the names of the modes and the suffixes of the units of a duration in the
- * language of the interface; the attachment, where the work breakdown was read.
+ * How the grid of the planning writes the cells of a task (US-0470): the fields it changes, with
+ * the row the server answers; the names of the modes and the suffixes of the units of a duration in
+ * the language of the interface; the attachment, where the work breakdown was read.
  */
 export interface PlanningWrites {
   readonly task: (
@@ -396,8 +397,8 @@ export interface PlanningWrites {
   /** The predecessors of a task (WF-PLA-0030): what the column names, and how it writes. */
   readonly predecessors: PlanningPredecessors;
   /**
-   * How a block pasted from a spreadsheet is written on the cells of the tasks (WF-IHM-0050): judged
-   * by the server, the plan applied in one operation. None, and the grid takes no paste.
+   * How a block pasted from a spreadsheet is written on the cells of the tasks (WF-IHM-0050):
+   * judged by the server, the plan applied in one operation. None, and the grid takes no paste.
    */
   readonly paste?: GridPaste<PlanningNode, NodeSortColumn, NodeTotals> | undefined;
 }
@@ -418,8 +419,8 @@ export interface PlanningPredecessors extends PredecessorNames {
 }
 
 /**
- * How a column of a task is entered: what it takes, the field the node must accept for it, the value
- * an entry starts from, and what a value validated writes, from the row it is written from.
+ * How a column of a task is entered: what it takes, the field the node must accept for it, the
+ * value an entry starts from, and what a value validated writes, from the row it is written from.
  */
 interface TaskEntered {
   readonly kind: EntryKind;

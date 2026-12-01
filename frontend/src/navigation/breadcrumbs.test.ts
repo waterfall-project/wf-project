@@ -14,7 +14,9 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 
 type Account = components["schemas"]["UserSelf"];
 
-/** The steps of an address, its context read as the shell reads it, for a session of the contract. */
+/**
+ * The steps of an address, its context read as the shell reads it, for a session of the contract.
+ */
 function steps(address: string, session = "me") {
   const [pathname = "", query = ""] = address.split("?");
   const { permissions } = example(session) as Account;

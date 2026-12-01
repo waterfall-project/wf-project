@@ -259,8 +259,8 @@ const SpendingIcon = LEAF_ICONS["FBS-4.4.5"];
 
 /**
  * The title of the grid, and what it holds: the structure, its tasks and lines retained; and the
- * links to the workload and the spending projection of the project and, when the project lists the import of an estimate, to the
- * imports and exports (#521), in the same context.
+ * links to the workload and the spending projection of the project and, when the project lists the
+ * import of an estimate, to the imports and exports (#521), in the same context.
  */
 function EstimateHeader({
   label,
@@ -356,8 +356,8 @@ export default async function EstimatePage({
   // entry: elsewhere, its identifier does not cross to the browser, its label alone shown.
   const editable = screen.commands.has("edit_estimate");
   const subprojectsEntered = editable && reference.subprojects !== undefined;
-  // One address asked for the whole screen: the structure chosen in the banner and a sort or a filter
-  // of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
+  // One address asked for the whole screen: the structure chosen in the banner and a sort or a
+  // filter of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
   return (
     <PendingAddress>
       <ContextBanner

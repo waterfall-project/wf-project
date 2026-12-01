@@ -417,8 +417,9 @@ describe("the screen of the actual costs", () => {
 });
 
 describe("the actual costs, the size of the pages", () => {
-  // The fake back answers its example, whose `meta.limit` is 50 whatever is asked: only this reading
-  // proves the opening on ten rows without a preference, which the shared e2e cannot (#5312).
+  // The fake back answers its example, whose `meta.limit` is 50 whatever is asked: only this
+  // reading proves the opening on ten rows without a preference, which the shared e2e cannot
+  // (#5312).
   it.each([
     ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],

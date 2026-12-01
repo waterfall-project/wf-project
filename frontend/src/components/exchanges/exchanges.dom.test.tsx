@@ -344,8 +344,8 @@ describe("the first step of an import", () => {
       within(form).getByLabelText("Fichier à importer"),
       new File(["x"], "couts.xlsx"),
     );
-    // Whether the deposit was still busy in the commit that told the refusal: the request over, never
-    // while it holds a press (#1484).
+    // Whether the deposit was still busy in the commit that told the refusal: the request over,
+    // never while it holds a press (#1484).
     const busyWhenTold = atCommit(
       form,
       () => within(form).queryByRole("alert") !== null,
@@ -579,8 +579,8 @@ describe("the report of an import", () => {
     expect(client.calls).toEqual([]);
 
     const confirmation = await askApplication();
-    // Whether the confirmation was still busy in the commit that told the refusal: the request over, never
-    // while it holds a press (#1484).
+    // Whether the confirmation was still busy in the commit that told the refusal: the request
+    // over, never while it holds a press (#1484).
     const busyWhenTold = atCommit(
       confirmation,
       () => within(confirmation).queryByRole("alert") !== null,
@@ -894,8 +894,8 @@ describe("the request of an export", () => {
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["Devis", "Reste à engager"]);
-    // Whether the request was still busy in the commit that told the refusal: the request over, never
-    // while it holds a press (#1484).
+    // Whether the request was still busy in the commit that told the refusal: the request over,
+    // never while it holds a press (#1484).
     const busyWhenTold = atCommit(
       form,
       () => within(form).queryByRole("alert") !== null,

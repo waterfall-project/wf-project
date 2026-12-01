@@ -3,15 +3,15 @@
 /**
  * The dense grids of the reference data in their pages (FBS-3.1, FBS-3.2, #510, #511): the tree of
  * the organisation, the roles and the calendars of the settings of the resources, one component
- * that takes its configuration by its kind — the natures and the categories of cost are given theirs
- * the same way (`cost-grid.tsx`). The dense grid is given its configuration here, on the side of the
- * browser: a configuration reads the rows by functions, which never cross from a server component to
- * a client one. The page hands each data only: the rows of the answer, where the page stands in the
- * list for a list the server pages, what the address asked and the settings the session read, and
- * whether the session may modify the function of the grid. No cell is entered: a session that may
- * modify it is offered the modification of each row in a form, and the activation of an object
- * follows the commands it carries (EP-02/L43); a row the server answered a write of shows the answer
- * (`useAnswered`).
+ * that takes its configuration by its kind — the natures and the categories of cost are given
+ * theirs the same way (`cost-grid.tsx`). The dense grid is given its configuration here, on the
+ * side of the browser: a configuration reads the rows by functions, which never cross from a server
+ * component to a client one. The page hands each data only: the rows of the answer, where the page
+ * stands in the list for a list the server pages, what the address asked and the settings the
+ * session read, and whether the session may modify the function of the grid. No cell is entered: a
+ * session that may modify it is offered the modification of each row in a form, and the activation
+ * of an object follows the commands it carries (EP-02/L43); a row the server answered a write of
+ * shows the answer (`useAnswered`).
  *
  * The totals row says how many the list holds — as the server counts those it retained
  * (`meta.total`), the search and the filters applying to it (WF-IHM-0130), never a count of the
@@ -54,7 +54,10 @@ export interface ReferenceGridProps<Row, Sort extends string> {
   readonly preferences: GridPreferences | undefined;
   /** Whether the session may modify the function of the grid (`platformOffer`). */
   readonly editable: boolean;
-  /** The filters of the screen, which the bar of the grid folds into its panel (#2916); none, no panel. */
+  /**
+   * The filters of the screen, which the bar of the grid folds into its panel (#2916); none, no
+   * panel.
+   */
   readonly panel?: ReactNode;
 }
 
@@ -80,7 +83,10 @@ interface Narrowed {
   readonly tree?: readonly Choice[] | undefined;
 }
 
-/** What the grid of the roles adds: the filters it tells as chips, and the objects they choose among. */
+/**
+ * What the grid of the roles adds: the filters it tells as chips, and the objects they choose
+ * among.
+ */
 interface RoleFiltered {
   readonly filters?: RoleFilters | undefined;
   readonly nodes?: readonly Choice[] | undefined;
@@ -104,8 +110,8 @@ export type ResourceGridProps =
       CalendarFiltered);
 
 /**
- * A grid of its configuration for the session, made once, its rows as the server last answered them:
- * its totals row the number the server retained for a list it pages, the rows of the answer
+ * A grid of its configuration for the session, made once, its rows as the server last answered
+ * them: its totals row the number the server retained for a list it pages, the rows of the answer
  * otherwise.
  */
 export function ReferenceGrid<Row extends ReferenceObject, Sort extends string>({

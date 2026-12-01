@@ -87,8 +87,8 @@ function workloadAsked(address: SearchParameters): WorkloadAsked {
 
 /**
  * The workload on what the address asks — the marked revision sent only with the basis that takes
- * it, the first marked one when the address names none, the node of organisation the server filters on —; the nodes of organisation and the marked
- * revisions of the project, which the choice offers.
+ * it, the first marked one when the address names none, the node of organisation the server filters
+ * on —; the nodes of organisation and the marked revisions of the project, which the choice offers.
  */
 async function readWorkload({ revision }: GridAddress, asked: WorkloadAsked) {
   const client = serverClient();

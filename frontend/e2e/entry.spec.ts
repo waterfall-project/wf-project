@@ -23,10 +23,10 @@ import { isServerAction } from "./server-action";
 // the grid (`entry.dom.test.tsx`).
 //
 // The provision of the risk (row 12 of the witness, whose quantity and unit disbursement the server
-// computes) is read on the own estimate of the risk of the rewiring (`structure=`, the structure 204
-// of `structures`), which the fake back serves the first example of `listNodes` at — only the paths
-// of the differentials are served their own (#1219): the amendment holds no provision, and the
-// examples of the writes of the other differentials are EP-16's.
+// computes) is read on the own estimate of the risk of the rewiring (`structure=`, the structure
+// 204 of `structures`), which the fake back serves the first example of `listNodes` at — only the
+// paths of the differentials are served their own (#1219): the amendment holds no provision, and
+// the examples of the writes of the other differentials are EP-16's.
 //
 // Every gesture is a key: the grid is reached by Tab, as a user who never takes the mouse.
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -313,9 +313,10 @@ test("opens the entry of the effort on a digit typed, and the refusal of the amo
 });
 
 // The remaining to commit of the same revision is entered where the estimate of its main structure
-// is not: the main structure lists `edit_remaining` available (WF-RAE-0040). Row 10 is a line of labour,
-// « Raccordement des borniers » (`test_the_marks_the_journeys_read`); its figures are re-estimated
-// by `setLineRemaining`, whose first example the fake back serves whatever was written.
+// is not: the main structure lists `edit_remaining` available (WF-RAE-0040). Row 10 is a line of
+// labour, « Raccordement des borniers » (`test_the_marks_the_journeys_read`); its figures are
+// re-estimated by `setLineRemaining`, whose first example the fake back serves whatever was
+// written.
 const REMAINING = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;
 const REMAINING_LINE = 10;
 

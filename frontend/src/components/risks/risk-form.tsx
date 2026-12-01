@@ -72,7 +72,9 @@ export interface RiskFormProps {
    * lists `update_provision`.
    */
   readonly provisionOpen: boolean;
-  /** What the provision lacks when it may not be written (`useUnmet`), said under its first field. */
+  /**
+   * What the provision lacks when it may not be written (`useUnmet`), said under its first field.
+   */
   readonly unmet: string | undefined;
   readonly options: ProvisionOptions;
   /** The answer of the server, the dialog open or closed. */
@@ -199,8 +201,8 @@ function provisionFields(choices: Asked, texts: ProvisionTexts): FormField[] {
 }
 
 /**
- * The provision of a risk `update_provision` lists unavailable: its category, its sub-project and its
- * task shown fixed, the conditions it lacks said under the first, none sent.
+ * The provision of a risk `update_provision` lists unavailable: its category, its sub-project and
+ * its task shown fixed, the conditions it lacks said under the first, none sent.
  */
 function fixedProvision(
   risk: Risk,
@@ -253,7 +255,10 @@ function provisionBody(choices: Asked, draft: Draft): RiskProvision {
   };
 }
 
-/** Whether the provision the form writes changes that of the risk: a field asked holds another value. */
+/**
+ * Whether the provision the form writes changes that of the risk: a field asked holds another
+ * value.
+ */
 function provisionMoved(risk: Risk, provision: RiskProvision): boolean {
   const {
     provision_cost_category_id: category,
@@ -312,8 +317,8 @@ export function RiskForm({
       : fixedProvision(risk, heldLabel, unmet, texts);
   const fields: FormField[] = [
     required("label", columns("label"), LABEL_LENGTH),
-    // The contract bounds neither the description nor the actions of mitigation (`Risk`, `RiskWrite`:
-    // a string or null): no `maxLength`, the label alone has one.
+    // The contract bounds neither the description nor the actions of mitigation (`Risk`,
+    // `RiskWrite`: a string or null): no `maxLength`, the label alone has one.
     { name: "description", label: detail("description"), control: "multiline" },
     { name: "mitigation_notes", label: detail("mitigation"), control: "multiline" },
     // Asked at the declaration alone: a review alone changes it afterwards (`reviewRisk`).

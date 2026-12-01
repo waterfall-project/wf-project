@@ -39,9 +39,9 @@
  * the measure alone, a runner to itself. Unset, the whole harness: the paths, then the measure.
  *
  * `browsers` plays the paths tagged `@browsers` — the grids, the Gantt, the curves — on `chrome`,
- * `msedge`, `firefox` and `webkit`, at 1366 points, and those tagged `@mobile` — the indicators, read
- * and never written — at 360 points in `mobile` (`make e2e-compat`, US-0290, WF-CMP-0010-A): the
- * other parts leave these projects out, and need Chromium alone to be installed.
+ * `msedge`, `firefox` and `webkit`, at 1366 points, and those tagged `@mobile` — the indicators,
+ * read and never written — at 360 points in `mobile` (`make e2e-compat`, US-0290, WF-CMP-0010-A):
+ * the other parts leave these projects out, and need Chromium alone to be installed.
  *
  * `service` plays the paths of `e2e/service/` alone (US-0340), which the others leave out:
  * against the real service, through the proxy of the contract that `WATERFALL_API_ADDRESS` names
@@ -54,31 +54,32 @@
  * which reads the log of the proxy of the contract from the start of the run. The sixth, `shared`,
  * beside the paths, after the installation and before the realm, plays against the service the
  * paths of any file of `e2e/` tagged `@shared`, which `chromium` plays against the fake back: they
- * import `test` from `e2e/mode.ts` (EP-05, US-0810/L1). The seventh, `shared-serial`, plays those of
- * them that also carry `@serial`, one worker, after `shared` and before the realm (US-1330).
+ * import `test` from `e2e/mode.ts` (EP-05, US-0810/L1). The seventh, `shared-serial`, plays those
+ * of them that also carry `@serial`, one worker, after `shared` and before the realm (US-1330).
  *
- * `E2E_SERVICE_SERIAL=1` plays the last part of the paths against the service, which the chain plays
- * on a platform of its own (`make e2e-service SHARD=i/N`, US-1910): `shared-serial`, the realm and
- * the restoration, after the installation, without `service` and `shared`, which the other parts
- * play on theirs and which they then no longer wait for. Those parts play a test list of `service`
- * and `shared` alone (`wftools.e2eparts`).
+ * `E2E_SERVICE_SERIAL=1` plays the last part of the paths against the service, which the chain
+ * plays on a platform of its own (`make e2e-service SHARD=i/N`, US-1910): `shared-serial`, the
+ * realm and the restoration, after the installation, without `service` and `shared`, which the
+ * other parts play on theirs and which they then no longer wait for. Those parts play a test list
+ * of `service` and `shared` alone (`wftools.e2eparts`).
  *
  * `reference` plays the paths of `e2e/reference/` alone (`make e2e-reference`, US-2950/L3), which
  * the other parts leave out: against the service platform that holds the reference set, restored by
- * `make service-reference-restore` and neither installed nor loaded again, through the same proxy of
- * the contract and the same front as `service`. Its project `reference-administrator` gives the
- * administrator of the installation the password of the paths first, which no path of a restored set
- * has set; the paths then sign in as the manager of their worker, as the shared ones do. They affirm
- * of the set what holds whatever its values: no example of the contract stands in them.
+ * `make service-reference-restore` and neither installed nor loaded again, through the same proxy
+ * of the contract and the same front as `service`. Its project `reference-administrator` gives the
+ * administrator of the installation the password of the paths first, which no path of a restored
+ * set has set; the paths then sign in as the manager of their worker, as the shared ones do. They
+ * affirm of the set what holds whatever its values: no example of the contract stands in them.
  *
  * `release` plays the seven flows and the three paths of the actors — every path that cites
  * WF-QUA-0050-A, `e2e/service/`'s and the shared ones of `e2e/` — on the Compose of production of
  * the images of a version, the reference set restored on it (`make e2e-release`, US-2990): no
  * server is started, the platform is up already. The paths go through its door, Caddy, as a user
  * does — the `baseURL` —, at `waterfall.localhost`, which the browser resolves at the loopback and
- * whose certificate, of the authority of Caddy, it accepts by its key alone; the preparation and the
- * guard of the contract use the accesses `compose.paths.yaml` adds (`e2e/service/realm.ts`). The
- * administrator of the restored set is given the password of the paths first, as for `reference`.
+ * whose certificate, of the authority of Caddy, it accepts by its key alone; the preparation and
+ * the guard of the contract use the accesses `compose.paths.yaml` adds (`e2e/service/realm.ts`).
+ * The administrator of the restored set is given the password of the paths first, as for
+ * `reference`.
  *
  * `measure-service` plays the measure of the journey of the grids against the service alone
  * (`make measure`, US-2210), in its project of the same name, which no other part and no goal of
@@ -126,7 +127,9 @@ function switchedOn(variable: string): boolean {
   return true;
 }
 
-/** The processors of the run: the share named by `WATERFALL_PROCESSORS`, or all of the machine's. */
+/**
+ * The processors of the run: the share named by `WATERFALL_PROCESSORS`, or all of the machine's.
+ */
 function processors(): number {
   const named = process.env.WATERFALL_PROCESSORS;
   if (named === undefined || named === "") {
@@ -141,17 +144,17 @@ function processors(): number {
   return chosen;
 }
 
-// The fronts of the paths are one for each worker, on the ports from the first on: a slot owns forty
-// of them in its block of a hundred (`20000 + 100·i`, offsets 40 to 79), and a forty-first would take
-// a port of the next slot's block in silence (#1902).
+// The fronts of the paths are one for each worker, on the ports from the first on: a slot owns
+// forty of them in its block of a hundred (`20000 + 100·i`, offsets 40 to 79), and a forty-first
+// would take a port of the next slot's block in silence (#1902).
 const MAX_WORKERS = 40;
 
 /**
  * The workers the environment names (`E2E_WORKERS`), or Playwright's own: half the processors — of
  * the share `make` gave the run (`WATERFALL_PROCESSORS`, US-1090), the workstation's when none is
  * given. A share that is not a whole number of 1 or more is refused. Workers named above the forty
- * fronts of a slot's block are refused; Playwright's own share is held to forty rather than refused,
- * on a machine of more than eighty processors (#1902).
+ * fronts of a slot's block are refused; Playwright's own share is held to forty rather than
+ * refused, on a machine of more than eighty processors (#1902).
  */
 function workers(): number {
   const named = process.env.E2E_WORKERS;
@@ -280,9 +283,9 @@ if (SERIAL_ALONE && !PLAYS_SERVICE) {
 // plays against the front of its place among the workers (`TEST_PARALLEL_INDEX`, which Playwright
 // gives the process of each worker, where it reads this file again). One front alone for the
 // service, whose realm knows the address of one, for the measure, played on one worker, and for the
-// development server, of which two would share `.next/dev`. As many as the workers even for one file
-// or a part: how many workers a run takes is not known as this file is read, and a file played test
-// by test (`mode: "parallel"`) takes them all; each answers in about a second.
+// development server, of which two would share `.next/dev`. As many as the workers even for one
+// file or a part: how many workers a run takes is not known as this file is read, and a file played
+// test by test (`mode: "parallel"`) takes them all; each answers in about a second.
 const FRONTS = (PLAYS_PATHS || PLAYS_BROWSERS) && !PLAYS_SERVICE && !DEVELOPMENT ? WORKERS : 1;
 const frontAt = (index: number) => `http://127.0.0.1:${String(FRONT_PORT + index)}`;
 const FRONT = frontAt(Number(process.env.TEST_PARALLEL_INDEX ?? "0") % FRONTS);
@@ -314,14 +317,16 @@ const DOOR = PLAYS_RELEASE
 // From the root of the repository, where `make -C ..` runs; ignored by git.
 const MOCK_SPEC = "frontend/.e2e/waterfall.mock.json";
 const MEASURES = /(opening|departure)\.spec\.ts$/;
-// The measure against the service and the unit tests of its arithmetic, which no path project plays.
+// The measure against the service and the unit tests of its arithmetic, which no path project
+// plays.
 const SERVICE_MEASURE = /e2e\/measure\//;
 // The paths against the real service, which need its platform: `make e2e-service` alone plays them.
 const SERVICE_PATHS = /e2e\/service\/.+\.spec\.ts$/;
 // The paths of the reference set, which need the platform that holds it: `make e2e-reference` alone
 // plays them, the setup of its administrator with them.
 const REFERENCE_PATHS = /e2e\/reference\//;
-// The tests of the unit chain that sit beside the paths (`*.dom.test.ts(x)`) are Vitest's: never played.
+// The tests of the unit chain that sit beside the paths (`*.dom.test.ts(x)`) are Vitest's: never
+// played.
 const UNIT_TESTS = /\.dom\.test\.tsx?$/;
 // The paths that change a setting of the realm for the time they run — a lifetime —, which every
 // account of the realm reads: tagged, played alone.
@@ -329,9 +334,9 @@ const REALM_WIDE = /@realm-wide/;
 // The paths shared by the fake back and the service, in any file of `e2e/`: tagged, played against
 // both (`e2e/mode.ts`).
 const SHARED = /@shared/;
-// Those among them that write an object of which the installation holds one — the units of duration,
-// the settings, the correspondence of the actual costs —: tagged too, played alone, after the others
-// (US-1330).
+// Those among them that write an object of which the installation holds one — the units of
+// duration, the settings, the correspondence of the actual costs —: tagged too, played alone, after
+// the others (US-1330).
 const SERIAL = /@serial/;
 // The paths that replace the whole platform — a restoration —, which closes every session, or
 // stop a component of it — Redis, the directory — for the time they run (degraded mode,
@@ -544,17 +549,18 @@ function referenceProjects(): Project[] {
 const VERSION_PATHS = /\[WF-QUA-0050-A\]/;
 const FAKE_BACK_ALONE = /e2e\/witness\.spec\.ts$/;
 // The path that takes a backup of the whole platform (FBS-1.4): on the reference set restored, some
-// 200 MB that the one worker of the platform dumps for about fifteen seconds, its tasks queued behind
-// it — the analysis of an import the paths beside wait for a bounded time (`WORKING`) among them
-// (#4122). Played once the others are done, it delays none of them.
+// 200 MB that the one worker of the platform dumps for about fifteen seconds, its tasks queued
+// behind it — the analysis of an import the paths beside wait for a bounded time (`WORKING`) among
+// them (#4122). Played once the others are done, it delays none of them.
 const BACKS_UP_THE_PLATFORM = /e2e\/service\/administrator-path\.spec\.ts$/;
 
 /**
  * The flows and the paths of a version on the Compose of production, in a French browser — when
  * they are the part played (US-2990): the administrator of the restored set given the password of
- * the paths first (`e2e/reference/administrator.setup.ts`), then every path that cites WF-QUA-0050-A
- * on several workers, the shared ones as the manager of their worker (`e2e/mode.ts`), the one that
- * backs the platform up after them, and the guard of the run last. The browser reaches the door alone, by its name.
+ * the paths first (`e2e/reference/administrator.setup.ts`), then every path that cites
+ * WF-QUA-0050-A on several workers, the shared ones as the manager of their worker (`e2e/mode.ts`),
+ * the one that backs the platform up after them, and the guard of the run last. The browser reaches
+ * the door alone, by its name.
  */
 function releaseProjects(): Project[] {
   if (DOOR === undefined) {

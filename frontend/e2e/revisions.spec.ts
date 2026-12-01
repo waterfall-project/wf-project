@@ -50,7 +50,8 @@ test("the history of the revisions of a project, each attribute of a revision in
   await expect(current).toContainText("Révision en cours");
   await expect(current).toContainText("En cours d’élaboration");
   await expect(current).toContainText("Non marquée");
-  // The cell of the column « Année de référence » itself: the text of a row runs its cells together.
+  // The cell of the column « Année de référence » itself: the text of a row runs its cells
+  // together.
   const yearColumn = (await history.getByRole("columnheader").allTextContents()).indexOf(
     "Année de référence",
   );
@@ -201,7 +202,8 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
   // 2026-11-30): the log says the address still absent at fifteen seconds, not how long the read
   // took, nothing then measured it. No passage of the queue measures the address alone, so `LOADED`
   // is a bound under what the whole paths took, not a measured duration: each step is written in
-  // the log of the run, with the payload under way (`ScreenSteps`), for the next passage to measure.
+  // the log of the run, with the payload under way (`ScreenSteps`), for the next passage to
+  // measure.
   const steps = new ScreenSteps(page, `comparison on the ${screen}`);
   await steps.timed("base chosen, address shown", async () => {
     await reference.click();
@@ -215,11 +217,11 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
 
 // The comparison of PRJ-001 is played in two paths, the estimate in one, the planning and the
 // remaining to commit in the other: the six of a single path, each under its own bound, overran its
-// ninety seconds together (run 45006353429, 92 s, #4678). In the queue on 2026-11-30 (runs 46463194829
-// to 46509212817) the estimate took 28.6 to 49.4 s, the planning with the remaining 19.2 to 36.3 s,
-// where `test.slow` gives ninety: the margin holds with the address now waited for under `LOADED`.
-// The bounds of one path added (`LOADED` for the address, `WORKING` for that of the remaining,
-// `LOADED` for each grid) exceed ninety seconds, but no passage came near them together.
+// ninety seconds together (run 45006353429, 92 s, #4678). In the queue on 2026-11-30 (runs
+// 46463194829 to 46509212817) the estimate took 28.6 to 49.4 s, the planning with the remaining
+// 19.2 to 36.3 s, where `test.slow` gives ninety: the margin holds with the address now waited for
+// under `LOADED`. The bounds of one path added (`LOADED` for the address, `WORKING` for that of the
+// remaining, `LOADED` for each grid) exceed ninety seconds, but no passage came near them together.
 test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A]", async ({
   page,
 }) => {
@@ -323,9 +325,9 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
 });
 
 // The writing of a finish needs a service that remembers it, and a project the account of the run
-// writes: PRJ-001 is never written by a path (#2193), so the path makes its own, as the cycle of the
-// revisions does (`revision-cycle.spec.ts`) — its six tasks, its revision marked by the worker, a
-// current revision opened, which is the grid compared to the revision marked.
+// writes: PRJ-001 is never written by a path (#2193), so the path makes its own, as the cycle of
+// the revisions does (`revision-cycle.spec.ts`) — its six tasks, its revision marked by the worker,
+// a current revision opened, which is the grid compared to the revision marked.
 const SERVICE_ONLY =
   "the fake back keeps nothing of what is written, and answers each write by its first example";
 
@@ -335,7 +337,8 @@ test("a finish pushed from the planning is read modified, with the date of the b
   request,
   manager,
 }) => {
-  // Wanted, not a gap: the fake back plays no write of a finish, as the issue and the criterion say.
+  // Wanted, not a gap: the fake back plays no write of a finish, as the issue and the criterion
+  // say.
   test.skip(!inService, SERVICE_ONLY);
   test.slow();
   const seeded = await seedPlanning(page, browser, request, manager, "Fin repoussée");
@@ -374,7 +377,8 @@ test("a finish pushed from the planning is read modified, with the date of the b
   );
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
   const at = await columnsOf(grid, { label: "Libellé", duration: "Durée", finish: "Fin" });
-  // The row of the second task of the plan, by its place in the answer: its name changes as it is marked.
+  // The row of the second task of the plan, by its place in the answer: its name changes as it is
+  // marked.
   const row = rowAt(grid, 2);
   const finish = row.getByRole("gridcell").nth(at.finish);
   await expect(finish).toBeVisible({ timeout: WORKING });

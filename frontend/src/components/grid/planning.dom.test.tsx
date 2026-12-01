@@ -170,8 +170,8 @@ describe("the grids of the planning and of the estimate", () => {
     expect(screen.getAllByRole("search")).toHaveLength(2);
     const planningGrid = screen.getByRole("treegrid", { name: "Grille de planning" });
     expect(within(planningGrid).queryByRole("columnheader", { name: /Budgété/ })).toBeNull();
-    // The total float starts hidden, with the other columns that are not those of use: the choice of
-    // the columns shows it.
+    // The total float starts hidden, with the other columns that are not those of use: the choice
+    // of the columns shows it.
     expect(within(planningGrid).queryByRole("columnheader", { name: "Calculé Marge" })).toBeNull();
   });
 });
@@ -501,8 +501,8 @@ describe("the grid of the planning", () => {
   });
 
   it("names the link in conflict on the manual task and on its predecessor, never by a colour alone [WF-PLA-0020-A]", () => {
-    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans la grille,
-    // avec ce prédécesseur.
+    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans la
+    // grille, avec ce prédécesseur.
     const [review, desks] = ["Revue de conception", "Pupitres opérateurs"].map((label) =>
       planning.items.find((node) => node.task?.label === label),
     );
@@ -541,7 +541,8 @@ describe("the grid of the planning", () => {
     const { unmount } = renderPlanning(conflicting);
     const marked = (label: string) =>
       iconNames(cellsOf(label)[at("predecessors")]).filter((name) => name?.startsWith("Liaison"));
-    // The task is named by its predecessor, and its own row; the predecessor by the row of the successor.
+    // The task is named by its predecessor, and its own row; the predecessor by the row of the
+    // successor.
     expect(marked("Pupitres opérateurs")).toEqual([
       `Liaison en conflit${NBSP}: 5FD vers la ligne 4`,
     ]);
@@ -564,8 +565,8 @@ describe("the grid of the planning", () => {
   });
 
   it("names the manual task of a link to a summary task, on the predecessor and on that manual task [WF-PLA-0020-A]", () => {
-    // A (automatique) précède fin à début la récapitulative S, dont la subordonnée M est manuelle et
-    // datée avant la fin de A : A et M sont signalés par la liaison A → S, avec la ligne de M.
+    // A (automatique) précède fin à début la récapitulative S, dont la subordonnée M est manuelle
+    // et datée avant la fin de A : A et M sont signalés par la liaison A → S, avec la ligne de M.
     const [review, studies, desks] = ["Revue de conception", "Études", "Pupitres opérateurs"].map(
       (label) => planning.items.find((node) => node.task?.label === label),
     );
@@ -619,7 +620,8 @@ describe("the grid of the planning", () => {
       `Link in conflict: 5FS to row ${String(studies.row_number)} — manual task on row ${String(desks.row_number)}`,
     ]);
     unmount();
-    // A search that leaves the manual task out: no row names it, so the sentence stops at the successor.
+    // A search that leaves the manual task out: no row names it, so the sentence stops at the
+    // successor.
     renderPlanning({ ...planning, items: items.filter((node) => node.node_id !== desks.node_id) });
     expect(
       iconNames(cellsOf("Revue de conception")[at("predecessors")]).filter((name) =>

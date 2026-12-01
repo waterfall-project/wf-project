@@ -200,7 +200,9 @@ function written(client: FakeClient): unknown[] {
   return client.calls.filter((call) => call.route === SET).map((call) => call.body);
 }
 
-/** The status that says what the last write did: there is one more that counts the rows selected. */
+/**
+ * The status that says what the last write did: there is one more that counts the rows selected.
+ */
 function told(said: string): HTMLElement {
   const found = screen
     .getAllByRole("status")
@@ -244,8 +246,9 @@ function drag(
 }
 
 /**
- * Drag the handle of a row over the cell of another, at a height of its row of 28 points — 14 is the
- * middle, under the row; 2 and 25 the quarters, before and after it — and drop it there if asked.
+ * Drag the handle of a row over the cell of another, at a height of its row of 28 points — 14 is
+ * the middle, under the row; 2 and 25 the quarters, before and after it — and drop it there if
+ * asked.
  */
 function dragOver(from: number, over: number, offset: number, drop = false) {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(

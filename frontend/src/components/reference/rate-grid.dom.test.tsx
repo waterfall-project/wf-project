@@ -65,7 +65,10 @@ function serve(answers: FakeAnswers = {}, hold?: Promise<unknown>): FakeClient {
   return client;
 }
 
-/** The grid of the rates in a language, open to entry or not: its first rows unless the whole is asked. */
+/**
+ * The grid of the rates in a language, open to entry or not: its first rows unless the whole is
+ * asked.
+ */
 function rates(
   locale: Locale = "fr",
   editable = true,
@@ -315,7 +318,8 @@ describe("the grid of the hourly rates", () => {
       "Une catégorie de coût de main-d’œuvre est requise.",
     );
     expect(cell(MECHANICAL, 2015)).toHaveTextContent(/^$/);
-    // A first rate, without a version, refused otherwise than as a second one: nothing is read anew.
+    // A first rate, without a version, refused otherwise than as a second one: nothing is read
+    // anew.
     expect(written(client)).toEqual([
       {
         path: `/reference/cost-categories/${MECHANICAL_ID}/hourly-rates/2015`,

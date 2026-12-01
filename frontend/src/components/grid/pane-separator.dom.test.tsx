@@ -151,7 +151,8 @@ describe("the separator of the table and of the Gantt", () => {
 
   it("draws its band at rest in a grey that stands out at 3:1 (WCAG 1.4.11), stronger under the pointer [US-3730]", () => {
     renderPlanning();
-    // /80 of the muted foreground over the background: 3.35:1 in the light theme, 5.2:1 in the dark.
+    // /80 of the muted foreground over the background: 3.35:1 in the light theme, 5.2:1 in the
+    // dark.
     const band = separator().querySelector("[data-slot=band]");
     expect(band).toHaveClass("bg-muted-foreground/80", "group-hover:bg-muted-foreground");
   });

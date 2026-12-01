@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A text a user wrote in Markdown, shown formatted (US-3740, US-3750): the description of a task, of
- * a revision. The text is whatever was saved, by the editor of the front, an import or any client of
- * the API, so it is rendered as untrusted: never any raw HTML (`skipHtml`), only the elements of a
- * page of text (`TEXT_ELEMENTS`, those of the help) and headings, and a link only to an address of
- * `http`, `https` or `mailto` (`isSafeHref`), opened apart without the page that opened it
- * (`noopener noreferrer`); any other link shows as its text. Without a directive: a server page and
- * a client panel render it alike.
+ * A text a user wrote in Markdown, shown formatted (US-3740, US-3750): the description of a task,
+ * of a revision. The text is whatever was saved, by the editor of the front, an import or any
+ * client of the API, so it is rendered as untrusted: never any raw HTML (`skipHtml`), only the
+ * elements of a page of text (`TEXT_ELEMENTS`, those of the help) and headings, and a link only to
+ * an address of `http`, `https` or `mailto` (`isSafeHref`), opened apart without the page that
+ * opened it (`noopener noreferrer`); any other link shows as its text. Without a directive: a
+ * server page and a client panel render it alike.
  */
 import type { ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";

@@ -60,7 +60,8 @@ function track(metrics: FrontMetrics, request: IncomingMessage, response: Server
     request.headers[ACTION_HEADER] !== undefined,
     request.headers["user-agent"],
   );
-  // `close` ends every response, finished or not, once; `finish` ends only the ones that went through.
+  // `close` ends every response, finished or not, once; `finish` ends only the ones that went
+  // through.
   response.once("close", () => {
     const status = response.writableFinished ? response.statusCode : INTERRUPTED;
     metrics.requestEnded(kind, status, (performance.now() - started) / 1000);

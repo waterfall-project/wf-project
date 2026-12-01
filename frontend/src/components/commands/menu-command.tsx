@@ -6,10 +6,10 @@
  * `aria-keyshortcuts` names them, set on the item, shown at its end and in its tooltip. The item is
  * that of a context menu or of a drop-down menu (`item`), each of shadcn/ui; a command that leads
  * elsewhere is a link the item renders (`href`). An item unavailable follows the rule of `Command`
- * (WF-IHM-0090, #3430): the condition it lacks (`unavailable`) is read in its tooltip, which opens on
- * the pointer as on the focus of the keyboard, and described to a screen reader; it is not written
- * under its name. Pressed, it runs nothing, and the screen that holds the menu tells what it lacks
- * in its region of the refusals, from its `onSelect`.
+ * (WF-IHM-0090, #3430): the condition it lacks (`unavailable`) is read in its tooltip, which opens
+ * on the pointer as on the focus of the keyboard, and described to a screen reader; it is not
+ * written under its name. Pressed, it runs nothing, and the screen that holds the menu tells what
+ * it lacks in its region of the refusals, from its `onSelect`.
  */
 "use client";
 
@@ -50,7 +50,9 @@ export type MenuCommandProps = MenuCommandAction & {
   readonly label: string;
   /** What the command does, translated (`CommandTooltip`). */
   readonly help: string;
-  /** The keys that press it, as `aria-keyshortcuts` names them; none for a command no key presses. */
+  /**
+   * The keys that press it, as `aria-keyshortcuts` names them; none for a command no key presses.
+   */
   readonly keys?: string | undefined;
   /** The condition it lacks, unavailable (`CommandTooltip`). */
   readonly unavailable?: string | undefined;

@@ -48,7 +48,9 @@ function serve(answers: FakeAnswers): FakeClient {
   return client;
 }
 
-/** Fill the form of the actual costs with a file of a given name, send it, and give the form back. */
+/**
+ * Fill the form of the actual costs with a file of a given name, send it, and give the form back.
+ */
 async function deposit(name: string, locale: "fr" | "en" = "fr") {
   const offers = importOffers(example("project") as Project);
   render(

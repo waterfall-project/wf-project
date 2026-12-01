@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * How a journey fills the dialog « Insérer une ligne » (US-3650): the nature by its button, then the
- * role or the category by what is typed in the search and the option clicked, as a user does — the
- * list of a category or of a role is no `<select>`.
+ * How a journey fills the dialog « Insérer une ligne » (US-3650): the nature by its button, then
+ * the role or the category by what is typed in the search and the option clicked, as a user does —
+ * the list of a category or of a role is no `<select>`.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 

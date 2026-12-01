@@ -131,8 +131,8 @@ test("reads the accounts, the matrix of the permissions, the state of the platfo
     matrix.getByRole("rowheader", { name: "Sauvegarde et restauration", exact: true }),
   ).toBeVisible();
 
-  // The state of the system, served since EP-13 (`getSystemStatus`, #2307): what the service renders
-  // of it is read by the path below; the fake back says its example here.
+  // The state of the system, served since EP-13 (`getSystemStatus`, #2307): what the service
+  // renders of it is read by the path below; the fake back says its example here.
   if (!inService) {
     await page.goto("/system");
     await expect(page.getByText(/^Version installée\s: 1\.0\.0$/)).toBeVisible();

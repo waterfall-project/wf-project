@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The bar of the actions on a selection, above a dense grid as soon as a row is selected (#2916/L4):
- * how many rows are selected — in the words of the screen where it gives them, « 3 comptes
- * sélectionnés » —, the commands the screen gives for those rows, and « Annuler la sélection ». A
- * group named, dark, as wide as the bar of the grid and as high, which it covers from the start of
- * the grid: it takes no room of its own, so that the rows do not move when the first row is selected
- * (the bar of the grid is hidden and inert meanwhile, `GridToolbar.covered`).
+ * The bar of the actions on a selection, above a dense grid as soon as a row is selected
+ * (#2916/L4): how many rows are selected — in the words of the screen where it gives them, « 3
+ * comptes sélectionnés » —, the commands the screen gives for those rows, and « Annuler la
+ * sélection ». A group named, dark, as wide as the bar of the grid and as high, which it covers
+ * from the start of the grid: it takes no room of its own, so that the rows do not move when the
+ * first row is selected (the bar of the grid is hidden and inert meanwhile, `GridToolbar.covered`).
  */
 "use client";
 

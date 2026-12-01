@@ -5,15 +5,16 @@
  * meets them: on their screen, a role created, renamed in its cell, given a permission in the
  * matrix, then deleted, and the administration taken from the role of the last administrator
  * refused, its role not offered to delete; on the screen of the accounts, its deactivation and the
- * withdrawal of its role refused. Nothing is destroyed: every refusal leaves the platform as it was,
- * and a predefined role is never renamed nor changed — the other paths of the run, beside, act
+ * withdrawal of its role refused. Nothing is destroyed: every refusal leaves the platform as it
+ * was, and a predefined role is never renamed nor changed — the other paths of the run, beside, act
  * through it. The role of the path is its own, by its label, and no other path gives an account the
  * administration (`Administrator.give`), which would lift the refusals.
  *
- * Of WF-ADM-0010-A, the third sentence alone: a predefined role renamed, its permissions changed, or
- * deleted, would change the platform under the paths beside; the tests of the service hold the
- * second (US-0380). Of WF-ADM-0120-A, the first sentence: the acceptance once a second account holds
- * the administration would lift the refusals of the paths beside; the tests of the service hold it.
+ * Of WF-ADM-0010-A, the third sentence alone: a predefined role renamed, its permissions changed,
+ * or deleted, would change the platform under the paths beside; the tests of the service hold the
+ * second (US-0380). Of WF-ADM-0120-A, the first sentence: the acceptance once a second account
+ * holds the administration would lift the refusals of the paths beside; the tests of the service
+ * hold it.
  */
 import { randomBytes } from "node:crypto";
 
@@ -116,9 +117,9 @@ test("an administrator creates a role, renames it, gives it a permission in the 
   await expect(audit).toBeChecked({ timeout: WORKING });
 
   // The administrator of the installation is the last account that holds the administration: its
-  // role deprived of the modification of the accounts is refused, and shown as it was. The page read
-  // anew may not be hydrated yet, and nothing witnesses it: the box is pressed again until React
-  // answers.
+  // role deprived of the modification of the accounts is refused, and shown as it was. The page
+  // read anew may not be hydrated yet, and nothing witnesses it: the box is pressed again until
+  // React answers.
   const users = matrix.getByRole("checkbox", {
     name: `${quoted("Modifier les utilisateurs")} pour ${quoted("Administrateur")}`,
   });

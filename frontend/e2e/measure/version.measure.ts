@@ -24,10 +24,10 @@
  * The measure fails on no duration: an operation past its objective is the report's to document,
  * once versioned (US-2300/L3). Nor does it fail on a step of the browser that does not reach its
  * end under the load: the step is counted at its bound, marked `unreached` in the report and
- * signalled as an objective exceeded (US-2970, #4117). Only a measure that did not happen fails it: an account it cannot
- * make, a background task that fails, data below the volumes of §4.6.2, or a load that
- * did not run as asked (`load-check.ts`: no summary, readings refused, too few gestures, entries
- * refused as frozen before any marking or beyond the share of the load the revision stood
+ * signalled as an objective exceeded (US-2970, #4117). Only a measure that did not happen fails it:
+ * an account it cannot make, a background task that fails, data below the volumes of §4.6.2, or a
+ * load that did not run as asked (`load-check.ts`: no summary, readings refused, too few gestures,
+ * entries refused as frozen before any marking or beyond the share of the load the revision stood
  * frozen). Not a path: it plays alone, in its project `measure-version` (`playwright.config.ts`),
  * which no goal of the chain plays.
  */

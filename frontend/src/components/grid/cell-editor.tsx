@@ -105,7 +105,8 @@ export function CellEditor({
   const search = useRef({ typed: typed ?? "", at: Number.POSITIVE_INFINITY });
   // Done once validated or abandoned: the blur that follows as it goes validates nothing more.
   const done = useRef(false);
-  // Read once, at mount, by an effect that runs once: a ref keeps the exhaustive-deps rule satisfied.
+  // Read once, at mount, by an effect that runs once: a ref keeps the exhaustive-deps rule
+  // satisfied.
   const opened = useRef(typed);
   useLayoutEffect(() => {
     const element = field.current;

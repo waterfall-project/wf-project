@@ -340,7 +340,8 @@ describe("the navigation", () => {
   it("guards a leaf as its function: without its permission it is gone with it, and without a revision it waits for one", () => {
     visit(`/projects/${PROJECT}`);
     render(navigation());
-    // A project without a revision offers the functions of the project itself, no leaf of a revision.
+    // A project without a revision offers the functions of the project itself, no leaf of a
+    // revision.
     expect(screen.queryByRole("link", { name: "Plan de charge" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Kanban — démarrage des tâches" })).toBeNull();
   });

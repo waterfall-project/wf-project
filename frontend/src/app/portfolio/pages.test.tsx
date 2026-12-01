@@ -291,7 +291,8 @@ describe("the screens of the portfolio", () => {
     const markup = await render(RisksPage);
     const page = text(markup);
     expect(page).toMatch(/Provisions of the identified risks .*104,325,697\.03/);
-    // Nine of the ten projects open; the tenth, the first of them, the caller cannot open (`can_open`).
+    // Nine of the ten projects open; the tenth, the first of them, the caller cannot open
+    // (`can_open`).
     expect(markup.match(/href="\/projects\/[\w-]+"/g)).toHaveLength(9);
     expect(markup).not.toContain('href="/projects/01926f3a-7c00-7000-8000-000300000119"');
     expect(page).toContain("Extension de la sous-station — Grenoble");

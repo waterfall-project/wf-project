@@ -239,8 +239,8 @@ export function Command({
 }: CommandProps) {
   const id = useId();
   const unmetText = useUnmet();
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a transition,
-  // whose end would wait for every other async action of the page (#1484).
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // An unavailable command pressed: it tells what it lacks, as the refusal it would have drawn.

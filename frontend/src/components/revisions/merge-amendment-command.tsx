@@ -3,20 +3,20 @@
 /**
  * The contractualisation of an amendment (US-0510, WF-REV-0050), from the grid of its differential:
  * the command opens a confirmation in the page, which first reads the report of the merge
- * (`getStructureMergeReport`) and presents it — the tasks, the lines and the links added, modified and
- * removed, in the marks `+`, `-`, `M` of the diff of the grids; the tasks started that the merge will
- * complete; the motives that refuse it, with which the merge is not offered —, then asks the version
- * name the revision produced bears, and confirms with the two counters the report read
+ * (`getStructureMergeReport`) and presents it — the tasks, the lines and the links added, modified
+ * and removed, in the marks `+`, `-`, `M` of the diff of the grids; the tasks started that the
+ * merge will complete; the motives that refuse it, with which the merge is not offered —, then asks
+ * the version name the revision produced bears, and confirms with the two counters the report read
  * (`mergeCostStructure`); a merge asked of the last revision marked, the project having none in
- * progress, says it first creates the revision in progress by copy (`creates_current_revision`, #790).
- * The revision marked may bear a description, optional, as at the marking (`StructureMerge.description`).
- * Abandoning sends nothing: the report is a read. A report gone stale (412)
- * offers to read it anew, and the form keeps the name typed. The merge is handed to the worker: the
- * tracker of the shell follows it (WF-IHM-0080), and once it has succeeded the screen says which
- * revision is the reference now. A merge that failed is not run again from the tracker, whose
- * counters may be stale: it is asked again from the differential, which reads its report anew and
- * shows it — it is the report shown that the user confirms (WF-IHM-0110), as for the occurrence of
- * a risk (#1682).
+ * progress, says it first creates the revision in progress by copy (`creates_current_revision`,
+ * #790). The revision marked may bear a description, optional, as at the marking
+ * (`StructureMerge.description`). Abandoning sends nothing: the report is a read. A report gone
+ * stale (412) offers to read it anew, and the form keeps the name typed. The merge is handed to the
+ * worker: the tracker of the shell follows it (WF-IHM-0080), and once it has succeeded the screen
+ * says which revision is the reference now. A merge that failed is not run again from the tracker,
+ * whose counters may be stale: it is asked again from the differential, which reads its report anew
+ * and shows it — it is the report shown that the user confirms (WF-IHM-0110), as for the occurrence
+ * of a risk (#1682).
  *
  * The front computes nothing of the report: the lists are in the order received, the counts are the
  * lengths of what the server rendered.
@@ -232,7 +232,10 @@ function ReportPanel({
   );
 }
 
-/** A merge handed to the worker: its task, the version name it bears, and the command that runs it again. */
+/**
+ * A merge handed to the worker: its task, the version name it bears, and the command that runs it
+ * again.
+ */
 interface Merged {
   readonly task: BackgroundTask;
   readonly version: string;

@@ -21,14 +21,15 @@
  * (`restoredAddress`, WF-IHM-0060). No screen offers to delete an account (WF-ADM-0060); to a
  * session that may modify the accounts, the table is its own entry, « Créer un compte local » at
  * the right of the title of its card, filled (US-0360, #379, US-2100); to another, none. In a card
- * of its own under the table (`IdentitySync`, US-2100), the report of the last reading of the accounts of the identity provider that ended
- * (`getLatestIdentitySync`, US-0370, WF-ADM-0070) — the screen says none has yet when the API
- * finds none (404) — and, to a session that may modify the accounts, the command that asks a new
- * one; then its periodicity (`getIdentitySyncSchedule`, WF-ADM-0070), which that session sets
- * (`IdentitySync`): an installation always has one, but the service, behind the contract until
- * EP-04, does not serve it yet, and a 404 leaves the section out rather than the page. The active
- * nodes of the organisation are read by any session (C-01, #1746). Any other read that the API
- * refuses, or cannot answer, is thrown for the pages of the shell to say.
+ * of its own under the table (`IdentitySync`, US-2100), the report of the last reading of the
+ * accounts of the identity provider that ended (`getLatestIdentitySync`, US-0370, WF-ADM-0070) —
+ * the screen says none has yet when the API finds none (404) — and, to a session that may modify
+ * the accounts, the command that asks a new one; then its periodicity (`getIdentitySyncSchedule`,
+ * WF-ADM-0070), which that session sets (`IdentitySync`): an installation always has one, but the
+ * service, behind the contract until EP-04, does not serve it yet, and a 404 leaves the section out
+ * rather than the page. The active nodes of the organisation are read by any session (C-01, #1746).
+ * Any other read that the API refuses, or cannot answer, is thrown for the pages of the shell to
+ * say.
  */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";

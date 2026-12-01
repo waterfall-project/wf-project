@@ -63,9 +63,9 @@ const PASSWORD_FIELD =
 // The texts of a password, in either language.
 const PASSWORD_TEXT = /mot de passe|password/i;
 // The one element of authentication a screen may show: the link that sets a password, and the email
-// that carries it again to its holder, whom the administrator may have it sent to (`resendInvitation`,
-// WF-ADM-0140). The texts of that email are named by their exact keys, never by a pattern that a
-// text about a password could slip through.
+// that carries it again to its holder, whom the administrator may have it sent to
+// (`resendInvitation`, WF-ADM-0140). The texts of that email are named by their exact keys, never
+// by a pattern that a text about a password could slip through.
 const SETUP_LINK = new RegExp(
   [
     "password_link",

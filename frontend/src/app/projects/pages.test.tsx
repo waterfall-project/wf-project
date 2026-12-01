@@ -936,11 +936,13 @@ describe("the rows a page hands its grid", () => {
 
   /**
    * Check that each row a grid was handed holds the fields of its list its node has, and those
-   * alone, its facets alike; a field of a line that says nothing is left out (`SPARSE_LINE_FIELDS`).
+   * alone, its facets alike; a field of a line that says nothing is left out
+   * (`SPARSE_LINE_FIELDS`).
    */
   function projected(items: readonly object[], fields: AnyNodeFields, kinds?: readonly NodeKind[]) {
     const whole = example(VOLUME) as NodeList;
-    // The server may render more than the kinds asked, the fake back does: the grid has these alone.
+    // The server may render more than the kinds asked, the fake back does: the grid has these
+    // alone.
     const answer = {
       ...whole,
       items:

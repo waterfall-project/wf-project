@@ -4,10 +4,10 @@
  * The rate update of the current revision (WF-REV-0060, C-362), a command of the revision at the
  * right of the title of the screen of the revisions (US-2370): the revision lists it
  * (`apply_rate_update`), and it is offered as the revision lists it — available, or unavailable and
- * naming the conditions it lacks in its tooltip (WF-IHM-0090). Pressed available, it opens a dialog,
- * which reads the proposal of the API when it opens (`readRateUpdateProposal`, never when the
- * screen renders) and presents it category by category — the previous rate, the proposed one and
- * where the latter comes from: the rate of the reference, or the previous rate projected by
+ * naming the conditions it lacks in its tooltip (WF-IHM-0090). Pressed available, it opens a
+ * dialog, which reads the proposal of the API when it opens (`readRateUpdateProposal`, never when
+ * the screen renders) and presents it category by category — the previous rate, the proposed one
+ * and where the latter comes from: the rate of the reference, or the previous rate projected by
  * inflation —, each category kept or refused by a box, before it applies the categories kept.
  *
  * A revision marked keeps the rates and the amounts it calculated (WF-REF-0130): the server refuses
@@ -124,7 +124,9 @@ function ProposalTable({
   );
 }
 
-/** What the dialog shows of the read of the proposal: its wait, the proposal, or why it is not read. */
+/**
+ * What the dialog shows of the read of the proposal: its wait, the proposal, or why it is not read.
+ */
 function ProposalBody({
   proposal,
   refused,
@@ -160,7 +162,9 @@ function ProposalBody({
   );
 }
 
-/** The dialog of the update: it reads the proposal when it mounts, and applies the categories kept. */
+/**
+ * The dialog of the update: it reads the proposal when it mounts, and applies the categories kept.
+ */
 function RateUpdateDialog({
   projectId,
   revisionId,

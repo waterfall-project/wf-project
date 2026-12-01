@@ -37,8 +37,8 @@ export interface ChipKit {
   /** The chips added so far. */
   readonly chips: FilterChip[];
   /**
-   * A chip told in full; `instead`, what lifting it writes in the place of its parameters — a filter
-   * applied by default (`FilterChip.instead`).
+   * A chip told in full; `instead`, what lifting it writes in the place of its parameters — a
+   * filter applied by default (`FilterChip.instead`).
    */
   readonly add: (
     key: string,

@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The server actions of the accounts (FBS-1.1, US-0360): a local account created, an account
- * modified — the names of a local one —, deactivated or reactivated — never deleted (WF-ADM-0060) —,
- * anonymised once deactivated, its access roles attributed, each decoded into an outcome
- * (`src/api/problem.ts`); and the link by which the holder of a local account sets its password,
- * handed to who asked it (WF-ADM-0140). Every write answered reads the page anew: the accounts as the server retains them, and the permissions of
- * the session, which an attribution of its own roles may have changed (WF-ADM-0110). The link reads
- * nothing anew: it changes nothing the page shows, nor does the search of an author (`findAccounts`).
- * Nor does `readUser`, the reading of one account after a 412: it does not call `refresh()` — the
- * screen replaces that one row with the answer.
- * Nor does the reading of the accounts of the identity provider, asked of the worker (WF-ADM-0070,
- * WF-ARC-0090): it gives a background task back at once, which the tracker of the shell follows to
- * its end.
+ * modified — the names of a local one —, deactivated or reactivated — never deleted
+ * (WF-ADM-0060) —, anonymised once deactivated, its access roles attributed, each decoded into an
+ * outcome (`src/api/problem.ts`); and the link by which the holder of a local account sets its
+ * password, handed to who asked it (WF-ADM-0140). Every write answered reads the page anew: the
+ * accounts as the server retains them, and the permissions of the session, which an attribution of
+ * its own roles may have changed (WF-ADM-0110). The link reads nothing anew: it changes nothing the
+ * page shows, nor does the search of an author (`findAccounts`). Nor does `readUser`, the reading
+ * of one account after a 412: it does not call `refresh()` — the screen replaces that one row with
+ * the answer. Nor does the reading of the accounts of the identity provider, asked of the worker
+ * (WF-ADM-0070, WF-ARC-0090): it gives a background task back at once, which the tracker of the
+ * shell follows to its end.
  */
 "use server";
 
@@ -41,8 +41,8 @@ function readAnew<T>(outcome: Outcome<T>): Outcome<T> {
 }
 
 /**
- * Create a local account from its names and its address (WF-ADM-0050), and say whether the invitation
- * that carries its link went.
+ * Create a local account from its names and its address (WF-ADM-0050), and say whether the
+ * invitation that carries its link went.
  */
 export async function createUser(
   user: Schemas["UserCreate"],
@@ -92,8 +92,8 @@ export async function setUserActivation(
 }
 
 /**
- * Anonymise a deactivated account from the version read, irreversibly (WF-ADM-0060): the screen asks
- * the confirmation first, the server none.
+ * Anonymise a deactivated account from the version read, irreversibly (WF-ADM-0060): the screen
+ * asks the confirmation first, the server none.
  */
 export async function anonymizeUser(
   userId: string,
@@ -144,9 +144,9 @@ export async function startIdentitySync(): Promise<Outcome<BackgroundTask>> {
 }
 
 /**
- * Set the periodicity of the reading of the accounts whole, from the version read (WF-ADM-0070): the
- * schedule as it now is is answered, which the screen shows in place of what it read, and the page is
- * read anew. The reading in course is not interrupted; the setting holds from the next one.
+ * Set the periodicity of the reading of the accounts whole, from the version read (WF-ADM-0070):
+ * the schedule as it now is is answered, which the screen shows in place of what it read, and the
+ * page is read anew. The reading in course is not interrupted; the setting holds from the next one.
  */
 export async function setIdentitySyncSchedule(
   schedule: Schemas["IdentitySyncSchedule"],
@@ -158,8 +158,8 @@ export async function setIdentitySyncSchedule(
 
 /**
  * Ask the identity provider to send again the email by which the holder of a local account sets its
- * password (WF-ADM-0140): nothing is answered but that it went (204), and nothing of the page changes.
- * A provider that sends none (503) is a refusal the screen tells, never a sent email.
+ * password (WF-ADM-0140): nothing is answered but that it went (204), and nothing of the page
+ * changes. A provider that sends none (503) is a refusal the screen tells, never a sent email.
  */
 export async function resendInvitation(userId: string): Promise<Settled> {
   return settled(

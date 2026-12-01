@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The roles the server answered a write with, until the page read anew holds them (US-0380): one
- * source for the table, whose renaming writes from it (`admin-grids.tsx`), and for the matrix of the
- * permissions, whose cells show and write from it (`permission-matrix.tsx`) — a role renamed, then a
- * cell of it checked before the page is read anew, goes from the version the renaming answered, and
- * the other way round. The role answered prevails over the same role read while it is newer, by its
- * counter (`lock_version`); a role read since, as new or newer, prevails over it (défaut n° 22 de
- * `typescript.md`).
+ * source for the table, whose renaming writes from it (`admin-grids.tsx`), and for the matrix of
+ * the permissions, whose cells show and write from it (`permission-matrix.tsx`) — a role renamed,
+ * then a cell of it checked before the page is read anew, goes from the version the renaming
+ * answered, and the other way round. The role answered prevails over the same role read while it is
+ * newer, by its counter (`lock_version`); a role read since, as new or newer, prevails over it
+ * (défaut n° 22 de `typescript.md`).
  *
  * The roles being written are kept beside them: a renaming, a cell of the matrix and a confirmed
  * deletion each mark their role until the server answers, whatever the answer, and the label, the
- * cells and « Supprimer » of a role so marked are busy and send nothing — the next write goes from the
- * role answered, never from the version a write under way is about to leave (US-1780, #2261); a
+ * cells and « Supprimer » of a role so marked are busy and send nothing — the next write goes from
+ * the role answered, never from the version a write under way is about to leave (US-1780, #2261); a
  * renaming validated meanwhile waits for the role to be free (`idle`), then goes from that version
  * (#2897).
  */

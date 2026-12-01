@@ -269,9 +269,9 @@ export interface TaskEntryProps {
 
 /**
  * Follow a task while it runs, whether its entry shows or not: the panel that shows the entries
- * comes and goes, the follow-up stays with the shell — and so does the history of the messages, where
- * a refusal of the follow-up, or of a relaunch, is noted as it arrives, the panel closed or open:
- * its entry tells it once the panel shows it, and notes nothing more.
+ * comes and goes, the follow-up stays with the shell — and so does the history of the messages,
+ * where a refusal of the follow-up, or of a relaunch, is noted as it arrives, the panel closed or
+ * open: its entry tells it once the panel shows it, and notes nothing more.
  */
 export function TaskPolling({
   entry,

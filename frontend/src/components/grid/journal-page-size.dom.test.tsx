@@ -20,8 +20,8 @@ import { PendingAddress } from "./pending-address";
 import { CONTRACT_ADDRESS } from "./query";
 import type { GridPreferences } from "./settings";
 
-// The server of Next, as far as the journals need it: the fake back, which keeps the settings of the
-// grids, the address the journal reads and the navigations it asks.
+// The server of Next, as far as the journals need it: the fake back, which keeps the settings of
+// the grids, the address the journal reads and the navigations it asks.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 const page = vi.hoisted(() => ({ path: "/screen", search: "" }));

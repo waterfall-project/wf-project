@@ -109,7 +109,9 @@ function rows(markup: string, name: string): string[] {
   );
 }
 
-/** The headings of the columns a grid sorts — those whose header holds a button —, of all its grids. */
+/**
+ * The headings of the columns a grid sorts — those whose header holds a button —, of all its grids.
+ */
 function sortable(markup: string, name?: string): string[] {
   const head = /<thead[^>]*>(.*?)<\/thead>/.exec(name === undefined ? markup : table(markup, name));
   return [...(head?.[1] ?? "").matchAll(/<th[^>]*>(.*?)<\/th>/g)]

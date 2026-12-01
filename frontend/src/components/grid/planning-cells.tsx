@@ -178,7 +178,9 @@ export function PhysicalProgressCell({ node }: { readonly node: PlanningNode }) 
   );
 }
 
-/** The direction of the lag of a link: a lag, a lead, or none — read on the decimal, never a float. */
+/**
+ * The direction of the lag of a link: a lag, a lead, or none — read on the decimal, never a float.
+ */
 function direction(lag: Lag): "lag" | "lead" | "none" {
   if (ZERO.test(lag.value)) {
     return "none";

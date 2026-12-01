@@ -164,7 +164,8 @@ describe("the screen of the planning", () => {
     expect(page).not.toMatch(/<th(?:(?!<\/th>).)*>Timelines</);
   });
 
-  // aucune exigence : propre à l'US (US-0530, le niveau des heures travaillées et l'export du Gantt).
+  // aucune exigence : propre à l'US (US-0530, le niveau des heures travaillées et l'export du
+  // Gantt).
   it("gives the Gantt the hours of a day of the installation, and the project, the revision and the date of calculation its image names", async () => {
     await planning();
     expect(callsOf("GET /reference/duration-units")).toHaveLength(1);
@@ -278,8 +279,8 @@ describe("the filter of the planning by a lot or a post", () => {
     expect(read?.query.get("work_package_id")).toBe(LOT);
     expect(read?.query.get("order_item_id")).toBeNull();
     expect(menuText(page, "Work package or order item")).toBe("Work package: Lot 1");
-    // The chip is the lot's alone: it lifts both parameters, the post left in the address taking the
-    // place of the lot (`structure-screens.dom.test.tsx`).
+    // The chip is the lot's alone: it lifts both parameters, the post left in the address taking
+    // the place of the lot (`structure-screens.dom.test.tsx`).
     expect(page).toContain('aria-label="Remove the filter “Work package: Lot 1');
   });
 });
@@ -418,8 +419,8 @@ describe("the structure the planning reads", () => {
   });
 
   it("says an amendment in arrears is late and does not offer its merge, which the service refuses before its update [US-2640]", async () => {
-    // `structures_amendments`: the amendment 2, opened before the merge of the amendment 1 wrote the
-    // main structure, is out of date (`is_up_to_date` false) — whatever the revision lists.
+    // `structures_amendments`: the amendment 2, opened before the merge of the amendment 1 wrote
+    // the main structure, is out of date (`is_up_to_date` false) — whatever the revision lists.
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}": "revision_marked_merge_offered",

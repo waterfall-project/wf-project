@@ -34,7 +34,8 @@ export function PopoverAnchor(props: ComponentProps<typeof PopoverPrimitive.Anch
 
 /**
  * What a popover says, over the page, beside its trigger; drawn at the end of the body, or in the
- * `container` given — an element inside a modal dialog, whose lock of the scroll lets only it scroll.
+ * `container` given — an element inside a modal dialog, whose lock of the scroll lets only it
+ * scroll.
  */
 export function PopoverContent({
   className,

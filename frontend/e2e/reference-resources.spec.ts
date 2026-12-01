@@ -5,12 +5,13 @@
  * organisation, the calendars and the units of duration, against the fake back and, for the paths
  * tagged `@shared`, against the service (US-0850). The service keeps what is written: the paths
  * that write leave the state they found — the units of duration are written the other of 7 and 8,
- * then put back at 8 — and the screen shows no mock-up notice. Every path of this file writes what the
- * installation holds once — the units of duration, the default calendar, the position of a node, the
- * activity of a role, a calendar or a node — and is read by the paths beside it (the roles and the
- * calendars of the settings of the costs, the schedules of every project, which the default calendar
- * dates): each is tagged `@serial`, so that the project `shared-serial` plays them alone, after the
- * others, and no worker reads the installation as one of them restores it (US-1330, US-1890).
+ * then put back at 8 — and the screen shows no mock-up notice. Every path of this file writes what
+ * the installation holds once — the units of duration, the default calendar, the position of a
+ * node, the activity of a role, a calendar or a node — and is read by the paths beside it (the
+ * roles and the calendars of the settings of the costs, the schedules of every project, which the
+ * default calendar dates): each is tagged `@serial`, so that the project `shared-serial` plays them
+ * alone, after the others, and no worker reads the installation as one of them restores it
+ * (US-1330, US-1890).
  */
 import { expect, type Locator, type Request } from "@playwright/test";
 
@@ -318,8 +319,8 @@ test("modifies the units of duration from the settings of the resources, and say
   const notRestored: unknown[] = [];
   let sent = false;
   try {
-    // No project is opened here, nothing witnesses the hydration: the command is pressed again until
-    // React opens its form, and never once it is open.
+    // No project is opened here, nothing witnesses the hydration: the command is pressed again
+    // until React opens its form, and never once it is open.
     await expect(async () => {
       if (!(await form.isVisible())) {
         await section.getByRole("button", { name: "Modifier les unités de durée" }).click();
@@ -561,11 +562,11 @@ test("moves a node of the organisation under another from the menu of its row, n
     "Bureau d'études électricité",
   );
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-  // The fake back serves one fixed tree and keeps no write: that the descendant of the node (AT-CABL)
-  // is read under ACHATS once the page is read anew is the service's answer, and is not asserted
-  // here. The grid read anew with the tree moved is proven by the test of the grid of the nodes
-  // (`org-gestures.dom.test.tsx`), and a move in the service by the path @shared above, which moves
-  // a node by its form. The handles the nodes are dragged by are there, though.
+  // The fake back serves one fixed tree and keeps no write: that the descendant of the node
+  // (AT-CABL) is read under ACHATS once the page is read anew is the service's answer, and is not
+  // asserted here. The grid read anew with the tree moved is proven by the test of the grid of the
+  // nodes (`org-gestures.dom.test.tsx`), and a move in the service by the path @shared above, which
+  // moves a node by its form. The handles the nodes are dragged by are there, though.
   await expect(
     tree.locator('td[data-column="row_number"][draggable="true"]').first(),
   ).toBeVisible();

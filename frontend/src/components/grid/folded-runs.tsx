@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * « Écarts seulement » in the bar of a grid that reads a comparison (WF-IHM-0170, US-2360), and the
- * row that stands in the place of each run of rows it folds away (`difference-fold.ts`): it says how
- * many rows it folds, and unfolds them, by the keyboard as by the pointer.
+ * row that stands in the place of each run of rows it folds away (`difference-fold.ts`): it says
+ * how many rows it folds, and unfolds them, by the keyboard as by the pointer.
  *
  * The row of a run is a row of the grid, among those it renders and counts (`aria-rowindex`,
  * `aria-rowcount`), but no row of the answer: no command, no entry, no paste, no selection reaches
@@ -13,9 +13,9 @@
  * or from the header —, and leave it to them; Enter, Space, or the keys that unfold a row (Alt and
  * plus, Alt and *), unfold it. The active cell stays the one stop of the grid in the order of
  * tabulation: the cell of a run takes the focus from the arrows alone, as the button in it, out of
- * that order, takes the click. Once unfolded, the first row of the run is the active cell, the focus
- * on it. A reader of the screen hears the cell as it takes the focus: the number of rows folded, and
- * a button that unfolds them, said collapsed.
+ * that order, takes the click. Once unfolded, the first row of the run is the active cell, the
+ * focus on it. A reader of the screen hears the cell as it takes the focus: the number of rows
+ * folded, and a button that unfolds them, said collapsed.
  */
 "use client";
 
@@ -53,7 +53,9 @@ import type { Pinning } from "./pinning";
 /** The attribute that names the run of the cell that stands for it. */
 const RUN_ATTRIBUTE = "data-run";
 
-/** The places of a grid, and the run whose cell holds the focus, kept rendered wherever it scrolls. */
+/**
+ * The places of a grid, and the run whose cell holds the focus, kept rendered wherever it scrolls.
+ */
 export interface RunSlots extends GridSlots {
   /** The place of the run whose cell holds the focus, if one does. */
   readonly focused: number | undefined;
@@ -126,9 +128,9 @@ function reached(
 }
 
 /**
- * Reach the runs of a grid from its cells, unfold them, and fold the rows without difference away or
- * back: the active cell stays on its row — or goes to the row above it that stays —, by its index
- * among the rows that stay.
+ * Reach the runs of a grid from its cells, unfold them, and fold the rows without difference away
+ * or back: the active cell stays on its row — or goes to the row above it that stays —, by its
+ * index among the rows that stay.
  */
 export function useRunCommands<Row>({
   fold,
@@ -264,9 +266,9 @@ export interface RunEnd {
 /**
  * The row of a run folded away: one cell across the grid, the focus of the arrows, which says how
  * many rows it folds and unfolds them — its button at the start of the frame, out of the order of
- * tabulation, the click leaving the focus to the row it unfolds. The columns pinned at the end — the
- * Gantt — keep a cell of their own, which draws what crosses the run (#3785): the cell of the run
- * spans the others.
+ * tabulation, the click leaving the focus to the row it unfolds. The columns pinned at the end —
+ * the Gantt — keep a cell of their own, which draws what crosses the run (#3785): the cell of the
+ * run spans the others.
  */
 export function FoldedRunRow({
   run,
@@ -340,8 +342,8 @@ export function FoldedRunRow({
 
 /**
  * The difference the server marks on a row, which the rows without difference are folded away by,
- * while the grid reads a comparison; none otherwise — on a differential, « Écarts seulement » is the
- * filter of the server (US-0700).
+ * while the grid reads a comparison; none otherwise — on a differential, « Écarts seulement » is
+ * the filter of the server (US-0700).
  */
 export function comparedDifference<Row>(config: {
   readonly comparing?: boolean;
@@ -350,7 +352,10 @@ export function comparedDifference<Row>(config: {
   return config.comparing === true ? config.difference : undefined;
 }
 
-/** The filters of the bar of a grid, and « Écarts seulement » after them while it reads a comparison. */
+/**
+ * The filters of the bar of a grid, and « Écarts seulement » after them while it reads a
+ * comparison.
+ */
 export function withFoldToggle(filters: ReactNode, toggle: RunCommands["toggle"]): ReactNode {
   return toggle === undefined ? (
     filters
@@ -362,7 +367,9 @@ export function withFoldToggle(filters: ReactNode, toggle: RunCommands["toggle"]
   );
 }
 
-/** « Écarts seulement » in the bar of a grid that reads a comparison: it folds, it filters nothing. */
+/**
+ * « Écarts seulement » in the bar of a grid that reads a comparison: it folds, it filters nothing.
+ */
 function DifferencesFoldToggle({
   toggle,
 }: {

@@ -2,19 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The moves of an element of the work breakdown (US-3700, WF-PLA-0170-A), each made on its reading
- * whole and sent whole (`setWorkBreakdown`) with the identifiers it carries: a move is a new place in
- * what is sent, never a deletion and a creation, which would lose the attachment of the tasks. An
- * element goes up or down by a rank among its siblings, before or after a sibling of its own parent,
- * or under an element of the level just above — a work package a place for an order item, an order
- * item for a deliverable —, last among what it holds. None changes the level of an element: nothing
- * is indented, outdented, nor put beside an element of another level.
+ * whole and sent whole (`setWorkBreakdown`) with the identifiers it carries: a move is a new place
+ * in what is sent, never a deletion and a creation, which would lose the attachment of the tasks.
+ * An element goes up or down by a rank among its siblings, before or after a sibling of its own
+ * parent, or under an element of the level just above — a work package a place for an order item,
+ * an order item for a deliverable —, last among what it holds. None changes the level of an
+ * element: nothing is indented, outdented, nor put beside an element of another level.
  *
  * Neither server nor client: the gestures of the grid read it in the browser.
  */
 import type { BreakdownKind, BreakdownRow, WorkBreakdown } from "./settings-grids";
 import { type BreakdownWrite, type Slot, slots, written } from "./breakdown-edits";
 
-/** A new place for an element: by a rank, beside a sibling, or under an element of the level above. */
+/**
+ * A new place for an element: by a rank, beside a sibling, or under an element of the level above.
+ */
 export type Placement =
   | { readonly kind: "rank"; readonly by: -1 | 1 }
   | { readonly kind: "beside"; readonly target: BreakdownRow; readonly place: "before" | "after" }
@@ -49,7 +51,9 @@ function neighbour(
   return undefined;
 }
 
-/** Whether each element of what is sent is shown, by its identifier; all, when the grid shows all. */
+/**
+ * Whether each element of what is sent is shown, by its identifier; all, when the grid shows all.
+ */
 function shownIn(all: readonly Slot[], shown: ShownRows | undefined) {
   const ids = new Map<object, string | undefined>(all.map((slot) => [slot.element, slot.id]));
   return (element: object) => {
@@ -136,7 +140,9 @@ export function placed(
     : sent;
 }
 
-/** How deep each kind stands in the breakdown: a work package at the top, a deliverable at the foot. */
+/**
+ * How deep each kind stands in the breakdown: a work package at the top, a deliverable at the foot.
+ */
 const DEPTH: Readonly<Record<BreakdownKind, number>> = {
   work_package: 0,
   order_item: 1,
@@ -145,12 +151,12 @@ const DEPTH: Readonly<Record<BreakdownKind, number>> = {
 
 /**
  * The sibling an element goes after, when it is dropped before or after a row of another level: the
- * grid says "before the next row" at the foot of a row, which is the first of the next list when the
- * element is the last of its own. Before a row of a level above, it is the last sibling shown that
- * precedes the row, its own sub-tree between; after the last row of the grid, the last sibling shown.
- * It is the row the grid shows, not one made from the target. None when the place is not at the end
- * of the list of the element — another parent, a row below —, or when that sibling is the element
- * itself: the order would not change.
+ * grid says "before the next row" at the foot of a row, which is the first of the next list when
+ * the element is the last of its own. Before a row of a level above, it is the last sibling shown
+ * that precedes the row, its own sub-tree between; after the last row of the grid, the last sibling
+ * shown. It is the row the grid shows, not one made from the target. None when the place is not at
+ * the end of the list of the element — another parent, a row below —, or when that sibling is the
+ * element itself: the order would not change.
  */
 export function endBeside(
   from: WorkBreakdown,

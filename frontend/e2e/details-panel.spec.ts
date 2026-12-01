@@ -8,8 +8,8 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { SEEDED, seedPlanning } from "./planning-seed";
 
-// The pane « Détails » under the planning (US-3740, WF-PLA-0130-A). The keys and the bar play on the
-// fake back, on the witness; what is written plays against the service on a planning the run
+// The pane « Détails » under the planning (US-3740, WF-PLA-0130-A). The keys and the bar play on
+// the fake back, on the witness; what is written plays against the service on a planning the run
 // creates, the fake back keeping nothing of what is written (`planning-service.spec.ts`).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";

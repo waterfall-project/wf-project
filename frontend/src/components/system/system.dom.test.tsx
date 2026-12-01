@@ -48,7 +48,8 @@ vi.mock("next/navigation", async (original) => ({
 // A whole document loaded: the sign-in page, which the test only records.
 vi.mock("@/navigation/document", () => ({ loadDocument: vi.fn() }));
 
-// The probe that says the maintenance of a restoration: the platform serves, unless a test says not.
+// The probe that says the maintenance of a restoration: the platform serves, unless a test says
+// not.
 const readLiveness = vi.hoisted(() =>
   vi.fn<() => Promise<"ok" | "maintenance" | "maintenance_abandoned" | "unreachable">>(() =>
     Promise.resolve("ok"),

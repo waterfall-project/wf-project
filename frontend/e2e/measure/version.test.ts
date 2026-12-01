@@ -28,7 +28,9 @@ const CONDITIONS: Conditions = {
   load: { gestures: 600, reads_refused: 0, unauthorised: 0, duration_s: 600 },
 };
 
-/** The cost of the entry of the cache of the indicators, one scope read cold under the objective. */
+/**
+ * The cost of the entry of the cache of the indicators, one scope read cold under the objective.
+ */
 const CACHE: Cache = {
   subprojects: 2,
   scopes: 4,
@@ -226,7 +228,8 @@ describe("versionReport", () => {
       measured(id, 1, 0.6),
       measured(id, 2, 0.5),
     ]);
-    // portfolio.view is missed in one pass of three: counted at its bound of 180 s, the median holds.
+    // portfolio.view is missed in one pass of three: counted at its bound of 180 s, the median
+    // holds.
     const missed = quick.map((sample) =>
       sample.operation === "portfolio-view" && sample.pass === 1
         ? { ...sample, seconds: 180, unreached: "portfolio.view" }

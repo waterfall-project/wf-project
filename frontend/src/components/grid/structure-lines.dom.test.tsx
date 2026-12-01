@@ -25,8 +25,9 @@ import { REMAINING_FIELDS } from "./remaining";
 import { RemainingGrid } from "./remaining-grid";
 import { forgetEntry } from "./structure-entry";
 
-// The dialog « Insérer une ligne » of the estimate and of the remaining to commit (US-3650): what it
-// sends to `createNode` line after line, what it keeps open, and where the focus goes when it closes.
+// The dialog « Insérer une ligne » of the estimate and of the remaining to commit (US-3650): what
+// it sends to `createNode` line after line, what it keeps open, and where the focus goes when it
+// closes.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
@@ -300,7 +301,8 @@ describe("« Insérer, puis une autre » [US-3650]", () => {
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
-    // The first reading ends, the grid unchanged; the one the closing asks is the one that brings the line.
+    // The first reading ends, the grid unchanged; the one the closing asks is the one that brings
+    // the line.
     await act(async () => {
       releaseReading();
       await Promise.resolve();

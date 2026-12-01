@@ -15,15 +15,16 @@
  * kept —, and a refusal told above the table, on the reading the form was sent from
  * (`useListReport`). When no invitation went to its holder
  * (`invitation_sent` false — an installation without mail, a mail server failing), the dialog says
- * so once the account is created, and offers its link at once, to hand over by another channel (#816).
+ * so once the account is created, and offers its link at once, to hand over by another channel
+ * (#816).
  *
- * The link is shown whole, read-only, to be copied and handed over by another channel, with the instant
- * it ceases to be valid, in the local time of the workstation: it is never read again. No screen
- * shows, asks or takes a password (WF-ADM-0140).
+ * The link is shown whole, read-only, to be copied and handed over by another channel, with the
+ * instant it ceases to be valid, in the local time of the workstation: it is never read again. No
+ * screen shows, asks or takes a password (WF-ADM-0140).
  *
- * The anonymisation of a deactivated account is confirmed first: the dialog names the account and says
- * the anonymisation irreversible (WF-ADM-0060) — Escape or « Conserver » gives it up, nothing written
- * —, as the deletion of a role is (`role-commands.tsx`).
+ * The anonymisation of a deactivated account is confirmed first: the dialog names the account and
+ * says the anonymisation irreversible (WF-ADM-0060) — Escape or « Conserver » gives it up, nothing
+ * written —, as the deletion of a role is (`role-commands.tsx`).
  */
 "use client";
 
@@ -173,8 +174,9 @@ export function UserCreation({
     };
   }, []);
 
-  // The field refused first, which takes the focus — a new one each time, the same field refused again
-  // taking it again —, after the commit that says its refusal: focused, it is heard with it (#1484).
+  // The field refused first, which takes the focus — a new one each time, the same field refused
+  // again taking it again —, after the commit that says its refusal: focused, it is heard with it
+  // (#1484).
   const [focused, setFocused] = useState<{ readonly name: Field }>();
   useEffect(() => {
     if (focused !== undefined) {
@@ -367,9 +369,9 @@ export function UserCreation({
 }
 
 /**
- * Render the link given for an account, to be copied: the whole link, read-only and selected, and the
- * instant it ceases to be valid; a copy said once done, or the link selected to be copied by hand when
- * the browser refuses it.
+ * Render the link given for an account, to be copied: the whole link, read-only and selected, and
+ * the instant it ceases to be valid; a copy said once done, or the link selected to be copied by
+ * hand when the browser refuses it.
  */
 export function SetupLinkDialog({
   link,

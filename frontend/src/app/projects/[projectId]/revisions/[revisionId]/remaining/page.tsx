@@ -9,18 +9,17 @@
  * structure of the revision, its tasks and their lines, asked and handed the fields it shows alone
  * (`grid-screen.ts`), the lines of the tasks started alone unless the address asks the tasks not
  * started too (`progress`), which a link of its head offers, and filtered by a lot or a post of the
- * work breakdown read whole, above it, as the estimate's (WF-RAE-0040). Compared to a base, it shows
- * besides every line in difference, whatever its task, unasked (`include_differences`,
- * WF-IHM-0150). The grid is entered from
- * the keyboard, its tasks and its lines created and deleted, and places undo and redo, when the
- * structure lists `edit_remaining` available to the caller (US-0140, WF-RAE-0040): before the
- * project is in progress it lists it unavailable, and the grid is read only. The categories and
- * the roles a line is created from, and the sub-projects its lines are carried to (US-0480), are
- * read then. Its head leads to the Kanban of the start of the tasks, a leaf with a screen of its own
- * (FBS-4.5.3), in the same context, and, when the project lists the import of a remaining to
- * commit, to the imports and exports, where it is exercised (#521). Indicators the API does not
- * find are said unavailable, the rest of the screen shown; any other refusal follows the rule of
- * the reads.
+ * work breakdown read whole, above it, as the estimate's (WF-RAE-0040). Compared to a base, it
+ * shows besides every line in difference, whatever its task, unasked (`include_differences`,
+ * WF-IHM-0150). The grid is entered from the keyboard, its tasks and its lines created and deleted,
+ * and places undo and redo, when the structure lists `edit_remaining` available to the caller
+ * (US-0140, WF-RAE-0040): before the project is in progress it lists it unavailable, and the grid
+ * is read only. The categories and the roles a line is created from, and the sub-projects its lines
+ * are carried to (US-0480), are read then. Its head leads to the Kanban of the start of the tasks,
+ * a leaf with a screen of its own (FBS-4.5.3), in the same context, and, when the project lists the
+ * import of a remaining to commit, to the imports and exports, where it is exercised (#521).
+ * Indicators the API does not find are said unavailable, the rest of the screen shown; any other
+ * refusal follows the rule of the reads.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -154,7 +153,9 @@ const KANBAN = leafOf("FBS-4.5.3");
 /** The icon of the Kanban, which its own screen shows too. */
 const KanbanIcon = LEAF_ICONS["FBS-4.5.3"];
 
-/** The workload of the project (FBS-4.4.4): the remaining to commit is what it is computed on here. */
+/**
+ * The workload of the project (FBS-4.4.4): the remaining to commit is what it is computed on here.
+ */
 const WORKLOAD = leafOf("FBS-4.4.4");
 
 /** The icon of the workload, which its own screen shows too. */
@@ -220,9 +221,9 @@ function RemainingHeader({
             </CommandTooltip>
           )}
           {workload === undefined ? null : (
-            // An icon alone, named for the readers of the screen, and by its tooltip for the pointer:
-            // the title, the subtitle and four links with their words leave the title no room on a
-            // window of 1280 points, and the totals of the grid out of it.
+            // An icon alone, named for the readers of the screen, and by its tooltip for the
+            // pointer: the title, the subtitle and four links with their words leave the title no
+            // room on a window of 1280 points, and the totals of the grid out of it.
             <CommandTooltip label={t(WORKLOAD.label)} help={t("commands.workload.help")}>
               <Link
                 href={workload}

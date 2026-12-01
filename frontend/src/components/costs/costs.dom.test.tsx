@@ -24,7 +24,8 @@ import { CostSummary } from "./cost-totals";
 import { CostsGrid } from "./costs-grid";
 import { type CostImport, ImportJournal } from "./import-journal";
 
-// The server of Next, as far as the screen needs it: the preferences it writes, the address it reads.
+// The server of Next, as far as the screen needs it: the preferences it writes, the address it
+// reads.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 const page = vi.hoisted(() => ({ search: "" }));

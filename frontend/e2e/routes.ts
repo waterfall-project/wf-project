@@ -121,14 +121,13 @@ export const OTHER_SCREENS: readonly AppScreen[] = [
 ];
 
 /**
- * The grids of the planning and of the estimate opened on the amendment 2 of the current revision, a
- * differential (`structures`): the marks of a difference, `+`, `-` and `M`, tint their rows in a
- * green, a red and a yellow, and the contrast of those colours is held in both modes (US-0500).
- * The comparison of two revisions marks its nodes alike, in the same grid: the screen of the
- * revisions opened on the offer compared to the reference; the report of an import, opened by
- * `?import=` on the exchanges and on the revisions. More addresses of pages the table
- * already names, not more pages: they are checked with the screens, and not counted in them
- * (`src/app/screens.test.ts`).
+ * The grids of the planning and of the estimate opened on the amendment 2 of the current revision,
+ * a differential (`structures`): the marks of a difference, `+`, `-` and `M`, tint their rows in a
+ * green, a red and a yellow, and the contrast of those colours is held in both modes (US-0500). The
+ * comparison of two revisions marks its nodes alike, in the same grid: the screen of the revisions
+ * opened on the offer compared to the reference; the report of an import, opened by `?import=` on
+ * the exchanges and on the revisions. More addresses of pages the table already names, not more
+ * pages: they are checked with the screens, and not counted in them (`src/app/screens.test.ts`).
  */
 export const DIFFERENTIAL_SCREENS: readonly AppScreen[] = [
   ...[

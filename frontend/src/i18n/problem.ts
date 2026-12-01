@@ -13,27 +13,27 @@
  * their labels and codes, the categories that forbid a change of the type of their nature
  * (`cost_categories`) by theirs, the tasks a write would leave without an hour (`tasks`) by their
  * labels, the projects a calendar would leave a task without hours in (`projects`)
- * by their labels and codes — a project without one by its label alone (WF-PLA-0010) —, the task of a
- * lot and those of its posts a write would move out of its subtree (`work_package_task`,
+ * by their labels and codes — a project without one by its label alone (WF-PLA-0010) —, the task of
+ * a lot and those of its posts a write would move out of its subtree (`work_package_task`,
  * `order_item_tasks`, WF-PLA-0170) by their labels, the lines and the projects beyond a few
  * counted, the notice listing them, the sub-project a line of a started task does not leave
- * (`subproject`, WF-PRJ-0050) by its label, what a line imported is rejected for as the file bears it (`value`, `label`
- * and `tasks`, `wbs_element`, `rows`); a state without its enumeration,
- * or of an enumeration the catalogue does not know, adds nothing. A parameter that names nothing a
- * reader knows — an identifier, a lock version — adds nothing, but why a task would have no
- * working hour: the calendar of its one role, which has no hour, or those of its roles, which never
- * overlap, which every such refusal names itself (`resource_roles`, #768, #1684), or, none given,
- * the default calendar of a task without a line of labour. The parameters several refusals
- * share are typed by the contract (`ProblemParams`), read as they are; the others stay open, their
- * shape checked before they are said. The
- * parameters of a refusal by field (`fields[].params`, convention #293) are read alike, after those
- * of the envelope: the smallest or the largest value a field admits (`minimum`, `maximum`) is said
- * with the refusal, and a form says the refusal of each field at the field, by the same sentence
- * (`problemMessage` of the field's code and parameters); the day a date entered falls on without a
- * working hour, and the working day that follows (`date`, `next_working_day`), are written as days
- * of the week in the language of the reader — the server names them, the front computes nothing. The
- * decoder of the envelope (`src/api/problem.ts`) classes a refusal by its status, and the
- * notice of its outcome (`OutcomeNotice`) writes it with this sentence.
+ * (`subproject`, WF-PRJ-0050) by its label, what a line imported is rejected for as the file bears
+ * it (`value`, `label` and `tasks`, `wbs_element`, `rows`); a state without its enumeration, or of
+ * an enumeration the catalogue does not know, adds nothing. A parameter that names nothing a reader
+ * knows — an identifier, a lock version — adds nothing, but why a task would have no working hour:
+ * the calendar of its one role, which has no hour, or those of its roles, which never overlap,
+ * which every such refusal names itself (`resource_roles`, #768, #1684), or, none given, the
+ * default calendar of a task without a line of labour. The parameters several refusals share are
+ * typed by the contract (`ProblemParams`), read as they are; the others stay open, their shape
+ * checked before they are said. The parameters of a refusal by field (`fields[].params`, convention
+ * #293) are read alike, after those of the envelope: the smallest or the largest value a field
+ * admits (`minimum`, `maximum`) is said with the refusal, and a form says the refusal of each field
+ * at the field, by the same sentence (`problemMessage` of the field's code and parameters); the day
+ * a date entered falls on without a working hour, and the working day that follows (`date`,
+ * `next_working_day`), are written as days of the week in the language of the reader — the server
+ * names them, the front computes nothing. The decoder of the envelope (`src/api/problem.ts`)
+ * classes a refusal by its status, and the notice of its outcome (`OutcomeNotice`) writes it with
+ * this sentence.
  */
 import { createTranslator } from "next-intl";
 
@@ -59,8 +59,8 @@ export interface ProblemLanguage {
   readonly locale: Locale;
   readonly messages: Catalogue;
   /**
-   * The names of the objects the screen read, by identifier: what names the objects a refusal gives by
-   * their identifiers alone; none, and they are left unnamed.
+   * The names of the objects the screen read, by identifier: what names the objects a refusal gives
+   * by their identifiers alone; none, and they are left unnamed.
    */
   readonly names?: Readonly<Record<string, string>> | undefined;
 }
@@ -78,8 +78,8 @@ type Detail = readonly [
 export type Say = (key: Detail[0], values: Detail[1]) => string;
 
 /**
- * The parameters of a refusal (`ProblemParams`): those several refusals share typed by the contract,
- * the others open, which a reader checks the shape of before it says them.
+ * The parameters of a refusal (`ProblemParams`): those several refusals share typed by the
+ * contract, the others open, which a reader checks the shape of before it says them.
  */
 type Params = components["schemas"]["ProblemParams"];
 
@@ -267,8 +267,8 @@ const DETAILS: readonly Reader[] = [
       : ["resource_roles_calendar", { roles: conjunction(roles, locale), count: roles.length }];
   },
   // The categories of a nature that a change of its type is refused for — those employed, or those
-  // that bear an hourly rate —, each by its label and its code, to attach first to another nature of
-  // the same type (`cost_type_unused`, `cost_type_unrated`, WF-REF-0030, WF-IHM-0090).
+  // that bear an hourly rate —, each by its label and its code, to attach first to another nature
+  // of the same type (`cost_type_unused`, `cost_type_unrated`, WF-REF-0030, WF-IHM-0090).
   ({ cost_categories }, _label, locale, say) => {
     const named = itemsOf(cost_categories, isCoded).map(({ code, label }) =>
       say("codedName", { code, label }),
@@ -319,8 +319,8 @@ const DETAILS: readonly Reader[] = [
     const named = itemsOf(cycle, isLabelled).map(({ label }) => say("taskName", { label }));
     return named.length === 0 ? undefined : ["cycle", { tasks: conjunction(named, locale) }];
   },
-  // The subordinates a summary task takes the value sent from — its state, its dates —, named as the
-  // screen read them, counted otherwise (`subordinate_node_ids`, `SUMMARY_TASK_DERIVED`,
+  // The subordinates a summary task takes the value sent from — its state, its dates —, named as
+  // the screen read them, counted otherwise (`subordinate_node_ids`, `SUMMARY_TASK_DERIVED`,
   // WF-PLA-0040, WF-IHM-0030).
   ({ subordinate_node_ids }, _label, locale, say, names) => {
     const ids = subordinate_node_ids ?? [];
@@ -352,7 +352,8 @@ const DETAILS: readonly Reader[] = [
       : ["missing_rates", { categories: conjunction(named, locale), count: named.length }];
   },
   // The risks whose line of provision would have no task left to stand on, each by its label
-  // (`risks`: `at_least_one_task`, `PROVISION_WITHOUT_TASK` #4011, `line_not_provision` #4007; WF-RIS-0010).
+  // (`risks`: `at_least_one_task`, `PROVISION_WITHOUT_TASK` #4011, `line_not_provision` #4007;
+  // WF-RIS-0010).
   ({ risks = [] }, _label, locale, say) => {
     const named = risks.map(({ label }) => say("riskName", { label }));
     return named.length === 0
@@ -367,8 +368,8 @@ const DETAILS: readonly Reader[] = [
   },
   // The task a write or a merge that would carry the project past the fifteen years it may last is
   // refused for, by its label (`PROJECT_HORIZON_EXCEEDED`, WF-PLA-0150, #788): the contract says
-  // only « the task concerned », which is not always the one that ends the project. A paste adds its
-  // row in the block: the contract counts it from zero, the reader reads it from one.
+  // only « the task concerned », which is not always the one that ends the project. A paste adds
+  // its row in the block: the contract counts it from zero, the reader reads it from one.
   ({ task }, _label, _locale, say) => {
     if (!isLabelled(task)) {
       return undefined;
@@ -380,8 +381,8 @@ const DETAILS: readonly Reader[] = [
   },
   // The day a date entered falls on without an hour worked, and the working day that follows, both
   // given by the server and written in the language of the reader (`NON_WORKING_DAY`, WF-PLA-0020).
-  // The planning start date of a structure (`/planning_start_on`) is judged on the default calendar,
-  // no task being concerned: its refusal says so.
+  // The planning start date of a structure (`/planning_start_on`) is judged on the default
+  // calendar, no task being concerned: its refusal says so.
   ({ date, next_working_day }, _label, locale, _say, _names, pointer) =>
     typeof date === "string" &&
     typeof next_working_day === "string" &&
@@ -418,8 +419,8 @@ const DETAILS: readonly Reader[] = [
   // and the sheet, where he finds the line (`subproject_code`, absent when the head has none,
   // WF-INTF-0120, #4898) —, the label that several tasks share, with those tasks
   // (`AMBIGUOUS_TASK_LABEL`, `label`, `tasks`, WF-INTF-0120), the element of work breakdown read
-  // whole (`WBS_ELEMENT_OUTSIDE_PROJECT`, WF-CRE-0020), and the ranks of the other lines of the same
-  // document and item (`DUPLICATE_COST_LINE`, `rows`, WF-INTF-0080).
+  // whole (`WBS_ELEMENT_OUTSIDE_PROJECT`, WF-CRE-0020), and the ranks of the other lines of the
+  // same document and item (`DUPLICATE_COST_LINE`, `rows`, WF-INTF-0080).
   ({ value, subproject_code }) => {
     if (typeof value !== "string") {
       return undefined;
@@ -517,8 +518,8 @@ const DETAILS: readonly Reader[] = [
 ];
 
 /**
- * What a refusal of a code says of its own parameters, beyond those every refusal shares: the object
- * an undo or a redo would take back from a later change, by the label the refusal gives it
+ * What a refusal of a code says of its own parameters, beyond those every refusal shares: the
+ * object an undo or a redo would take back from a later change, by the label the refusal gives it
  * (`UNDO_CONFLICT`, `conflicting_object_label`, WF-IHM-0110) — the same parameter names, under
  * `ALREADY_EXISTS`, the holder of a value, which the form says at its field.
  */
@@ -550,9 +551,9 @@ const OWN: Readonly<
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 
 /**
- * The sentence of a bound a value crosses (`minimum`, `maximum`): a number, or a decimal or an amount
- * of the contract written in the language of the reader; nothing for any other value — a date, which
- * the filter of a period says by itself.
+ * The sentence of a bound a value crosses (`minimum`, `maximum`): a number, or a decimal or an
+ * amount of the contract written in the language of the reader; nothing for any other value — a
+ * date, which the filter of a period says by itself.
  */
 function bound(
   key: "minimum" | "maximum",

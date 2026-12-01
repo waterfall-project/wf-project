@@ -46,7 +46,10 @@ const AMENDMENT = "01926f3a-7c00-7000-8000-000000000203";
 const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes";
 const COMPARISON = "GET /projects/{project_id}/revisions/comparison";
 
-/** What a grid reads in these tests: the finish of a task besides what every grid reads, tasks alone. */
+/**
+ * What a grid reads in these tests: the finish of a task besides what every grid reads, tasks
+ * alone.
+ */
 const GRID = {
   key: "planning",
   sortable: ["label"],
@@ -132,8 +135,8 @@ describe("a grid compared to the base its address names", () => {
   );
 
   it("offers no comparison on a grid opened on a differential structure, whatever its address names [WF-IHM-0150-A]", async () => {
-    // Une grille ouverte sur une structure différentielle n'offre pas la comparaison : éprouvé contre
-    // le faux back, qui seul sert un différentiel avant EP-08.
+    // Une grille ouverte sur une structure différentielle n'offre pas la comparaison : éprouvé
+    // contre le faux back, qui seul sert un différentiel avant EP-08.
     const amendment = await read("estimate", { [BASE_PARAMETER]: REFERENCE, structure: AMENDMENT });
     expect(amendment.kind).toBe("amendment");
     expect(amendment.base).toBeUndefined();
@@ -224,8 +227,8 @@ describe("a grid filtered by a risk occurred", () => {
           { ...GRID, byOrigin: true },
         ),
       ).rejects.toMatchObject({ name: "UnexpectedAnswer" });
-      // Node reports an unhandled rejection once the microtasks of the turn are drained: a macrotask
-      // queued now runs after that report, with no delay to guess.
+      // Node reports an unhandled rejection once the microtasks of the turn are drained: a
+      // macrotask queued now runs after that report, with no delay to guess.
       await new Promise((resolve) => setImmediate(resolve));
       expect(unhandled).not.toHaveBeenCalled();
     } finally {

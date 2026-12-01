@@ -4,19 +4,19 @@
  * A planning the account of the run writes in the service, for the paths of the grid and of the
  * Gantt that play against it (US-1470): the witness holds no task in the service before its filler
  * (US-1480), and the account of the run is no contributor of PRJ-001 (#2193), so each path writes a
- * project of its own, as a user does — the project made from the home, its revision opened — and its
- * first tasks by the API, under the token of its creator. The same tasks every time, in the order of
- * the plan:
+ * project of its own, as a user does — the project made from the home, its revision opened — and
+ * its first tasks by the API, under the token of its creator. The same tasks every time, in the
+ * order of the plan:
  *
- *   1 Études (summary)            2 Études de détail   3 Revue de conception   4 Réception des études
- *   5 Installation sur site       6 Mise en service
+ *   1 Études (summary)            2 Études de détail   3 Revue de conception
+ *   4 Réception des études        5 Installation sur site   6 Mise en service
  *
  * A path asks for more by `extras`: the links of the plan and a task in conflict (`links`), a work
  * breakdown with two order items (`breakdown`) — each by the operations of the service, under the
- * token of the creator. The states of the tasks cannot be seeded: `setTaskProgress` needs a project in
- * progress (`project_in_progress`), which a project reaches by designating a reference revision that
- * bears tasks and lines (WF-CYC-0030), the question about the lines (`revision_has_tasks_and_lines`) being answered
- * by the service since EP-07.
+ * token of the creator. The states of the tasks cannot be seeded: `setTaskProgress` needs a project
+ * in progress (`project_in_progress`), which a project reaches by designating a reference revision
+ * that bears tasks and lines (WF-CYC-0030), the question about the lines
+ * (`revision_has_tasks_and_lines`) being answered by the service since EP-07.
  */
 import { type APIRequestContext, type Browser, expect, type Page } from "@playwright/test";
 
@@ -61,9 +61,9 @@ export interface Extras {
   /** A work package « Lot A » with the order items « Poste A1 » and « Poste A2 ». */
   readonly breakdown?: boolean;
   /**
-   * The planning started on a fixed Monday of the past (`PAST_START`) instead of the day the project
-   * is created, which is any day, a weekend's included: the planned value of the current day is then
-   * positive whatever the day of the run (WF-IND-0010).
+   * The planning started on a fixed Monday of the past (`PAST_START`) instead of the day the
+   * project is created, which is any day, a weekend's included: the planned value of the current
+   * day is then positive whatever the day of the run (WF-IND-0010).
    */
   readonly pastStart?: boolean;
 }
@@ -210,8 +210,8 @@ async function seedBreakdown(
 
 /**
  * Create a project from the home, open its revision, and write the six tasks of the planning under
- * the token of its creator. The sequence of the tasks is the order of the plan: each is created after
- * the last of its siblings.
+ * the token of its creator. The sequence of the tasks is the order of the plan: each is created
+ * after the last of its siblings.
  */
 export async function seedPlanning(
   page: Page,

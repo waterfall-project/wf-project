@@ -32,7 +32,9 @@ const STRUCTURE = "structure";
  */
 const STRUCTURE_SCREENS: ReadonlySet<string> = new Set(["planning", "estimate"]);
 
-/** Whether the screen a route leads to reads a structure the address names: planning or estimate. */
+/**
+ * Whether the screen a route leads to reads a structure the address names: planning or estimate.
+ */
 export function readsStructure(route: string): boolean {
   return STRUCTURE_SCREENS.has(route.slice(route.lastIndexOf("/") + 1));
 }
@@ -105,7 +107,8 @@ export interface ProjectContext {
   /**
    * The base of a comparison the address names, on a screen that compares (`readsBase`): the links
    * to the two others carry it, those to any other screen do not, and the cookie does not keep it.
-   * Any value, as the address gives it: the API says whether it is a marked revision of the project.
+   * Any value, as the address gives it: the API says whether it is a marked revision of the
+   * project.
    */
   readonly base?: string | undefined;
 }
@@ -249,7 +252,9 @@ export function pageSearch(search: PageSearchParams): SearchParameters {
   };
 }
 
-/** The search parameters of a page as a query, the first value of each: what a link keeps of them. */
+/**
+ * The search parameters of a page as a query, the first value of each: what a link keeps of them.
+ */
 export function searchQuery(search: PageSearchParams): URLSearchParams {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(search)) {

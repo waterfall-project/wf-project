@@ -43,8 +43,8 @@ const ACCESS_SCHEMAS = join(
   "../../../../docs/api/components/schemas/access.yaml",
 );
 
-// The columns of the planning that start hidden (US-3720): all but the mode, the name, the duration,
-// the dates, the predecessors and the Gantt.
+// The columns of the planning that start hidden (US-3720): all but the mode, the name, the
+// duration, the dates, the predecessors and the Gantt.
 const PLANNING_HIDDEN = {
   description: false,
   progress: false,
@@ -58,11 +58,12 @@ const PLANNING_HIDDEN = {
 
 describe("the default columns of a grid", () => {
   // `WF-IHM-0060-A` : « Les colonnes masquées et les largeurs choisies sont retrouvées à la
-  // réouverture » — aucune migration : un compte qui connaissait déjà une colonne garde l'état qu'il
-  // lui a vu (US-3720).
+  // réouverture » — aucune migration : un compte qui connaissait déjà une colonne garde l'état
+  // qu'il lui a vu (US-3720).
   it("leave an account its own state of a column it knew, and give the new defaults to one that never opened the grid [WF-IHM-0060-A]", () => {
     const known = PLANNING_GRID.columns.map((column) => column.key);
-    // An account that knew every column of the planning, showed them all and hid none: it keeps them.
+    // An account that knew every column of the planning, showed them all and hid none: it keeps
+    // them.
     expect(
       initialSettings({ hidden_columns: [], known_columns: known }, PLANNING_GRID.columns)
         .visibility,
@@ -323,7 +324,8 @@ describe("the columns a grid records as known", () => {
     expect(Object.keys(recorded.column_widths ?? {})).toEqual(
       columns.slice(0, KNOWN_BOUND).map((c) => c.key),
     );
-    // What the user finds on the next visit: the settings beyond the bound are gone, the others kept.
+    // What the user finds on the next visit: the settings beyond the bound are gone, the others
+    // kept.
     const back = initialSettings(recorded, columns);
     expect(Object.keys(back.visibility)).toHaveLength(KNOWN_BOUND);
     expect(back.visibility.c_261).toBeUndefined();

@@ -21,8 +21,8 @@
  * added from the end of the bar of its grid.
  *
  * Each list and the grid show the state their own filter says (WF-REF-0150, US-2090): the active
- * objects alone by default, said by the chip « Actifs (par défaut) », the deactivated ones alone, or
- * every one, the chip lifted — the address says it under the name of each grid, else the account
+ * objects alone by default, said by the chip « Actifs (par défaut) », the deactivated ones alone,
+ * or every one, the chip lifted — the address says it under the name of each grid, else the account
  * kept it with the settings of the grid (`stateOf`); the screen has no switch of its own, and
  * `include_inactive` in its address is no longer read (#3076). Only a session that bears the
  * permission of modifying the cost settings is offered the filter, without which the contract
@@ -31,11 +31,11 @@
  * filtered by a nature chosen among the active ones, read whole as a list of choices is (#303). A
  * session that may modify the cost settings creates and modifies the natures and the categories,
  * and deactivates them as each lists it (EP-02/L43a), the form of a category reading the type of
- * every nature, deactivated ones included (EP-02/L42g), and offering the active ones alone, whatever
- * the lists show; the service keeps what is
- * written, and the screen shows no mock-up notice. Bounds of the rate the API refuses (422) leave
- * the grid unread, the bound said at its field; any other read the API refuses, or cannot answer,
- * is thrown for the pages of the shell to say.
+ * every nature, deactivated ones included (EP-02/L42g), and offering the active ones alone,
+ * whatever the lists show; the service keeps what is written, and the screen shows no mock-up
+ * notice. Bounds of the rate the API refuses (422) leave the grid unread, the bound said at its
+ * field; any other read the API refuses, or cannot answer, is thrown for the pages of the shell to
+ * say.
  */
 import { Coins } from "lucide-react";
 import type { Metadata } from "next";
@@ -117,7 +117,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return screenMetadata("functions.costSettings");
 }
 
-/** The leaf of the correspondence of the actual costs, which the screen leads to (`make screens`). */
+/**
+ * The leaf of the correspondence of the actual costs, which the screen leads to (`make screens`).
+ */
 const MAPPING = leafOf("FBS-3.1.3");
 const MappingIcon = LEAF_ICONS["FBS-3.1.3"];
 
@@ -212,8 +214,8 @@ function readQueries(
 
 /**
  * Read the grid of the hourly rates, the natures and the categories of the pages the address asks,
- * each in the state its filter says, and every active nature, which the filter of the categories and
- * the form of a category offer — and, for a session that modifies the categories, every nature
+ * each in the state its filter says, and every active nature, which the filter of the categories
+ * and the form of a category offer — and, for a session that modifies the categories, every nature
  * deactivated ones included, whose types the form of a category compares (#577): a category under a
  * deactivated nature is offered the active natures of its type. Read only by a session that may
  * modify the settings (403 otherwise).
@@ -297,9 +299,9 @@ function CostsHeader({ settings }: { readonly settings: ReferenceSettings }) {
 }
 
 /**
- * What the filters of the grid of the rates offer of its reading: the years of the grid to bound the
- * rate of; the grid unread, its bounds refused, the year the address names, and the lower bound the
- * refusal names.
+ * What the filters of the grid of the rates offer of its reading: the years of the grid to bound
+ * the rate of; the grid unread, its bounds refused, the year the address names, and the lower bound
+ * the refusal names.
  */
 function rateFiltered(
   rates: ReadOrRefused<HourlyRateGrid, ExpectedRefusal>,

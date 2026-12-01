@@ -61,8 +61,8 @@ test("a user who opened no project reaches the portfolio, the administration and
   await expect(page.getByRole("link", { name: "Retour au projet" })).toHaveCount(0);
 });
 
-// Played in service too (`@shared @administration`, US-1330): the account that reads the administration
-// and the state, opened from the screen it signed in at.
+// Played in service too (`@shared @administration`, US-1330): the account that reads the
+// administration and the state, opened from the screen it signed in at.
 test("a user who opened no project reaches the administration and the status screen from the navigation [WF-IHM-0010-A] @shared @administration", async ({
   page,
 }) => {
@@ -86,10 +86,10 @@ test("the way back to the previous project from a function outside any project f
 }) => {
   // From the risks, not from the remaining to commit: the remaining of PRJ-001 is the slowest read
   // of the service (#4326), which the path does not need (#4714). The function outside any project
-  // is the settings of indicators, not of costs: the screen of costs reads five lists of the service
-  // at each of its three visits, the one of indicators reads the settings once. Played six at once,
-  // eighteen times: 12.4 s on average with the costs, 5.2 s with the indicators (#5021). The screen
-  // of its own reached by a click, compiled first (`e2e/compile.ts`).
+  // is the settings of indicators, not of costs: the screen of costs reads five lists of the
+  // service at each of its three visits, the one of indicators reads the settings once. Played six
+  // at once, eighteen times: 12.4 s on average with the costs, 5.2 s with the indicators (#5021).
+  // The screen of its own reached by a click, compiled first (`e2e/compile.ts`).
   await compile(page.request, "/reference/indicators");
   await page.goto(`${IN_PROJECT}/risks${CONTEXT}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gestion des risques");
@@ -109,7 +109,8 @@ test("the way back to the previous project from a function outside any project f
   await expect(page).toHaveURL(`${IN_PROJECT}/risks${CONTEXT}`);
 });
 
-// Played in service too (`@shared`, EP-06): it leads to the planning of PRJ-001, which the service serves.
+// Played in service too (`@shared`, EP-06): it leads to the planning of PRJ-001, which the service
+// serves.
 test("the address of a project leads to its revision, the reading context and its filters kept, the way to the screens of the revision then offered [WF-IHM-0010-A] @shared", async ({
   page,
 }) => {

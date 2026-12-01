@@ -4,12 +4,12 @@
  * The home, which is the list of projects (US-0090, US-0210, #522), a screen of consultation in the
  * airy column, its list in a card (US-2130): filtered by default on the projects the user
  * contributes to, by the filter of the contract (`is_contributor`) — a filter by default of the
- * table, like its states: told by its chip « Mes projets (par défaut) », lifted by removing the chip
- * or by its field in the panel of the filters, for a session that may read every project — a filter,
- * never a restriction of reading (WF-PRJ-0060) —, and applied, said by the card without a chip, for
- * any other; filtered by state and by the period of the last modification — local days, sent as
- * instants —, sorted and searched — on the label and the code — as the address asks, under the
- * names of the contract (`states`, `from`, `to`, `sort_by`, `sort_order`, `search`), the server
+ * table, like its states: told by its chip « Mes projets (par défaut) », lifted by removing the
+ * chip or by its field in the panel of the filters, for a session that may read every project — a
+ * filter, never a restriction of reading (WF-PRJ-0060) —, and applied, said by the card without a
+ * chip, for any other; filtered by state and by the period of the last modification — local days,
+ * sent as instants —, sorted and searched — on the label and the code — as the address asks, under
+ * the names of the contract (`states`, `from`, `to`, `sort_by`, `sort_order`, `search`), the server
  * filtering, sorting and searching; the page after the first asked by its `offset`, and a page
  * beyond the end of the list leading back into it. An address that names no state asks the states
  * by default, Créé, Chiffrage and En cours, said as the filter of the contributor is, or those the

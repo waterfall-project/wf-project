@@ -346,7 +346,8 @@ describe("the presentation common to the charts (#3097)", () => {
     });
   });
 
-  // aucune exigence : propre à l'US (US-2160, les marques propres aux chronologies ne changent pas).
+  // aucune exigence : propre à l'US (US-2160, les marques propres aux chronologies ne changent
+  // pas).
   it("keeps the vertical lines of a timeline, which asks for them", () => {
     expect(timeAxis(palette, "fr", ["2026-06-01T00:00:00Z"], true, true).splitLine).toEqual({
       lineStyle: { color: "grid" },

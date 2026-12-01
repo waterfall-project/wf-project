@@ -437,7 +437,8 @@ describe("a value of a grid the server computes", () => {
   });
 
   it("marks the category of a line of labour, the one of its role, and names the role it depends on [WF-DEV-0020-A]", async () => {
-    // La catégorie d'une ligne de main-d'œuvre est celle de son rôle, calculée ; celle d'un débours se saisit.
+    // La catégorie d'une ligne de main-d'œuvre est celle de son rôle, calculée ; celle d'un débours
+    // se saisit.
     const client = serve({ [DEPENDENCIES]: "dependencies_labour_category" });
     renderGrid("estimate");
     const labour = cell("Raccordement des borniers", CATEGORY);

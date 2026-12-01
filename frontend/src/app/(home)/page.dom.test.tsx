@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The home, rendered in a document (US-2130): a screen of consultation in the airy column, its title
- * at the size of the airy ones, no command beside it; the list of the projects in its card, « Créer
- * un projet » the one filled command of the card, at the right of its title (#3264), as the rule of
- * the commands wants it (`expectCommandRule`).
+ * The home, rendered in a document (US-2130): a screen of consultation in the airy column, its
+ * title at the size of the airy ones, no command beside it; the list of the projects in its card, «
+ * Créer un projet » the one filled command of the card, at the right of its title (#3264), as the
+ * rule of the commands wants it (`expectCommandRule`).
  */
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";

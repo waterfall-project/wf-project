@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * « Lignes par page »: the choice of the number of rows of the pages of a flat table, 10, 25, 50
- * or 100 (WF-IHM-0060), beside its pagination. The size is carried by the address, under the name of
- * the contract (`limit`), like the page: a choice writes it and takes the list back to its first
- * page, the rows of a page of another size meaning nothing in this one, and goes on from the address
- * last asked (`usePendingAddress`). The grid records it with its settings once the page shows it
- * (`kept-size.ts`), and the page finds it again when the address names none. A tree has no pages,
- * and offers no such choice.
+ * or 100 (WF-IHM-0060), beside its pagination. The size is carried by the address, under the name
+ * of the contract (`limit`), like the page: a choice writes it and takes the list back to its first
+ * page, the rows of a page of another size meaning nothing in this one, and goes on from the
+ * address last asked (`usePendingAddress`). The grid records it with its settings once the page
+ * shows it (`kept-size.ts`), and the page finds it again when the address names none. A tree has no
+ * pages, and offers no such choice.
  */
 "use client";
 

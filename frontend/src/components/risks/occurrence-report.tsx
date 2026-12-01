@@ -5,9 +5,9 @@
  * (US-0680, WF-RIS-0060, WF-IHM-0110): what declaring it would do to the main structure — the tasks
  * and the lines of its own estimate added, its line of provision removed, the task that carries it
  * modified —, in the marks `+`, `-`, `M` of the diff of the grids, as the report of the merge of an
- * amendment shows its own (`Differences`); the provision withdrawn from the remaining to commit; the
- * motives that refuse it, with which the declaration is not offered. A declaration asked while no
- * revision is in progress says it first creates one by copy (`creates_current_revision`).
+ * amendment shows its own (`Differences`); the provision withdrawn from the remaining to commit;
+ * the motives that refuse it, with which the declaration is not offered. A declaration asked while
+ * no revision is in progress says it first creates one by copy (`creates_current_revision`).
  *
  * The front computes nothing of the report: the differences are in the order received, and the
  * amount is the one the server rendered.
@@ -34,8 +34,8 @@ const HEADING = "text-sm font-semibold";
 /**
  * The report as the server read it, and the motives that refuse it. A own estimate that starts
  * before the day of the declaration is signalled, never refused nor redated (#4133): the tasks keep
- * the dates it gave them, which then lie in the past. The tasks of the main structure that the graft
- * redates are differences like the others, `updated` (#4134).
+ * the dates it gave them, which then lie in the past. The tasks of the main structure that the
+ * graft redates are differences like the others, `updated` (#4134).
  */
 export function ReportBody({ report }: { readonly report: OccurrenceReport }) {
   const t = useTranslations("riskOccurrenceReport");

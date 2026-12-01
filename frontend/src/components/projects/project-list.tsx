@@ -5,8 +5,8 @@
  * server: the projects themselves, in the dense grid, or, when the server holds none, that it holds
  * none; or, when the server refuses the period asked (422), that the list is not read, the filters
  * staying to be changed. Its filter on the projects the user contributes to — never a restriction
- * of reading (WF-PRJ-0060) — is a filter by default of the grid (US-2130): told by its chip while it
- * applies and lifted by removing it, to a session that may read every project
+ * of reading (WF-PRJ-0060) — is a filter by default of the grid (US-2130): told by its chip while
+ * it applies and lifted by removing it, to a session that may read every project
  * (`all_projects_read`, WF-ADM-0110); for anyone else, lifted, the list would show the same
  * projects, and the card of the list says it instead (WF-IHM-0090).
  */

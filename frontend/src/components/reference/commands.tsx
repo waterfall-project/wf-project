@@ -4,33 +4,33 @@
  * The commands of the lists of the reference data (EP-02/L43): create an object, modify one,
  * deactivate or reactivate one — none deletes it, the reference data deactivating rather than
  * deleting (WF-REF-0010, WF-DAT-0080). The creation and the modification follow the permission of
- * modification of the function of the list (`platformOffer`): the page offers them to a session that
- * holds it, and to no other (WF-IHM-0090); the activation follows the command each object lists
- * (`available_commands`), absent, available, or unavailable with the conditions it lacks.
+ * modification of the function of the list (`platformOffer`): the page offers them to a session
+ * that holds it, and to no other (WF-IHM-0090); the activation follows the command each object
+ * lists (`available_commands`), absent, available, or unavailable with the conditions it lacks.
  *
  * Each list has its commands (`CommandedList`): the form they open, one at a time — rendered in the
  * list by the dialog of its kind (`useListForm`) —, and the answers of the server to the writes of
  * its rows. Every write answered reads the page anew (`readAnew` of the server actions); a
- * modification or an activation answered takes the place of its row meanwhile, as long as the answer
- * is newer than the row the page read (`lock_version`), a reading that has caught up prevailing.
- * Against the fake back, which keeps nothing, a row answered so outlives the readings anew, which
- * serve what it served before; the service keeps what it answered. A creation adds no row: the
- * page read anew lists the object where the server retains it. What a write did is said in the
- * region of the list, the dialog open or closed; a refusal answered once the dialog is gone, and
- * the refusal of a command of a row, are said above the list as that of a reactivation (`useListReport`). A dialog closed gives the
- * focus back where it was opened from: the cell of the row, the grid being one stop, or the command
- * of the creation.
+ * modification or an activation answered takes the place of its row meanwhile, as long as the
+ * answer is newer than the row the page read (`lock_version`), a reading that has caught up
+ * prevailing. Against the fake back, which keeps nothing, a row answered so outlives the readings
+ * anew, which serve what it served before; the service keeps what it answered. A creation adds no
+ * row: the page read anew lists the object where the server retains it. What a write did is said in
+ * the region of the list, the dialog open or closed; a refusal answered once the dialog is gone,
+ * and the refusal of a command of a row, are said above the list as that of a reactivation
+ * (`useListReport`). A dialog closed gives the focus back where it was opened from: the cell of the
+ * row, the grid being one stop, or the command of the creation.
  *
  * A list holds the rows being written too — a modification sent, the dialog open or closed, or a
- * command of a row pressed —, until the server answers, whatever the answer (#2260). The commands of
- * such a row — modify, deactivate or reactivate, designate — wait meanwhile: inactive, busy, and
+ * command of a row pressed —, until the server answers, whatever the answer (#2260). The commands
+ * of such a row — modify, deactivate or reactivate, designate — wait meanwhile: inactive, busy, and
  * described by the write under way (défaut n° 24 de `typescript.md`, second cas); a press opens and
  * sends nothing. Otherwise a form opened anew would write from the version the answer is about to
  * replace, and the server refuse it (412). The other rows keep their commands.
  *
- * Every prop a server component hands is data — the kind of the list, the label of a command —, never
- * a function (défaut n° 12 de `typescript.md`). In a dense grid, a command is out of the order of
- * tabulation, the grid being one stop: Enter on its cell presses it (`CELL_COMMAND`).
+ * Every prop a server component hands is data — the kind of the list, the label of a command —,
+ * never a function (défaut n° 12 de `typescript.md`). In a dense grid, a command is out of the
+ * order of tabulation, the grid being one stop: Enter on its cell presses it (`CELL_COMMAND`).
  */
 "use client";
 
@@ -100,17 +100,23 @@ export interface Conflict {
 /** The form a list has open: a creation, or the modification of a row, and what opened it. */
 interface Opened {
   readonly row: ReferenceObject | undefined;
-  /** The command pressed, which the focus goes back to — or its cell — once the dialog has closed. */
+  /**
+   * The command pressed, which the focus goes back to — or its cell — once the dialog has closed.
+   */
   readonly trigger: HTMLElement;
 }
 
-/** The commands of a list, its form open, and the answers of the server to the writes of its rows. */
+/**
+ * The commands of a list, its form open, and the answers of the server to the writes of its rows.
+ */
 interface Commands {
   readonly kind: ReferenceKind;
   readonly opened: Opened | undefined;
   readonly said: Said | undefined;
   readonly answers: ReadonlyMap<string, ReferenceObject>;
-  /** Whether a write of a row, by its identifier, is under way: its commands wait for the answer. */
+  /**
+   * Whether a write of a row, by its identifier, is under way: its commands wait for the answer.
+   */
   readonly writing: (id: string) => boolean;
   /** Tell that a write of a row, by its identifier, leaves (`true`), then that it is answered. */
   readonly write: (id: string, leaves: boolean) => void;
@@ -126,9 +132,9 @@ interface Commands {
 const ListCommands = createContext<Commands | undefined>(undefined);
 
 /**
- * The rows of a page, each replaced by the answer of the server to a write of it while the answer is
- * newer than the row read — against the fake back, which keeps nothing, for as long as the screen
- * stays; against the service, until the reading that follows has caught up.
+ * The rows of a page, each replaced by the answer of the server to a write of it while the answer
+ * is newer than the row read — against the fake back, which keeps nothing, for as long as the
+ * screen stays; against the service, until the reading that follows has caught up.
  */
 export function useAnswered<Row extends ReferenceObject>(rows: readonly Row[]): readonly Row[] {
   const commands = useContext(ListCommands);
@@ -147,8 +153,8 @@ export function useAnswered<Row extends ReferenceObject>(rows: readonly Row[]): 
 }
 
 /**
- * Give the focus back to what opened a form: the cell of a command of a row, or the command — the list
- * when the page read anew no longer holds it.
+ * Give the focus back to what opened a form: the cell of a command of a row, or the command — the
+ * list when the page read anew no longer holds it.
  */
 export function focusBack(
   { trigger }: { readonly trigger: HTMLElement },
@@ -299,12 +305,12 @@ export function useListForm(): ListForm | undefined {
 }
 
 /**
- * Run a command of a row from the reading it is pressed on: its answer takes the place of the rows it
- * names and is said in the region of the list, noted in the history of the messages about the object
- * of the row (`subject`, by its name); its refusal is told above the list, in place of the one the
- * same command on the same object had there (`target`). The command waits — busy, and a press runs
- * nothing — while any write of its row (`row`, its identifier) is under way, its own or another's: it
- * marks its row written until its answer, whatever it is.
+ * Run a command of a row from the reading it is pressed on: its answer takes the place of the rows
+ * it names and is said in the region of the list, noted in the history of the messages about the
+ * object of the row (`subject`, by its name); its refusal is told above the list, in place of the
+ * one the same command on the same object had there (`target`). The command waits — busy, and a
+ * press runs nothing — while any write of its row (`row`, its identifier) is under way, its own or
+ * another's: it marks its row written until its answer, whatever it is.
  */
 export function useRowCommand(
   row: string,
@@ -320,8 +326,8 @@ export function useRowCommand(
 ] {
   const list = useListReport();
   const commands = useContext(ListCommands);
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a transition,
-  // whose end would wait for every other write of the list under way (#1484).
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other write of the list under way (#1484).
   const [own, setBusy] = useState(false);
   const busy = own || commands?.writing(row) === true;
   // The list, which tells the refusal, holds the navigations while the command answers: the row
@@ -354,8 +360,8 @@ export function useRowCommand(
 }
 
 /**
- * The region that says what the last write of a list did, rendered from the start so that a reader of
- * the screen hears what is put in it, and taking no room while it says nothing.
+ * The region that says what the last write of a list did, rendered from the start so that a reader
+ * of the screen hears what is put in it, and taking no room while it says nothing.
  */
 export function WrittenRegion({ said }: { readonly said: Said | undefined }) {
   return (
@@ -495,8 +501,8 @@ function ActivationButton({
 /**
  * The state of an object in a list — active, or deactivated, said by a mark and a word —, and the
  * command that changes it as the server lists it: available, unavailable with its conditions, or
- * absent. The server lists it only to a session that may modify the function of the object: the front
- * deduces nothing of the permission.
+ * absent. The server lists it only to a session that may modify the function of the object: the
+ * front deduces nothing of the permission.
  */
 export function StateCell({
   active,

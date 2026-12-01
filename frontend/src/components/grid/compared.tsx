@@ -45,8 +45,8 @@ type Predecessor = components["schemas"]["Predecessor"];
  * The facets of the base of a node and of its differences, as the contract gives them
  * (`ComparedNodeRead.base`, `deltas`): a column reads its field by a key of these types, and its
  * value by the type the contract gives it, down to the access — for the base as for the differences
- * (`deltas`): a field renamed or retyped in the contract is a failure of the type, never a cell left
- * without its mark, unsaid (#3781, #3795).
+ * (`deltas`): a field renamed or retyped in the contract is a failure of the type, never a cell
+ * left without its mark, unsaid (#3781, #3795).
  */
 type TaskBase = components["schemas"]["ComparedTaskFacet"];
 type LineBase = components["schemas"]["ComparedEstimateLineFacet"];
@@ -351,7 +351,8 @@ function plainText(value: Plain): string {
 /**
  * The value of a share the server says computable, which the contract then gives. A `Computable`
  * computable with a null value fails — an API defect, the contract saying « null when not
- * computable » —, rather than read « not computable »: the choice is to say the defect, not hide it.
+ * computable » —, rather than read « not computable »: the choice is to say the defect, not hide
+ * it.
  */
 function computedShare({ value }: Computable): string {
   if (value === null) {
@@ -371,7 +372,9 @@ function baseOf(spec: BaseField, format: CellFormat): (row: GridNode) => ReactNo
   };
 }
 
-/** What the differences of a node held of a field, as the contract types it, and how it is shown. */
+/**
+ * What the differences of a node held of a field, as the contract types it, and how it is shown.
+ */
 type DeltaHeld =
   | { readonly kind: "days"; readonly value: number }
   | { readonly kind: "duration"; readonly value: Duration }
@@ -419,9 +422,9 @@ function deltaOf(row: GridNode, delta: Delta): DeltaHeld | undefined {
 
 /**
  * The cell of a difference: a number of days, a duration in its unit, an amount; blank for none. A
- * difference is read as the contract types it: one malformed fails here — days that are no number, a
- * duration without its quantity or in a unit the catalogue does not name, an amount that is no text
- * —, never shown as no difference (#3795).
+ * difference is read as the contract types it: one malformed fails here — days that are no number,
+ * a duration without its quantity or in a unit the catalogue does not name, an amount that is no
+ * text —, never shown as no difference (#3795).
  */
 function DeltaCell({ held }: { readonly held: DeltaHeld | undefined }) {
   const t = useTranslations();
@@ -457,8 +460,9 @@ function DeltaCell({ held }: { readonly held: DeltaHeld | undefined }) {
 }
 
 /**
- * The column of the difference to the base of a column: hidden until chosen, shown while a comparison
- * is read, the difference as the server gives it (`deltas`) and nothing where there is none.
+ * The column of the difference to the base of a column: hidden until chosen, shown while a
+ * comparison is read, the difference as the server gives it (`deltas`) and nothing where there is
+ * none.
  */
 function deltaColumn<Row extends GridNode, Sort extends string, Totals>(
   source: GridColumn<Row, Sort, Totals>,

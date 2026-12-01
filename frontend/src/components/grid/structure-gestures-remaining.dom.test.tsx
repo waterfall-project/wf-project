@@ -41,7 +41,9 @@ const planning = example("nodes_planning") as NodeList;
 const REMAINING_LINK = { name: "Mettre son reste à engager à zéro" };
 const REMAINING = `/projects/${STRUCTURE.project_id}/revisions/${STRUCTURE.revision_id}/remaining`;
 
-/** Each grid, with a task started, a summary refused for a subordinate started, a task completed. */
+/**
+ * Each grid, with a task started, a summary refused for a subordinate started, a task completed.
+ */
 const GRIDS = [
   ["estimate", "Câblage des armoires", "Poste de commande", "Relance du fournisseur"],
   ["remaining to commit", "Câblage des armoires", "Poste de commande", "Relance du fournisseur"],

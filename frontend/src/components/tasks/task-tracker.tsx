@@ -6,8 +6,8 @@
  * the tracker, with the command that started it. The tracker asks where each task stands while
  * it runs, shows how far it has gone, and announces its end — success, or failure with its
  * motive, which the same command can run again — whatever screen the user went to meanwhile. Once a
- * task has ended, the screen shown is read anew if the task concerns it — of the same project, or the
- * screen it was started from (#3103) —; the button that started it waits until then
+ * task has ended, the screen shown is read anew if the task concerns it — of the same project, or
+ * the screen it was started from (#3103) —; the button that started it waits until then
  * (`useTaskRunning`), mounted anew too, finding it by what it aims at (`useRunningTask`, #3404).
  *
  * One tracker for every kind of task, in the root layout: a navigation within the application
@@ -22,20 +22,20 @@
  * such a task is run again from the screen of its object. A list the API does not give leaves
  * the tracker as it is. A task started elsewhere that ended between two readings is not found,
  * nor announced. A screen the download of a result came back to, refused (#416), names the task and
- * the refusal in its address: the tracker reads the task, follows it, tells the refusal by its entry,
- * and takes it away from the address (`result-refusal.ts`).
+ * the refusal in its address: the tracker reads the task, follows it, tells the refusal by its
+ * entry, and takes it away from the address (`result-refusal.ts`).
  *
  * Its panel is a sheet along the right edge of the window, which carries the history of the
- * messages of the session too (`message-history.ts`, #1043): a modal dialog, titled, which holds the
- * focus while open, and which Escape, its close button or a click outside it close, the focus given
- * back to the button of the bar. The button opens it, naming the number of the tasks followed and of the
- * refusals not read yet, which its badges show. Nothing opens it by itself but the refusal of a
- * result the browser came back with, whose download left from it. A task handed over, or ended, is
- * said under the bar, in the flow of the page, on whatever screen the user is: the last of them, in
- * a short line that stays until the next — a confirmation in place, the panel being closed —, and
- * noted in the history. Closed, the tasks are still followed — the shell asks where they stand
- * (`TaskPolling`) —, and the log of their ends still speaks, outside the panel, or within it while
- * it is open, where the focus is held.
+ * messages of the session too (`message-history.ts`, #1043): a modal dialog, titled, which holds
+ * the focus while open, and which Escape, its close button or a click outside it close, the focus
+ * given back to the button of the bar. The button opens it, naming the number of the tasks followed
+ * and of the refusals not read yet, which its badges show. Nothing opens it by itself but the
+ * refusal of a result the browser came back with, whose download left from it. A task handed over,
+ * or ended, is said under the bar, in the flow of the page, on whatever screen the user is: the
+ * last of them, in a short line that stays until the next — a confirmation in place, the panel
+ * being closed —, and noted in the history. Closed, the tasks are still followed — the shell asks
+ * where they stand (`TaskPolling`) —, and the log of their ends still speaks, outside the panel, or
+ * within it while it is open, where the focus is held.
  */
 "use client";
 
@@ -125,8 +125,8 @@ interface TrackerStore {
   /** Say a news under the bar — none, and the line is closed. */
   readonly tell: (news: TaskNews | undefined) => void;
   /**
-   * Read the screen anew for an end, once: the shell and a screen that waits for the end of its task
-   * both read it anew, and the page is read once (`ReadAnew`, `useReadAnewWhenTaskEnds`).
+   * Read the screen anew for an end, once: the shell and a screen that waits for the end of its
+   * task both read it anew, and the page is read once (`ReadAnew`, `useReadAnewWhenTaskEnds`).
    */
   readonly readAnew: (line: EndLine, refresh: () => void) => void;
 }
@@ -267,9 +267,9 @@ export function useTrackTask(): TrackTask {
 }
 
 /**
- * Run `then` once the task named has ended in the way asked (`succeeded`, or `unsuccessful`: failed,
- * or its follow-up interrupted), whether it is the task as it was handed over or the one a relaunch
- * put in its place. `task_id` is none until a task was started.
+ * Run `then` once the task named has ended in the way asked (`succeeded`, or `unsuccessful`:
+ * failed, or its follow-up interrupted), whether it is the task as it was handed over or the one a
+ * relaunch put in its place. `task_id` is none until a task was started.
  */
 function useWhenTaskEnded(
   taskId: string | undefined,
@@ -322,8 +322,8 @@ export function useWhenTaskFails(taskId: string | undefined, then: () => void): 
 /**
  * Whether the task named still runs in the tracker — the task as it was handed over, or the one a
  * relaunch put in its place —: the button that started it waits until then (WF-IHM-0080, #3103).
- * Ended, failed, its follow-up interrupted, or dismissed from the tracker, it no longer runs, and the
- * button is given back. `task_id` is none until a task was started. Read from the store of the
+ * Ended, failed, its follow-up interrupted, or dismissed from the tracker, it no longer runs, and
+ * the button is given back. `task_id` is none until a task was started. Read from the store of the
  * tracker, the button is rendered again only when the answer changes (#180); a command rendered
  * outside the tracker has started none.
  */
@@ -365,16 +365,17 @@ function subscribeToNothing(): () => void {
 }
 
 /**
- * Read the screen anew once the task named has ended, whichever way — the task as it was handed over,
- * or the one a relaunch put in its place —, even when the tracker does not know the screen it was
- * started from: found again after a reload, or read by the screen from its object (an import
+ * Read the screen anew once the task named has ended, whichever way — the task as it was handed
+ * over, or the one a relaunch put in its place —, even when the tracker does not know the screen it
+ * was started from: found again after a reload, or read by the screen from its object (an import
  * analysing). An end the shell has read the screen anew for already reads nothing more. `task_id`
  * is none until a task was started.
  */
 export function useReadAnewWhenTaskEnds(taskId: string | undefined): void {
   const { store } = inTracker(useContext(StateContext));
   const router = useRouter();
-  // Only the line of this task: the screen is not rendered again for the rest of the tracker (#180).
+  // Only the line of this task: the screen is not rendered again for the rest of the tracker
+  // (#180).
   const line = useSyncExternalStore(
     store.subscribe,
     () => {

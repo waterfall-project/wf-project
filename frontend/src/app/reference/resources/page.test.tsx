@@ -23,9 +23,9 @@ import ResourceSettingsPage from "./page";
 
 type ResourceRole = components["schemas"]["ResourceRole"];
 
-// The settings of the resources, rendered as the server renders them (EP-02, EP-14/L43g, EP-14/L54):
-// what the page asks of each list and shows of it — the categories each saying the type of its
-// nature, and never the natures; the code of the roles it filters on.
+// The settings of the resources, rendered as the server renders them (EP-02, EP-14/L43g,
+// EP-14/L54): what the page asks of each list and shows of it — the categories each saying the type
+// of its nature, and never the natures; the code of the roles it filters on.
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
   clients: [],
@@ -387,7 +387,8 @@ describe("the settings of the resources", () => {
   });
 
   it("numbers the deactivated nodes the narrowed read brings back, which the whole tree read lacks, none by 0 [WF-IHM-0090-A]", async () => {
-    // The whole tree read without `include_inactive` has the active nodes alone; the narrowed one, the others.
+    // The whole tree read without `include_inactive` has the active nodes alone; the narrowed one,
+    // the others.
     server.answers = {
       ...server.answers,
       "GET /reference/org-nodes": ["org_nodes_with_inactive", "org_nodes"],
@@ -658,7 +659,8 @@ describe("the settings of the resources", () => {
 
   it("never ask the deactivated objects of a session that only reads the settings of the resources and of the costs, which the contract keeps for the permission to modify them, nor offer to show them [WF-REF-0150-A]", async () => {
     // The consultation alone: `resource_settings.read` and `cost_settings.read`, no `.write`. The
-    // fake back would answer the deactivated ones whatever the permission: the page's request is proved.
+    // fake back would answer the deactivated ones whatever the permission: the page's request is
+    // proved.
     withdrawn.permissions = ["resource_settings.write", "cost_settings.write"];
     const page = await resourcesAt({
       include_inactive: "true",

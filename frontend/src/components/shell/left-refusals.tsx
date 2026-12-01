@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The notice of the bar of the shell that tells the writes refused once what would tell their refusal
- * was no longer shown (#863): their screen left by « Précédent », by the router, or by a link
- * followed before the write left, or the list they were asked from read otherwise, nothing on the
- * screen tells the refusal any more, and the bar, which outlives every screen, does — nothing lost
- * unsaid. It says how many, until the person dismisses it.
+ * The notice of the bar of the shell that tells the writes refused once what would tell their
+ * refusal was no longer shown (#863): their screen left by « Précédent », by the router, or by a
+ * link followed before the write left, or the list they were asked from read otherwise, nothing on
+ * the screen tells the refusal any more, and the bar, which outlives every screen, does — nothing
+ * lost unsaid. It says how many, until the person dismisses it.
  *
  * Each refusal is noted in the history of the messages (`message-history.ts`, #1043), once, in the
  * sentence a notice would have told it in, with the object in conflict it names and the screen the

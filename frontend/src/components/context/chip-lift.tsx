@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The link that lifts a filter from the banner of the reading context (WF-IHM-0020): the address of
- * the screen without the parameters that carry the filter, built from the query as the grid reads it
- * (`usePendingLink`). Its `href`, for a new tab or a window, goes on from the address shown; a plain
- * click goes on from the address last asked (`usePendingAddress`), which the screen shares between
- * its banner and its grid (`PendingAddress`) — the whole query kept but for the filter lifted: the
- * search, the sort asked and not yet arrived, the structure read —, so that a sort asked before the
- * filter is lifted survives it, and the reverse (défaut n° 20 de `typescript.md`, #1221). The same
- * calculation gives the `href` and the click.
+ * the screen without the parameters that carry the filter, built from the query as the grid reads
+ * it (`usePendingLink`). Its `href`, for a new tab or a window, goes on from the address shown; a
+ * plain click goes on from the address last asked (`usePendingAddress`), which the screen shares
+ * between its banner and its grid (`PendingAddress`) — the whole query kept but for the filter
+ * lifted: the search, the sort asked and not yet arrived, the structure read —, so that a sort
+ * asked before the filter is lifted survives it, and the reverse (défaut n° 20 de `typescript.md`,
+ * #1221). The same calculation gives the `href` and the click.
  *
- * Every prop is data, never a function: the banner, a server component, hands it over (défaut n° 12).
+ * Every prop is data, never a function: the banner, a server component, hands it over (défaut n°
+ * 12).
  */
 "use client";
 

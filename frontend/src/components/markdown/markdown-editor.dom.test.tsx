@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The editor of Markdown (US-3740): the Markdown it reads is the Markdown it writes, for the forms it
- * knows; what it does not know — raw HTML, a script, a link that would run — never reaches the text
- * it shows nor the one it writes; its toolbar is named, pressed and moved through at the keyboard.
+ * The editor of Markdown (US-3740): the Markdown it reads is the Markdown it writes, for the forms
+ * it knows; what it does not know — raw HTML, a script, a link that would run — never reaches the
+ * text it shows nor the one it writes; its toolbar is named, pressed and moved through at the
+ * keyboard.
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Selection } from "@tiptap/pm/state";
@@ -75,7 +76,8 @@ describe("the editor of Markdown", () => {
   it.each([
     ["a script", "Avant\n\n<script>alert(1)</script>\n\nAprès"],
     ["an image that runs", 'Avant <img src="x" onerror="alert(1)"> après'],
-    // A frame is left to the view's tests: happy-dom, unlike a browser, loads one in a parsed document.
+    // A frame is left to the view's tests: happy-dom, unlike a browser, loads one in a parsed
+    // document.
     ["raw HTML", 'Avant <form action="javascript:alert(1)"><button>x</button></form> après'],
     ["a link to javascript in HTML", 'Avant <a href="javascript:alert(1)">piège</a> après'],
   ])("never renders %s [US-3740]", async (_case, markdown) => {
@@ -142,7 +144,8 @@ describe("the editor of Markdown", () => {
     const source = "Un `code` et ~~barré~~\n\n> citation";
     const { text, onChange, onBlur } = await edit(source);
     const written_ = written(text, onChange);
-    // The form out of the schema is lost on the first change — the view shows it, the editor does not.
+    // The form out of the schema is lost on the first change — the view shows it, the editor does
+    // not.
     expect(written_).not.toBe(source);
     expect(written_).not.toContain("`");
     expect(written_).not.toContain("~~");

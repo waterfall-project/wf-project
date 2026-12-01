@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
- * The guard of the tooltips of the commands (US-0580, #1071): a button bears `CommandTooltip`, never
- * a `title`, which the browser shows late, unstyled, without the dark theme, and never on the focus
- * of the keyboard. The rule is in `docs/dev/README.md`, « The tooltips of the commands »; nothing
- * else holds it: the sources are read, as the guard of `useId` reads them, here by the parser of
- * TypeScript, which tells an attribute of an element from a word of a comment or of a text.
+ * The guard of the tooltips of the commands (US-0580, #1071): a button bears `CommandTooltip`,
+ * never a `title`, which the browser shows late, unstyled, without the dark theme, and never on the
+ * focus of the keyboard. The rule is in `docs/dev/README.md`, « The tooltips of the commands »;
+ * nothing else holds it: the sources are read, as the guard of `useId` reads them, here by the
+ * parser of TypeScript, which tells an attribute of an element from a word of a comment or of a
+ * text.
  *
  * A button is what the user presses: a `<button>`, `Button` and the commands built on it
  * (`CellCommand`, `Command`), a switch, an item or a trigger of a menu, an element of the role
- * `button`, and a link drawn as a button (`buttonVariants`). The commands of objects, of the dialogs,
- * of the headers of the columns and of the computed values passed to `CommandTooltip` with
+ * `button`, and a link drawn as a button (`buttonVariants`). The commands of objects, of the
+ * dialogs, of the headers of the columns and of the computed values passed to `CommandTooltip` with
  * US-0580/L2 (#1137): no button of the front bears a `title` any more.
  *
  * What the reading of one source tells is read: the classes of a button written in place or through

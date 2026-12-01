@@ -7,7 +7,8 @@
  * itself, which runs it again if it fails (WF-IHM-0080); the form closes, and the screen stays
  * as it was, usable while the revision is marked. The command waits, saying so, until the task ends
  * (`useTaskRunning`) — mounted anew, the tab reloaded or the screen left and come back to, it finds
- * the marking of its revision that still runs (`useRunningTask`, #3404) —: failed, it is given back.
+ * the marking of its revision that still runs (`useRunningTask`, #3404) —: failed, it is given
+ * back.
  *
  * The form is part of the page, not a dialog: nothing else of the screen is withheld while it
  * is open. A refusal — a version name already taken, the revision marked meanwhile or changed
@@ -151,7 +152,8 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
           {t("markRevision.versionNameRequired")}
         </p>
       ) : null}
-      {/* The editor is not a field a `<label for>` can aim at: pressed, the label gives it the focus. */}
+      {/* The editor is not a field a `<label for>` can aim at: pressed, the label gives it the
+         focus. */}
       <label
         className={LABEL}
         onClick={() => {
@@ -198,8 +200,8 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
   const helps = useTranslations("commands");
   const form = useId();
   const [open, setOpen] = useState(false);
-  // The task of the last marking — else, mounted anew, the one of the revision that runs (#3404): the
-  // command waits while it runs, and is given back at its end.
+  // The task of the last marking — else, mounted anew, the one of the revision that runs (#3404):
+  // the command waits while it runs, and is given back at its end.
   const [marking, setMarking] = useState<string>();
   const found = useRunningTask(markAim(revision));
   const running = useTaskRunning(marking ?? found);
@@ -208,7 +210,8 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
   // here, where it stays mounted, so that the form closed and opened again waits as long.
   const reading = useReadAnew(outcome);
   const button = useRef<HTMLButtonElement>(null);
-  // The navigations of the page wait for the write, which this command keeps whatever its form does.
+  // The navigations of the page wait for the write, which this command keeps whatever its form
+  // does.
   const held = useHeldCommand();
   const note = useNoteRefusal();
   // Busy from the press to the answer, and lifted in the very update that tells it — not a

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The entry of the cells Rôle and Catégorie of the grids (US-3660, WF-IHM-0040): the search of the
- * dialog « Insérer une ligne » (`EntryPicker`) in place of the cell, fixed to the nature of the line
- * — a role for a line of labour, a category of its nature for another, the node of the role
+ * dialog « Insérer une ligne » (`EntryPicker`) in place of the cell, fixed to the nature of the
+ * line — a role for a line of labour, a category of its nature for another, the node of the role
  * filtered, what the revision already employs first. It reads nothing: the lists are those the
  * screen reads for its cells.
  *
@@ -12,10 +12,9 @@
  * Enter in the search picks the option active, which the cell holds — a click does the same.
  * Enter once the list is closed, or elsewhere in the cell, validates the value held, the cursor
  * going to the row below.
- * Tab validates it and goes along the row from the last field of the cell, Shift+Tab from the first;
- * the fields between take the focus as they do.
- * Escape abandons the entry, the focus back on the cell.
- * Leaving the cell otherwise validates it where it is.
+ * Tab validates it and goes along the row from the last field of the cell, Shift+Tab from the
+ * first; the fields between take the focus as they do. Escape abandons the entry, the focus back on
+ * the cell. Leaving the cell otherwise validates it where it is.
  */
 "use client";
 

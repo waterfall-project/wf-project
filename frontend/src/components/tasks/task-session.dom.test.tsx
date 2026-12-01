@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the tracker writes in the storage of the tab for an account, and wipes when the session of the
- * follow-up is found ended (#1180): the guard of its write, proved by a task followed after the wipe.
+ * What the tracker writes in the storage of the tab for an account, and wipes when the session of
+ * the follow-up is found ended (#1180): the guard of its write, proved by a task followed after the
+ * wipe.
  */
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";

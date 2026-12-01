@@ -241,7 +241,8 @@ describe("the screen of the indicators of a project", () => {
     expect(text(banner)).toContain(
       "Subproject: PRJ-001/SP-CMD — Poste de commande, except the milestone tracking Calculation date: 31 May 2026",
     );
-    // The address each link leads to is the client's, from the address shown (`context-banner.dom.test.tsx`).
+    // The address each link leads to is the client's, from the address shown
+    // (`context-banner.dom.test.tsx`).
     expect(
       [...banner.matchAll(/aria-label="(Remove the filter [^"]*)"/g)].map((m) => m[1]),
     ).toEqual([
@@ -637,7 +638,8 @@ describe("the provenance of the charts the screen exports", () => {
   it("reads the revision a chart is computed on when it is not the one of the address, once [WF-IHM-0020-A]", async () => {
     server.answers = { ...server.answers, [REVISION_ROUTE]: ["revision_marked", "revision"] };
     await IndicatorsPage(at({}, MARKED));
-    // The indicators, the evolution and the three charts are all computed on the revision under way.
+    // The indicators, the evolution and the three charts are all computed on the revision under
+    // way.
     expect(pathsOf(REVISION_ROUTE)).toEqual([
       `/projects/${PROJECT}/revisions/${MARKED}`,
       `/projects/${PROJECT}/revisions/${REVISION}`,

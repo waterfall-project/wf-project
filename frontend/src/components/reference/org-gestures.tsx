@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The gestures of the tree of the organisation (US-3710, WF-REF-0070-A): a node goes « under » a
- * node — dropped on its row, or chosen from the menu of its row or by Alt+Shift+M, which ask the node
- * of arrival in a dialog —, or « to the root », a command of the bar, of the menu and of Alt+Shift+R.
- * Never before or after a sibling: siblings stay by label, their rank is EP-38's (#4945). This is the
- * adapter of the organisation for the engine of the gestures (`grid/gesture-engine.tsx`, US-3700):
- * each gesture is written by `updateOrgNode` — the node whole, with its new parent and the version
- * read — and the grid read anew shows the node and its descendants under the node of arrival, the
- * server's reading prevailing. A drop under a deactivated node, under the node itself or under one
- * of its descendants is not offered; a refusal of the server is told at the row it was asked from.
+ * node — dropped on its row, or chosen from the menu of its row or by Alt+Shift+M, which ask the
+ * node of arrival in a dialog —, or « to the root », a command of the bar, of the menu and of
+ * Alt+Shift+R. Never before or after a sibling: siblings stay by label, their rank is EP-38's
+ * (#4945). This is the adapter of the organisation for the engine of the gestures
+ * (`grid/gesture-engine.tsx`, US-3700): each gesture is written by `updateOrgNode` — the node
+ * whole, with its new parent and the version read — and the grid read anew shows the node and its
+ * descendants under the node of arrival, the server's reading prevailing. A drop under a
+ * deactivated node, under the node itself or under one of its descendants is not offered; a refusal
+ * of the server is told at the row it was asked from.
  */
 "use client";
 

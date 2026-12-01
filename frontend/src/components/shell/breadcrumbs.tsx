@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The breadcrumb of the shell, in its bar, after a separator: where the page shown sits
- * (`crumbsOf`), each step before it a link — a function the session may read —, the project named, by its code and its label, as its
- * screen handed it on — or, while its screen loads, said open without a name; the step is cut
- * with the others, and its whole text is its tooltip (US-3780). A client component: the shell persists from one page to the next,
- * and only the browser knows the address it now shows.
+ * (`crumbsOf`), each step before it a link — a function the session may read —, the project named,
+ * by its code and its label, as its screen handed it on — or, while its screen loads, said open
+ * without a name; the step is cut with the others, and its whole text is its tooltip (US-3780). A
+ * client component: the shell persists from one page to the next, and only the browser knows the
+ * address it now shows.
  */
 "use client";
 
@@ -31,9 +32,9 @@ import { type ShownProject, useShownProject } from "./shown-project";
 
 /**
  * The rule of the shell, which the generic breadcrumb (`ui/breadcrumb.tsx`) does not carry: a line
- * of steps cut by the width below the breakpoint `wide` of the theme (1440 points, `theme/globals.css`),
- * and from it the crumb read whole, wrapped as a text. `TopBar` reads the same breakpoint for the
- * height of its bar.
+ * of steps cut by the width below the breakpoint `wide` of the theme (1440 points,
+ * `theme/globals.css`), and from it the crumb read whole, wrapped as a text. `TopBar` reads the
+ * same breakpoint for the height of its bar.
  */
 const LIST = "flex-nowrap wide:block";
 const ITEM = "wide:inline";
@@ -51,7 +52,8 @@ export function Breadcrumbs({
   const context = readContext(pathname, useSearchParams());
   const project = useShownProject(context?.projectId);
   const crumbs = crumbsOf(pathname, context, permissions);
-  // The project named by its code and its label, as the screen handed them on, or open without a name.
+  // The project named by its code and its label, as the screen handed them on, or open without a
+  // name.
   const projectText = (shown: ShownProject | undefined) => {
     if (shown === undefined) {
       return t("projectSwitcher.unnamed");

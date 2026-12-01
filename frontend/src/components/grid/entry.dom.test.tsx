@@ -424,7 +424,8 @@ describe("the keyboard of a grid", () => {
 
   it("shows a role by the label the server gives when the list could not be read, and offers no entry for it", async () => {
     serve();
-    // The API refused the list of the roles (#195, #198): the line of labour bears one all the same.
+    // The API refused the list of the roles (#195, #198): the line of labour bears one all the
+    // same.
     render(
       grid("fr", estimate, true, true, NO_QUERY, {}, { ...estimateReference(), roles: undefined }),
     );
@@ -658,8 +659,9 @@ describe("a write the server refuses", () => {
   });
 
   it("tells the focus of a refused cell by a dashed contour as well as by its ring [WF-IHM-0100-A]", async () => {
-    // The walk by Tab (`unmarked`) does not judge this second mark: this test holds its class; the contour
-    // the browser draws is no path's to read (EP-14, « Ce que les tests ne prouvent pas », #819, point 1).
+    // The walk by Tab (`unmarked`) does not judge this second mark: this test holds its class; the
+    // contour the browser draws is no path's to read (EP-14, « Ce que les tests ne prouvent pas »,
+    // #819, point 1).
     serve({
       [LINE]: {
         problem: example("estimate_line_rate_missing") as Problem & { status: 422 },

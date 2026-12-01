@@ -13,9 +13,9 @@
  * never a task (WF-PLA-0090).
  *
  * The column that takes the rest of the card (`table-width.ts`, #3075) shows wider than its width
- * chosen when the others leave it more: its handle announces the width it shows, drags or steps from
- * its visible edge, and goes no narrower than what the others leave it — its least there —, so that
- * its edge follows the pointer and the width written is the one seen; a step that would change
+ * chosen when the others leave it more: its handle announces the width it shows, drags or steps
+ * from its visible edge, and goes no narrower than what the others leave it — its least there —, so
+ * that its edge follows the pointer and the width written is the one seen; a step that would change
  * nothing seen writes nothing.
  *
  * The header is a row of the grid, which its arrows move along (`useGridKeyboard`): the active one
@@ -336,8 +336,8 @@ function cornerOf(column: HeaderColumn | undefined): ReactNode {
 }
 
 /**
- * A header with the definition of its column in a tooltip, which opens on the header as on its focus;
- * the header itself when the column has none.
+ * A header with the definition of its column in a tooltip, which opens on the header as on its
+ * focus; the header itself when the column has none.
  */
 function Defined({
   column,
@@ -359,7 +359,10 @@ function Defined({
   );
 }
 
-/** What a header holds in place of its heading alone: the button that sorts, or the box of all the rows. */
+/**
+ * What a header holds in place of its heading alone: the button that sorts, or the box of all the
+ * rows.
+ */
 function HeadContent({
   heading,
   sort,
@@ -411,7 +414,10 @@ function HeadContent({
   );
 }
 
-/** Space on the header of the handles selects all the rows shown, or lifts the selection: whether it was pressed. */
+/**
+ * Space on the header of the handles selects all the rows shown, or lifts the selection: whether it
+ * was pressed.
+ */
 function selectAllKey(
   selectAll: SelectAll | undefined,
   event: KeyboardEvent<HTMLElement>,

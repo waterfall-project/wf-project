@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The update of an amendment in arrears (US-2640, US-3050, #4034), from the grid of its differential:
- * the main structure has received writes since the base of the differential, and the merge is not
- * offered before the differential carries them. The command opens a confirmation in the page, which
- * first reads the report of the update (`getStructureRebaseReport`) and presents it — what the main
- * structure received and the update carries into the differential, `added`, `updated`, `removed`;
- * what the differential keeps, `kept`, with the fields it keeps; the motives that refuse it, with
- * which the update cannot be confirmed —, then confirms with the two counters the report read
- * (`rebaseCostStructure`); the page is read anew, the grid with it. A report gone stale (412) offers
- * to read it anew. Abandoning sends nothing: the report is a read.
+ * The update of an amendment in arrears (US-2640, US-3050, #4034), from the grid of its
+ * differential: the main structure has received writes since the base of the differential, and the
+ * merge is not offered before the differential carries them. The command opens a confirmation in
+ * the page, which first reads the report of the update (`getStructureRebaseReport`) and presents
+ * it — what the main structure received and the update carries into the differential, `added`,
+ * `updated`, `removed`; what the differential keeps, `kept`, with the fields it keeps; the motives
+ * that refuse it, with which the update cannot be confirmed —, then confirms with the two counters
+ * the report read (`rebaseCostStructure`); the page is read anew, the grid with it. A report gone
+ * stale (412) offers to read it anew. Abandoning sends nothing: the report is a read.
  *
- * The front computes nothing of the report: the differences are in the order received, the counts are
- * the lengths of what the server rendered.
+ * The front computes nothing of the report: the differences are in the order received, the counts
+ * are the lengths of what the server rendered.
  */
 "use client";
 
@@ -42,7 +42,10 @@ export interface RebasedAmendment {
 const HEADING = "text-sm font-semibold";
 const CHANGES = ["added", "updated", "removed", "kept"] as const;
 
-/** The report as the server read it: the counts of what it carries and keeps, the motives, the differences. */
+/**
+ * The report as the server read it: the counts of what it carries and keeps, the motives, the
+ * differences.
+ */
 function ReportBody({ report }: { readonly report: Report }) {
   const t = useTranslations("rebaseReport");
   const locale = useLocale();

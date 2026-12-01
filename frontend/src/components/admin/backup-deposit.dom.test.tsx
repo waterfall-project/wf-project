@@ -100,7 +100,8 @@ describe("the deposit of a backup of another installation", () => {
     expect(region).toHaveAttribute("data-slot", "section-card");
     const field = within(region).getByLabelText("Archive de la sauvegarde");
     const send = within(region).getByRole("button", { name: "Déposer" });
-    // The button follows the field in the row they share, which wraps only where the card is narrow.
+    // The button follows the field in the row they share, which wraps only where the card is
+    // narrow.
     const row = send.parentElement;
     expect(row).toContainElement(field);
     expect(field.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -160,8 +161,8 @@ describe("the deposit of a backup of another installation", () => {
     const dialog = screen.getByRole("dialog", { name: "Restaurer la plateforme" });
     await userEvent.click(within(dialog).getByRole("textbox"));
     await userEvent.paste(UPLOAD);
-    // Whether the dialog was still busy in the commit that told the refusal: the request over, never
-    // while it holds Escape (#1474).
+    // Whether the dialog was still busy in the commit that told the refusal: the request over,
+    // never while it holds Escape (#1474).
     const busyWhenTold: (string | null)[] = [];
     const observer = new MutationObserver(() => {
       if (busyWhenTold.length === 0 && within(dialog).queryByRole("alert") !== null) {

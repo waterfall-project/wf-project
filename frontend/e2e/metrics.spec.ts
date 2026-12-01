@@ -37,7 +37,9 @@ const NOT_BUILT =
 let front: ChildProcess | undefined;
 let failure: string | undefined;
 
-/** Whether nothing listens on the port: an orphan of another build would be judged in place of ours. */
+/**
+ * Whether nothing listens on the port: an orphan of another build would be judged in place of ours.
+ */
 async function isFree(candidate: number): Promise<boolean> {
   const probe = createServer();
   probe.unref();

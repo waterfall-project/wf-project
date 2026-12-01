@@ -8,8 +8,8 @@
  * components keep reading the whole of it on the server (`request.ts`).
  *
  * The list is the census `client-namespaces.test.ts` makes of the sources: a namespace a client
- * component starts to read and that is missing here fails the test, as one left here that none reads
- * any more.
+ * component starts to read and that is missing here fails the test, as one left here that none
+ * reads any more.
  */
 import type { Catalogue } from "./catalogues";
 

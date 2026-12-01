@@ -144,8 +144,9 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
 }
 
 /**
- * A row of the answer, its visible cells, at its index among the rows shown — and at its place among
- * the rows the grid renders, which the runs of rows folded away are among too (`folded-runs.tsx`).
+ * A row of the answer, its visible cells, at its index among the rows shown — and at its place
+ * among the rows the grid renders, which the runs of rows folded away are among too
+ * (`folded-runs.tsx`).
  */
 export function BodyRow<Row extends RowData, Sort extends string, Totals>({
   row,

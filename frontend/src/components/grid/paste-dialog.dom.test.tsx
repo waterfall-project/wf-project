@@ -115,9 +115,9 @@ describe("the report of a paste that creates tasks", () => {
   });
 
   it("reports a block past the last node as the service plans it: the lines it creates counted with the rows written, the rows it refuses listed with their reason [WF-IHM-0050-A]", () => {
-    // `paste_plan_creating_lines`: five rows, two columns, pasted on the last line of the estimate —
-    // the first writes it, the next two create sibling lines, the fourth has no label, the fifth an
-    // unknown category.
+    // `paste_plan_creating_lines`: five rows, two columns, pasted on the last line of the
+    // estimate — the first writes it, the next two create sibling lines, the fourth has no label,
+    // the fifth an unknown category.
     const plan = example("paste_plan_creating_lines") as PastePlan;
     expect([plan.accepted, plan.created, plan.rejected.length]).toEqual([3, 2, 2]);
     const block = [

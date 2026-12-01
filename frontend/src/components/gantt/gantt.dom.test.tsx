@@ -78,7 +78,10 @@ function ZoomIn() {
   );
 }
 
-/** The bar of a row, its place in the drawing as a length of pixels: where it starts, how long it is. */
+/**
+ * The bar of a row, its place in the drawing as a length of pixels: where it starts, how long it
+ * is.
+ */
 function barSpan(cell: HTMLElement, drawn: number): { from: number; to: number } {
   const rect = cell.querySelector("rect[rx]");
   const share = (name: string) =>
@@ -156,8 +159,8 @@ describe("the Gantt of the planning", () => {
   });
 
   it("names the link in conflict in the bar of the manual task and in that of its predecessor [WF-PLA-0020-A]", () => {
-    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans le Gantt,
-    // avec ce prédécesseur.
+    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans le
+    // Gantt, avec ce prédécesseur.
     const [review, desks] = ["Revue de conception", "Pupitres opérateurs"].map((label) =>
       planning.items.find((node) => node.task?.label === label),
     );
@@ -370,7 +373,8 @@ describe("the Gantt of the planning", () => {
         </GanttRows>
       </NextIntlClientProvider>
     );
-    // Before the measure (the first render, no effect run): the legend holds its place, no band yet.
+    // Before the measure (the first render, no effect run): the legend holds its place, no band
+    // yet.
     const first = document.createElement("div");
     first.innerHTML = renderToString(drawing(400));
     expect(first.querySelector("[role=group]")).not.toBeNull();
@@ -414,7 +418,8 @@ describe("the Gantt of the planning", () => {
     );
     const view = render(drawing(undefined));
     // The mount is over with no axis in it: the legend has gone. An axis rendered next is not
-    // waited for: its measure alone decides, the legend back for a wide frame, gone for a narrow one.
+    // waited for: its measure alone decides, the legend back for a wide frame, gone for a narrow
+    // one.
     expect(screen.queryByRole("group", { name: "Légende du Gantt" })).toBeNull();
     view.rerender(drawing(4000));
     expect(screen.getByRole("group", { name: "Légende du Gantt" })).toBeInTheDocument();

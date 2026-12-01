@@ -15,7 +15,9 @@ type Project = components["schemas"]["Project"];
 /** The basis of a workload, as the contract names it. */
 type Basis = components["schemas"]["WorkloadPlan"]["basis"];
 
-/** The address of the workload, opened on a basis: the parameter added to the context it carries. */
+/**
+ * The address of the workload, opened on a basis: the parameter added to the context it carries.
+ */
 export function onBasis(href: string | undefined, basis: Basis): string | undefined {
   return href === undefined ? undefined : `${href}${href.includes("?") ? "&" : "?"}basis=${basis}`;
 }

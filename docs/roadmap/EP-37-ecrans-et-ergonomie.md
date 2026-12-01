@@ -1189,7 +1189,7 @@ une part n'est pas calculable, **afin de** ne pas lire un total faux sans signal
 
 ## US-3880 — Les commentaires du front tiennent dans 100 colonnes, et une règle le garde
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outillage du front
 - **opérations** : aucune
 - **issue** : #5216

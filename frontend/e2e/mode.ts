@@ -60,7 +60,8 @@ const ADMINISTRATION_TAG = "@administration";
 
 /**
  * The tag of a path that acts as the administrator of the installation itself, which alone reads
- * the installation (`installation.read`): the account the bootstrap made, no local account of the run.
+ * the installation (`installation.read`): the account the bootstrap made, no local account of the
+ * run.
  */
 const ADMINISTRATOR_TAG = "@administrator";
 
