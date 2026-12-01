@@ -237,8 +237,8 @@ def test_an_installation_administrator_the_copy_would_not_keep_stops_it_before_a
 
 
 @pytest.mark.story("US-3550")
+@pytest.mark.usefixtures("copy")
 def test_an_installation_administrator_never_signed_in_is_kept_and_the_copy_not_refused(
-    copy: list[Person],
     owner: Engine,
     database_url: str,
     provider: Engine,
@@ -249,7 +249,6 @@ def test_an_installation_administrator_never_signed_in_is_kept_and_the_copy_not_
     # that holds the administration, signed in or not. An installation administrator whose
     # ``first_signed_in_at`` is null — never signed in, or of a local origin the migration left
     # null — is kept active, and the copy is not refused.
-    assert copy
     with owner.begin() as connection:
         installed_at = connection.execute(
             select(Installation.installed_at).where(Installation.id == THE_ROW)
