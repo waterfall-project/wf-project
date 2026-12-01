@@ -21,6 +21,7 @@ from sqlalchemy import (
     Connection,
     SmallInteger,
     Text,
+    delete,
     event,
     func,
     insert,
@@ -28,7 +29,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy.orm import Mapped, Session, aliased, mapped_column
 from structlog.contextvars import get_contextvars
 
 from waterfall.platform.database import Base, UtcDateTime, utc_now
@@ -52,9 +53,19 @@ type TaskKind = Literal[
     "restore",
     "identity_sync",
 ]
-KINDS: tuple[str, ...] = get_args(TaskKind.__value__)
+# The kinds the platform schedules (EP-13): requested by nobody, so listed to nobody, they are not
+# the contract's (migration 0048); the filling of the reserve of partitions (migration 0055).
+type ScheduledKind = Literal["purge", "backup_copy", "restore_test", "partition_reserve"]
+CONTRACT_KINDS: tuple[str, ...] = get_args(TaskKind.__value__)
+SCHEDULED_KINDS: tuple[str, ...] = get_args(ScheduledKind.__value__)
+KINDS = (*CONTRACT_KINDS, *SCHEDULED_KINDS)
 STATUSES = ("queued", "running", "succeeded", "failed")
 PENDING = ("queued", "running")
+# The kinds the platform deposits of itself, whose latest the purge spares: those the planned
+# command schedules (``waterfall.worker.schedule.planned``), and two it does not always schedule,
+# ``backup_copy``, which a backup deposits, and ``restore_test``, which it runs under Kubernetes
+# alone (US-2930). A test compares this list to ``planned``, those two excepted.
+PLANNED_KINDS: tuple[str, ...] = ("identity_sync", "backup", *SCHEDULED_KINDS)
 FINISHED = ("succeeded", "failed")
 # The key of the payload of a task that names the project it aims at, which waits for it.
 PROJECT = "project_id"
@@ -152,18 +163,13 @@ class RetriedError(UndoneError):
     """
 
 
-def submit(
+def _written(
     session: Session,
-    queue: TaskQueue,
-    kind: TaskKind,
+    kind: TaskKind | ScheduledKind,
     requested_by: UUID | None,
-    payload: Mapping[str, Any] | None = None,
+    payload: Mapping[str, Any] | None,
 ) -> UUID:
-    """Write a task, queued, in the transaction of ``session``, and deposit it once committed.
-
-    The deposit never fails the transaction, which is already committed: if Redis refuses it, the
-    task stays queued, and the worker deposits it again.
-    """
+    """Write a task, queued, under the correlation of what submits it; give its identifier."""
     correlation_id = get_contextvars().get("correlation_id")
     if not isinstance(correlation_id, str):
         message = "a task is submitted inside a request or a command, under its correlation"
@@ -182,6 +188,35 @@ def submit(
             submitted_at=utc_now(),
         )
     )
+    return task_id
+
+
+def submit_after(
+    session: Session, kind: ScheduledKind, payload: Mapping[str, Any] | None = None
+) -> UUID:
+    """Write a task the platform deposits after another, in the transaction of the one that runs.
+
+    The worker that runs the first puts it in the queue: it deposits again, at its start and at
+    each sweep (``Worker.redeposit``, a minute apart), every task queued that the queue does not
+    name. A handler holds no queue of its own, and the task waits that long at most; the copy of
+    a backup, which follows it, is one (EP-13, "Les sauvegardes").
+    """
+    return _written(session, kind, None, payload)
+
+
+def submit(
+    session: Session,
+    queue: TaskQueue,
+    kind: TaskKind | ScheduledKind,
+    requested_by: UUID | None,
+    payload: Mapping[str, Any] | None = None,
+) -> UUID:
+    """Write a task, queued, in the transaction of ``session``, and deposit it once committed.
+
+    The deposit never fails the transaction, which is already committed: if Redis refuses it, the
+    task stays queued, and the worker deposits it again.
+    """
+    task_id = _written(session, kind, requested_by, payload)
 
     def deposit(_session: Session) -> None:
         try:
@@ -193,10 +228,134 @@ def submit(
     return task_id
 
 
-def pending_task(session: Session, kind: TaskKind) -> UUID | None:
+def pending_task(session: Session, kind: TaskKind | ScheduledKind) -> UUID | None:
     """Give a task of a kind that is queued or running, if there is one."""
     pending = (BackgroundTask.kind == kind) & BackgroundTask.status.in_(PENDING)
     return session.scalar(select(BackgroundTask.id).where(pending).limit(1))
+
+
+def last_submitted(session: Session, kind: TaskKind | ScheduledKind) -> datetime | None:
+    """Give when the latest task of a kind the platform deposited of itself was submitted.
+
+    Whatever its state: the schedule waits an interval from the last deposit, not from its end.
+    """
+    kept = (BackgroundTask.kind == kind, BackgroundTask.requested_by.is_(None))
+    return session.scalar(select(func.max(BackgroundTask.submitted_at)).where(*kept))
+
+
+def record_ran(
+    session: Session, task_id: UUID, kind: ScheduledKind, result: Mapping[str, Any]
+) -> None:
+    """Write a task the schedule ran itself, at once, as succeeded, with what it produced.
+
+    No worker takes it, no queue holds it: it says when the platform did it, which the schedule
+    reads as it reads a deposit (``last_submitted``), and which the purge spares as the latest of
+    its kind.
+    """
+    correlation_id = get_contextvars().get("correlation_id")
+    if not isinstance(correlation_id, str):
+        message = "a task is written inside a request or a command, under its correlation"
+        raise TaskError(message)
+    now = utc_now()
+    session.execute(
+        insert(BackgroundTask).values(
+            id=task_id,
+            kind=kind,
+            status="succeeded",
+            progress=100,
+            payload={},
+            result=to_jsonable_python(result),
+            requested_by=None,
+            correlation_id=correlation_id,
+            attempts=1,
+            submitted_at=now,
+            started_at=now,
+            finished_at=now,
+        )
+    )
+
+
+def purge_ended(session: Session, before: datetime, spared: Collection[UUID]) -> int:
+    """Delete the tasks ended before ``before``, ``spared`` apart, and give how many went.
+
+    A task is kept for the retention of its result (§4.4.1, WF-DAT-0080); the report of a reading
+    of the accounts goes with its task (#921). ``spared`` are the tasks another table still names
+    and refuses to lose — the task of a backup — which the module of that table gives. The latest
+    task the platform deposited of each planned kind is spared as well, however old: the schedule
+    reads when it was submitted to know the next is due, and an interval longer than the retention
+    would else be due again at each purge.
+    """
+    ended = BackgroundTask.status.in_(FINISHED) & (BackgroundTask.finished_at < before)
+    newer = aliased(BackgroundTask)
+    superseded = (
+        select(newer.id)
+        .where(
+            newer.kind == BackgroundTask.kind,
+            newer.requested_by.is_(None),
+            newer.submitted_at > BackgroundTask.submitted_at,
+        )
+        .exists()
+    )
+    latest = BackgroundTask.kind.in_(PLANNED_KINDS) & BackgroundTask.requested_by.is_(None)
+    gone = session.execute(
+        delete(BackgroundTask)
+        .where(ended, BackgroundTask.id.not_in(spared), ~latest | superseded)
+        .returning(BackgroundTask.id)
+    )
+    return len(gone.all())
+
+
+@dataclass(frozen=True, slots=True)
+class Ended:
+    """The end of a task: which, when, and whether it succeeded."""
+
+    task_id: UUID
+    at: datetime
+    succeeded: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Outcome:
+    """How the latest run of an operation the platform runs on a schedule ended, and when."""
+
+    at: datetime
+    succeeded: bool
+
+
+def last_ended(
+    session: Session, kind: TaskKind | ScheduledKind, *, by_platform: bool = False
+) -> Ended | None:
+    """Give the latest task of a kind that has ended, or ``None`` if none has yet.
+
+    ``by_platform`` keeps only the tasks the platform deposited of itself, without a requester:
+    those it schedules (PBS-5.3).
+    """
+    kept = [BackgroundTask.kind == kind, BackgroundTask.status.in_(FINISHED)]
+    if by_platform:
+        kept.append(BackgroundTask.requested_by.is_(None))
+    latest = (BackgroundTask.finished_at.desc(), BackgroundTask.id.desc())
+    columns = (BackgroundTask.id, BackgroundTask.finished_at, BackgroundTask.status)
+    row = session.execute(select(*columns).where(*kept).order_by(*latest).limit(1)).first()
+    if row is None or row.finished_at is None:
+        return None
+    return Ended(row.id, row.finished_at, row.status == "succeeded")
+
+
+@dataclass(frozen=True, slots=True)
+class Waiting:
+    """The tasks queued that no worker has taken yet: how many, and since when the oldest waits."""
+
+    count: int
+    oldest_since: datetime | None
+
+
+def waiting(session: Session) -> Waiting:
+    """Count the tasks queued, and give the moment the oldest of them was submitted."""
+    queued = BackgroundTask.status == "queued"
+    count, oldest = session.execute(
+        select(func.count(), func.min(BackgroundTask.submitted_at)).where(queued)
+    ).one()
+    return Waiting(count, oldest)
 
 
 def project_task_pending(session: Session, project_id: UUID, besides: UUID | None = None) -> bool:

@@ -128,7 +128,10 @@ def test_the_settings_of_the_check_are_those_of_the_front_in_the_production_comp
     # and not here, would go untried (#952).
     production = REPOSITORY / "deploy" / "compose" / "compose.prod.yaml"
     front = yaml.safe_load(production.read_text(encoding="utf-8"))["services"]["front"]
-    assert set(frontimage.SETTINGS) == set(front["environment"])
+    # Not where it listens: the loopback behind its proxy in TLS under Compose (US-2840), every
+    # interface of its container, as the image has it, for the check, which reaches it by the port
+    # Docker publishes.
+    assert set(frontimage.SETTINGS) == set(front["environment"]) - {"HOSTNAME"}
 
 
 def test_what_the_check_removes_one_by_one_is_what_the_front_does_not_start_without() -> None:
@@ -363,6 +366,43 @@ def test_the_chain_holds_what_the_build_of_the_paths_prerendered() -> None:
     assert measured == ["make e2e-measure", "make prerendered-front"]
 
 
+@pytest.mark.story("US-0290")
+def test_the_full_tier_plays_the_browsers_of_the_specification_in_a_job_of_its_own() -> None:
+    # US-0290: the part `browsers` installs every browser, then plays the tagged paths on them;
+    # it lives in e2e.yml, which ci.yml calls in the full tier alone, beside the parts of the paths.
+    workflow = yaml.safe_load((REPOSITORY / ".github" / "workflows" / "e2e.yml").read_text())
+    chain = yaml.safe_load((REPOSITORY / ".github" / "workflows" / "ci.yml").read_text())
+    assert chain["jobs"]["e2e"]["uses"] == "./.github/workflows/e2e.yml"
+    # The condition of ci.yml: the paths play in the full tier alone, and no negation passes.
+    assert chain["jobs"]["e2e"]["if"] == (
+        "needs.changes.outputs.front == 'true' && needs.changes.outputs.tier == 'full'"
+    )
+    assert "browsers" in workflow["jobs"]
+    # The commands of the job (make e2e-browsers, make e2e-compat) are held by test_e2eimage.py.
+
+
+@pytest.mark.story("US-0290")
+def test_one_target_installs_every_browser_and_the_paths_of_the_chain_need_chromium_alone() -> None:
+    every = " ".join(dry_run("e2e-browsers", "full"))
+    for name in ("chromium", "chrome", "msedge", "firefox", "webkit"):
+        assert re.search(rf"(?<![\w-]){name}(?![\w-])", every), name
+    commands = " ".join(dry_run("check-front", "full"))
+    assert "playwright install" in commands
+    assert "firefox" not in commands
+    assert "msedge" not in commands
+    assert [c for c in dry_run("e2e-compat", "full", "E2E_BUILT=1") if "playwright test" in c]
+    # The part of the config the target plays: the dry run does not print an exported variable.
+    database = subprocess.run(
+        ["make", "--print-data-base", "--dry-run", "--no-print-directory", "e2e-compat"],
+        cwd=REPOSITORY,
+        env=os.environ | slots.variables(0),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert "e2e-compat: E2E_PART = browsers" in database
+
+
 def downloaded(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return what the steps of a job download."""
     return [step["with"] for step in steps if "download-artifact" in step.get("uses", "")]
@@ -397,7 +437,12 @@ def test_the_chain_builds_the_front_once_and_every_part_plays_that_build() -> No
         assert "front-build" in chain[job]["needs"]
 
     jobs = yaml.safe_load((workflows / "e2e.yml").read_text())["jobs"]
-    assert set(jobs) == {"paths"}
+    assert set(jobs) == {"paths", "browsers"}
+    browsers_job = jobs["browsers"]
+    # HOME is root's: Firefox will not start under the pwuser's /github/home that Actions gives.
+    assert browsers_job["env"] == {"E2E_BUILT": "1", "HOME": "/root"}
+    assert downloaded(browsers_job["steps"]) == [{"name": "front-build", "path": "frontend/.next/"}]
+    assert not [s for s in browsers_job["steps"] if "build" in s.get("run", "")]
     paths_job = jobs["paths"]
     assert paths_job["env"] == {"E2E_BUILT": "1"}
     assert paths_job["strategy"]["matrix"]["part"] == ["1/5", "2/5", "3/5", "4/5", "5/5", "measure"]
@@ -405,7 +450,9 @@ def test_the_chain_builds_the_front_once_and_every_part_plays_that_build() -> No
     assert not [s for s in paths_job["steps"] if "build" in s.get("run", "")]
 
     (service,) = yaml.safe_load((workflows / "service.yml").read_text())["jobs"].values()
-    assert downloaded(service["steps"]) == [played]
+    # Keycloak's image, built once by ci.yml too (#4790), is downloaded before the front.
+    kept = {"name": "keycloak-image", "path": "${{ runner.temp }}"}
+    assert downloaded(service["steps"]) == [kept, played]
     (checked,) = [step for step in service["steps"] if step.get("run") == "make check-service"]
     assert checked["env"]["E2E_BUILT"] == "1"
     assert not [s for s in service["steps"] if "build-front" in s.get("run", "")]

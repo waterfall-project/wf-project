@@ -29,8 +29,18 @@ type Schemas = components["schemas"];
 export const KEYCLOAK = process.env.WATERFALL_KEYCLOAK_ADDRESS ?? "https://localhost:8443/auth";
 /** The realm of Waterfall, under it. */
 export const REALM = `${KEYCLOAK}/realms/waterfall`;
-/** The API, through the proxy of the contract: the service the environment names, under `/api/v1`. */
-export const API = `${process.env.WATERFALL_API_ADDRESS ?? ""}/api/v1`;
+/**
+ * Where the paths reach the administration of Keycloak and its realm `master`: Keycloak itself on
+ * the Compose of production (`E2E_RELEASE_KEYCLOAK_ADMIN`, `make e2e-release`), whose door hides
+ * them; elsewhere, where the browser reaches it.
+ */
+const ADMINISTRATION_OF_KEYCLOAK = process.env.E2E_RELEASE_KEYCLOAK_ADMIN ?? KEYCLOAK;
+/**
+ * The API the paths prepare with and read by, under `/api/v1`: the API itself on the Compose of
+ * production (`E2E_RELEASE_API`), Prism standing for the front alone there, whose requests it holds
+ * to the contract; elsewhere, through the proxy of the contract the environment names.
+ */
+export const API = `${process.env.E2E_RELEASE_API ?? process.env.WATERFALL_API_ADDRESS ?? ""}/api/v1`;
 
 /** A person who signs in at the realm: by her address and her password, or by a provider. */
 export interface Person {
@@ -220,14 +230,17 @@ export function accountButton(page: Page, person: Person) {
 async function administrator(request: APIRequestContext): Promise<Record<string, string>> {
   const password = process.env.WATERFALL_KEYCLOAK_ADMIN_PASSWORD;
   expect(password, "WATERFALL_KEYCLOAK_ADMIN_PASSWORD, a secret of the platform").toBeTruthy();
-  const answer = await request.post(`${KEYCLOAK}/realms/master/protocol/openid-connect/token`, {
-    form: {
-      grant_type: "password",
-      client_id: "admin-cli",
-      username: "admin",
-      password: password ?? "",
+  const answer = await request.post(
+    `${ADMINISTRATION_OF_KEYCLOAK}/realms/master/protocol/openid-connect/token`,
+    {
+      form: {
+        grant_type: "password",
+        client_id: "admin-cli",
+        username: "admin",
+        password: password ?? "",
+      },
     },
-  });
+  );
   expect(answer.ok()).toBe(true);
   const { access_token: token } = (await answer.json()) as TokenAnswer;
   return { Authorization: `Bearer ${token}` };
@@ -241,7 +254,7 @@ interface TokenAnswer {
 /** The administration API of a realm — that of Waterfall by default —, as its administrator. */
 async function administering(request: APIRequestContext, realm = "waterfall") {
   const headers = await administrator(request);
-  const admin = `${KEYCLOAK}/admin/realms/${realm}`;
+  const admin = `${ADMINISTRATION_OF_KEYCLOAK}/admin/realms/${realm}`;
   return {
     get: (path: string, params?: Record<string, string>) =>
       request.get(`${admin}${path}`, { headers, ...(params === undefined ? {} : { params }) }),
@@ -274,6 +287,23 @@ async function realmUser(
   const id = await realmUserIfAny(request, email, name);
   expect(id, `the account ${email} in the realm`).toBeDefined();
   return id ?? "";
+}
+
+/**
+ * Give an account of the realm a password that holds, as the administration of Keycloak does: the
+ * account of an installation whose link of the bootstrap served elsewhere — the administrator of a
+ * restored set, whose password the paths never set — signs in with it (US-2950/L3).
+ */
+export async function givePassword(
+  request: APIRequestContext,
+  email: string,
+  password: string,
+): Promise<void> {
+  const id = await realmUser(request, email);
+  const answer = await (
+    await administering(request)
+  ).put(`/users/${id}/reset-password`, { type: "password", value: password, temporary: false });
+  expect(answer.status()).toBe(204);
 }
 
 /**
@@ -399,7 +429,7 @@ export async function withRealm<T>(
  * Run SQL on the database of the platform, its values given as variables of psql, which quotes
  * them (`:'name'`); a statement refused fails the path, rather than leave it half done.
  */
-function sql(script: string, values: Readonly<Record<string, string>>): string {
+export function sql(script: string, values: Readonly<Record<string, string>>): string {
   const container = process.env.E2E_SERVICE_DATABASE;
   if (container === undefined || container === "") {
     throw new Error(
@@ -457,21 +487,23 @@ export function grantRole(email: string, label: string, permissions: readonly st
   where not exists (select 1 from access_role where label = :'label' and deleted_at is null);
 insert into access_role_permission (access_role_id, permission_id)
   select role.id, permission.id from access_role role, permission
-  where role.label = :'label' and permission.code = any(string_to_array(:'permissions', ','))
+  where role.label = :'label' and role.deleted_at is null and permission.code = any(string_to_array(:'permissions', ','))
   on conflict do nothing;
 insert into user_access_role (user_account_id, access_role_id)
   select account.id, role.id from user_account account, access_role role
-  where account.email = :'email' and role.label = :'label'
+  where account.email = :'email' and role.label = :'label' and role.deleted_at is null
   on conflict do nothing;
 select count(*) from user_access_role held
   join user_account account on account.id = held.user_account_id
   join access_role role on role.id = held.access_role_id
-  where account.email = :'email' and role.label = :'label';
+  where account.email = :'email' and role.label = :'label' and role.deleted_at is null;
 `,
     { label, email, permissions: permissions.join(",") },
   );
   if (held !== "1") {
-    throw new Error(`${email} holds no role ${label}: has Waterfall created its account?`);
+    throw new Error(
+      `${email} holds ${held} roles ${label}, not one: has Waterfall created its account?`,
+    );
   }
 }
 
@@ -609,7 +641,7 @@ async function read<T>(request: APIRequestContext, token: string, path: string):
   const answer = await request.get(`${API}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  expect(answer.status(), `GET ${path}`).toBe(200);
+  expect(answer.status(), `GET ${path}: ${await answer.text()}`).toBe(200);
   return (await answer.json()) as T;
 }
 
@@ -839,6 +871,39 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
       await giveRoles(id, roles);
     },
     /**
+     * Leave nothing of an account a path made at the screen: found by its address, deactivated
+     * (`setUserActivation`), then anonymised (`anonymizeUser`), as `accounts.spec.ts` does at the
+     * screen; none when the account is not found (the path failed before creating it).
+     */
+    retire: async (email: string): Promise<void> => {
+      const search = new URLSearchParams({ search: email, include_inactive: "true" }).toString();
+      const { items } = await read<{ items: Schemas["User"][] }>(
+        request,
+        await current(),
+        `/users?${search}`,
+      );
+      const found = items.find((one) => one.email === email);
+      if (found === undefined) {
+        return;
+      }
+      const url = `${API}/users/${found.user_id}`;
+      const off: Schemas["UserActivationWrite"] = {
+        is_active: false,
+        lock_version: found.lock_version,
+      };
+      const deactivated = await request.put(`${url}/activation`, {
+        headers: { Authorization: `Bearer ${await current()}` },
+        data: off,
+      });
+      expect(deactivated.status(), `PUT /users/${found.user_id}/activation`).toBe(200);
+      const { lock_version: version } = (await deactivated.json()) as Schemas["User"];
+      const anonymised = await request.post(`${url}/anonymization`, {
+        headers: { Authorization: `Bearer ${await current()}` },
+        data: { lock_version: version } satisfies Schemas["UserAnonymizationWrite"],
+      });
+      expect(anonymised.status(), `POST /users/${found.user_id}/anonymization`).toBe(200);
+    },
+    /**
      * Delete the role of a label once no account holds it (`deleteAccessRole`), so that a path that
      * made it leaves nothing; none when the installation holds none of that label.
      */
@@ -862,27 +927,47 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
 /** An administrator of the accounts, for the time of a file. */
 export type Administrator = Awaited<ReturnType<typeof accountAdministrator>>;
 
+/**
+ * The wait of the steps of a page of the realm: the default of Playwright when `timeout` is not
+ * given, which is what the paths of the service keep; the measure of a version gives its own
+ * (`MEASURE_REALM_PAGE`), because on a realm restored and busy a page takes a few seconds more.
+ */
+function waiting(timeout: number | undefined): { timeout?: number } {
+  return timeout === undefined ? {} : { timeout };
+}
+
 /** Set a password on the page of a link, opened: whether the realm took it is for the path to see. */
-export async function setPassword(page: Page, password: string): Promise<void> {
-  await page.getByLabel("Nouveau mot de passe").fill(password);
-  await page.getByLabel("Confirmation du mot de passe").fill(password);
-  await page.getByRole("button", { name: "Soumettre" }).click();
+export async function setPassword(page: Page, password: string, timeout?: number): Promise<void> {
+  const wait = waiting(timeout);
+  await page.getByLabel("Nouveau mot de passe").fill(password, wait);
+  await page.getByLabel("Confirmation du mot de passe").fill(password, wait);
+  await page.getByRole("button", { name: "Soumettre" }).click(wait);
 }
 
 /**
  * The page of the realm once a password is set: Keycloak 26.8 titles it « Compte mis à jour » and
- * says the update below, where 26.5 made the message its title.
+ * says the update below, where 26.5 made the message its title. `timeout` is the wait of each
+ * check, the default of `expect` without it.
  */
-export async function expectPasswordSet(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Compte mis à jour" })).toBeVisible();
-  await expect(page.getByText("Votre compte a été mis à jour.")).toBeVisible();
+export async function expectPasswordSet(page: Page, timeout?: number): Promise<void> {
+  const wait = waiting(timeout);
+  await expect(page.getByRole("heading", { name: "Compte mis à jour" })).toBeVisible(wait);
+  await expect(page.getByText("Votre compte a été mis à jour.")).toBeVisible(wait);
 }
 
-/** Open the link of a local account, as its holder does, up to the form of its password. */
-export async function openLink(page: Page, link: string): Promise<void> {
-  await page.goto(link);
-  await page.getByRole("link", { name: "» Cliquez ici pour continuer" }).click();
-  await expect(page.getByRole("heading", { name: "Mise à jour du mot de passe" })).toBeVisible();
+/**
+ * Open the link of a local account, as its holder does, up to the form of its password. `timeout`
+ * is the wait of each step, the default of Playwright without it: the measure of a version gives
+ * one (2026-11-28, twice on the first accounts the title of the page was not shown in the default
+ * 5 s of `expect`, the realm being restored and the workstation loaded).
+ */
+export async function openLink(page: Page, link: string, timeout?: number): Promise<void> {
+  const wait = waiting(timeout);
+  await page.goto(link, wait);
+  await page.getByRole("link", { name: "» Cliquez ici pour continuer" }).click(wait);
+  await expect(page.getByRole("heading", { name: "Mise à jour du mot de passe" })).toBeVisible(
+    wait,
+  );
 }
 
 /** A local account of the paths, by its identifier in Waterfall too. */
@@ -892,17 +977,19 @@ export interface LocalPerson extends Person {
 
 /**
  * A local account created by the administrator, whose holder has set her password by her link:
- * the person who signs in with it, and its identifier in Waterfall.
+ * the person who signs in with it, and its identifier in Waterfall. `timeout` is the wait of the pages
+ * of the realm, the default without it.
  */
 export async function localAccount(
   browser: Browser,
   administrator: Administrator,
+  timeout?: number,
 ): Promise<LocalPerson> {
   const { id, email } = await administrator.create();
   const page = await browser.newPage({ locale: "fr-FR", ignoreHTTPSErrors: true });
-  await openLink(page, await administrator.link(id));
-  await setPassword(page, LOCAL_PASSWORD);
-  await expectPasswordSet(page);
+  await openLink(page, await administrator.link(id), timeout);
+  await setPassword(page, LOCAL_PASSWORD, timeout);
+  await expectPasswordSet(page, timeout);
   await page.close();
   return { id, login: email, email, password: LOCAL_PASSWORD, name: "Jeanne Montgolfier" };
 }

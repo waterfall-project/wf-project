@@ -26,7 +26,8 @@ if TYPE_CHECKING:
 
 WORKFLOW = REPOSITORY / ".github" / "workflows" / "images.yml"
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
-VERSION = images.version()
+VERSION = "0.4.0"
+"""A version later than the last published under the old names, which main may pose."""
 # A name that says it holds a secret, in a build argument or a variable an image sets.
 SECRET_NAME = re.compile(r"PASSWORD|SECRET|TOKEN|CREDENTIAL|KEY", re.IGNORECASE)
 # The keys of the realm that hold a secret, whose value must come from the environment.
@@ -36,9 +37,19 @@ SUBSTITUTED = re.compile(r"\$\(env:[A-Z0-9_]+\)")
 # `--build-arg=X=…`.
 SECRET_OPTIONS = ("--build-arg", "--secret", "--ssh", "--env")
 NAMES = ("front", "waterfall", "keycloak")
+PACKAGES = {
+    "front": "wf-project-frontend",
+    "waterfall": "wf-project-backend",
+    "keycloak": "wf-project-keycloak",
+}
+COMPONENTS = {package: name for name, package in PACKAGES.items()}
 NOT_FOUND = (1, "ERROR: ghcr.io/waterfall-project/front:0.1.0: not found")
 FOUND = (0, "Name: ghcr.io/waterfall-project/front:0.1.0")
 FORBIDDEN = (1, "ERROR: unexpected status: 403 Forbidden")
+DIGESTS = {name: f"sha256:{index:064x}" for index, name in enumerate(NAMES, start=1)}
+PRODUCTION = REPOSITORY / "deploy" / "compose" / "compose.prod.yaml"
+# Where a publication writes its digests, which the chain keeps.
+KEPT = f"{images.DIGESTS.relative_to(REPOSITORY)}/"
 
 
 def workflow() -> dict[Any, Any]:
@@ -76,8 +87,11 @@ def dockerfiles() -> list[Path]:
 
 
 def test_the_chain_publishes_at_each_push_to_main_or_to_an_epic_branch_alone() -> None:
-    triggers = workflow()[True]
-    assert triggers == {"push": {"branches": ["main", "epic/**"]}}
+    document = workflow()
+    # By hand (workflow_dispatch), the publication of a version is tried, nothing published.
+    assert document[True] == {"push": {"branches": ["main", "epic/**"]}, "workflow_dispatch": None}
+    for name in ("publish", "cache"):
+        assert document["jobs"][name]["if"] == "github.event_name == 'push'"
 
 
 def test_the_job_that_publishes_alone_writes_packages_and_runs_the_makefile() -> None:
@@ -87,13 +101,17 @@ def test_the_job_that_publishes_alone_writes_packages_and_runs_the_makefile() ->
     # The trial of the production platform on the images published reads them alone (US-0430/L2);
     # the cache of the builds is written beside them, with no right to write packages: its builds
     # read the mirror of the images of Docker Hub (US-1900).
-    assert list(jobs) == ["publish", "trial", "cache"]
+    # The publication of a version follows them (US-2990/L4, US-3000, tools/tests/test_release.py).
+    assert list(jobs) == [
+        *("publish", "trial", "cache", "reference", "paths"),
+        *("floor", "coverage", "measures", "version"),
+    ]
     assert jobs["cache"]["permissions"] == {"contents": "read", "packages": "read"}
     assert jobs["cache"]["steps"][-1] == {"run": "make build-cache"}
     assert jobs["trial"]["permissions"] == {"contents": "read", "packages": "read"}
     job = jobs["publish"]
     assert job["permissions"] == {"contents": "read", "packages": "write"}
-    publish = job["steps"][-1]
+    publish = job["steps"][-3]
     assert publish["run"] == "make images PUSH=yes"
     assert publish["env"] == {
         "IMAGE_BRANCH": "${{ github.ref_name }}",
@@ -101,11 +119,33 @@ def test_the_job_that_publishes_alone_writes_packages_and_runs_the_makefile() ->
     }
 
 
+@pytest.mark.story("US-2800")
+def test_the_digests_published_are_kept_and_the_trial_runs_the_images_by_them() -> None:
+    jobs = workflow()["jobs"]
+    kept = jobs["publish"]["steps"][-1]
+    assert kept["uses"].startswith("actions/upload-artifact@")
+    folder = KEPT
+    assert kept["with"] == {
+        "name": "digests",
+        "path": folder,
+        "if-no-files-found": "error",
+        "include-hidden-files": True,
+    }
+    steps = jobs["trial"]["steps"]
+    given, exported, trial = steps[-3:]
+    assert given["uses"].startswith("actions/download-artifact@")
+    assert given["with"] == {"name": "digests", "path": folder}
+    assert exported["run"] == (
+        f"grep '^WATERFALL_DIGEST_' {folder}{images.ENVIRONMENT} >> \"$GITHUB_ENV\""
+    )
+    assert trial["run"] == "make production-trial"
+
+
 def test_every_action_of_the_workflow_is_pinned_by_the_digest_of_its_commit() -> None:
     jobs = workflow()["jobs"]
     for step in [step for job in jobs.values() for step in job["steps"]]:
         if "uses" in step and not step["uses"].startswith("./.github/actions/"):
-            assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", step["uses"])
+            assert re.fullmatch(r"[\w.-]+/[\w.-]+(?:/[\w.-]+)?@[0-9a-f]{40}", step["uses"])
 
 
 def test_no_job_with_services_turns_the_cache_of_the_builds_on() -> None:
@@ -119,21 +159,25 @@ def test_no_job_with_services_turns_the_cache_of_the_builds_on() -> None:
                 assert "services" not in job, f"{path.name}: {name}"
                 assert "container" not in job, f"{path.name}: {name}"
     assert taking == [
+        "chart.yml:check",
+        "ci.yml:keycloak-image",
         "front-image.yml:check",
         "images.yml:cache",
+        "images.yml:paths",
         "keycloak.yml:check",
         "production.yml:trial",
         "service.yml:paths",
     ]
 
 
-def test_main_publishes_the_three_images_by_commit_by_branch_and_by_version() -> None:
+def test_main_builds_the_three_images_by_commit_and_by_branch_the_version_posed_after() -> None:
+    # The version is posed on the images pushed once their paths passed (wftools.release).
     assert built("main") == {
-        context: [f"ghcr.io/waterfall-project/{name}:{tag}" for tag in (COMMIT, "main", VERSION)]
+        context: [f"ghcr.io/waterfall-project/{name}:{tag}" for tag in (COMMIT, "main")]
         for name, context in (
-            ("front", "frontend"),
-            ("waterfall", "backend"),
-            ("keycloak", "deploy/keycloak"),
+            ("wf-project-frontend", "frontend"),
+            ("wf-project-backend", "backend"),
+            ("wf-project-keycloak", "deploy/keycloak"),
         )
     }
 
@@ -147,16 +191,17 @@ def test_an_epic_branch_publishes_them_by_commit_and_by_branch_never_by_version(
 def test_every_build_comes_before_any_push() -> None:
     planned = images.commands("main", COMMIT, VERSION, push=True)
     kinds = [command[1] for command in planned]
-    assert kinds == ["build"] * 3 + ["push"] * 9
+    assert kinds == ["build"] * 3 + ["push"] * 6
 
 
-def test_the_tags_of_the_commit_are_pushed_before_those_that_move() -> None:
+def test_the_tags_of_the_commit_are_pushed_before_that_of_the_branch_and_never_the_version() -> (
+    None
+):
+    # The version is posed after the paths of the version passed (wftools.release, US-2990/L4).
     planned = images.commands("main", COMMIT, VERSION, push=True)
     pushed = [command[2] for command in planned if command[:2] == ["docker", "push"]]
     assert sorted(pushed) == sorted(tag for tags in built("main").values() for tag in tags)
-    assert [reference.rsplit(":", 1)[1] for reference in pushed] == [COMMIT] * 3 + ["main"] * 3 + [
-        VERSION
-    ] * 3
+    assert [reference.rsplit(":", 1)[1] for reference in pushed] == [COMMIT] * 3 + ["main"] * 3
 
 
 @pytest.mark.parametrize("branch", ["lot/US-0430/L1", "feature", "mainline", "epic/"])
@@ -283,7 +328,7 @@ def test_a_secret_written_in_the_realm_is_found() -> None:
 def test_the_front_carries_the_version_that_tags_a_release() -> None:
     package = json.loads((REPOSITORY / "frontend" / "package.json").read_text(encoding="utf-8"))
     with (REPOSITORY / "backend" / "pyproject.toml").open("rb") as file:
-        assert package["version"] == tomllib.load(file)["project"]["version"] == VERSION
+        assert package["version"] == tomllib.load(file)["project"]["version"]
 
 
 @pytest.mark.parametrize(
@@ -333,12 +378,13 @@ def test_each_image_is_labelled_by_its_own_name_its_source_its_commit_and_its_ve
         tags = [
             command[i + 1].rsplit(":", 1)[1] for i, word in enumerate(command) if word == "--tag"
         ]
-        assert (VERSION in tags) == (label == VERSION)
+        # The version is never a tag of the build: wftools.release poses it after the paths.
+        assert tags == [COMMIT, images.branch_tag(branch)]
         labels = dict(
             command[i + 1].split("=", 1) for i, word in enumerate(command) if word == "--label"
         )
         assert labels == {
-            "org.opencontainers.image.title": name,
+            "org.opencontainers.image.title": PACKAGES[name],
             "org.opencontainers.image.source": images.SOURCE,
             "org.opencontainers.image.url": images.SOURCE,
             "org.opencontainers.image.revision": COMMIT,
@@ -346,12 +392,28 @@ def test_each_image_is_labelled_by_its_own_name_its_source_its_commit_and_its_ve
         }
 
 
+@pytest.mark.requirement("WF-QUA-0050-A")
+def test_an_image_built_to_take_the_version_is_labelled_with_it_before_the_tag_is_posed() -> None:
+    # The tag is posed after the paths; the label stays bare so that the digest the paths play is
+    # the one the tag names. An image whose paths fail keeps it (documented in the guide).
+    (command, *_) = images.commands("main", COMMIT, VERSION, push=False, posed=True)
+    assert f"org.opencontainers.image.version={VERSION}" in command
+    tagged = [command[i + 1] for i, word in enumerate(command) if word == "--tag"]
+    assert not any(tag.endswith(f":{VERSION}") for tag in tagged)
+
+
+def says(digest: str) -> str:
+    """Return the end of a ``docker push``: the line that names the digest of the manifest."""
+    return f"digest: {digest} size: 856"
+
+
 class Docker:
     """A Docker that records what it is asked, and answers as a test tells it.
 
-    A build fails if its context is the one named; the registry answers image by image as told
+    A build fails if its context is the one named, a push if its tag is the one named; a push says
+    the digest of its image, or what it is told for it; the registry answers image by image as told
     for the tag of a version, that it lacks for an image not named; the image of Keycloak holds the
-    bytes given.
+    bytes given. The digests are written in the folder of the test (``digests``).
     """
 
     def __init__(
@@ -360,24 +422,34 @@ class Docker:
         failing: str = "",
         registry: Mapping[str, tuple[int, str]] | None = None,
         holding: bytes = b"",
+        said: Mapping[str, str] | None = None,
     ) -> None:
         self.ran: list[list[str]] = []
         self.read_: list[list[str]] = []
         self.failing = failing
         self.registry = dict(registry or {})
         self.holding = holding
+        self.said = {name: says(DIGESTS[name]) for name in NAMES} | dict(said or {})
 
     def run(self, command: list[str]) -> int:
         self.ran.append(command)
         return 1 if self.failing and command[-1] == self.failing else 0
 
     def read(self, command: list[str]) -> tuple[int, str]:
+        name = COMPONENTS[command[-1].rsplit("/", 1)[1].split(":", 1)[0]]
+        if command[:2] == ["docker", "push"]:
+            self.ran.append(command)
+            if self.failing and command[-1] == self.failing:
+                return 1, "denied: requested access to the resource is denied\n"
+            return 0, f"The push refers to repository\n{command[-1]}: {self.said[name]}\n"
         self.read_.append(command)
-        name = command[-1].rsplit("/", 1)[1].split(":", 1)[0]
         return self.registry.get(name, NOT_FOUND)
 
+    def version_reads(self) -> list[str]:
+        return [command[-1] for command in self.read_]
+
     def contents(self, image: str) -> Iterable[bytes]:
-        yield b"usr/bin/" + (self.holding if "/keycloak:" in image else b"")
+        yield b"usr/bin/" + (self.holding if "/wf-project-keycloak:" in image else b"")
 
     def pushed(self) -> list[str]:
         return [command[2] for command in self.ran if command[:2] == ["docker", "push"]]
@@ -385,6 +457,19 @@ class Docker:
     def main(self, branch: str = "epic/EP-03", *arguments: str) -> int:
         environment = {"IMAGE_BRANCH": branch, "IMAGE_COMMIT": COMMIT}
         return images.main(arguments, environment, self.run, self.read, self.contents)
+
+    def written(self, name: str) -> str:
+        return (images.DIGESTS / name).read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def digests(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Write the digests of a publication in the folder of the test, never in the repository.
+
+    The version of the distribution is VERSION, whatever the repository says.
+    """
+    monkeypatch.setattr(images, "DIGESTS", tmp_path / "digests")
+    monkeypatch.setattr(images, "version", lambda: VERSION)
 
 
 @pytest.fixture
@@ -406,8 +491,10 @@ def test_the_images_are_built_from_the_branch_and_the_commit_the_chain_names(
     docker = Docker()
     assert docker.main("epic/EP-03", "--push") == 0
     assert docker.ran == images.commands("epic/EP-03", COMMIT, VERSION, push=True)
-    assert docker.read_ == []
-    assert f"--tag ghcr.io/waterfall-project/front:{COMMIT}" in capsys.readouterr().out
+    assert docker.version_reads() == []
+    assert (
+        f"--tag ghcr.io/waterfall-project/wf-project-frontend:{COMMIT}" in capsys.readouterr().out
+    )
 
 
 @pytest.mark.usefixtures("checkout")
@@ -418,14 +505,34 @@ def test_an_image_that_fails_to_build_stops_everything_before_any_push() -> None
     assert docker.pushed() == []
 
 
+@pytest.mark.requirement("WF-QUA-0050-A")
 @pytest.mark.usefixtures("checkout")
-def test_a_new_version_is_posed_on_main() -> None:
+def test_a_new_version_on_main_is_written_for_after_the_paths_and_not_pushed() -> None:
+    # « L'échec de l'un empêche la publication. » : the publication says the version, and
+    # wftools.release poses it once the paths passed on the images pushed.
     docker = Docker()
     assert docker.main("main", "--push") == 0
-    assert [command[-1] for command in docker.read_] == [
-        f"ghcr.io/waterfall-project/{name}:{VERSION}" for name in NAMES
+    assert docker.version_reads() == [
+        f"ghcr.io/waterfall-project/{PACKAGES[name]}:{VERSION}" for name in NAMES
     ]
-    assert [f"ghcr.io/waterfall-project/{name}:{VERSION}" for name in NAMES] == docker.pushed()[-3:]
+    assert_no_version_and_the_tags_of_the_commit_and_the_branch_pushed(docker)
+    assert docker.written(images.PENDING) == f"version={VERSION}\n"
+
+
+@pytest.mark.requirement("WF-QUA-0050-A")
+@pytest.mark.usefixtures("checkout")
+@pytest.mark.parametrize(
+    ("branch", "registry"),
+    [("epic/EP-03", {}), ("main", dict.fromkeys(NAMES, FOUND))],
+)
+def test_a_merge_that_poses_no_version_writes_none_and_plays_no_paths(
+    branch: str, registry: dict[str, tuple[int, str]]
+) -> None:
+    # An epic branch, or main at a version published already: the paths of the version are not
+    # played at each merge (images.yml, reference: needs.publish.outputs.version).
+    docker = Docker(registry=registry)
+    assert docker.main(branch, "--push") == 0
+    assert docker.written(images.PENDING) == "version=\n"
 
 
 @pytest.mark.usefixtures("checkout")
@@ -448,7 +555,9 @@ def test_a_version_published_already_is_never_posed_again(
 
 def assert_no_version_and_the_tags_of_the_commit_and_the_branch_pushed(docker: Docker) -> None:
     """Hold that no image took the tag of the version, and that every other tag was pushed."""
-    references = [word for command in docker.ran for word in command if word.startswith("ghcr.io")]
+    references = [
+        word for command in docker.ran for word in command if word.split("/", 1)[0] == "ghcr.io"
+    ]
     assert not [reference for reference in references if reference.endswith(f":{VERSION}")]
     assert [reference.rsplit(":", 1)[1] for reference in docker.pushed()] == [COMMIT] * 3 + [
         "main"
@@ -474,8 +583,8 @@ def test_a_version_the_registry_holds_for_some_images_alone_is_posed_on_none_and
 ) -> None:
     docker = Docker(registry=registry)
     assert docker.main("main", "--push") == 2
-    assert [command[-1] for command in docker.read_] == [
-        f"ghcr.io/waterfall-project/{name}:{VERSION}" for name in NAMES
+    assert docker.version_reads() == [
+        f"ghcr.io/waterfall-project/{PACKAGES[name]}:{VERSION}" for name in NAMES
     ]
     assert_no_version_and_the_tags_of_the_commit_and_the_branch_pushed(docker)
     error = capsys.readouterr().err
@@ -484,9 +593,64 @@ def test_a_version_the_registry_holds_for_some_images_alone_is_posed_on_none_and
 
 @pytest.mark.usefixtures("checkout")
 def test_a_push_that_fails_is_said_before_the_version_left_unposed() -> None:
-    docker = Docker(registry={"front": FOUND}, failing=f"ghcr.io/waterfall-project/front:{COMMIT}")
+    docker = Docker(
+        registry={"front": FOUND}, failing=f"ghcr.io/waterfall-project/wf-project-frontend:{COMMIT}"
+    )
     assert docker.main("main", "--push") == 1
-    assert docker.pushed() == [f"ghcr.io/waterfall-project/front:{COMMIT}"]
+    assert docker.pushed() == [f"ghcr.io/waterfall-project/wf-project-frontend:{COMMIT}"]
+
+
+@pytest.mark.story("US-2800")
+@pytest.mark.usefixtures("checkout")
+@pytest.mark.parametrize("branch", ["main", "epic/EP-03"])
+def test_the_publication_writes_the_digest_each_push_said_for_the_chart_and_the_compose(
+    branch: str,
+) -> None:
+    # propre à l'US : « le chart et le Compose de production désignent chaque image par son
+    # empreinte » : the digest the push of the tag of the commit said, not a read of a tag the
+    # registry may have moved since, in the values of the chart and in the lines of the .env.
+    docker = Docker()
+    assert docker.main(branch, "--push") == 0
+    values = yaml.safe_load(docker.written(images.VALUES))
+    assert values == {"images": {"digests": DIGESTS}}
+    lines = [line for line in docker.written(images.ENVIRONMENT).splitlines() if "=" in line]
+    given = dict(line.split("=", 1) for line in lines)
+    # The very variables compose.prod.yaml designates the images of the chain by.
+    compose = PRODUCTION.read_text(encoding="utf-8")
+    assert given.keys() == set(re.findall(r"@\$\{(WATERFALL_DIGEST_\w+):\?", compose))
+    assert given == {f"WATERFALL_DIGEST_{name.upper()}": DIGESTS[name] for name in NAMES}
+
+
+@pytest.mark.story("US-2800")
+@pytest.mark.usefixtures("checkout")
+def test_the_registry_is_not_read_for_a_digest_once_the_images_are_pushed() -> None:
+    # A tag may be moved (#3726): the digest is the one the push said, and no command asks the
+    # registry for one by a tag, which the version of main alone is read by, before the push.
+    docker = Docker()
+    assert docker.main("epic/EP-03", "--push") == 0
+    assert docker.read_ == []
+    assert all(command[:3] != ["docker", "buildx", "imagetools"] for command in docker.ran)
+
+
+@pytest.mark.story("US-2800")
+@pytest.mark.usefixtures("checkout")
+@pytest.mark.parametrize("said", ["latest: pushed", "digest: sha256:abc size: 856", ""])
+def test_a_push_that_says_no_digest_fails_the_publication_and_writes_nothing(
+    said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docker = Docker(said={"waterfall": said})
+    assert docker.main("epic/EP-03", "--push") == 2
+    tagged = f"ghcr.io/waterfall-project/wf-project-backend:{COMMIT}"
+    assert f"wftools.images: the push of {tagged} said no digest" in capsys.readouterr().err
+    assert not images.DIGESTS.exists()
+
+
+@pytest.mark.usefixtures("checkout")
+def test_a_build_without_push_reads_no_digest() -> None:
+    docker = Docker()
+    assert docker.main("epic/EP-03") == 0
+    assert docker.read_ == []
+    assert not images.DIGESTS.exists()
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
@@ -500,7 +664,10 @@ def test_an_image_that_holds_a_value_of_the_development_is_not_pushed_and_it_is_
     assert docker.main("epic/EP-03", "--push") == 2
     assert docker.pushed() == []
     error = capsys.readouterr().err
-    assert "keycloak holds WATERFALL_REDIS_PASSWORD (.github/workflows/keycloak.yml)" in error
+    assert (
+        "wf-project-keycloak holds WATERFALL_REDIS_PASSWORD (.github/workflows/keycloak.yml)"
+        in error
+    )
     assert "chain-only-redis" not in error
 
 
@@ -605,3 +772,124 @@ def test_without_the_chain_the_branch_and_the_commit_are_those_of_the_checkout()
     assert len(docker.ran) == len(images.IMAGES)
     for command in docker.ran:
         assert command[command.index("--tag") + 1].endswith(f":{head}")
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+def test_the_publication_pushes_the_three_images_under_their_new_names() -> None:
+    # « Les images publiées s'appellent wf-project-backend, wf-project-frontend et
+    # wf-project-keycloak » (#5123): what the push of the publication, and so the job `trial` that
+    # runs the platform on its digests, writes to the registry.
+    pushed = [
+        command[-1] for command in images.pushes("main", COMMIT, VERSION) if COMMIT in command[-1]
+    ]
+    assert pushed == [
+        f"ghcr.io/waterfall-project/{package}:{COMMIT}"
+        for package in ("wf-project-frontend", "wf-project-backend", "wf-project-keycloak")
+    ]
+    assert [image.name for image in images.IMAGES] == ["front", "waterfall", "keycloak"]
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+def test_the_compose_of_production_pulls_the_three_images_by_their_new_names() -> None:
+    text = PRODUCTION.read_text(encoding="utf-8")
+    pulled = re.findall(r"WATERFALL_REGISTRY:-[^}]+\}/([\w-]+)@", text)
+    assert sorted(set(pulled)) == sorted(image.package for image in images.IMAGES)
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+@pytest.mark.parametrize("version", ["0.1.0", "0.2.0", "0.3.0"])
+def test_a_version_published_before_the_renaming_is_still_pulled_under_its_former_names(
+    version: str,
+) -> None:
+    assert [images.published_reference(image, version) for image in images.IMAGES] == [
+        f"ghcr.io/waterfall-project/{name}:{version}" for name in NAMES
+    ]
+    asked: list[str] = []
+
+    def read(command: list[str]) -> tuple[int, str]:
+        asked.append(command[-1])
+        return 0, ""
+
+    images.registry_answers(version, read, images.published_reference)
+    assert asked == [f"ghcr.io/waterfall-project/{name}:{version}" for name in NAMES]
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+@pytest.mark.parametrize("tag", ["0.3.1", "0.4.0", "1.0.0", "main", "epic-EP-13", COMMIT])
+def test_a_later_version_a_branch_and_a_commit_are_pulled_under_the_new_names(tag: str) -> None:
+    assert [images.published_reference(image, tag) for image in images.IMAGES] == [
+        f"ghcr.io/waterfall-project/{package}:{tag}" for package in PACKAGES.values()
+    ]
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+@pytest.mark.usefixtures("checkout")
+def test_main_at_a_version_published_before_the_renaming_does_not_pose_it_again(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The tag of a version is immutable: 0.3.0 exists under the old names, so main, which does not
+    # raise the version, poses no second 0.3.0 under the new ones, and does not even ask.
+    monkeypatch.setattr(images, "version", lambda: "0.3.0")
+    docker = Docker()
+    assert docker.main("main", "--push") == 0
+    assert docker.version_reads() == []
+    references = [
+        word for command in docker.ran for word in command if word.split("/", 1)[0] == "ghcr.io"
+    ]
+    assert not [reference for reference in references if reference.endswith(":0.3.0")]
+    assert [reference.rsplit(":", 1)[1] for reference in docker.pushed()] == [COMMIT] * 3 + [
+        "main"
+    ] * 3
+    assert "0.3.0 is published already, under the names" in capsys.readouterr().out
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+@pytest.mark.usefixtures("checkout")
+def test_main_at_the_version_after_the_renaming_poses_it_under_the_new_names(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Asked under the new names, and written for wftools.release, which poses it under them.
+    monkeypatch.setattr(images, "version", lambda: "0.3.1")
+    docker = Docker()
+    assert docker.main("main", "--push") == 0
+    expected = [f"ghcr.io/waterfall-project/{PACKAGES[name]}:0.3.1" for name in NAMES]
+    assert docker.version_reads() == expected
+    assert docker.written(images.PENDING) == "version=0.3.1\n"
+
+
+OLD_NAME = re.compile(
+    r"waterfall-project/(?:front|waterfall|keycloak)\b|for image in front waterfall keycloak"
+)
+REGISTRY_PATH = re.compile(r"/(?:front|waterfall|keycloak)[:@]")
+"""An image of the registry of the operator under its old name; in the documents alone, where a
+path of a container or a service of Compose never has this shape."""
+ROOTS = (".github", "deploy", "Makefile", "docs/dev", "docs/exploitation", "tools/src")
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-2800")
+def test_no_file_but_the_correspondence_of_the_old_versions_names_an_image_by_its_old_name() -> (
+    None
+):
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--", *ROOTS],
+        cwd=REPOSITORY,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    found: list[str] = []
+    for name in filter(None, listed.split("\0")):
+        text = (REPOSITORY / name).read_text(encoding="utf-8", errors="ignore")
+        found += [f"{name}: {match.group(0)}" for match in OLD_NAME.finditer(text)]
+        if name.startswith("docs/exploitation/"):
+            found += [f"{name}: {match.group(0)}" for match in REGISTRY_PATH.finditer(text)]
+    assert found == []
+    # The one place that says them: the versions published before the renaming, up to 0.3.0.
+    assert {name: name for name in NAMES} == images.UNRENAMED

@@ -214,10 +214,13 @@ def test_only_the_current_revision_is_modified_by_an_import(
     assert {node[0] for node in nodes(database) if node not in of_marked} == {current}
 
 
+@pytest.mark.requirement("WF-SEC-0030-A")
 @pytest.mark.usefixtures("trial")
 def test_an_applied_import_is_inscribed_in_the_journal_and_not_in_the_undo_history(
     api: ContractClient, stage: Scene, worker: Worker, database: Database
 ) -> None:
+    # « Chacune des actions énumérées produit une inscription datée et attribuée. » : the applied
+    # import is inscribed, attributed to its author, naming its object.
     found = analysed(api, stage, worker)
     assert apply(api, stage, found["import_id"]).status_code == 202
     run(worker)
@@ -324,6 +327,29 @@ def test_an_application_that_breaks_writes_nothing_and_fails_the_import(
     assert applied["task"]["problem"]["code"] == "INTERNAL_ERROR"
     assert (nodes(database), revisions(database)) == before
     assert backups_bucket.size(key) is None
+
+
+@pytest.mark.requirement("WF-ARC-0040-A")
+def test_no_import_is_applied_from_a_file_absent_from_the_object_storage(
+    api: ContractClient, stage: Scene, worker: Worker, backups_bucket: Bucket, trial: TrialFormat
+) -> None:
+    # « Aucun import n'est appliqué depuis un fichier absent du stockage objet. » : the file of an
+    # import analysed is gone from the storage before the application runs. The request, which
+    # reads no file, is accepted; the worker, which finds none, judges nothing and writes nothing:
+    # the import fails with its task, the project as it was.
+    database = stage.database
+    found = analysed(api, stage, worker)
+    key = stored(database, found["import_id"]).object_key
+    backups_bucket.remove(key)
+    assert backups_bucket.size(key) is None
+    assert apply(api, stage, found["import_id"]).status_code == 202
+    before = (nodes(database), revisions(database), len(trial.seen))
+    run(worker)
+    applied = read(api, stage, found["import_id"])
+    assert (applied["status"], applied["expires_at"]) == ("failed", None)
+    assert applied["task"]["status"] == "failed"
+    assert applied["task"]["problem"]["code"] == "INTERNAL_ERROR"
+    assert (nodes(database), revisions(database), len(trial.seen)) == before
 
 
 @pytest.mark.usefixtures("trial")

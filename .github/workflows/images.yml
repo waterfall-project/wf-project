@@ -1,19 +1,38 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# The images of Waterfall (US-0430): front, waterfall — the API, the worker, its schedule and the
-# migrations — and keycloak, built at each push to main or to an epic branch, that is at each merge,
-# which the merge queue has already held to the chain, and published on ghcr.io/waterfall-project,
+# The images of Waterfall (US-0430): wf-project-frontend, wf-project-backend — the API, the
+# worker, its schedule and the migrations — and wf-project-keycloak, built at each push to main or
+# to an epic branch, that is at each merge, which the merge queue has already held to the chain,
+# and published on ghcr.io/waterfall-project,
 # tagged by commit, by branch, and on main by version, once: the tag of a version is immutable
 # (make images). Nothing is published from a pull request: none triggers this workflow. No secret
 # enters a build (WF-SEC-0010); the token that publishes is given to the login alone. The production
 # platform is then started on the images just published, bootstrapped and held (make
 # production-trial, US-0430).
+#
+# The publication of a version (US-2990/L4, WF-QUA-0050-A: « L'échec de l'un empêche la
+# publication. »), when a merge into main raises the version — never at the other merges, which
+# would each pay the hour of runner of the paths: publish pushes the images under the tags of their
+# commit and of their branch, and says the version they are to take (version.env); reference keeps
+# the archive of the reference set; paths plays the paths of the version on the Compose of
+# production of those images, by their digests, that set restored on it (make e2e-release); coverage
+# writes the report of coverage of the requirements and, from the 1.0, refuses a version that leaves
+# one uncovered (make release-coverage, US-3000, WF-QUA-0010-A); measures holds the report of the
+# measures of the version (make release-measures); floor holds the floor of Kubernetes of the chart
+# (make release-kubernetes, #5069); then version poses the tag of the version on the images (make
+# release-version) and keeps the reports and the digests with it, in a release of GitHub drafted
+# for the author (make release-assets, #4982). A job that fails skips those after it: a path that
+# fails, and no image takes the version. Run by hand (workflow_dispatch, on
+# main, an epic branch or the branch of a lot), the same flow tries a version before it is posed:
+# nothing is published, paths builds the images of the checkout itself and pushes them to a
+# registry of the run, as make production-trial does, and no tag is posed.
 name: images
 
 on:
   push:
     branches: [main, "epic/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,12 +50,18 @@ env:
 
 jobs:
   publish:
+    if: github.event_name == 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    # Writing packages is what publishing is: this job alone asks for it.
+    # Writing packages is what publishing is: this job, and the one that poses the version, alone
+    # ask for it.
     permissions:
       contents: read
       packages: write
+    # The version the images are to take once their paths passed: empty on an epic branch, and on
+    # main when the registry holds it already, a merge that did not raise it.
+    outputs:
+      version: ${{ steps.pending.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,10 +84,21 @@ jobs:
           IMAGE_BRANCH: ${{ github.ref_name }}
           IMAGE_COMMIT: ${{ github.sha }}
         run: make images PUSH=yes
+      - id: pending
+        run: cat .waterfall/digests/version.env >> "$GITHUB_OUTPUT"
+      # The digests of the three images, which the chart and the Compose of production designate
+      # them by, never by a tag (#3726): digests.values.yaml, values of the chart, and digests.env,
+      # lines of the .env of the Compose, kept with the run that published them, with version.env.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests
+          path: .waterfall/digests/
+          if-no-files-found: error
+          include-hidden-files: true
 
   # The production platform on the images the job above published, pulled from the registry by the
-  # hash of this commit, under a local name: bootstrapped, its API's liveness and the sign-in of its
-  # first administrator held (US-0430, WF-ARC-0050).
+  # digests it wrote, under a public name whose certificate the trial gives (US-3010): bootstrapped,
+  # its API's liveness and the sign-in of its first administrator held (US-0430, WF-ARC-0050).
   trial:
     needs: publish
     runs-on: ubuntu-26.04
@@ -87,8 +123,11 @@ jobs:
       WATERFALL_SERVER_ACTIONS_KEY: Y2hhaW4tb25seS1zZXJ2ZXItYWN0aW9ucy1rZXktMzI=
       WATERFALL_STORAGE_SECRET: chain-only-storage-secret
       WATERFALL_STORAGE_RPC_SECRET: c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
+      WATERFALL_GRAFANA_ADMIN_PASSWORD: chain-only-grafana-admin
       # The trial backs the platform up, then restores it, by its API (US-0440, #948).
       WATERFALL_TRIAL_RESTORATION: "1"
+      # The slice the containers run under, bounded by the step below (WF-CMP-0020-A, US-2810).
+      WATERFALL_PRODUCTION_CGROUP_PARENT: waterfall-bounded.slice
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,6 +143,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: ./.github/actions/bound-platform
+      # The platform runs the images by the digests the publication wrote, as an operator would.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: digests
+          path: .waterfall/digests/
+      - run: grep '^WATERFALL_DIGEST_' .waterfall/digests/digests.env >> "$GITHUB_ENV"
       - env:
           WATERFALL_IMAGE_TAG: ${{ github.sha }}
         run: make production-trial
@@ -113,6 +159,7 @@ jobs:
   # of it reads the caches of. Built into the cache alone, neither loaded nor published: beside the
   # publication, which it neither waits for nor changes (make build-cache).
   cache:
+    if: github.event_name == 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     # Reading packages is what pulling the mirror of the images of Docker Hub is.
@@ -137,3 +184,310 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: make build-cache
+
+  # The archive of the reference set, which the paths restore: engendered by the chain on its service
+  # platform, under the public secrets of the chain below — never a workstation's archive, whose
+  # database of Keycloak holds the secrets of that workstation —, and kept in the cache of Actions
+  # under its name, reference-<version>-<seed>-<volumes>, the key (make release-reference-key). A
+  # cache GitHub dropped, unread for seven days — the ordinary case from one version to the next —,
+  # has it engendered again, most of an hour (make service-reference); a publication that failed,
+  # then run again, finds it.
+  reference:
+    needs: publish
+    if: >-
+      !cancelled()
+      && (github.event_name == 'workflow_dispatch'
+      || (needs.publish.result == 'success' && needs.publish.outputs.version != ''))
+    runs-on: ubuntu-26.04
+    # The images of the service platform, Keycloak's with its extension, then the set: most of an
+    # hour on a workstation, not yet measured on a runner.
+    timeout-minutes: 180
+    # Reading packages is what pulling the mirror of the images of Docker Hub is.
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    env:
+      # The service platform lives for the job and is reachable from the runner alone: values of
+      # the chain, visible, named as such, those of production.yml. The archive holds them, and the
+      # paths start the platform of the version with the very same.
+      WATERFALL_POSTGRES_PASSWORD: chainonlypostgres
+      WATERFALL_SERVICE_DATABASE_PASSWORD: chainonlyservice
+      WATERFALL_BACKUP_DATABASE_PASSWORD: chainonlybackup
+      WATERFALL_REDIS_PASSWORD: chainonlyredis
+      WATERFALL_KEYCLOAK_DATABASE_PASSWORD: chain-only-keycloak-database
+      WATERFALL_KEYCLOAK_ADMIN_PASSWORD: chain-only-keycloak-admin
+      WATERFALL_FRONT_CLIENT_SECRET: chain-only-front-client
+      WATERFALL_SERVICE_CLIENT_SECRET: chain-only-service-client
+      WATERFALL_INSTALLATION_CLIENT_SECRET: chain-only-installation-client
+      WATERFALL_STORAGE_SECRET: chain-only-storage-secret
+      WATERFALL_STORAGE_RPC_SECRET: c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
+      # The first administrator of the set, whom the paths give their password: E2E_ADMIN_EMAIL of
+      # make e2e-release.
+      WATERFALL_ADMIN_EMAIL: administrateur@waterfall.test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - id: key
+        run: make release-reference-key >> "$GITHUB_OUTPUT"
+      # Looked up, not downloaded: the paths restore it.
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/waterfall/reference
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: make service-up
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: make service-install
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: make service-reference
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: make service-reference-backup
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: make release-reference-held
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/waterfall/reference
+          key: ${{ steps.key.outputs.key }}
+
+  # The paths of the version (make e2e-release, US-2990/L2) on the Compose of production of the
+  # images published above, by their digests, isolated, with the accesses of compose.paths.yaml, the
+  # archive of the reference set restored on it. Run by hand, on the images of the checkout, built
+  # here.
+  paths:
+    needs: [publish, reference]
+    if: ${{ !cancelled() && needs.reference.result == 'success' }}
+    runs-on: ubuntu-26.04
+    # The paths took a minute of Playwright on a workstation (#5320); the images of the platform,
+    # Prism's and the restoration of the set the rest, and the three images built, run by hand.
+    timeout-minutes: 60
+    # Reading packages is what pulling the images published, the mirror and the work image is.
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # Those of the platform that made the archive (reference, above).
+      WATERFALL_POSTGRES_PASSWORD: chainonlypostgres
+      WATERFALL_SERVICE_DATABASE_PASSWORD: chainonlyservice
+      WATERFALL_BACKUP_DATABASE_PASSWORD: chainonlybackup
+      WATERFALL_REDIS_PASSWORD: chainonlyredis
+      WATERFALL_KEYCLOAK_DATABASE_PASSWORD: chain-only-keycloak-database
+      WATERFALL_KEYCLOAK_ADMIN_PASSWORD: chain-only-keycloak-admin
+      WATERFALL_FRONT_CLIENT_SECRET: chain-only-front-client
+      WATERFALL_SERVICE_CLIENT_SECRET: chain-only-service-client
+      WATERFALL_INSTALLATION_CLIENT_SECRET: chain-only-installation-client
+      WATERFALL_STORAGE_SECRET: chain-only-storage-secret
+      WATERFALL_STORAGE_RPC_SECRET: c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The cache of the builds of images, written after a merge, for the images built by hand.
+      - if: github.event_name == 'workflow_dispatch'
+        uses: ./.github/actions/build-cache
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      # The store of pnpm is read, never written: front-cache.yml writes it.
+      - uses: ./.github/actions/pnpm-store
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The browser plays in the work image of the paths (make e2e-image, ci.yml), found in the
+      # registry by the hash of deploy/e2e, or built here; never published from this job.
+      - id: image
+        run: make e2e-image >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/waterfall/reference
+          key: ${{ needs.reference.outputs.key }}
+          fail-on-cache-miss: true
+      - if: github.event_name == 'push'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: digests
+          path: .waterfall/digests/
+      - if: github.event_name == 'push'
+        run: grep '^WATERFALL_DIGEST_' .waterfall/digests/digests.env >> "$GITHUB_ENV"
+      - if: github.event_name == 'workflow_dispatch'
+        run: make images
+      - env:
+          E2E_IMAGE: ${{ steps.image.outputs.image }}
+        run: make e2e-release
+      # What Playwright kept of a path that failed — traces, screenshots, error-context.md —, which
+      # is lost with the runner otherwise.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-release
+          path: frontend/test-results/
+
+  # The floor of Kubernetes of the chart (US-3000, #5069): the list of the versions the Kubernetes
+  # project maintains, drawn up again from its schedule (make release-kubernetes); a chart whose
+  # kubeVersion is older than the oldest of them is refused, and the list is kept with the version.
+  # It needs no image, and plays beside the paths: the version needs it too. Its `if` holds a
+  # function of status for the same reason as `reference`: `publish` is skipped by hand.
+  floor:
+    needs: publish
+    if: >-
+      !cancelled()
+      && (github.event_name == 'workflow_dispatch'
+      || (needs.publish.result == 'success' && needs.publish.outputs.version != ''))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make release-kubernetes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-kubernetes
+          path: .waterfall/release/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # The coverage of the requirements (US-3000, WF-QUA-0010-A), after the paths: the report of
+  # coverage, which cites each F0 requirement with the tests or the record of acceptance of
+  # docs/recette that cover it, and from the 1.0 the refusal, by make requirements-release, of a
+  # version with an F0 requirement uncovered or whose record is out of date, named. Before the 1.0
+  # it refuses nothing (decision of the author of 2026-11-16). By hand, it tries the same.
+  # Its `if` holds a function of status because `publish` is skipped by hand, and a job whose needs
+  # include a skipped one is skipped without it: `paths` alone says whether the images were tried.
+  coverage:
+    needs: [publish, paths]
+    if: ${{ !cancelled() && needs.paths.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make release-coverage
+      # Also when the coverage refuses the version: the report is then what names the requirement.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-coverage
+          path: .waterfall/release/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # The measures of the version (US-3000, WF-QUA-0060-A), after the coverage: the report of
+  # docs/measures/<version>.json exists, is the latest, and holds against the objectives. Its `if`
+  # is the implicit one: it runs when the coverage succeeded. By hand, the version is that of the
+  # repository (backend/pyproject.toml), not one this run wrote: the report of its measures must
+  # exist, and the job fails while docs/measures/ holds none for it (0.3.0 against a report of
+  # 0.4.0). Nothing is relaxed for a trial: the job says what a publication of that version lacks.
+  measures:
+    needs: coverage
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make release-measures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-measures
+          path: .waterfall/release/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # The tag of the version, posed on the three images published, by their digests, once their paths,
+  # their coverage, their measures and the floor of Kubernetes of their chart passed
+  # (make release-version): at a push alone, never by hand. Then the reports and the digests are kept
+  # with the version, in a release of GitHub, drafted for the author to publish (make
+  # release-assets, #4982): an artifact of this run expires. Its `if` holds no function of status:
+  # GitHub runs it only when every job it needs succeeded.
+  version:
+    needs: [publish, paths, floor, coverage, measures]
+    if: github.event_name == 'push' && needs.publish.outputs.version != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    # Posing a tag is writing packages; drafting a release is writing contents.
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: digests
+          path: .waterfall/digests/
+      - run: make release-version
+      # The reports the jobs before kept, and the digests of the images: kept with the version (#4982).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: .waterfall/release/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: make release-assets

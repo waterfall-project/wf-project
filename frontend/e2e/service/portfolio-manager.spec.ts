@@ -62,6 +62,11 @@ const OPENED = {
   code: "PRJ-301",
   label: "Modernisation de la chaufferie — Valence",
 } as const;
+/**
+ * Whether the platform holds the reference set restored, the witness and its slice among its
+ * projects (`make e2e-release`, US-2990), rather than the witness alone.
+ */
+const RESTORED = process.env.E2E_PART === "release";
 /** The project manager of the witness, the sole contributor of each project of the slice. */
 const WITNESS_MANAGER = "01926f3a-7c00-7000-8000-000000000301";
 
@@ -69,7 +74,7 @@ test.beforeEach(async ({ request }) => {
   await compileAnswered(request, "/auth/callback", ACCOUNT, ...VIEWS.map(([address]) => address));
 });
 
-test("a holder of the role « Manager » alone opens each of the seven views of the portfolio at the date of the witness, then, from the list, a project of its slice it is no contributor of [WF-INTF-0020-A]", async ({
+test("a holder of the role « Manager » alone opens each of the seven views of the portfolio at the date of the witness, then, from the list, a project of its slice it is no contributor of (path of the manager) [WF-INTF-0020-A] [WF-QUA-0050-A]", async ({
   browser,
   page,
   playwright,
@@ -97,11 +102,14 @@ test("a holder of the role « Manager » alone opens each of the seven views of 
       await expect(page.getByRole("main")).toContainText("calculé au 3 juin 2026", {
         timeout: WORKING,
       });
-      // The perimeter holds the projects the witness reads in it: a view that read none says so.
-      await expect(page.getByRole("main")).toContainText(
-        new RegExp(`\\b${String(count)} projets · .*calculé au 3 juin 2026`),
-        { timeout: WORKING },
-      );
+      // The perimeter holds the projects the witness reads in it: a view that read none says so. On
+      // the reference set restored (`make e2e-release`), which holds the witness and its slice among
+      // hundreds of projects, it holds them and others: at least as many as the witness reads.
+      const perimeter = /\b(\d+) projets · .*calculé au 3 juin 2026/;
+      await expect(page.getByRole("main")).toContainText(perimeter, { timeout: WORKING });
+      const held = Number(perimeter.exec((await page.getByRole("main").textContent()) ?? "")?.[1]);
+      expect(held).toBeGreaterThanOrEqual(count);
+      expect(held).toBeLessThanOrEqual(RESTORED ? Number.POSITIVE_INFINITY : count);
     }
 
     // From the list, the project of the slice: its row found by its code, opened from its label.

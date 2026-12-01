@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The purge of the exchanges: the imports expired, the deposits expired, the exports old.
 
-``waterfall-worker purge`` calls ``purge`` in its transaction (EP-06, "La purge"): it deletes the
-imports ``analysed`` whose report expired and those ``abandoned``, report included, and moves to
+The task ``purge`` of the worker calls ``purge`` in its transaction (EP-06, "La purge"): it deletes
+the imports ``analysed`` whose report expired and those ``abandoned``, report included, and moves to
 ``failed`` those whose task failed without leaving its trace (the attempts spent, never abandoned) —
 the file of each goes —, the imports ``applied``, ``failed`` and ``refused`` staying (US-3250,
 WF-DAT-0080-A). An import reads ``expired`` until the pass that finds its report expired, the state

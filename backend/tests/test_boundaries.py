@@ -97,10 +97,12 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "skeleton",
         "days",
         "estimate_facts",
-        # What the portfolio reads of several projects at once (US-2670/L1, EP-11).
+        # What a backup counts (US-2930/L1), what the portfolio reads (US-2670/L1), the subprojects
+        # the risks designate (US-3060/L4), the sets of partitions a creation takes (US-2830/L4).
+        "inventory",
         "portfolio",
-        # The subprojects the provisions of the risks designate (US-3060/L4, #4208).
         "risk_designations",
+        "partition_reserve",
     },
     # ``rates``: the update of the rates a revision frames (US-1500/L1).
     "revisions": {
@@ -111,6 +113,7 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "shared",
         "closing",
         "rates",
+        "inventory",
         # The parts of the modules in the merge of an amendment (US-2550/L1).
         "merging",
         # The revisions of several projects the portfolio retains (US-2670/L1, EP-11).
@@ -188,6 +191,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         # The formulas of the indices, which the portfolio applies to sums (US-2670/L2, EP-11).
         "formulas",
         "index_history",
+        # The digest of what a marked revision kept, which a backup compares (US-2930/L1).
+        "inventory",
         "milestone_tracking",
         "physical_progress",
         # The documents of the projects the portfolio sums (US-2670/L1, EP-11).
@@ -445,9 +450,8 @@ def test_a_module_of_the_core_may_not_import_one_of_a_layer_above_it_by_its_inte
 
 
 def test_two_modules_of_a_same_layer_may_not_import_each_other(sample: Path) -> None:
-    result = lint(
-        sample, "core.access_roles.interface", "from sample.core.backups import interface\n"
-    )
+    code = "from sample.core.backups import interface\n"
+    result = lint(sample, "core.access_roles.interface", code)
     assert result.returncode == 1
     assert "sample.core.access_roles.interface -> sample.core.backups" in result.stdout
 
@@ -471,9 +475,8 @@ def test_a_module_of_the_core_may_not_reach_the_tables_of_another(
 def test_a_module_of_the_core_may_import_one_of_a_layer_below_it_by_its_interface(
     sample: Path,
 ) -> None:
-    result = lint(
-        sample, "core.users.interface", "from sample.core.resource_settings import interface\n"
-    )
+    code = "from sample.core.resource_settings import interface\n"
+    result = lint(sample, "core.users.interface", code)
     assert result.returncode == 0, result.stdout
 
 

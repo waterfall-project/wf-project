@@ -514,6 +514,41 @@ def test_an_apt_that_cannot_fetch_from_its_source_is_infrastructure(line: str) -
     assert all(catalogue.classify(f)[0] == queue.TO_CLASSIFY for f in other)
 
 
+@pytest.mark.parametrize(
+    ("name", "run", "issue"),
+    [
+        ("keycloak-warm-up-expired", 46200000000, "#5240"),
+        ("keycloak-warm-up-refused", 46200000000, "#4790"),
+        ("keycloak-warm-up-prefix", 45937626405, "#4790"),
+        ("keycloak-warm-up-prefix", 46200000000, "#4790"),
+    ],
+)
+def test_the_maven_warm_up_of_keycloak_is_classified_by_how_its_last_attempt_ended(
+    name: str, run: int, issue: str
+) -> None:
+    # US-2800/L11: `prefix` is the real log of job 140305809510 (run 45937626405); `expired` and
+    # `refused` are that excerpt, its RUN as deploy/keycloak/Dockerfile has it now, its attempts
+    # ended by the bound or by a 429 Maven names. The expiry is #5240's in any run (not its RUN's
+    # text, `$bound`), a refusal said by Maven #4790's.
+    job = queue.Job(9, "keycloak-image", "failure", None, None, "Run make build-keycloak")
+    (failure,) = queue.failures_of(run, job, log(name))
+    assert failure.target == "build-keycloak"
+    kind, entry = queue.read_catalogue().classify(failure)
+    assert (kind, entry.issue if entry else None) == (queue.INFRASTRUCTURE, issue)
+    other = replace(failure, job="e2e / paths (1/5)")
+    assert queue.read_catalogue().classify(other)[0] == queue.TO_CLASSIFY
+
+
+def test_the_silent_warm_up_of_keycloak_is_known_in_its_run_alone() -> None:
+    # #5145: the job cancelled at its limit has no message; its run alone names it.
+    job = queue.Job(9, "keycloak-image", "cancelled", None, None, "Run make build-keycloak")
+    silent = queue.Failure(run=46177172625, job=job.name, step=job.failed_step)
+    catalogue = queue.read_catalogue()
+    kind, entry = catalogue.classify(silent)
+    assert (kind, entry.issue if entry else None) == (queue.INFRASTRUCTURE, "#5145")
+    assert catalogue.classify(replace(silent, run=46200000000))[0] == queue.TO_CLASSIFY
+
+
 def test_a_regression_read_in_a_run_leaves_the_same_failure_elsewhere_to_classify() -> None:
     (review, _) = queue.failures_of(
         43297945985,

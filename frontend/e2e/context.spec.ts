@@ -31,12 +31,12 @@ function banner(page: Page) {
   return page.getByRole("region", { name: "Contexte de lecture" });
 }
 
-test("each screen of the data of a project names the project and the revision shown @shared [WF-IHM-0020-A]", async ({
+// The screens of the data of a project, one test for each: the reads of PRJ-001 are heavy, and in
+// the queue, under the load of three workers, all the screens in one test overran the thirty seconds
+// of a test (#4911). Each screen keeps its assertions and its bound.
+test("the remaining to commit of a project names the project and the revision shown, and the choice of a base @shared [WF-IHM-0020-A]", async ({
   page,
 }) => {
-  // The risks, a screen of its own reached by a click, and the planning the page of the project
-  // leads to, compiled first (`e2e/compile.ts`).
-  await compile(page.request, `${IN_REVISION}/risks`, `${IN_REVISION}/planning`);
   await page.goto(`${IN_REVISION}/remaining`);
   // The definition of the button of the base is empty: the facts are the definitions with a text.
   await expect(banner(page).getByRole("definition").filter({ hasText: /\S/ })).toHaveText([
@@ -50,8 +50,15 @@ test("each screen of the data of a project names the project and the revision sh
   await expect(
     banner(page).getByRole("button", { name: "Choisir une base de comparaison" }),
   ).toBeVisible();
+});
 
-  // From one function of the revision to the next, the banner names the same context.
+test("from one function of the revision to the next, the banner names the same project and revision @shared [WF-IHM-0020-A]", async ({
+  page,
+}) => {
+  // The risks, a screen of its own reached by a click, compiled first (`e2e/compile.ts`). The path
+  // leaves from the exchanges, a lighter read than the remaining to commit (measure: #4911).
+  await compile(page.request, `${IN_REVISION}/risks`);
+  await page.goto(`${IN_REVISION}/exchanges`);
   await page
     .getByRole("navigation", { name: "Fonctions" })
     .getByRole("link", { name: "Gestion des risques" })
@@ -59,7 +66,13 @@ test("each screen of the data of a project names the project and the revision sh
   await expect(page).toHaveURL(`${IN_REVISION}/risks`);
   await expect(banner(page)).toContainText("Modernisation du poste de commande");
   await expect(banner(page)).toContainText("Révision en cours");
+});
 
+test("the page of a project leads to its revision in progress, which names the project @shared [WF-IHM-0020-A]", async ({
+  page,
+}) => {
+  // The planning the page of the project leads to, compiled first (`e2e/compile.ts`).
+  await compile(page.request, `${IN_REVISION}/planning`);
   // The page of the project itself leads to its revision in progress, which names it too (US-0720).
   await page.goto(`/projects/${PROJECT}`);
   await expect(page).toHaveURL(`${IN_REVISION}/planning`);

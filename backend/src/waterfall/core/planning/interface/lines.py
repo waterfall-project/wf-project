@@ -64,7 +64,7 @@ from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.planning.tree import LINE, read_tree
 from waterfall.core.planning.writing import writing
-from waterfall.core.revisions.interface import holds_its_lineages, not_a_base
+from waterfall.core.revisions.interface import holds_its_lineages, in_no_base, not_a_base
 from waterfall.platform.database import among
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -81,6 +81,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
     from uuid import UUID
 
+    from sqlalchemy import ColumnElement, SQLColumnExpression
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface.facets import FacetHooks
@@ -278,6 +279,26 @@ def outside_bases(
     )
 
 
+def line_outside_bases(
+    project: SQLColumnExpression[UUID], node: SQLColumnExpression[UUID]
+) -> ColumnElement[bool]:
+    """Say of a line, by its project and its node, that no base of a differential holds its node.
+
+    ``outside_bases`` as a condition of a statement, correlated on the line it filters: what a
+    question of employment asks of every category at once, without reading the lines (US-3050,
+    #4486).
+    """
+    return (
+        exists()
+        .where(
+            Node.project_id == project,
+            Node.id == node,
+            in_no_base(Node.structure_id, project),
+        )
+        .correlate_except(Node)
+    )
+
+
 def lines_of_structure(session: Session, project_id: UUID, structure_id: UUID) -> tuple[UUID, ...]:
     """Give the estimate lines of a structure, whichever task bears them, in node order."""
     return tuple(
@@ -314,12 +335,13 @@ def lines_of_structures(
     return {structure_id: tuple(nodes) for structure_id, nodes in held.items()}
 
 
-def revision_bears(session: Session, revision_id: UUID, kind: str) -> bool:
+def revision_bears(session: Session, project_id: UUID, revision_id: UUID, kind: str) -> bool:
     """Tell whether a structure of a revision holds a node of a kind; a base is none (US-3050)."""
     criteria = (
+        Node.project_id == project_id,
         Node.revision_id == revision_id,
         Node.kind == kind,
-        not_a_base(Node.structure_id, Node.project_id, revision_id),
+        not_a_base(Node.structure_id, project_id, revision_id),
     )
     return bool(session.scalar(select(exists().where(*criteria))))
 

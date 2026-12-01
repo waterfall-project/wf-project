@@ -1,0 +1,68 @@
+2026-11-27T04:17:53.0000000Z #19 [extension 4/6] RUN mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java &&     bound=240 &&     for attempt in 1 2 3; do     status=0;     timeout -k 10 "$bound" mvn --batch-mode --quiet -U     org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?;     [ "$status" = 0 ] && rm -rf src target && exit 0;     case "$status" in     124|137) echo "Maven Central did not give the dependencies within $bound s at attempt $attempt" >&2 ;;     *) echo "Maven Central did not give the dependencies at attempt $attempt" >&2 ;;     esac;     [ "$attempt" = 3 ] || sleep 30;     done; exit 1
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] Plugin org.apache.maven.plugins:maven-dependency-plugin:3.11.0 or one of its dependencies could not be resolved:
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] 	The following artifacts could not be resolved: org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 (absent): Could not transfer artifact org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] -> [Help 1]
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] 
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] 
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:21:25.0000000Z #19 212.00 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/PluginResolutionException
+2026-11-27T04:21:25.0000000Z #19 212.00 Maven Central did not give the dependencies at attempt 1
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] Plugin org.apache.maven.plugins:maven-dependency-plugin:3.11.0 or one of its dependencies could not be resolved:
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] 	The following artifacts could not be resolved: org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 (absent): Could not transfer artifact org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] -> [Help 1]
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] 
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] 
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:25:27.0000000Z #19 454.00 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/PluginResolutionException
+2026-11-27T04:25:27.0000000Z #19 454.00 Maven Central did not give the dependencies at attempt 2
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] Plugin org.apache.maven.plugins:maven-dependency-plugin:3.11.0 or one of its dependencies could not be resolved:
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] 	The following artifacts could not be resolved: org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 (absent): Could not transfer artifact org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] -> [Help 1]
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] 
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] 
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:29:29.0000000Z #19 696.00 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/PluginResolutionException
+2026-11-27T04:29:29.0000000Z #19 696.00 Maven Central did not give the dependencies at attempt 3
+2026-11-27T04:29:29.0000000Z #19 ERROR: process "/bin/sh -c mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\\n' > src/test/java/WarmUpTest.java &&     bound=240 &&     for attempt in 1 2 3; do     status=0;     timeout -k 10 \"$bound\" mvn --batch-mode --quiet -U     org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?;     [ \"$status\" = 0 ] && rm -rf src target && exit 0;     case \"$status\" in     124|137) echo \"Maven Central did not give the dependencies within $bound s at attempt $attempt\" >&2 ;;     *) echo \"Maven Central did not give the dependencies at attempt $attempt\" >&2 ;;     esac;     [ \"$attempt\" = 3 ] || sleep 30;     done; exit 1" did not complete successfully: exit code: 1
+2026-11-27T04:29:29.0000000Z ------
+2026-11-27T04:29:29.0000000Z  > [extension 4/6] RUN mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java &&     bound=240 &&     for attempt in 1 2 3; do     status=0;     timeout -k 10 "$bound" mvn --batch-mode --quiet -U     org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?;     [ "$status" = 0 ] && rm -rf src target && exit 0;     case "$status" in     124|137) echo "Maven Central did not give the dependencies within $bound s at attempt $attempt" >&2 ;;     *) echo "Maven Central did not give the dependencies at attempt $attempt" >&2 ;;     esac;     [ "$attempt" = 3 ] || sleep 30;     done; exit 1:
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] Plugin org.apache.maven.plugins:maven-dependency-plugin:3.11.0 or one of its dependencies could not be resolved:
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] 	The following artifacts could not be resolved: org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 (absent): Could not transfer artifact org.apache.maven.plugins:maven-dependency-plugin:pom:3.11.0 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] -> [Help 1]
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] 
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] 
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-27T04:29:29.0000000Z 696.00 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/PluginResolutionException
+2026-11-27T04:29:29.0000000Z 696.00 Maven Central did not give the dependencies at attempt 3
+2026-11-27T04:29:29.0000000Z ------
+2026-11-27T04:29:29.0000000Z Dockerfile:74
+2026-11-27T04:29:29.0000000Z --------------------
+2026-11-27T04:29:29.0000000Z   73 | -Daether.transport.http.retryHandler.serviceUnavailable=429,502,503,504"
+2026-11-27T04:29:29.0000000Z   74 | >>> RUN mkdir -p src/main/java src/test/java && \
+2026-11-27T04:29:29.0000000Z   75 | >>>     printf 'class WarmUp { }\n' > src/main/java/WarmUp.java && \
+2026-11-27T04:29:29.0000000Z   76 | >>>     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\n' > src/test/java/WarmUpTest.java && \
+2026-11-27T04:29:29.0000000Z   77 | >>>     bound=240 && \
+2026-11-27T04:29:29.0000000Z   78 | >>>     for attempt in 1 2 3; do \
+2026-11-27T04:29:29.0000000Z   79 | >>>       status=0; \
+2026-11-27T04:29:29.0000000Z   80 | >>>       timeout -k 10 "$bound" mvn --batch-mode --quiet -U \
+2026-11-27T04:29:29.0000000Z   81 | >>>         org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?; \
+2026-11-27T04:29:29.0000000Z   82 | >>>       [ "$status" = 0 ] && rm -rf src target && exit 0; \
+2026-11-27T04:29:29.0000000Z   83 | >>>       case "$status" in \
+2026-11-27T04:29:29.0000000Z   84 | >>>         124|137) echo "Maven Central did not give the dependencies within $bound s at attempt $attempt" >&2 ;; \
+2026-11-27T04:29:29.0000000Z   85 | >>>         *) echo "Maven Central did not give the dependencies at attempt $attempt" >&2 ;; \
+2026-11-27T04:29:29.0000000Z   86 | >>>       esac; \
+2026-11-27T04:29:29.0000000Z   87 | >>>       [ "$attempt" = 3 ] || sleep 30; \
+2026-11-27T04:29:29.0000000Z   88 | >>>     done; exit 1
+2026-11-27T04:29:29.0000000Z   89 | COPY extension/src ./src
+2026-11-27T04:29:29.0000000Z --------------------
+2026-11-27T04:29:29.0000000Z ERROR: failed to build: failed to solve: process "/bin/sh -c mkdir -p src/main/java src/test/java &&     printf 'class WarmUp { }\\n' > src/main/java/WarmUp.java &&     printf 'class WarmUpTest { @org.junit.jupiter.api.Test void warmUp() { } }\\n' > src/test/java/WarmUpTest.java &&     bound=240 &&     for attempt in 1 2 3; do     status=0;     timeout -k 10 \"$bound\" mvn --batch-mode --quiet -U     org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline package || status=$?;     [ \"$status\" = 0 ] && rm -rf src target && exit 0;     case \"$status\" in     124|137) echo \"Maven Central did not give the dependencies within $bound s at attempt $attempt\" >&2 ;;     *) echo \"Maven Central did not give the dependencies at attempt $attempt\" >&2 ;;     esac;     [ \"$attempt\" = 3 ] || sleep 30;     done; exit 1" did not complete successfully: exit code: 1
+2026-11-27T04:29:29.0000000Z make: *** [Makefile:588: build-keycloak] Error 1
+2026-11-27T04:29:29.0000000Z ##[error]Process completed with exit code 2.

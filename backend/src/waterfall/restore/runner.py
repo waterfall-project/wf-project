@@ -13,25 +13,31 @@ attempts are counted in the maintenance, which keeps the task: the database it r
 longer hold its row (WF-ARC-0090). An attempt interrupted — the process stopped, a database or
 Keycloak out of reach — leaves the maintenance and the entry: the restoration starts again from the
 beginning when the entry is taken over, and the maintenance is lifted once it has ended, its task
-succeeded and committed. One whose attempts are spent is abandoned, and leaves the platform in
-maintenance: the databases it was replacing are in no state to serve, which an operator must look
-at; it is deposited no more. A restoration
-refused before the maintenance — an archive of a newer version, one that does not read back — fails,
-and nothing has changed.
+succeeded and committed. One whose attempts are spent, one that has held the maintenance beyond
+its deadline (``DEADLINE``), and a maintenance held without its state are given up, at the next
+attempt, at the start of the service or periodically after: the task fails (#1016). Given up before
+the replacement began, the maintenance is lifted, the databases as they were; once it may have
+begun (``caches_cleared``), the maintenance is kept, the restoration marked ``abandoned``, and left
+to an operator, who restores again or lifts it once the databases are checked (decision of the
+author of 2026-11-22, #1016): lifted, the platform would serve databases half replaced
+(WF-ARC-0090). A restoration refused before the maintenance — an archive of a newer version, one
+that does not read back — fails, and nothing has changed.
 """
 
 import dataclasses
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import ColumnElement, inspect, select
 
+from waterfall.platform.database import utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.logs import get_logger, logging_context
-from waterfall.platform.maintenance import Maintenance, Restoring
-from waterfall.platform.tasks import BackgroundTask, Task, TaskHandler
+from waterfall.platform.restoration import forget_keeping, kept_for
+from waterfall.platform.tasks import PENDING, BackgroundTask, Task, TaskHandler
 from waterfall.worker.runner import (
     INTERNAL_ERROR,
     MAX_ATTEMPTS,
+    WAITS,
     Timing,
     Worker,
     context_of,
@@ -46,9 +52,15 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
+    from waterfall.platform.maintenance import Restoring
     from waterfall.platform.queue import Entry, TaskQueue
 
 KIND = "restore"
+# What the operator does once a restoration that may have changed the databases is given up.
+RECOURSE = (
+    "the maintenance is kept: restore again, or lift it once the databases are checked "
+    "(deploy/compose/README.md, Restaurer)"
+)
 
 logger = get_logger(__name__)
 
@@ -66,11 +78,10 @@ class Restorer(Worker):
     ) -> None:
         """Run the restorations ``queue`` holds, beside it, by ``handler``, on ``database``.
 
-        ``queue`` is the stream of the tasks of the worker: the restorations have theirs beside it,
-        and the maintenance its key.
+        ``queue`` is the stream of the tasks of the worker: the restorations have theirs beside it.
+        ``database`` is reached as its owner, who alone writes the maintenance.
         """
         super().__init__(database, queue.restores(), {KIND: handler}, consumer, timing)
-        self.maintenance = Maintenance.of(queue)
         self.succeeded = False
 
     def kinds(self) -> ColumnElement[bool]:
@@ -105,6 +116,8 @@ class Restorer(Worker):
             if not lock_run(session, task_id):
                 return False
             task = self.start(task_id)
+            if task == WAITS:
+                return False
             if task is None:
                 return True
             with logging_context(**context_of(task)):
@@ -120,11 +133,11 @@ class Restorer(Worker):
         with logging_context(correlation_id=correlation_id, task_id=str(task_id)):
             logger.info("restore.maintenance_lifted")
 
-    def start(self, task_id: UUID) -> Task | None:
+    def start(self, task_id: UUID) -> Task | Literal["waits"] | None:
         """Start one more attempt of a restoration: counted in the maintenance once it holds one.
 
-        A restoration whose task has succeeded already, the maintenance not lifted after — Redis
-        out of reach, the process stopped —, lifts it and runs nothing again.
+        A restoration whose task has succeeded already, the maintenance not lifted after — the
+        database out of reach, the process stopped —, lifts it and runs nothing again.
         """
         restoring = self.restoring()
         if restoring is not None and restoring.task_id == task_id:
@@ -148,32 +161,67 @@ class Restorer(Worker):
         return status == "succeeded"
 
     def resume(self, restoring: Restoring) -> Task | None:
-        """Take up the restoration a maintenance holds; ``None`` once its attempts are spent.
+        """Take up the restoration a maintenance holds; ``None`` once it is given up.
 
-        Its attempts spent, it is abandoned in the maintenance, which stays: deposited no more.
+        Given up once its attempts are spent, once it has held the maintenance beyond its deadline,
+        or held without its state or its payload (``give_up``); one abandoned already is left to
+        the operator.
         """
-        attempt = restoring.attempts + 1
-        task = Task(
-            restoring.task_id,
-            KIND,
-            restoring.payload,
-            restoring.requested_by,
-            restoring.correlation_id,
-            attempt,
-        )
-        if restoring.attempts >= MAX_ATTEMPTS:
-            if not restoring.abandoned:
-                with logging_context(**context_of(task)):
-                    logger.error(
-                        "task.failed", reason="attempts_spent", attempts=restoring.attempts
-                    )
-                self.maintenance.hold(dataclasses.replace(restoring, abandoned=True))
+        if restoring.abandoned:
             return None
+        reason = self.reason_to_give_up(restoring)
+        if reason is None and restoring.attempts >= MAX_ATTEMPTS:
+            reason = "attempts_spent"
+        if reason is None and not restoring.payload:
+            # The payload a maintenance held without its state was given up with: an operator who
+            # sets it running again finds it given up again, nothing says what to restore (#4769).
+            reason = "no_payload"
+        if reason is not None:
+            self.give_up(restoring, reason)
+            return None
+        attempt = restoring.attempts + 1
         self.maintenance.hold(dataclasses.replace(restoring, attempts=attempt))
-        return task
+        return task_of(restoring, attempt)
+
+    @staticmethod
+    def reason_to_give_up(restoring: Restoring) -> str | None:
+        """Say why a restoration no attempt runs is given up, if it is: no state, or overdue."""
+        if restoring.stateless:
+            return "no_state"
+        if restoring.overdue(utc_now()):
+            return "deadline_passed"
+        return None
+
+    def give_up(self, restoring: Restoring, reason: str) -> None:
+        """Fail the task of a restoration that holds the maintenance; lift it, or keep it (#1016).
+
+        Its task fails, if the database holds it pending. If the databases have not changed, what
+        the restoration kept is dropped and the maintenance lifted: the platform serves them as
+        they were, and a restoration asked later keeps them again, rather than take over what this
+        one kept. If they may have changed, what it kept stays, which a restoration taken up again
+        takes over, and the maintenance is kept, the restoration marked ``abandoned``: the log says
+        what the operator does, and nothing takes it up before they do.
+        """
+        changed = restoring.caches_cleared
+        with logging_context(**context_of(task_of(restoring, restoring.attempts))):
+            logger.error(
+                "task.failed",
+                reason=reason,
+                attempts=restoring.attempts,
+                databases_changed=changed,
+                **({"action": RECOURSE} if changed else {}),
+            )
+        with self.database.transaction() as session:
+            fail_pending(session, restoring.task_id, restoring.correlation_id)
+            if not changed and kept_for(session.connection()) == restoring.task_id:
+                forget_keeping(session.connection())
+        if changed:
+            self.maintenance.hold(dataclasses.replace(restoring, abandoned=True, stateless=False))
+        else:
+            self.lift(restoring.task_id, restoring.correlation_id)
 
     def execute(self, session: Session, task: Task) -> bool:
-        """Run the restoration and end its task; once the maintenance is held, an error interrupts.
+        """Run the restoration, end its task, tell whether it succeeded; once held, an error stops.
 
         Before the maintenance, a refusal ends the task with its code, anything else with an
         ``INTERNAL_ERROR``, and nothing has changed. Once it is held, an error leaves the task as it
@@ -193,22 +241,54 @@ class Restorer(Worker):
                 logger.exception("task.failed", reason="error")
                 problem = failure(INTERNAL_ERROR, 500, task.correlation_id)
                 end(session, task.task_id, problem=problem)
-            return True
+            return False
         end(session, task.task_id, result=result)
         self.succeeded = True
         logger.info("task.succeeded")
         return True
 
     def redeposit(self) -> None:
-        """Deposit again the restorations the stream no longer names.
+        """Deposit again the restorations the stream no longer names; give up one that is done for.
 
-        In maintenance, the restoration that holds it, whose row the database may no longer hold,
-        unless it is abandoned; otherwise, those the database holds pending, as the worker does for
-        its own.
+        At the start of the service, then periodically, between two attempts (#1016): a maintenance
+        held without its state, or beyond its deadline, is given up (``give_up``); one held by a
+        restoration abandoned is left to the operator; one held by a restoration that goes on is
+        deposited again, its row the database may no longer hold. Out of maintenance, those the
+        database holds pending, as the worker does for its own.
         """
         restoring = self.restoring()
         if restoring is None:
             super().redeposit()
-        elif not restoring.abandoned and restoring.task_id not in self.queue.waiting():
+            return
+        if restoring.abandoned:
+            return
+        reason = self.reason_to_give_up(restoring)
+        if reason is not None:
+            self.give_up(restoring, reason)
+        elif restoring.task_id not in self.queue.waiting():
             self.queue.deposit(restoring.task_id)
             logger.warning("queue.redeposited", count=1)
+
+
+def task_of(restoring: Restoring, attempt: int) -> Task:
+    """Give the task of the restoration a maintenance holds, at an attempt."""
+    return Task(
+        restoring.task_id,
+        KIND,
+        restoring.payload,
+        restoring.requested_by,
+        restoring.correlation_id,
+        attempt,
+    )
+
+
+def fail_pending(session: Session, task_id: UUID, correlation_id: str) -> None:
+    """Fail a task the database holds pending, as an internal error; leave any other as it is.
+
+    A database replaced, its tables not made again, holds no task.
+    """
+    if not inspect(session.connection()).has_table(BackgroundTask.__tablename__):
+        return
+    status = session.scalar(select(BackgroundTask.status).where(BackgroundTask.id == task_id))
+    if status in PENDING:
+        end(session, task_id, problem=failure(INTERNAL_ERROR, 500, correlation_id))

@@ -244,3 +244,37 @@ def test_the_kinds_of_the_portfolio_are_admitted_and_one_kept_holds_the_descent_
         assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0042"
         kept = connection.scalars(text("SELECT kind FROM revision_indicator")).all()
     assert kept == ["portfolio_risks"]
+
+
+# The columns of the schedule of the backups, and whether the date of its timing may be null.
+SCHEDULE_COLUMNS = text(
+    "SELECT column_name, is_nullable FROM information_schema.columns "
+    "WHERE table_name = 'backup_schedule'"
+)
+
+
+@pytest.mark.story("US-2910")
+def test_the_schedule_of_the_backups_that_exists_is_dated_by_its_last_writing_at_0052(
+    empty_engine: Engine,
+) -> None:
+    # #4375: 0052 dates the timing of the schedule there by its last writing, ``updated_at``, so
+    # that an installation that exists does not owe at once the occurrence it had passed before its
+    # update; the column is then required, and the descent drops it.
+    upgrade(empty_engine, "0051")
+    written_at = datetime(2026, 11, 15, 8, 30, tzinfo=UTC)
+    with empty_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE backup_schedule SET updated_at = :at, retained_count = 9"),
+            {"at": written_at},
+        )
+    upgrade(empty_engine, "0052")
+    with empty_engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT timing_changed_at, updated_at, retained_count FROM backup_schedule")
+        ).one()
+        columns = dict(connection.execute(SCHEDULE_COLUMNS).all())
+    assert tuple(row) == (written_at, written_at, 9)
+    assert columns["timing_changed_at"] == "NO"
+    downgrade(empty_engine, "0051")
+    with empty_engine.connect() as connection:
+        assert "timing_changed_at" not in dict(connection.execute(SCHEDULE_COLUMNS).all())

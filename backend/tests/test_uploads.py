@@ -35,7 +35,14 @@ from imports_trial import (
     upload,
 )
 from imports_trial import deposited as deposited_whole
-from installations import Installation, Provider, Take, installed, restorer_headers
+from installations import (
+    Installation,
+    Provider,
+    Take,
+    installed,
+    restorer_headers,
+    written_task,
+)
 from projects_support import Person, Scene
 from projects_support import scene as make_scene
 from realm import KEY, TestRealm
@@ -56,7 +63,7 @@ from waterfall.platform.database import Database, create_database_engine, utc_no
 from waterfall.platform.installation import THE_ROW
 from waterfall.platform.installation import Installation as InstallationRow
 from waterfall.platform.keycloak_admin import KeycloakAdmin
-from waterfall.platform.maintenance import SUFFIX, Maintenance
+from waterfall.platform.maintenance import Maintenance
 from waterfall.platform.queue import RESTORES as RESTORES_SUFFIX
 from waterfall.platform.queue import TaskQueue
 from waterfall.platform.storage import Bucket, unavailable
@@ -351,7 +358,7 @@ def faltering_api(
         KeycloakAdmin(keycloak, realm_settings),
         queue,
         Faltering(installation.bucket),
-        Maintenance.of(queue),
+        Maintenance.of(installation.database, queue),
     )
     return ContractClient(TestClient(create_app(services), raise_server_exceptions=False), contract)
 
@@ -383,7 +390,7 @@ class Target:
     def restorer(self) -> Restorer:
         """Give the service of the restoration of this installation; Keycloak stands aside."""
         owner = Database(create_database_engine(self.installation.owner["waterfall"]))
-        maintenance = Maintenance.of(self.queue)
+        maintenance = Maintenance.of(owner, self.queue)
         task = RestoreTask(
             self.installation.owner, self.installation.bucket, maintenance, Provider([]), upgrade
         )
@@ -416,11 +423,11 @@ def target(
         KeycloakAdmin(keycloak, realm_settings),
         own,
         target_installation.bucket,
-        Maintenance.of(own),
+        Maintenance.of(target_installation.database, own),
     )
     client = TestClient(create_app(services), raise_server_exceptions=False)
     yield Target(target_installation, ContractClient(client, contract), own)
-    own.client.delete(own.stream, own.stream + RESTORES_SUFFIX, own.stream + SUFFIX)
+    own.client.delete(own.stream, own.stream + RESTORES_SUFFIX)
 
 
 @pytest.mark.requirement("WF-ADM-0160-A")
@@ -534,7 +541,7 @@ def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_m
         accounts = set(session.scalars(select(UserAccount.idp_subject)))
     assert (task.status, (task.problem or {}).get("code")) == ("failed", "FILE_FORMAT_UNREADABLE")
     assert source not in accounts
-    assert Maintenance.of(target.queue).current() is None
+    assert Maintenance.of(target.installation.database, target.queue).current() is None
 
 
 def test_a_restoration_refuses_a_deposit_unknown_without_date_or_made_for_an_import(
@@ -558,6 +565,45 @@ def test_a_restoration_refuses_a_deposit_unknown_without_date_or_made_for_an_imp
     without = {**asked, "external_backup_upload_id": str(undated)}
     unnamed = installation_api.post(RESTORES, json=without, headers=headers)
     assert (unnamed.status_code, unnamed.json()["code"]) == (400, "CONFIRMATION_REQUIRED")
+
+
+@pytest.mark.story("US-2910")
+@pytest.mark.requirement("WF-ADM-0160-A")
+@pytest.mark.parametrize(
+    ("running", "condition"),
+    [
+        (("backup",), "no_backup_running"),
+        (("restore",), "no_restore_running"),
+        (("backup", "restore"), "no_backup_running"),
+    ],
+)
+def test_a_restoration_of_a_deposit_is_refused_while_a_backup_or_a_restoration_runs(
+    installation: Installation,
+    installation_api: ContractClient,
+    realm: TestRealm,
+    running: tuple[str, ...],
+    condition: str,
+) -> None:
+    # [US-2910] startRestore of a deposit refused during a backup (#4365): 409
+    # STATE_FORBIDS_OPERATION, ``no_backup_running`` first, then ``no_restore_running``, as the
+    # contract says; nothing is queued.
+    taken_at = utc_now()
+    deposit = recorded(installation, "external_backup", taken_at)
+    for kind in running:
+        written_task(installation.database, kind, "running")
+    asked = {
+        "confirmed": True,
+        "acknowledged_backup_taken_at": iso(taken_at),
+        "external_backup_upload_id": str(deposit),
+    }
+    headers = restorer_headers(installation, realm)
+    refused = installation_api.post(RESTORES, json=asked, headers=headers)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["code"] == "STATE_FORBIDS_OPERATION"
+    assert refused.json()["params"] == {"missing_condition": condition}
+    with installation.database.transaction() as session:
+        queued = session.scalars(select(BackgroundTask.id).where(BackgroundTask.kind == "restore"))
+        assert len(queued.all()) == ("restore" in running)
 
 
 def test_the_head_of_a_file_that_is_no_archive_says_no_date() -> None:

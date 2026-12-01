@@ -377,6 +377,7 @@ class PlatformComponent(StrEnum):
     object_storage = "object_storage"
     identity_provider = "identity_provider"
     metrics = "metrics"
+    front = "front"
 
 
 class Timestamp(RootModel[AwareDatetime]):
@@ -476,7 +477,7 @@ class OperationOutcome(ContractModel):
     problem: Annotated[
         Problem | None,
         Field(
-            description="Reason for the failure, null when the operation succeeded, and for an external copy, whose reason is in its alert (`SystemStatus.last_backup_copy`). The failure of a backup is that of its background task, with the task's `correlation_id` (`BackgroundTaskRef.problem`, WF-OBS-0020)."
+            description="Reason for the failure, null when the operation succeeded, and for an external copy, whose reason is in its alert (`SystemStatus.last_backup_copy`). The failure of a backup is that of its background task, with the task's `correlation_id` (`BackgroundTaskRef.problem`, WF-OBS-0020), an archive that fails its verification included: its task fails (`BackgroundTaskRef.kind`, #4230)."
         ),
     ]
 
@@ -545,7 +546,12 @@ class SystemStatus(ContractModel):
         ),
     ]
     components: list[ComponentHealth]
-    storage: StorageUsage
+    storage: Annotated[
+        StorageUsage,
+        Field(
+            description="The storage space, of the two that WF-OBS-0010 measures — that of PostgreSQL, the size of the databases, and that of the object storage, the sum of the objects of its buckets —, the one whose occupancy rate, the space used over the capacity the deployment declares, is the higher: the screen presents the space closest to saturation (#4128). The alert `storage_nearly_full` is triggered by each of the two (`OperatingParameters.storage_usage_threshold`), and the metrics give both."
+        ),
+    ]
     operating_parameters: OperatingParameters
     last_identity_sync: Annotated[
         OperationOutcome | None,
@@ -630,7 +636,7 @@ class BackgroundTaskRef(ContractModel):
     kind: Annotated[
         Kind,
         Field(
-            description="What the task does. `backup` takes the backup of the two databases and verifies it; `restore` follows the whole restore, from entering maintenance to leaving it: it only moves to `succeeded` once maintenance is lifted, and an interrupted restore resumes from the beginning; an archive from a version more recent than the installation is refused before maintenance, the task failing with `BACKUP_FROM_NEWER_VERSION` (WF-ARC-0090, WF-ADM-0160); `identity_sync` reads the accounts of the identity provider (WF-ADM-0070); `revision_mark` freezes the revision and calculates its indicators, and fails without freezing anything with `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour categories without a rate for the reference year (`markRevision`, WF-DEV-0010); `import_analysis` analyses an imported file before anything is applied (`openImport`); `import_apply` applies an analysed import (`applyImport`); `structure_merge` merges a differential into the main structure (`mergeCostStructure`); `risk_occurrence` merges the own estimate of a risk declared occurred into the main structure (`declareRiskOccurrence`); `export` produces an export file, read through `getBackgroundTaskResult` (`requestExport`); the image of the task tree is not drawn beyond one hundred million pixels, the task then failing with `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120)."
+            description="What the task does. `backup` takes the backup of the two databases and verifies it; an archive that fails its verification makes the task fail, manual or scheduled, with `INTERNAL_ERROR` and the task's correlation identifier, like any failed backup, and the backup remains in the list with its archive, its `verification` at `failed`; neither the rotation nor the external copy follows (WF-ADM-0150, WF-ADM-0170, #4230); `restore` follows the whole restore, from entering maintenance to leaving it: it only moves to `succeeded` once maintenance is lifted, and an interrupted restore resumes from the beginning; an archive from a version more recent than the installation is refused before maintenance, the task failing with `BACKUP_FROM_NEWER_VERSION` (WF-ARC-0090, WF-ADM-0160); `identity_sync` reads the accounts of the identity provider (WF-ADM-0070); `revision_mark` freezes the revision and calculates its indicators, and fails without freezing anything with `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour categories without a rate for the reference year (`markRevision`, WF-DEV-0010); `import_analysis` analyses an imported file before anything is applied (`openImport`); `import_apply` applies an analysed import (`applyImport`); `structure_merge` merges a differential into the main structure (`mergeCostStructure`); `risk_occurrence` merges the own estimate of a risk declared occurred into the main structure (`declareRiskOccurrence`); `export` produces an export file, read through `getBackgroundTaskResult` (`requestExport`); the image of the task tree is not drawn beyond one hundred million pixels, the task then failing with `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120)."
         ),
     ]
     status: BackgroundTaskStatus
@@ -1646,6 +1652,9 @@ class AuditAction(StrEnum):
     structure_abandon = "structure_abandon"
     risk_occurrence = "risk_occurrence"
     project_exit = "project_exit"
+    project_manager_add = "project_manager_add"
+    project_manager_remove = "project_manager_remove"
+    project_manager_change = "project_manager_change"
     cost_line_exclude = "cost_line_exclude"
     cost_line_reinstate = "cost_line_reinstate"
     import_apply = "import_apply"
@@ -1668,6 +1677,7 @@ class AuditObjectKind(StrEnum):
     revision = "revision"
     cost_structure = "cost_structure"
     risk = "risk"
+    contributor = "contributor"
     cost_line = "cost_line"
     import_ = "import"
     user = "user"
@@ -1692,13 +1702,13 @@ class AuditObject(ContractModel):
     label: Annotated[
         str | None,
         Field(
-            description="The label of the object at the time of the action — the version name of a revision, the document number of a cost line, the file name of an import, the display name of an account, the file name of an upload —; null for a backup, which has none: for the action `backup`, its date is that of the entry; for `restore`, it is in `params.backup_taken_at`, the entry dating the end of the restore; null for an abandoned revision in progress, which does not yet have a version name (WF-REV-0010); null for an anonymised account, whose anonymisation erases its name from all the entries that designate it, the only modification an entry admits (WF-SEC-0030, WF-ADM-0060): the front presents it under the neutral label of its catalogue."
+            description="The label of the object at the time of the action — the version name of a revision, the document number of a cost line, the file name of an import, the display name of an account, that of the account of a contributor, the file name of an upload —; null for a backup, which has none: for the action `backup`, its date is that of the entry; for `restore`, it is in `params.backup_taken_at`, the entry dating the end of the restore; null for an abandoned revision in progress, which does not yet have a version name (WF-REV-0010); null for an anonymised account, whose anonymisation erases its name from all the entries that designate it, as an account or as a contributor, the only modification an entry admits (WF-SEC-0030, WF-ADM-0060): the front presents it under the neutral label of its catalogue."
         ),
     ]
     revision: Annotated[
         AuditRevision | None,
         Field(
-            description="The revision the object lives in, at the time of the action: the one whose register carries the risk (WF-RIS-0030) — for an occurrence, the revision in progress into which it merges its own estimate (WF-RIS-0060) —, that of the differential structure (`CostStructure.revision_id`, WF-REV-0050), the one to which the import of a planning, an estimate or a remaining to commit applies (WF-INTF-0090). Null for an object that does not live in a revision: the project, a revision itself, an actual cost line, charged to the project (WF-CRE-0010), and the import of actual costs, since only the imports of a planning, an estimate or a remaining to commit apply to a revision (WF-INTF-0090), an account, a role, a backup, an upload."
+            description="The revision the object lives in, at the time of the action: the one whose register carries the risk (WF-RIS-0030) — for an occurrence, the revision in progress into which it merges its own estimate (WF-RIS-0060) —, that of the differential structure (`CostStructure.revision_id`, WF-REV-0050), the one to which the import of a planning, an estimate or a remaining to commit applies (WF-INTF-0090). Null for an object that does not live in a revision: the project, a revision itself, a contributor, an actual cost line, charged to the project (WF-CRE-0010), and the import of actual costs, since only the imports of a planning, an estimate or a remaining to commit apply to a revision (WF-INTF-0090), an account, a role, a backup, an upload."
         ),
     ]
 

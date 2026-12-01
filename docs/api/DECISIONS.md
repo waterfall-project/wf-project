@@ -6268,6 +6268,40 @@ quand seul le fournisseur d'identité porte l'adresse (#814) ; son 422 refuse au
 ou un nom que le fournisseur refuse alors que la règle du contrat les admet (#815). Écarté :
 resserrer la règle des adresses sur celle du fournisseur, qui défait la décision de #665.
 
+## Un paramètre de requête que la route juge : la règle du contrôle de conformité (EP-13/US-3020/L3, #2303)
+
+Décision de l'auteur du 2026-11-18. Un paramètre de requête que le contrat borne par `pattern`,
+`enum` ou `minItems` peut être lu en texte par le service et jugé dans la route : le refus rend
+alors le motif que le contrat nomme au paramètre (422, `/query/<nom>`, `NUMBER_INVALID`,
+`DATE_INVALID`, `VALIDATION_FAILED`…), non le 422 générique de la validation de FastAPI, que la
+borne déclarée sur le paramètre servi donnerait. Ce n'est pas un écart à corriger : c'est la règle,
+que `test_the_bounds_of_every_parameter_the_service_declares_are_those_of_the_contract`
+(`backend/tests/test_contract_declarations.py`) tient par `CHECKED_BY_THE_ROUTE`. Chaque entrée de
+ce dictionnaire épingle le texte exact de l'écart d'un paramètre ; pour les huit paramètres de #2303
+ci-dessous, un test d'exécution éprouve en outre le refus (les autres entrées — `listRisks`,
+`listBackups`, `listNodes`… — ne sont pas visées par cette phrase). Un paramètre ajouté par une route
+qui juge à la main s'y ajoute, avec son test, jamais une borne déclarée à la place. Le contrôle ne voit que la description servie : le motif de
+`correlation_id` (`listAuditEvents`), porté par `Field(pattern=…)` de `JournalQuery`, y est absent,
+et c'est l'exécution qui le prouve (`test_audit_consultation.py`). Les huit paramètres de #2303
+(`rate_min` et `rate_max` de `getHourlyRateGrid` ; `headcount_min`, `headcount_max`,
+`monthly_hours_min` et `monthly_hours_max` de `listResourceRoles` ; `correlation_id` et `actions`
+de `listAuditEvents`) sont gardés ainsi. Écarté : déclarer la borne sur le paramètre servi, qui
+changerait les motifs du contrat figé.
+
+## Les entrées de préférences au-delà de cent : gardées, masquées à la lecture (EP-13/US-3020/L3, #2236)
+
+Une table de `grids`, `timelines` ou `charts` plus ancienne que la borne (#874), ou écrite hors de
+l'API, peut tenir plus de cent entrées. `maxProperties` 100 borne ce que le contrat donne : la
+lecture (`getCurrentUser`, `updateMyPreferences`) ne rend que les cent premières, dans l'ordre que
+garde la base (JSONB range les clés par longueur puis par octets, non par insertion : un ordre
+stable, qui n'est pas celui de l'écriture). Les autres entrées restent en base, ni perdues ni
+changées, et reparaissent quand des changements qui en oublient ramènent la table à cent. Une
+écriture qui ne la fait pas croître passe ; celle qui la ferait croître est refusée sur la table,
+`VALUE_TOO_LONG`, avec pour `max_length` la borne que la table tient au plus (101 pour une table
+de 101) : c'est la borne qui, gardée, laisse passer l'écriture, et le contrat ne fixe pas ce
+paramètre. Écartés : une migration qui tronque les tables anciennes, qui détruirait des données
+sans que l'auteur l'ait voulu ; relever `maxProperties`, le contrat étant figé.
+
 ## Attribuer un rôle, et l'invitation d'un compte créé (EP-03/US-0360/L2b, #834, #816)
 
 **Attribuer un rôle exige la permission de modifier les rôles** (#834 ; décision de l'auteur du
@@ -6369,7 +6403,7 @@ une liberté déclarée, dans le résumé comme ici :
   « Chiffreur » de la requête qui suit sa création ;
 - un rattachement à l'annuaire, par la plateforme, qu'aucun exemple ne répond : Noé Vidal, tel que
   la liste des comptes le donne, prend le nom que l'annuaire donne à la personne qui porte son
-  adresse, « Vidal-Roux » (`mockaudit.DIRECTORY_LAST_NAME`).
+  adresse, « Vidal-Marchand » (`mockaudit.DIRECTORY_LAST_NAME`).
 
 *Note du 2026-10-30 : la phrase sur les actions sans paramètre est réécrite ; recadrage d'EP-16
 décidé le 2026-10-28.*
@@ -6398,11 +6432,12 @@ Décision de l'auteur du 2026-10-10 (#604) : `getLiveness`, publique, dit la mai
 restauration (`status` à `maintenance`) et sa levée (`ok`), et le front l'interroge pour savoir
 quand la restauration a abouti. L'état de maintenance ne dépend pas de la base que la
 restauration recrée, où vit la tâche ; `getBackgroundTask` n'est pas servie pendant la
-maintenance, et toute opération autre que la sonde répond 503 `COMPONENT_UNAVAILABLE`,
-`component` à `database`. La sonde reste à 200 en maintenance : la plateforme est vivante, et un
-orchestrateur qui la redémarrerait interromprait la restauration. Écarté : `getBackgroundTask`
-servie pendant la maintenance, sa ligne réécrite dans la base restaurée, qui ferait lire à l'API la
-base qu'on remplace.
+maintenance, et toutes les opérations sauf `getLiveness` et `getMetrics` répondent 503
+`COMPONENT_UNAVAILABLE`, `component` à `database`. La sonde reste à 200 en maintenance : la
+plateforme est vivante, et un orchestrateur qui la redémarrerait interromprait la restauration.
+Écarté : `getBackgroundTask` servie pendant la maintenance, sa ligne réécrite dans la base
+restaurée, qui ferait lire à l'API la base qu'on remplace. « Sauf `getMetrics` » est ajouté par la
+décision de l'auteur du 2026-11-21 (#4226, « Les cinq précisions d'EP-13 »).
 
 `startRestore` déclare ce qu'elle refuse : une date confirmée qui n'est pas celle de la sauvegarde
 désignée est une confirmation qui ne la nomme pas, 400 `CONFIRMATION_REQUIRED` (WF-ADM-0160 : « La
@@ -12911,6 +12946,155 @@ précède le service : US-3060/L9 remplit le champ nouveau, que le service dit n
   variante contrefactuelle d'un différentiel à jour sur une révision marquée, un état que le
   témoin ne charge pas ; une chronologie du témoin changée, qui touche le chargeur et les
   exemples de la mise à jour.
+
+### Les cinq précisions d'EP-13 : la maintenance, la sonde de disponibilité, le front, l'espace de l'écran d'état, la restauration pendant une sauvegarde, la vérification d'une sauvegarde (US-2880/L3, #4226, #4227, #4297, #4128, #4365, #4230)
+
+Décisions de l'auteur du 2026-11-21, sur des constats de la livraison d'EP-13 et, pour l'espace, de
+son cadrage (conception d'EP-13, « Modifications du contrat »). Une modification du contrat figé
+(« La règle d'après le gel ») : `PlatformComponent` reçoit une valeur, le reste ne change que des
+descriptions et un exemple ; aucune autre forme ne change.
+
+- **`getMetrics` est servie en maintenance** (#4226). `ServiceUnavailable` et la décision #604
+  (« La restauration et sa maintenance ») disent « toutes les opérations sauf `getLiveness` et
+  `getMetrics` », comme la description de `getLiveness` : Prometheus doit voir l'instance pendant
+  une restauration, et `getMetrics` ne déclarait pas de 503, si bien que le contrat se contredisait.
+  Le service le faisait déjà (`api/maintenance.py`, `SERVED_IN_MAINTENANCE`). Écarté : un 503 déclaré
+  à `getMetrics`, refusé en maintenance, qui ferait disparaître les métriques d'une restauration.
+- **La sonde de disponibilité dit l'instance et ce qu'elle sonde** (#4227). L'exemple `readiness`
+  de `getReadiness` ne liste plus que cinq composants, `api`, `database`, `cache`, `object_storage`
+  et `identity_provider` : le worker et Prometheus ne se sondent pas depuis l'API, leur
+  disponibilité se lit sur `up{job}` de la collecte des métriques. La description dit que seule la
+  base rend l'instance non prête (503 `COMPONENT_UNAVAILABLE`, `component` à `database`, §4.5.4,
+  tableau 12), un autre composant tombé étant dit indisponible dans la liste. Le cas de Redis, que
+  le tableau 12 ne liste pas, reste à confirmer par l'auteur dans #4227 ; le service, qui ne refuse
+  aujourd'hui que sans la base, ne change pas. Écarté : garder les sept composants, que l'API
+  devrait lire par Prometheus ou par un battement en base, pour un exemple que l'écran d'état dit
+  déjà.
+- **`PlatformComponent` reçoit `front`** (#4297), dernière valeur de l'énumération, pour que
+  l'alerte `component_unavailable` nomme l'arrêt du front (`Alert.params.component`), qui prive
+  tous les utilisateurs de la plateforme. Sa description dit que l'écran d'état, servi par le front,
+  ne le présente pas : ni `SystemStatus.components` ni `getReadiness` ne le listent, et seuls le
+  tableau de bord de l'exploitant et la notification le disent. La règle de Prometheus suit dans un
+  lot à part (US-2880/L4). Écarté : laisser l'arrêt du front sans alerte.
+- **`SystemStatus.storage` rend l'espace le plus occupé** (#4128). WF-OBS-0010 mesure deux espaces,
+  celui de PostgreSQL et celui du stockage objet ; le champ, sans changer de forme (`StorageUsage`),
+  rend celui des deux dont le taux d'occupation — l'utilisé sur la capacité que le déploiement
+  déclare — est le plus élevé, et sa description le dit. L'alerte `storage_nearly_full` porte sur
+  chacun des deux, et les métriques donnent les deux. Écarté : deux espaces dans `SystemStatus`, qui
+  changeraient une forme du contrat figé et l'écran de la maquette.
+- **Une sauvegarde en cours refuse toute restauration** (#4365). `startRestore` refuse
+  `no_backup_running` (409 `STATE_FORBIDS_OPERATION`) quelle que soit la source de la restauration,
+  une sauvegarde de la liste comme un fichier déposé : une sauvegarde ne lit pas une base en cours
+  de remplacement, symétrique du refus `no_restore_running` d'US-2910/L1. L'exemple
+  `backup_running` montre déjà la forme du refus ; aucun nouvel exemple. La route suit dans un lot à
+  part (US-2910/L6). Écarté : la condition laissée à la seule sauvegarde de la liste.
+- **Une archive qui échoue à sa vérification fait échouer sa tâche** (#4230). La description de la
+  tâche `backup` (`BackgroundTaskRef.kind`) le dit, sauvegarde manuelle comme planifiée : la tâche
+  échoue par `INTERNAL_ERROR` avec son identifiant de corrélation, comme tout échec de sauvegarde, la
+  sauvegarde reste dans la liste avec son archive, `verification` à `failed`, et ni la rotation ni
+  la copie externe ne suivent ; `OperationOutcome.problem` le rappelle. Le résultat de la tâche est
+  ainsi la seule source de l'échec, que `last_backup`, la jauge
+  `waterfall_last_run_success{run="scheduled_backup"}` et l'écran d'état disent ensemble. La tâche
+  suit dans un lot à part (US-2910/L5). Écarté : amender `OperationOutcome` (« … ou la vérification
+  de son archive ») et faire lire le même calcul par la jauge et l'écran, deux définitions de l'échec
+  à tenir ensemble.
+
+Les modèles du service sont régénérés (`make generate-server-models`) ; le client du front et le
+libellé de `front` suivent dans ce même lot.
+
+### La sonde de vie dit une restauration abandonnée qui garde la maintenance (US-2940/L1, #1016, #4102)
+
+Décision de l'auteur du 2026-11-22 sur #1016 (option A, #4102) : une restauration abandonnée — ses
+tentatives épuisées, son délai passé, ou son état perdu — une fois le remplacement des bases
+commencé passe sa tâche en échec et **garde la maintenance**, que rien ne lève avant l'exploitant ;
+lever servirait des bases à demi remplacées (WF-ARC-0090). Sa condition : la plateforme ainsi
+gardée doit se voir, par une alerte et sur l'écran. En maintenance, le front ne lit que
+`getLiveness` (#604) : la sonde reçoit une propriété facultative, `restoration`, d'une seule
+valeur, `abandoned`, présente seulement avec `status` à `maintenance` dans ce cas, et l'exemple
+`maintenance_abandoned` (`liveness_maintenance_abandoned.json`). Une réponse sans elle garde son
+sens : la maintenance finit avec la restauration. Une modification du contrat figé (« La règle
+d'après le gel ») qui n'ajoute qu'une propriété facultative de réponse ; rien d'autre ne change.
+
+L'alerte, `restoration_abandoned`, est une règle de Prometheus sur la jauge
+`waterfall_restoration_abandoned` que l'API expose, lue dans le schéma `platform` ; elle n'entre pas
+dans `Alert.code` : elle ne se déclenche qu'en maintenance, quand `getSystemStatus` répond 503, et
+l'écran d'état, qui écarte un code qu'il ne connaît pas, ne la verrait jamais. Écartés : un statut
+`abandoned` à côté de `ok` et `maintenance`, qu'un client qui ne connaît que les deux premiers
+lirait mal ; un code de l'alerte au contrat, qui demanderait au front un libellé qu'il n'affiche
+jamais.
+
+### Les exemples de `getUser` décrivent un état, non une écriture (US-3020/L4, #1013)
+
+Décision de l'auteur au cadrage d'EP-13 (2026-11-19, conception d'EP-13, « Modifications du
+contrat ») : les exemples `deactivated` et `anonymized` de la réponse 200 de `getUser`, une
+lecture, ne racontent plus l'écriture dont ils sont la suite. Ils citent les fixtures que
+`setUserActivation` et `anonymizeUser` rendent, `user_deactivated.json` et `user_anonymized.json`,
+dont le `summary` disait « désactivé aujourd'hui par Camille Martin à partir de la version lue…
+ses sessions sont fermées ». Le `summary` de chacune décrit désormais l'état du compte, valable
+pour la réponse de l'écriture comme pour toute lecture qui la suit : le compte de Noé Vidal,
+« désactivé aujourd'hui par Camille Martin, tel que le rendent sa désactivation et toute lecture
+qui la suit […] ; aucune session ne lui reste ouverte » ; celui d'Alix Moreau, « anonymisé
+aujourd'hui par Camille Martin à la demande de la personne, tel que le rendent son anonymisation et
+toute lecture qui la suit ». L'auteur et le jour restent : l'`audit` de la valeur les porte
+(`updated_by`, `updated_at`). Seuls ces deux textes changent ; aucun schéma, champ, statut ni
+valeur, et aucun test ne lisait l'ancien texte. Une modification du contrat figé (« La règle
+d'après le gel ») qui ne touche que la documentation de deux exemples.
+
+Écartés : deux exemples de lecture propres à `getUser` (`user_deactivated_read.json`…), dont la
+valeur doublerait celle de l'écriture, octet pour octet, qu'un test devrait alors tenir égale ; et
+des `summary` posés dans le contrat sur le `$ref`, qu'OpenAPI 3.1 admet mais qui sépareraient le
+texte de sa valeur, quand le dépôt range tout exemple long sous `fixtures/api/` en objet Example.
+
+Le second point de #1013 — Prism sert le premier exemple de `getUser` pour tout `user_id` — n'est
+pas levé : le premier exemple est le compte actif du témoin (`active`, `user.json`) depuis
+e28c7bd7, de sorte que Prism ne nomme plus Noé Vidal pour tout `user_id`, et la limite des lectures
+par identifiant est documentée dans le guide (« Ce que le faux back ne fait pas ») ; un sélecteur
+d'exemple par identifiant, comme celui des avenants (`wftools.mock`, #1219), n'est pas ajouté pour
+un écran que le service sert depuis EP-03.
+
+### Les chefs de projet au journal d'audit, le contributeur pour objet (US-2980/L1, #4127, #3988)
+
+La spécification 1.0.7 ajoute à WF-SEC-0030 « l'inscription, le retrait et le changement de
+qualité d'un chef de projet (WF-PRJ-0060) », que le contrat figé ne savait pas dire (« La règle
+d'après le gel »). Les noms sont ceux que la conception d'EP-13 propose (« Modifications du
+contrat »), dans le plan de lots que l'auteur a validé le 2026-11-19 ; le lot les retient. L'auteur
+ne les a pas tranchés un à un : il est invité à objecter sur #4127 avant la fusion du lot.
+`info.version` reste `1.0.0` : quatre valeurs d'énumération et trois exemples de plus ; aucune
+propriété ne change, aucune n'est exigée de plus.
+
+- **`AuditAction`** reçoit `project_manager_add`, `project_manager_remove` et
+  `project_manager_change`, rangées après `project_exit`, dans l'ordre où WF-SEC-0030 les nomme —
+  celui du tri par action. `setContributors` les inscrit, une par ligne, sous la corrélation de sa
+  requête : un compte inscrit chef de projet, un chef de projet retiré de la liste, un contributeur
+  déjà inscrit dont la qualité passe à chef de projet ou la quitte. L'inscription et le retrait
+  d'un participant ne s'inscrivent pas : WF-SEC-0030 ne nomme que les chefs de projet. Le créateur,
+  que la création inscrit chef de projet, ne l'est pas non plus : `project_create` le dit déjà,
+  par son auteur. `params` est vide pour les trois.
+- **`AuditObjectKind`** reçoit `contributor`, après `risk`, dans le même ordre. L'objet est le
+  contributeur, désigné par son compte : `object_id` est l'identifiant du compte, `label` le nom
+  qu'il affichait au moment de l'action, `revision` nul, `project` le projet de la liste.
+  L'anonymisation d'un compte oublie ce nom comme celui d'un compte objet (WF-ADM-0060) : le libellé
+  d'un contributeur peut être nul, et la base admet de le rendre nul pour un compte anonymisé
+  (migration `0056`).
+- **Les trois exemples** de `listAuditEvents`, engendrés par `wftools.mockauditmanagers` et tenus
+  par `tools/tests/test_mockauditmanagers.py`, lisent le journal du projet témoin, numérotés à part :
+  `manager_changed`, la suite de `contributors_set` — Inès Roux passée cheffe de projet par Camille
+  Martin, Sacha Lefèvre inscrit participant sans inscription — ; `manager_added`, variante
+  contrefactuelle du sauvetage de `contributors_without_active_manager`, où Dominique Bernard
+  inscrit Sacha Lefèvre chef de projet — une liberté, le sauvetage du contrat promouvant Inès
+  Roux — ; `manager_removed`, variante où Camille Martin retire Inès Roux par une seconde liste,
+  au même instant, après l'avoir faite cheffe de projet.
+- **Le sauvetage borné** (#3988) : la description de `setContributors` précise ce que « any other
+  entry remains refused » refuse, 403 `NOT_CONTRIBUTOR` — une ligne retirée, un participant inscrit,
+  un chef de projet passé participant —, jugé contre la liste au compteur envoyé, donc après le 412 ;
+  elle dit aussi les trois inscriptions.
+
+Écartés : un paramètre qui dirait le sens du changement de qualité (`to_kind`), qu'`AuditParams`
+n'a pas et que la décision exclut — un lecteur le déduit de l'inscription précédente du même
+contributeur, et, pour une ligne écrite avant la migration `0056`, qui n'en a pas, de la liste
+d'aujourd'hui seulement ; inscrire aussi les participants, que WF-SEC-0030 ne nomme pas ; désigner l'objet par
+le projet, qui perdrait le compte inscrit, ou par le compte (`user`), qui confondrait l'inscription
+d'un chef de projet avec l'administration du compte dans les filtres du journal.
 
 ### Le contrat des échanges d'EP-33 : le compte rendu périmé, le dépôt sous permission, la tâche purgée, les colonnes d'un onglet, le montant écrit (US-3250/L1, #4525)
 

@@ -235,12 +235,13 @@ def test_an_inscription_is_read_as_it_was_written_by_its_codes_and_its_data(
 
 
 @pytest.mark.requirement("WF-ADM-0190-A")
-def test_an_inscription_and_the_facet_name_a_project_the_service_does_not_open_yet(
+def test_an_inscription_and_the_facet_name_a_project_the_service_no_longer_holds_unopened(
     api: ContractClient, database: Database, reader: dict[str, str]
 ) -> None:
     # « Une inscription sur un projet que le lecteur ne peut pas consulter nomme ce projet sans
-    # l'ouvrir » : until EP-04 the service holds no project, so none can be opened (`can_open`
-    # false), in the inscriptions and in the facet, the code and the label named all the same.
+    # l'ouvrir » : the projects the journal cites are not in the base, so none can be opened
+    # (`can_open` false), in the inscriptions and in the facet, the code and the label named all
+    # the same; the projects that exist are tried in test_revision_mark.py.
     write(database)
     projects = [event["project"] for event in read(api, reader)["items"] if event["project"]]
     assert projects
@@ -379,6 +380,27 @@ def test_a_parameter_out_of_its_schema_is_refused_at_its_field(
     body = response.json()
     assert body["code"] == "VALIDATION_FAILED"
     assert [(each["pointer"], each["code"]) for each in body["fields"]] == [(pointer, code)]
+
+
+@pytest.mark.story("US-3020")
+@pytest.mark.parametrize(
+    ("correlation", "admitted"),
+    [("a" * 64, True), ("a" * 65, False), ("req.a_b-1", True), ("req+a", False), ("é", False)],
+)
+def test_the_pattern_of_the_correlation_is_applied_at_run_time_at_its_bounds(
+    api: ContractClient, reader: dict[str, str], correlation: str, admitted: bool
+) -> None:
+    # #2303: the pattern is carried by ``JournalQuery``, which the served description does not show
+    # (``CHECKED_BY_THE_ROUTE``): it is the runtime that proves it, at the 64 characters it allows.
+    response = api.get(f"{EVENTS}?{urlencode({'correlation_id': correlation})}", headers=reader)
+    if admitted:
+        assert response.status_code == 200, response.text
+    else:
+        assert response.status_code == 422, response.text
+        assert response.json()["code"] == "VALIDATION_FAILED"
+        assert [(each["pointer"], each["code"]) for each in response.json()["fields"]] == [
+            ("/query/correlation_id", "VALIDATION_FAILED")
+        ]
 
 
 @pytest.mark.requirement("WF-ADM-0190-A")

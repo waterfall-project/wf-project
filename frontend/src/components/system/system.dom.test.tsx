@@ -23,6 +23,7 @@ import {
   componentDigest,
   correlationDigest,
   failureOf,
+  isPlatformComponent,
   ACCOUNT_DEACTIVATED_DIGEST,
   ACCOUNT_NOT_ADMITTED_DIGEST,
   SESSION_LOST_DIGEST,
@@ -49,7 +50,9 @@ vi.mock("@/navigation/document", () => ({ loadDocument: vi.fn() }));
 
 // The probe that says the maintenance of a restoration: the platform serves, unless a test says not.
 const readLiveness = vi.hoisted(() =>
-  vi.fn<() => Promise<"ok" | "maintenance" | "unreachable">>(() => Promise.resolve("ok")),
+  vi.fn<() => Promise<"ok" | "maintenance" | "maintenance_abandoned" | "unreachable">>(() =>
+    Promise.resolve("ok"),
+  ),
 );
 
 vi.mock("@/api/actions/backups", () => ({ readLiveness }));
@@ -155,6 +158,36 @@ describe("the screen of failure", () => {
     }
   });
 
+  it("says a restoration abandoned in place of the failure — the platform stays under maintenance until the operator acts — then the maintenance it is once restored again [US-2940] [WF-ARC-0090-A]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      readLiveness
+        .mockResolvedValueOnce("maintenance_abandoned")
+        .mockResolvedValueOnce("maintenance")
+        .mockResolvedValueOnce("ok");
+      inLanguage(<SystemFailure error={forwarded(SESSION_LOST_DIGEST)} retry={vi.fn()} />);
+      const said = await screen.findByRole("status", {
+        name: "Restauration abandonnée : la plateforme reste en maintenance",
+      });
+      expect(said).toHaveTextContent("La restauration a été abandonnée");
+      expect(said).toHaveTextContent("ne la quittera pas d’elle-même");
+      expect(said).toHaveTextContent("documentation d’exploitation");
+      expect(screen.queryByRole("link", { name: "Se connecter" })).toBeNull();
+      expect(loadDocument).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
+      expect(
+        screen.getByRole("status", { name: "Restauration de la plateforme en cours" }),
+      ).toHaveTextContent("tous les utilisateurs ont été déconnectés");
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
+      expect(
+        screen.getByRole("status", { name: "Restauration de la plateforme en cours" }),
+      ).toHaveTextContent("Restauration terminée");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers a read the API refused for want of a session the sign-in page, and goes nowhere by itself [WF-SEC-0020-A]", async () => {
     const { container } = inLanguage(
       <SystemFailure error={forwarded(SESSION_REQUIRED_DIGEST)} retry={vi.fn()} />,
@@ -222,6 +255,15 @@ describe("the screen of failure", () => {
       await expectAccessible(container);
     },
   );
+
+  it("knows the front among the components of the platform, and names it behind a digest [US-2880] [WF-OBS-0030-A]", () => {
+    expect(isPlatformComponent("front")).toBe(true);
+    expect(isPlatformComponent("frontend")).toBe(false);
+    expect(failureOf(forwarded(componentDigest("front")))).toEqual({
+      kind: "component_unavailable",
+      component: "front",
+    });
+  });
 
   it("names no reference for an empty correlation identifier", () => {
     expect(failureOf(forwarded(correlationDigest("")))).toEqual({

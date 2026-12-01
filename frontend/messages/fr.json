@@ -3400,7 +3400,8 @@
       "cache": "Cache",
       "object_storage": "Stockage des fichiers",
       "identity_provider": "Fournisseur d’identité",
-      "metrics": "Métriques"
+      "metrics": "Métriques",
+      "front": "Interface web"
     },
     "AlertZone": {
       "nominal": "Nominal",
@@ -3542,6 +3543,9 @@
       "structure_abandon": "Abandon d’un avenant",
       "risk_occurrence": "Survenance d’un risque",
       "project_exit": "Sortie du cycle de vie",
+      "project_manager_add": "Ajout d’un chef de projet",
+      "project_manager_remove": "Retrait d’un chef de projet",
+      "project_manager_change": "Changement de la qualité de chef de projet",
       "cost_line_exclude": "Exclusion d’une ligne de coût",
       "cost_line_reinstate": "Réintégration d’une ligne de coût",
       "import_apply": "Application d’un import",
@@ -3567,6 +3571,7 @@
       "revision": "Révision",
       "cost_structure": "Structure de coûts",
       "risk": "Risque",
+      "contributor": "Contributeur",
       "cost_line": "Ligne de coût",
       "import": "Import",
       "user": "Compte",
@@ -4367,6 +4372,8 @@
     "title": "Restauration de la plateforme en cours",
     "pending": "La restauration est en attente : la plateforme va passer en maintenance, et tous les utilisateurs seront alors déconnectés jusqu’à ce qu’elle soit terminée.",
     "maintenance": "La plateforme est en maintenance le temps de sa restauration : tous les utilisateurs ont été déconnectés, et pourront se reconnecter une fois la restauration terminée.",
+    "abandonedTitle": "Restauration abandonnée : la plateforme reste en maintenance",
+    "abandoned": "La restauration a été abandonnée après avoir commencé à remplacer les bases. La plateforme reste en maintenance et ne la quittera pas d’elle-même : l’exploitant doit relancer la restauration, ou lever la maintenance après vérification des bases. Voir la documentation d’exploitation, section « Restaurer ».",
     "signedOutTitle": "Session terminée",
     "signedOut": "Votre session a pris fin avant que l’issue de la restauration soit connue. Reconnectez-vous : le journal d’audit la dit.",
     "doneTitle": "Restauration terminée",

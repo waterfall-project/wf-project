@@ -17,19 +17,19 @@ from cost_settings_examples import LABOUR, NON_LABOUR, PROVISION, UNSHARED
 from installed_reference import install
 from project_rows import (
     drop_partitions,
+    empty_database,
     insert_project,
     partition_of,
     projects_with_partitions,
     unguarded,
 )
 from pydantic import SecretStr, ValidationError
-from sqlalchemy import delete, func, insert, select, text
+from sqlalchemy import func, insert, select, text
 from support import WITNESS
 from witness_support import copied_description
 
 from waterfall import __version__
 from waterfall.api.contract.models import DurationUnits
-from waterfall.core.access_roles.tables import WRITTEN_BY_MIGRATION
 from waterfall.core.cost_settings.interface import (
     read_actual_cost_mapping,
     read_reference_settings,
@@ -70,6 +70,7 @@ pytestmark = pytest.mark.requirement("WF-QUA-0040-A")
 ALREADY_EXISTS = "ALREADY_EXISTS"
 # The order EP-05 fixes ("Le chargeur du témoin"): each slice after those it names.
 ORDER = [
+    "installation",
     "reference_settings",
     "duration_units",
     "cost_types",
@@ -119,6 +120,7 @@ def test_the_slices_are_loaded_in_the_order_of_their_dependencies(
     assert loaded == [[name for name in ORDER if name != "hourly_rates"]]
 
 
+@pytest.mark.heavy
 def test_the_slices_of_the_projects_are_loaded_in_their_order_after_the_reference(
     session: Session, owner: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -348,6 +350,7 @@ def test_an_example_is_read_in_the_form_of_the_contract(tmp_path: Path) -> None:
         Witness(tmp_path, Act(None, utc_now())).read("duration_units.json", DurationUnits)
 
 
+@pytest.mark.heavy
 def test_the_command_loads_the_witness_its_settings_given(
     service_database_url: str,
     database: Database,
@@ -400,7 +403,10 @@ def test_the_command_passes_anything_else_to_the_bootstrap_and_the_api(
     assert main(["--version"]) == 0
     assert capsys.readouterr().out == f"waterfall-api {__version__}\n"
     assert main(["serve"]) == 2
-    assert "usage: waterfall-api [--version | install | load-witness]" in capsys.readouterr().err
+    usage = (
+        "usage: waterfall-api [--version | install | load-witness | load-reference [--projects N]]"
+    )
+    assert usage in capsys.readouterr().err
 
 
 def test_the_witness_of_the_tests_is_installed_as_the_bootstrap_does_then_loaded(
@@ -422,6 +428,19 @@ def test_the_witness_of_the_tests_is_installed_as_the_bootstrap_does_then_loaded
         8,
     )
     assert mapping.is_complete
+
+
+@pytest.mark.story("US-2890")
+def test_the_witness_bounds_the_avatars_at_two_mebibytes_over_the_shipped_bound(
+    api: ContractClient, witness: Database
+) -> None:
+    # Proper to US-2890 (#3965): the bootstrap ships 512 KB; the witness alone carries 2 MiB, as
+    # its example ``installation`` says, read by the front without a session.
+    del witness
+    answer = api.get("/api/v1/installation")
+    assert answer.status_code == 200
+    assert answer.json()["avatar_max_bytes"] == example("installation")["avatar_max_bytes"]
+    assert example("installation")["avatar_max_bytes"] == 2 * 1024**2
 
 
 def test_a_slice_finds_its_objects_all_there_none_there_or_a_platform_half_loaded() -> None:
@@ -529,10 +548,7 @@ def wipe(owner: Engine) -> None:
     """
     with owner.begin() as connection:
         unguarded(connection)
-        drop_partitions(connection)
-        for table in reversed(Base.metadata.sorted_tables):
-            if not table.info.get(WRITTEN_BY_MIGRATION):
-                connection.execute(delete(table))
+        empty_database(connection)
 
 
 def test_the_witness_holds_the_volumes_of_the_tranche_of_the_reference(witness: Database) -> None:
@@ -622,6 +638,7 @@ def test_the_lists_of_the_service_loaded_with_the_witness_are_the_examples_the_f
     assert without_audit(read) == without_audit(expected)
 
 
+@pytest.mark.heavy
 def test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data(
     witness: Database, owner: Engine, service_database_url: str
 ) -> None:
@@ -654,6 +671,7 @@ def test_a_second_loading_on_the_same_platform_writes_nothing_and_says_the_witne
     assert identifying(witness) == held
 
 
+@pytest.mark.heavy
 def test_the_loading_dates_and_signs_every_object_as_the_platform_not_as_the_witness(
     database: Database, owner: Engine, service_database_url: str
 ) -> None:

@@ -27,6 +27,15 @@ from wftools import REPOSITORY, heavyturns, slots
 
 SLOTS = REPOSITORY / "tools" / "src" / "wftools" / "slots.py"
 MAKEFILE = REPOSITORY / "Makefile"
+RELEASE_PORTS = {
+    "WATERFALL_RELEASE_HTTP_PORT": 90,
+    "WATERFALL_RELEASE_HTTPS_PORT": 91,
+    "WATERFALL_RELEASE_API_PORT": 92,
+    "WATERFALL_RELEASE_KEYCLOAK_PORT": 93,
+    "WATERFALL_RELEASE_POSTGRES_PORT": 94,
+    "WATERFALL_RELEASE_PROXY_PORT": 95,
+}
+"""The platform of the paths of a version (US-2990), in the block of every slot, 0 included."""
 # Writes its name, its arguments and the variables of the slots it is given, to its log; waits,
 # 60 s at most, for the file STAND_IN_GATE, if any; fails with the code in FAIL_CODE, if any.
 STAND_IN = """#!/bin/sh
@@ -175,11 +184,18 @@ def test_a_slot_has_the_ports_of_its_block(slot: int) -> None:
         "WATERFALL_PROXY_PORT": first + 15,
         "E2E_API_PORT": first + 20,
         "E2E_FRONT_PORT": first + 40,
+        "E2E_METRICS_FRONT_PORT": first + 80,
+        "E2E_METRICS_PORT": first + 81,
+        # The production platform of the paths of a version (US-2990): its door, its accesses.
+        **{name: first + offset for name, offset in RELEASE_PORTS.items()},
     }
     assert slots.front_ports(slot) == range(first + 40, first + 80)
     assert slots.names(slot) == {
         "WATERFALL_SERVICE_PROJECT": f"waterfall-service-s{slot}",
         "WATERFALL_TEST_PROJECT": f"waterfall-test-s{slot}",
+        "WATERFALL_RELEASE_PROJECT": f"waterfall-release-s{slot}",
+        "WATERFALL_RELEASE_REGISTRY_PROJECT": f"waterfall-release-s{slot}-registry",
+        "WATERFALL_RELEASE_NETWORK": f"10.{220 + slot}",
         "WATERFALL_KEYCLOAK_IMAGE": f"waterfall-keycloak-s{slot}",
         "WATERFALL_OPENLDAP_IMAGE": f"waterfall-openldap-s{slot}",
         "WATERFALL_FRONT_CHECK_IMAGE": f"waterfall-front:check-s{slot}",
@@ -200,10 +216,16 @@ def test_slot_0_keeps_the_ports_and_names_of_before() -> None:
         "WATERFALL_PROXY_PORT": 4210,
         "E2E_API_PORT": 4110,
         "E2E_FRONT_PORT": 3100,
+        "E2E_METRICS_FRONT_PORT": 3180,
+        "E2E_METRICS_PORT": 3181,
+        **{name: 20000 + offset for name, offset in RELEASE_PORTS.items()},
     }
     assert slots.names(0) == {
         "WATERFALL_SERVICE_PROJECT": "waterfall-service",
         "WATERFALL_TEST_PROJECT": "waterfall-test",
+        "WATERFALL_RELEASE_PROJECT": "waterfall-release",
+        "WATERFALL_RELEASE_REGISTRY_PROJECT": "waterfall-release-registry",
+        "WATERFALL_RELEASE_NETWORK": "10.220",
         "WATERFALL_KEYCLOAK_IMAGE": "waterfall-keycloak",
         "WATERFALL_OPENLDAP_IMAGE": "waterfall-openldap",
         "WATERFALL_FRONT_CHECK_IMAGE": "waterfall-front:check",
@@ -414,6 +436,8 @@ def test_an_abandoned_slot_is_taken_after_what_it_holds_is_removed(
     assert docker_asked(workstation.logged()) == [
         "docker compose -p waterfall-service-s1 down --volumes",
         "docker compose -p waterfall-test-s1 down --volumes",
+        "docker compose -p waterfall-release-s1 down --volumes",
+        "docker compose -p waterfall-release-s1-registry down --volumes",
     ]
     assert slots.holders(workstation.register)[1].worktree == str(tree)
 
@@ -430,6 +454,8 @@ def abandon_slot_1(workstation: Workstation) -> Path:
 DOWNS_OF_SLOT_1 = [
     "docker compose -p waterfall-service-s1 down --volumes",
     "docker compose -p waterfall-test-s1 down --volumes",
+    "docker compose -p waterfall-release-s1 down --volumes",
+    "docker compose -p waterfall-release-s1-registry down --volumes",
 ]
 
 
@@ -686,6 +712,8 @@ def test_release_removes_the_projects_of_the_slot_then_frees_it(workstation: Wor
     assert docker_asked(workstation.logged()) == [
         "docker compose -p waterfall-service-s1 down --volumes",
         "docker compose -p waterfall-test-s1 down --volumes",
+        "docker compose -p waterfall-release-s1 down --volumes",
+        "docker compose -p waterfall-release-s1-registry down --volumes",
     ]
     assert slots.holders(workstation.register) == {}
 
@@ -723,6 +751,9 @@ def test_a_target_of_a_worktree_without_a_slot_stops_saying_make_slot(
     assert workstation.make(tree, "lint-front").returncode == 0, "a target without ports runs"
 
 
+PROFILES = "--profile e2e --profile install --profile witness --profile load"
+
+
 def test_the_targets_of_a_slot_get_its_ports_and_names(workstation: Workstation) -> None:
     """US-1100: at slot 1, the service platform, the paths and the images are on its block."""
     tree = workstation.worktree("lot")
@@ -730,7 +761,7 @@ def test_the_targets_of_a_slot_get_its_ports_and_names(workstation: Workstation)
     workstation.logged()
     assert workstation.make(tree, "service-logs").returncode == 0
     said = workstation.logged()
-    assert docker_asked(said)[0].endswith("-p waterfall-service-s1 logs --no-color")
+    assert docker_asked(said)[0].endswith(f"-p waterfall-service-s1 {PROFILES} logs --no-color")
     for line in (
         "WATERFALL_POSTGRES_PORT=20110",
         "WATERFALL_REDIS_PORT=20111",
@@ -746,6 +777,8 @@ def test_the_targets_of_a_slot_get_its_ports_and_names(workstation: Workstation)
     said = workstation.logged()
     assert "E2E_API_PORT=20120" in said.splitlines()
     assert "E2E_FRONT_PORT=20140" in said.splitlines()
+    assert "E2E_METRICS_FRONT_PORT=20180" in said.splitlines()
+    assert "E2E_METRICS_PORT=20181" in said.splitlines()
     assert workstation.make(tree, "check-front-image").returncode == 0
     assert "WATERFALL_FRONT_CHECK_IMAGE=waterfall-front:check-s1" in workstation.logged()
     assert workstation.make(tree, "build-keycloak").returncode == 0
@@ -767,7 +800,7 @@ def test_the_main_repository_keeps_its_ports_and_names(workstation: Workstation)
     """US-1100: in the main repository, the targets get the ports and names of before."""
     assert workstation.make(workstation.main, "service-logs").returncode == 0
     said = workstation.logged()
-    assert docker_asked(said)[0].endswith("-p waterfall-service logs --no-color")
+    assert docker_asked(said)[0].endswith(f"-p waterfall-service {PROFILES} logs --no-color")
     assert "WATERFALL_API_PORT=8000" in said.splitlines()
     assert "WATERFALL_KEYCLOAK_PORT=8443" in said.splitlines()
     workstation.make(workstation.main, "e2e", "TESTS=x", "E2E_DEV_SERVER=1")

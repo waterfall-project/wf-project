@@ -23,6 +23,7 @@ from project_rows import (
 )
 from sqlalchemy import Engine, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.schema import CreateSchema
 from support import raw_account, service_role
 
 from waterfall.core.access_roles.tables import (
@@ -31,7 +32,7 @@ from waterfall.core.access_roles.tables import (
     Permission,
     UserAccessRole,
 )
-from waterfall.core.backups.tables import Backup
+from waterfall.core.backups.tables import Backup, BackupSchedule, RestoreTest
 from waterfall.core.cost_settings.tables import (
     ActualCostMapping,
     ActualCostMappingLabel,
@@ -64,6 +65,7 @@ from waterfall.core.projects.tables import (
     Contributor,
     Deliverable,
     OrderItem,
+    PartitionReserve,
     Project,
     ProjectStateTransition,
     Subproject,
@@ -72,11 +74,12 @@ from waterfall.core.projects.tables import (
 from waterfall.core.resource_settings.tables import Calendar, DurationUnit, OrgNode, ResourceRole
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReferenceShare, RiskReview
-from waterfall.core.users.tables import IdentitySyncReport, UserAccount
+from waterfall.core.users.tables import IdentitySyncReport, IdentitySyncSchedule, UserAccount
 from waterfall.migrations.runner import alembic_config, downgrade, main, upgrade
 from waterfall.platform.audit import AuditEntry
 from waterfall.platform.database import Base, Database
 from waterfall.platform.installation import Installation
+from waterfall.platform.maintenance import SCHEMA, HeldMaintenance, RestorationState
 from waterfall.platform.settings import SettingsError, load_platform_settings, load_settings
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.platform.uploads import FileUpload
@@ -142,10 +145,10 @@ def test_four_instances_that_start_together_apply_each_migration_once(
 ) -> None:
     instances = [start_migration(empty_engine) for _ in range(4)]
     results = [instance.communicate(timeout=60) for instance in instances]
-    assert [
-        (instance.returncode, errors)
-        for instance, (_, errors) in zip(instances, results, strict=True)
-    ] == [(0, "")] * 4
+    # An instance that waits for the lock says so (#5096): its stderr holds nothing else.
+    assert [instance.returncode for instance in instances] == [0] * 4
+    for _, errors in results:
+        assert {line for line in errors.splitlines() if "lock refused" not in line} == set()
     with empty_engine.connect() as connection:
         assert applied(connection) == [HEAD]
 
@@ -214,6 +217,8 @@ def test_each_migration_is_undone_by_its_mirror_and_applied_again(empty_engine: 
             text("SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace")
         ).scalar_one()
         assert functions == 0
+        platform = connection.execute(text("SELECT to_regnamespace(:name)"), {"name": SCHEMA})
+        assert platform.scalar_one() is None
     upgrade(empty_engine)
     with empty_engine.connect() as connection:
         assert applied(connection) == [HEAD]
@@ -222,6 +227,8 @@ def test_each_migration_is_undone_by_its_mirror_and_applied_again(empty_engine: 
 def describe_schema(engine: Engine) -> dict[str, list[tuple[object, ...]]]:
     """Read what the catalogue says of the tables: constraints, indexes and columns.
 
+    Those of ``public``, and of ``platform`` (migration 0048).
+
     The constraint trigger of ``revision_indicator`` (``contype`` ``t``) is a trigger, which the
     migrations alone write, as every other trigger: the tables of the code declare none. It is left
     out by its name alone, so that any other constraint trigger shows in the comparison.
@@ -229,19 +236,20 @@ def describe_schema(engine: Engine) -> dict[str, list[tuple[object, ...]]]:
     queries = {
         "constraints": (
             "SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid) "
-            "FROM pg_constraint WHERE connamespace = 'public'::regnamespace "
+            "FROM pg_constraint WHERE connamespace IN "
+            "('public'::regnamespace, 'platform'::regnamespace) "
             "AND conrelid::regclass::text <> 'alembic_version' "
             "AND NOT (contype = 't' AND conname = 'revision_indicator_refuse_outside_marking')"
         ),
         "indexes": (
-            "SELECT indexname, indexdef FROM pg_indexes "
-            "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+            "SELECT schemaname, indexname, indexdef FROM pg_indexes "
+            "WHERE schemaname IN ('public', 'platform') AND tablename <> 'alembic_version'"
         ),
         "columns": (
-            "SELECT table_name, column_name, data_type, collation_name, is_nullable, "
-            "column_default "
+            "SELECT table_schema, table_name, column_name, data_type, collation_name, "
+            "is_nullable, column_default "
             "FROM information_schema.columns "
-            "WHERE table_schema = 'public' AND table_name <> 'alembic_version'"
+            "WHERE table_schema IN ('public', 'platform') AND table_name <> 'alembic_version'"
         ),
     }
     with engine.connect() as connection:
@@ -249,6 +257,11 @@ def describe_schema(engine: Engine) -> dict[str, list[tuple[object, ...]]]:
             name: sorted((tuple(row) for row in connection.execute(text(query))), key=repr)
             for name, query in queries.items()
         }
+
+
+def compared_schema(name: str | None, kind: str, _: object) -> bool:
+    """Compare the schema ``platform`` too, which the tables of the code name, and no other."""
+    return kind != "schema" or name in {None, SCHEMA}
 
 
 def test_the_migrations_build_the_schema_the_tables_of_the_code_declare(
@@ -289,6 +302,7 @@ def test_the_migrations_build_the_schema_the_tables_of_the_code_declare(
         WorkPackage.__tablename__,
         OrderItem.__tablename__,
         Deliverable.__tablename__,
+        PartitionReserve.__tablename__,
         Revision.__tablename__,
         CostStructure.__tablename__,
         Node.__tablename__,
@@ -313,15 +327,26 @@ def test_the_migrations_build_the_schema_the_tables_of_the_code_declare(
         RiskEvaluation.__tablename__,
         RiskReview.__tablename__,
         RiskReferenceShare.__tablename__,
+        HeldMaintenance.__tablename__,
+        RestorationState.__tablename__,
+        BackupSchedule.__tablename__,
+        IdentitySyncSchedule.__tablename__,
+        RestoreTest.__tablename__,
     }
     upgrade(empty_engine)
+    compared: dict[str, object] = {
+        "compare_server_default": True,
+        "include_schemas": True,
+        "include_name": compared_schema,
+    }
     with empty_engine.connect() as connection:
         differences = compare_metadata(
-            MigrationContext.configure(connection, opts={"compare_server_default": True}),
-            Base.metadata,
+            MigrationContext.configure(connection, opts=compared), Base.metadata
         )
     assert differences == []
     with scratch_database(database_url) as created:
+        with created.begin() as connection:
+            connection.execute(CreateSchema(SCHEMA))
         Base.metadata.create_all(created)
         from_the_code = describe_schema(created)
     from_the_migrations = describe_schema(empty_engine)
@@ -384,11 +409,18 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     # Two associations of two keys: a row is added or removed, never changed.
     "access_role_permission": {"SELECT", "INSERT", "DELETE"},
     "user_access_role": {"SELECT", "INSERT", "DELETE"},
-    # Submitted, followed, run and ended; never deleted by the service until a rule of retention
-    # comes (§4.4.1).
-    "background_task": {"SELECT", "INSERT", "UPDATE"},
-    # Recorded by the worker and read; neither marked nor deleted until EP-13 (WF-ADM-0170).
-    "backup": {"SELECT", "INSERT"},
+    # Submitted, followed, run and ended; deleted by the purge once the retention of its result is
+    # past (§4.4.1, EP-13, migration 0049).
+    "background_task": {"SELECT", "INSERT", "UPDATE", "DELETE"},
+    # Recorded by the worker and read; marked, and given the outcome of its copy, and deleted by the
+    # rotation (WF-ADM-0170, EP-13, migration 0050).
+    "backup": {"SELECT", "INSERT", "UPDATE", "DELETE"},
+    # The schedules (EP-13, migrations 0050 and 0051): one row each, written by the migrations and
+    # changed by the service, which neither inserts nor deletes one.
+    "backup_schedule": {"SELECT", "UPDATE"},
+    "identity_sync_schedule": {"SELECT", "UPDATE"},
+    # A test of a restoration, inscribed once its outcome is given back, and read (WF-EXP-0060).
+    "restore_test": {"SELECT", "INSERT"},
     # The report of a reading of the accounts, kept and read; neither changed nor deleted.
     "identity_sync_report": {"SELECT", "INSERT"},
     # A deposit opened, read and completed; deleted by the purge of the files in transit, once its
@@ -421,6 +453,9 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     "work_package": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "order_item": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "deliverable": {"SELECT", "INSERT", "UPDATE", "DELETE"},
+    # The sets of partitions made in advance (US-2830/L4, migration 0055): read, to know whether
+    # the filling is due; inscribed and taken by the functions of the owner, never written here.
+    "project_partition_reserve": {"SELECT"},
     # A revision abandoned is deleted with its rows (WF-REV-0010); a marked one, the database
     # refuses to change or delete, its rows too (migration 0020, test_revision_immutability.py).
     "revision": {"SELECT", "INSERT", "UPDATE", "DELETE"},
@@ -468,6 +503,11 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     "risk_evaluation": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "risk_review": {"SELECT", "INSERT", "DELETE"},
     "risk_reference_share": {"SELECT", "INSERT", "DELETE"},
+    # The maintenance of a restoration and its state (EP-13, migration 0048), in the schema
+    # ``platform``: read by the API and the worker, written by the owner alone, which the service
+    # of the restoration is.
+    "maintenance": {"SELECT"},
+    "restoration": {"SELECT"},
 }
 
 
@@ -867,7 +907,8 @@ def test_an_installation_bootstrapped_before_its_time_zone_is_given_universal_ti
                 " WHERE table_name = 'installation' AND column_name = 'time_zone'"
             )
         )
-    assert default is None
+    # 0029 removed the default; 0058 gives it back (#5090).
+    assert default == "'UTC'::text"
     downgrade(empty_engine, "0028")
     with empty_engine.connect() as connection:
         columns = connection.scalars(
