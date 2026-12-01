@@ -165,6 +165,7 @@ def rooted(folder: Path) -> tuple[Path, ssl.SSLContext]:
     served = [authority.Served("localhost", os.getuid(), os.getgid())]
     authority.run(provided, folder / "kept", folder / "trust", folder / "certificates", served)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     certificates = folder / "certificates" / "localhost"
     context.load_cert_chain(certificates / "tls.crt", certificates / "tls.key")
     return folder / "trust" / "root.crt", context

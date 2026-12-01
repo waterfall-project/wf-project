@@ -59,6 +59,7 @@ def handshake(door: Path, name: str) -> bytes:
     served = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     served.load_cert_chain(door / "tls.crt", door / "tls.key")
     client = ssl.create_default_context(cafile=door / production.DOOR_ROOT)
+    client.minimum_version = ssl.TLSVersion.TLSv1_2
     inside, outside = socket.socketpair()
     server = threading.Thread(target=_accept, args=(served, inside), daemon=True)
     server.start()
@@ -349,4 +350,4 @@ def test_caddy_without_a_certificate_given_is_caught_asking_let_s_encrypt(
     assert {attempt.client for attempt in found} == {network.address_of(caddy)}
     names = {attempt.name for attempt in found}
     assert all(name.endswith(ASKED_OF_ACME) for name in names), names
-    assert any(name.endswith("letsencrypt.org") for name in names), names
+    assert any(name.split(".")[-2:] == ["letsencrypt", "org"] for name in names), names

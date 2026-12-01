@@ -95,6 +95,19 @@ def test_the_command_ends_with_1_on_a_secret_found_and_names_it(
     assert logsearch.main(["secrets", str(logs)]) == 0
 
 
+@pytest.mark.requirement("WF-OBS-0020-A")
+def test_a_name_chosen_with_name_outside_the_platform_is_counted_never_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("MY_OWN_VARIABLE", "long-enough-value")
+    (tmp_path / "a.log").write_text("connect redis://:long-enough-value@redis\n")
+    assert logsearch.main(["secrets", "--name", "MY_OWN_VARIABLE", str(tmp_path)]) == 1
+    error = capsys.readouterr().err
+    assert "1 other(s)" in error
+    assert "long-enough-value" not in error
+    assert "MY_OWN_VARIABLE" not in error
+
+
 def test_a_search_with_no_secret_known_fails_instead_of_passing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
