@@ -1,7 +1,7 @@
 ---
 id: EP-37
 titre: Reprendre les écrans d'après les remarques d'ergonomie et les essais manuels — libellés, navigation, mise en page, coquille et client du front
-statut: en cours
+statut: livré
 depend_de: EP-08, EP-11, EP-13
 famille: front
 issue: 5185
