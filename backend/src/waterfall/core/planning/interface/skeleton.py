@@ -172,7 +172,7 @@ def _judge_empty_first(session: Session, place: Place) -> None:
     the write names. Judged again under the lock of the structure, where it holds.
     """
     try:
-        revision_draft(session, place.revision_id)
+        revision_draft(session, place.project_id, place.revision_id)
     except ConflictError:
         return
     if _has_tasks(session, place):

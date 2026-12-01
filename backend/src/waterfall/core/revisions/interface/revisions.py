@@ -698,17 +698,21 @@ def abandon_revision(
     session.flush()
 
 
-def revision_draft(session: Session, revision_id: UUID) -> None:
-    """Refuse a write in a revision that is marked (409, ``revision_draft``); or 404.
+def revision_draft(session: Session, project_id: UUID, revision_id: UUID) -> None:
+    """Refuse a write in a revision of a project that is marked (409, ``revision_draft``); or 404.
 
-    The revision is read under ``FOR SHARE``: its marking and its abandonment, which lock it,
+    Only a revision of the project is read, and locked: that of another project is absent, as an
+    unknown one is (404), and no lock is taken on it (``WF-ADM-0110-A``, US-3610). The revision is
+    read under ``FOR SHARE``: its marking and its abandonment, which lock it,
     wait for the write that judged it current. The locks are taken in one order, the revision then
     its project, never the project before the revision: the marking and the abandonment lock the
     revision, then the project they write (``set_current_revision``), and a write that locks the
     project as well calls this first. The opening, which locks the project, locks no revision.
     """
     status = session.scalar(
-        select(Revision.status).where(Revision.id == revision_id).with_for_update(read=True)
+        select(Revision.status)
+        .where(Revision.id == revision_id, Revision.project_id == project_id)
+        .with_for_update(read=True)
     )
     if status is None:
         raise NotFoundError(NOT_FOUND)

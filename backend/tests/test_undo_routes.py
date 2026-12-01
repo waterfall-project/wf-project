@@ -28,7 +28,7 @@ from nodes_support import (
     work_breakdown,
 )
 from project_rows import STAMP
-from projects_support import put_in_state
+from projects_support import PROJECTS, put_in_state
 from projects_support import scene as make_scene
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import func, insert, select, update
@@ -46,7 +46,7 @@ from waterfall.core.planning.tables import (
     TrackingEntry,
 )
 from waterfall.core.projects.tables import WorkPackage
-from waterfall.core.revisions.tables import CostStructure
+from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import ForbiddenError
@@ -372,6 +372,59 @@ def test_an_undoing_on_a_revision_that_is_marked_or_unknown_is_refused(
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "revision_draft"},
     )
+
+
+def elsewhere(api: ContractClient, stage: Scene, *, marked: bool) -> str:
+    """Give the revision of another project, opened and marked or not, addressed under this one."""
+    other = api.post(PROJECTS, headers=stage.manager.headers, json={"label": "Autre"}).json()
+    path = f"{PROJECTS}/{other['project_id']}/revisions"
+    revision = api.post(path, headers=stage.manager.headers, json={})
+    assert revision.status_code == 201, revision.text
+    if marked:
+        mark(stage, revision.json())
+    return f"{PROJECTS}/{stage.project['project_id']}/revisions/{revision.json()['revision_id']}"
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.parametrize("marked", [False, True], ids=["draft", "marked"])
+@pytest.mark.parametrize("gesture", ["undo", "redo"])
+def test_an_undoing_or_a_redoing_on_the_revision_of_another_project_is_refused_as_unknown(
+    tree: Tree, stage: Scene, who: Person, gesture: str, marked: bool
+) -> None:
+    # « Une adresse d'objet inexistant et une adresse d'objet non consultable mènent au même
+    # écran. » : sa forme pour l'API : the revision of another project, in whatever state, is
+    # absent under this project, as an unknown one is: 404, nothing more said of it (US-3610).
+    tree.made("Câblage", who=who)
+    path = elsewhere(tree.api, stage, marked=marked)
+    unknown = f"{PROJECTS}/{stage.project['project_id']}/revisions/{uuid4()}"
+    answers = [tree.api.post(f"{each}/{gesture}", headers=who.headers) for each in (path, unknown)]
+    assert [refusal(each) for each in answers] == [(404, "NOT_FOUND", {})] * 2
+
+
+@pytest.mark.story("US-3610")
+@pytest.mark.parametrize("gesture", ["undo", "redo"])
+def test_no_lock_is_taken_on_the_revision_of_another_project_an_undoing_or_a_redoing_names(
+    tree: Tree, stage: Scene, who: Person, gesture: str
+) -> None:
+    # A lock ``FOR SHARE`` on that revision would wait for the one another connection holds on it:
+    # the answer comes at once, a refusal, and no transaction waits for a lock.
+    path = elsewhere(tree.api, stage, marked=False)
+    with Session(stage.database.engine) as holding:
+        holding.execute(
+            select(Revision.id).where(Revision.id == UUID(path.rsplit("/", 1)[1])).with_for_update()
+        )
+        answer = tree.api.post(f"{path}/{gesture}", headers=who.headers)
+        assert refusal(answer) == (404, "NOT_FOUND", {})
+        holding.rollback()
+
+
+@pytest.mark.story("US-3610")
+def test_on_a_revision_of_the_project_named_an_undoing_and_a_redoing_answer_as_before(
+    tree: Tree, who: Person
+) -> None:
+    task = tree.made("Câblage", who=who)
+    assert undone(tree, who)["undone"]["node_ids"] == [task["node_id"]]
+    assert redone(tree, who)["undone"]["node_ids"] == [task["node_id"]]
 
 
 @pytest.mark.requirement("WF-ADM-0100-A")
