@@ -3,7 +3,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -11,6 +11,14 @@ import { example } from "@/test/fixtures";
 
 import type { WorkloadPlan } from "./workload-chart";
 import { type WorkloadRead, WorkloadSection, type WorkloadSectionProps } from "./workload-section";
+
+// The address the lists read, outside the router of the browser.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
+  usePathname: () => "/workload",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 type Revision = components["schemas"]["Revision"];
 type OrgNode = components["schemas"]["OrgNode"];
@@ -45,7 +53,6 @@ function section(props: Partial<WorkloadSectionProps>): string {
       bases={["reference_budget", "marked_remaining", "current_remaining"]}
       marked={MARKED}
       orgNodes={ORG_NODES}
-      address={{ pathname: "/workload", parameters: [] }}
       project={{ label: "Modernisation du poste de commande", code: "PRJ-001" }}
       shown={undefined}
       {...props}
@@ -67,8 +74,10 @@ describe("the workload section", () => {
     const page = section({});
     const card = page.indexOf('data-slot="section-card"');
     expect(card).toBeGreaterThan(-1);
-    expect(page.indexOf("<form")).toBeGreaterThan(card);
-    expect(page.indexOf("</form>")).toBeLessThan(page.lastIndexOf("</section>"));
+    // The lists of the choice follow the address: no form of their own (FPL-08).
+    expect(page).not.toContain("<form");
+    expect(page.indexOf("<select")).toBeGreaterThan(card);
+    expect(page.lastIndexOf("</select>")).toBeLessThan(page.lastIndexOf("</section>"));
   });
 
   it("says a marked revision without a version name so, never the revision under way", () => {

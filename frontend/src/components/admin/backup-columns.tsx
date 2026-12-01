@@ -11,8 +11,9 @@
  *
  * Neither server nor client, so that the configuration of the grid reads on both sides: the page,
  * on the server, reads the keys, the columns sorted and which commands the backups list; the grid,
- * in the browser, the rest — a module with a directive would hand the page a reference to the client
- * (défaut n° 12 de `typescript.md`). The key of the settings of the grid is `backup-address.ts`'s.
+ * in the browser, the rest — a module with a directive would hand the page a reference to the
+ * client (défaut n° 12 de `typescript.md`). The key of the settings of the grid is
+ * `backup-address.ts`'s.
  */
 import { useLocale, useTranslations } from "next-intl";
 

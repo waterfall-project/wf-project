@@ -12,16 +12,17 @@ import { API, frontToken, type LocalPerson } from "./service/realm";
 
 // The start of the planning of a project (US-0490/L3, #1058, L4 #1358), against the fake back and,
 // tagged `@shared`, against the service (US-1460), which serves the work breakdown (US-0950), the
-// revision in progress and the generation of the skeleton: it plays them on a project the run creates.
+// revision in progress and the generation of the skeleton: it plays them on a project the run
+// creates.
 //
 // Against the fake back, as far as a fake back that keeps no state lets a journey go. It serves the
-// project of the witness, its revision in progress with its thousand tasks, whatever the address but
-// one: there the encart cannot be reached, and the journeys that need a service that remembers —
-// create, work breakdown, generate, planning; create, drop a file, report, planning — wait for it
-// (#1350). The project created today is served at its own address, with no revision: its encart is
-// reached, and its generation played to the planning. The rest is proved on the examples of the
-// contract by the tests of the components (`project-start.dom.test.tsx`) and of the pages
-// (`page.test.tsx`, `screens.test.tsx`).
+// project of the witness, its revision in progress with its thousand tasks, whatever the address
+// but one: there the encart cannot be reached, and the journeys that need a service that
+// remembers — create, work breakdown, generate, planning; create, drop a file, report, planning —
+// wait for it (#1350). The project created today is served at its own address, with no revision:
+// its encart is reached, and its generation played to the planning. The rest is proved on the
+// examples of the contract by the tests of the components (`project-start.dom.test.tsx`) and of the
+// pages (`page.test.tsx`, `screens.test.tsx`).
 type Schemas = components["schemas"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -44,8 +45,8 @@ async function enterLot(page: Page, own: OwnProject, label: string): Promise<voi
 
 // Generate the skeleton of the work breakdown of a project the run created, by the API, under the
 // token of its creator: the revision opened, then the skeleton written on it. The structure bears
-// tasks then, and the planning is not shown (the test proves the offer of the work breakdown, not the
-// journey that leads to the grid).
+// tasks then, and the planning is not shown (the test proves the offer of the work breakdown, not
+// the journey that leads to the grid).
 async function generateByTheApi(
   browser: Browser,
   calls: APIRequestContext,
@@ -136,8 +137,9 @@ test("offers no « Engendrer le planning » on the work breakdown when it is not
   await expect(page.getByRole("button", { name: "Engendrer le planning" })).toHaveCount(0);
 });
 
-// The project created today, which the fake back serves at its own address with no revision (US-0490/L4,
-// #1358): `createRevision` answers the revision 103, `generatePlanningSkeleton` the skeleton generated.
+// The project created today, which the fake back serves at its own address with no revision
+// (US-0490/L4, #1358): `createRevision` answers the revision 103, `generatePlanningSkeleton` the
+// skeleton generated.
 const CREATED = "01926f3a-7c00-7000-8000-000000000003";
 const OPENED = "01926f3a-7c00-7000-8000-000000000103";
 
@@ -145,7 +147,8 @@ test("starts the planning of the project created from its encart: the work break
   page,
 }) => {
   test.slow();
-  // The fake back serves a project of its own for the start; the service, the project the run creates.
+  // The fake back serves a project of its own for the start; the service, the project the run
+  // creates.
   let path = `/projects/${CREATED}`;
   let planning = new RegExp(`/revisions/${OPENED}/planning`);
   if (inService) {
@@ -154,9 +157,9 @@ test("starts the planning of the project created from its encart: the work break
     path = own.path;
     planning = new RegExp(`${own.path}/revisions/[^/]+/planning`);
   }
-  // A proof of the fake back alone before `openHydrated` (the compiled route must exist before the page
-  // opens): the service compiles nothing. The encart offers the import of a schedule to both, since the
-  // service lists `import_planning` (US-1430).
+  // A proof of the fake back alone before `openHydrated` (the compiled route must exist before the
+  // page opens): the service compiles nothing. The encart offers the import of a schedule to both,
+  // since the service lists `import_planning` (US-1430).
   if (!inService) {
     await compile(
       page.request,

@@ -358,7 +358,7 @@ def test_an_evaluation_or_a_review_of_a_marked_revision_is_never_written(
 def test_a_severity_and_the_figures_of_an_occurrence_are_signed(
     parents: Parents, owner: Engine
 ) -> None:
-    # Covers no requirement: the columns of EP-30 (migration 0044). An opportunity has a negative
+    # Covers no requirement: the columns of EP-30 (migration 0059). An opportunity has a negative
     # severity, recorded and retained; an opportunity realized a negative cost at occurrence, and
     # an occurrence that reopens more than it completes a negative earned value.
     negative = Decimal("-120.00")

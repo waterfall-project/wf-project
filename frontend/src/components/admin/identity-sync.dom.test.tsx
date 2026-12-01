@@ -136,7 +136,8 @@ describe("the reading of the accounts", () => {
     expect(router.refresh).toHaveBeenCalledTimes(2);
 
     // No report is asserted: the contract serves none for that task, so the test proves the end of
-    // the reading and the offer to read the screen anew, not the report that screen then shows (#984).
+    // the reading and the offer to read the screen anew, not the report that screen then shows
+    // (#984).
   });
 
   it("presents what the last reading did, the last administrator kept and reported, a person without an address named by her identifier at the provider, a person whose address an account holds named by that account, each by the motive of the catalogue [WF-ADM-0070-A]", async () => {

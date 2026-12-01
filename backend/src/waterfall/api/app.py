@@ -7,6 +7,8 @@ It serves the operations of the contract and nothing else: no documentation page
 interface (WF-ARC-0060). A path with a slash the contract does not write is not redirected.
 """
 
+import weakref
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
@@ -19,6 +21,7 @@ from waterfall.api import (
     amendments,
     audit,
     avatars,
+    backup_schedule,
     backups,
     calendars,
     comparison,
@@ -28,8 +31,10 @@ from waterfall.api import (
     estimate_indicators,
     estimate_lines,
     exports,
+    external_backup_locations,
     history,
     hourly_rates,
+    identity_sync_schedule,
     identity_syncs,
     imports,
     index_history,
@@ -82,6 +87,7 @@ from waterfall.api import (
 from waterfall.api.maintenance import MaintenanceMiddleware
 from waterfall.api.middleware import CorrelationMiddleware
 from waterfall.api.problems import install_problem_handlers
+from waterfall.api.status import StatusSources
 from waterfall.core.costs import interface as costs_interface
 from waterfall.core.estimate import interface as estimate_interface
 from waterfall.core.exchanges import interface as exchanges_interface
@@ -90,9 +96,10 @@ from waterfall.core.indicators import interface as indicators_interface
 from waterfall.core.planning import interface as planning_interface
 from waterfall.core.portfolio import interface as portfolio_interface
 from waterfall.core.risks import interface as risks_interface
+from waterfall.platform.metrics import Capacities
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import AsyncGenerator, Callable
     from contextlib import AbstractAsyncContextManager
 
     from waterfall.api.authentication import Services
@@ -117,14 +124,33 @@ EXTENDING = (
 )
 
 
-def create_app(services: Services, lifespan: Lifespan | None = None) -> FastAPI:
+def create_app(
+    services: Services,
+    lifespan: Lifespan | None = None,
+    capacities: Capacities | None = None,
+    sources: StatusSources | None = None,
+) -> FastAPI:
     """Build the application on its services: its routes, its correlation, its envelope of errors.
 
     Nothing is reached before a request needs it: a probe answers without the database or
     Keycloak. ``lifespan`` runs around the serving of the application: the process that opened
-    the services closes them by it (``api.main``).
+    the services closes them by it (``api.main``). Its metrics are its own, in a registry of the
+    process; ``capacities`` is the space the deployment declares, none by default (WF-OBS-0010).
+    ``sources`` is what the status screen reads besides the database: the operating parameters,
+    shipped by default, and Prometheus, none by default (WF-ADM-0130).
     """
     schema.declared()
+    observed = system.observed(services, capacities or Capacities(), sources or StatusSources())
+
+    @asynccontextmanager
+    async def around(application: FastAPI) -> AsyncGenerator[None]:
+        # The connections of the observation close first, before the services' lifespan ends.
+        async with AsyncExitStack() as stack:
+            if lifespan is not None:
+                await stack.enter_async_context(lifespan(application))
+            stack.callback(observed.close)
+            yield
+
     app = FastAPI(
         title="Waterfall API",
         version=__version__,
@@ -132,22 +158,28 @@ def create_app(services: Services, lifespan: Lifespan | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
         redirect_slashes=False,
-        lifespan=lifespan,
+        lifespan=around,
     )
+    # An application served without its lifespan (tests) closes them when it is collected.
+    weakref.finalize(app, observed.close)
     # Added first, run second: a refusal in maintenance carries the correlation of its request.
     app.add_middleware(MaintenanceMiddleware, maintenance=services.maintenance)
-    app.add_middleware(CorrelationMiddleware)
+    app.add_middleware(CorrelationMiddleware, metrics=observed.requests)
     install_problem_handlers(app)
     app.state.services = services
+    app.state.observed = observed
     app.include_router(system.router, prefix=PREFIX)
     app.include_router(me.router, prefix=PREFIX)
     app.include_router(avatars.router, prefix=PREFIX)
     app.include_router(users.router, prefix=PREFIX)
     app.include_router(identity_syncs.router, prefix=PREFIX)
+    app.include_router(identity_sync_schedule.router, prefix=PREFIX)
     app.include_router(access_roles.router, prefix=PREFIX)
     app.include_router(tasks.router, prefix=PREFIX)
     app.include_router(audit.router, prefix=PREFIX)
     app.include_router(backups.router, prefix=PREFIX)
+    app.include_router(backup_schedule.router, prefix=PREFIX)
+    app.include_router(external_backup_locations.router, prefix=PREFIX)
     app.include_router(restores.router, prefix=PREFIX)
     app.include_router(uploads.router, prefix=PREFIX)
     # The reference (EP-05): a router per story, each registered here from the start.

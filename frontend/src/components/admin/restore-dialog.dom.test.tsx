@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The restoration of the platform from a backup of the list (WF-ADM-0160, EP-02/L43c, US-0440): its
- * confirmation, by the identifier typed, the date stated and sent, the refusals told in it; then the
- * screen of its maintenance in place of the page, which follows the task while the platform serves,
- * then the probe (`Restoration`, `maintenance.tsx`). The restoration from a deposit is
+ * confirmation, by the identifier typed, the date stated and sent, the refusals told in it; then
+ * the screen of its maintenance in place of the page, which follows the task while the platform
+ * serves, then the probe (`Restoration`, `maintenance.tsx`). The restoration from a deposit is
  * `backup-deposit.dom.test.tsx`.
  */
 import { act, render, screen, within } from "@testing-library/react";
@@ -359,6 +359,54 @@ describe("the restoration of the platform", () => {
     );
   });
 
+  it("says the restoration abandoned, the maintenance kept, and follows the probe to its end once the operator lifted it [US-2940] [WF-ARC-0090-A]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    serve(
+      { [TASK]: "task_running" },
+      {
+        [HEALTH]: [
+          { status: 200, example: "liveness_maintenance_abandoned" },
+          { status: 200, example: "liveness_maintenance_abandoned" },
+          "liveness",
+        ],
+      },
+    );
+    render(backupList());
+    await confirmRestore(LAST_NIGHT);
+    const abandoned = await screen.findByRole("status", {
+      name: "Restauration abandonnée : la plateforme reste en maintenance",
+    });
+    expect(abandoned).toHaveTextContent("ne la quittera pas d’elle-même");
+    expect(abandoned).toHaveTextContent("lever la maintenance après vérification des bases");
+    expect(within(abandoned).queryByRole("link")).toBeNull();
+    // Nothing lifts it by itself: no wheel that turns.
+    expect(abandoned.querySelector(".animate-spin")).toBeNull();
+    await tick();
+    // The probe goes on: the maintenance kept is still said, not the end.
+    expect(screen.getByRole("status")).toHaveTextContent("La restauration a été abandonnée");
+    await tick();
+    expect(screen.getByRole("status")).toHaveTextContent("Restauration terminée");
+    expect(phases.shown).toContain("abandoned");
+  });
+
+  it("says the maintenance abandoned, not the session lost, when the task can no longer be read and the probe then says the maintenance kept [US-2940] [WF-ARC-0090-A]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    serve(
+      { [TASK]: { problem: { code: "SESSION_EXPIRED", status: 401 } } },
+      {
+        [HEALTH]: ["liveness", { status: 200, example: "liveness_maintenance_abandoned" }],
+      },
+    );
+    render(backupList());
+    await confirmRestore(LAST_NIGHT);
+    const abandoned = await screen.findByRole("status", {
+      name: "Restauration abandonnée : la plateforme reste en maintenance",
+    });
+    expect(abandoned).toHaveTextContent("ne la quittera pas d’elle-même");
+    expect(screen.queryByRole("status", { name: "Session terminée" })).toBeNull();
+    expect(phases.shown).toContain("abandoned");
+  });
+
   it("gives the page back with the motive of a restoration refused before the maintenance, no notice rendered for the phase of its refusal [WF-ADM-0160-A]", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     serve({ [TASK]: "task_restore_backup_newer_version" }, { [HEALTH]: "liveness" });
@@ -368,7 +416,8 @@ describe("the restoration of the platform", () => {
       "Cette sauvegarde vient d’une version plus récente que celle installée",
     );
     expect(screen.getByRole("button", { name: "Sauvegarder maintenant" })).toBeVisible();
-    // The notice was rendered while the task was waited for, never for the phase of the refusal (#1023).
+    // The notice was rendered while the task was waited for, never for the phase of the refusal
+    // (#1023).
     expect(phases.shown.length).toBeGreaterThan(0);
     expect(phases.shown).not.toContain("failed");
   });

@@ -26,10 +26,11 @@ import { DifferencesOnly } from "./differences-only";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 
-// Undo and redo of the grid of the planning, and the block pasted on it, wired on the history of the server (US-1450/L3,
-// WF-IHM-0110): what the buttons, the menu and the keys send, and how a refusal of the server is told
-// by the catalogue. The answers of the server are the examples of the contract; the contract cites
-// none for a change undone, the success being played against the service (`e2e/undo.spec.ts`).
+// Undo and redo of the grid of the planning, and the block pasted on it, wired on the history of
+// the server (US-1450/L3, WF-IHM-0110): what the buttons, the menu and the keys send, and how a
+// refusal of the server is told by the catalogue. The answers of the server are the examples of the
+// contract; the contract cites none for a change undone, the success being played against the
+// service (`e2e/undo.spec.ts`).
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
@@ -68,12 +69,17 @@ const PREFERENCES = {
 };
 const planning = example("nodes_planning") as NodeList;
 
-/** A refusal of the server for a state or a conflict: the problem an example of the contract states. */
+/**
+ * A refusal of the server for a state or a conflict: the problem an example of the contract states.
+ */
 function refused(name: string) {
   return { problem: example(name) as Problem & { readonly status: 409 } };
 }
 
-/** A refusal of the server for a token without session: the problem an example of the contract states. */
+/**
+ * A refusal of the server for a token without session: the problem an example of the contract
+ * states.
+ */
 function forbidden(name: string) {
   return { problem: example(name) as Problem & { readonly status: 403 } };
 }
@@ -343,7 +349,8 @@ describe("a block pasted on the grid of the planning, judged by the server", () 
     await userEvent.paste("Étude préliminaire\nRevue de câblage\n");
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     expect(dialog).toHaveTextContent("3 lignes seront écrites.");
-    // The block as copied; the front judges nothing of it. Nothing is written before the confirmation.
+    // The block as copied; the front judges nothing of it. Nothing is written before the
+    // confirmation.
     expect(client.calls.filter((call) => call.route === PREVIEW).map((call) => call.body)).toEqual([
       {
         target_node_id: first?.node_id,

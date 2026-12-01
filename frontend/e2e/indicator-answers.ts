@@ -3,10 +3,10 @@
 /**
  * What the service answers to the reads of the indicators screen, for the paths that hold what the
  * screen shows to it (US-1730, WF-ARC-0070-A): the same operation, for the same revision, the same
- * date and the same scope, read by the API under the token of the account of the run, and the figures
- * written as the front writes them — by `src/i18n/format.ts`, from the strings of the answer, never by a
- * sum, a ratio nor a rounding of the path. A figure of the screen that differs from its answer is the
- * front's own.
+ * date and the same scope, read by the API under the token of the account of the run, and the
+ * figures written as the front writes them — by `src/i18n/format.ts`, from the strings of the
+ * answer, never by a sum, a ratio nor a rounding of the path. A figure of the screen that differs
+ * from its answer is the front's own.
  */
 import { type APIRequestContext, type Browser, expect, type Locator } from "@playwright/test";
 
@@ -82,7 +82,9 @@ function reasonOf(value: Computable): string | undefined {
   return value.reason === null ? undefined : catalogue.enums.NotComputableReason[value.reason];
 }
 
-/** What a card shows for a value under `Computable`: written, or « Non calculable » and its reason. */
+/**
+ * What a card shows for a value under `Computable`: written, or « Non calculable » and its reason.
+ */
 function shown(value: Computable, write: (digits: string) => string): Shown {
   if (value.is_computable && value.value !== null) {
     return { text: write(value.value) };

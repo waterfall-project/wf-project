@@ -149,14 +149,28 @@ const ALLOWED_IN_CLIENT: readonly string[] = [
 // gives one; a map, from the GeoJSON registered with it, which no chart registers. Nor do
 // react-markdown and remark-gfm (US-0580/L3), which turn the text of a page of the help into
 // elements: an image would load from its address, and the panel of the help renders none
-// (`allowedElements` of `help-panel.tsx`), its links being its own, followed in it. The session of
-// the front (US-0350) does reach the network, and is examined for its own lists,
-// IDENTITY_MODULES and REDIS_MODULES: openid-client and jose speak to the identity provider,
-// @redis/client to Redis.
+// (`allowedElements` of `help-panel.tsx`), its links being its own, followed in it; nor in the view
+// of a text a user wrote (`markdown-view.tsx`, US-3740), whose links the user follows. Nor do those
+// of the editor of Markdown (US-3740): @tiptap/react, @tiptap/pm, @tiptap/starter-kit,
+// @tiptap/extension-link and @tiptap/markdown, on ProseMirror, marked and linkifyjs, edit a
+// document in the page — none of them calls the network, and the editor has no node of an image,
+// which alone would load an address. The session of the front (US-0350) does reach the network, and
+// is examined for its own lists, IDENTITY_MODULES and REDIS_MODULES: openid-client and jose speak
+// to the identity provider, @redis/client to Redis. @prometheus-io/client counts and writes
+// metrics, and reaches nothing (its gateway, which pushes over HTTP, is not used).
+// @stylistic/eslint-plugin (US-3880) measures the lines of the comments of the sources at lint
+// time, and reaches nothing.
 const DEPENDENCIES = [
+  "@prometheus-io/client",
   "@redis/client",
   "@tanstack/react-table",
   "@tanstack/virtual-core",
+  "@tiptap/extension-link",
+  "@tiptap/extension-list",
+  "@tiptap/markdown",
+  "@tiptap/pm",
+  "@tiptap/react",
+  "@tiptap/starter-kit",
   "class-variance-authority",
   "clsx",
   "echarts",
@@ -180,6 +194,7 @@ const DEV_DEPENDENCIES = [
   "@playwright/test",
   "@redocly/cli",
   "@stoplight/prism-cli",
+  "@stylistic/eslint-plugin",
   "@tailwindcss/postcss",
   "@testing-library/dom",
   "@testing-library/jest-dom",
@@ -303,11 +318,15 @@ describe("the network guard", { timeout: 60_000 }, () => {
     }
   });
 
-  it("lets the proxy of the bench reach node:http, and nothing else of the network", async () => {
+  it("lets the proxy of the bench reach node:http and node:https, and nothing else of the network", async () => {
     const BENCH = "bench/contract-proxy.ts";
     expect(await lint('import * as http from "node:http";\nexport default http;', BENCH)).toEqual(
       [],
     );
+    // The API in TLS on the Compose of production (US-2990).
+    expect(
+      await lint('import * as https from "node:https";\nexport default https;', BENCH),
+    ).toEqual([]);
     await refused(
       'export const answer = fetch("/api/v1/projects");',
       "no-restricted-globals",
@@ -319,7 +338,7 @@ describe("the network guard", { timeout: 60_000 }, () => {
       BENCH,
     );
     await refused(
-      'import * as client from "node:https";\nexport default client;',
+      'import * as client from "node:http2";\nexport default client;',
       "no-restricted-imports",
       BENCH,
     );
@@ -341,6 +360,33 @@ describe("the network guard", { timeout: 60_000 }, () => {
       2,
       expect.stringContaining(NETWORK),
     ]);
+  });
+
+  it("lets the point of metrics reach node:http, and nothing else of the network", async () => {
+    const METRICS = "src/metrics/serve.ts";
+    expect(await lint('import * as http from "node:http";\nexport default http;', METRICS)).toEqual(
+      [],
+    );
+    await refused(
+      'import * as client from "node:https";\nexport default client;',
+      "no-restricted-imports",
+      METRICS,
+    );
+    await refused(
+      'import * as client from "axios";\nexport default client;',
+      "no-restricted-imports",
+      METRICS,
+    );
+    await refused(
+      'export const answer = fetch("/api/v1/projects");',
+      "no-restricted-globals",
+      METRICS,
+    );
+    await refused(
+      'import * as http from "node:http";\nexport default http;',
+      "no-restricted-imports",
+      "src/metrics/front-metrics.ts",
+    );
   });
 
   it.each(SESSION_CLIENTS)(

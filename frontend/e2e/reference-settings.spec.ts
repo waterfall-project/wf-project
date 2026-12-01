@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
  * The screens of the settings of the risks and of the indicators (`/reference/risks`,
- * `/reference/indicators`): the risk matrix, the thresholds of the indices and the delay between two
- * reviews, against the fake back and, tagged `@shared`, against the service.
+ * `/reference/indicators`): the risk matrix, the thresholds of the indices and the delay between
+ * two reviews, against the fake back and, tagged `@shared`, against the service.
  *
  * The fake back keeps nothing and answers the first example of the operation whatever was written:
  * against it, the journey asserts the answer it shows. In service (`inService`) the journey asserts
- * what the service kept, read anew after a reload; it writes values valid on every run, so it can be
- * replayed on the same installation.
+ * what the service kept, read anew after a reload; it writes values valid on every run, so it can
+ * be replayed on the same installation.
  */
 import { expect } from "@playwright/test";
 

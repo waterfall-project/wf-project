@@ -3,8 +3,8 @@
 /**
  * The export of the Gantt as a PNG image (WF-IHM-0130, US-0530): its command beside the zoom, in
  * the corner of its header, and in the menu of a cell, the keyboard reaching it there; the probes
- * of its colours, which the image is drawn in (`gantt-image.ts`). Offered where the grid names where
- * the Gantt comes from, unavailable, saying why, when its image is too large for a canvas.
+ * of its colours, which the image is drawn in (`gantt-image.ts`). Offered where the grid names
+ * where the Gantt comes from, unavailable, saying why, when its image is too large for a canvas.
  */
 "use client";
 

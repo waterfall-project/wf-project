@@ -265,11 +265,34 @@ describe("the screens of the portfolio", () => {
     );
   });
 
+  it("says partial the amount of a key whose share is not computable, with the reason and the missing rates, and shows no percentage [US-3870]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /portfolio/cost-structure": "volume/portfolio_cost_structure_hourly_rate_missing",
+    };
+    const page = text(await render(CostStructurePage));
+    // The labour: the partial sum the server gives, the reason, the category and the year.
+    expect(page).toMatch(
+      /Reference budget by cost type .*Main-d'œuvre 1,466,004,477\.19 Partial — Hourly rate missing for the reference year\. Missing hourly rate: Ingénierie électrique — 2026 Not computable/,
+    );
+    // The cabling workshop computes nothing of its own: zero is the partial sum, never a share.
+    expect(page).toMatch(/Atelier de câblage 0\.00 Partial — .* Missing hourly rate: .* — 2026/);
+    // The share cell of the labour says not computable and carries no percentage.
+    expect(page).toMatch(/Main-d'œuvre [^%]*? Not computable (?!\d)/);
+    expect(page).not.toMatch(/Main-d'œuvre [^%]*?\d\s?%/);
+    // A key not computable without missing rates has a complete amount, never said partial.
+    for (const key of ["Débours", "Bureau d'études électricité"]) {
+      const cell = new RegExp(`${key} ([\\d,]+\\.\\d{2}) (?!Partial)`);
+      expect(page).toMatch(cell);
+    }
+  });
+
   it("opens the project of each of the heaviest risks the caller can open, names the other without a link, and fills the matrix [WF-PTF-0030-A]", async () => {
     const markup = await render(RisksPage);
     const page = text(markup);
     expect(page).toMatch(/Provisions of the identified risks .*104,325,697\.03/);
-    // Nine of the ten projects open; the tenth, the first of them, the caller cannot open (`can_open`).
+    // Nine of the ten projects open; the tenth, the first of them, the caller cannot open
+    // (`can_open`).
     expect(markup.match(/href="\/projects\/[\w-]+"/g)).toHaveLength(9);
     expect(markup).not.toContain('href="/projects/01926f3a-7c00-7000-8000-000300000119"');
     expect(page).toContain("Extension de la sous-station — Grenoble");
@@ -687,7 +710,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
 
 describe("the portfolio, the size of the pages of the list of projects", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await render(ProjectsPage, search);

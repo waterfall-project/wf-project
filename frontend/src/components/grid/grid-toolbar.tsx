@@ -16,7 +16,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { Columns3, ListTree, Search } from "lucide-react";
+import { Columns3, ListTree, PanelBottom, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type SubmitEvent, useRef } from "react";
 
@@ -51,17 +51,21 @@ import { type GridAddress, SEARCH_LENGTH } from "./query";
 import { UndoCommands, type UndoControl } from "./undo-commands";
 
 /**
- * The classes of the line of a bar that is not folded: it is never narrower than what it needs on
- * one line; with the filters of a tree it keeps the width of its frame instead, its controls giving
- * up their width down to their floor, and it scrolls sideways when even that does not hold; the
- * padding and the negative margin leave the focus ring of a button room without taller bar. A bar
+ * The classes of the line of a bar: a bar with the filters of a tree, or one folded — its filters
+ * in a panel under it, `folded` — never is narrower than its frame and scrolls sideways when what
+ * it holds does not fit; a folded one takes the whole width of its frame (`w-full`), the other no
+ * more than it (`max-w-full`). Any other is never narrower than what it needs on one line. A bar
  * that scrolls loses the least height a flex item has, so it never shrinks (`shrink-0`, US-2020,
  * #3089): in the column of a screen it is the frame of the grid that gives way, down to its floor.
+ * Its padding and its negative margin leave the focus ring of a button — 3 points, `ring-[3px]` of
+ * `Button` — room without taller bar: a bar that scrolls clips what overflows it on either axis,
+ * and 2 points would cut the ring (#3459).
  */
-function barClass(scrolling: boolean): string {
-  return scrolling
-    ? "-my-0.5 flex max-w-full shrink-0 items-center gap-2 overflow-x-auto py-0.5"
-    : "flex min-w-min max-w-full items-center gap-2";
+function barClass(scrolling: boolean, folded: boolean): string {
+  if (!scrolling && !folded) {
+    return "flex min-w-min max-w-full items-center gap-2";
+  }
+  return `-my-1 flex ${folded ? "w-full" : "max-w-full"} shrink-0 items-center gap-2 overflow-x-auto py-1`;
 }
 
 /** Nothing to do, for a panel that cannot be opened. */
@@ -113,6 +117,11 @@ export interface GridOutline {
 export interface GridToolbarProps {
   /** The columns the user may hide, in the order of the grid. */
   readonly columns: readonly ToggledColumn[];
+  /**
+   * « Colonnes par défaut » (US-3720): restore the columns shown and their widths as the grid has
+   * them by default; none, and the menu does not offer it.
+   */
+  readonly onDefaultColumns?: (() => void) | undefined;
   /** The search the address holds. */
   readonly search: string | undefined;
   /**
@@ -133,8 +142,8 @@ export interface GridToolbarProps {
    */
   readonly grid?: string | undefined;
   /**
-   * The width of the bar, as a CSS length: that of the frame of the table under it, undo and redo at
-   * its end, never wider than what holds it but for what it needs on one line; none, the whole
+   * The width of the bar, as a CSS length: that of the frame of the table under it, undo and redo
+   * at its end, never wider than what holds it but for what it needs on one line; none, the whole
    * width.
    */
   readonly width?: string | undefined;
@@ -143,13 +152,16 @@ export interface GridToolbarProps {
    * rows do not move (#2916/L4).
    */
   readonly covered?: boolean | undefined;
-  /** The commands the screen gives the bar, first in it: those of the work breakdown on its rows. */
+  /**
+   * The commands the screen gives the bar, first in it: those of the work breakdown on its rows.
+   */
   readonly commands?: ReactNode;
   /** The filters of a tree grid, as compact menus of the bar after its search (#2916/L6). */
   readonly treeFilters?: ReactNode;
   /**
    * For a flat table whose screen folds its filters into the bar: the button « Filtres (n) », the
-   * panel under the bar and the chips of the filters on (`filter-bar.tsx`); none, the bar as before.
+   * panel under the bar and the chips of the filters on (`filter-bar.tsx`); none, the bar as
+   * before.
    */
   readonly filters?: Filtering | undefined;
   /** Whether the panel of the filters is open, and how it opens and closes. */
@@ -161,11 +173,50 @@ export interface GridToolbarProps {
   readonly filterNames?: readonly string[] | undefined;
   /**
    * What the screen puts at the end of the bar, at its right edge, before undo and redo: the column
-   * of a year of the grid of the hourly rates, with its messages (US-2080, #3071). It takes the rest
-   * of the line and wraps on itself; the bar wraps it whole under the rest when the line is too
-   * short for it, rather than push the bar wider than its frame.
+   * of a year of the grid of the hourly rates, with its messages (US-2080, #3071). It takes the
+   * rest of the line and wraps on itself; the bar wraps it whole under the rest when the line is
+   * too short for it, rather than push the bar wider than its frame.
    */
   readonly ending?: ReactNode;
+  /**
+   * The button « Détails » (US-3740): whether the pane under the grid is open, the identifier of
+   * the pane it controls and how it toggles it; none, and the grid has no pane, and no button.
+   */
+  readonly details?: DetailsToggle | undefined;
+}
+
+/** What the button of the pane « Détails » knows of it. */
+export interface DetailsToggle {
+  readonly open: boolean;
+  readonly panel: string;
+  readonly onToggle: () => void;
+}
+
+/**
+ * The button that opens and closes the pane « Détails » under the grid; Shift and F2 open it too,
+ * and take the focus to it.
+ */
+function DetailsButton({ details }: { readonly details: DetailsToggle | undefined }) {
+  const t = useTranslations("grid.details");
+  if (details === undefined) {
+    return null;
+  }
+  return (
+    <CommandTooltip label={t("open")} help={t("help")} keys="Shift+F2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-expanded={details.open}
+        aria-controls={details.open ? details.panel : undefined}
+        className="h-7 text-xs"
+        onClick={details.onToggle}
+      >
+        <PanelBottom aria-hidden="true" />
+        {t("open")}
+      </Button>
+    </CommandTooltip>
+  );
 }
 
 /**
@@ -277,6 +328,7 @@ function OutlineMenu({ outline }: { readonly outline: GridOutline }) {
 /** Render the bar of a grid. */
 export function GridToolbar({
   columns,
+  onDefaultColumns,
   search,
   onSearch,
   undoable,
@@ -293,6 +345,7 @@ export function GridToolbar({
   address,
   filterNames,
   ending,
+  details,
 }: GridToolbarProps) {
   const filters = barFilters(
     filtering,
@@ -311,9 +364,7 @@ export function GridToolbar({
       data-grid-toolbar=""
       inert={covered}
       className={cn(
-        folded
-          ? "-my-0.5 flex w-full shrink-0 items-center gap-2 overflow-x-auto py-0.5"
-          : barClass(treeFilters !== undefined),
+        barClass(treeFilters !== undefined, folded),
         ending === undefined ? null : "flex-wrap",
         covered ? "invisible" : null,
       )}
@@ -363,9 +414,16 @@ export function GridToolbar({
               {column.label}
             </DropdownMenuCheckboxItem>
           ))}
+          {onDefaultColumns === undefined ? null : (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onDefaultColumns}>{t("defaults")}</DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {outline === undefined ? null : <OutlineMenu outline={outline} />}
+      <DetailsButton details={details} />
       {/* What the screen puts at the end takes the rest of the line, its content at the right
           edge; the bar wraps it whole under the rest when the line is too short for its widest
           piece, rather than crush the search or overflow the frame. */}

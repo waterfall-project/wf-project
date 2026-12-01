@@ -29,7 +29,10 @@ const WINDOWS = [
   { width: 911, height: 900 },
 ] as const;
 
-/** The column bound of a screen of settings or of consultation, in pixels (`--container-column`, 96rem). */
+/**
+ * The column bound of a screen of settings or of consultation, in pixels (`--container-column`,
+ * 96rem).
+ */
 const COLUMN = 1536;
 
 /** The box of an element in the page, measured. */
@@ -124,7 +127,8 @@ for (const size of WINDOWS) {
     });
     const read = reading.getByRole("button", { name: "Lire les comptes" });
     await expectAtTitle(reading, read, "« Lire les comptes »");
-    // The creation is the one filled command of its card, the reading outlined, its state in the body.
+    // The creation is the one filled command of its card, the reading outlined, its state in the
+    // body.
     const filled = await backgroundOf(create);
     expect(filled).not.toBe("rgba(0, 0, 0, 0)");
     expect(await backgroundOf(read), "the reading is outlined, not filled").not.toBe(filled);
@@ -133,8 +137,8 @@ for (const size of WINDOWS) {
         .getByText("Aucune lecture des comptes n’a encore abouti.")
         .or(reading.getByRole("time")),
     ).toBeVisible();
-    // The cards one under the other, none over the next; the card of the accounts takes the height of
-    // its content: it ends within its padding under the lowest text or control it shows.
+    // The cards one under the other, none over the next; the card of the accounts takes the height
+    // of its content: it ends within its padding under the lowest text or control it shows.
     const first = await box(accounts);
     const second = await box(reading);
     expect(first.bottom, "the accounts above the reading").toBeLessThanOrEqual(second.y);

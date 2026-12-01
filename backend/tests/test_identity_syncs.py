@@ -22,7 +22,8 @@ import pytest
 from access_rows import account, role
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm
-from sqlalchemy import select, update
+from sqlalchemy import QueuePool, event, func, select, update
+from sqlalchemy.orm import Session
 from support import ContractClient, Logs, Watching, bearer, nowhere
 from task_handlers import deposit, task
 
@@ -31,12 +32,17 @@ from waterfall.api.authentication import Services
 from waterfall.core.users.interface import (
     Skipped,
     SkippedAccount,
+    SkippedAddressHeld,
     SkippedPerson,
     SyncReport,
+    SyncScheduleWriting,
+    judged_sync_schedule,
     latest_report,
     record_report,
+    write_sync_schedule,
 )
 from waterfall.core.users.tables import IdentitySyncReport, UserAccount
+from waterfall.platform.audit import Act
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.keycloak import Keycloak, unavailable
 from waterfall.platform.keycloak_admin import KeycloakAdmin, LocalIdentity, ProviderAccount
@@ -46,7 +52,6 @@ from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
     from openapi_core import OpenAPI
-    from sqlalchemy.orm import Session
 
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.settings import ServiceSettings
@@ -99,6 +104,23 @@ def reported(
         report = SyncReport(task_id, finished_at, created, 1, 0, 2, skipped, ["o@x.org"])
         record_report(session, report)
     return task_id
+
+
+@pytest.mark.story("US-3040")
+@pytest.mark.requirement("WF-ADM-0070-A")
+def test_a_reading_on_demand_is_deposited_though_the_schedule_is_disabled(
+    api: ContractClient, database: Database, queue: TaskQueue, person: Person
+) -> None:
+    # The schedule governs what the platform reads of itself: « la lecture à la demande reste ».
+    with database.transaction() as session:
+        schedule = judged_sync_schedule(
+            SyncScheduleWriting(is_enabled=False, frequency="daily", at_time="01:30", weekday=None)
+        )
+        write_sync_schedule(session, schedule, 1, Act(None, utc_now()))
+    _, headers = person("users.write")
+    asked = api.post(SYNCS, headers=headers)
+    assert asked.status_code == 202, asked.text
+    assert UUID(asked.json()["task_id"]) in queue.waiting()
 
 
 @pytest.mark.requirement("WF-ARC-0090-A")
@@ -211,6 +233,54 @@ def test_the_report_read_is_that_of_the_latest_reading_ended(
     # The accounts not consulted, the report does not exist for the caller.
     _, outside = person("users.write")
     assert api.get(LATEST, headers=outside).status_code == 404
+
+
+@pytest.mark.story("US-3020")
+def test_the_accounts_a_report_names_are_read_in_one_request_however_many(
+    api: ContractClient, database: Database, queue: TaskQueue, person: Person
+) -> None:
+    # #979: the consultation reads the accounts the report names together — a federation set
+    # wrong would else give one request per account, by the thousands.
+    _, headers = person("users.read")
+    kept = [account(database, "Bernard", f"Dominique{rank}") for rank in range(30)]
+    holder = account(database, "Roux", "Camille")
+    statements: list[str] = []
+
+    def count(*arguments: object) -> None:
+        statements.append(str(arguments[2]))
+
+    def consulted(skipped: list[Skipped]) -> list[dict[str, object]]:
+        task_id = deposit(database, queue)
+        with database.transaction() as session:
+            record_report(session, SyncReport(task_id, utc_now(), 0, 0, 0, 0, skipped, []))
+        statements.clear()
+        event.listen(database.engine, "before_cursor_execute", count)
+        try:
+            response = api.get(LATEST, headers=headers)
+        finally:
+            event.remove(database.engine, "before_cursor_execute", count)
+        assert response.status_code == 200, response.text
+        return response.json()["skipped"]
+
+    one = consulted([SkippedAccount(kept[0], "LAST_ADMINISTRATOR")])
+    for_one = len(statements)
+    many = consulted(
+        [
+            *(SkippedAccount(user_id, "LAST_ADMINISTRATOR") for user_id in kept),
+            SkippedAddressHeld("kc-lou", holder, "ALREADY_EXISTS"),
+            SkippedAddressHeld("kc-noa", None, "ALREADY_EXISTS"),
+            HUGO,
+        ]
+    )
+    assert len(statements) == for_one
+    assert one[0]["first_name"] == "Dominique0"
+    assert [entry["first_name"] for entry in many] == [
+        *(f"Dominique{rank}" for rank in range(30)),
+        "Camille",
+        None,
+        "Hugo",
+    ]
+    assert [entry["user_id"] for entry in many[-3:]] == [str(holder), None, None]
 
 
 def anonymized(database: Database, user_id: UUID) -> None:
@@ -408,3 +478,39 @@ def test_what_waits_for_the_commit_runs_once_after_it_and_never_after_a_rollback
     with pytest.raises(UndoneError):
         rolled_back()
     assert ran == ["released"]
+
+
+@pytest.mark.story("US-3020")
+def test_what_waits_for_the_commit_runs_with_no_connection_of_the_database_lent(
+    database: Database, queue: TaskQueue
+) -> None:
+    # #977: what a reading asks of Keycloak once committed — the orphans removed, the identities
+    # given back — runs once the connection of its transaction is given back to the pool, the
+    # worker that ran the task holding none while Keycloak answers.
+    pool = database.engine.pool
+    assert isinstance(pool, QueuePool)
+    lent: list[int] = []
+    with database.transaction() as session:
+        after_commit(session, lambda: lent.append(pool.checkedout()))
+        assert session.scalar(select(func.count()).select_from(UserAccount)) is not None
+        assert pool.checkedout() == 1
+    assert lent == [0]
+
+    def reading(session: Session, _task: Task) -> dict[str, int]:
+        after_commit(session, lambda: lent.append(pool.checkedout()))
+        return {}
+
+    task_id = deposit(database, queue)
+    assert Worker(database, queue, {"identity_sync": reading}, "worker").run_task(task_id)
+    assert task(database, task_id).status == "succeeded"
+    assert lent == [0, 0]
+
+
+@pytest.mark.story("US-3020")
+def test_what_is_registered_in_a_session_with_no_transaction_begun_is_refused(
+    database: Database,
+) -> None:
+    # #977: a session that has begun nothing has no end to wait for; the action would never run, and
+    # is refused rather than dropped in silence.
+    with Session(database.engine) as session, pytest.raises(RuntimeError, match="no transaction"):
+        after_commit(session, lambda: None)

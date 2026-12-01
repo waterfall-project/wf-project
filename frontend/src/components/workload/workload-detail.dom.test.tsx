@@ -82,7 +82,8 @@ afterEach(() => {
 describe("the detail of the workload by role and by task", () => {
   it("is a tree grid from the role to the task, a column for each month of the plan, the totals of the plan at its foot [WF-DEV-0090-A]", () => {
     // Propre à l'US : l'écran du plan de charge présente ce détail sous l'histogramme, en grille
-    // arborescente du rôle à la tâche, une colonne par mois, en lecture seule ; la grille ne somme rien.
+    // arborescente du rôle à la tâche, une colonne par mois, en lecture seule ; la grille ne somme
+    // rien.
     const plan = firstRole(3);
     render(grid(plan));
     const treegrid = screen.getByRole("treegrid", {

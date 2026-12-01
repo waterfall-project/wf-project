@@ -294,7 +294,8 @@ function curves(
   };
 }
 
-// These tests carry the criteria of US-2160 on the presentation of the charts (axes, symbols of the preference).
+// These tests carry the criteria of US-2160 on the presentation of the charts (axes, symbols of the
+// preference).
 describe("the presentation common to the charts (#3097)", () => {
   const ordinate = {
     axisLine: { show: false },
@@ -422,9 +423,9 @@ describe("the cumulative curves", () => {
   });
 
   it("lists the cash out by month the API gives with the payment delays, the shifted points as given [WF-IND-0100-A]", () => {
-    // The first six points of each series, the months of the cash out entire: the two thousand points
-    // of the example are as many rows of the table of the values, which this test does not read
-    // (docs/dev/typescript.md, defect 23).
+    // The first six points of each series, the months of the cash out entire: the two thousand
+    // points of the example are as many rows of the table of the values, which this test does not
+    // read (docs/dev/typescript.md, defect 23).
     const { data } = curves("cost_curve_payment_delays", (data) => ({
       ...data,
       series: data.series.map((series) => ({ ...series, points: series.points.slice(0, 6) })),
@@ -449,8 +450,8 @@ describe("the cumulative curves", () => {
 
   it("lists the cash out in a table a screen reader reads as such", async () => {
     // The check of the axis on its own, on a window of the rows — three points of each series,
-    // three of the forty-three months — rather than on the whole of the example (docs/dev/typescript.md,
-    // defect 23): the rows of a table are alike.
+    // three of the forty-three months — rather than on the whole of the example
+    // (docs/dev/typescript.md, defect 23): the rows of a table are alike.
     const { container } = curves("cost_curve_payment_delays", (data) => ({
       ...data,
       series: data.series.map((series) => ({ ...series, points: series.points.slice(0, 3) })),

@@ -52,8 +52,8 @@ export function ValuesFilter<Value extends string>({
   readonly chosen: readonly Value[];
   /**
    * One of the `values` that the address writes under a parameter of its own, `true` when checked
-   * (« Sans rôle », `without_access_role`), beside the others, in union with them; it does not count
-   * among the values of the filter (`exhaustive`).
+   * (« Sans rôle », `without_access_role`), beside the others, in union with them; it does not
+   * count among the values of the filter (`exhaustive`).
    */
   readonly flag?: { readonly value: Value; readonly name: string } | undefined;
 }) {

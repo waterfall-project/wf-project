@@ -23,7 +23,7 @@ test("an address that leads nowhere shows the screen not found, inside the shell
   await page.getByRole("link", { name: "Retour à l’accueil" }).click();
   // The home is the list of projects.
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste des projets");
 });
 
 test("an address that names no project shows the same screen not found", async ({ page }) => {

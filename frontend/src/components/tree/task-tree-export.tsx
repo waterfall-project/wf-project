@@ -29,7 +29,9 @@ import {
 } from "@/components/tasks/task-tracker";
 import { taskAim } from "@/components/tasks/tracking";
 
-/** What the export reads: the project, the revision, the level shown and the offer of the command. */
+/**
+ * What the export reads: the project, the revision, the level shown and the offer of the command.
+ */
 export interface TaskTreeExportProps {
   readonly projectId: string;
   readonly revisionId: string;
@@ -42,8 +44,8 @@ export interface TaskTreeExportProps {
 export function TaskTreeExport({ projectId, revisionId, depth, offer }: TaskTreeExportProps) {
   const t = useTranslations();
   const track = useTrackTask();
-  // The task started, which the button waits for (WF-IHM-0080, #3103) — else, mounted anew, the image
-  // of the revision that is still drawn (#3404).
+  // The task started, which the button waits for (WF-IHM-0080, #3103) — else, mounted anew, the
+  // image of the revision that is still drawn (#3404).
   const aim = taskAim("export", revisionId, "task_tree_image");
   const [taskId, setTaskId] = useState<string>();
   const found = useRunningTask(aim);

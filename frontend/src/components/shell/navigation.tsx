@@ -241,7 +241,7 @@ function PlatformBlock({
     toggle(undefined);
   }
   const rail = state === "collapsed" && !isMobile;
-  const label = t(group.label);
+  const label = t(group.label satisfies FunctionGroup["label"]);
   const Icon = GROUP_ICONS[group.label];
   return (
     <Collapsible
@@ -318,7 +318,7 @@ function PlatformSection({
     .map((group) => ({
       group,
       entries: functionEntries(group.functions, "platform", undefined, pathname, (fn) =>
-        t(fn.label),
+        t(fn.label satisfies NavigationFunction["label"]),
       ),
     }))
     .filter((block) => block.entries.length > 0);
@@ -359,7 +359,7 @@ function NavigationGroups({ permissions, remembered }: NavigationProps) {
   );
   const groups = permissions === "unreadable" ? diagnosticGroups() : readableGroups(permissions);
   const functions = groups.flatMap((group) => group.functions);
-  const name: Naming = (fn) => t(fn.label);
+  const name: Naming = (fn) => t(fn.label satisfies NavigationFunction["label"]);
   const projectEntries: Entry[] = [
     ...groups.flatMap((group): Entry[] =>
       group.route === undefined
@@ -368,7 +368,7 @@ function NavigationGroups({ permissions, remembered }: NavigationProps) {
             {
               key: group.code,
               href: group.route,
-              label: t(group.label),
+              label: t(group.label satisfies FunctionGroup["label"]),
               icon: GROUP_ICONS[group.label],
               current: group.route === pathname ? "page" : false,
             },

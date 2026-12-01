@@ -6,6 +6,7 @@ The refusals are tried as the service meets them — by a role of the service, t
 connect as — and as the owner of the tables, whom only the trigger stops (WF-SEC-0030).
 """
 
+import json
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, cast
@@ -35,6 +36,7 @@ from waterfall.platform.audit import (
     Inscription,
     forget_account,
     record,
+    record_all,
 )
 from waterfall.platform.logs import logging_context
 
@@ -137,6 +139,30 @@ def test_two_inscriptions_of_one_instant_are_ordered_as_they_were_written(
 ) -> None:
     written = [inscribe(database, role_created()) for _ in range(5)]
     assert sorted(written) == written
+
+
+@pytest.mark.requirement("WF-SEC-0030-A")
+def test_several_actions_are_inscribed_by_one_write_in_their_order_or_none_is(
+    database: Database,
+) -> None:
+    objects = [AuditObject("backup", uuid4(), None) for _ in range(3)]
+    several = [role_created(audited=each, action="backup", actor=None) for each in objects]
+    with logging_context(correlation_id=CORRELATION), database.transaction() as session:
+        record_all(session, [])
+        record_all(session, several)
+    with database.transaction() as session:
+        written = session.scalars(select(AuditEntry).order_by(AuditEntry.id)).all()
+    assert [entry.object_id for entry in written] == [each.object_id for each in objects]
+    assert {entry.correlation_id for entry in written} == {CORRELATION}
+    # One that breaks a rule of the journal inscribes none of them.
+    broken = [*several, role_created(params={"token": "abc"})]
+    with (
+        pytest.raises(AuditError, match="secret"),
+        logging_context(correlation_id=CORRELATION),
+        database.transaction() as session,
+    ):
+        record_all(session, broken)
+    assert count(database) == 3
 
 
 def test_an_inscription_is_lost_with_the_action_whose_transaction_is_rolled_back(
@@ -302,6 +328,42 @@ def test_the_name_of_an_account_that_is_not_anonymized_stays_in_the_journal(
 
 
 @pytest.mark.requirement("WF-SEC-0030-A")
+@pytest.mark.story("US-2960")
+def test_only_the_owner_anonymising_a_copy_forgets_the_name_of_an_account_not_anonymized(
+    database: Database, owner: Engine
+) -> None:
+    # The anonymisation of a copy keeps its administrators active, not anonymised, and forgets their
+    # names (#4068): the transaction tells it the database, by ``waterfall.anonymizing_copy``, which
+    # the trigger admits of the owner of the tables alone, the role the command signs in as
+    # (migration 0057). The role of the service, the API's, may pose the setting as any role may:
+    # the trigger still refuses it to forget the name of an account that is not anonymised.
+    hold_account(database, CLAIRE.user_id, is_anonymized=False)
+    claire = AuditObject("user", CLAIRE.user_id, "Claire Martin")
+    inscribe(database, role_created(action="user_update", audited=claire))
+    copy = "SELECT set_config('waterfall.anonymizing_copy', 'on', true)"
+    forget = "UPDATE audit_entry SET actor_display_name = NULL, object_label = NULL"
+    with database.engine.connect() as connection:
+        connection.execute(text(copy))
+        with pytest.raises(IntegrityError) as raised:
+            connection.execute(text(forget))
+        connection.rollback()
+    assert isinstance(raised.value.orig, psycopg.errors.RestrictViolation)
+    assert "forgets the name of an anonymised account alone: UPDATE refused" in str(raised.value)
+    (row,) = rows(database)
+    assert (row["actor_display_name"], row["object_label"]) == ("Claire Martin", "Claire Martin")
+    with owner.begin() as connection:
+        connection.execute(text(copy))
+        connection.execute(text(forget))
+    (row,) = rows(database)
+    assert (row["actor_display_name"], row["object_label"]) == (None, None)
+    # The setting is local to its transaction: the next one, the owner's too, is refused again.
+    inscribe(database, role_created(action="user_update", audited=claire))
+    with pytest.raises(IntegrityError) as raised, owner.begin() as connection:
+        connection.execute(text(f"{forget} WHERE actor_display_name IS NOT NULL"))
+    assert "forgets the name of an anonymised account alone: UPDATE refused" in str(raised.value)
+
+
+@pytest.mark.requirement("WF-SEC-0030-A")
 def test_the_name_of_another_account_stays_when_an_account_is_anonymized(
     database: Database,
 ) -> None:
@@ -379,6 +441,34 @@ def test_an_anonymized_account_is_named_by_no_inscription_whose_number_dates_and
     ]
     assert after == forgotten
     assert [row["actor_display_name"] for row in after] == [None, "Paul Durand", "Paul Durand"]
+
+
+@pytest.mark.requirement("WF-SEC-0030-A")
+def test_an_anonymized_account_is_forgotten_as_the_contributor_it_was_and_no_other_is(
+    database: Database,
+) -> None:
+    # A project manager inscribed is named by its account (#4127): once that account anonymised,
+    # the inscription no longer bears its name, as the database lets the service forget it; the
+    # contributor of an account that is not anonymised keeps its own.
+    paul = AuditActor(uuid4(), "Paul Durand")
+    hold_account(database, CLAIRE.user_id, is_anonymized=True)
+    hold_account(database, paul.user_id, is_anonymized=False)
+    project = AuditProject(uuid4(), "PRJ-001", "Modernisation du poste de commande")
+    for named in (CLAIRE, paul):
+        contributor = AuditObject("contributor", named.user_id, named.display_name)
+        inscribe(
+            database,
+            role_created(
+                action="project_manager_add", actor=paul, audited=contributor, project=project
+            ),
+        )
+    with logging_context(correlation_id=CORRELATION), database.transaction() as session:
+        forget_account(session, CLAIRE.user_id)
+    after = {row["object_id"]: row["object_label"] for row in rows(database)}
+    assert after == {str(CLAIRE.user_id): None, str(paul.user_id): "Paul Durand"}
+    with pytest.raises(IntegrityError) as raised, database.engine.begin() as connection:
+        connection.execute(text("UPDATE audit_entry SET object_label = NULL"))
+    assert isinstance(raised.value.orig, psycopg.errors.RestrictViolation)
 
 
 def test_an_account_forgotten_twice_is_forgotten_once(database: Database) -> None:
@@ -460,3 +550,59 @@ def test_no_endpoint_modifies_or_deletes_an_inscription(
     for path, item in served.items():
         for method, operation in item.items():
             assert declared[operation["operationId"]] == (method.upper(), path)
+
+
+def reached_schemas(node: object, schemas: dict[str, Any], seen: set[str]) -> set[str]:
+    """Name the schemas a piece of the contract refers to, those they refer to in turn included."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        for key, value in cast("dict[str, Any]", node).items():
+            name = value.rsplit("/", 1)[-1] if key == "$ref" and isinstance(value, str) else None
+            if name is None:
+                found |= reached_schemas(value, schemas, seen)
+            elif name not in seen:
+                seen.add(name)
+                found |= {name} | reached_schemas(schemas[name], schemas, seen)
+    elif isinstance(node, list):
+        for each in cast("list[Any]", node):
+            found |= reached_schemas(each, schemas, seen)
+    return found
+
+
+@pytest.mark.requirement("WF-SEC-0030-A")
+@pytest.mark.requirement("WF-ADM-0190-A")
+def test_no_operation_of_the_whole_contract_writes_an_inscription(
+    contract: OpenAPI, services: Services
+) -> None:
+    # « Aucun écran ni endpoint ne permet de modifier ou de supprimer une inscription » et
+    # « Aucune commande de la vue ne modifie ni ne supprime une inscription », constatés sur chaque
+    # opération du contrat, telle que le service la sert : les deux opérations qui nomment le
+    # journal le lisent ; aucune opération qui écrit — POST, PUT, PATCH, DELETE — ne prend, dans
+    # son chemin, sa requête ou son corps, une inscription, une facette, l'identifiant d'une
+    # inscription ni aucun schéma du journal.
+    served = create_app(services).openapi()
+    schemas = cast("dict[str, Any]", served["components"]["schemas"])
+    assert {name for name in operations(contract) if "audit" in name.lower()} == {
+        "listAuditEvents",
+        "listAuditFacets",
+    }
+    writing = 0
+    for path, item in cast("dict[str, Any]", served["paths"]).items():
+        for method, operation in cast("dict[str, Any]", item).items():
+            if method.upper() == "GET":
+                continue
+            writing += 1
+            asked = {
+                "parameters": operation.get("parameters", []),
+                "body": operation.get("requestBody"),
+            }
+            journal = {
+                name
+                for name in reached_schemas(asked, schemas, set())
+                if name.startswith("Audit") and name != "Audit"
+            }
+            where = f"{method.upper()} {path}"
+            assert "audit-events" not in path, where
+            assert not journal, (where, journal)
+            assert "audit_event_id" not in json.dumps(asked), where
+    assert writing > 50

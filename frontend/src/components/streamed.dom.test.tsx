@@ -83,7 +83,9 @@ function Screen({
   );
 }
 
-/** The read of a content by the render itself, as a boundary of suspense without `Streamed` does. */
+/**
+ * The read of a content by the render itself, as a boundary of suspense without `Streamed` does.
+ */
 function Plain({ content }: { readonly content: Promise<ReactNode> }) {
   return use(content);
 }

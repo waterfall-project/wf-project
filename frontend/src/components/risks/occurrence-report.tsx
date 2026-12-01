@@ -4,13 +4,13 @@
  * The report of the occurrence of a risk, shown in the confirmation of « Déclarer survenu »
  * (US-0680, US-3140, WF-RIS-0060, WF-IHM-0110): the report of the merge of what the own estimate
  * designates, in the order of what the occurrence does to the main structure — what it adds and
- * modifies, and the tasks it abandons, kept (`Differences`, in the marks `+`, `-`, `M` of the diff of
- * the grids); the tasks it completes and the earned value they bring at once; the completed tasks it
- * reopens and the earned value that falls back; the provision withdrawn from the remaining to commit;
- * the motives that refuse it, with which the declaration is not offered. A declaration asked while no
- * revision is in progress says it first creates one by copy (`creates_current_revision`). The two
- * signals of EP-08, an own estimate starting before the day of the declaration and the tasks a graft
- * redated, are gone with the graft (#4133, #4134).
+ * modifies, and the tasks it abandons, kept (`Differences`, in the marks `+`, `-`, `M` of the diff
+ * of the grids); the tasks it completes and the earned value they bring at once; the completed
+ * tasks it reopens and the earned value that falls back; the provision withdrawn from the remaining
+ * to commit; the motives that refuse it, with which the declaration is not offered. A declaration
+ * asked while no revision is in progress says it first creates one by copy
+ * (`creates_current_revision`). The two signals of EP-08, an own estimate starting before the day
+ * of the declaration and the tasks a graft redated, are gone with the graft (#4133, #4134).
  *
  * The front computes nothing of the report: the differences are in the order received, and the
  * amounts are the ones the server rendered.
@@ -24,7 +24,7 @@ import { readRiskOccurrenceReport } from "@/api/actions/risks";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { type ObjectNames, OutcomeNotice } from "@/components/commands/outcome-notice";
-import { Differences } from "@/components/exchanges/import-report";
+import { Differences } from "@/components/exchanges/report-tables";
 import { useCurrency } from "@/currency/context";
 import { formatMoney } from "@/i18n/format";
 import { problemMessage } from "@/i18n/problem";

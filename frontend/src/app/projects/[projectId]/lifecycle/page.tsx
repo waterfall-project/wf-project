@@ -47,7 +47,6 @@ function LifecycleHeader({ project }: { readonly project: Project }) {
     <PageHeader
       title={t("functions.lifecycle")}
       icon={FUNCTION_ICONS.lifecycle}
-      density={FUNCTION_DENSITY.lifecycle}
       subtitle={
         <span className="inline-flex items-center gap-2">
           {t("projectFacts.state")}

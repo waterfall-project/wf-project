@@ -196,9 +196,10 @@ def test_the_server_starts_once_the_control_of_its_volume_has_passed(
     """
     found = services(path)
     server, volume = found["postgres"], found["postgres-volume"]
-    assert server["volumes"] == ["postgres-data:/var/lib/postgresql"]
-    assert server["depends_on"] == {
-        "postgres-volume": {"condition": "service_completed_successfully"}
+    # In production, its certificate and its access besides (US-2840, test_transport_trial.py).
+    assert server["volumes"][0] == "postgres-data:/var/lib/postgresql"
+    assert server["depends_on"]["postgres-volume"] == {
+        "condition": "service_completed_successfully"
     }
     assert volume["image"] == server["image"]
     assert volume["entrypoint"] == ["/bin/sh", "/postgres-volume.sh"]
@@ -231,7 +232,8 @@ def test_service_up_prints_the_log_of_the_control_when_the_platform_does_not_sta
 ) -> None:
     """US-1130: `up --detach` shows no log; a start that fails prints the refusal, if any."""
     workstation = Workstation(tmp_path)
-    done = workstation.make(workstation.main, "service-up", extra={"FAIL_CODE": "1"})
+    # The stand-in of uv would stand for wftools.retried, and play no docker: the command alone.
+    done = workstation.make(workstation.main, "service-up", "RETRIED=", extra={"FAIL_CODE": "1"})
     assert done.returncode != 0
     asked = docker_asked(workstation.logged())
     assert len(asked) == 2, asked

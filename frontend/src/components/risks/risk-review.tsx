@@ -2,28 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * « Réexaminer », in the detail of a risk (US-0520, WF-RIS-0010, WF-RIS-0020): the act by which the
- * user confirms or modifies the probability and the state of a risk, dated of the day it is made. The
- * command follows `review` as the risk lists it — absent, nothing; unavailable, described by the
- * conditions it lacks, `risk_not_occurred` for a risk occurred, from which no transition goes —; its
- * form is opened like the others of the risk (`risk-dialog.tsx`).
+ * user confirms or modifies the probability and the state of a risk, dated of the day it is made.
+ * The command follows `review` as the risk lists it — absent, nothing; unavailable, described by
+ * the conditions it lacks, `risk_not_occurred` for a risk occurred, from which no transition
+ * goes —; its form is opened like the others of the risk (`risk-dialog.tsx`).
  *
  * The form starts from the probability and the state the risk holds, so that pressing the button
  * with no change is a confirmation, which the API dates and adds to the history of the reviews. The
- * states it offers are those the contract lets a review retain (`RiskReviewWrite.state`): identified
- * and dismissed, a risk dismissed coming back to identified. A risk dismissed whose category of
- * provision is no longer active (`provision_cost_category_is_active`) is asked another for its return,
- * among the active ones, when there is more than one — one alone is retained without being asked —,
- * and only if the state retained is identified. The probability is entered as a percentage and sent
- * as the ratio of the contract; a refusal by field is said at its field, in percentages; any other —
- * a risk occurred (409), the return refused for want of an active category or of a task, the version
- * stale (412) — is told under the form (`ReferenceForm`), which stays open.
+ * states it offers are those the contract lets a review retain (`RiskReviewWrite.state`):
+ * identified and dismissed, a risk dismissed coming back to identified. A risk dismissed whose
+ * category of provision is no longer active (`provision_cost_category_is_active`) is asked another
+ * for its return, among the active ones, when there is more than one — one alone is retained
+ * without being asked —, and only if the state retained is identified. The probability is entered
+ * as a percentage and sent as the ratio of the contract; a refusal by field is said at its field,
+ * in percentages; any other — a risk occurred (409), the return refused for want of an active
+ * category or of a task, the version stale (412) — is told under the form (`ReferenceForm`), which
+ * stays open.
  *
  * A risk whose own estimate is pruned or in arrears lists `review` unavailable for that sole reason
- * (`own_estimate_whole`, `own_estimate_up_to_date`): the command stays pressable, and its press first
- * recomposes and updates the own estimate (`OwnEstimateStep`, US-3140) — without a question when the
- * update signals nothing —, then opens the form on the risk read again, whose severity it presents
- * recomputed. An update that keeps a value against the project is presented to confirm; the review
- * that dismisses the risk asks no update, and the step offers to go to it directly.
+ * (`own_estimate_whole`, `own_estimate_up_to_date`): the command stays pressable, and its press
+ * first recomposes and updates the own estimate (`OwnEstimateStep`, US-3140) — without a question
+ * when the update signals nothing —, then opens the form on the risk read again, whose severity it
+ * presents recomputed. An update that keeps a value against the project is presented to confirm;
+ * the review that dismisses the risk asks no update, and the step offers to go to it directly.
  *
  * The write under way and the answer are those of the commands of the risk (`RiskCommands`), which
  * outlive the detail: this command only tells them.
@@ -57,8 +58,8 @@ type Risk = components["schemas"]["Risk"];
 type Retained = components["schemas"]["RiskReviewWrite"]["state"];
 
 /**
- * Every state a review may retain, in the order of the contract: one the contract adds fails the type
- * check until it is here.
+ * Every state a review may retain, in the order of the contract: one the contract adds fails the
+ * type check until it is here.
  */
 const EVERY_RETAINED: Readonly<Record<Retained, number>> = { identified: 0, dismissed: 1 };
 
@@ -111,8 +112,8 @@ function ReviewForm({
   const detail = useTranslations("risks.detail");
   const locale = useLocale();
   const currency = useCurrency();
-  // The category is asked of a risk dismissed whose own is no longer active, when the return has more
-  // than one to choose: with one alone the server retains it, with none it refuses the return.
+  // The category is asked of a risk dismissed whose own is no longer active, when the return has
+  // more than one to choose: with one alone the server retains it, with none it refuses the return.
   const asks = risk.state === "dismissed" && !risk.provision_cost_category_is_active;
   const choices = categories.length > 1 && asks ? categories : undefined;
   const fields: FormField[] = [

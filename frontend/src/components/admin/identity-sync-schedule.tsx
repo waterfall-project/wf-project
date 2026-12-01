@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The periodicity of the reading of the accounts of the identity provider, on the screen of the
- * accounts (US-0703, WF-ADM-0070): what the server reads of it — on or suspended, how often, on which
- * day, at what time in universal time — and, to a session that may modify the accounts (`users.write`),
- * its form, in the dialog of the forms of the reference data (`ReferenceForm`).
+ * accounts (US-0703, WF-ADM-0070): what the server reads of it — on or suspended, how often, on
+ * which day, at what time in universal time — and, to a session that may modify the accounts
+ * (`users.write`), its form, in the dialog of the forms of the reference data (`ReferenceForm`).
  *
  * The form writes the schedule whole (`setIdentitySyncSchedule` is a `PUT`), from the version it
  * opened on, as the schedule of the backups does (`BackupScheduleSection`): the time is entered in
- * universal time, and the local time it stands for today is said beside it. The answer takes the place
- * of what the screen shows as long as it is newer than the schedule read (`lock_version`), and the page
- * is read anew; the command that opens the form waits while a write of a dialog closed is under way
- * (#661). A refusal by field is said at its field, any other under the form. Every prop is data
- * (défaut n° 12 de `typescript.md`).
+ * universal time, and the local time it stands for today is said beside it. The answer takes the
+ * place of what the screen shows as long as it is newer than the schedule read (`lock_version`),
+ * and the page is read anew; the command that opens the form waits while a write of a dialog closed
+ * is under way (#661). A refusal by field is said at its field, any other under the form. Every
+ * prop is data (défaut n° 12 de `typescript.md`).
  */
 "use client";
 
@@ -90,8 +90,8 @@ function draftOf(schedule: IdentitySyncSchedule): Draft {
 }
 
 /**
- * The schedule the form writes, whole, from the values checked and the version it opened on: the day
- * of a weekly schedule alone, none otherwise.
+ * The schedule the form writes, whole, from the values checked and the version it opened on: the
+ * day of a weekly schedule alone, none otherwise.
  */
 function scheduleOf(values: Draft, lockVersion: number): IdentitySyncSchedule {
   // The field offers the two frequencies alone: any value but the weekly one is the daily one.
@@ -129,7 +129,9 @@ function ScheduleForm({
   const t = useTranslations("admin.schedule");
   const s = useTranslations("admin.identitySync.schedule");
   const frequencies = useTranslations("enums.IdentitySyncSchedule.frequency");
-  /** The local time a time typed stands for, said beside it (the local day too for a weekly one). */
+  /**
+   * The local time a time typed stands for, said beside it (the local day too for a weekly one).
+   */
   const localTime = (draft: Draft) => {
     const weekday = Number(draft[WEEKDAY]);
     const weekly = draft[FREQUENCY] === "weekly" && weekday >= 1 && weekday <= 7;
@@ -200,9 +202,10 @@ function ScheduleForm({
 }
 
 /**
- * The periodicity of the reading of the accounts under its title and, to a session that may modify the
- * accounts, the command that opens its form; the answer of the server shown while it is newer than the
- * schedule read. The command waits, inactive and saying why, while a write is under way (#661).
+ * The periodicity of the reading of the accounts under its title and, to a session that may modify
+ * the accounts, the command that opens its form; the answer of the server shown while it is newer
+ * than the schedule read. The command waits, inactive and saying why, while a write is under way
+ * (#661).
  */
 export function IdentitySyncScheduleSection({
   schedule,

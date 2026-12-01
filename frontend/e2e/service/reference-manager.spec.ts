@@ -7,22 +7,22 @@
  *
  * - Of WF-INTF-0020-A, its sentence on the settings of FBS-3.1 to FBS-3.4: the manager creates or
  *   sets each of the nine objects from its screen — nodes of the organisation, roles of resources,
- *   calendars, natures and categories of cost, hourly rates, the correspondence of the extraction of
- *   the actual costs, the bounds of the risk matrix, the thresholds of the indices and the delay
+ *   calendars, natures and categories of cost, hourly rates, the correspondence of the extraction
+ *   of the actual costs, the bounds of the risk matrix, the thresholds of the indices and the delay
  *   between two reviews — and reads what it wrote after the page is read anew. The views of the
  *   portfolio and the project the manager is no contributor of are EP-11's.
  * - Of WF-ADM-0020-A, its two sentences: a role composed of `cost_settings.write` and `users.write`
  *   lets one account create a nature of cost and a local account; a role that holds all of the
- *   manager but `resource_settings.write` reads the roles of resources and is refused their creation
- *   (403 `PERMISSION_MISSING`, the permission named).
+ *   manager but `resource_settings.write` reads the roles of resources and is refused their
+ *   creation (403 `PERMISSION_MISSING`, the permission named).
  *
  * The predefined role holds `risk_settings.write` and `indicator_settings.write` (the back seeds
- * them, #2187): the account of the path holds « Manager » alone, which suffices for the nine objects
- * (WF-INTF-0020-A). The accounts are the paths' own; what a path writes is deactivated at its end
- * (the correspondence and the rate are written the same on each run), for the lists to stay short on
- * an installation that is played again. The role made to measure, which holds the reads too, is the
- * matter of #2188. The first path reads and rewrites singletons the `@shared` paths write
- * too: it is tagged `@realm-wide`, to play alone once they are done.
+ * them, #2187): the account of the path holds « Manager » alone, which suffices for the nine
+ * objects (WF-INTF-0020-A). The accounts are the paths' own; what a path writes is deactivated at
+ * its end (the correspondence and the rate are written the same on each run), for the lists to stay
+ * short on an installation that is played again. The role made to measure, which holds the reads
+ * too, is the matter of #2188. The first path reads and rewrites singletons the `@shared` paths
+ * write too: it is tagged `@realm-wide`, to play alone once they are done.
  */
 import { randomBytes } from "node:crypto";
 
@@ -31,7 +31,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { WORKING } from "../bounds";
 import { openFilters } from "../check-menu";
 import { compileAnswered } from "../compile";
-import { openMenu } from "../hydration";
+import { openMenu, untilHydrated } from "../hydration";
 import { answerOf, isDeactivation, pressOnce } from "../server-action";
 import type { components } from "../../src/api/generated/schema";
 import { heldToTheContract } from "./contract";
@@ -91,7 +91,10 @@ async function openForm(command: Locator, form: Locator): Promise<void> {
   }).toPass({ timeout: WORKING });
 }
 
-/** Choose the option of a list that holds a text, by its value: the indentation of a tree is not ours. */
+/**
+ * Choose the option of a list that holds a text, by its value: the indentation of a tree is not
+ * ours.
+ */
 async function choose(list: Locator, text: string): Promise<void> {
   const value = await list.locator("option", { hasText: text }).first().getAttribute("value");
   if (value === null) {
@@ -200,12 +203,15 @@ test(
       await expect(natures.getByRole("row", { name: new RegExp(nature.code) })).toHaveCount(1, {
         timeout: WORKING,
       });
+      // The screen hydrated before the choice: a choice made before is lost. Chosen once, the
+      // address awaited for the delay of an action. Hypothesis, from the trace of run 45523807226
+      // (#5008): the GET took 3.2 to 5.3 s under load while a retried `choose()` replayed every
+      // 2 s, each replay perhaps starting a navigation that abandons the read in flight.
+      await untilHydrated(page);
       await openFilters(page, page.getByRole("region", { name: "Catégories de coût" }));
       const filter = page.getByRole("combobox", { name: "Nature", exact: true });
-      await expect(async () => {
-        await choose(filter, nature.code);
-        await expect(page).toHaveURL(/category_cost_type_id=/, { timeout: 2_000 });
-      }).toPass({ timeout: WORKING });
+      await choose(filter, nature.code);
+      await expect(page).toHaveURL(/category_cost_type_id=/, { timeout: WORKING });
       await expect(
         page
           .getByRole("grid", { name: "Catégories de coût" })
@@ -247,13 +253,16 @@ test(
       const labels = page
         .getByRole("group", { name: new RegExp(`^${COLUMN}`) })
         .getByRole("textbox");
+      const add = page.getByRole("button", { name: `Ajouter un intitulé à « ${COLUMN} »` });
+      // The screen ready before it is counted: the page opens on the skeleton of its segment, where
+      // no label is drawn, and the labels already saved (the installation holds one for this
+      // column) come with the form. The count is read once the form is there and hydrated, and
+      // the command pressed once, the label it adds awaited (#5008).
+      await expect(add).toBeVisible({ timeout: WORKING });
+      await untilHydrated(page);
       const before = await labels.count();
-      await expect(async () => {
-        if ((await labels.count()) === before) {
-          await page.getByRole("button", { name: `Ajouter un intitulé à « ${COLUMN} »` }).click();
-        }
-        await expect(labels).toHaveCount(before + 1, { timeout: 1_000 });
-      }).toPass({ timeout: WORKING });
+      await add.click();
+      await expect(labels).toHaveCount(before + 1);
       await labels.last().fill(mapped);
       await page.getByRole("button", { name: "Enregistrer la correspondance" }).click();
       await expect(page.getByRole("status").filter({ hasText: "enregistrée" })).toHaveText(

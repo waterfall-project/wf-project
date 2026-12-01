@@ -5,15 +5,16 @@
  * it: each revision by its version name — the draft, which has none yet, as the current
  * revision —, its status, whether it is the reference, when it was marked, its reference year, the
  * revision it is a copy of, the inflation rate and the win probability it keeps — those of its
- * marking when it is marked (WF-REV-0070) —, and its description (WF-REV-0090). Its name shows it on the screen of the revisions — its commands, its structures,
- * its proposal of rates —, the one shown marked as current; a link opens it, its planning and its
- * estimate as they were (WF-REV-0070). Each marked revision that lists `designate_reference` offers
- * the designation of the reference as a command of its row (WF-REV-0040, US-2370): available, or
- * unavailable and naming in its tooltip the conditions it lacks — the refusal of a correction no
- * longer permitted, of a revision without task or line of estimate (WF-CYC-0030). Each marked
- * revision but the one read offers « Comparer à la révision lue » (US-2370): a menu of the grids of
- * the planning, of the estimate and of the remaining to commit the user may read, which leads to the
- * one chosen, the revision of the row as its base.
+ * marking when it is marked (WF-REV-0070) —, and its description (WF-REV-0090). Its name shows it
+ * on the screen of the revisions — its commands, its structures, its proposal of rates —, the one
+ * shown marked as current; a link opens it, its planning and its estimate as they were
+ * (WF-REV-0070). Each marked revision that lists `designate_reference` offers the designation of
+ * the reference as a command of its row (WF-REV-0040, US-2370): available, or unavailable and
+ * naming in its tooltip the conditions it lacks — the refusal of a correction no longer permitted,
+ * of a revision without task or line of estimate (WF-CYC-0030). Each marked revision but the one
+ * read offers « Comparer à la révision lue » (US-2370): a menu of the grids of the planning, of the
+ * estimate and of the remaining to commit the user may read, which leads to the one chosen, the
+ * revision of the row as its base.
  */
 import { ArrowUpRight, GitBranch, Star } from "lucide-react";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { CreateRevisionCommand, DesignateCommand } from "@/components/commands/revision-commands";
 import type { Project } from "@/components/context/reading";
 import { LocalTime } from "@/components/local-time";
+import { MarkdownView } from "@/components/markdown/markdown-view";
 import { CELL, ICON, ListCard, ListTable } from "@/components/projects/project-tables";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -79,9 +81,13 @@ export interface RevisionHistoryProps {
   readonly revisions: readonly HistoryRevision[];
   /** The context of the screen: the revision it shows, and the filters its links carry on. */
   readonly context: ProjectContext;
-  /** The counter of the project as the page read it, which the designation of the reference carries. */
+  /**
+   * The counter of the project as the page read it, which the designation of the reference carries.
+   */
   readonly projectLockVersion: number;
-  /** The permissions of the session, which the grids « Comparer à la révision lue » offers follow. */
+  /**
+   * The permissions of the session, which the grids « Comparer à la révision lue » offers follow.
+   */
   readonly permissions: readonly PermissionCode[];
   /**
    * The opening of the current revision, as the project lists it, which the card offers as its
@@ -197,7 +203,9 @@ function HistoryRow({
       <TableCell className={`${CELL} tabular-nums`}>
         {formatPercent(revision.win_probability, locale)}
       </TableCell>
-      <TableCell className={`${CELL} whitespace-normal`}>{revision.description}</TableCell>
+      <TableCell className={`${CELL} whitespace-normal`}>
+        {revision.description == null ? null : <MarkdownView text={revision.description} />}
+      </TableCell>
       <TableCell className={CELL}>
         <Link
           href={links.opened}

@@ -3,9 +3,9 @@
 /**
  * The route that holds the scripts of the front (`holdScripts`, `hydration.ts`), held to its race
  * with the page (#1635): a script asked for before the route is taken away, and served after
- * the removal has begun. The race is given, not waited for: each script is asked for by the test, on
- * an address of its own that no cache answers, and held by the test until it lets it go — whatever
- * the load, the handlers are in flight in the order the test says.
+ * the removal has begun. The race is given, not waited for: each script is asked for by the test,
+ * on an address of its own that no cache answers, and held by the test until it lets it go —
+ * whatever the load, the handlers are in flight in the order the test says.
  *
  * This tests a tool of the harness: it proves no requirement of the specification.
  */
@@ -94,7 +94,8 @@ test("takes its route away once the scripts in flight are served, two asked for 
   const servedFirst = ask(page, first);
   const servedSecond = ask(page, second);
   await Promise.all([...gates.values()].map(({ caught: held }) => held));
-  // `remove` taking the route away is seen at `page.unroute`, not guessed from the order of replies.
+  // `remove` taking the route away is seen at `page.unroute`, not guessed from the order of
+  // replies.
   let unrouted = false;
   const unroute = page.unroute.bind(page);
   page.unroute = ((...args: Parameters<Page["unroute"]>) => {

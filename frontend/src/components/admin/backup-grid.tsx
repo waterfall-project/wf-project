@@ -3,10 +3,10 @@
 /**
  * The dense grid of the backups in its page (FBS-1.4, EP-02/L43c, EP-14/L42h): a page of the list
  * the server pages, sorted as the address asks (`backup-columns.tsx`), each backup shown as the
- * server answered its marking (`useShownBackups`), and the columns of the commands the backups shown
- * list (WF-IHM-0090). Configured here, in the browser: a configuration reads the rows by functions,
- * which never cross from a server component. The totals row says how many the server retained
- * (`meta.total`), never a count of the page.
+ * server answered its marking (`useShownBackups`), and the columns of the commands the backups
+ * shown list (WF-IHM-0090). Configured here, in the browser: a configuration reads the rows by
+ * functions, which never cross from a server component. The totals row says how many the server
+ * retained (`meta.total`), never a count of the page.
  */
 "use client";
 

@@ -4,14 +4,15 @@
  * The grid of the planning in the page: the dense grid — the one component the grid of the
  * estimate renders too —, given its configuration here, on the side of the browser, where the
  * functions of a configuration live. The page hands it data only: the rows of the answer of
- * `listNodes` as the grid reads them (`projectNodes`), the structure they belong to and its version,
- * what the address asked, the settings the session read, the posts and the lots of the work
- * breakdown read whole when the planning may be entered, and what the revision offers of its skeleton.
- * A computed cell asks the server what its value depends on, by the structure and its node. The
- * Gantt, its last column, lays out the rows the grid shows once for all its cells (`GanttRows`) —
- * those the tree leaves unfolded, so that both fold alike (WF-PLA-0090) —; the folds are kept for
- * the revision the structure belongs to. Given the hours of a day of the installation, the Gantt
- * zooms down to the worked hours; given where it comes from, it is exported as an image (`gantt`).
+ * `listNodes` as the grid reads them (`projectNodes`), the structure they belong to and its
+ * version, what the address asked, the settings the session read, the posts and the lots of the
+ * work breakdown read whole when the planning may be entered, and what the revision offers of its
+ * skeleton. A computed cell asks the server what its value depends on, by the structure and its
+ * node. The Gantt, its last column, lays out the rows the grid shows once for all its cells
+ * (`GanttRows`) — those the tree leaves unfolded, so that both fold alike (WF-PLA-0090) —; the
+ * folds are kept for the revision the structure belongs to. Given the hours of a day of the
+ * installation, the Gantt zooms down to the worked hours; given where it comes from, it is exported
+ * as an image (`gantt`).
  *
  * Where the planning may be entered, the cells of a task are written by `updateTaskFacet`, each
  * alone (US-0470): its label, its description, its mode, its duration with its unit, the dates of a
@@ -23,8 +24,8 @@
  * (WF-PLA-0170, EP-14/L44d), a date the server computes. In the empty grid, the skeleton
  * is offered as the revision lists it (`generate_skeleton`, WF-PRJ-0030): unavailable, with its
  * condition, once the structure bears a task; generated, its tasks fill the grid as long as the
- * version the structure moved on to is more recent than the one read — a page read anew that reads it
- * prevails —, and the screen says so where the command stood, the focus there.
+ * version the structure moved on to is more recent than the one read — a page read anew that reads
+ * it prevails —, and the screen says so where the command stood, the focus there.
  */
 "use client";
 
@@ -52,7 +53,7 @@ import {
 import type { Outcome } from "@/api/problem";
 import { counterOf, fieldsOf, useEntryGuard } from "@/components/revisions/entry-guard";
 import { Command } from "@/components/commands/command";
-import { rejectedRead } from "@/components/commands/rejection";
+import { rejectedRead, rejectedWrite } from "@/components/commands/rejection";
 import { commandIcon, REVISION_COMMAND_ICONS } from "@/components/commands/icons";
 import type { CommandOffer } from "@/components/commands/offer";
 import {
@@ -66,6 +67,8 @@ import { useShownProjectLabel } from "@/components/shell/shown-project";
 
 import { withDifference } from "./compared";
 import { DenseGrid } from "./dense-grid";
+import { DetailsPanel, useDescriptionLedger } from "./details-panel";
+import type { DetailsView } from "./details-pane";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
@@ -74,6 +77,7 @@ import {
   nodeNarrowing,
   type NodeRows,
   type NodeSortColumn,
+  type NodeTotals,
   type NodesWritten,
   nodesWritten,
   pasteSpan,
@@ -92,6 +96,7 @@ import type { GridQuery } from "./query";
 import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { useStructureGestures } from "./structure-gestures";
+import { TASKS_FIRST } from "./structure-rules";
 import { useStructureVersion, waiting } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 import type { RowCommands } from "./undo-commands";
@@ -127,25 +132,25 @@ export interface PlanningGridProps {
    */
   readonly editable?: boolean | undefined;
   /**
-   * The posts and the lots of the work breakdown read whole, which the attachment of a task is chosen
-   * among, given where the planning may be entered; none, and the attachment is read only.
+   * The posts and the lots of the work breakdown read whole, which the attachment of a task is
+   * chosen among, given where the planning may be entered; none, and the attachment is read only.
    */
   readonly breakdown?: readonly BreakdownItem[] | undefined;
   /**
    * The planning start date of the structure read (`CostStructure.planning_start_on`) and how the
    * screen names the structure: shown above the grid, and entered where the structure lists
-   * `edit_planning` (`updateCostStructure`, WF-PLA-0020), where `editable` says so — the page says it
-   * once: not for the own estimate of a risk, which has none of its own, the main structure's being
-   * copied (WF-RIS-0030). None, and the grid shows none.
+   * `edit_planning` (`updateCostStructure`, WF-PLA-0020), where `editable` says so — the page says
+   * it once: not for the own estimate of a risk, which has none of its own, the main structure's
+   * being copied (WF-RIS-0030). None, and the grid shows none.
    */
   readonly planningStart?:
     { readonly on: string; readonly label: string; readonly editable: boolean } | undefined;
   /** What the revision offers of the skeleton (`generate_skeleton`); none, it does not list it. */
   readonly skeleton?: CommandOffer | undefined;
   /**
-   * The timelines of the project: they name the inscriptions of the tasks (the column « Chronologies »)
-   * and are the boxes of the submenu of the cells (US-0480). None when the API refused the list, and
-   * the grid then names no timeline and offers no submenu.
+   * The timelines of the project: they name the inscriptions of the tasks (the column «
+   * Chronologies ») and are the boxes of the submenu of the cells (US-0480). None when the API
+   * refused the list, and the grid then names no timeline and offers no submenu.
    */
   readonly timelines?: readonly ChoiceOption[] | undefined;
   /**
@@ -193,7 +198,8 @@ export interface PlanningGantt {
 /**
  * Whether a reading is narrowed by neither a filter (`whole`) nor a search. The search field trims
  * what it enters (`searchHref`), but an address typed by hand may carry a blank one, which the grid
- * reads (`readGridQuery` keeps any non-empty text) and sends: it is then a search, as the server gets it.
+ * reads (`readGridQuery` keeps any non-empty text) and sends: it is then a search, as the server
+ * gets it.
  */
 function unnarrowed(whole: boolean, query: GridQuery<NodeSortColumn>): boolean {
   return whole && (query.search ?? "") === "";
@@ -254,8 +260,9 @@ function SkeletonOffer({
 
 /**
  * The task a row number names (WF-PLA-0030), among the rows the grid read: the row of that number —
- * a task — or, for a task a search left out, the predecessor of a row read that has that number, whose
- * number the API gives in the numbering of the whole structure. None for a number no row read names.
+ * a task — or, for a task a search left out, the predecessor of a row read that has that number,
+ * whose number the API gives in the numbering of the whole structure. None for a number no row read
+ * names.
  */
 function taskOfRow(rows: readonly PlanningNode[], number: number): string | undefined {
   const own = rows.find((node) => node.row_number === number && node.task != null);
@@ -271,7 +278,9 @@ function taskOfRow(rows: readonly PlanningNode[], number: number): string | unde
   return undefined;
 }
 
-/** The task a row number names, among the rows read or those the server was asked, and the asking. */
+/**
+ * The task a row number names, among the rows read or those the server was asked, and the asking.
+ */
 interface RowNames {
   readonly resolve: (number: number) => string | null | undefined;
   readonly ask: (numbers: readonly number[]) => Promise<void>;
@@ -352,6 +361,7 @@ export function PlanningGrid({
   const t = useTranslations("planningGrid");
   // The own estimate of a risk in arrears is updated before the first entry (US-3140).
   const guard = useEntryGuard();
+  const descriptions = useDescriptionLedger();
   const kinds = useTranslations("enums.WorkBreakdownKind");
   const columns = useTranslations("enums.NodeColumn");
   const modes = useTranslations("enums.SchedulingMode");
@@ -365,8 +375,8 @@ export function PlanningGrid({
   // One account of the writes of the structure: the version they moved it on to, whichever write
   // moved it, and those under way, which the gestures wait for.
   const counted = useStructureVersion(structure.structure_id, structureVersion);
-  // The reading anew that follows a paste which created tasks: the grid is busy until it arrives, so
-  // that no gesture, no undo starts from the neighbours of before it.
+  // The reading anew that follows a paste which created tasks: the grid is busy until it arrives,
+  // so that no gesture, no undo starts from the neighbours of before it.
   const [reading, refresh] = useTransition();
   const account = waiting(counted, reading);
   const { version, reach, shows } = account;
@@ -400,8 +410,8 @@ export function PlanningGrid({
                 active: true,
               })),
           };
-    // What a write of a node answers, as the grid reads it; the version the structure moved on to is
-    // told the account.
+    // What a write of a node answers, as the grid reads it; the version the structure moved on to
+    // is told the account.
     const answered = (outcome: Outcome<NodesWritten>) => {
       if (outcome.kind !== "done") {
         return outcome;
@@ -411,7 +421,8 @@ export function PlanningGrid({
     };
     const writes: PlanningWrites = {
       // The cell of the block, from the node of the active cell and its column (#200): the server
-      // judges it, the grid judges nothing; the plan confirmed carries the version of the structure.
+      // judges it, the grid judges nothing; the plan confirmed carries the version of the
+      // structure.
       paste: {
         span: pasteSpan,
         name: (column) => columns(column),
@@ -440,7 +451,8 @@ export function PlanningGrid({
           reach(outcome.data.structure_lock_version);
           // The tasks the paste created are in the answer, but the rows they take their place
           // among are the server's: the grid reads its page anew, as after any creation (#2559).
-          // Only while the grid still shows the structure pasted in: the reading would be another's.
+          // Only while the grid still shows the structure pasted in: the reading would be
+          // another's.
           if (plan.created > 0 && shows(structure.structure_id)) {
             refresh(() => {
               router.refresh();
@@ -519,8 +531,8 @@ export function PlanningGrid({
     [read, differential, comparing],
   );
   // The skeleton moves the structure on as any write of the grid does: counted in the account, the
-  // gestures wait for it (#1224). The command calls it in its transition, which would hold the count
-  // back until the answer: the write is sent, and counted, once out of it.
+  // gestures wait for it (#1224). The command calls it in its transition, which would hold the
+  // count back until the answer: the write is sent, and counted, once out of it.
   const generate = (): Promise<Outcome<NodesWritten>> => {
     const asked = structure.structure_id;
     const send = async (): Promise<Outcome<NodesWritten>> => {
@@ -542,8 +554,8 @@ export function PlanningGrid({
       return write;
     });
   };
-  // The timelines a task is inscribed to are chosen where the planning may be entered, among those the
-  // project lists.
+  // The timelines a task is inscribed to are chosen where the planning may be entered, among those
+  // the project lists.
   const choices = useMemo<RowChoices<PlanningNode> | undefined>(
     () =>
       timelines === undefined
@@ -565,17 +577,18 @@ export function PlanningGrid({
           structure,
           tasks: true,
           lines: false,
-          categories: undefined,
-          roles: undefined,
+          entry: undefined,
+          employed: [],
           rows: shown.items,
           version,
+          layout: TASKS_FIRST,
         }
       : undefined,
     account,
     choices,
   );
-  // The zoom of the Gantt in the menu of a cell too, after the gestures, as its buttons in the header
-  // of the Gantt (`GanttZoom`).
+  // The zoom of the Gantt in the menu of a cell too, after the gestures, as its buttons in the
+  // header of the Gantt (`GanttZoom`).
   const zoomed: RowCommands<PlanningNode> =
     gestures === undefined
       ? { bar: () => null, menu: () => <GanttZoomItems separated={false} /> }
@@ -588,8 +601,32 @@ export function PlanningGrid({
             </>
           ),
         };
+  // The description of a task, written from the pane « Détails » as a cell is: by `updateTaskFacet`
+  // from the version it was given, counted in the account, the row answered taking the place of the
+  // one read (`applied`). Its answer is the version the task now has.
+  const describe = (
+    nodeId: string,
+    version: number,
+    description: string | null,
+    applied: DetailsView<PlanningNode, NodeTotals>["applied"],
+  ): Promise<Outcome<number>> => {
+    const write = updateTaskFacet(structure, nodeId, { description, lock_version: version })
+      .catch(rejectedWrite())
+      .then((outcome): Outcome<number> => {
+        if (outcome.kind !== "done") {
+          return outcome;
+        }
+        reach(outcome.data.structure_lock_version);
+        applied(nodesWritten(outcome.data, PLANNING_FIELDS, whole));
+        const written = outcome.data.nodes.find((node) => node.node_id === nodeId);
+        return { kind: "done", data: written?.lock_version ?? version };
+      });
+    account.writing(write);
+    return write;
+  };
   // The skeleton is for a structure with no task: a search or a filter that retains none leaves an
-  // empty grid that says so, with its totals (#819.4), and the skeleton filling it would ignore them.
+  // empty grid that says so, with its totals (#819.4), and the skeleton filling it would ignore
+  // them.
   const offered = (nodes.items.length === 0 && unnarrowed(whole, query)) || ours !== undefined;
   // The row of a task of the rows read, by its node, which a link in conflict is named by.
   const rowNumbers = useMemo(() => {
@@ -629,9 +666,20 @@ export function PlanningGrid({
             undo={undo}
             commands={zoomed}
             treeFilters={treeFilters}
-            around={(rows, table) => (
+            details={(view) => (
+              <DetailsPanel
+                node={view.row}
+                editable={editable === true}
+                ledger={descriptions}
+                save={(nodeId, version, description) =>
+                  describe(nodeId, version, description, view.applied)
+                }
+              />
+            )}
+            around={(rows, table, active) => (
               <GanttRows
                 rows={rows}
+                active={active}
                 scope={`${config.key}:${structure.revision_id}`}
                 hoursPerDay={gantt?.hoursPerDay}
                 exported={gantt?.exported}

@@ -15,10 +15,10 @@ import { inService, test } from "./mode";
 import { seedPlanning } from "./planning-seed";
 import { API, type LocalPerson } from "./service/realm";
 
-// The two last paths are the service's too, tagged `@shared` (US-1430): the route of a result and the
-// refusal it carries back to the tracker play against the export of a project the run creates, asked by the
-// API and made by the worker. The marking keeps to the fake back, whose read the first path holds to
-// follow the task.
+// The two last paths are the service's too, tagged `@shared` (US-1430): the route of a result and
+// the refusal it carries back to the tracker play against the export of a project the run creates,
+// asked by the API and made by the worker. The marking keeps to the fake back, whose read the first
+// path holds to follow the task.
 //
 // The fake back serves the first example of each operation: the current revision, a draft
 // whose marking is available; the marking queued; and, read two seconds later, the marking
@@ -253,11 +253,11 @@ test("the route of a result hands on the file, as the attachment it names, the b
   request,
   manager,
 }) => {
-  // An export downloaded to the end is no longer available (WF-DAT-0120-A). The fake back serves the result of the
-  // export of the estimate, whatever the task asked, and as many times as it is asked. The route is
-  // followed from the address alone: the read of a task the fake back serves first is a marking, which
-  // made no result, so no entry offers the link — the component tests prove the link of the entry and
-  // the screen it leaves from (`task-result.dom.test.tsx`).
+  // An export downloaded to the end is no longer available (WF-DAT-0120-A). The fake back serves
+  // the result of the export of the estimate, whatever the task asked, and as many times as it is
+  // asked. The route is followed from the address alone: the read of a task the fake back serves
+  // first is a marking, which made no result, so no entry offers the link — the component tests
+  // prove the link of the entry and the screen it leaves from (`task-result.dom.test.tsx`).
   let screen = `/projects/${PROJECT}/revisions?revision_id=${REVISION}`;
   let task = "01926f3a-7c00-7000-8000-000000000935";
   let headers: Exported["headers"] | undefined;

@@ -31,6 +31,8 @@ Le libellé d’un projet que vous pouvez consulter est un lien qui l’ouvre.
 
 Tout chiffre est celui du serveur : une grandeur du portefeuille est la somme de celles des projets, un indice ou un pourcentage le rapport de ces sommes, jamais une moyenne. Un projet en chiffrage compte pour son montant pondéré par sa probabilité de gain, sauf dans le pipeline brut. Une valeur que le serveur ne peut pas calculer le dit, avec sa raison, et ne vaut jamais zéro. La zone d’un indice se lit par son signal, jamais par la seule couleur.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol. Une icône dit la zone : un rond coché pour nominal, un triangle pour vigilance, un octogone pour alerte ; son infobulle la nomme.
+
 ## Les gestes au clavier
 
 - La liste est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

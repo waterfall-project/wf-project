@@ -106,7 +106,8 @@ describe("the summary of the estimate", () => {
       }
     ).totals;
     // The same structure, whose totals the grid shows: 66 105 223,89 at the year of reference,
-    // 68 950 649,05 re-estimated; the indicator is the second (`EstimateLineFacet.reestimated_amount`).
+    // 68 950 649,05 re-estimated; the indicator is the second
+    // (`EstimateLineFacet.reestimated_amount`).
     expect(totals.base_amount).toBe("66105223.89");
     expect(totals.reestimated_amount).toBe("68950649.05");
     const html = text(summary("estimate_indicators", "missing_rates_none"));
@@ -227,7 +228,8 @@ describe("the summary of the estimate", () => {
   });
 
   it("says a share not computable, and why, beside the amount of its line [WF-IND-0010-A] [WF-DEV-0060-A]", () => {
-    // A variant of `estimate_indicators_breakdown`: every share of the natures of cost, not computable.
+    // A variant of `estimate_indicators_breakdown`: every share of the natures of cost, not
+    // computable.
     const breakdown = example("estimate_indicators_breakdown") as EstimateIndicators;
     const share = { is_computable: false, value: null, reason: "no_total" as const };
     const html = text(

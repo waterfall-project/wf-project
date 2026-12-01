@@ -246,8 +246,8 @@ describe("the notice of an outcome", () => {
   });
 
   it("says the screen read anew in a status out of the alert, so that the alert is not announced again with it (US-2240)", async () => {
-    // What the status says while the screen is read is the test of the command (`command.dom.test`):
-    // here, the region it says it in, present while the outcome is told.
+    // What the status says while the screen is read is the test of the command
+    // (`command.dom.test`): here, the region it says it in, present while the outcome is told.
     const { container } = render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
         <OutcomeNotice outcome={await lostWrite("UND_ERR_SOCKET")} onClear={vi.fn()} reading />

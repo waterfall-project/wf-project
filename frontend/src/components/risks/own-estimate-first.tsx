@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What « Réexaminer » and « Déclarer survenu » do first for a risk whose own estimate is in arrears or
- * pruned (US-3140, WF-RIS-0070): the service refuses the review that keeps the risk identified and the
- * report of the occurrence until the own estimate is whole and up to date, and the risk says so by the
- * conditions its command lacks (`own_estimate_whole`, `own_estimate_up_to_date`, `lateOf`). The command
- * stays pressable then, and its press starts the step (`OwnEstimateStep`) instead of its form: the own
- * estimate is recomposed when it is pruned, then its update is read and, when it signals nothing,
- * applied without a question — the risk is read again, its severity recomputed, and the command goes on
- * with it. An update that keeps a value against the project is presented, with the severity and the
- * provision it recomputes, to confirm; one that is refused says what is to correct in the own estimate.
- * A review may leave the risk dismissed without the update (`onSkip`): it asks none, so the step
- * starts by the choice — update, or dismiss without — and writes nothing before it, the dismissal
- * staying possible once the update failed.
+ * What « Réexaminer » and « Déclarer survenu » do first for a risk whose own estimate is in arrears
+ * or pruned (US-3140, WF-RIS-0070): the service refuses the review that keeps the risk identified
+ * and the report of the occurrence until the own estimate is whole and up to date, and the risk
+ * says so by the conditions its command lacks (`own_estimate_whole`, `own_estimate_up_to_date`,
+ * `lateOf`). The command stays pressable then, and its press starts the step (`OwnEstimateStep`)
+ * instead of its form: the own estimate is recomposed when it is pruned, then its update is read
+ * and, when it signals nothing, applied without a question — the risk is read again, its severity
+ * recomputed, and the command goes on with it. An update that keeps a value against the project is
+ * presented, with the severity and the provision it recomputes, to confirm; one that is refused
+ * says what is to correct in the own estimate. A review may leave the risk dismissed without the
+ * update (`onSkip`): it asks none, so the step starts by the choice — update, or dismiss without —
+ * and writes nothing before it, the dismissal staying possible once the update failed.
  *
  * The front decides none of it but by the conditions the risk lists and the word of the report.
  */
@@ -37,7 +37,9 @@ import { Button } from "@/components/ui/button";
 /** A risk, as the contract gives it. */
 type Risk = components["schemas"]["Risk"];
 
-/** The conditions of the own estimate that the risk lists last on `review` and `declare_occurrence`. */
+/**
+ * The conditions of the own estimate that the risk lists last on `review` and `declare_occurrence`.
+ */
 const OWN_ESTIMATE = new Set<string>(["own_estimate_whole", "own_estimate_up_to_date"]);
 
 /** The offer of a command made available, which the step leaves the user to press. */
@@ -46,9 +48,9 @@ export const PRESSABLE: CommandOffer = { is_available: true, missing_conditions:
 /**
  * Whether the listing of the risk has announced its command available since the own estimate was
  * updated, `stamp` naming that update (none before one). The update is held as made until then, the
- * listing read anew not yet saying so; once it has, a listing that says the own estimate late again —
- * the main structure having moved, the risk keeping the counter it had — is a new lateness, which the
- * update made before does not cover.
+ * listing read anew not yet saying so; once it has, a listing that says the own estimate late
+ * again — the main structure having moved, the risk keeping the counter it had — is a new lateness,
+ * which the update made before does not cover.
  */
 export function useListedSince(stamp: object | undefined, late: boolean): boolean {
   const [seen, setSeen] = useState<object>();
@@ -79,7 +81,9 @@ export function lateOf(offer: CommandOffer | undefined): Lateness {
   return { late, pruned: late && missing.includes("own_estimate_whole") };
 }
 
-/** What the step shows: the choice, working, the report to confirm or to correct, or what refused. */
+/**
+ * What the step shows: the choice, working, the report to confirm or to correct, or what refused.
+ */
 type Phase =
   | { readonly kind: "asking" }
   | { readonly kind: "working"; readonly step: "recomposing" | "updating" }
@@ -107,16 +111,16 @@ export interface OwnEstimateStepProps {
   /** The step is left, nothing more asked. */
   readonly onClose: () => void;
   /**
-   * The command goes on without the update, which it does not need (a review that dismisses). Given,
-   * the step asks first, and writes nothing until the update is chosen: dismissing is possible before
-   * it and, the update failed or refused, after it.
+   * The command goes on without the update, which it does not need (a review that dismisses).
+   * Given, the step asks first, and writes nothing until the update is chosen: dismissing is
+   * possible before it and, the update failed or refused, after it.
    */
   readonly onSkip?: (() => void) | undefined;
   /** The identifier of the step, which the command that opens it controls. */
   readonly id?: string | undefined;
   /**
-   * The address of the estimate of the revision, where a refused update is corrected: the step leads
-   * to the grid of the own estimate of the risk. None for a session that may not read it.
+   * The address of the estimate of the revision, where a refused update is corrected: the step
+   * leads to the grid of the own estimate of the risk. None for a session that may not read it.
    */
   readonly estimate?: string | undefined;
 }

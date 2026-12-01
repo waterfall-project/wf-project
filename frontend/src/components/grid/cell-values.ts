@@ -69,8 +69,8 @@ function durationValue(value: string, unit: DurationUnit): string {
 }
 
 /**
- * A duration validated, read back as the contract writes it — its decimal and its unit —; none for a
- * value that is not one.
+ * A duration validated, read back as the contract writes it — its decimal and its unit —; none for
+ * a value that is not one.
  */
 export function durationOf(
   value: string,
@@ -257,6 +257,22 @@ export function firstChoice(
 }
 
 /**
+ * The choice a list starts from when a character opened it: the first whose name it starts; a
+ * search in a cell (US-3660) starts from the value of the cell, the character typed being its
+ * query.
+ */
+function typedChoice(
+  kind: Extract<EntryKind, { readonly type: "choice" }>,
+  value: CellValue,
+  typed: string,
+  locale: Locale,
+): string {
+  return kind.picker === undefined
+    ? (firstChoice(kind.choices(), typed, locale)?.id ?? value ?? "")
+    : (value ?? "");
+}
+
+/**
  * The text an entry starts from: the character typed, or the value of the cell as one types it —
  * a number with the decimal separator of the language, a duration with the suffix of its unit, a
  * date in the short form of the language. A list starts from the choice made, or from the first
@@ -269,7 +285,7 @@ export function startingText(
   locale: Locale,
 ): string {
   if (typed !== undefined && kind.type === "choice") {
-    return firstChoice(kind.choices(), typed, locale)?.id ?? value ?? "";
+    return typedChoice(kind, value, typed, locale);
   }
   if (typed !== undefined) {
     return typed;
@@ -290,4 +306,19 @@ export function startingText(
     default:
       return value;
   }
+}
+
+/**
+ * Whether an entry reads a decimal in the language, so that the decimal key of the pad types its
+ * separator there: a number, an amount, a duration, the lag of a predecessor (`parseDecimal`).
+ * It rules the open editor; the opening of a cell of predecessors by that key is left to the
+ * native character (`typedOn`, #5250).
+ */
+export function takesPadDecimal(kind: EntryKind): boolean {
+  return (
+    kind.type === "decimal" ||
+    kind.type === "money" ||
+    kind.type === "duration" ||
+    kind.type === "predecessors"
+  );
 }

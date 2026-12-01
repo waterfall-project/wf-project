@@ -102,8 +102,8 @@ beforeEach(() => {
 describe("the base the banner offers", () => {
   it("is chosen among the marked revisions from the estimate of the revision under way, without leaving the screen, which names it and lifts it without opening any panel [WF-IHM-0020-A]", async () => {
     // Depuis la grille de devis de la révision en cours, l'utilisateur choisit une révision marquée
-    // pour base sans quitter l'écran ; l'écran la nomme, et la comparaison se lève sans ouvrir aucun
-    // panneau.
+    // pour base sans quitter l'écran ; l'écran la nomme, et la comparaison se lève sans ouvrir
+    // aucun panneau.
     const unchosen = banner();
     await userEvent.click(button(CHOOSE));
     const menu = screen.getByRole("menu");

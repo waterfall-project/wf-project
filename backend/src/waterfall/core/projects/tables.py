@@ -27,6 +27,7 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -38,13 +39,11 @@ from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded,
 STATES = ("created", "pricing", "in_progress", "completed", "lost", "abandoned")
 CONTRIBUTOR_KINDS = ("project_manager", "contributor")
 # The bounds the contract puts on a project's code and label (``ProjectCode``, ``Project.label``),
-# and on a subproject's code (``DeclaredSubprojectCode``).
+# and on a subproject's code (``DeclaredSubprojectCode``): 100, the code of a project of 50, a
+# slash and a former code of 31 that the migration of the codes wrote (EP-33, US-3270).
 CODE_LENGTH = 50
 LABEL_LENGTH = 300
-SUBPROJECT_CODE_LENGTH = 31
-# The characters the name of a tab of a workbook may not hold, which a subproject's code names
-# (ANNEXE B, WF-PRJ-0050), as a class of a regular expression of PostgreSQL.
-TAB_FORBIDDEN = r"[:\\/?*\[\]]"
+SUBPROJECT_CODE_LENGTH = 100
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -105,8 +104,6 @@ class Project(Audited):
     __table_args__ = (
         *bounded("label", LABEL_LENGTH),
         *bounded("code", CODE_LENGTH),
-        # The one separator of the element of the ERP that bears it (WF-CRE-0020).
-        CheckConstraint("code !~ '/'", name="code_without_slash"),
         *bounded("client", LABEL_LENGTH),
         CheckConstraint(_in("state", STATES), name="state_known"),
         _ratio("inflation_rate"),
@@ -166,10 +163,13 @@ class ProjectStateTransition(Base):
     reason: Mapped[str | None] = mapped_column(Text)
 
 
-class Contributor(Base):
+class Contributor(Stamped):
     """An account inscribed on a project, with its kind (WF-PRJ-0060): an association.
 
-    Added, changed in its kind or removed with the whole list, under the counter of the project.
+    Added, changed in its kind or removed with the whole list, under the counter of the project;
+    stamped by its writer, the platform for the loader of the witness (WF-DAT-0070, #3988). The
+    dates default to the moment of the write, for a line the code before them writes during an
+    update (WF-DAT-0140), and for the lines there at their migration (``0056``), which it dates.
     """
 
     __tablename__ = "contributor"
@@ -182,14 +182,15 @@ class Contributor(Base):
         ForeignKey("user_account.id", ondelete="RESTRICT"), primary_key=True, index=True
     )
     kind: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, server_default=func.now())
 
 
 class Subproject(Audited):
     """A subproject, by the code the ERP knows it by, unique in its project (WF-PRJ-0050).
 
-    Its code names a tab of the workbook of the remaining commitments: no character a tab refuses
-    (the form, here); the two names Waterfall gives its own tabs are refused by the service, which
-    compares them normalised (#1502). Deleted for good while nothing cites it.
+    Its code is free, the element of the ERP whole (``A.ABC.26001/10001``), and never the code of
+    its project, which the service refuses (#3966). Deleted for good while nothing cites it.
     """
 
     __tablename__ = "subproject"
@@ -198,7 +199,6 @@ class Subproject(Audited):
         # What a line of estimate names: the subproject with its project (EP-07, migration 0025).
         UniqueConstraint("id", "project_id"),
         *bounded("code", SUBPROJECT_CODE_LENGTH),
-        CheckConstraint(f"code !~ '{TAB_FORBIDDEN}'", name="code_form"),
         *bounded("label", LABEL_LENGTH),
         counted(),
     )
@@ -267,3 +267,19 @@ class Deliverable(Stamped):
     order_item_id: Mapped[UUID] = mapped_column(ForeignKey(OrderItem.id, ondelete="RESTRICT"))
     label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
     position: Mapped[int] = mapped_column(Integer)
+
+
+class PartitionReserve(Base):
+    """A set of partitions the worker made in advance, for a project not yet created (#4801).
+
+    The identifier is the one the project that takes the set receives: no row of ``project`` names
+    it before, so that nothing that counts or lists the projects sees a set in reserve. The worker
+    inscribes and a creation deletes, each by a function of the owner of the tables (migration
+    ``0055``); the role of the service only reads the reserve.
+    """
+
+    __tablename__ = "project_partition_reserve"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    # The sets are taken in the order they were made.
+    reserved_at: Mapped[datetime] = mapped_column(UtcDateTime, server_default=func.now())

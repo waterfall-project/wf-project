@@ -5,9 +5,10 @@
  * component that takes its configuration by its kind, as the grids of the settings of the resources
  * do (`ReferenceGrid`): the page hands each data only — the rows of a page of the list, where it
  * stands in the list, what the address asked and the settings the session read, and whether the
- * session may modify the cost settings. No cell is entered: a session that may modify them is offered
- * the modification of each row in a form, and the activation of an object follows the commands it
- * carries (EP-02/L43a); a row the server answered a write of shows the answer (`useAnswered`).
+ * session may modify the cost settings. No cell is entered: a session that may modify them is
+ * offered the modification of each row in a form, and the activation of an object follows the
+ * commands it carries (EP-02/L43a); a row the server answered a write of shows the answer
+ * (`useAnswered`).
  *
  * The totals row says how many the server retained (`meta.total`), the search and the filters
  * applying to it (WF-IHM-0130), never a count of the page nor a sum.
@@ -37,7 +38,9 @@ interface CostTypeFiltered {
   readonly state?: boolean | undefined;
 }
 
-/** What the grid of the categories adds: the nature and the state it is filtered on, told as chips. */
+/**
+ * What the grid of the categories adds: the nature and the state it is filtered on, told as chips.
+ */
 interface CostCategoryFiltered {
   readonly nature?: string | undefined;
   readonly natures?: readonly Choice[] | undefined;

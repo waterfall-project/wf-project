@@ -15,6 +15,7 @@ dependencies = [
     "lxml>=6.1.3",
     "openpyxl>=3.1.5",
     "pillow>=13.0.0",
+    "prometheus-client>=0.23",
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
     "pyjwt[crypto]>=2.15.1",
@@ -37,6 +38,8 @@ waterfall-api = "waterfall.witness.main:main"
 waterfall-worker = "waterfall.worker.main:main"
 waterfall-migrate = "waterfall.migrations.runner:main"
 waterfall-restore = "waterfall.restore.main:main"
+waterfall-authority = "waterfall.platform.authority_secrets:main"
+waterfall-check-components = "waterfall.platform.components_check:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
@@ -72,6 +75,7 @@ addopts = ["--strict-markers", "--strict-config", "-m", "not keycloak"]
 markers = [
     "requirement(identifier): the requirement this test covers, cited by its full identifier (WF-QUA-0010)",
     "story(identifier): the story whose own criterion this test carries, cited as US-nnnn (US-2440)",
+    "heavy: loads a platform of its own, two to five minutes in the chain; placed in a slice of a process of pytest-xdist, one per process (tests/sharding.py)",
     "keycloak: runs against the Keycloak of the service platform (make test-keycloak)",
 ]
 xfail_strict = true
@@ -115,8 +119,10 @@ typeCheckingMode = "strict"
 pythonVersion = "3.14"
 include = ["src", "tests", "measure"]
 # The tests share what ``tests/conftest.py`` holds; the measure (``measure/``, beside the package, US-2210)
-# is imported by its tests and by itself from the root of the back.
-extraPaths = ["src", "tests", "."]
+# is imported by its tests and by itself from the root of the back; the tools (``../tools/src``, as
+# pytest's ``pythonpath``) are read by the tests that compare an example of the contract to the
+# service (US-3270/L6).
+extraPaths = ["src", "tests", ".", "../tools/src"]
 # The models engendered from the contract are written by a tool, not by us.
 exclude = ["src/waterfall/api/contract/models.py"]
 # `# type: ignore` is not honoured: a type error is fixed, never silenced (US-0050).

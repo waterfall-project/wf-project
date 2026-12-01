@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A view of the portfolio whose period the server refuses (422, `PortfolioPeriodRefused`, EP-02/L42f):
- * an end before the start, the rule of every period of the contract, `params.minimum` the start
- * given. The view is not read: its title stands without a perimeter retained, the perimeter of the
- * address stays to be changed — the end said at its field, the start named, as the actual costs say
- * it —, and a sentence stands for the figures. Any other answer follows the rule of the reads.
+ * A view of the portfolio whose period the server refuses (422, `PortfolioPeriodRefused`,
+ * EP-02/L42f): an end before the start, the rule of every period of the contract, `params.minimum`
+ * the start given. The view is not read: its title stands without a perimeter retained, the
+ * perimeter of the address stays to be changed — the end said at its field, the start named, as the
+ * actual costs say it —, and a sentence stands for the figures. Any other answer follows the rule
+ * of the reads.
  */
 import "server-only";
 

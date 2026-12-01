@@ -89,4 +89,19 @@ describe("« Écarts seulement » [WF-REV-0100-A] [WF-REV-0080-A]", () => {
     rerender(button(undefined, false));
     expect(screen.queryByRole("button", { name: "Écarts seulement" })).toBeNull();
   });
+
+  it("says its cut label in the tooltip of the command, never under a `title` of the button [US-3780]", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(80);
+    render(button(undefined));
+    const only = screen.getByRole("button", { name: "Écarts seulement" });
+    await userEvent.hover(only);
+    await screen.findByRole("tooltip");
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent(
+      "Écarts seulement",
+    );
+    expect(only.querySelector("[title]")).toBeNull();
+    expect(only).not.toHaveAttribute("title");
+    vi.restoreAllMocks();
+  });
 });

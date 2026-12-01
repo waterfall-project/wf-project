@@ -4,8 +4,8 @@
  * The journal of the imports of actual costs (WF-CRE-0050), a page of it, the most recent first as
  * the server gives it: of each import, its date in the local time of the workstation, its author,
  * the period extracted and the counts of the lines created, updated, unchanged and rejected —
- * figures the server counted, in the format of the language. The way through its pages, when the server holds
- * more than one; that it is empty, when no import was ever made. A card of the screen
+ * figures the server counted, in the format of the language. The way through its pages, when the
+ * server holds more than one; that it is empty, when no import was ever made. A card of the screen
  * (`SectionCard`, EP-25, US-2140/L2), a region named by its title, as the totals and the filters
  * are: no identifier drawn on the server (#251).
  */

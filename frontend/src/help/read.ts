@@ -11,8 +11,8 @@
  * place, which would let a page forgotten pass for one written.
  *
  * The section of the columns of a screen that shows a grid is followed by the definitions of its
- * columns, from the configuration of the grid, by the same keys of the catalogues as the tooltips of
- * its headers (`columns.<grid>.<column>.help`): one source for both, never the Markdown.
+ * columns, from the configuration of the grid, by the same keys of the catalogues as the tooltips
+ * of its headers (`columns.<grid>.<column>.help`): one source for both, never the Markdown.
  *
  * The directory is that of the front (`process.cwd()`), as `next dev`, `next start` and the
  * standalone server of the image all run there; the files are traced into the standalone output by
@@ -288,9 +288,9 @@ async function readIndex(language: Locale): Promise<HelpEntry[]> {
 
 /**
  * The index of the pages written in a language: the screens in the order of the table, then the
- * notions in the order of their names, each by its title, which the search reads. The panel asks for
- * it at every page it opens, so the process keeps one by language, except under `next dev`, where
- * the author changes the pages and reads them again.
+ * notions in the order of their names, each by its title, which the search reads. The panel asks
+ * for it at every page it opens, so the process keeps one by language, except under `next dev`,
+ * where the author changes the pages and reads them again.
  */
 export function helpIndex(language: Locale): Promise<HelpEntry[]> {
   if (process.env.NODE_ENV === "development") {

@@ -2,34 +2,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The own estimate of a risk in the grids of the planning and the estimate (US-3140, WF-RIS-0030,
- * WF-RIS-0070): what the screen does for it before and around the entries, which the user is not asked
- * for when the update signals nothing.
+ * WF-RIS-0070): what the screen does for it before and around the entries, which the user is not
+ * asked for when the update signals nothing.
  *
  * - **At its opening**, an own estimate a marking pruned lists `recompose` available: the screen
- *   recomposes it (`recomposeCostStructure`), then updates it when the main structure has changed since,
- *   without a question when the report signals nothing.
- * - **Before the first entry** into an own estimate in arrears, the guard (`entry-guard.ts`) reads the
- *   report of the update (`getStructureRebaseReport`): it signals nothing, the update is applied
- *   (`rebaseCostStructure`) without a question, the nodes are read again (`readNodeCounters`), and the
- *   entry is written as the user made it, from the counter of its node read again — or, for a block
- *   pasted, from the counter of the structure; the node gone, or the field no longer accepted, nothing is
- *   written, and the refusal is told once, by the grid, as the service tells it (`notFound`,
- *   `notAccepted`). The report keeps a value against the project, it is presented to
- *   confirm, with the severity and the provision it recomputes; it refuses, the report says what is to
- *   correct in the own estimate; the entry is withheld in each case, and the user enters it anew. Entries
- *   made while the report is read share the one reading and the one update, then are written one after
- *   the other, each from the counter the one before answered; an entry made before the last of them is
- *   answered joins them, from those counters too, not from the grid's, which may not have taken them yet.
+ *   recomposes it (`recomposeCostStructure`), then updates it when the main structure has changed
+ *   since, without a question when the report signals nothing.
+ * - **Before the first entry** into an own estimate in arrears, the guard (`entry-guard.ts`) reads
+ *   the report of the update (`getStructureRebaseReport`): it signals nothing, the update is
+ *   applied (`rebaseCostStructure`) without a question, the nodes are read again
+ *   (`readNodeCounters`), and the entry is written as the user made it, from the counter of its
+ *   node read again — or, for a block pasted, from the counter of the structure; the node gone, or
+ *   the field no longer accepted, nothing is written, and the refusal is told once, by the grid, as
+ *   the service tells it (`notFound`, `notAccepted`). The report keeps a value against the project,
+ *   it is presented to confirm, with the severity and the provision it recomputes; it refuses, the
+ *   report says what is to correct in the own estimate; the entry is withheld in each case, and the
+ *   user enters it anew. Entries made while the report is read share the one reading and the one
+ *   update, then are written one after the other, each from the counter the one before answered; an
+ *   entry made before the last of them is answered joins them, from those counters too, not from
+ *   the grid's, which may not have taken them yet.
  *
- * The gestures of structure — an insertion, an indentation, a move, a deletion — and the sub-project
- * of lines are passed as an `Entry` too, and replayed likewise: a gesture is written from the counters
- * read again, the nodes it touches and the structure's (#4818). Only the inscription to the timelines
- * stays a write alone, withheld like any other while the update is pending: it may create a timeline
- * before it writes, which would be created twice if it were replayed.
+ * The gestures of structure — an insertion, an indentation, a move, a deletion — and the
+ * sub-project of lines are passed as an `Entry` too, and replayed likewise: a gesture is written
+ * from the counters read again, the nodes it touches and the structure's (#4818). Only the
+ * inscription to the timelines stays a write alone, withheld like any other while the update is
+ * pending: it may create a timeline before it writes, which would be created twice if it were
+ * replayed.
  *
  * The front decides none of it but by the word of the structure and of the report (`signals`). The
- * component is mounted for one structure — its parent keys it by the structure —, and renders what it
- * says above its children, the grid.
+ * component is mounted for one structure — its parent keys it by the structure —, and renders what
+ * it says above its children, the grid.
  */
 "use client";
 
@@ -122,8 +124,8 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
   const [done, setDone] = useState<{ readonly title: string }>();
   const [busy, setBusy] = useState(false);
   // What the structure lists now, read by the guard at the time of the entry — a write held by the
-  // grid before the page was read anew must not see the state of the page before (défaut n° 2): kept
-  // at the commit, before any event can follow it.
+  // grid before the page was read anew must not see the state of the page before (défaut n° 2):
+  // kept at the commit, before any event can follow it.
   const live = useRef({ late, updated: false });
   useLayoutEffect(() => {
     if (live.current.late !== late) {
@@ -186,9 +188,10 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
     [projectId, revisionId, structureId],
   );
 
-  // The entries written again, one after the other: each takes the counters the one before answered.
-  // Until the last of them is answered, the counters of the grid may lag behind those answers: an entry
-  // made meanwhile joins the turns (`replay`), and is written from the same counters.
+  // The entries written again, one after the other: each takes the counters the one before
+  // answered. Until the last of them is answered, the counters of the grid may lag behind those
+  // answers: an entry made meanwhile joins the turns (`replay`), and is written from the same
+  // counters.
   const turns = useRef<Promise<unknown>>(Promise.resolve());
   const replay = useRef<Replay>(undefined);
   const announced = useRef(new WeakSet<Settled>());

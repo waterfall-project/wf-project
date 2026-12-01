@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The entry of a cell of a grid, in place of its value (WF-IHM-0040): a field for a text or a
- * number, the list of its choices for a category or a role. It takes the focus as it opens, its
+ * number, the list of its choices for a category or a role — the search of `EntryPicker` where the
+ * reference data allow it (`PickerEditor`, US-3660). It takes the focus as it opens, its
  * value selected in full — what is typed replaces it, a key of the cursor lifts the selection —,
  * unless a character typed opened it: the caret then goes after that character (#3122).
  * Enter validates it, and the cursor goes to the row below — to the cell the row was started
@@ -19,10 +20,12 @@ import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 import { useCurrency } from "@/currency/context";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { typePadDecimal } from "@/i18n/format";
 
-import { type EntryProblem, firstChoice } from "./cell-values";
+import { type EntryProblem, firstChoice, takesPadDecimal } from "./cell-values";
 import { type Choice, type EntryKind, formatCell } from "./columns";
 import type { CellDraft } from "./grid-keyboard";
+import { PickerEditor } from "./picker-editor";
 
 /** How long a pause forgets what was typed in a list, in milliseconds. */
 const SEARCH_PAUSE = 1_000;
@@ -102,7 +105,8 @@ export function CellEditor({
   const search = useRef({ typed: typed ?? "", at: Number.POSITIVE_INFINITY });
   // Done once validated or abandoned: the blur that follows as it goes validates nothing more.
   const done = useRef(false);
-  // Read once, at mount, by an effect that runs once: a ref keeps the exhaustive-deps rule satisfied.
+  // Read once, at mount, by an effect that runs once: a ref keeps the exhaustive-deps rule
+  // satisfied.
   const opened = useRef(typed);
   useLayoutEffect(() => {
     const element = field.current;
@@ -121,6 +125,10 @@ export function CellEditor({
     }
   }, []);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
+    // The decimal key of the pad types the separator of the language in a number (#4941).
+    if (takesPadDecimal(kind) && typePadDecimal(event, locale)) {
+      return;
+    }
     const move = keyMove(event);
     if (move === undefined) {
       if (kind.type === "choice" && event.currentTarget instanceof HTMLSelectElement) {
@@ -184,6 +192,19 @@ export function CellEditor({
       }
     },
   };
+  if (kind.type === "choice" && kind.picker !== undefined) {
+    return (
+      <PickerEditor
+        pick={kind.picker}
+        label={label}
+        text={text}
+        typed={typed}
+        invalid={invalid}
+        onValidate={onValidate}
+        onAbandon={onAbandon}
+      />
+    );
+  }
   if (kind.type === "choice") {
     return (
       <NativeSelect {...common} className="h-6 rounded-sm text-xs">

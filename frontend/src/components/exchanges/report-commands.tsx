@@ -53,7 +53,10 @@ export interface ReportCommandsProps {
   readonly then?: string | undefined;
 }
 
-/** What the application of an import aims at: the import, by which its command finds it again (#3404). */
+/**
+ * What the application of an import aims at: the import, by which its command finds it again
+ * (#3404).
+ */
 function applyAim(importId: string): string {
   return taskAim("import_apply", importId);
 }
@@ -74,12 +77,14 @@ function ConfirmForm({
 }) {
   const t = useTranslations("exchanges.report");
   const track = useTrackTask();
+  const router = useRouter();
   const confirm = useRef<HTMLButtonElement>(null);
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // Busy from the press to the answer, and lifted in the very update that tells it — not a
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
-  // An application lost once sent: the confirmation waits until the screen has been read anew (US-2240).
+  // An application lost once sent: the confirmation waits until the screen has been read anew
+  // (US-2240).
   const reading = useReadAnew(outcome);
   const waiting = busy || reading;
   useEffect(() => {
@@ -90,18 +95,25 @@ function ConfirmForm({
     if (waiting) {
       return;
     }
-    const command = () => applyFileImport(projectId, importId);
     setBusy(true);
-    void command()
+    void applyFileImport(projectId, importId)
       .catch(rejectedWrite())
       .then((result) => {
         setBusy(false);
         if (result.kind === "done") {
-          track(result.data, { command, subject: filename, aim: applyAim(importId) });
+          // Handed over without its command: the application does not run again — a failed import
+          // has lost its file, and the service refuses it still (WF-IHM-0080) —, so the tracker
+          // tells the failure with its motive and sends the user back to this screen.
+          track(result.data, { subject: filename, aim: applyAim(importId) });
           onClose();
           onApplied(result.data.task_id);
         } else {
           setOutcome(result);
+          if (result.kind === "conflict") {
+            // A definitive refusal (409): the import is no longer the one the screen read, which
+            // is read anew, as the choice of the rule of the durations does.
+            router.refresh();
+          }
         }
       });
   };
@@ -136,8 +148,9 @@ function ConfirmForm({
 }
 
 /**
- * The import applies in a task: lead on to `then` once the task has succeeded, not while the planning
- * is still being filled. Rendered once the application is accepted, within the tracker of the shell.
+ * The import applies in a task: lead on to `then` once the task has succeeded, not while the
+ * planning is still being filled. Rendered once the application is accepted, within the tracker of
+ * the shell.
  */
 function LeadOnWhenApplied({ taskId, then }: { readonly taskId: string; readonly then: string }) {
   const router = useRouter();

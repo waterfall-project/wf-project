@@ -113,6 +113,26 @@ test("a project created, a revision opened, marked by the worker, the designatio
   await marking.getByRole("button", { name: "Marquer", exact: true }).click();
   await expect(marking.getByRole("textbox", { name: "Nom de version" })).toBeFocused();
   await marking.getByRole("textbox", { name: "Nom de version" }).fill("v1.0");
+  // The description is written in the editor of Markdown: a title, then a list (WF-REV-0090-A).
+  const description = marking.getByRole("textbox", { name: "Description (facultative)" });
+  await expect(description).toBeVisible({ timeout: WORKING });
+  await description.click();
+  // The first "- " opens the list, and Enter in it opens the next item: a second "- " would nest
+  // one.
+  await page.keyboard.type("# Reprise des taux\n- taux 2026\nindice 2025");
+  // And a link, by the form of the editor, on the words selected: Enter in its address applies it
+  // and sends nothing.
+  await page.keyboard.type(" la note");
+  // The seven characters of « la note », by the arrow alone: the word jump is another key on a Mac.
+  for (const key of Array.from("la note", () => "Shift+ArrowLeft")) {
+    await page.keyboard.press(key);
+  }
+  await marking.getByRole("button", { name: "Lien" }).click();
+  await page.keyboard.type("https://example.com/note");
+  await page.keyboard.press("Enter");
+  // The link is applied: its form closed, the editor is not the form that marks.
+  await expect(marking.getByRole("group", { name: "Adresse du lien" })).toHaveCount(0);
+  await expect(commands.getByRole("form")).toHaveCount(1);
   await marking.getByRole("button", { name: "Marquer", exact: true }).click();
   await expect(commands.getByRole("form")).toHaveCount(0);
   const followed = page.getByRole("button", { name: /^Tâches et messages\s: 1 tâche suivie/ });
@@ -131,6 +151,21 @@ test("a project created, a revision opened, marked by the worker, the designatio
   const marked = history.getByRole("row").nth(1);
   await expect(marked).toContainText("v1.0");
   await expect(marked).toContainText("Marquée");
+  // The description shows formatted in the history, not as the marks it was written with.
+  await expect(marked.getByRole("heading", { name: "Reprise des taux" })).toBeVisible();
+  await expect(marked.getByRole("listitem")).toHaveCount(2);
+  await expect(marked.getByRole("link", { name: "la note" })).toHaveAttribute(
+    "href",
+    "https://example.com/note",
+  );
+  await expect(marked).not.toContainText("# Reprise");
+  // The banner of the revision read shows it flat, formatted: its title and its list, no fold.
+  const banner = page
+    .getByRole("region", { name: "Contexte de lecture" })
+    .getByRole("region", { name: "Description de la révision" });
+  await expect(banner.getByText("Reprise des taux")).toBeVisible();
+  await expect(banner.getByRole("listitem")).toHaveCount(2);
+  await expect(banner.getByRole("listitem").first()).toBeVisible();
   await expect(page).toHaveURL(opened);
   const marker = commands.getByRole("button", { name: "Marquer la révision" });
   await expect(marker).toHaveAttribute("aria-disabled", "true");
@@ -160,6 +195,7 @@ test("a project created, a revision opened, marked by the worker, the designatio
   // Another opened, then abandoned, confirmed: the project is back to its last marked revision,
   // which stays marked (WF-REV-0010, WF-REV-0090).
   await open.click();
+  await main.getByRole("button", { name: "Ouvrir la révision" }).click();
   await expect(page).not.toHaveURL(opened, { timeout: WORKING });
   await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/);
   await expect(history.getByRole("row")).toHaveCount(3);
@@ -173,6 +209,7 @@ test("a project created, a revision opened, marked by the worker, the designatio
 
   // Opened again: a current revision once more, the history counting the marked one and it.
   await open.click();
+  await main.getByRole("button", { name: "Ouvrir la révision" }).click();
   await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/, { timeout: WORKING });
   await expect(history.getByRole("row")).toHaveCount(3);
 
@@ -226,7 +263,8 @@ test("a reference that bears a task and a line is designated, the project stays 
   manager,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
-  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a skip.
+  // The service makes the manager of the worker (mode.ts): an undefined one is a defect, not a
+  // skip.
   if (manager === undefined) {
     throw new Error("the service makes the manager of the worker");
   }
@@ -235,8 +273,8 @@ test("a reference that bears a task and a line is designated, the project stays 
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     // A project of its own, its revision opened and its tasks written, and a line under one of
-    // them, which employs the role of the service of the witness (a project is chiffré without a code,
-    // WF-PRJ-0010).
+    // them, which employs the role of the service of the witness (a project is chiffré without a
+    // code, WF-PRJ-0010).
     const seeded = await seedPlanning(page, browser, calls, manager, "Passage En cours");
     const next = main.getByRole("region", { name: "Prochain état" });
     const states = main.getByRole("table", { name: "Historique des états" });
@@ -256,7 +294,8 @@ test("a reference that bears a task and a line is designated, the project stays 
         await expect(states.getByRole("row").last()).toContainText("Chiffrage");
         await expect(next).toContainText("code projet renseigné");
         await expect(next).not.toContainText("révision de référence désignée");
-        // The revision now bears a task and a line: the condition is no longer named (WF-CYC-0050-A).
+        // The revision now bears a task and a line: the condition is no longer named
+        // (WF-CYC-0050-A).
         await expect(next).not.toContainText(
           "révision portant au moins une tâche et une ligne de devis",
         );

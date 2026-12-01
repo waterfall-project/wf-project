@@ -42,7 +42,9 @@ const STRUCTURE = {
 };
 const REMAINING = `/projects/${STRUCTURE.project_id}/revisions/${STRUCTURE.revision_id}/remaining`;
 
-/** The first cards of each column of an example, enough to try every gesture, few enough to be fast. */
+/**
+ * The first cards of each column of an example, enough to try every gesture, few enough to be fast.
+ */
 function columnsOfExample(name: string): KanbanColumns {
   const all = columnsOf(example(name) as StartableTasks);
   return {

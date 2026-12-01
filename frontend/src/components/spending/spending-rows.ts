@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the grid of the spending projection reads of it (WF-DEV-0100, US-2050): one row for each cost
- * type, in the order of the reference data the API gives, and under it one row for each of its
+ * What the grid of the spending projection reads of it (WF-DEV-0100, US-2050): one row for each
+ * cost type, in the order of the reference data the API gives, and under it one row for each of its
  * categories; the amount of each month and the total of each row as the API gives them, a month the
  * API leaves out of a row left blank, never filled with a zero. The totals of the months and the
  * total of the projection are the API's (`monthly_totals`, `total`). Nothing is summed, ordered nor
@@ -19,7 +19,9 @@ export type SpendingPlan = components["schemas"]["SpendingProjection"];
 /** The key under which the account keeps the settings of the grid of the projection. */
 export const SPENDING_GRID_KEY = "spending_projection";
 
-/** The amount of a row, by the month the API names (`2026-06`); a month without amount is absent. */
+/**
+ * The amount of a row, by the month the API names (`2026-06`); a month without amount is absent.
+ */
 export type MonthAmounts = Readonly<Record<string, string>>;
 
 /** A row of the projection: a cost type, or a category under it. */
@@ -44,7 +46,9 @@ export interface SpendingTotals {
 /** The projection, as the grid reads it. */
 export interface SpendingDetail {
   readonly rows: readonly SpendingRow[];
-  /** The months of the projection, ascending and without gaps (`monthly_totals`): one column each. */
+  /**
+   * The months of the projection, ascending and without gaps (`monthly_totals`): one column each.
+   */
   readonly months: readonly string[];
   readonly totals: SpendingTotals;
 }

@@ -8,17 +8,16 @@
  * it, and no duration. Pure, so that its unit tests try it without a platform (`version.test.ts`).
  *
  * The operations of a screen are the steps of the journey of the grids a browser played
- * (`steps.ts`), and the workload of the project after them (`workload.ts`): to open a grid, the four
- * openings of the journey — the planning by its address, then the estimate, the remaining to commit
- * and the planning again by the navigation —; to filter, sort or search, the three gestures on the
- * estimate; to recompute after an entry, the duration that redates its task — the label entered
- * before it recomputes nothing —; to open a grid compared to a marked revision (EP-27), the four
- * openings of the grids compared to the reference — the planning by the base chosen in the banner,
- * then the estimate, the remaining to commit and the planning again by the navigation —; to
- * recompute in a grid compared, the duration entered anew there, until its marks are read anew;
- * the estimate compared is opened sorted, as the account keeps the sort of the step before
- * (`steps.ts`);
- * the workload, the projection of expenses and the indicators of the current revision
+ * (`steps.ts`), and the workload of the project after them (`workload.ts`): to open a grid, the
+ * four openings of the journey — the planning by its address, then the estimate, the remaining to
+ * commit and the planning again by the navigation —; to filter, sort or search, the three gestures
+ * on the estimate; to recompute after an entry, the duration that redates its task — the label
+ * entered before it recomputes nothing —; to open a grid compared to a marked revision (EP-27), the
+ * four openings of the grids compared to the reference — the planning by the base chosen in the
+ * banner, then the estimate, the remaining to commit and the planning again by the navigation —; to
+ * recompute in a grid compared, the duration entered anew there, until its marks are read anew; the
+ * estimate compared is opened sorted, as the account keeps the sort of the step before
+ * (`steps.ts`); the workload, the projection of expenses and the indicators of the current revision
  * (`project-screens.ts`), each screen opened by the navigation. The three background tasks are read
  * at their task, from its submission to its end. Each pass gives a value per operation, the median
  * of its samples within the pass; the median and the worst are those of every sample, and the
@@ -27,6 +26,8 @@
  */
 import type { Refusal } from "./load-check";
 import { median } from "./report";
+import type { PortfolioReading, ReadingSummary } from "./scale";
+import type { ScaleWritten } from "./scale-read";
 
 /** An operation of table 15: its identifier in the reports, its objective in seconds. */
 interface Line {
@@ -41,7 +42,7 @@ export const TABLE: readonly Line[] = [
   { id: "open-grid", objective: 1 },
   { id: "recompute-after-entry", objective: 1 },
   { id: "indicators", objective: 1 },
-  { id: "portfolio-view", objective: 2, unserved: "EP-11" },
+  { id: "portfolio-view", objective: 2 },
   { id: "open-compared-grid", objective: 2 },
   { id: "filter-sort-search", objective: 2 },
   { id: "recompute-compared", objective: 2 },
@@ -69,6 +70,7 @@ export const OPERATION_OF_STEP: Readonly<Record<string, string>> = {
   "workload.from-planning": "workload-or-projection",
   "spending.from-workload": "workload-or-projection",
   "indicators.from-spending": "indicators",
+  "portfolio.view": "portfolio-view",
 };
 
 /** A duration measured: the operation, the pass, in seconds. */
@@ -76,6 +78,23 @@ export interface Measured {
   readonly operation: string;
   readonly pass: number;
   readonly seconds: number;
+  /**
+   * The step the sample counts, when the user did not reach its end: the sample is then censored,
+   * its seconds are the bound of the step, and the report marks it `unreached` (US-2970).
+   */
+  readonly unreached?: string;
+  /** The step that ended the journey before this one was played, when it was not played. */
+  readonly after?: string;
+}
+
+/** The steps of an operation the browser did not reach the end of, and in how many passes. */
+export interface Unreached {
+  readonly step: string;
+  readonly passes: number;
+  /** The bound the step is counted at, in seconds. */
+  readonly bound_s: number;
+  /** The step whose miss ended the journey before this one was played, if it was not played. */
+  readonly after?: string;
 }
 
 /** An operation of a report: served, with its durations, or named for the epic to serve it. */
@@ -87,6 +106,11 @@ export type ReportedOperation =
       readonly worst_s: number;
       readonly dispersion_s: number;
       readonly note?: string;
+      /**
+       * The steps counted at their bound, because the browser did not reach their end (US-2970):
+       * absent when every sample is a duration measured.
+       */
+      readonly unreached?: readonly Unreached[];
       /** What the entry of the cache of the indicators costs (`indicators` only, US-2420). */
       readonly cache?: Cache;
     }
@@ -214,9 +238,10 @@ export interface Conditions {
   readonly task_passes: number;
   /**
    * The summary of the load, as k6 wrote it (`bench/load.ts`), with its duration, the gestures
-   * expected of it, and the refusals it names (`refusals`, the one tolerated among them).
+   * expected of it, the refusals it names (`refusals`, the one tolerated among them) and, when the
+   * saturation of the API made it refuse more than tolerated, what it says of them (`saturation`).
    */
-  readonly load: Readonly<Record<string, number | readonly Refusal[]>>;
+  readonly load: Readonly<Record<string, number | readonly Refusal[] | readonly string[]>>;
 }
 
 /** The report of a version, as `measures.py` reads it, with what the measure was taken under. */
@@ -225,6 +250,19 @@ export interface VersionReport {
   readonly taken_at: string;
   readonly conditions: Conditions;
   readonly operations: readonly ReportedOperation[];
+  /** The portfolio read cold then hot, and the decision on warming the cache (US-2970). */
+  readonly portfolio?: PortfolioReading;
+  /** The readings kept at a past date, on the platform measured (WF-DAT-0040, US-2970). */
+  readonly kept?: readonly ReadingSummary[];
+  /** The reading of the same revisions on a small platform and a large one (WF-DAT-0050-A). */
+  readonly scale?: ScaleWritten;
+}
+
+/** What a report of a version holds beside its operations, taken on a platform at volumes. */
+export interface Beside {
+  readonly portfolio?: PortfolioReading;
+  readonly kept?: readonly ReadingSummary[];
+  readonly scale?: ScaleWritten | undefined;
 }
 
 /** A duration in seconds, to the millisecond. */
@@ -269,22 +307,61 @@ function inSeconds(value: number): string {
 }
 
 /**
- * The note of a served operation: only that its median stands over its objective, with the
- * figures — nothing otherwise, so that a note means a finding documented. A measure never fails on
- * a duration: the note documents, and an issue decides (US-2420). The scope read cold past the
- * objective is documented by the `note` of the cache, not here (`withNote`).
+ * The steps of an operation the browser did not reach the end of, each with the passes it was
+ * missed in, in the order the samples name them; none when every sample is a duration measured.
+ */
+function unreachedOf(id: string, samples: readonly Measured[]): Unreached[] {
+  const missed = new Map<string, { passes: Set<number>; bound_s: number; after?: string }>();
+  for (const sample of samples) {
+    if (sample.operation === id && sample.unreached !== undefined) {
+      const own = missed.get(sample.unreached) ?? { passes: new Set<number>(), bound_s: 0 };
+      own.passes.add(sample.pass);
+      own.bound_s = Math.max(own.bound_s, second(sample.seconds));
+      if (sample.after !== undefined) {
+        own.after = sample.after;
+      }
+      missed.set(sample.unreached, own);
+    }
+  }
+  return [...missed].map(([step, { passes, bound_s, after }]) => ({
+    step,
+    passes: passes.size,
+    bound_s,
+    ...(after === undefined ? {} : { after }),
+  }));
+}
+
+/**
+ * The note of a served operation: that its median stands over its objective, with the figures, and
+ * the steps counted at their bound — nothing otherwise, so that a note means a finding documented.
+ * A measure never fails on a duration, nor on a step not reached: the note documents, and an issue
+ * decides (US-2420, US-2970). The scope read cold past the objective is documented by the `note`
+ * of the cache, not here (`withNote`).
  */
 function noted(
   line: Line,
   served: { median_s: number; worst_s: number; dispersion_s: number },
+  unreached: readonly Unreached[],
 ): { note?: string } {
-  return served.median_s > line.objective
-    ? {
-        note:
-          `Objective exceeded: ${inSeconds(served.median_s)} for ${String(line.objective)} s at the ` +
-          `median (worst ${inSeconds(served.worst_s)}, dispersion ${inSeconds(served.dispersion_s)}).`,
-      }
-    : {};
+  const exceeded =
+    served.median_s > line.objective
+      ? `Objective exceeded: ${inSeconds(served.median_s)} for ${String(line.objective)} s at the ` +
+        `median (worst ${inSeconds(served.worst_s)}, dispersion ${inSeconds(served.dispersion_s)}).`
+      : "";
+  const missed =
+    unreached.length === 0
+      ? ""
+      : "Not reached, counted at their bound: " +
+        unreached
+          .map(
+            ({ step, passes, bound_s, after }) =>
+              `${step} in ${String(passes)} pass(es), ${String(bound_s)} s` +
+              (after === undefined ? "" : ` (not played: the journey ended at ${after})`),
+          )
+          .join("; ") +
+        ".";
+  const note = [exceeded, missed].filter((text) => text !== "").join(" ");
+  return note === "" ? {} : { note };
 }
 
 /** The issue that decides the calculation of one scope read cold (the author's, 2026-11-17). */
@@ -314,6 +391,7 @@ export function versionReport(
   conditions: Conditions,
   samples: readonly Measured[],
   cache: Cache,
+  beside: Beside = {},
 ): VersionReport {
   if (!/^\d+\.\d+\.\d+$/.test(version)) {
     throw new Error(`a version is numbered as 0.4.0, not ${version}`);
@@ -325,12 +403,29 @@ export function versionReport(
     }
     const served = durations(line.id, samples);
     const own = line.id === "indicators" ? withNote(cache, line.objective) : undefined;
-    return { ...head, ...served, ...noted(line, served), ...(own ? { cache: own } : {}) };
+    const unreached = unreachedOf(line.id, samples);
+    return {
+      ...head,
+      ...served,
+      ...noted(line, served, unreached),
+      ...(unreached.length > 0 ? { unreached } : {}),
+      ...(own ? { cache: own } : {}),
+    };
   });
-  return { version, taken_at: takenAt.toISOString(), conditions, operations };
+  return {
+    version,
+    taken_at: takenAt.toISOString(),
+    conditions,
+    operations,
+    ...(beside.portfolio ? { portfolio: beside.portfolio } : {}),
+    ...(beside.kept ? { kept: beside.kept } : {}),
+    ...(beside.scale ? { scale: beside.scale } : {}),
+  };
 }
 
-/** A background task as the API answers it (`BackgroundTaskRef`), as far as the measure reads it. */
+/**
+ * A background task as the API answers it (`BackgroundTaskRef`), as far as the measure reads it.
+ */
 export interface TaskRead {
   readonly task_id: string;
   readonly status: string;
@@ -338,7 +433,9 @@ export interface TaskRead {
   readonly finished_at: string | null;
 }
 
-/** How long a background task took, from its submission to its end, in seconds, read at the task. */
+/**
+ * How long a background task took, from its submission to its end, in seconds, read at the task.
+ */
 export function taskSeconds(task: TaskRead, moment: (stamp: string) => number): number {
   if (task.status !== "succeeded" || task.finished_at === null) {
     throw new Error(`the task ${task.task_id} did not succeed: ${task.status}`);

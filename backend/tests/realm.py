@@ -5,7 +5,9 @@
 The tokens it signs go through the validation of the service as they are, against keys read
 over HTTP: what is tried is the code that validates, not a stand-in of it. What depends on
 Keycloak itself — its administration API, its sessions — is tried against the platform
-(``test_keycloak_*.py``).
+(``test_keycloak_*.py``); the realm of test answers only the few calls of the administration API
+by which a test says what the realm answers (``synchronization``), and the version of Keycloak the
+extension gives (``version``).
 """
 
 import json
@@ -24,6 +26,11 @@ if TYPE_CHECKING:
 
 REALM = "waterfall"
 KEYS_PATH = f"/auth/realms/{REALM}/protocol/openid-connect/certs"
+TOKEN_PATH = f"/auth/realms/{REALM}/protocol/openid-connect/token"
+ADMIN_PATH = f"/auth/admin/realms/{REALM}"
+# Where the extension of Waterfall gives the version of Keycloak to the service account (#4641).
+VERSION_PATH = f"/auth/realms/{REALM}/server-version"
+DIRECTORY_ID = "directory-1"
 AUDIENCE = "waterfall-api"
 # The key the realm of test signs its tokens with, unless a test asks for another.
 KEY = "key-1"
@@ -50,12 +57,78 @@ class TestRealm:
         # How long the keys take to be served: a longer delay than the client waits plays a
         # Keycloak that does not answer.
         self.delay = 0.0
+        # What the realm answers to the synchronisation of its one directory: until a test sets it,
+        # the realm answers none of the calls of the administration API.
+        self.synchronization: bytes | None = None
+        # The accounts of the realm, by subject, which the realm lends and takes back as the
+        # administration API does (the language of an account): until a test gives them, none.
+        self.accounts: dict[str, dict[str, Any]] | None = None
+        # The version the extension gives the service account: until a test sets it, the realm
+        # answers neither it nor the token of the service account, as one without the extension.
+        self.version: str | None = None
+        # What the extension answers instead, as the body of the response, and how long it takes.
+        self.version_body: bytes | None = None
+        self.version_delay = 0.0
         self._stopping = threading.Event()
         self._encryption = new_key()
         realm = self
 
         class Handler(BaseHTTPRequestHandler):
+            def _answer(self, body: bytes) -> None:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_PUT(self) -> None:
+                held = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                subject = self.path.removeprefix(f"{ADMIN_PATH}/users/")
+                if realm.accounts is None or subject not in realm.accounts:
+                    self.send_error(501)
+                    return
+                realm.accounts[subject] = json.loads(held)
+                self.send_response(204)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def do_POST(self) -> None:
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                answers = (realm.synchronization, realm.accounts, realm.version, realm.version_body)
+                if all(answer is None for answer in answers):
+                    self.send_error(501)
+                elif self.path == TOKEN_PATH:
+                    self._answer(b'{"access_token": "service", "expires_in": 300}')
+                elif realm.synchronization is not None and self.path.startswith(
+                    f"{ADMIN_PATH}/user-storage/{DIRECTORY_ID}/sync"
+                ):
+                    self._answer(realm.synchronization)
+                else:
+                    self.send_error(404)
+
             def do_GET(self) -> None:
+                subject = self.path.removeprefix(f"{ADMIN_PATH}/users/")
+                if realm.accounts is not None and subject in realm.accounts:
+                    self._answer(json.dumps(realm.accounts[subject]).encode())
+                    return
+                if realm.synchronization is not None and self.path.startswith(
+                    f"{ADMIN_PATH}/components"
+                ):
+                    directory: dict[str, Any] = {
+                        "id": DIRECTORY_ID,
+                        "providerId": "ldap",
+                        "config": {},
+                    }
+                    self._answer(json.dumps([directory]).encode())
+                    return
+                if self.path == VERSION_PATH and (realm.version or realm.version_body) is not None:
+                    realm._stopping.wait(realm.version_delay)
+                    self._answer(
+                        realm.version_body
+                        if realm.version_body is not None
+                        else json.dumps({"version": realm.version}).encode()
+                    )
+                    return
                 if self.path != KEYS_PATH:
                     self.send_error(404)
                     return

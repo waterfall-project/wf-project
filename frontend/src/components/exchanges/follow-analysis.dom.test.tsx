@@ -14,6 +14,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeAnswers, fakeClient } from "@/test/fixtures";
 
 import { FileDrop } from "./file-drop";
+import { IMPORT_PARAMETER } from "./offers";
 import { ImportReport } from "./import-report";
 
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -218,5 +219,39 @@ describe("the end of the analysis of an import, followed from the import the scr
     expect(within(screen.getByRole("main")).queryByRole("group", { name: /dépôt/ })).toBeNull();
     await pollToItsEnd();
     expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("is freed once the import it sent is read refused, and takes another file [US-3860]", async () => {
+    serve({
+      [UPLOAD]: { example: "file_upload", status: 201 },
+      [OPEN]: { example: "import_analysing", status: 202 },
+      [TASK]: "task_import_succeeded",
+    });
+    const drop = () => {
+      fireEvent.drop(screen.getByRole("group"), {
+        dataTransfer: { files: [new File(["<Project/>"], "planning.xml", { type: "text/xml" })] },
+      });
+    };
+    const view = render(shell(<FileDrop projectId={PROJECT} start={START} />));
+    drop();
+    const choose = screen.getByRole("button", { name: /^Choisir/ });
+    await waitFor(() => {
+      expect(choose).toHaveAttribute("aria-disabled", "true");
+    });
+    await pollToItsEnd();
+    // The import the router was sent to is the one the zone follows.
+    const sent = new URL(String(router.push.mock.calls[0]?.[0]), "http://x").searchParams.get(
+      IMPORT_PARAMETER,
+    );
+    expect(sent).not.toBeNull();
+    view.rerender(shell(<FileDrop projectId={PROJECT} start={START} ended={sent ?? undefined} />));
+    await waitFor(() => {
+      expect(choose).not.toHaveAttribute("aria-disabled");
+    });
+    // Freed once, not at every render: a new file is sent.
+    drop();
+    await waitFor(() => {
+      expect(choose).toHaveAttribute("aria-disabled", "true");
+    });
   });
 });

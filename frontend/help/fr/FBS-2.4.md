@@ -24,6 +24,8 @@ Les tables se lisent : elles ne se trient ni ne se filtrent.
 
 Le montant d’une nature ou d’un nœud est la somme de ceux des projets du périmètre ; sa part, ce montant rapporté au total de la table. Tout est calculé par le serveur. Une nature ou un nœud sans nom se lit « Sans nom ».
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - `Tab` parcourt les filtres et les tables ; une table plus large que la fenêtre défile au clavier.

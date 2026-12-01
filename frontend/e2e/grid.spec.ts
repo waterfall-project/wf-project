@@ -13,7 +13,7 @@ import {
   withinBox,
 } from "./scroll";
 import { closeMenu, menuButton, openMenu as openFilterMenu, pick } from "./check-menu";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { seedEstimate } from "./estimate-seed";
 import { holdRoute, openHydrated, openMenu, pause } from "./hydration";
 import { inService, test } from "./mode";
@@ -108,7 +108,7 @@ test("the indicators of the estimate break the total down by lot, « Lot 1 » na
   await expect(indicators.getByText("Par poste")).toHaveCount(0);
 });
 
-test("filters the estimate by the lot « Lot 1 » chosen among the work breakdown, said in the banner to restrict the grid alone @shared [WF-IHM-0020-A]", async ({
+test("filters the estimate by the lot « Lot 1 » chosen among the work breakdown, said in the banner to restrict the grid alone @browsers @shared [WF-IHM-0020-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   // Un filtre actif est visible sans avoir à ouvrir le panneau de filtres.
@@ -136,7 +136,7 @@ test("filters the estimate by the lot « Lot 1 » chosen among the work breakdow
   await expect(filter).toContainText("Lot : Lot 1");
 });
 
-test("opens the estimate of a thousand tasks and five thousand lines, and scrolls down to its last row [WF-IHM-0060-A]", async ({
+test("opens the estimate of a thousand tasks and five thousand lines, and scrolls down to its last row @browsers [WF-IHM-0060-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, GRID);
@@ -185,6 +185,22 @@ test("scrolls through the thousand tasks and their lines, its header and its tot
   await expect(header).toBeInViewport({ ratio: 1 });
   await expect(totals).toBeInViewport({ ratio: 1 });
 });
+
+/**
+ * [US-3730] The separator spans the whole height of the frame, header and rows, with its cursor.
+ */
+async function expectFullHeight(handle: Locator, frame: Locator): Promise<void> {
+  const [grip, bounds] = await Promise.all([handle.boundingBox(), frame.boundingBox()]);
+  expect(grip?.height).toBeGreaterThan(200);
+  expect(grip?.y).toBeLessThanOrEqual((bounds?.y ?? 0) + 2);
+  await expect(handle).toHaveCSS("cursor", "col-resize");
+}
+
+/** [US-3730] A double click on the separator gives the width by default back. */
+async function expectResetByDoubleClick(handle: Locator, initial: string | null): Promise<void> {
+  await handle.dblclick();
+  await expect(handle).toHaveAttribute("aria-valuenow", initial ?? "");
+}
 
 test.describe("on a low window", () => {
   test.use({ viewport: { width: 700, height: 300 } });
@@ -334,10 +350,14 @@ test.describe("on a narrow window", () => {
       : PLANNING;
     await openHydrated(page, shown);
     const planning = page.getByRole("treegrid", { name: "Grille de planning" });
+    // The columns hidden by default that the Gantt covers when it widens (US-3720).
+    await showColumns(page, ["Description", "Rattachement"]);
     const box = scroller(planning);
     const gantt = planning.getByRole("columnheader", { name: "Gantt" });
     const label = planning.getByRole("columnheader", { name: "Libellé" });
-    const handle = planning.getByRole("separator", { name: "Largeur de la colonne Gantt" });
+    // The separator is beside the frame, over it, not in the grid: a separator is no part of a
+    // grid.
+    const handle = page.getByRole("separator", { name: "Largeur du Gantt" });
     // The right edge of the rows of the frame, and that of a cell.
     const edge = () =>
       box.evaluate(
@@ -352,7 +372,10 @@ test.describe("on a narrow window", () => {
 
     // Dragged to the left as far as it goes, the Gantt takes its widest, against the right edge of
     // the frame: the row numbers and the label stay uncovered, and the widest column between them.
+    const initial = await handle.getAttribute("aria-valuenow");
     const grip = await handle.boundingBox();
+    // [US-3730] The separator spans the whole height of the frame, header and rows.
+    await expectFullHeight(handle, box);
     const y = (grip?.y ?? 0) + (grip?.height ?? 0) / 2;
     await page.mouse.move((grip?.x ?? 0) + 2, y);
     await page.mouse.down();
@@ -366,10 +389,12 @@ test.describe("on a narrow window", () => {
 
     // From the label of the first row, the arrows reach each column the Gantt covers: the grid
     // scrolls it out from under the Gantt, and nothing covers the active cell, the Gantt last.
+    // The pointer left over the header of the mode, whose help opens over the cells: closed.
+    await page.keyboard.press("Escape");
     await planning
       .getByRole("row", { name: /^1 .*Études/ })
       .getByRole("gridcell")
-      .nth(1)
+      .nth((await columnsOf(planning, { label: "Libellé" })).label)
       .click();
     const active = page.locator(":focus");
     const covered = () =>
@@ -391,6 +416,9 @@ test.describe("on a narrow window", () => {
     }
     expect(reached).toContain("description");
     expect(reached.at(-1)).toBe("gantt");
+
+    // [US-3730] A double click on the separator gives the Gantt its width by default back.
+    await expectResetByDoubleClick(handle, initial);
   });
 });
 
@@ -438,9 +466,9 @@ test("shows the sort asked without waiting for the server actions of the page, i
   // (`HELD`): more than the thirty seconds of a test.
   test.slow();
   // Every server action of the page held longer than the wait of an address (`HELD`) — the
-  // preference of the sort among them. Next shows a navigation only once the server actions dispatched after it
-  // have answered: the preference is written once the sort is shown, and the page opens without
-  // any — an action goes to the address the page shows as it is dispatched.
+  // preference of the sort among them. Next shows a navigation only once the server actions
+  // dispatched after it have answered: the preference is written once the sort is shown, and the
+  // page opens without any — an action goes to the address the page shows as it is dispatched.
   const dispatched: string[] = [];
   // The actions held are let go before the test ends, whatever it ends in (#1720).
   const held = await holdRoute(page, `**${GRID}*`, async (route, released) => {
@@ -599,7 +627,8 @@ test("sorts the lines under each task of the estimate by their amount, in both w
     expect((await amounts()).map(plain)).toEqual(["3 000,00 €", "1 000,00 €", "2 000,00 €"]);
   }).toPass({ timeout: WORKING });
 
-  // Ascending: the lines are reordered under their task, the two tasks stay where the plan puts them.
+  // Ascending: the lines are reordered under their task, the two tasks stay where the plan puts
+  // them.
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "ascending", { timeout: WORKING });
   await expect(async () => {

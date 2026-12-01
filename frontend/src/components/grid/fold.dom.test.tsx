@@ -144,7 +144,10 @@ function cellOf(label: string, column: string): HTMLElement {
   return cell;
 }
 
-/** Press a key of the folding on a cell, on a QWERTY keyboard: Alt, Shift and a key of the main block. */
+/**
+ * Press a key of the folding on a cell, on a QWERTY keyboard: Alt, Shift and a key of the main
+ * block.
+ */
 function press(cell: HTMLElement, key: "-" | "+" | "*") {
   const code = { "-": "Minus", "+": "Equal", "*": "Digit8" }[key];
   fireEvent.keyDown(cell, { key: key === "-" ? "_" : key, code, altKey: true, shiftKey: true });

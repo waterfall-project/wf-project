@@ -3,6 +3,7 @@
 """The fixtures of the tests of the service."""
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
@@ -10,17 +11,20 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 import pytest
+import structlog
 from access_rows import role
+from backup_support import stand_in_realm, worker_of
 from estimate_support import pin_year
 from fastapi.testclient import TestClient
 from installations import Installation, Take, installed, taker
 from installed_reference import install
 from migrations_support import scratch_database
 from openapi_core import Config, OpenAPI
-from project_rows import drop_every_partition, unguarded
+from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
-from sqlalchemy import Engine, delete, insert, text
+from sharding import ON_THE_WITNESS, heavy, in_order, kind, on_the_witness, part_of, processes
+from sqlalchemy import Engine, insert, text
 from sqlalchemy.orm import Session
 from support import (
     CONTRACT,
@@ -32,12 +36,15 @@ from support import (
     Logs,
     PartSessions,
     ReferenceSessions,
+    as_backup,
     bearer,
     captured_logs,
+    emptied,
     nowhere,
     raw_account,
     service_role,
 )
+from task_handlers import deposit
 from witness_template import (
     TEMPLATE,
     TEST_DATABASE_VARIABLE,
@@ -52,14 +59,14 @@ from witness_template import (
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
-from waterfall.core.access_roles.tables import WRITTEN_BY_MIGRATION, UserAccessRole
+from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.users.tables import UserAccount
 from waterfall.migrations.runner import upgrade
-from waterfall.platform.database import Base, Database, create_database_engine, engine_url
+from waterfall.platform.database import Database, create_database_engine, engine_url
 from waterfall.platform.installation import DELIVERED_TIME_ZONE, TIME_ZONE
 from waterfall.platform.keycloak import Keycloak
 from waterfall.platform.keycloak_admin import KeycloakAdmin
-from waterfall.platform.maintenance import SUFFIX, Maintenance
+from waterfall.platform.maintenance import Maintenance
 from waterfall.platform.queue import RESTORES, WORKER_TIMEOUT, TaskQueue
 from waterfall.platform.settings import ServiceSettings, WitnessSettings, load_service_settings
 from waterfall.platform.storage import Bucket
@@ -67,6 +74,11 @@ from waterfall.witness.main import load_witness
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from uuid import UUID
+
+    from backup_support import Run
+
+    from waterfall.worker.backup import BackupTask
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440): the plugin is
 # the tools', shared with their tests, and found on the ``pythonpath`` of pyproject.toml.
@@ -80,10 +92,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=None,
         help="i/N: run the i-th of N parts of the tests, one in N in the order of their collection",
     )
-
-
-# The fixtures whose tests are given a copy of the template.
-ON_THE_WITNESS = ("witness", "witness_logged")
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -118,12 +126,6 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         dropped(config.stash[TEMPLATE], os.environ.get(TEST_DATABASE_VARIABLE))
 
 
-def on_the_witness(item: pytest.Item) -> bool:
-    """Tell whether a test is given a copy of the template of the witness."""
-    names = cast("list[str]", getattr(item, "fixturenames", []))
-    return any(name in names for name in ON_THE_WITNESS)
-
-
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep the part of ``--shard``, the tests on the witness last; start loading the template.
@@ -131,10 +133,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     Under ``--shard i/N``, the tests at the positions that are i modulo N, from 1. The order of the
     collection is the same in every process of pytest-xdist, which compare what they collected:
     each keeps the same part. One in N, rather than N runs of files, spreads the files that load the
-    witness, the longest, over all the parts.
+    witness, the longest, over all the parts; the tests on the witness, and the heavy ones off it
+    and on it, are counted apart, to spread evenly.
 
-    The tests given a copy of the template of the witness run after the others, while it loads: the
-    first process to see one starts the loading, unless the run only collects.
+    The heavy tests take their places in the slices of the processes, the tests given a copy of the
+    template of the witness after the others, while it loads (``sharding``): the first process to
+    see one starts the loading, unless the run only collects.
     """
     shard = cast("str | None", config.getoption("shard"))
     if shard is not None:
@@ -142,15 +146,15 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         if not (part.isdigit() and parts.isdigit() and 1 <= int(part) <= int(parts)):
             message = f"--shard must be i/N, 1 <= i <= N, not {shard!r}"
             raise pytest.UsageError(message)
-        kept: list[pytest.Item] = []
-        left: list[pytest.Item] = []
-        for index, item in enumerate(items):
-            (kept if index % int(parts) == int(part) - 1 else left).append(item)
+        kept, left = part_of(items, int(part), int(parts), kind)
         config.hook.pytest_deselected(items=left)
         items[:] = kept
-    witnessed = [item for item in items if on_the_witness(item)]
-    items[:] = [item for item in items if not on_the_witness(item)] + witnessed
-    if witnessed and os.environ.get(TEST_DATABASE_VARIABLE) and not config.option.collectonly:
+    items[:] = in_order(items, on_the_witness, heavy, processes(config))
+    if (
+        any(on_the_witness(item) for item in items)
+        and os.environ.get(TEST_DATABASE_VARIABLE)
+        and not config.option.collectonly
+    ):
         start(config.stash[TEMPLATE])
 
 
@@ -176,6 +180,28 @@ def installation_time_zone() -> Iterator[None]:
     TIME_ZONE.read_from(lambda: DELIVERED_TIME_ZONE)
     yield
     TIME_ZONE.read_from(lambda: DELIVERED_TIME_ZONE)
+
+
+@pytest.fixture(autouse=True)
+def logging_left_as_found() -> Iterator[None]:
+    """Give each test the logging it found: the handlers of the root, its level, structlog.
+
+    The entry points of the processes configure the logging of the process (``configure_logging``):
+    a test that runs one, ``main(...)``, replaces the handlers of the root and the configuration of
+    structlog for the tests that follow, which then log elsewhere than they read (``captured_logs``
+    restores its own the same way).
+    """
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    configuration = structlog.get_config()
+    configured = structlog.is_configured()
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    if configured:
+        structlog.configure(**configuration)
+    else:
+        structlog.reset_defaults()
 
 
 @pytest.fixture
@@ -408,7 +434,8 @@ def database(
     the process is emptied of every row: those of every table the code declares are deleted by the
     owner, the journal of audit included — its triggers, which refuse any deletion, are off for
     that transaction alone, what only a superuser may do, and the service never. A table the
-    migrations fill — the catalogue of permissions — keeps its rows, as an installation does.
+    migrations fill — the catalogue of permissions — keeps its rows, as an installation does, and a
+    schedule is written back at its shipped values (``empty_database``).
 
     The partitions a project brings with it (WF-DAT-0050) outlive its rows, and a creation refuses
     a project that has its partitions: dropped first, project after project, a transaction each,
@@ -424,9 +451,7 @@ def database(
     with owner.begin() as connection:
         # The guards of the journal and of the revised tables off for this transaction alone.
         unguarded(connection)
-        for table in reversed(Base.metadata.sorted_tables):
-            if not table.info.get(WRITTEN_BY_MIGRATION):
-                connection.execute(delete(table))
+        empty_database(connection)
     owner.dispose()
 
 
@@ -488,11 +513,11 @@ def queue(redis_url: str) -> Iterator[TaskQueue]:
     """Give a queue of tasks on the Redis of the tests, in a stream of its own, deleted after.
 
     It waits for Redis as the worker's does, which the tests run on it. The stream of the
-    restorations and the maintenance beside it are deleted with it.
+    restorations beside it is deleted with it.
     """
     opened = TaskQueue.connect(redis_url, f"waterfall:test:{uuid4().hex}", timeout=WORKER_TIMEOUT)
     yield opened
-    opened.client.delete(opened.stream, opened.stream + RESTORES, opened.stream + SUFFIX)
+    opened.client.delete(opened.stream, opened.stream + RESTORES)
     opened.close()
 
 
@@ -506,6 +531,36 @@ def platform_queue(redis_url: str) -> Iterator[TaskQueue]:
     opened.close()
 
 
+# How many processes run the tests at most, each on a database of Redis of its own (``Makefile``,
+# ``--maxprocesses``).
+REDIS_WORKERS = 8
+
+
+@pytest.fixture
+def emptied_queue(redis_url: str, worker_id: str) -> Iterator[TaskQueue]:
+    """Give a queue on a database of the Redis of the tests that no worker takes, emptied after.
+
+    The workers take the databases that follow the one given, eight at most: the eighth after
+    the worker's own is the test's, whichever worker it runs on, and ``FLUSHDB`` empties nothing
+    another test reads. That holds for eight processes at most, as the ``Makefile`` runs them
+    (``--maxprocesses``): beyond, the database emptied could be a worker's own, so the test fails
+    rather than empty it.
+    """
+    rank = int(worker_id.removeprefix("gw")) if worker_id != "master" else 0
+    if rank >= REDIS_WORKERS:
+        pytest.fail(
+            f"worker {worker_id} would empty the database of another worker: this test is for "
+            f"{REDIS_WORKERS} processes at most (-n {REDIS_WORKERS} or fewer)",
+            pytrace=False,
+        )
+    parts = urlsplit(redis_url)
+    index = (int(parts.path.strip("/") or 0) + REDIS_WORKERS) % REDIS_DATABASES
+    opened = TaskQueue.connect(urlunsplit(parts._replace(path=f"/{index}")), timeout=WORKER_TIMEOUT)
+    yield opened
+    emptied(opened)
+    opened.close()
+
+
 @pytest.fixture
 def service_environment(service_database_url: str, redis_url: str) -> dict[str, str]:
     """Give a process of the platform the database of the tests, as the service, and their Redis."""
@@ -515,14 +570,8 @@ def service_environment(service_database_url: str, redis_url: str) -> dict[str, 
 TEST_STORAGE_VARIABLE = "WATERFALL_TEST_STORAGE_URL"
 
 
-@pytest.fixture(scope="session")
-def backups_bucket() -> Iterator[Bucket]:
-    """Give a bucket of its own on the object storage of the tests, emptied and deleted after them.
-
-    ``WATERFALL_TEST_STORAGE_URL`` designates the storage and the key of the tests, as
-    ``http://<key>:<secret>@<host>:<port>``; without it, a test that needs the storage fails and
-    says so: no other stands in for it.
-    """
+def _bucket_of_tests() -> Iterator[Bucket]:
+    """Create a bucket on the object storage of the tests, emptied and deleted after its use."""
     address = os.environ.get(TEST_STORAGE_VARIABLE)
     if not address:
         pytest.fail(
@@ -539,6 +588,23 @@ def backups_bucket() -> Iterator[Bucket]:
     for listed in bucket.client.list_objects_v2(Bucket=name).get("Contents", []):
         bucket.client.delete_object(Bucket=name, Key=listed.get("Key", ""))
     bucket.client.delete_bucket(Bucket=name)
+
+
+@pytest.fixture(scope="session")
+def backups_bucket() -> Iterator[Bucket]:
+    """Give a bucket of its own on the object storage of the tests, emptied and deleted after them.
+
+    ``WATERFALL_TEST_STORAGE_URL`` designates the storage and the key of the tests, as
+    ``http://<key>:<secret>@<host>:<port>``; without it, a test that needs the storage fails and
+    says so: no other stands in for it. The bucket is shared by the tests of a worker.
+    """
+    yield from _bucket_of_tests()
+
+
+@pytest.fixture
+def private_bucket() -> Iterator[Bucket]:
+    """Give a bucket for one test alone, for an assertion on all of what a bucket holds."""
+    yield from _bucket_of_tests()
 
 
 @pytest.fixture
@@ -563,14 +629,14 @@ def installation_api(
     keycloak: Keycloak,
     realm_settings: ServiceSettings,
 ) -> ContractClient:
-    """Serve the API on an installation, as the role of the service, the maintenance beside it."""
+    """Serve the API on an installation, as the role of the service, the maintenance in it."""
     services = Services(
         installation.database,
         keycloak,
         KeycloakAdmin(keycloak, realm_settings),
         queue,
         installation.bucket,
-        Maintenance.of(queue),
+        Maintenance.of(installation.database, queue),
     )
     return ContractClient(TestClient(create_app(services), raise_server_exceptions=False), contract)
 
@@ -642,3 +708,44 @@ def reference_sessions(database: Database, realm: TestRealm) -> ReferenceSession
         return PartSessions(holding(), holding(read), holding(read, write))
 
     return sessions
+
+
+@pytest.fixture(scope="session")
+def provider_url(process_database_url: str) -> Iterator[str]:
+    """Create, for this run, a database that stands for the identity provider's, with a realm."""
+    name = f"waterfall_test_idp_{uuid4().hex}"
+    server = create_database_engine(process_database_url).execution_options(
+        isolation_level="AUTOCOMMIT"
+    )
+    with server.connect() as connection:
+        connection.execute(text(f'CREATE DATABASE "{name}"'))
+    url = engine_url(process_database_url).set(database=name).render_as_string(hide_password=False)
+    provider = create_database_engine(url)
+    with provider.begin() as connection:
+        stand_in_realm(connection)
+    provider.dispose()
+    yield url
+    with server.connect() as connection:
+        connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
+    server.dispose()
+
+
+@pytest.fixture
+def databases(database_url: str, provider_url: str, backup_role: tuple[str, str]) -> dict[str, str]:
+    """Give the two databases of the test as the role of the backup reaches them, by backup name."""
+    return {
+        "waterfall": as_backup(database_url, backup_role),
+        "identity_provider": as_backup(provider_url, backup_role),
+    }
+
+
+@pytest.fixture
+def run(database: Database, queue: TaskQueue) -> Run:
+    """Give a runner: it deposits a backup the platform asks for, which a worker then takes."""
+
+    def backup(taking: BackupTask) -> UUID:
+        task_id = deposit(database, queue, "backup")
+        assert worker_of(database, queue, taking).step()
+        return task_id
+
+    return backup

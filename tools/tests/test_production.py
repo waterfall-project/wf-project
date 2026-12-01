@@ -4,9 +4,8 @@
 
 What the files say is held here: the platform is made of the images the chain publishes, Caddy is
 its only door, its data live in named volumes, every secret comes from the file of settings the
-operator fills, and the backups pass by their own role. The platform itself is started, bootstrapped
-and signed in by ``make production-trial`` in the chain (production.yml, images.yml); these tests
-hold what the trial concludes from what Compose and the platform answer.
+operator fills, and the backups pass by their own role. ``make production-trial`` starts it in the
+chain (production.yml, images.yml); these tests hold what it concludes, under a local name.
 """
 
 import json
@@ -20,8 +19,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
+from test_supervision import GIVEN_DIGESTS, TAG
 
-from wftools import REPOSITORY, images, paths, production, restoration_trial
+from wftools import REPOSITORY, images, paths, production, restoration_trial, transport
 from wftools.production import Answer, Browser, Platform, ProductionError
 
 COMPOSE = REPOSITORY / "deploy" / "compose"
@@ -31,7 +31,7 @@ SERVICE = COMPOSE / "compose.service.yaml"
 TEMPLATE = COMPOSE / "production.env.example"
 CADDYFILE = COMPOSE / "Caddyfile.prod"
 WORKFLOWS = REPOSITORY / ".github" / "workflows"
-PUBLISHED = re.compile(r"ghcr\.io/waterfall-project/(\w+):\$\{WATERFALL_IMAGE_TAG:\?[^}]*\}")
+PUBLISHED = re.compile(r"\$\{WATERFALL_REGISTRY:-.+\}/([\w-]+)@\$\{WATERFALL_DIGEST_\w+:\?[^}]*\}")
 PINNED = re.compile(r"(?:\$\{WATERFALL_MIRROR:-\})?[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}")
 VARIABLE = re.compile(r"\$\{(WATERFALL_[A-Z0-9_]+)")
 DEFAULTED = re.compile(r"\$\{(WATERFALL_[A-Z0-9_]+)(:?-)")
@@ -72,10 +72,10 @@ def environment(service: str) -> dict[str, str]:
 @pytest.mark.requirement("WF-ARC-0050-A")
 def test_the_platform_runs_the_three_images_the_chain_publishes_and_builds_nothing() -> None:
     # « Le fichier Compose démarre une plateforme complète sur une machine seule, à partir des
-    # mêmes images que le chart » : those of ghcr.io/waterfall-project, under the tag the operator
-    # names, every other image pinned by its digest.
+    # mêmes images que le chart » : those of ghcr.io/waterfall-project, under the digests the
+    # operator gives (#3726), every other image pinned by its digest.
     text = PRODUCTION.read_text(encoding="utf-8")
-    assert set(PUBLISHED.findall(text)) == {image.name for image in images.IMAGES}
+    assert set(PUBLISHED.findall(text)) == {image.package for image in images.IMAGES}
     for name, service in services().items():
         assert "build" not in service, name
         image = str(service["image"])
@@ -109,7 +109,13 @@ def test_the_platform_is_complete_on_one_machine_its_data_in_named_volumes() -> 
         "caddy-config",
         "postgres-data",
         "storage-data",
+        "prometheus-data",
+        "alertmanager-data",
         "realm-requests",
+        "authority",  # the authority of the platform, what it issues (US-2840, test_transport)
+        "trust",
+        "door-authority",  # the roots the front checks the door against (US-3010, test_door.py)
+        *(f"certificates-{name}" for name in transport.COMPOSE.hosts().values()),
     }
     for name, kept in {
         "postgres": "/var/lib/postgresql",
@@ -164,7 +170,8 @@ def test_postgresql_carries_fifteen_connections_for_each_process_of_the_api(
         check=True,
     ).stdout.split()
     assert shown[:3] == ["postgres", "-c", "max_locks_per_transaction=1024"]
-    assert shown[3:] == ["-c", f"max_connections={15 * processes + 200}"]
+    # Then, in production, those of TLS (test_transport_trial.py).
+    assert shown[3:5] == ["-c", f"max_connections={15 * processes + 200}"]
 
 
 @pytest.mark.parametrize("path", [PRODUCTION, SERVICE])
@@ -197,8 +204,8 @@ def test_caddy_is_the_only_door_and_serves_the_front_at_the_root_and_keycloak_un
     caddyfile = CADDYFILE.read_text(encoding="utf-8")
     assert re.search(r"^\{\$WATERFALL_DOMAIN\} \{$", caddyfile, re.MULTILINE)
     assert "email {$WATERFALL_ACME_EMAIL}" in caddyfile
-    assert re.search(r"handle /auth/\* \{\s*reverse_proxy keycloak:8080\s*\}", caddyfile)
-    assert re.search(r"handle \{\s*reverse_proxy front:3000\s*\}", caddyfile)
+    assert re.search(r"handle /auth/\* \{\s*reverse_proxy https://keycloak:8443 \{", caddyfile)
+    assert re.search(r"handle \{\s*import front\s*\}", caddyfile)
 
 
 def site(caddyfile: str, address: str) -> str:
@@ -255,7 +262,7 @@ def test_the_console_of_keycloak_and_its_realm_master_are_not_served() -> None:
 
 def test_every_route_of_the_front_under_auth_is_served_to_it_or_kept_inside_the_platform() -> None:
     # Keycloak is under /auth, and so are three routes of the front: those the browser opens pass
-    # to the front; its back channel, which Keycloak reaches at front:3000, is not served (#731).
+    # to the front; its back channel, Keycloak's at front-proxy:3443, is not served (#731).
     routes = {path.name for path in (REPOSITORY / "frontend/src/app/auth").iterdir()}
     served = re.search(r"@front path ([^\n]+)", CADDYFILE.read_text(encoding="utf-8"))
     assert served is not None
@@ -263,7 +270,7 @@ def test_every_route_of_the_front_under_auth_is_served_to_it_or_kept_inside_the_
         "backchannel-logout"
     }
     realm = environment("keycloak-realm")
-    assert realm["WATERFALL_FRONT_BACKCHANNEL"] == "http://front:3000"
+    assert realm["WATERFALL_FRONT_BACKCHANNEL"] == "https://front-proxy:3443"
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
@@ -274,8 +281,9 @@ def test_every_secret_comes_from_the_file_of_settings_and_none_has_a_default() -
     secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)}
     assert secrets
     defaulted = {name for name, _ in DEFAULTED.findall(text)}
-    # The identifier of the key of the storage is no secret.
-    assert secrets & defaulted == {"WATERFALL_STORAGE_ACCESS_KEY"}
+    # The identifier of the key of the storage is no secret; the password of the mail server of the
+    # alerts is wanted of a server that asks to sign in alone (US-2880).
+    assert secrets & defaulted == {"WATERFALL_STORAGE_ACCESS_KEY", "WATERFALL_ALERT_SMTP_PASSWORD"}
     for name in secrets - defaulted:
         assert required(name) in text
 
@@ -284,8 +292,9 @@ def test_every_secret_comes_from_the_file_of_settings_and_none_has_a_default() -
 def test_the_model_of_the_file_of_settings_names_every_variable_and_holds_no_secret() -> None:
     named = template()
     read = set(VARIABLE.findall(PRODUCTION.read_text(encoding="utf-8")))
-    # The prefix of the mirror is the chain's, not a setting of the operator (US-1900).
-    assert set(named) == read - {"WATERFALL_MIRROR"}
+    # The prefix of the mirror is the chain's (US-1900), and the internal registry of an isolated
+    # installation's (US-3010).
+    assert set(named) == read
     for name, value in named.items():
         if SECRET.search(name) and name != "WATERFALL_STORAGE_ACCESS_KEY":
             assert value == "", name
@@ -319,7 +328,7 @@ def test_the_worker_backs_up_as_the_role_of_the_backup_and_the_owner_migrates_al
     for name, service in services().items():
         held = [str(value) for value in dict(service.get("environment", {})).values()]
         if any(value.startswith(owner) for value in held):
-            assert name in {"migrate", "install", "restore"}, name
+            assert name in {"components", "migrate", "install", "restore"}, name
     for name in ("api", "worker", "scheduler"):
         assert environment(name)["WATERFALL_DATABASE_URL"].startswith(
             "postgresql://waterfall_service:"
@@ -327,6 +336,9 @@ def test_the_worker_backs_up_as_the_role_of_the_backup_and_the_owner_migrates_al
     script = (COMPOSE / "backup-database-role.sql").read_text(encoding="utf-8")
     assert "GRANT pg_read_all_data TO waterfall_backup;" in script
     assert "NOSUPERUSER" in script
+    assert "FOR ROLE keycloak GRANT SELECT ON LARGE OBJECTS TO waterfall_backup;" in script
+    assert "\\connect keycloak" in script
+    assert "keycloak-database" in services()["backup-database-role"]["depends_on"]
 
 
 def test_the_owner_of_the_tables_is_no_superuser_and_the_administrator_initialises_alone() -> None:
@@ -361,9 +373,7 @@ def test_the_owner_of_the_tables_is_no_superuser_and_the_administrator_initialis
     owner = required("WATERFALL_POSTGRES_PASSWORD")
     assert environment("waterfall-database")["OWNER_DATABASE_PASSWORD"] == owner
     assert f"postgresql://waterfall:{owner}@" in environment("migrate")["WATERFALL_DATABASE_URL"]
-    assert services()["migrate"]["depends_on"] == {
-        "waterfall-database": {"condition": "service_completed_successfully"}
-    }
+    assert set(services()["migrate"]["depends_on"]) == {"waterfall-database", "components"}
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -425,12 +435,6 @@ def test_the_restoration_has_a_service_of_its_own_always_started_and_the_realm_i
     )
     assert sharing == ["keycloak-realm", "restore"]
     assert compose()["volumes"]["realm-requests"]["driver_opts"]["type"] == "tmpfs"
-
-
-def test_a_local_name_makes_the_front_trust_the_authority_of_caddy() -> None:
-    front = compose(LOCAL)["services"]["front"]
-    assert front["environment"]["NODE_EXTRA_CA_CERTS"] == "/authority/root.crt"
-    assert "authority:/authority:ro" in front["volumes"]
 
 
 def test_the_chain_tries_the_platform_in_the_full_tier_and_on_the_images_published() -> None:
@@ -553,8 +557,10 @@ class FakePlatform:
         parts = urlsplit(url)
         if parts.scheme == "http":
             return answer(308, Location=f"{self.address}{parts.path}")
-        if parts.path in production.HIDDEN and parts.path not in self.routes:
-            return self.secure(answer(404))
+        if (parts.path in production.HIDDEN or parts.path in production.METRICS) and (
+            parts.path not in self.routes
+        ):
+            return self.secure(answer(404, body='{"code":"NOT_FOUND","status":404}'))
         form = {key: values[0] for key, values in parse_qs((body or b"").decode()).items()}
         self.requests.append((method, parts.path, dict(headers)))
         asked = Asked(method, parts.query, form, headers.get("Cookie", ""))
@@ -751,10 +757,51 @@ def test_an_answer_in_https_without_hsts_or_a_header_of_caddy_fails(
 
 
 def test_the_console_of_keycloak_and_its_realm_master_must_not_be_served() -> None:
-    production.check_console_hidden(Browser(FakePlatform({}).send), PLATFORM)
+    production.check_console_answers_not_found(Browser(FakePlatform({}).send), PLATFORM)
     served = FakePlatform({path: fixed(200) for path in production.HIDDEN})
     with pytest.raises(ProductionError, match="/auth/admin/ answered 200, not 404"):
-        production.check_console_hidden(Browser(served.send), PLATFORM)
+        production.check_console_answers_not_found(Browser(served.send), PLATFORM)
+
+
+@pytest.mark.requirement("WF-SEC-0010-A")
+def test_the_point_of_metrics_must_answer_404_at_both_addresses_of_the_public_door() -> None:
+    # US-2870: the metrics are served on a port of their own, which the door does not route.
+    production.check_metrics_hidden(Browser(FakePlatform({}).send), PLATFORM)
+    served = FakePlatform({"/metrics": fixed(200)})
+    with pytest.raises(ProductionError, match="/metrics answered 200, not 404"):
+        production.check_metrics_hidden(Browser(served.send), PLATFORM)
+    other = FakePlatform({"/api/v1/metrics": fixed(200)})
+    with pytest.raises(ProductionError, match="/api/v1/metrics answered 200, not 404"):
+        production.check_metrics_hidden(Browser(other.send), PLATFORM)
+
+
+@pytest.mark.requirement("WF-SEC-0010-A")
+@pytest.mark.parametrize(
+    "body",
+    ["", '{"code":"OTHER"}', "<html><h1>404 NOT_FOUND</h1></html>", '["NOT_FOUND"]'],
+    ids=["empty", "other-code", "html-with-the-word", "not-an-object"],
+)
+def test_a_404_without_the_not_found_code_is_not_the_door_of_the_platform(body: str) -> None:
+    bare = FakePlatform({path: fixed(404, body) for path in production.METRICS})
+    with pytest.raises(ProductionError, match="without the NOT_FOUND of the contract"):
+        production.check_metrics_hidden(Browser(bare.send), PLATFORM)
+
+
+@pytest.mark.requirement("WF-SEC-0010-A")
+def test_the_trial_fails_when_the_point_of_metrics_is_served(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docker = Docker()
+    fake = FakePlatform({**realm_routes(), "/metrics": fixed(200), "/api/v1/metrics": fixed(200)})
+    assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
+    assert "/metrics answered 200, not 404" in capsys.readouterr().err
+
+
+REFUSED = {
+    **dict.fromkeys(transport.SERVED, "refused"),
+    **dict.fromkeys(transport.CLOSED, "unreached"),
+    transport.METRICS: "metrics alone",
+}
 
 
 class Docker:
@@ -776,7 +823,7 @@ class Docker:
         self.live = live
         self.ran: list[list[str]] = []
 
-    def run(self, command: list[str]) -> int:
+    def run(self, command: list[str], _limit: float | None = None) -> int:
         self.ran.append(command)
         return self.up if "up" in command else 0
 
@@ -786,15 +833,20 @@ class Docker:
             return 1, ""
         if "install" in command:
             return 0, self.installed
+        if transport.PROBE in command:
+            return 0, json.dumps(dict(REFUSED))
+        if "--dbname=waterfall" in command:
+            kinds = {"restore_test": "t\n", "background_task": "0\n"}
+            return 0, next((v for k, v in kinds.items() if k in command[-1]), "1\n")
         if "exec" in command:
             return 0, self.rights if "postgres" in command else self.live
         if "cp" in command:
             Path(command[-1]).write_text("root", encoding="utf-8")
-        return 0, ""
+        return 0, ""  # also the docker of the test of a restoration: nothing left
 
     def verbs(self) -> list[str]:
         known = ("up", "run", "exec", "cp", "logs", "down")
-        return [next(word for word in command if word in known) for command in self.ran]
+        return [next((word for word in command if word in known), "other") for command in self.ran]
 
 
 def platform_sender(fake: FakePlatform) -> Callable[[Platform], Callable[[Path], production.Send]]:
@@ -810,8 +862,8 @@ def platform_sender(fake: FakePlatform) -> Callable[[Platform], Callable[[Path],
     return make
 
 
-TAG = "0123456789abcdef0123456789abcdef01234567"
-GIVEN = {"WATERFALL_IMAGE_TAG": TAG, "WATERFALL_PRODUCTION_PROJECT": "trial-a3"}
+GIVEN = {"WATERFALL_IMAGE_TAG": TAG, "WATERFALL_PRODUCTION_PROJECT": "trial-a3", **GIVEN_DIGESTS}
+GIVEN["WATERFALL_DOMAIN"] = PLATFORM.domain
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -821,7 +873,9 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    assert docker.verbs() == ["up", "run", "exec", "exec", "cp", "down"]
+    assert docker.verbs() == ["up", "run", "exec", "exec", "exec", "cp", "logs", "down"]
+    assert docker.ran[-2][-2:] == ["--no-log-prefix", production.SINK]
+    assert docker.ran[4][-4:] == transport.COMPOSE.command()
     assert docker.ran[0][:5] == ["docker", "compose", "--project-name", "trial-a3", "--file"]
     assert docker.ran[0][-4:] == ["up", "--detach", "--wait", "--quiet-pull"]
     assert docker.ran[-1][-2:] == ["down", "--volumes"]
@@ -830,6 +884,7 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     assert "HTTP sends to https://waterfall.localhost\n" in said
     assert "HTTPS answers with Strict-Transport-Security, X-Content-Type-Options" in said
     assert "/auth/admin/ and /auth/realms/master/ answer 404" in said
+    assert f"{', '.join(transport.SERVED)} refuse a connection in the clear" in said
     assert "signs in at https://waterfall.localhost, and the front names them" in said
     assert "the backup and its restoration are left out (WATERFALL_TRIAL_RESTORATION)" in said
 
@@ -900,7 +955,10 @@ def test_the_trial_backs_up_and_restores_by_the_api_when_asked_to(
     ]
     said = capsys.readouterr().out
     assert "its restoration asked of the API has ended: the probe said the maintenance" in said
-    assert docker.verbs()[-2:] == ["exec", "down"]
+    assert docker.verbs()[-1] == "down"
+    # The script of the test of a restoration is played, then nothing of its project remains.
+    assert any(c[:2] == ["env", "WATERFALL_PRODUCTION_PROJECT=trial-a3"] for c in docker.ran)
+    assert "nothing of waterfall-restore-test remains" in said
 
 
 def test_the_owner_of_the_tables_must_be_no_superuser(capsys: pytest.CaptureFixture[str]) -> None:
@@ -912,14 +970,7 @@ def test_the_owner_of_the_tables_must_be_no_superuser(capsys: pytest.CaptureFixt
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
     asked = docker.ran[3]
-    assert asked[asked.index("exec") :][:6] == [
-        "exec",
-        "-T",
-        "postgres",
-        "psql",
-        "--username=postgres",
-        "--no-psqlrc",
-    ]
+    assert "exec -T postgres psql --username=postgres --no-psqlrc" in " ".join(asked)
     assert f"--command={production.OWNER_RIGHTS}" in asked
     assert "is a superuser" in capsys.readouterr().err
 
@@ -947,18 +998,3 @@ def test_a_command_of_compose_that_fails_fails_the_trial(
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
     assert docker.verbs() == ["up", "run", "logs", "down"]
     assert "install failed (1)" in capsys.readouterr().err
-
-
-def test_the_environment_of_compose_takes_the_defaults_of_a_local_trial() -> None:
-    started = production.environment_of({"X": "y"}, TAG, PLATFORM)
-    assert started == {
-        "X": "y",
-        "WATERFALL_IMAGE_TAG": TAG,
-        "WATERFALL_DOMAIN": "waterfall.localhost",
-        "WATERFALL_ADMIN_EMAIL": EMAIL,
-        "WATERFALL_ACME_EMAIL": EMAIL,
-        "WATERFALL_CURRENCY": "EUR",
-        "WATERFALL_COMPANY_NAME": "Delmas Automatismes",
-    }
-    command = production.compose_command("p")
-    assert command[-4:] == ["--file", str(PRODUCTION), "--file", str(LOCAL)]

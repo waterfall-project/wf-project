@@ -69,7 +69,9 @@ function ProjectsCard({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** What stands for the list when the server refused a filter of a column (422), the projects unread. */
+/**
+ * What stands for the list when the server refused a filter of a column (422), the projects unread.
+ */
 function FiltersRefused() {
   const t = useTranslations("portfolio.projects");
   return <p className="text-sm text-destructive">{t("refused")}</p>;

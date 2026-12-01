@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The rules of axe for WCAG A and AA, run in the browser of a journey: where the colours are those the
- * browser paints, which the document of a unit test does not compute — the contrast of a text on
- * its background among them (WF-IHM-0100).
+ * The rules of axe for WCAG A and AA, run in the browser of a journey: where the colours are those
+ * the browser paints, which the document of a unit test does not compute — the contrast of a text
+ * on its background among them (WF-IHM-0100).
  *
  * axe-core is held at 4.14.0, without a range: 4.14 applies « Label in Name » (WCAG 2.5.3,
  * `label-content-name-mismatch`), and its reason stands: a user of voice commands says what they

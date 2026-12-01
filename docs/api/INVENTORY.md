@@ -147,7 +147,7 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 | PATCH | `/projects/{project_id}/subprojects/{subproject_id}` | Edit a subproject | WF-CRE-0020, WF-DAT-0060, WF-INTF-0140, WF-PRJ-0050 |
 | DELETE | `/projects/{project_id}/subprojects/{subproject_id}` | Delete a subproject | WF-DAT-0070, WF-DAT-0080, WF-IHM-0090, WF-IHM-0110, WF-PRJ-0050, WF-PRJ-0060, WF-RIS-0010 |
 | GET | `/projects/{project_id}/contributors` | Contributors of the project | WF-ADM-0060, WF-IHM-0060, WF-IHM-0110, WF-IHM-0130, WF-PRJ-0060 |
-| PUT | `/projects/{project_id}/contributors` | Register or remove contributors | WF-ADM-0060, WF-ADM-0110, WF-IHM-0110, WF-PRJ-0060 |
+| PUT | `/projects/{project_id}/contributors` | Register or remove contributors | WF-ADM-0060, WF-ADM-0110, WF-IHM-0110, WF-PRJ-0060, WF-SEC-0030 |
 | GET | `/projects/{project_id}/contributors/suggestions` | Suggested contributors | WF-ADM-0060, WF-PRJ-0070 |
 | GET | `/projects/{project_id}/timelines` | Timelines of the project | WF-PLA-0140 |
 | POST | `/projects/{project_id}/timelines` | Create a timeline | WF-CYC-0100, WF-PLA-0060, WF-PLA-0140 |
@@ -248,17 +248,17 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| POST | `/file-uploads` | Upload a file | WF-ARC-0100, WF-DAT-0120 |
+| POST | `/file-uploads` | Upload a file | WF-ADM-0020, WF-ARC-0100, WF-DAT-0120 |
 | POST | `/chunked-uploads` | Open the chunked upload of a backup | WF-ADM-0160, WF-DAT-0120 |
 | PUT | `/chunked-uploads/{chunked_upload_id}/parts/{part_number}` | Upload a chunk | WF-ADM-0160 |
 | POST | `/chunked-uploads/{chunked_upload_id}/completion` | Complete the chunked upload | WF-ADM-0160 |
-| GET | `/projects/{project_id}/imports` | Imports of the project | WF-ARC-0100, WF-INTF-0080 |
-| POST | `/projects/{project_id}/imports` | Open an import and start its analysis | WF-ARC-0090, WF-ARC-0100, WF-CRE-0050, WF-DAT-0120, WF-INTF-0040, WF-INTF-0070, WF-INTF-0080, WF-INTF-0090, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0150, WF-PLA-0170, WF-PRJ-0050, WF-REF-0190, WF-RIS-0010 |
-| GET | `/projects/{project_id}/imports/{import_id}` | Report of an import | WF-ARC-0110, WF-CRE-0020, WF-IHM-0090, WF-INTF-0040, WF-INTF-0080, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0160, WF-REF-0190 |
-| DELETE | `/projects/{project_id}/imports/{import_id}` | Abandon an import | WF-ARC-0100, WF-DAT-0120, WF-INTF-0080 |
+| GET | `/projects/{project_id}/imports` | Imports of the project | WF-ARC-0100, WF-DAT-0080, WF-INTF-0080 |
+| POST | `/projects/{project_id}/imports` | Open an import and start its analysis | WF-ARC-0090, WF-ARC-0100, WF-CRE-0020, WF-CRE-0050, WF-DAT-0120, WF-INTF-0040, WF-INTF-0070, WF-INTF-0080, WF-INTF-0090, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0150, WF-PLA-0170, WF-PRJ-0050, WF-REF-0190, WF-RIS-0010 |
+| GET | `/projects/{project_id}/imports/{import_id}` | Report of an import | WF-ARC-0110, WF-CRE-0020, WF-DAT-0080, WF-IHM-0090, WF-INTF-0040, WF-INTF-0080, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0160, WF-REF-0190 |
+| DELETE | `/projects/{project_id}/imports/{import_id}` | Abandon an import | WF-ARC-0100, WF-DAT-0080, WF-DAT-0120, WF-INTF-0080 |
 | POST | `/projects/{project_id}/imports/{import_id}/apply` | Apply an import | WF-ARC-0100, WF-CRE-0030, WF-DAT-0110, WF-INTF-0080, WF-INTF-0100, WF-INTF-0140, WF-REF-0190 |
 | PUT | `/projects/{project_id}/imports/{import_id}/duration-rule` | Set the duration rule of an import in calendar gap, and analyse it again | WF-ARC-0100, WF-INTF-0040, WF-INTF-0080, WF-PLA-0160 |
-| POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120 |
+| POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120, WF-PRJ-0050 |
 
 ## Portefeuille
 

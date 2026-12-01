@@ -3,9 +3,9 @@
 /**
  * The attachment of a task to the work breakdown in the grid of the planning (WF-PLA-0170,
  * EP-14/L44d): a cell that chooses a post or a lot among the work breakdown read whole, or nothing,
- * written by `updateTaskFacet` — `order_item_id` or `work_package_id`, never both: the field chosen,
- * and the other set to `null` in the same write when the task bears it, the exchange the contract
- * makes in one write (`TaskFacetUpdate`). The cell shows the label the server resolves
+ * written by `updateTaskFacet` — `order_item_id` or `work_package_id`, never both: the field
+ * chosen, and the other set to `null` in the same write when the task bears it, the exchange the
+ * contract makes in one write (`TaskFacetUpdate`). The cell shows the label the server resolves
  * (`work_breakdown_label`), never one looked up here (WF-ARC-0020).
  *
  * Neither server nor client: the page reads the work breakdown, the grid writes from it.
@@ -59,7 +59,8 @@ export function borne(task: Attached | null | undefined): string | null {
 
 /**
  * What a write sends for the item chosen — none, to bear nothing —: the field of its kind, and the
- * other field set to `null` when the task bears it, so that the server never reads both (WF-PLA-0170).
+ * other field set to `null` when the task bears it, so that the server never reads both
+ * (WF-PLA-0170).
  */
 export function attachmentChange(
   task: Attached | null | undefined,

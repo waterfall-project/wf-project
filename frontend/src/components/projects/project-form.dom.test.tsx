@@ -94,8 +94,8 @@ function dialog(name: string): HTMLElement {
 }
 
 /** Open the creation of a project, and give its form back. */
-async function openCreation(): Promise<HTMLElement> {
-  render(inFrench(<CreateProject ready variant="default" />));
+async function openCreation(configures = true): Promise<HTMLElement> {
+  render(inFrench(<CreateProject ready configures={configures} variant="default" />));
   await userEvent.click(screen.getByRole("button", { name: "Créer un projet" }));
   return dialog("Créer un projet");
 }
@@ -142,7 +142,9 @@ describe("the creation of a project", () => {
     );
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
     await vi.waitFor(() => {
-      expect(router.push).toHaveBeenCalledWith("/projects/01926f3a-7c00-7000-8000-000000000003");
+      expect(router.push).toHaveBeenCalledWith(
+        "/projects/01926f3a-7c00-7000-8000-000000000003/settings",
+      );
     });
     expect(client.calls.map(({ route, body }) => ({ route, body }))).toEqual([
       {
@@ -223,7 +225,7 @@ describe("the creation of a project", () => {
     });
   });
 
-  it("notes the project created once, with the screen of the project created", async () => {
+  it("notes the project created once, with the screen it leads to [US-3760]", async () => {
     forgetMessages();
     serve();
     const created = example("project_created") as Project;
@@ -238,15 +240,48 @@ describe("the creation of a project", () => {
         tone: "success",
         sentence: `«\u00a0${created.label}\u00a0» créé.`,
         object: created.label,
+        screen: { href: `/projects/${created.project_id}/settings`, project: created.label },
+      }),
+    ]);
+  });
+
+  it("leads to the screen of the project, and notes it, for a session that cannot read the settings [US-3760]", async () => {
+    // Le repli : la permission de créer un projet n'emporte pas celle de le paramétrer.
+    forgetMessages();
+    serve();
+    const created = example("project_created") as Project;
+    const form = await openCreation(false);
+    await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Rénovation");
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/projects/${created.project_id}`);
+    });
+    expect(readMessages().messages).toEqual([
+      expect.objectContaining({
         screen: { href: `/projects/${created.project_id}`, project: created.label },
       }),
     ]);
   });
 
+  it("leads to the settings of the project, and notes the same screen, for a session that reads them [US-3760]", async () => {
+    forgetMessages();
+    serve();
+    const created = example("project_created") as Project;
+    const form = await openCreation();
+    await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Rénovation");
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/projects/${created.project_id}/settings`);
+    });
+    expect(readMessages().messages[0]?.screen.href).toBe(
+      `/projects/${created.project_id}/settings`,
+    );
+  });
+
   it("leads nowhere once the home is gone: a creation answered after the user left does not take the place of their navigation", async () => {
     const answer = held();
     const client = serve({}, answer.timing);
-    const { unmount } = render(inFrench(<CreateProject ready variant="default" />));
+    const { unmount } = render(inFrench(<CreateProject ready configures variant="default" />));
     await userEvent.click(screen.getByRole("button", { name: "Créer un projet" }));
     const form = dialog("Créer un projet");
     await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Rénovation");
@@ -280,9 +315,23 @@ describe("the creation of a project", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("creates a project under a code that bears a slash, sent as typed [WF-PRJ-0010-A] [US-3270]", async () => {
+    // Le code d'un projet peut porter une barre oblique : PROJECT_CODE_INVALID tombe.
+    const client = serve();
+    const form = await openCreation();
+    await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Rénovation");
+    await userEvent.type(within(form).getByRole("textbox", { name: "Code projet" }), "A.ABC/26001");
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(router.push).toHaveBeenCalled();
+    });
+    expect(client.calls[0]?.body).toMatchObject({ code: "A.ABC/26001" });
+    expect(form).toHaveTextContent("sans ses blancs en bout");
+  });
+
   it("presents the creation unavailable while the reference data is incomplete: pressed, it opens nothing", async () => {
     const client = serve();
-    render(inFrench(<CreateProject ready={false} variant="default" />));
+    render(inFrench(<CreateProject ready={false} configures variant="default" />));
     const create = screen.getByRole("button", { name: "Créer un projet" });
     expect(create).toHaveAttribute("aria-disabled", "true");
     expect(create).toHaveAccessibleDescription("Le référentiel minimal est incomplet.");
@@ -422,7 +471,8 @@ describe("the modification of a project", () => {
       expect(refresh).toHaveBeenCalledOnce();
     });
     const answered = "Remplacement des automates et de la supervision du poste de commande.";
-    // The page read anew serves the version 7 again — the fake back keeps nothing: the answer stays.
+    // The page read anew serves the version 7 again — the fake back keeps nothing: the answer
+    // stays.
     rerender(inFrench(<ProjectIdentity project={witness} />));
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent(answered);
     // A reading newer than the answer prevails, and the form writes from it.
@@ -540,8 +590,8 @@ describe("the modification of a project", () => {
   });
 
   it("tells a code another project bears, the holder named generically when the refusal gives no label, the form open to correct it", async () => {
-    // The refusal of the contract (`project_code_taken`) without the label of the project that bears
-    // the code: a fallback held for robustness, should a server leave it out. The code of the
+    // The refusal of the contract (`project_code_taken`) without the label of the project that
+    // bears the code: a fallback held for robustness, should a server leave it out. The code of the
     // witness given to the project in pricing, which the refusal names.
     const taken = example("project_code_taken") as Problem & { status: 409 };
     serve({
@@ -572,6 +622,28 @@ describe("the modification of a project", () => {
     );
     expect(code).toHaveValue("PRJ-001");
     // Said at its field, the refusal is not told again under the form.
+    expect(within(form).queryByRole("alert")).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("says at its code a project recoded to the code of one of its subprojects, the form kept to be corrected [WF-PRJ-0050-A] [US-3270]", async () => {
+    // Le recodage d'un projet vers le code de l'un de ses sous-projets est refusé.
+    serve({
+      [UPDATE]: { problem: example("project_code_of_subproject") as Problem & { status: 422 } },
+    });
+    const form = await openModification(pricing);
+    const code = within(form).getByRole("textbox", { name: "Code projet" });
+    await userEvent.clear(code);
+    await userEvent.type(code, "PRJ-001/SP-CMD");
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await vi.waitFor(() => {
+      expect(code).toHaveFocus();
+    });
+    expect(code).toHaveAttribute("aria-invalid", "true");
+    expect(code).toHaveAccessibleDescription(
+      "Ce code est celui du projet ou de l’un de ses sous-projets\u00a0: un sous-projet ne porte jamais le code de son projet.",
+    );
+    expect(code).toHaveValue("PRJ-001/SP-CMD");
     expect(within(form).queryByRole("alert")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
   });

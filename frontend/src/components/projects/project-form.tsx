@@ -7,35 +7,37 @@
  *
  * The creation is offered to a session that holds the permission of its own (`project_create`,
  * WF-ADM-0100), which the page reads in the session and hands over as data; unavailable while the
- * minimum reference data is incomplete (`getReferenceReadiness`, WF-CYC-0120), the server refusing it
- * then — described by the refusal it would meet, the prerequisites named by the notice of the home
- * above the list. It takes what
- * `ProjectCreate` takes — the label, required (WF-PRJ-0080), the code, which may wait for the order
- * (WF-PRJ-0010), the name of the client, optional (WF-PRJ-0080), and the description —, and leads to the project the server created, its creator
- * its project manager (WF-PRJ-0060) — as long as the home is still shown: a creation answered once
- * the user has gone elsewhere does not take the place of the navigation they chose.
+ * minimum reference data is incomplete (`getReferenceReadiness`, WF-CYC-0120), the server refusing
+ * it then — described by the refusal it would meet, the prerequisites named by the notice of the
+ * home above the list. It takes what `ProjectCreate` takes — the label, required (WF-PRJ-0080), the
+ * code, which may wait for the order (WF-PRJ-0010), the name of the client, optional (WF-PRJ-0080),
+ * and the description —, and leads to the project the server created, its creator its project
+ * manager (WF-PRJ-0060) — as long as the home is still shown: a creation answered once the user has
+ * gone elsewhere does not take the place of the navigation they chose.
  *
  * The modification follows the command the project lists (`update`, `available_commands`): absent,
  * available, or unavailable with the conditions it lacks — a terminal project (WF-CYC-0100). It
  * takes what `ProjectUpdate` takes: the label, the code, the client — entered and erased as long as
- * the project is not terminal, which the command lists; no other screen shows it (EP-16/US-0610) —, the description, the date the order was
- * received — which no transition requires (WF-PRJ-0080) —, the inflation rate and the probability of
- * winning, both entered as percentages and sent as the ratios of the contract. The probability
- * follows a command of its own (`update_win_probability`, EP-14/L42i), frozen from the state in
- * progress (WF-PRJ-0090): listed unavailable, the field is shown fixed, the conditions it lacks said
- * under it, and the value is not sent. The answer takes the place of what the screen shows as
- * long as it is newer than the project the page read (`lock_version`), and the page is read anew,
- * the service having kept what the screen shows. The form writes from the version it opened on, as the
- * lists of the reference data do (`CommandedList`, `opened`): a reading that comes while it is open
- * does not lend its `lock_version` to a draft entered on another, which the optimistic lock
- * refuses; and the command waits while a write of a dialog closed is under way, for the form to
- * open on the version its answer brings (#661, #673).
+ * the project is not terminal, which the command lists; no other screen shows it (EP-16/US-0610) —,
+ * the description, the date the order was received — which no transition requires (WF-PRJ-0080) —,
+ * the inflation rate and the probability of winning, both entered as percentages and sent as the
+ * ratios of the contract. The probability follows a command of its own (`update_win_probability`,
+ * EP-14/L42i), frozen from the state in progress (WF-PRJ-0090): listed unavailable, the field is
+ * shown fixed, the conditions it lacks said under it, and the value is not sent. The answer takes
+ * the place of what the screen shows as long as it is newer than the project the page read
+ * (`lock_version`), and the page is read anew, the service having kept what the screen shows. The
+ * form writes from the version it opened on, as the lists of the reference data do
+ * (`CommandedList`, `opened`): a reading that comes while it is open does not lend its
+ * `lock_version` to a draft entered on another, which the optimistic lock refuses; and the command
+ * waits while a write of a dialog closed is under way, for the form to open on the version its
+ * answer brings (#661, #673).
  *
  * A refusal by field is said at its field — a code another project bears (409), named by the label
  * the refusal gives it, the screen not showing the other projects; a rate out of its bounds (422),
- * the bound said in percentages as the field enters it —, any other under the form — the probability
- * frozen meanwhile (409, the condition it lacks named), the version stale (412) with the offer to read
- * the page anew; a refusal answered once the dialog is gone is told above the facts (`Reactivations`).
+ * the bound said in percentages as the field enters it —, any other under the form — the
+ * probability frozen meanwhile (409, the condition it lacks named), the version stale (412) with
+ * the offer to read the page anew; a refusal answered once the dialog is gone is told above the
+ * facts (`Reactivations`).
  */
 "use client";
 
@@ -74,7 +76,9 @@ const LABEL_LENGTH = 300;
 const CODE_LENGTH = 50;
 const CLIENT_LENGTH = 300;
 
-/** The rates of a project, entered as percentages, which the server bounds as ratios (EP-14/L42i). */
+/**
+ * The rates of a project, entered as percentages, which the server bounds as ratios (EP-14/L42i).
+ */
 const RATES: ReadonlySet<string> = new Set(["/inflation_rate", "/win_probability"]);
 
 /** An optional text as the contract writes it: none when left empty. */
@@ -100,9 +104,17 @@ function useIdentityFields(): FormField[] {
  */
 export function CreateProject({
   ready,
+  configures,
   variant,
 }: {
   readonly ready: boolean;
+  /**
+   * Whether the session reads the settings of a project (`project_settings.read`), where a
+   * creation leads (US-3760). The home sets it only to true today: a session without
+   * `project_settings.read` gets `NoOpenableProject` there before `ProjectsCard`. The fallback
+   * keeps the component right should another way into the creation appear.
+   */
+  readonly configures: boolean;
   readonly variant: PrincipalVariant;
 }) {
   const t = useTranslations("projectForm");
@@ -163,8 +175,11 @@ export function CreateProject({
           target={undefined}
           answering={(answer) => answer}
           onDone={(project) => {
-            // Noted with the screen of the project created, where a link of the history leads.
-            const href = `/projects/${project.project_id}`;
+            // Noted with the screen the creation leads to, where a link of the history leads: the
+            // settings of the project for a session that reads them, its screen otherwise
+            // (US-3760).
+            const screenOf = `/projects/${project.project_id}`;
+            const href = configures ? `${screenOf}/settings` : screenOf;
             noteMessage(project, {
               tone: "success",
               sentence: form("created", { name: project.label, kind: "project" }),
@@ -218,7 +233,9 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
   };
 }
 
-/** The form that modifies the identity and the facts of a project, from the version it opened on. */
+/**
+ * The form that modifies the identity and the facts of a project, from the version it opened on.
+ */
 function UpdateForm({
   project,
   onDone,
@@ -396,9 +413,9 @@ export function ProjectIdentity({ project }: { readonly project: Project }) {
               before === undefined || before.lock_version < answer.lock_version ? answer : before,
             );
             say(t("saved"), { object: answer.label });
-            // Closed if it is still the opening the answer was sent from, never a later one: a guard
-            // of the waiting command (`onWriting`), which serves in no normal use — no other opening
-            // can come before the answer.
+            // Closed if it is still the opening the answer was sent from, never a later one: a
+            // guard of the waiting command (`onWriting`), which serves in no normal use — no other
+            // opening can come before the answer.
             const { opening } = editing;
             setEditing((current) => (current?.opening === opening ? undefined : current));
           }}

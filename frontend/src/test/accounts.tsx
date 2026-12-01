@@ -45,7 +45,9 @@ export function writes(client: FakeClient) {
     .map(({ route, path, body }) => [route, path, body]);
 }
 
-/** The accounts of the witness, in French, as a session that may modify them, or not, reads them. */
+/**
+ * The accounts of the witness, in French, as a session that may modify them, or not, reads them.
+ */
 export function accounts(
   editable = true,
   shown: readonly User[] = users.items,

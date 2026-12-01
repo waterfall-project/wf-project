@@ -286,6 +286,20 @@ describe("the filters of the register on its columns", () => {
     expect(screen.queryByRole("link", { name: /Non réexaminés/ })).toBeNull();
   });
 
+  it("presents the shortcut as a filter, outlined and marked by its circle, never filled as a creation is [US-3800, #3546]", () => {
+    const { unmount } = renderFilters([], "2026-02-01");
+    const idle = screen.getByRole("link", { name: "Non réexaminés depuis le dernier marquage" });
+    expect(idle).toHaveClass("border-input", "bg-background");
+    expect(idle.querySelector("svg")).toHaveClass("lucide-circle");
+    unmount();
+    page.search = "last_review_on_to=2026-02-01";
+    renderFilters([], "2026-02-01");
+    const held = screen.getByRole("link", { name: "Non réexaminés depuis le dernier marquage" });
+    expect(held).toHaveClass("border-input");
+    expect(held).not.toHaveClass("bg-primary");
+    expect(held.querySelector("svg")).toHaveClass("lucide-circle-check");
+  });
+
   it("takes the day of the last marking in universal time, an instant near midnight keeping its day [WF-RIS-0020-A]", () => {
     expect(universalDay("2026-02-01T00:30:00+01:00")).toBe("2026-01-31");
     expect(universalDay("2026-01-31T23:59:59Z")).toBe("2026-01-31");

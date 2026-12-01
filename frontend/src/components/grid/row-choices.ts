@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * What the submenus « Chronologies » and « Sous-projet » of the menu of a cell are (US-0480,
- * WF-PLA-0060, WF-PRJ-0050): the timelines a task is inscribed to, and the sub-project a line of the
- * estimate or of the remaining to commit bears. Which row takes one is what the row says of itself
- * (`editable_fields`), never a deduction of the grid; which rows a choice acts on, and the body of the
- * write each of them is sent. Pure, neither server nor client.
+ * WF-PLA-0060, WF-PRJ-0050): the timelines a task is inscribed to, and the sub-project a line of
+ * the estimate or of the remaining to commit bears. Which row takes one is what the row says of
+ * itself (`editable_fields`), never a deduction of the grid; which rows a choice acts on, and the
+ * body of the write each of them is sent. Pure, neither server nor client.
  */
 import type { components } from "@/api/generated/schema";
 import type { CommandOffer } from "@/components/commands/offer";
@@ -20,7 +20,9 @@ export type TrackingEntry = components["schemas"]["TrackingEntry"];
 export interface ChoiceOption {
   readonly id: string;
   readonly label: string;
-  /** The code that names it before its label, a sub-project's, which alone is unique in a project. */
+  /**
+   * The code that names it before its label, a sub-project's, which alone is unique in a project.
+   */
   readonly code?: string | undefined;
 }
 
@@ -34,8 +36,8 @@ export interface TrackingChoices<Row extends GridNode> {
   /** The timelines of the project. */
   readonly timelines: readonly ChoiceOption[];
   /**
-   * What the project lists of `manage_timelines`, which creates a timeline: none, and the creation is
-   * not offered; unavailable, and it is offered greyed out with what it lacks.
+   * What the project lists of `manage_timelines`, which creates a timeline: none, and the creation
+   * is not offered; unavailable, and it is offered greyed out with what it lacks.
    */
   readonly creation: CommandOffer | undefined;
   /** The inscriptions a row bears, as the grid reads them. */
@@ -70,7 +72,9 @@ export function trackable(row: GridNode): boolean {
   );
 }
 
-/** Whether a row names its sub-project among the fields it accepts (`estimate_line.subproject_id`). */
+/**
+ * Whether a row names its sub-project among the fields it accepts (`estimate_line.subproject_id`).
+ */
 export function portable(row: GridNode): boolean {
   return (
     row.estimate_line !== undefined &&

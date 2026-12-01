@@ -3,12 +3,12 @@
 /**
  * The dialog that creates an access role (US-0380, US-2100): its label, which the contract bounds,
  * and nothing else — its permissions are written in the matrix. It opens from « Nouveau rôle », the
- * principal command of the card of the roles (`CreateRole`, `role-commands.tsx`). A label left blank
- * is refused at its field as the entry of the grid refuses it (`parsedEntry`), nothing asked, the
- * field taking the focus; the label the server refuses (422, `/label`) is said at its field too,
- * which takes the focus, the dialog staying open to be corrected; any other refusal is told above
- * the table, on the reading the form was sent from (`useListReport`). The dialog may be closed
- * meanwhile: a creation answered is said all the same, and a refusal told above the table.
+ * principal command of the card of the roles (`CreateRole`, `role-commands.tsx`). A label left
+ * blank is refused at its field as the entry of the grid refuses it (`parsedEntry`), nothing asked,
+ * the field taking the focus; the label the server refuses (422, `/label`) is said at its field
+ * too, which takes the focus, the dialog staying open to be corrected; any other refusal is told
+ * above the table, on the reading the form was sent from (`useListReport`). The dialog may be
+ * closed meanwhile: a creation answered is said all the same, and a refusal told above the table.
  */
 "use client";
 
@@ -65,10 +65,11 @@ export function RoleCreation({
   const noteRefusal = useNoteRefusal();
   const [label, setLabel] = useState("");
   const [refused, setRefused] = useState<string>();
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a transition,
-  // whose end would wait for every other write of the table under way (#1484).
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other write of the table under way (#1484).
   const [busy, setBusy] = useState(false);
-  // A write of the list lost once sent: the list is read anew, and this waits until it is back (US-2240).
+  // A write of the list lost once sent: the list is read anew, and this waits until it is back
+  // (US-2240).
   const reading = useListReading();
   // Asked anew at each refusal: the field takes the focus after the commit that says its refusal,
   // described by it as it is heard (#1484).

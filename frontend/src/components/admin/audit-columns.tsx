@@ -3,10 +3,10 @@
 /**
  * The audit columns of the tables of the accounts and of the access roles (WF-DAT-0070, US-0360/L4,
  * #936): « Créé le », « Créé par », « Modifié le » and « Modifié par », as the contract gives them
- * (`audit`), each sorted by the server under the name of its field (WF-IHM-0060). An instant shows in
- * the local time of the workstation (`LocalTime`); an author by the name the row keeps of the
- * account — kept after its deactivation, the neutral label once it is anonymised (WF-ADM-0060) —, or
- * the platform by its own label (`ActorCell`).
+ * (`audit`), each sorted by the server under the name of its field (WF-IHM-0060). An instant shows
+ * in the local time of the workstation (`LocalTime`); an author by the name the row keeps of the
+ * account — kept after its deactivation, the neutral label once it is anonymised (WF-ADM-0060) —,
+ * or the platform by its own label (`ActorCell`).
  *
  * Neither server nor client: the pages read the columns sorted, the grids the rest.
  */

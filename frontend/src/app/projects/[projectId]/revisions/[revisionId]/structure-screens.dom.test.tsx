@@ -17,6 +17,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import type { PageSearchParams } from "@/navigation/context";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 import { spokenText } from "@/test/menu";
+import { entryReference } from "@/test/reference";
 
 import EstimatePage from "./estimate/page";
 import type { RevisionParams } from "./page";
@@ -182,6 +183,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/estimate-indicators/missing-rates": "missing_rates_none",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/risks": "risks",
@@ -406,10 +409,19 @@ describe("the own estimate of a risk", () => {
       ),
     );
     const dialog = await screen.findByRole("dialog");
+    // What the line is made of: a category of expense, found by its code.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Débours" }));
+    await userEvent.type(
+      within(dialog).getByRole("combobox", { name: "Catégorie" }),
+      entryReference().categories.find(
+        (each) => each.is_active && each.cost_type_kind === "non_labor",
+      )?.code ?? "",
+    );
+    await userEvent.keyboard("{Enter}");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Libellé" }), {
       target: { value: "Note de calcul des protections" },
     });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer" }));
     await screen.findByText(/Note de calcul des protections.* créée\./);
     const written = server.clients
       .flatMap((client) => client.calls)

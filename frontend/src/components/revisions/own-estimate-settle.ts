@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What settles the update of the own estimate of a risk in arrears (US-3140, WF-RIS-0070): the report
- * of the update is read (`getStructureRebaseReport`); it signals nothing, the update is applied
- * (`rebaseCostStructure`) without a question; it keeps a value against the project, or is refused, it
- * is handed back to be presented — to confirm, or to correct. The one reading of the report, shared
- * by the entries of the grids (`own-estimate-entry.tsx`) and by the commands of a risk, « Réexaminer »
- * and « Déclarer survenu » (`risks/own-estimate-first.tsx`): the front decides none of it but by the
- * word of the report (`signals`).
+ * What settles the update of the own estimate of a risk in arrears (US-3140, WF-RIS-0070): the
+ * report of the update is read (`getStructureRebaseReport`); it signals nothing, the update is
+ * applied (`rebaseCostStructure`) without a question; it keeps a value against the project, or is
+ * refused, it is handed back to be presented — to confirm, or to correct. The one reading of the
+ * report, shared by the entries of the grids (`own-estimate-entry.tsx`) and by the commands of a
+ * risk, « Réexaminer » and « Déclarer survenu » (`risks/own-estimate-first.tsx`): the front decides
+ * none of it but by the word of the report (`signals`).
  */
 "use client";
 

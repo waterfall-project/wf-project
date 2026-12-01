@@ -12,6 +12,7 @@ import {
   editableDecimal,
   editablePercent,
   formatBytes,
+  formatConjunction,
   formatDecimal,
   formatLocale,
   formatMoney,
@@ -22,9 +23,12 @@ import {
   formatShare,
   formatTimestamp,
   localTimeOfDay,
+  isPadDecimal,
+  padDecimalPoint,
   parseDecimal,
   percentRatio,
   ratioPercent,
+  shareOfDecimal,
 } from "./format";
 import type { Locale } from "./locale";
 
@@ -314,6 +318,22 @@ describe("two decimals compared", () => {
   });
 });
 
+describe("the share a decimal takes of another", () => {
+  it("divides the digits as whole numbers, bounded to 0 and 1 by their exact comparison", () => {
+    expect(shareOfDecimal("4", "8")).toBe(0.5);
+    expect(shareOfDecimal("2.5", "8")).toBe(0.3125);
+    expect(shareOfDecimal("0.00", "8.0")).toBe(0);
+    expect(shareOfDecimal("-3", "8")).toBe(0);
+    expect(shareOfDecimal("9", "8")).toBe(1);
+    expect(shareOfDecimal("8.00", "8")).toBe(1);
+    // A float would make the two equal and round the part to 1: the digits tell them apart.
+    expect(shareOfDecimal("9007199254740992", "9007199254740993")).toBeLessThan(1);
+    expect(shareOfDecimal("1", "0")).toBeUndefined();
+    expect(shareOfDecimal("1", "-8")).toBeUndefined();
+    expect(shareOfDecimal("x", "8")).toBeUndefined();
+  });
+});
+
 describe("a planning date", () => {
   const original = process.env.TZ;
 
@@ -415,6 +435,15 @@ describe("the formatters of Intl", () => {
     expect(dates.mock.calls.length).toBeLessThanOrEqual(1);
   });
 
+  it("join a list once built for a language, then kept for every cell of the log that lists (#964) [US-3030]", () => {
+    const lists = vi.spyOn(Intl, "ListFormat");
+    const joined = Array.from({ length: 200 }, () => formatConjunction(["a", "b", "c"], "fr"));
+    expect(joined[199]).toBe("a, b et c");
+    expect(formatConjunction(["a", "b", "c"], "en")).toBe("a, b and c");
+    expect(formatConjunction(["a", "b", "c"], "en")).toBe("a, b and c");
+    expect(lists.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
   it("are kept apart for each language, each number of decimals and each currency", () => {
     expect(formatDecimal("1234.5", "fr")).toBe(`1${NARROW}234,5`);
     expect(formatDecimal("1234.5", "en")).toBe("1,234.5");
@@ -496,5 +525,21 @@ describe("a time of day in universal time", () => {
     expect(localTimeOfDay("", day)).toBeUndefined();
     expect(localTimeOfDay("24:00", day)).toBeUndefined();
     expect(localTimeOfDay("1:00", day)).toBeUndefined();
+  });
+});
+
+describe("the decimal key of the numeric pad [US-3680]", () => {
+  it("types the decimal separator of the language", () => {
+    expect(padDecimalPoint("fr")).toBe(",");
+    expect(padDecimalPoint("en")).toBe(".");
+  });
+
+  it("reads a native event, which has no nativeEvent and carries isComposing itself", () => {
+    const pad = { key: ".", code: "NumpadDecimal", ctrlKey: false, metaKey: false, altKey: false };
+    expect(isPadDecimal(pad)).toBe(true);
+    const composing = { ...pad, isComposing: true };
+    expect(isPadDecimal(composing)).toBe(false);
+    expect(isPadDecimal({ ...pad, nativeEvent: { isComposing: true } })).toBe(false);
+    expect(isPadDecimal({ ...pad, key: "Delete" })).toBe(false);
   });
 });

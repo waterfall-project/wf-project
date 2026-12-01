@@ -21,27 +21,34 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from sqlalchemy import desc, insert, select
+from sqlalchemy import desc, insert, select, update
 
 from waterfall.core.users.accounts import (
     NewAccount,
     Stamp,
     add_account_if_absent,
+    add_accounts_if_absent,
     address_holder,
     change_columns,
     find_account_of_subject,
     lock_account,
     unique_address,
 )
-from waterfall.core.users.identity import IDENTITY_FIELDS, LOCAL, inscribe
+from waterfall.core.users.identity import IDENTITY_FIELDS, LOCAL, display_name, inscribe
 from waterfall.core.users.tables import IdentitySyncReport, UserAccount
-from waterfall.platform.audit import Act, AuditValue
+from waterfall.platform.audit import (
+    Act,
+    AuditObject,
+    AuditValue,
+    Inscription,
+    record_all,
+)
 from waterfall.platform.errors import ConflictError
 from waterfall.platform.keycloak_admin import LocalIdentity, ProviderAccount
 from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Sequence
     from datetime import datetime
 
     from sqlalchemy.orm import Session
@@ -128,6 +135,54 @@ def admit(
     if inserted:
         inscribe(session, "user_create", account, Act(None, at), {"origin": origin})
     return account, "created" if inserted else "unchanged"
+
+
+def admit_all(session: Session, people: Sequence[ProviderAccount], at: datetime) -> set[str]:
+    """Create by one write the accounts of the persons the provider holds that Waterfall has not.
+
+    As ``admit`` each, by one insertion and one inscription of all the accounts, not one round
+    trip of the database each: the reading holds the lock of the rule for all its writes
+    (WF-ARC-0090), and a directory of five hundred persons met for the first time would hold it as
+    long as the round trips take. A person Waterfall has no account for, admitted, whose address
+    no account holds, is created; give the subjects of those created. The others — an account
+    found, a person refused or whose address is held — are left to ``follow``, which finds the
+    account again, attaches it or refuses it.
+    """
+    admissible: dict[str, ProviderAccount] = {}
+    for person in people:
+        if origin_of(person) is not None and _refusal(person) is None:
+            # A subject twice: the first is created, as one by one, and ``follow`` updates it.
+            admissible.setdefault(person.subject, person)
+    if not admissible:
+        return set()
+    known = session.scalars(
+        select(UserAccount.idp_subject).where(UserAccount.idp_subject.in_(list(admissible)))
+    )
+    for subject in known:
+        del admissible[subject]
+    news = [
+        NewAccount(person.last_name, person.first_name, person.email, person.subject, origin)
+        for person in admissible.values()
+        if (origin := origin_of(person)) is not None
+    ]
+    created = add_accounts_if_absent(session, news, Stamp(None, at))
+    record_all(
+        session,
+        [
+            Inscription(
+                "user_create",
+                None,
+                AuditObject(
+                    "user", created[new.idp_subject], display_name(new.first_name, new.last_name)
+                ),
+                at,
+                params={"origin": new.origin},
+            )
+            for new in news
+            if new.idp_subject in created
+        ],
+    )
+    return set(created)
 
 
 def _attach(
@@ -307,6 +362,73 @@ def deactivate_unheld(session: Session, held: HeldAccount, at: datetime) -> bool
     return True
 
 
+def deactivate_all_unheld(session: Session, held: Sequence[HeldAccount], at: datetime) -> int:
+    """Deactivate the accounts the provider no longer holds, by the platform, all at once.
+
+    As ``deactivate_unheld`` each, but by one lock, one write and one inscription of all the
+    accounts, not four round trips of the database each: the reading holds the lock of the rule
+    for all its writes (WF-ARC-0090), and a directory of five hundred persons emptied would hold
+    it for as long as the round trips take. The caller runs them under the guard only for the
+    accounts the rule is about. Give how many were deactivated.
+
+    An account missing from the table is ignored in silence, where ``lock_account`` answers 404:
+    unreachable from the worker, whose accounts are anonymised, never deleted, and whose list is
+    read under the lock of the rule.
+    """
+    if not held:
+        return 0
+    wanted = {account.user_id: account.subject for account in held}
+    rows = session.execute(
+        select(
+            UserAccount.id,
+            UserAccount.idp_subject,
+            UserAccount.origin,
+            UserAccount.state,
+            UserAccount.first_name,
+            UserAccount.last_name,
+        )
+        .where(UserAccount.id.in_(wanted))
+        .order_by(UserAccount.id)
+        .with_for_update()
+    )
+    moving = {
+        row.id: row
+        for row in rows
+        if row.origin != LOCAL and row.state != DEACTIVATED and row.idp_subject == wanted[row.id]
+    }
+    session.execute(
+        update(UserAccount)
+        .where(UserAccount.id.in_(list(moving)))
+        .values(
+            state=DEACTIVATED,
+            lock_version=UserAccount.lock_version + 1,
+            updated_at=at,
+            updated_by=None,
+        )
+    )
+    # Inscribed in the order the accounts were given, as one by one.
+    record_all(
+        session,
+        [
+            Inscription(
+                "user_deactivate",
+                None,
+                AuditObject(
+                    "user",
+                    account.user_id,
+                    display_name(
+                        moving[account.user_id].first_name, moving[account.user_id].last_name
+                    ),
+                ),
+                at,
+            )
+            for account in held
+            if account.user_id in moving
+        ],
+    )
+    return len(moving)
+
+
 def identity_to_restore(session: Session, subject: str) -> LocalIdentity | None:
     """Read the identity Waterfall holds of a local account, for the provider to take it back.
 
@@ -455,3 +577,23 @@ def latest_report(session: Session) -> SyncReport | None:
         [_read(each) for each in row.skipped],
         row.removed,
     )
+
+
+def forget_reported_persons(session: Session) -> None:
+    """Withdraw from every report what names a person: those left, and the addresses removed.
+
+    For a copy of the production anonymised (US-2960): a person the provider held and a reading
+    left is kept with her names and her address (#918), and a local account removed by its address
+    (#811). Their entries go; an account of Waterfall, named by its identifier alone, and a person
+    whose address an account bore, by her subject alone, stay (#920), and so do the counts.
+    """
+    reports = session.execute(
+        select(IdentitySyncReport.task_id, IdentitySyncReport.skipped).with_for_update()
+    ).all()
+    for task_id, skipped in reports:
+        unnamed = [each for each in skipped if each.get("last_name") is None]
+        session.execute(
+            update(IdentitySyncReport)
+            .where(IdentitySyncReport.task_id == task_id)
+            .values(skipped=unnamed, removed=[])
+        )

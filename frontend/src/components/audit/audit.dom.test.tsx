@@ -865,7 +865,8 @@ describe("the filters of the journal", () => {
     expect(within(abandon).queryByRole("link", { name: "Révision" })).not.toBeInTheDocument();
     unmount();
     render(journal({ shown: only("project_create") }));
-    // The object cell alone, the project column bearing the same label: its name is exactly the label.
+    // The object cell alone, the project column bearing the same label: its name is exactly the
+    // label.
     const creation = within(grid()).getByRole("row", { name: /Création d’un projet/ });
     expect(
       within(creation).getByRole("cell", { name: "Modernisation du poste de commande" }),

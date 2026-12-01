@@ -1098,6 +1098,8 @@ version du projet soit une révision, et une seule à la fois.
 - `WF-REV-0090-A` — « Le nom de version et la description sont ceux saisis au marquage, et l'état
   d'une révision marquée ne redevient jamais « en cours ». » : aucune opération ne l'écrit, et une
   contrainte de la base refuse le retour (US-0970) ;
+- écart : `WF-REV-0090-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme dans l’historique des révisions. » :
+  ajouté par la spécification 1.0.11 (#4956) ; EP-37 le réalise (US-3750) ;
 - `WF-REV-0100-A` — « La première révision d'un projet comporte, à sa création, une structure
   principale et aucune autre ; une révision créée à partir d'une révision marquée en reprend toutes
   les structures, différentielles et propres des risques comprises, hors les structures

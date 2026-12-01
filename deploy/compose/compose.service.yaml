@@ -34,6 +34,14 @@ x-back: &back
 # API serves on them, and PostgreSQL counts fifteen connections for each.
 x-api-processes: &api-processes ${WATERFALL_API_PROCESSES:-4}
 
+# The external locations of the backups (US-2910, WF-ADM-0170): one location, mounted_share, a share
+# mounted on the server — the folder /srv/external-share of the volume external-share, which the API
+# and the worker both mount — declared by the file service-external-locations.json, mounted in both
+# as a secret as production mounts its own (#4655, #4667). The paths of the front choose it, test it
+# and find the copy on it: the volume is theirs to read, from the container of the worker.
+x-external-locations: &external-locations
+  WATERFALL_EXTERNAL_BACKUP_LOCATIONS_FILE: /run/secrets/external-locations
+
 # Where the browser and the server of Next reach Keycloak, through its front end: the issuer of
 # every token, whoever asks for it; the port the front end is published on, which alone moves —
 # the front end serves localhost and 127.0.0.1 only (#735).
@@ -195,13 +203,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      keycloak-database:
+        condition: service_completed_successfully
 
   api:
     <<: *back
     environment:
-      <<: [*back-environment, *keycloak-client-environment, *storage-environment]
+      <<: [*back-environment, *keycloak-client-environment, *storage-environment, *external-locations]
       WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
       WATERFALL_API_PROCESSES: *api-processes
+    secrets:
+      - external-locations
+    volumes:
+      - external-share:/srv/external-share
     depends_on:
       service-database-role:
         condition: service_completed_successfully
@@ -223,10 +237,21 @@ services:
   # off (#895), into the bucket of the backups.
   worker:
     <<: *back
+    secrets:
+      - external-locations
+    volumes:
+      - external-share:/srv/external-share
     environment:
-      <<: [*back-environment, *keycloak-client-environment, *storage-environment]
+      <<: [*back-environment, *keycloak-client-environment, *storage-environment, *external-locations]
       WATERFALL_BACKUP_DATABASE_URL: postgresql://waterfall_backup:${WATERFALL_BACKUP_DATABASE_PASSWORD:?export WATERFALL_BACKUP_DATABASE_PASSWORD}@postgres:5432/waterfall
       WATERFALL_KEYCLOAK_DATABASE_URL: postgresql://waterfall_backup:${WATERFALL_BACKUP_DATABASE_PASSWORD:?export WATERFALL_BACKUP_DATABASE_PASSWORD}@postgres:5432/keycloak
+      # What its purge keeps: the undo history of a session, the result of a task ended (US-2830).
+      WATERFALL_UNDO_RETENTION_HOURS: ${WATERFALL_UNDO_RETENTION_HOURS:-12}
+      WATERFALL_BACKGROUND_TASK_RETENTION_DAYS: ${WATERFALL_BACKGROUND_TASK_RETENTION_DAYS:-30}
+      # How long a task of a kind it does not run waits for a newer worker, then fails (#809).
+      WATERFALL_UNKNOWN_KIND_WAIT_SECONDS: ${WATERFALL_UNKNOWN_KIND_WAIT_SECONDS:-3600}
+      # How many sets of partitions it keeps made for the projects to come (US-2830/L4).
+      WATERFALL_PARTITION_RESERVE_SIZE: ${WATERFALL_PARTITION_RESERVE_SIZE:-3}
     command: ["waterfall-worker"]
     restart: unless-stopped
     depends_on:
@@ -241,39 +266,35 @@ services:
       storage-buckets:
         condition: service_completed_successfully
 
-  # Deposits the reading of the accounts at the end of each interval of the installation, in
-  # seconds, a day by default (PBS-5.3); a CronJob does it in EP-13. A second loop purges what
-  # expired at the end of each purge interval, ten minutes by default (EP-06, "La purge"): imports,
-  # deposits and exports past their term, history, which it deletes from the object storage too. An
-  # interval that is not a positive number stops the service, with 2. Its process 1 is an init,
-  # which passes the stop on to the shell.
+  # The one command the planners call, every five minutes (PBS-5.3; a CronJob does it under
+  # Kubernetes): `waterfall-worker schedule` deposits what is due — the reading of the accounts and
+  # the backup at the time their schedules say, which an administrator sets on the screen and the
+  # database keeps (US-3040, US-2910), the purge of what expired at the end of each purge interval,
+  # ten minutes by default (EP-06, "La purge") — unless a task of the kind is queued or running,
+  # and runs nothing: the worker does, the storage included. It reaches PostgreSQL and
+  # Redis alone (TFX-10). A schedule that says a setting is wrong, 2, stops the service with 2.
   scheduler:
     <<: *back
     environment:
-      <<: [*back-environment, *storage-environment]
-      WATERFALL_IDENTITY_SYNC_INTERVAL: ${WATERFALL_IDENTITY_SYNC_INTERVAL:-86400}
+      <<: *back-environment
+      WATERFALL_SCHEDULE_INTERVAL: ${WATERFALL_SCHEDULE_INTERVAL:-300}
       WATERFALL_PURGE_INTERVAL: ${WATERFALL_PURGE_INTERVAL:-600}
-      WATERFALL_UNDO_RETENTION_HOURS: ${WATERFALL_UNDO_RETENTION_HOURS:-12}
+      WATERFALL_PARTITION_RESERVE_SIZE: ${WATERFALL_PARTITION_RESERVE_SIZE:-3}
     init: true
     command:
       - sh
       - -c
       - |
-        for interval in "$$WATERFALL_IDENTITY_SYNC_INTERVAL" "$$WATERFALL_PURGE_INTERVAL"; do
-          [ "$$interval" -gt 0 ] 2>/dev/null || exit 2
+        [ "$$WATERFALL_SCHEDULE_INTERVAL" -gt 0 ] 2>/dev/null || exit 2
+        while sleep "$$WATERFALL_SCHEDULE_INTERVAL"; do
+          waterfall-worker schedule || [ "$$?" -ne 2 ] || exit 2
         done
-        while sleep "$$WATERFALL_PURGE_INTERVAL"; do waterfall-worker purge; done &
-        purging=$$!
-        while sleep "$$WATERFALL_IDENTITY_SYNC_INTERVAL"; do waterfall-worker enqueue identity_sync; done
-        kill "$$purging"
         exit 2
     depends_on:
       service-database-role:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      storage-buckets:
-        condition: service_completed_successfully
 
   # Runs the restorations the API deposits in their stream (WF-ADM-0160, #953), as the owners of
   # both databases, the client of the bootstrap and the service account; it asks keycloak-realm to
@@ -619,9 +640,124 @@ services:
     # The time k6 is given, once asked to stop, to end its users and write its summary.
     stop_grace_period: 60s
 
+  # The authority of the supervision, as the production platform has its own (US-2840): it issues
+  # the key and the certificate of Prometheus, Alertmanager and Grafana, which serve in TLS alone, on
+  # the same files as the production's, and writes the root the clients of each trust, then stops. An
+  # authority of its own, made at its first start and kept in its volume: the root of the service
+  # platform is no secret of anyone's. Started with the profile supervision alone, as root, to give
+  # each key to its user.
+  supervision-authority:
+    profiles: [supervision]
+    build:
+      context: ../../backend
+      args: [WATERFALL_MIRROR]
+    user: "0:0"
+    command:
+      - waterfall-authority
+      - --provided=/authority/none
+      - --kept=/authority/kept
+      - --trust=/trust
+      - --certificates=/certificates
+      - prometheus:65534:65534
+      - alertmanager:65534:65534
+      - grafana:472:0
+    volumes:
+      - supervision-authority:/authority/kept
+      - supervision-trust:/trust
+      - supervision-certificates-prometheus:/certificates/prometheus
+      - supervision-certificates-alertmanager:/certificates/alertmanager
+      - supervision-certificates-grafana:/certificates/grafana
+    restart: "no"
+
+  # Prometheus, as the production platform runs it (US-2880): it collects the API and the worker —
+  # there is no front here —, and evaluates the rules of the alerts at their shipped thresholds,
+  # unless the environment says others. In TLS alone, as in production (US-2840): the files of the
+  # production, the certificate of the authority of the supervision. Started by none of the targets
+  # of the Makefile, for the tests that read it (the profile supervision); its series are lost with
+  # the container.
+  prometheus:
+    profiles: [supervision]
+    image: ${WATERFALL_MIRROR:-}prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    entrypoint: ["/bin/sh", "/etc/waterfall/prometheus.sh"]
+    command:
+      - --storage.tsdb.path=/prometheus
+      - --web.config.file=/etc/waterfall/prometheus-web.yml
+    environment:
+      WATERFALL_METRICS_PORT: 9100
+      WATERFALL_TASK_QUEUE_AGE_THRESHOLD_SECONDS: ${WATERFALL_TASK_QUEUE_AGE_THRESHOLD_SECONDS:-900}
+      WATERFALL_STORAGE_USAGE_THRESHOLD: ${WATERFALL_STORAGE_USAGE_THRESHOLD:-0.85}
+      WATERFALL_ERROR_RATE_THRESHOLD: ${WATERFALL_ERROR_RATE_THRESHOLD:-0.05}
+      WATERFALL_ERROR_RATE_WINDOW_SECONDS: ${WATERFALL_ERROR_RATE_WINDOW_SECONDS:-300}
+    volumes:
+      - ./prometheus.sh:/etc/waterfall/prometheus.sh:ro
+      - ./prometheus.yml:/etc/waterfall/prometheus.yml:ro
+      - ./prometheus-alerts.yml:/etc/waterfall/prometheus-alerts.yml:ro
+      - ./prometheus-web.yml:/etc/waterfall/prometheus-web.yml:ro
+      - ./prometheus-client.yml:/etc/waterfall/prometheus-client.yml:ro
+      - supervision-certificates-prometheus:/tls:ro
+    depends_on:
+      supervision-authority:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "promtool", "check", "ready", "--url=https://localhost:9090", "--http.config.file=/etc/waterfall/prometheus-client.yml"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Alertmanager and Grafana, as the production platform runs them (US-2880): the notification of the
+  # alerts, here without a mail server — it notifies nothing —, and the dashboard, on a password of
+  # the chain; in TLS alone, as Prometheus. Started by none of the targets of the Makefile either
+  # (the profile supervision).
+  alertmanager:
+    profiles: [supervision]
+    image: ${WATERFALL_MIRROR:-}prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+    entrypoint: ["/bin/sh", "/etc/waterfall/alertmanager.sh"]
+    command:
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+      - --web.config.file=/etc/waterfall/alertmanager-web.yml
+    volumes:
+      - ./alertmanager.sh:/etc/waterfall/alertmanager.sh:ro
+      - ./alertmanager-web.yml:/etc/waterfall/alertmanager-web.yml:ro
+      - ./alertmanager-client.yml:/etc/waterfall/alertmanager-client.yml:ro
+      - supervision-certificates-alertmanager:/tls:ro
+    depends_on:
+      supervision-authority:
+        condition: service_completed_successfully
+
+  grafana:
+    profiles: [supervision]
+    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: chain-only-grafana
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /tls/tls.crt
+      GF_SERVER_CERT_KEY: /tls/tls.key
+    volumes:
+      - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/waterfall.yml:ro
+      - ./grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/waterfall.yml:ro
+      - ./grafana-dashboard.json:/var/lib/waterfall-dashboards/waterfall.json:ro
+      - supervision-trust:/trust:ro
+      - supervision-certificates-grafana:/tls:ro
+    depends_on:
+      supervision-authority:
+        condition: service_completed_successfully
+
+secrets:
+  external-locations:
+    file: ./service-external-locations.json
+
 volumes:
   postgres-data:
   storage-data:
+  # The share the location mounted_share stands for, in memory, written by the user of the image
+  # (1000) in the API and in the worker, which both mount it (#4667).
+  external-share:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=1000,gid=1000,mode=0700,size=64m
   # Where the service of the restoration asks keycloak-realm to apply the realm again: in memory,
   # theirs alone, written by the user of both images.
   realm-requests:
@@ -634,3 +770,9 @@ volumes:
   openldap-config:
   keycloak-front-end-data:
   contract-proxy-npm:
+  # The authority of the supervision, its root, and the certificates it issues (supervision-authority).
+  supervision-authority:
+  supervision-trust:
+  supervision-certificates-prometheus:
+  supervision-certificates-alertmanager:
+  supervision-certificates-grafana:

@@ -21,6 +21,9 @@
  * still open or not. An exit whose connection was lost once sent may have been applied: the screen
  * is read anew, and the command and its confirmation wait until it is (US-2240), the command
  * inactive as while a write is under way (`writing`).
+ *
+ * The write holds the navigations of the page until it answers (`useHeldCommand`, #688), and the
+ * command is inactive while it is under way, as is « Cancel » of the confirmation (US-3830).
  */
 "use client";
 
@@ -46,7 +49,7 @@ import { heldAttributes } from "./held-attributes";
 import { commandIcon, PROJECT_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
 import { type ObjectNames, OutcomeNotice, useReadAnew } from "./outcome-notice";
-import { rejectedWrite } from "./rejection";
+import { useHeldCommand } from "./held";
 
 /** An exit the project lists, and what it offers of it. */
 export interface ExitOffer {
@@ -88,6 +91,15 @@ interface ExitFormProps {
   readonly onDone: (state: ProjectState, marking?: string) => void;
   /** What of a refusal is no field's to say: none when every refusal is said at its field. */
   readonly onRefused: (outcome: Outcome<unknown> | undefined) => void;
+  /**
+   * Whether the exit is under way, and the command that tells it: busy from the confirmation to the
+   * answer, lifted in the very update that tells it — not a transition, whose end would wait for
+   * every other async action of the page (#1484) — and kept by the command, which stays mounted.
+   */
+  readonly busy: boolean;
+  readonly onBusy: (busy: boolean) => void;
+  /** The write, which holds the navigations of the page until it answers (#688, US-3830). */
+  readonly held: ReturnType<typeof useHeldCommand>;
   /**
    * Whether the screen is read anew after an exit whose connection was lost once sent (US-2240,
    * `useReadAnew`): the confirmation waits, and a press runs nothing.
@@ -172,6 +184,9 @@ function ExitForm({
   onClose,
   onDone,
   onRefused,
+  busy,
+  onBusy,
+  held,
   reading,
 }: ExitFormProps) {
   const t = useTranslations();
@@ -190,9 +205,6 @@ function ExitForm({
   const [focused, setFocused] = useState<{ readonly name: Field }>();
   const nameInput = useRef<HTMLInputElement>(null);
   const firstFate = useRef<HTMLInputElement>(null);
-  // Busy from the confirmation to the answer, and lifted in the very update that tells it — not a
-  // transition, whose end would wait for every other async action of the page (#1484).
-  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     input.current?.focus();
@@ -251,22 +263,20 @@ function ExitForm({
       ...(hasCurrentRevision && current_revision !== undefined ? { current_revision } : {}),
     };
     const command = () => exitProject(projectId, exit);
-    setBusy(true);
-    void command()
-      .catch(rejectedWrite())
-      .then((result) => {
-        setBusy(false);
-        if (result.kind !== "done") {
-          const refused = placed(result);
-          refuse(refused.problems);
-          onRefused(refused.told);
-        } else if ("marking" in result.data) {
-          track(result.data.marking, { command: asTask(command), subject: versionName });
-          onDone(state, result.data.marking.task_id);
-        } else {
-          onDone(result.data.exited);
-        }
-      });
+    onBusy(true);
+    void held(command()).then((result) => {
+      onBusy(false);
+      if (result.kind !== "done") {
+        const refused = placed(result);
+        refuse(refused.problems);
+        onRefused(refused.told);
+      } else if ("marking" in result.data) {
+        track(result.data.marking, { command: asTask(command), subject: versionName });
+        onDone(state, result.data.marking.task_id);
+      } else {
+        onDone(result.data.exited);
+      }
+    });
   };
 
   return (
@@ -395,9 +405,9 @@ function ExitForm({
 }
 
 /**
- * Wait for the task that marks the revision: the exit applies when it succeeds, and the tracker reads
- * the page again, which lists the project as it now is (`readsAnew`). A task that fails applies
- * nothing.
+ * Wait for the task that marks the revision: the exit applies when it succeeds, and the tracker
+ * reads the page again, which lists the project as it now is (`readsAnew`). A task that fails
+ * applies nothing.
  */
 function AppliedWhenMarked({
   task,
@@ -434,6 +444,10 @@ function ExitCommand({
   // again (US-2240) — read here, where it stays mounted, rather than by the notice, and the
   // confirmation waits as long as the command.
   const reading = useReadAnew(outcome);
+  // The write is held here, where the command stays mounted: the confirmation may close before it
+  // answers, and the navigations wait all the same.
+  const held = useHeldCommand();
+  const [busy, setBusy] = useState(false);
   // The page read again may no longer offer the exit: its confirmation closes.
   const shown = open && offer.is_available;
   const withdrawn = open && !offer.is_available;
@@ -460,7 +474,7 @@ function ExitCommand({
         help={t(`commands.project.${command}.help`)}
         icon={commandIcon(PROJECT_COMMAND_ICONS[command])}
         names={names}
-        writing={reading}
+        writing={busy || reading}
         disclosure={{
           expanded: shown,
           controls: form,
@@ -500,6 +514,9 @@ function ExitCommand({
             close();
           }}
           onRefused={setOutcome}
+          busy={busy}
+          onBusy={setBusy}
+          held={held}
           reading={reading}
         />
       ) : null}

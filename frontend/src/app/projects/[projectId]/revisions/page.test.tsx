@@ -130,6 +130,13 @@ describe("the screen of the revisions of a project", () => {
     );
   });
 
+  it("dit que l’import nommé n’existe plus, sans renvoyer à une liste que l’écran n’a pas [US-3280]", async () => {
+    server.answers = { ...server.answers, [GET_IMPORT]: NOT_FOUND };
+    const page = text(html(await RevisionsPage(at({ import: IMPORT }))));
+    expect(page).toContain("L’import que l’adresse nomme n’existe plus");
+    expect(page).not.toContain("listés ci-dessous");
+  });
+
   it("reads no import and shows no report when its address names none, or one no identifier can stand for [WF-RIS-0050-A] [WF-IHM-0010-A]", async () => {
     server.answers = { ...server.answers, [GET_IMPORT]: "import_analysed" };
     const plain = html(await RevisionsPage(at()));
@@ -151,9 +158,9 @@ describe("the screen of the revisions of a project", () => {
   });
 
   // Carries the first sentence of the Vérif of WF-REV-0070-A, the list of the revisions marked,
-  // accessible from the project, its table and its links to open one; and the first of WF-REV-0090-A,
-  // each attribute of a revision present in the history — version name, description, status, date
-  // of marking, reference year, reference character.
+  // accessible from the project, its table and its links to open one; and the first of
+  // WF-REV-0090-A, each attribute of a revision present in the history — version name, description,
+  // status, date of marking, reference year, reference character.
   it("lists the revisions in the order of the server, each with the attributes the API gives [WF-REV-0070-A] [WF-REV-0090-A]", async () => {
     const page = html(await RevisionsPage(at()));
     // The history is read whole, by the largest page the contract takes (#303).
@@ -342,13 +349,25 @@ describe("the commands of the revision the screen reads in", () => {
 describe("the address of the screen of the revisions", () => {
   it.each([
     ["the project", "GET /projects/{project_id}"],
-    ["the revision it carries", "GET /projects/{project_id}/revisions/{revision_id}"],
     ["the history", "GET /projects/{project_id}/revisions"],
   ] as const)("is not found when the API does not find %s", async (_, route) => {
     server.answers = { ...server.answers, [route]: NOT_FOUND };
     await expect(RevisionsPage(at({ revision_id: DRAFT }))).rejects.toMatchObject({
       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     });
+  });
+
+  it("leads to its address without the revision it carries when the API does not find that one [US-3820]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}": NOT_FOUND,
+    };
+    const failure = await RevisionsPage(at({ revision_id: DRAFT })).catch(
+      (error: unknown) => error,
+    );
+    expect((failure as { digest: string }).digest).toMatch(
+      /^NEXT_REDIRECT;[a-z]+;\/projects\/[^/?;]+\/revisions;/,
+    );
   });
 
   it("fails as any read does when the API answers an error for the history, which the banner shares", async () => {

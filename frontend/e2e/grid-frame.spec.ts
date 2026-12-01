@@ -58,8 +58,13 @@ const FILTERED = [
 /** The least width, in points, that a filter of the bar keeps when the bar is short of room. */
 const FILTER_FLOOR = 90;
 
-/** The height of a bar on one line, in pixels, at most: the buttons are 28 or 32 high. */
-const ONE_LINE = 34;
+/**
+ * The height of a bar on one line, in pixels, as measured on every screen: its buttons and its
+ * search are 28 high.
+ */
+const ONE_LINE = 28;
+/** The half point a sub-pixel layout adds to a height measured against ONE_LINE. */
+const SUBPIXEL = 0.5;
 
 /** Open a screen in a window, until its first grid shows and the page is hydrated. */
 async function open(page: Page, address: string, size: { width: number; height: number }) {
@@ -89,7 +94,9 @@ interface Measure {
   readonly narrowBar: {
     readonly width: number;
     readonly height: number;
-    /** The widths of the children of the bar, and the gap between them, as laid out when narrowed. */
+    /**
+     * The widths of the children of the bar, and the gap between them, as laid out when narrowed.
+     */
     readonly children: readonly number[];
     readonly gap: number;
     /** The width of the search, a child with the role of one, when the bar is narrowed. */
@@ -119,18 +126,40 @@ function measureGrids(page: Page): Promise<Measure[]> {
       }
       const box = frame.getBoundingClientRect();
       const covered: string[] = [];
+      // The separator of the Gantt lies over the frame by design (US-3730): it is its handle — the
+      // vertical one so named, no wider than its zone of grasp. Any other separator, the handle of
+      // the panel « Détails » included, covers nothing of the frame (#5295).
+      const handle = (next: Element, rect: DOMRect): boolean =>
+        next.getAttribute("role") === "separator" &&
+        next.getAttribute("aria-orientation") === "vertical" &&
+        next.getAttribute("aria-label") === "Largeur du Gantt" &&
+        rect.width <= 10;
+      const covers = (next: Element): boolean => {
+        const rect = next.getBoundingClientRect();
+        if (handle(next, rect)) return false;
+        const across = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+        const down = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
+        return rect.height > 0 && across > 1 && down > 1;
+      };
       for (let level: Element | null = frame; level !== null && level !== main;) {
         for (let next = level.nextElementSibling; next !== null; next = next.nextElementSibling) {
-          const rect = next.getBoundingClientRect();
-          const across = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
-          const down = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
-          if (rect.height > 0 && across > 1 && down > 1) {
-            covered.push(`${next.tagName} ${next.className}`.slice(0, 80));
-          }
+          if (covers(next)) covered.push(`${next.tagName} ${next.className}`.slice(0, 80));
         }
         level = level.parentElement;
       }
       const line = lineOf(bar);
+      // The height a bar takes in the column of the screen: its box less its negative margins. A
+      // bar that scrolls pads its box by 4 points a side and pulls it back by as much
+      // (`-my-1 py-1`), room for the focus ring that it would otherwise clip (#3459); the box
+      // grows, the screen does not lose a point, and it is the point lost that this measures.
+      const occupied = (element: HTMLElement): number => {
+        const style = getComputedStyle(element);
+        return (
+          element.offsetHeight +
+          (Number.parseFloat(style.marginTop) || 0) +
+          (Number.parseFloat(style.marginBottom) || 0)
+        );
+      };
       const parts = Array.from(line.children).flatMap((child) => {
         const rect = child.getBoundingClientRect();
         return rect.width === 0
@@ -150,7 +179,7 @@ function measureGrids(page: Page): Promise<Measure[]> {
         covered,
         frame: frame.offsetWidth,
         bar: bar.offsetWidth,
-        barHeight: line.offsetHeight,
+        barHeight: occupied(line),
       };
       // A table narrower than the bar: the bar keeps what it needs for one line.
       bar.style.width = "100px";
@@ -161,7 +190,7 @@ function measureGrids(page: Page): Promise<Measure[]> {
       const narrowBar = {
         // A bar that scrolls keeps the width of its frame: what it holds is its scroll width.
         width: Math.max(line.offsetWidth, line.scrollWidth),
-        height: line.offsetHeight,
+        height: occupied(line),
         children: children.map((child) => child.offsetWidth),
         gap: Number.parseFloat(getComputedStyle(line).columnGap) || 0,
         search: searching instanceof HTMLElement ? searching.offsetWidth : undefined,
@@ -186,13 +215,16 @@ for (const address of SCREENS) {
         expect(grid.covered, `what the frame of ${where} covers`).toEqual([]);
         // The scroll bars the system draws beside the rows are in the width of the frame.
         expect(Math.abs(grid.bar - grid.frame), `the bar of ${where}`).toBeLessThanOrEqual(1);
-        expect(grid.barHeight, `the bar of ${where} on one line`).toBeLessThanOrEqual(ONE_LINE);
+        expect(grid.barHeight, `the bar of ${where} on one line`).toBeLessThanOrEqual(
+          ONE_LINE + SUBPIXEL,
+        );
         expect(
           grid.narrowBar.height,
           `the narrowed bar of ${where} on one line`,
-        ).toBeLessThanOrEqual(ONE_LINE);
-        // The bar narrowed is the sum of the least its children take, gaps included (`min-w-min`):
-        // none is squeezed under its own minimum, the search keeping its `min-w-24` (96 points).
+        ).toBeLessThanOrEqual(ONE_LINE + SUBPIXEL);
+        // The bar narrowed scrolls rather than squeezes: what it holds, its scroll width, is the
+        // sum of the least its children take, gaps included; none is squeezed under its own
+        // minimum, the search keeping its `min-w-24` (96 points).
         const { children, gap, width } = grid.narrowBar;
         const least = children.reduce((sum, each) => sum + each, 0) + gap * (children.length - 1);
         expect(
@@ -238,6 +270,118 @@ for (const address of FILTERED) {
           `a part of the bar of ${grid.name} overlaps the one before`,
         ).toBeGreaterThanOrEqual((before?.right ?? 0) - 1);
       }
+    }
+  });
+}
+
+for (const address of [path(`${REVISION}/planning`), path(`${REVISION}/risks`)]) {
+  test(`${address}: the focus ring of a button of the bar of the grid is not clipped by the bar (#3459)`, async ({
+    page,
+  }) => {
+    await compile(page.request, address);
+    await open(page, address, WINDOWS[0]);
+    const button = page.locator("[data-grid-toolbar] button").first();
+    await button.focus();
+    const ring = await button.evaluate((element) => {
+      const bar = element.closest("[data-grid-toolbar]");
+      if (bar === null) {
+        throw new Error("the button has no bar");
+      }
+      const shadow = getComputedStyle(element).boxShadow;
+      // The ring is a shadow of no blur: its spread, the fourth length after the colour, is its
+      // width; the widest of the shadows of the button is the ring.
+      const spread = Math.max(
+        0,
+        ...Array.from(shadow.matchAll(/\)\s+(?:-?[\d.]+px\s+){3}(-?[\d.]+)px/g), (found) =>
+          Number.parseFloat(found[1] ?? "0"),
+        ),
+      );
+      const box = element.getBoundingClientRect();
+      const barBox = bar.getBoundingClientRect();
+      return {
+        focused: element.matches(":focus-visible"),
+        spread,
+        // The bar clips what overflows it only when its overflow is not `visible`: the room
+        // counts as protection only then, and the ring is cut by the edge of its padding box.
+        clips: getComputedStyle(bar).overflowY !== "visible",
+        topRoom: box.top - barBox.top - bar.clientTop,
+        bottomRoom: barBox.top + bar.clientTop + bar.clientHeight - box.bottom,
+      };
+    });
+    expect(ring.focused, "the button shows its focus").toBe(true);
+    expect(ring.clips, `the bar of ${address} clips what overflows it`).toBe(true);
+    expect(ring.spread, "the ring has a width").toBeGreaterThanOrEqual(3);
+    expect(ring.topRoom, "room above the ring").toBeGreaterThanOrEqual(ring.spread);
+    expect(ring.bottomRoom, "room under the ring").toBeGreaterThanOrEqual(ring.spread);
+  });
+}
+
+/**
+ * The screens where the bar of the grid is proved against its neighbours: the planning has one that
+ * takes room, above or under, and the test requires it (`neighbours`); the screen of the risks lays
+ * its bar alone in its column today, so only its two edges are proved there, and a neighbour added
+ * one day is proved too, without failing the test.
+ */
+for (const { address, neighbours } of [
+  { address: path(`${REVISION}/planning`), neighbours: true },
+  { address: path(`${REVISION}/risks`), neighbours: false },
+]) {
+  test(`${address}: the padding of the bar of the grid, pulled back by its negative margin, takes no click from its neighbours, nor they from it${neighbours ? "" : " (its edges, and its neighbours if any)"} (#5281)`, async ({
+    page,
+  }) => {
+    await compile(page.request, address);
+    await open(page, address, { width: 1440, height: 900 });
+    // The bar pads its box by 4 points a side and pulls it back by as much (`-my-1 py-1`): when the
+    // column of the screen spaces its children by less, the box lies over a neighbour. Each edge of
+    // the box, taken a point inside, is the bar's; each edge of a neighbour, a point inside, is its
+    // own.
+    const hit = await page
+      .locator("[data-grid-toolbar]")
+      .first()
+      .evaluate((bar) => {
+        bar.scrollIntoView({ block: "center" });
+        const owns = (owner: Element, x: number, y: number): boolean => {
+          const found = document.elementFromPoint(x, y);
+          return found !== null && owner.contains(found);
+        };
+        // The neighbours that take room: the line that hides a label for the readers of a screen
+        // (`sr-only`, one point) is none.
+        const room = (
+          element: Element | null,
+          next: "previousElementSibling" | "nextElementSibling",
+        ) => {
+          for (let one = element; one !== null; one = one[next]) {
+            if (one.getBoundingClientRect().height > 2) return one;
+          }
+          return null;
+        };
+        const box = bar.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const above = room(bar.previousElementSibling, "previousElementSibling");
+        const under = room(bar.nextElementSibling, "nextElementSibling");
+        return {
+          top: owns(bar, x, box.top + 1),
+          bottom: owns(bar, x, box.bottom - 1),
+          // Null for a bar with no neighbour on that side.
+          above: above === null ? null : owns(above, x, above.getBoundingClientRect().bottom - 1),
+          under: under === null ? null : owns(under, x, under.getBoundingClientRect().top + 1),
+        };
+      });
+    expect(hit.top, "the top edge of the bar answers for the bar").toBe(true);
+    expect(hit.bottom, "the bottom edge of the bar answers for the bar").toBe(true);
+    // A bar with no neighbour proves nothing on that side: where the screen must have one, it is
+    // there, and each there answers.
+    if (neighbours) {
+      expect(
+        hit.above !== null || hit.under !== null,
+        "the bar has a neighbour above or under it",
+      ).toBe(true);
+    }
+    if (hit.above !== null) {
+      expect(hit.above, "the bottom edge of the element above the bar answers for it").toBe(true);
+    }
+    if (hit.under !== null) {
+      expect(hit.under, "the top edge of the element under the bar answers for it").toBe(true);
     }
   });
 }
@@ -333,7 +477,8 @@ test("the height of a grid is measured again when the panel of its filters or th
   expect(shut.bottom - shut.top).toBeGreaterThan(opened.bottom - opened.top);
   await expectTotalsInWindow();
 
-  // A filter on: its chip under the bar pushes the frame down, bounded still; lifted, it comes back.
+  // A filter on: its chip under the bar pushes the frame down, bounded still; lifted, it comes
+  // back.
   await open(page, `${address}?object_kind=risk`, { width: 1366, height });
   const chipped = await frameBox(page);
   expect(chipped.top).toBeGreaterThan(closed.top);
@@ -368,22 +513,46 @@ test("a grid of a few rows is no taller than its content, in a window that would
 /**
  * The screens whose key figures lie in cards above their grid (US-0550), at the two widths of the
  * harness, in a window 768 high: the totals of the grid stay in the window at both. Two ways hold
- * the criterion at 911 (US-0710, #1209): on the estimate and the remaining to commit, `folded`, the cards are
- * folded into a summary that unfolds (`FoldingFigures`, below 1024 points) and are hidden; on the
- * others they stay visible, the actual costs, whose grid and journal of imports lie one under the
- * other below 1024, bounding the grid to the height of the window less where it starts
- * (`useRoomBelow`, `max-h-svh` alone not being enough). The risks hold with the chart of their
- * matrix folded between the cards and the grid (US-0550/L4b, #1252): unfolded, it takes its 288
- * points and the page scrolls.
+ * the criterion at 911 (US-0710, #1209): on the estimate and the remaining to commit, `folded`, the
+ * cards are folded into a summary that unfolds (`FoldingFigures`, below 1024 points) and are
+ * hidden; on the others they stay visible, the actual costs, whose grid and journal of imports lie
+ * one under the other below 1024, bounding the grid to the height of the window less where it
+ * starts (`useRoomBelow`, `max-h-svh` alone not being enough). The risks always draw the chart of
+ * their matrix between the cards and the grid (US-3810): the page scrolls to the grid, and the
+ * totals stay in the window once it is reached (`scrolls`).
  */
 const CARD_SCREENS = [
-  { address: path(`${REVISION}/estimate`), widths: [1366, 911], height: 768, folded: true },
-  { address: path(`${REVISION}/remaining`), widths: [1366, 911], height: 768, folded: true },
-  { address: path(`${REVISION}/actual-costs`), widths: [1366, 911], height: 768, folded: false },
-  { address: path(`${REVISION}/risks`), widths: [1366, 911], height: 768, folded: false },
+  {
+    address: path(`${REVISION}/estimate`),
+    widths: [1366, 911],
+    height: 768,
+    folded: true,
+    scrolls: false,
+  },
+  {
+    address: path(`${REVISION}/remaining`),
+    widths: [1366, 911],
+    height: 768,
+    folded: true,
+    scrolls: false,
+  },
+  {
+    address: path(`${REVISION}/actual-costs`),
+    widths: [1366, 911],
+    height: 768,
+    folded: false,
+    scrolls: false,
+  },
+  {
+    address: path(`${REVISION}/risks`),
+    widths: [1366, 911],
+    height: 768,
+    folded: false,
+    scrolls: true,
+  },
 ] as const;
 
-for (const { address, widths, height, folded } of CARD_SCREENS) {
+for (const { address, widths, height, folded, scrolls } of CARD_SCREENS) {
   test(`${address}: the cards of figures leave the totals of the grid in the window at 911 points as at 1366 [WF-IHM-0100-A]`, async ({
     page,
   }) => {
@@ -401,6 +570,9 @@ for (const { address, widths, height, folded } of CARD_SCREENS) {
         await expect(cards.first(), `the cards of ${address} at ${String(width)}`).toBeVisible();
       }
       const grid = page.locator("main [role='grid'], main [role='treegrid']").first();
+      if (scrolls) {
+        await grid.scrollIntoViewIfNeeded();
+      }
       // The totals stick to the foot of the grid: the cell that holds them tells where they are.
       await expect(
         grid.getByRole("row").last().locator("td, th").first(),
@@ -438,7 +610,10 @@ interface Width {
   readonly lined: readonly { readonly column: string; readonly pinned: boolean }[];
   /** Whether the words of the caption of the totals are cut; none for a grid without totals. */
   readonly cut: boolean | undefined;
-  /** The right edge of the pages under the table, if the screen sets some beside it, and the frame's. */
+  /**
+   * The right edge of the pages under the table, if the screen sets some beside it, and the
+   * frame's.
+   */
   readonly pages: number | undefined;
   readonly right: number;
 }
@@ -742,10 +917,16 @@ test("the row under the pointer is tinted, apart from the others [WF-IHM-0060-A]
       .evaluate((cell) => getComputedStyle(cell).backgroundColor);
   await page.mouse.move(0, 0);
   const plain = await tint(1);
-  expect(await tint(0)).toBe(plain);
-  await rows.nth(0).locator("td[data-column='label']").hover();
-  await expect.poll(() => tint(0)).not.toBe(plain);
-  expect(await tint(1)).toBe(plain);
+  // Row 0 is not plain: it is the active row, shaded from the opening of the grid (US-3690).
+  const active = await tint(0);
+  expect(active).not.toBe(plain);
+  const third = (await rows.count()) > 2;
+  await rows.nth(1).locator("td[data-column='label']").hover();
+  await expect.poll(() => tint(1)).not.toBe(plain);
+  expect(await tint(0)).toBe(active);
+  if (third) {
+    expect(await tint(2)).toBe(plain);
+  }
 });
 
 test("scrolled to its end, the caption of the totals of a narrowed label stays over the pinned columns, its words cut where they end [WF-IHM-0060-A]", async ({

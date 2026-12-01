@@ -7,10 +7,16 @@
  * marked by the icon of its nature; its label, its description, its scheduling mode, its duration,
  * its dates, its progress, the physical progress of a summary, its total float with the mark of the
  * critical path, the dates it was started and completed on, and its predecessors, with the link in
- * conflict named — the columns WF-PLA-0080 names, in the order of the contract
- * (`NodeColumn`) —, and the post or the lot of the work breakdown the task bears, by the label the
- * server resolves (WF-PLA-0170); then the Gantt, row for row (`GanttCell`). The same component as the
- * grid of the estimate (`estimate.ts`): another configuration.
+ * conflict named — the columns WF-PLA-0080 names —, and the post or the lot of the work breakdown
+ * the task bears, by the label the server resolves (WF-PLA-0170); then the Gantt, row for row
+ * (`GanttCell`). The same component as the grid of the estimate (`estimate.ts`): another
+ * configuration.
+ *
+ * The columns come in the order of Microsoft Project (US-3720, #4954): the number of the row, the
+ * scheduling mode, the name — the three pinned —, the duration, the start, the finish, the
+ * predecessors, then the Gantt at the right. The others are hidden by default and shown by the
+ * menu of the columns: the description, the progress, the physical progress, the total float, the
+ * dates started and completed on, the attachment and the timelines.
  *
  * Each column but the Gantt shows the column of the contract of the same name, and none sorts: the
  * grid is a tree, whose rows keep the order of the plan (§3.4, WF-IHM-0060) — no header offers a
@@ -20,21 +26,22 @@
  * node: those cells are computed, traversed and never entered, the others entered (WF-IHM-0030,
  * WF-PLA-0020).
  *
- * Where the structure lists `edit_planning`, a task is entered from the keyboard alone, cell by cell
- * (US-0470, WF-IHM-0040), by `updateTaskFacet`: its label, its description, its mode, its duration
- * with the suffix of its unit (WF-PLA-0160), the start and the finish of a task in manual mode, and
- * its attachment — each where the node names its field among those it accepts (`editable_fields`),
- * never by its mode nor its nature. Its predecessors are typed as Microsoft Project writes them,
- * « 3FD+2 j ; 5DD » (`predecessors-entry.ts`), and written whole by `setPredecessors`, where the
- * structure lists `edit_planning`: the contract names no field for them.
+ * Where the structure lists `edit_planning`, a task is entered from the keyboard alone, cell by
+ * cell (US-0470, WF-IHM-0040), by `updateTaskFacet`: its label, its description, its mode, its
+ * duration with the suffix of its unit (WF-PLA-0160), the start and the finish of a task in manual
+ * mode, and its attachment — each where the node names its field among those it accepts
+ * (`editable_fields`), never by its mode nor its nature. Its predecessors are typed as Microsoft
+ * Project writes them, « 3FD+2 j ; 5DD » (`predecessors-entry.ts`), and written whole by
+ * `setPredecessors`, where the structure lists `edit_planning`: the contract names no field for
+ * them.
  *
- * The Gantt comes to the right of this grid, row for row (US-0220/L2): its columns keep to the width
- * the mock-up gives the grid beside it — the dates a little wider, for the mark of a computed date
- * before them —, and the Gantt widens with its column.
+ * The Gantt comes to the right of this grid, row for row (US-0220/L2): its columns keep to the
+ * width the mock-up gives the grid beside it — the dates a little wider, for the mark of a computed
+ * date before them —, and the Gantt widens with its column.
  */
 import { Contrast, Zap } from "lucide-react";
 
-import { GanttAxis, GanttCell, GanttZoom } from "@/components/gantt/gantt";
+import { GanttAxis, GanttCell, GanttRunCell, GanttZoom } from "@/components/gantt/gantt";
 
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
@@ -66,6 +73,7 @@ import {
   type RowOf,
 } from "./nodes";
 import type { ChoiceOption } from "./row-choices";
+import { NameCell } from "./note-mark";
 import { attachmentChange, borne, type BreakdownItem } from "./planning-attachment";
 import {
   parsePredecessors,
@@ -143,17 +151,9 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
   fresher: nodeFresher,
   rowNumber: nodeNumber,
   tree: ORIGIN_TREE,
+  // The name carries the tree, though the mode comes before it (US-3720).
+  labelKey: "label",
   columns: [
-    { ...LABEL_COLUMN, width: 240 },
-    {
-      key: "description",
-      label: "description",
-      help: "planning.description",
-      format: "text",
-      width: 120,
-      contract: "description",
-      value: (node) => node.task?.description,
-    },
     {
       key: "scheduling_mode",
       label: "schedulingMode",
@@ -161,11 +161,13 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       format: "text",
       align: "center",
       width: 44,
+      pinned: true,
       icon: Zap,
       contract: "scheduling_mode",
       value: (node) => node.task?.scheduling_mode,
       render: (node) => <SchedulingModeCell node={node} />,
     },
+    { ...LABEL_COLUMN, width: 240, render: (node) => <NameCell node={node} /> },
     {
       key: "duration",
       label: "duration",
@@ -201,12 +203,34 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       value: (node) => node.task?.finish?.date,
     },
     {
+      key: "predecessors",
+      label: "predecessors",
+      help: "planning.predecessors",
+      format: "text",
+      width: 104,
+      contract: "predecessors",
+      // Never shown: the cell renders the links, named by row number, and the link in conflict.
+      value: () => undefined,
+      render: (node) => <PredecessorsCell node={node} />,
+    },
+    {
+      key: "description",
+      label: "description",
+      help: "planning.description",
+      format: "text",
+      width: 120,
+      hidden: true,
+      contract: "description",
+      value: (node) => node.task?.description,
+    },
+    {
       key: "progress",
       label: "progress",
       help: "planning.progress",
       format: "text",
       align: "center",
       width: 44,
+      hidden: true,
       icon: Contrast,
       computed: computedWhereNamed("task.progress"),
       value: (node) => node.task?.progress,
@@ -218,6 +242,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.physicalProgress",
       format: "percent",
       width: 72,
+      hidden: true,
       computed: COMPUTED_PHYSICAL_PROGRESS,
       contract: "physical_progress",
       value: (node) => node.task?.physical_progress?.value,
@@ -229,6 +254,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.totalFloat",
       format: "decimal",
       width: 72,
+      hidden: true,
       computed: COMPUTED_FLOAT,
       contract: "total_float",
       value: (node) => node.task?.total_float?.value,
@@ -242,6 +268,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.startedOn",
       format: "date",
       width: 100,
+      hidden: true,
       contract: "started_on",
       value: (node) => node.task?.started_on,
     },
@@ -251,19 +278,9 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.completedOn",
       format: "date",
       width: 100,
+      hidden: true,
       contract: "completed_on",
       value: (node) => node.task?.completed_on,
-    },
-    {
-      key: "predecessors",
-      label: "predecessors",
-      help: "planning.predecessors",
-      format: "text",
-      width: 104,
-      contract: "predecessors",
-      // Never shown: the cell renders the links, named by row number, and the link in conflict.
-      value: () => undefined,
-      render: (node) => <PredecessorsCell node={node} />,
     },
     // The post or the lot the task bears, by the label the server resolves (WF-PLA-0170).
     {
@@ -272,11 +289,12 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       help: "planning.attachment",
       format: "text",
       width: 160,
+      hidden: true,
       contract: "work_breakdown",
       value: (node) => node.task?.work_breakdown_label,
     },
-    // The timelines the task is inscribed to (WF-PLA-0060), by their names; hidden until the account
-    // shows it, and read only: they are chosen in the menu of the cell (`row-choices.tsx`).
+    // The timelines the task is inscribed to (WF-PLA-0060), by their names; hidden until the
+    // account shows it, and read only: they are chosen in the menu of the cell (`row-choices.tsx`).
     {
       key: "timelines",
       label: "timelines",
@@ -299,6 +317,7 @@ export const PLANNING_GRID: GridConfig<PlanningNode, NodeSortColumn, NodeTotals>
       // No column of the contract, nor a value shown: the cell draws the row of the task.
       value: () => undefined,
       render: (node) => <GanttCell row={node} />,
+      runCell: (before) => <GanttRunCell before={before} />,
       axis: (width) => <GanttAxis width={width} />,
       corner: () => <GanttZoom />,
     },
@@ -359,9 +378,9 @@ export interface PlanningAttachment {
 }
 
 /**
- * How the grid of the planning writes the cells of a task (US-0470): the fields it changes, with the
- * row the server answers; the names of the modes and the suffixes of the units of a duration in the
- * language of the interface; the attachment, where the work breakdown was read.
+ * How the grid of the planning writes the cells of a task (US-0470): the fields it changes, with
+ * the row the server answers; the names of the modes and the suffixes of the units of a duration in
+ * the language of the interface; the attachment, where the work breakdown was read.
  */
 export interface PlanningWrites {
   readonly task: (
@@ -378,8 +397,8 @@ export interface PlanningWrites {
   /** The predecessors of a task (WF-PLA-0030): what the column names, and how it writes. */
   readonly predecessors: PlanningPredecessors;
   /**
-   * How a block pasted from a spreadsheet is written on the cells of the tasks (WF-IHM-0050): judged
-   * by the server, the plan applied in one operation. None, and the grid takes no paste.
+   * How a block pasted from a spreadsheet is written on the cells of the tasks (WF-IHM-0050):
+   * judged by the server, the plan applied in one operation. None, and the grid takes no paste.
    */
   readonly paste?: GridPaste<PlanningNode, NodeSortColumn, NodeTotals> | undefined;
 }
@@ -400,8 +419,8 @@ export interface PlanningPredecessors extends PredecessorNames {
 }
 
 /**
- * How a column of a task is entered: what it takes, the field the node must accept for it, the value
- * an entry starts from, and what a value validated writes, from the row it is written from.
+ * How a column of a task is entered: what it takes, the field the node must accept for it, the
+ * value an entry starts from, and what a value validated writes, from the row it is written from.
  */
 interface TaskEntered {
   readonly kind: EntryKind;

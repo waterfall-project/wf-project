@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { today } from "./address";
 
 // The current day is the day of the time zone of the installation, never the workstation's nor
-// universal time (WF-PLA-0130, WF-DAT-0100); the instant is fixed, the machine's zone plays no part.
+// universal time (WF-PLA-0130, WF-DAT-0100); the instant is fixed, the machine's zone plays no
+// part.
 describe("today", () => {
   const lateEvening = new Date("2026-11-13T23:30:00Z");
 

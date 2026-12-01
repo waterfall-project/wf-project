@@ -6,10 +6,10 @@
  *
  * What the totals count — « 150 catégories » — is said in the first column of the configuration,
  * often a narrow code: it spans the columns after it that have no figure, up to the first that has
- * one, rather than being cut (US-2080, #3072). Pinned at the start, it stays where it is as the grid
- * scrolls sideways, but over the pinned columns alone: its offset is less the columns it spans that
- * are not pinned, so that it never covers a figure scrolled under it, and its words stick to the
- * start of its first column. All of it is CSS, from the widths the table holds.
+ * one, rather than being cut (US-2080, #3072). Pinned at the start, it stays where it is as the
+ * grid scrolls sideways, but over the pinned columns alone: its offset is less the columns it spans
+ * that are not pinned, so that it never covers a figure scrolled under it, and its words stick to
+ * the start of its first column. All of it is CSS, from the widths the table holds.
  *
  * Compared to a base (`ComparedTotals`, WF-IHM-0160), each total says three lines: the one of the
  * revision read, that of the base and their difference, all given by the server — the grid sums and
@@ -27,7 +27,7 @@ import { cn } from "@/components/ui/utils";
 import { useCurrency } from "@/currency/context";
 import type { Locale } from "@/i18n/locale";
 
-import { alignment, DIFF_MARK_KEY, formatCell, type GridConfig } from "./columns";
+import { alignment, DIFF_MARK_KEY, formatCell, type GridConfig, labelColumn } from "./columns";
 import { DiffMark, differenceTint } from "./diff-mark";
 import { configColumn, type GridFeatures, type GridTable } from "./grid-table";
 import { type Pinning, pinningOf } from "./pinning";
@@ -123,8 +123,8 @@ function CaptionCell<Row extends RowData>({
         caption
       ) : (
         // A sticky box stays within its cell, which would push words wider than what is left of the
-        // cell back to the left, out of the frame; a margin that takes the whole width of the window
-        // off its end leaves it where it sticks, the cell cutting the words at its own edge.
+        // cell back to the left, out of the frame; a margin that takes the whole width of the
+        // window off its end leaves it where it sticks, the cell cutting the words at its own edge.
         <span className="sticky -mr-[100vw] block w-fit px-2" style={{ left: words }}>
           {caption}
         </span>
@@ -143,7 +143,10 @@ export interface ComparedTotals<Totals> {
   readonly caption: (totals: Totals) => string;
 }
 
-/** A line of a total: the one of the base or of the difference, named for a screen reader if need be. */
+/**
+ * A line of a total: the one of the base or of the difference, named for a screen reader if need
+ * be.
+ */
 function Line({ label, children }: { readonly label?: string; readonly children: ReactNode }) {
   return (
     <span className="block font-normal text-muted-foreground">
@@ -186,8 +189,8 @@ function Figure<Totals>({
 }
 
 /**
- * Whether the totals of a comparison differ: a figure of a column, or what the caption counts. Every
- * column of the configuration is judged, those hidden by the reader included.
+ * Whether the totals of a comparison differ: a figure of a column, or what the caption counts.
+ * Every column of the configuration is judged, those hidden by the reader included.
  */
 function differ<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
@@ -224,7 +227,7 @@ export function TotalsRow<Row extends RowData, Sort extends string, Totals>({
 }) {
   const t = useTranslations("grid.compared");
   const columns = table.getVisibleLeafColumns();
-  const at = columns.findIndex((column) => column.id === config.columns[0]?.key);
+  const at = columns.findIndex((column) => column.id === labelColumn(config)?.key);
   const spanned = at < 0 ? [] : columns.slice(at, at + captionSpan(columns, at, config));
   const modified = compared !== undefined && differ(config, totals, compared);
   const words =

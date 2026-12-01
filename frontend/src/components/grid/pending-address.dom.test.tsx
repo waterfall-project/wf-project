@@ -125,7 +125,8 @@ describe("the address a screen asked, once the history goes back over it (#557)"
     await userEvent.type(field(), "revue{Enter}");
     expect(lastAsked()).toEqual({ subproject_id: "unassigned", search: "revue" });
     showAt("subproject_id=unassigned&search=revue");
-    // « Précédent » to the address the search was sent from, then a sort: the search given up stays.
+    // « Précédent » to the address the search was sent from, then a sort: the search given up
+    // stays.
     showAt("subproject_id=unassigned");
     await userEvent.click(
       within(screen.getByRole("columnheader", { name: /réf\./ })).getByRole("button"),

@@ -36,9 +36,9 @@ export type Permission = components["schemas"]["PermissionCode"];
  * (`src/components/system/failure.ts`) — `signed_out`, there is none, or one that expired;
  * `revoked`, one of a sign-in that precedes the closing of the sessions of the account
  * (`SESSION_REVOKED`, #855), whose sign-in asks for the identifiers again; `deactivated` and
- * `not_admitted`, the account refused itself (`ACCOUNT_DEACTIVATED`, `ACCOUNT_NOT_ADMITTED`: not led
- * back to the sign-in page, which would loop, the screen says it) —; `unreadable`, when there is
- * none to read — the API out of reach, or an answer that is neither.
+ * `not_admitted`, the account refused itself (`ACCOUNT_DEACTIVATED`, `ACCOUNT_NOT_ADMITTED`: not
+ * led back to the sign-in page, which would loop, the screen says it) —; `unreadable`, when there
+ * is none to read — the API out of reach, or an answer that is neither.
  */
 export type SessionState =
   | { readonly kind: "open"; readonly account: Account }

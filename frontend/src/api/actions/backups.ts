@@ -4,17 +4,17 @@
  * The server actions of the backups (FBS-1.4, EP-02/L43c, US-0440): a backup started by hand
  * (`startBackup`), which the worker takes (WF-ADM-0150); a backup marked to be kept or no longer
  * (`retainBackup`); the deposit of a backup copied out of another installation, in parts
- * (`openChunkedUpload`, `uploadChunk`, `completeChunkedUpload`, #350) — each part under the bound of
- * the body of a server action, which the whole file would pass —; the platform restored from a
+ * (`openChunkedUpload`, `uploadChunk`, `completeChunkedUpload`, #350) — each part under the bound
+ * of the body of a server action, which the whole file would pass —; the platform restored from a
  * backup of the list or from a deposit, confirmed at its date (`startRestore`, WF-ADM-0160); the
  * schedule, the retention and the external copy of the backups set (`setBackupSchedule`,
  * EP-14/L43d), an external location tested (`testExternalBackupLocation`); and the probe that says
  * the maintenance of a restoration and its end (`getLiveness`, #604), asked without a token: the
  * restoration closes every session. The screen asks the server of Next, which calls the API
  * (§4.3.1), and gets back the outcome the one decoder makes of its answer (`src/api/problem.ts`). A
- * backup is downloaded by a route of the front, as a stream, never by an action, which would hold it
- * whole in memory (`app/admin/backups/[backupId]/content`). Nothing is deleted here: the rotation
- * alone deletes a backup (WF-ADM-0170).
+ * backup is downloaded by a route of the front, as a stream, never by an action, which would hold
+ * it whole in memory (`app/admin/backups/[backupId]/content`). Nothing is deleted here: the
+ * rotation alone deletes a backup (WF-ADM-0170).
  */
 "use server";
 
@@ -41,8 +41,12 @@ export type FileUpload = components["schemas"]["FileUpload"];
 export type RestoreSource =
   { readonly backup_id: string } | { readonly external_backup_upload_id: string };
 
-/** What the probe says of the platform: serving, under maintenance, or not answering at all. */
-export type Liveness = "ok" | "maintenance" | "unreachable";
+/**
+ * What the probe says of the platform: serving, under maintenance, under a maintenance a
+ * restoration abandoned keeps (`restoration: "abandoned"`: it lifts only by the operator, #1016),
+ * or not answering at all.
+ */
+export type Liveness = "ok" | "maintenance" | "maintenance_abandoned" | "unreachable";
 
 /**
  * Start a complete backup of the platform (WF-ADM-0150): the API hands it to the worker and answers
@@ -118,8 +122,8 @@ export async function completeBackupDeposit(depositId: string): Promise<Outcome<
  * Restore the whole platform from a backup of the list or from a deposit (WF-ADM-0160), once the
  * user confirmed it: the request states the date of the backup as the confirmation stated it, which
  * the server checks against the backup named — any other is refused (400,
- * `CONFIRMATION_REQUIRED`). The API answers at once with the reference of the background task, which
- * puts the platform under maintenance.
+ * `CONFIRMATION_REQUIRED`). The API answers at once with the reference of the background task,
+ * which puts the platform under maintenance.
  */
 export async function startRestore(
   source: RestoreSource,
@@ -135,8 +139,8 @@ export async function startRestore(
 /**
  * Set the schedule, the retention and the external copy of the backups (WF-ADM-0170), whole — the
  * operation is a `PUT`, and a copy left out is a copy withdrawn —, from the version read: the API
- * answers the schedule as it now is, which the screen shows in place of what it read, and the page is
- * read anew.
+ * answers the schedule as it now is, which the screen shows in place of what it read, and the page
+ * is read anew.
  */
 export async function setBackupSchedule(
   schedule: BackupSchedule,
@@ -149,9 +153,9 @@ export async function setBackupSchedule(
 }
 
 /**
- * Test an external location the installation declares (WF-ADM-0170): the server writes then erases a
- * witness file in it, at its root or in the folder given, and answers the outcome — succeeded, or the
- * motive of the failure. Nothing is kept, and nothing is read anew.
+ * Test an external location the installation declares (WF-ADM-0170): the server writes then erases
+ * a witness file in it, at its root or in the folder given, and answers the outcome — succeeded, or
+ * the motive of the failure. Nothing is kept, and nothing is read anew.
  */
 export async function testExternalBackupLocation(
   location: string,
@@ -168,5 +172,9 @@ export async function testExternalBackupLocation(
 /** Ask the probe whether the platform is under maintenance, without any session (#604). */
 export async function readLiveness(): Promise<Liveness> {
   const answer = await reach(() => publicClient().GET("/health"));
-  return answer?.data?.status ?? "unreachable";
+  const status = answer?.data?.status;
+  if (status === "maintenance" && answer?.data?.restoration === "abandoned") {
+    return "maintenance_abandoned";
+  }
+  return status ?? "unreachable";
 }

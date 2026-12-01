@@ -14,8 +14,9 @@ import RiskSettingsPage from "./risks/page";
 const server = vi.hoisted((): { answers: FakeAnswers } => ({ answers: {} }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => fakeClient(server.answers) }));
-// The session of the contract, one of its permissions withdrawn for a test: no account of the witness
-// writes the settings of one of the two screens without the other (decision of the author, 2026-10-09).
+// The session of the contract, one of its permissions withdrawn for a test: no account of the
+// witness writes the settings of one of the two screens without the other (decision of the author,
+// 2026-10-09).
 const withdrawn = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock("@/session/request", async (original) => {
   const actual = await original<typeof import("@/session/request")>();

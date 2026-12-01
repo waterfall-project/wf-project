@@ -108,8 +108,8 @@ describe("the objects a refusal names", () => {
   });
 
   it("names no line of an empty list, the condition alone said", () => {
-    // The lines are typed by the contract (`ProblemParams.estimate_lines`, #768): a malformed one is
-    // a type error, no longer a case the sentence reads.
+    // The lines are typed by the contract (`ProblemParams.estimate_lines`, #768): a malformed one
+    // is a type error, no longer a case the sentence reads.
     const { params, ...refused } = fromExample("subproject_delete_estimated", SUBPROJECT_ESTIMATED);
     const condition =
       "The current state does not allow this operation. Unmet condition: no estimate line of the " +
@@ -172,7 +172,8 @@ describe("the objects a refusal names", () => {
 
   it("names the roles a nature keeps in labour, to attach first to a category of another nature", () => {
     // The refusal of a nature has no example of its own: it takes the form of that of a category
-    // (EP-14/L42r), whose condition this variant of `cost_category_role_kind_refused` alone changes.
+    // (EP-14/L42r), whose condition this variant of `cost_category_role_kind_refused` alone
+    // changes.
     const { params, ...refused } = fromExample(
       "cost_category_role_kind_refused",
       CATEGORY_WITH_ROLE,

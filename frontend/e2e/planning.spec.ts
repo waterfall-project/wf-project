@@ -4,7 +4,7 @@ import { expect, type Locator } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { pngSize } from "./download";
 import { holdScripts, openHydrated } from "./hydration";
 import { test } from "./mode";
@@ -16,8 +16,8 @@ import { isServerAction } from "./server-action";
 // tasks, and read the numbers the grid shows; the rows are the tasks alone, and the number each
 // shows counts the lines too.
 // The others write on the witness, whose account of the run is no contributor (#2193): they keep to
-// the fake back, which is the only one to hold what they write, and `planning-service.spec.ts` plays
-// their twins on a project the run creates.
+// the fake back, which is the only one to hold what they write, and `planning-service.spec.ts`
+// plays their twins on a project the run creates.
 //
 // The fake back serves the first example of `listNodes` whatever `kinds` asks — the structure of
 // the witness at the sizes of §4.6.2, its core first, a thousand tasks and their lines (#376) —:
@@ -48,6 +48,20 @@ test("opens the grid of the planning: its icons named, the critical path marked,
   await openHydrated(page, `${IN_REVISION}/planning`);
   await expect(page).toHaveTitle("Planification · Modernisation du poste de commande — Waterfall");
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  // As it opens, the grid shows the columns of use alone, in the order of Microsoft Project, the
+  // Gantt last: the others are shown by the choice of the columns (US-3720, WF-PLA-0130-A).
+  await expect(grid.getByRole("columnheader")).toHaveCount(8);
+  for (const name of ["Calculé Marge", "Description", "Avancement", "Démarrée le", "Terminée le"]) {
+    await expect(grid.getByRole("columnheader", { name, exact: true })).toHaveCount(0);
+  }
+  await showColumns(page, [
+    "Description",
+    "Avancement",
+    "Avancement physique",
+    "Marge",
+    "Démarrée le",
+    "Terminée le",
+  ]);
   for (const name of [
     "N°",
     "Libellé",
@@ -101,11 +115,12 @@ test("opens the grid of the planning: its icons named, the critical path marked,
   await expect(follower.getByRole("img", { name: "Démarrée" })).toBeVisible();
   await expect(follower.getByRole("gridcell").nth(at.predecessors)).toHaveText(followed);
 
-  // Dans la grille de planning, aucun en-tête de colonne ne propose de tri: of its fifteen headers,
-  // the number and the fourteen columns, none holds a button but the three of the zoom and the export
-  // in that of the Gantt, none says a sort.
+  // Dans la grille de planning, aucun en-tête de colonne ne propose de tri: of its fourteen headers
+  // — the eight shown by default and the six `showColumns` shows above, the attachment and the
+  // timelines left hidden —, none holds a button but the three of the zoom and the export in that
+  // of the Gantt, none says a sort.
   const headers = grid.getByRole("columnheader");
-  await expect(headers).toHaveCount(15);
+  await expect(headers).toHaveCount(14);
   await expect(headers.getByRole("button")).toHaveCount(4);
   await expect(
     headers.getByRole("group", { name: "Zoom du Gantt" }).getByRole("button"),
@@ -123,9 +138,10 @@ test("shows the physical progress of a summary as a percentage the service compu
   // it bears none: its cell stays empty.
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Avancement physique"]);
   const at = await columnsOf(grid, { progress: "Calculé Avancement physique" });
   const summary = grid
-    .getByRole("row", { name: /Tâche récapitulative Études Automatique/ })
+    .getByRole("row", { name: /Automatique .*Tâche récapitulative Études/ })
     .and(grid.locator("[aria-expanded]"));
   const cell = summary.getByRole("gridcell").nth(at.progress);
   await expect(cell).toContainText(/100\s*%/);
@@ -194,12 +210,12 @@ test("holds the totals of the planning in the window as the grid lays out anew o
   page,
 }) => {
   // The grid as the server renders it: fitted to the project and not yet measured, the Gantt holds
-  // the legend of its days off under the grid; hydrated, it measures its column, whose days take under
-  // a pixel on the witness, and the legend goes — the grid grows into its place. Under load, the
-  // journey above measured the grid across that change: its box before, its totals after, each in
-  // place in its own layout, out of place against each other (#1522). The script of the Gantt — the
-  // one that tints the days off — is held here until the grid has been read: the order the load gave
-  // by chance, given whatever the load.
+  // the legend of its days off under the grid; hydrated, it measures its column, whose days take
+  // under a pixel on the witness, and the legend goes — the grid grows into its place. Under load,
+  // the journey above measured the grid across that change: its box before, its totals after, each
+  // in place in its own layout, out of place against each other (#1522). The script of the Gantt —
+  // the one that tints the days off — is held here until the grid has been read: the order the load
+  // gave by chance, given whatever the load.
   let release = (): void => undefined;
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -244,14 +260,15 @@ test("attaches the leaf under the task of « Lot 1 » to its post « Poste 1.1 �
 }) => {
   // Row 8, the summary task « Poste de commande » — a name of the planning, not a post of the work
   // breakdown — bears the lot « Lot 1 »; row 9 under it, the leaf « Câblage des armoires », bears
-  // nothing. The choices of its cell are the work breakdown of the witness read whole, each lot then
-  // its posts: « Lot 1 », then « Poste 1.1 », the post 712 of that lot, which no task bears. The fake
-  // back answers `updateTaskFacet` by its first example whatever was written: the task of row 9
-  // renamed — what the grid does with an attachment answered is proven on the examples by
+  // nothing. The choices of its cell are the work breakdown of the witness read whole, each lot
+  // then its posts: « Lot 1 », then « Poste 1.1 », the post 712 of that lot, which no task bears.
+  // The fake back answers `updateTaskFacet` by its first example whatever was written: the task of
+  // row 9 renamed — what the grid does with an attachment answered is proven on the examples by
   // `planning-writes.dom.test.tsx`.
   await openHydrated(page, `${IN_REVISION}/planning`);
   await expect(page.getByRole("note")).toHaveCount(0);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Rattachement"]);
   const at = await columnsOf(grid, { attachment: "Rattachement" });
   const lot = grid.getByRole("row", { name: /^8 .*Poste de commande/ });
   await expect(lot.getByRole("gridcell").nth(at.attachment)).toHaveText("Lot 1");
@@ -278,12 +295,13 @@ test("enters the label of a task from the keyboard, traverses the dates its mode
 }) => {
   // Row 9, « Câblage des armoires », in automatic mode: the server names its start and its finish
   // among the fields it computes. Its label written, Tab goes along the cells it takes — the
-  // description, the mode, the duration —, past its dates, to its attachment, the last; validated,
-  // that one places the cursor on row 13, at the label the row was started from. The fake back
-  // answers `updateTaskFacet` by its first example: the task of row 9 renamed. What each other cell
-  // sends is proven on the examples by `planning-entry.dom.test.tsx`.
+  // duration, the predecessors, the description —, past its dates, to its attachment, the last;
+  // validated, that one places the cursor on row 13, at the label the row was started from. The
+  // fake back answers `updateTaskFacet` by its first example: the task of row 9 renamed. What each
+  // other cell sends is proven on the examples by `planning-entry.dom.test.tsx`.
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Description", "Rattachement"]);
   const at = await columnsOf(grid, {
     label: "Libellé",
     description: "Description",
@@ -308,7 +326,7 @@ test("enters the label of a task from the keyboard, traverses the dates its mode
   const sent = page.waitForRequest(isServerAction);
   await page.keyboard.press("Tab");
   await sent;
-  for (const column of [at.description, at.mode, at.duration, at.predecessors, at.attachment]) {
+  for (const column of [at.duration, at.predecessors, at.description, at.attachment]) {
     await expect(cell(column)).toBeFocused();
     await page.keyboard.press("F2");
     await page.keyboard.press("Tab");
@@ -367,7 +385,8 @@ test("enters a duration with its unit, then the predecessors « 13FD+2 j » of t
   // acceptance of row 13 two days later, written on 3 July 2026, and « Mise en service » of row 23,
   // which it redates without writing it, to 23 December 2026 – 5 January 2027): what each sends is
   // proven on the examples by `planning-entry.dom.test.tsx`; here the journey is the keyboard's,
-  // and the grid shows what the server answered in place of what was read, the front dating nothing.
+  // and the grid shows what the server answered in place of what was read, the front dating
+  // nothing.
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
   const at = await columnsOf(grid, {
@@ -405,9 +424,10 @@ test("enters a duration with its unit, then the predecessors « 13FD+2 j » of t
   await expect(commissioning.getByRole("gridcell").nth(at.start)).toContainText("23/12/2026");
   await expect(commissioning.getByRole("gridcell").nth(at.finish)).toContainText("05/01/2027");
 
-  // A number no task bears is refused at the cell, which stays open, saying so: row 0 is numbered by
-  // none, so the grid refuses it without asking the server, whose fake back would name a task for
-  // any number (the 404 of `resolveRowNumber` is proven on the examples by `planning-entry.dom.test.tsx`).
+  // A number no task bears is refused at the cell, which stays open, saying so: row 0 is numbered
+  // by none, so the grid refuses it without asking the server, whose fake back would name a task
+  // for any number (the 404 of `resolveRowNumber` is proven on the examples by
+  // `planning-entry.dom.test.tsx`).
   await mounting.getByRole("gridcell").nth(at.predecessors).click();
   await page.keyboard.press("F2");
   await grid.getByRole("textbox", { name: "Prédécesseurs" }).fill("0");
@@ -458,9 +478,9 @@ test("filters the planning by the post « Poste 1.1 » chosen among the work bre
 test("offers no skeleton above the grid of the witness, whose structure bears its tasks @shared [WF-PRJ-0030-A]", async ({
   page,
 }) => {
-  // The revision of the witness, served by either back, has a main structure that bears its tasks: the
-  // grid is not empty, and the command « Engendrer le squelette de planning » is not proposed above
-  // it. What it offers in the empty grid, once generated, is proven on the examples by
+  // The revision of the witness, served by either back, has a main structure that bears its tasks:
+  // the grid is not empty, and the command « Engendrer le squelette de planning » is not proposed
+  // above it. What it offers in the empty grid, once generated, is proven on the examples by
   // `planning-writes.dom.test.tsx`.
   await openHydrated(page, `${IN_REVISION}/planning`);
   await expect(page.getByRole("treegrid", { name: "Grille de planning" })).toBeVisible();
@@ -474,6 +494,7 @@ test("shows the planning start date of the structure and the dates its tasks sta
 }) => {
   await openHydrated(page, `${IN_REVISION}/planning`);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await showColumns(page, ["Démarrée le", "Terminée le"]);
   for (const name of ["Démarrée le", "Terminée le"]) {
     await expect(grid.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
@@ -485,9 +506,9 @@ test("shows the planning start date of the structure and the dates its tasks sta
 test("changes the planning start date, the server answering the week before [WF-PLA-0020-A] [WF-PLA-0080-A]", async ({
   page,
 }) => {
-  // The fake back answers `updateCostStructure` by its first example, the date advanced by a week to
-  // 23 February: the grid shows the date answered, and says it keeps nothing. The refusal of a day
-  // without a working hour is proven on the examples by `planning-start.dom.test.tsx`.
+  // The fake back answers `updateCostStructure` by its first example, the date advanced by a week
+  // to 23 February: the grid shows the date answered, and says it keeps nothing. The refusal of a
+  // day without a working hour is proven on the examples by `planning-start.dom.test.tsx`.
   await openHydrated(page, `${IN_REVISION}/planning`);
   const start = page.getByRole("region", { name: "Date de début de planning" });
   await expect(start).toContainText("02/03/2026");
@@ -499,7 +520,7 @@ test("changes the planning start date, the server answering the week before [WF-
   await expect(start.getByText("La date de début de planning est le 23/02/2026.")).toBeVisible();
 });
 
-test("draws the Gantt beside the grid, row for row, the critical path told in words, and modifies no task @shared [WF-PLA-0090-A]", async ({
+test("draws the Gantt beside the grid, row for row, the critical path told in words, and modifies no task @browsers @shared [WF-PLA-0090-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, `${IN_REVISION}/planning`);
@@ -550,7 +571,7 @@ test("draws the Gantt beside the grid, row for row, the critical path told in wo
   expect(sent).toEqual([]);
 });
 
-test("tints the days off of each task in the Gantt, hatched, with a legend @shared [WF-PLA-0090-A]", async ({
+test("tints the days off of each task in the Gantt, hatched, with a legend @browsers @shared [WF-PLA-0090-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, `${IN_REVISION}/planning`);
@@ -566,7 +587,7 @@ test("tints the days off of each task in the Gantt, hatched, with a legend @shar
   await expect(page.getByRole("group", { name: "Légende du Gantt" })).toContainText("Jour chômé");
 });
 
-test("folds a summary in the grid and the Gantt follows, unfolds it from the Gantt and the grid follows, and keeps the fold for the session @shared [WF-PLA-0090-A]", async ({
+test("folds a summary in the grid and the Gantt follows, unfolds it from the Gantt and the grid follows, and keeps the fold for the session @browsers @shared [WF-PLA-0090-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, `${IN_REVISION}/planning`);
@@ -585,8 +606,8 @@ test("folds a summary in the grid and the Gantt follows, unfolds it from the Gan
   await expect(task.getByRole("gridcell").nth(at.gantt).getByRole("img")).toBeVisible();
 
   // Une récapitulative pliée dans la grille l'est dans le Gantt: the rows under it leave both,
-  // the row after it is that of the next task of the first level (the 11th row in view), and its bracket in the Gantt offers
-  // to unfold it.
+  // the row after it is that of the next task of the first level (the 11th row in view), and its
+  // bracket in the Gantt offers to unfold it.
   await summary.getByRole("gridcell").nth(at.label).getByRole("button", { name: "Plier" }).click();
   await expect(summary).toHaveAttribute("aria-expanded", "false");
   await expect(task).toHaveCount(0);
@@ -662,7 +683,8 @@ test("keeps the date at the centre of the frame of the Gantt when it zooms in, i
   expect(Math.abs((after?.left ?? 0) - kept)).toBeLessThanOrEqual(1);
 });
 
-// aucune exigence : propre à l'US (US-0530, la date du centre gardée au zoom depuis « Ajusté au projet »).
+// aucune exigence : propre à l'US (US-0530, la date du centre gardée au zoom depuis « Ajusté au
+// projet »).
 test("keeps the date at the centre of the column when it zooms in from the Gantt fitted to the project @shared", async ({
   page,
 }) => {

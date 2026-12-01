@@ -147,13 +147,14 @@ beforeEach(() => {
 });
 
 describe("RootLayout", () => {
-  it("renders a page inside the shell, in English for a browser asking for English [WF-INTF-0160-A]", async () => {
+  it("renders a page inside the shell, in English for a browser asking for English, without a search field [WF-INTF-0160-A] [US-3850]", async () => {
     request("en-US,en;q=0.9");
     const html = await page();
     expect(html).toMatch(/^<html lang="en" class="font-geist-sans"><head><\/head><body>/);
     expect(html).toContain('aria-label="Functions"');
     expect(html).toContain('aria-label="Account of Camille Martin, CM"');
-    expect(html).toContain('placeholder="Search for a function, a project…"');
+    expect(html).toContain('aria-label="Collapse the side bar"');
+    expect(html).not.toContain('type="search"');
     expect(html).toContain("<p>page</p>");
   });
 
@@ -189,7 +190,9 @@ describe("RootLayout", () => {
     expect(html).toContain('<nav aria-label="Fonctions"');
     // No page of a block of the FBS is shown: each is closed on its functions.
     expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>.*?<span>Portefeuille<\/span>/);
-    expect(html).toMatch(/<a[^>]*href="\/"[^>]*><svg[^>]*>.*?<\/svg><span>Projets<\/span>/);
+    expect(html).toMatch(
+      /<a[^>]*href="\/"[^>]*><svg[^>]*>.*?<\/svg><span>Liste des projets<\/span>/,
+    );
     expect(html).toMatch(
       new RegExp(`<a[^>]*href="${LAST}\\?as_of=2026-05-31"[^>]*><svg[^>]*aria-hidden="true"`),
     );

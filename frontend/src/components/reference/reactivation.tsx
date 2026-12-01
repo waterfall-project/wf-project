@@ -3,19 +3,19 @@
 /**
  * Where the commands of a list of the reference data tell what they could not do (WF-REF-0150,
  * EP-02/L43): a refusal of the server — the conflict (409), the object to reactivate first named
- * after the row that knows it; the version stale (412), with the offer to reload; a form whose dialog
- * is gone — is told above the list (`Reactivations`), which a cell of a dense grid has no room for;
- * and a command the server lists unavailable — a node under a deactivated parent, a role under a
- * deactivated node (WF-REF-0080), the deactivation of the default calendar (WF-REF-0120), the
- * designation by default of a deactivated calendar (`calendar-default.tsx`) — stays presented, marked
- * `aria-disabled` and described by the conditions it lacks, as the deletion of a role an account
- * holds is (`role-commands.tsx`): a press does not run it, and says in the region of the list the
- * conditions it lacks (`UnavailableActivation`). The commands themselves are those of
+ * after the row that knows it; the version stale (412), with the offer to reload; a form whose
+ * dialog is gone — is told above the list (`Reactivations`), which a cell of a dense grid has no
+ * room for; and a command the server lists unavailable — a node under a deactivated parent, a role
+ * under a deactivated node (WF-REF-0080), the deactivation of the default calendar (WF-REF-0120),
+ * the designation by default of a deactivated calendar (`calendar-default.tsx`) — stays presented,
+ * marked `aria-disabled` and described by the conditions it lacks, as the deletion of a role an
+ * account holds is (`role-commands.tsx`): a press does not run it, and says in the region of the
+ * list the conditions it lacks (`UnavailableActivation`). The commands themselves are those of
  * `commands.tsx`.
  *
  * Every prop is data — the name of the object, its commands —, never a function: a server component
- * hands it over as a client one does (défaut n° 12 de `typescript.md`). In a dense grid, the command
- * is out of the order of tabulation, the grid being one stop: Enter on its cell presses it
+ * hands it over as a client one does (défaut n° 12 de `typescript.md`). In a dense grid, the
+ * command is out of the order of tabulation, the grid being one stop: Enter on its cell presses it
  * (`CELL_COMMAND`).
  */
 "use client";
@@ -137,7 +137,9 @@ export function useListReport(): ListReport | undefined {
   return useContext(Report);
 }
 
-/** The cell a grid of the list keeps active, the one stop of its tabulation; none outside a grid. */
+/**
+ * The cell a grid of the list keeps active, the one stop of its tabulation; none outside a grid.
+ */
 const ACTIVE_CELL = '[role="grid"] [tabindex="0"], [role="treegrid"] [tabindex="0"]';
 
 /**
@@ -164,7 +166,10 @@ function ToldConditions({ told }: { readonly told: Told | undefined }) {
 /** A refusal told above a list, and the key that tells it apart from the others told with it. */
 interface Kept extends Reported {
   readonly key: number;
-  /** The scope the refusal was reported in (`Reactivations`): told while that scope is the one shown. */
+  /**
+   * The scope the refusal was reported in (`Reactivations`): told while that scope is the one
+   * shown.
+   */
   readonly scope: string;
 }
 
@@ -206,20 +211,20 @@ function KeptNotice({
 }
 
 /**
- * A list whose objects may be reactivated, and the refusals of its commands, each told above it until
- * dismissed — one that arrives while another is told is added to it, never put in its place, save
- * the refusal of the same command on the same object, which replaces the one before —: a
+ * A list whose objects may be reactivated, and the refusals of its commands, each told above it
+ * until dismissed — one that arrives while another is told is added to it, never put in its place,
+ * save the refusal of the same command on the same object, which replaces the one before —: a
  * success after them does not take them away, and the focus goes back to the control that asked the
- * write, when the refusal names one — a checkbox of the matrix —, else to the active cell of the grid
- * — or to the list, ringed — once one is. What an unavailable command pressed — a reactivation, a
- * deactivation or a designation by default — lacks is said in the region of the list, on the same
- * reading alone. A refusal is told only on the reading it
- * was asked from: an answer that arrives after the list is read otherwise — the deactivated ones
- * hidden, a search of its own — says nothing of the list now shown (défaut n° 1 de
- * `typescript.md`), nor of the list back on that reading, whose clicks it no longer holds (#688); a
- * sort of another list of the screen leaves it said. A `scope` tells apart the objects one list
- * presents in turn — the risk of a detail: a refusal is kept with the scope it was asked in, even
- * when answered once the scope is another, and told when that scope is shown again (#1377).
+ * write, when the refusal names one — a checkbox of the matrix —, else to the active cell of the
+ * grid — or to the list, ringed — once one is. What an unavailable command pressed — a
+ * reactivation, a deactivation or a designation by default — lacks is said in the region of the
+ * list, on the same reading alone. A refusal is told only on the reading it was asked from: an
+ * answer that arrives after the list is read otherwise — the deactivated ones hidden, a search of
+ * its own — says nothing of the list now shown (défaut n° 1 de `typescript.md`), nor of the list
+ * back on that reading, whose clicks it no longer holds (#688); a sort of another list of the
+ * screen leaves it said. A `scope` tells apart the objects one list presents in turn — the risk of
+ * a detail: a refusal is kept with the scope it was asked in, even when answered once the scope is
+ * another, and told when that scope is shown again (#1377).
  */
 export function Reactivations({
   reads,
@@ -268,8 +273,8 @@ export function Reactivations({
     });
   }, []);
   // The list tells a refusal on the reading it was asked from alone: read otherwise, it releases
-  // the clicks its commands hold, and one refused after is told by the bar of the shell — unless the
-  // dialog that asked it, still open, tells it at its fields (#863).
+  // the clicks its commands hold, and one refused after is told by the bar of the shell — unless
+  // the dialog that asked it, still open, tells it at its fields (#863).
   const held = useHeldCommand(String(generation));
   const report = useCallback(
     (refusal: Reported) => {

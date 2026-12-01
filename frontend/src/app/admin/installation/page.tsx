@@ -32,13 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The title of the screen. */
 function InstallationHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("installation")}
-      icon={FUNCTION_ICONS.installation}
-      density={FUNCTION_DENSITY.installation}
-    />
-  );
+  return <PageHeader title={t("installation")} icon={FUNCTION_ICONS.installation} />;
 }
 
 /** Render the installation. */

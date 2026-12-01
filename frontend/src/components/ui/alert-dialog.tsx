@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The alert dialog of shadcn/ui, copied into the repository as far as the confirmation of a deletion
- * needs it (US-0380): a modal dialog of Radix that interrupts the user for a decision — named by its
- * title, described by its description —, which takes the focus to its cancellation as it opens, holds
- * it there, and closes on Escape or on either of its commands, never by a press outside it. The
- * surface of the background token, a border and the one shadow of the charter, centred over the page;
- * neither overlay — no token was measured for a scrim — nor animation, as the dialog of the paste.
+ * The alert dialog of shadcn/ui, copied into the repository as far as the confirmation of a
+ * deletion needs it (US-0380): a modal dialog of Radix that interrupts the user for a decision —
+ * named by its title, described by its description —, which takes the focus to its cancellation as
+ * it opens, holds it there, and closes on Escape or on either of its commands, never by a press
+ * outside it. The surface of the background token, a border and the one shadow of the charter,
+ * centred over the page; neither overlay — no token was measured for a scrim — nor animation, as
+ * the dialog of the paste.
  */
 "use client";
 

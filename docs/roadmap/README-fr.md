@@ -169,20 +169,21 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-08](EP-08-avenants-et-risques.md) | Avenants, risques et provisions | livré | EP-10, EP-27 |
 | [EP-11](EP-11-portefeuille.md) | Portefeuille | livré | EP-08 |
 | [EP-12](EP-12-echanges-de-fichiers.md) | Échanges de fichiers (FLX-01 à FLX-06) | abandonné : chaque aller-retour se valide dans son bloc fonctionnel | — |
-| [EP-13](EP-13-exploitation.md) | Exploitation et mise en production | en cours | EP-04 |
+| [EP-13](EP-13-exploitation.md) | Exploitation et mise en production | livré | EP-04 |
 | [EP-28](EP-28-chaine-et-outillage.md) | Chaîne et outillage de développement | livré | rien |
-| [EP-29](EP-29-habilitations-specification-1-0-7.md) | Habilitations et comptes : suites de la spécification 1.0.7 | prêt | EP-08 |
+| [EP-29](EP-29-habilitations-specification-1-0-7.md) | Habilitations et comptes : suites de la spécification 1.0.7 | en cours | EP-08 |
 | [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risques préparés comme des différentiels | en cours | EP-08, EP-11 |
-| [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | en cours | EP-08 |
-| [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | en cours | EP-08 |
-| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie et collage | à planifier | EP-08 |
+| [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | livré | EP-08 |
+| [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | livré | EP-08 |
+| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie | à planifier | EP-08 |
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | à planifier | EP-30 |
-| [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | à planifier | EP-08, EP-11 |
+| [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | à planifier | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | à planifier | EP-13 |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
-| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Fonctions après le MVP : copier-coller, export « Heures » | à planifier | EP-27 |
+| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | à planifier | EP-08 |
+| [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
@@ -216,7 +217,11 @@ de la revue hors celui du chiffrage ; EP-35 après EP-30, dont il touche le code
 reçoit les remarques des essais manuels ; EP-39, EP-38 et EP-40 après EP-13 — le code qu'il livre,
 le contrat qui gêne tous les lots quand il change, et les mesures qui demandent le poste entier.
 EP-31 garde ce qui est une fonction et non une correction : la copie et le collage, l'export
-« Heures » du devis (décision de l'auteur du 2026-11-21).
+« Heures » du devis (décision de l'auteur du 2026-11-21). Le 2026-11-30, l'auteur le fait entrer au
+MVP, avec « Dupliquer » et l'export du reste à engager de la spécification 1.0.11 : le collage et les
+exports livrés ne suivent plus la spécification. Il reçoit d'EP-34 les corrections du collage livré,
+le bloquant B5 compris, pour que le collage ne se réécrive qu'une fois ; il dépend d'EP-08, et seule
+la saisie d'une suite de tâches en bas du planning (#4328) reste hors du MVP.
 
 L'ordre de la liste n'est pas celui des numéros, et c'est voulu : un identifiant ne se
 renumérote pas. La répartition des exigences a fait passer le référentiel avant les projets —
@@ -440,7 +445,9 @@ attendent EP-26 dans `main`. `epic/EP-08` ne garde pas son lot pivot : depuis qu
 d'EP-27, dont la branche est distincte, elle se tire de `main` une fois EP-10 et EP-27 livrés, selon
 la règle (décision du 2026-11-17, au cadrage d'EP-08). Cinquième : `epic/EP-11` tirée d'`epic/EP-08`
 dès la fusion de son socle, US-2550/L1 (#3822), qui lui donne la migration des risques et l'interface
-déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11).
+déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11). Sixième : `epic/EP-37` tirée
+d'`epic/EP-13` sans attendre sa livraison, tout ce qu'ils partagent y étant fusionné et ses lots
+restants n'écrivant aucun fichier d'EP-37 (décision du 2026-11-29).
 
 La chaîne s'exécute sur toute pull request, vers une branche d'EPIC comme vers `main`, et
 aucune n'est fusionnée si elle échoue.

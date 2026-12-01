@@ -106,9 +106,11 @@ describe("the cascade of the deactivation of a node", () => {
     await vi.waitFor(() => {
       expect(stateOf("DT")).toHaveTextContent(/^Désactivé/);
     });
-    // La désactivation d'un nœud portant deux niveaux de descendants et des rôles les désactive tous.
+    // La désactivation d'un nœud portant deux niveaux de descendants et des rôles les désactive
+    // tous.
     expect(answer.org_nodes.map((node) => node.code)).toEqual(codes);
-    // This test carries the tree only: no list reads the roles of this answer, so they are not asked.
+    // This test carries the tree only: no list reads the roles of this answer, so they are not
+    // asked.
     for (const node of answer.org_nodes) {
       expect(stateOf(node.code)).toHaveTextContent(/^Désactivé/);
     }

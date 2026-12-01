@@ -346,7 +346,8 @@ describe("the presentation common to the charts (#3097)", () => {
     });
   });
 
-  // aucune exigence : propre à l'US (US-2160, les marques propres aux chronologies ne changent pas).
+  // aucune exigence : propre à l'US (US-2160, les marques propres aux chronologies ne changent
+  // pas).
   it("keeps the vertical lines of a timeline, which asks for them", () => {
     expect(timeAxis(palette, "fr", ["2026-06-01T00:00:00Z"], true, true).splitLine).toEqual({
       lineStyle: { color: "grid" },
@@ -626,5 +627,108 @@ describe("the option an exported image is drawn from (WF-IHM-0130)", () => {
     expect(title.subtext).toBe(
       `Révision : Révision 102 · Base : budget de référence · Calculé le ${formatTimestamp(computedAt, "fr")}`,
     );
+  });
+});
+
+describe("the names laid over the points of a scatter (US-3810)", () => {
+  /** A chart whose pixel of a point is its value times a scale the test changes. */
+  function scaled() {
+    const scale = { value: 10 };
+    const chart = {
+      setOption: vi.fn(),
+      on: vi.fn(),
+      resize: vi.fn(),
+      dispose: vi.fn(),
+      convertToPixel: (_: unknown, point: number[]) => [
+        (point[0] ?? 0) * scale.value,
+        (point[1] ?? 0) * scale.value,
+      ],
+    };
+    vi.mocked(init).mockImplementation(() => chart as unknown as ReturnType<typeof init>);
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe = () => {
+          observers.push(this.callback);
+        };
+        unobserve = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    return { scale, observers };
+  }
+
+  const scatter = (): ChartOption => ({ xAxis: {}, yAxis: {} });
+
+  function marked(marks: { name: string; value: [string, string]; size: number }[]) {
+    return (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <Chart title="Nuage" description="Un nuage." option={scatter} marks={marks}>
+          <table />
+        </Chart>
+      </NextIntlClientProvider>
+    );
+  }
+
+  const position = (name: string) => {
+    const mark = screen.getByRole("img", { name });
+    return [mark.style.left, mark.style.top];
+  };
+
+  afterEach(async () => {
+    const actual = await vi.importActual<typeof import("echarts/core")>("echarts/core");
+    vi.mocked(init).mockImplementation(actual.init);
+    vi.unstubAllGlobals();
+  });
+
+  const first = (): { name: string; value: [string, string]; size: number }[] => [
+    { name: "R1 : zone rouge", value: ["2", "3"], size: 12 },
+  ];
+
+  it("lays each name over its point in a named group [WF-IHM-0100-A]", async () => {
+    scaled();
+    render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
+    expect(position("R1 : zone rouge")).toEqual(["14px", "24px"]);
+  });
+
+  it("lays the names again after a resize, the axes having moved [WF-IHM-0100-A]", async () => {
+    const { scale, observers } = scaled();
+    render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
+    scale.value = 20;
+    observers.forEach((notify) => {
+      notify();
+    });
+    await waitFor(() => {
+      expect(position("R1 : zone rouge")).toEqual(["34px", "54px"]);
+    });
+  });
+
+  it("lays the names again after a change of theme, which draws again [WF-IHM-0100-A]", async () => {
+    const { scale } = scaled();
+    render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
+    scale.value = 30;
+    document.documentElement.setAttribute("data-theme", "dark");
+    await waitFor(() => {
+      expect(position("R1 : zone rouge")).toEqual(["54px", "84px"]);
+    });
+  });
+
+  it("lays the names again on the axes of the same drawing when the names alone change [WF-IHM-0100-A]", async () => {
+    const { scale } = scaled();
+    const { rerender } = render(marked(first()));
+    expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
+    scale.value = 30;
+    const calls = vi.mocked(init).mock.calls.length;
+    rerender(marked([{ name: "R2 : zone jaune", value: ["1", "1"], size: 10 }]));
+    await waitFor(() => {
+      expect(position("R2 : zone jaune")).toEqual(["25px", "25px"]);
+    });
+    expect(screen.queryByRole("img", { name: "R1 : zone rouge" })).toBeNull();
+    expect(vi.mocked(init).mock.calls.length).toBe(calls);
   });
 });

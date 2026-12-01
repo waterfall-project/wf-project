@@ -1,28 +1,28 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The forms and the commands of the settings of the resources (FBS-3.2, EP-02/L43b), in dialogs over
- * their lists (`ReferenceForm`), offered to a session that may modify them:
+ * The forms and the commands of the settings of the resources (FBS-3.2, EP-02/L43b), in dialogs
+ * over their lists (`ReferenceForm`), offered to a session that may modify them:
  *
  * - a node of the organisation by its code, unique, its name and its parent — none for a root, sent
  *   null —: a node, active or not, takes place under an active one alone (WF-REF-0070), the parent
  *   it has kept even deactivated; never under itself nor under one of its descendants, which it
  *   takes along;
- * - a resource role by its code, unique (EP-14/L42r), its name, its node, its category of labour and
- *   its calendar — the three attachments required, among the active objects (WF-REF-0090) — and its
- *   single capacity, the hours a month and the headcount they stand for (WF-REF-0100); its node is
- *   set at its creation, a role being recreated under another rather than moved (§3.4.4.2.1): its
- *   modification names it, and leaves it;
+ * - a resource role by its code, unique (EP-14/L42r), its name, its node, its category of labour
+ *   and its calendar — the three attachments required, among the active objects (WF-REF-0090) — and
+ *   its single capacity, the hours a month and the headcount they stand for (WF-REF-0100); its node
+ *   is set at its creation, a role being recreated under another rather than moved (§3.4.4.2.1):
+ *   its modification names it, and leaves it;
  * - a calendar by its name and its seven values of hours, from Monday, and nothing else
  *   (WF-REF-0110).
  *
- * The server judges the rest, each refusal by field said at its field by `ReferenceForm` (EP-14/L42j):
- * a reference unknown (`UNKNOWN_ORG_NODE`, `UNKNOWN_COST_CATEGORY`, `UNKNOWN_CALENDAR`), a node moved
- * under itself or one of its descendants (`ORG_NODE_CYCLE`), a category not of labour
- * (`LABOUR_CATEGORY_REQUIRED`), an attachment deactivated meanwhile (`INACTIVE_REFERENCE_OBJECT`), a
- * figure out of its bounds, with the bound crossed (`VALUE_OUT_OF_RANGE`); a code or a label already
- * held names its holder (`ALREADY_EXISTS`); the version stale (412) is told under the form, with the
- * offer to read the page anew.
+ * The server judges the rest, each refusal by field said at its field by `ReferenceForm`
+ * (EP-14/L42j): a reference unknown (`UNKNOWN_ORG_NODE`, `UNKNOWN_COST_CATEGORY`,
+ * `UNKNOWN_CALENDAR`), a node moved under itself or one of its descendants (`ORG_NODE_CYCLE`), a
+ * category not of labour (`LABOUR_CATEGORY_REQUIRED`), an attachment deactivated meanwhile
+ * (`INACTIVE_REFERENCE_OBJECT`), a figure out of its bounds, with the bound crossed
+ * (`VALUE_OUT_OF_RANGE`); a code or a label already held names its holder (`ALREADY_EXISTS`); the
+ * version stale (412) is told under the form, with the offer to read the page anew.
  *
  * The designation of the default calendar is that of `calendar-default.tsx`.
  */
@@ -58,13 +58,17 @@ function outside(nodes: readonly Choice[], id: string | undefined): Choice[] {
   return [...nodes.slice(0, at), ...(end < 0 ? [] : nodes.slice(end))];
 }
 
-/** The parent a node keeps, deactivated, as the tree read or the list shows it, and its own parent. */
+/**
+ * The parent a node keeps, deactivated, as the tree read or the list shows it, and its own parent.
+ */
 interface Kept {
   readonly id: string;
   readonly code?: string | undefined;
   readonly label: string;
   readonly level?: number | undefined;
-  /** The node it is under, as the tree read or its row says; none for a root, or when nothing says. */
+  /**
+   * The node it is under, as the tree read or its row says; none for a root, or when nothing says.
+   */
   readonly above: string | null;
   /** Its place in the tree read; none when the tree does not hold it. */
   readonly place?: number | undefined;
@@ -72,8 +76,9 @@ interface Kept {
 
 /**
  * The deactivated parent a node keeps, by what shows it: the tree read, whose order and depths give
- * its place and the node it is under; or the rows of the list — read under `org_is_active=false`, the
- * tree without the deactivated ones —; or the name the row of the node gives it, and nothing else.
+ * its place and the node it is under; or the rows of the list — read under `org_is_active=false`,
+ * the tree without the deactivated ones —; or the name the row of the node gives it, and nothing
+ * else.
  */
 function keptParent(
   { id, label }: { readonly id: string; readonly label: string },
@@ -96,8 +101,9 @@ function keptParent(
 
 /**
  * Where a kept parent goes among the parents offered: at its place in the tree read — before the
- * first offer the tree holds after it, the front reordering nothing of what the server orders —; one
- * the tree does not hold, right under its own parent when that one is offered, at the end otherwise.
+ * first offer the tree holds after it, the front reordering nothing of what the server orders —;
+ * one the tree does not hold, right under its own parent when that one is offered, at the end
+ * otherwise.
  */
 function slotOf(
   offers: readonly Offered[],
@@ -117,12 +123,13 @@ function slotOf(
 /**
  * The parents a node may take (WF-REF-0070): the active nodes of the tree read, in its order — a
  * node, active or not, takes place under an active one alone (`updateOrgNode`, EP-14/L42j) —, never
- * the node itself nor one of its descendants, which it takes along. The parent it has is offered all
- * the same when it is deactivated, marked: the contract refuses a deactivated parent only when the
- * modification changes it, and a node renamed under its deactivated parent keeps it. When the node
- * it is under is offered, or it is a root, it keeps its depth and its place — in the tree read, or
- * under its own parent as the rows of the list name it (`slotOf`); otherwise it comes last, set in by
- * nothing, never seeming to be under a node it is not under nor above one that is not under it.
+ * the node itself nor one of its descendants, which it takes along. The parent it has is offered
+ * all the same when it is deactivated, marked: the contract refuses a deactivated parent only when
+ * the modification changes it, and a node renamed under its deactivated parent keeps it. When the
+ * node it is under is offered, or it is a root, it keeps its depth and its place — in the tree
+ * read, or under its own parent as the rows of the list name it (`slotOf`); otherwise it comes
+ * last, set in by nothing, never seeming to be under a node it is not under nor above one that is
+ * not under it.
  */
 function parentsOf(
   node: OrgNode | undefined,
@@ -382,8 +389,8 @@ export function ResourceRoleDialog({
 
 /**
  * The dialog of the list of the calendars, while its form is open: a label already held by another
- * calendar, deactivated ones counted (409 `ALREADY_EXISTS`, WF-REF-0110), names it by its identifier
- * when the page shows it, generically otherwise.
+ * calendar, deactivated ones counted (409 `ALREADY_EXISTS`, WF-REF-0110), names it by its
+ * identifier when the page shows it, generically otherwise.
  */
 export function CalendarDialog({
   names,

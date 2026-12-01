@@ -64,8 +64,8 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * The level of the Gantt kept under a scope — a grid and a revision —, and how to change it; a Gantt
- * without a scope stays fitted to the project.
+ * The level of the Gantt kept under a scope — a grid and a revision —, and how to change it; a
+ * Gantt without a scope stays fitted to the project.
  */
 export function useKeptZoom(
   scope: string | undefined,

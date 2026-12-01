@@ -49,7 +49,9 @@ function redirect(location: string, ...cookies: string[]): Response {
   return new Response(null, { status: 307, headers });
 }
 
-/** Start the sign-in, which comes back to the screen aimed at — or the sign-out of a lost session. */
+/**
+ * Start the sign-in, which comes back to the screen aimed at — or the sign-out of a lost session.
+ */
 export async function GET(request: Request): Promise<Response> {
   const { searchParams } = new URL(request.url);
   const target = returnTarget(searchParams.get(NEXT_PARAMETER));

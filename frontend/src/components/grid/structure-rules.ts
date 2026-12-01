@@ -22,16 +22,6 @@ type NodeMove = components["schemas"]["NodeMove"];
 /** The type of the cost of a category (`CostTypeKind`): labour, expense or provision for risks. */
 type CostTypeKind = components["schemas"]["CostTypeKind"];
 
-/** A role or a category of cost a line is created from. */
-export interface LineCategory {
-  readonly id: string;
-  readonly label: string;
-  /** Whether it may still be chosen. */
-  readonly active: boolean;
-  /** The type of the cost of a category; a role has none. A category of unknown type is not offered. */
-  readonly kind?: CostTypeKind | undefined;
-}
-
 /**
  * What a line is created from: a role, which makes it a line of labour whose category the server
  * computes, or a category of expense (WF-DEV-0020).
@@ -41,22 +31,48 @@ export interface LineEntry {
   readonly id: string;
 }
 
-/** The active roles a line is created from. */
-export function activeRoles(roles: readonly LineCategory[] | undefined): readonly LineCategory[] {
-  return (roles ?? []).filter((role) => role.active);
+/**
+ * Whether a type of cost is that of a line: any but the provision for risks, which the risks alone
+ * create (WF-RIS-0010); an unknown type is not.
+ */
+export function makesLines(kind: CostTypeKind | undefined): boolean {
+  return kind !== undefined && kind !== "provision";
 }
 
 /**
- * The active categories of expense (`non_labor`) a line is created from: neither the provision for
- * risks, which the risks alone create (WF-RIS-0010), nor labour, which goes by the role.
+ * The reference data a line is created from, as the contract gives it: the cost types, whose active
+ * ones but the provision are its natures, the categories, the roles and the tree of the
+ * organisation (`EntryPicker`). A grid that reads none of it offers no line.
  */
-export function activeExpenses(
-  categories: readonly LineCategory[] | undefined,
-): readonly LineCategory[] {
-  return (categories ?? []).filter((category) => category.active && category.kind === "non_labor");
+export interface EntryReference {
+  readonly costTypes: readonly components["schemas"]["CostType"][];
+  readonly categories: readonly components["schemas"]["CostCategory"][];
+  readonly roles: readonly components["schemas"]["ResourceRole"][];
+  readonly nodes: readonly components["schemas"]["OrgNode"][];
 }
 
-/** What a grid offers of the gestures of structure, as the structure it reads lists its commands. */
+/**
+ * Whether a line may be created from the reference data: an active category that is not the
+ * provision for risks — labour counting only where an active role belongs to it.
+ */
+function entryOffered(entry: EntryReference | undefined): boolean {
+  return (
+    entry?.categories.some(
+      (category) =>
+        category.is_active &&
+        category.cost_type_is_active &&
+        makesLines(category.cost_type_kind) &&
+        (category.cost_type_kind !== "labor" ||
+          entry.roles.some(
+            (role) => role.is_active && role.cost_category_id === category.cost_category_id,
+          )),
+    ) === true
+  );
+}
+
+/**
+ * What a grid offers of the gestures of structure, as the structure it reads lists its commands.
+ */
 export interface StructureGestures {
   /** The structure the gestures write in. */
   readonly structure: StructurePath;
@@ -64,13 +80,10 @@ export interface StructureGestures {
   readonly tasks: boolean;
   /** Whether lines are created and deleted. */
   readonly lines: boolean;
-  /**
-   * The categories of expense a line is created from, with the roles: neither, and no line is
-   * created.
-   */
-  readonly categories: readonly LineCategory[] | undefined;
-  /** The roles a line of labour is created from. */
-  readonly roles: readonly LineCategory[] | undefined;
+  /** What a line is created from: none, and no line is created. */
+  readonly entry: EntryReference | undefined;
+  /** The roles and the categories the lines of the revision carry, which the dialog lists first. */
+  readonly employed: readonly string[];
   /**
    * The rows the grid shows, in the order of the tree, those a search or a filter leaves out
    * missing: what precedes a task among its siblings, and what bears it, only when shown.
@@ -78,6 +91,8 @@ export interface StructureGestures {
   readonly rows: readonly GridNode[];
   /** The version of the structure read, which a move carries (`NodeMove.lock_version`). */
   readonly version: number;
+  /** The order of the gestures, the key of Insert and the main button of the grid (US-3670). */
+  readonly layout: GestureLayout;
 }
 
 /**
@@ -111,15 +126,9 @@ export function labelOf(row: GridNode): string {
   return row.task?.label ?? row.estimate_line?.label ?? "";
 }
 
-/**
- * Whether a line may be created: the grid lists it, and a role or a category of expense may be
- * chosen.
- */
+/** Whether a line may be created: the grid lists it, and a role or a category may be chosen. */
 function linesOffered(scope: StructureGestures): boolean {
-  return (
-    scope.lines &&
-    (activeRoles(scope.roles).length > 0 || activeExpenses(scope.categories).length > 0)
-  );
+  return scope.lines && entryOffered(scope.entry);
 }
 
 /**
@@ -232,9 +241,9 @@ function byLevel(
 
 /**
  * The move a gesture makes of the nodes that bear a selection, contiguous siblings of one kind, as
- * MS Project does (`byLevel`, `byRank`), the nodes moved being those, but for a move up, which moves
- * the sibling above them. None where the grid does not show the neighbour or the parent the move
- * rests on: the place never rests on a row the grid leaves out.
+ * MS Project does (`byLevel`, `byRank`), the nodes moved being those, but for a move up, which
+ * moves the sibling above them. None where the grid does not show the neighbour or the parent the
+ * move rests on: the place never rests on a row the grid leaves out.
  */
 function placeOf(
   gesture: Moving,
@@ -273,11 +282,11 @@ function movesOf(rows: readonly GridNode[], scope: StructureGestures): readonly 
  * The gestures a row takes, in the order they are offered, none the grid does not list: a task a
  * task below it, a sub-task unless it is a milestone, a line unless it is a summary or a milestone;
  * a line a line below it; no row — the header, an empty grid — a first task. The moves are those of
- * the rows acted on — the selection the row stands in, or the row alone —: an indentation unless the
- * first is the first of its siblings, follows a milestone, or has the grid not show the sibling that
- * precedes it, an outdentation unless it is at the root or the grid does not show its parent, up and
- * down where the grid shows the sibling of their kind just above or just below. The deletion is that
- * of the row alone, offered where no selection of several rows is acted on.
+ * the rows acted on — the selection the row stands in, or the row alone —: an indentation unless
+ * the first is the first of its siblings, follows a milestone, or has the grid not show the sibling
+ * that precedes it, an outdentation unless it is at the root or the grid does not show its parent,
+ * up and down where the grid shows the sibling of their kind just above or just below. The deletion
+ * is that of the row alone, offered where no selection of several rows is acted on.
  */
 export function gesturesOn(
   row: GridNode | undefined,
@@ -303,18 +312,33 @@ export function gesturesOn(
 /** Why a gesture the grid shows is unavailable: it rests on a milestone, which bears nothing. */
 export type MilestoneRefusal = "milestoneChild" | "afterMilestone";
 
-/** The order the gestures are offered in. */
-const ORDER: readonly Gesture[] = [
-  "first",
-  "below",
-  "child",
-  "line",
-  "indent",
-  "outdent",
-  "up",
-  "down",
-  "delete",
-];
+/**
+ * What a grid gives its gestures (US-3670): the order they are offered in, those it keeps in the
+ * submenu « Structure des tâches » after a separator, and what Insert and the main button of its
+ * bar insert — a task, or a line. The order is the grid's, never the row's.
+ */
+export interface GestureLayout {
+  readonly order: readonly Gesture[];
+  readonly submenu: readonly Gesture[];
+  readonly insert: "task" | "line";
+}
+
+/** The planning: the structure of the tasks first, and no submenu. */
+export const TASKS_FIRST: GestureLayout = {
+  order: ["first", "below", "child", "line", "indent", "outdent", "up", "down", "delete"],
+  submenu: [],
+  insert: "task",
+};
+
+/**
+ * The estimate and the remaining to commit, where the usual gesture is to add lines: a line first,
+ * then the moves and the deletion of the row, then the gestures of the tasks, in their submenu.
+ */
+export const LINES_FIRST: GestureLayout = {
+  order: ["first", "line", "up", "down", "delete", "below", "child", "indent", "outdent"],
+  submenu: ["below", "child", "indent", "outdent"],
+  insert: "line",
+};
 
 /**
  * The gestures a row would take but for a milestone, which bears no sub-task (WF-PLA-0050): a
@@ -338,7 +362,9 @@ export function refusalsOn(
   };
 }
 
-/** Whether an indentation of the rows acted on would put them under a milestone, shown just above. */
+/**
+ * Whether an indentation of the rows acted on would put them under a milestone, shown just above.
+ */
 function indentsUnderMilestone(acted: readonly GridNode[], scope: StructureGestures): boolean {
   const tops = topsOf(acted, scope.rows);
   const [first] = tops;
@@ -360,7 +386,31 @@ export function shownOn(
 ): readonly Gesture[] {
   const taken = gesturesOn(row, scope, acted);
   const refused = Object.keys(refusalsOn(row, scope, acted)) as Gesture[];
-  return ORDER.filter((gesture) => taken.includes(gesture) || refused.includes(gesture));
+  return scope.layout.order.filter(
+    (gesture) => taken.includes(gesture) || refused.includes(gesture),
+  );
+}
+
+/**
+ * The gestures a menu shows, in two groups: those of its body, and those of the submenu of tasks.
+ */
+export interface MenuGestures {
+  readonly body: readonly Gesture[];
+  readonly submenu: readonly Gesture[];
+}
+
+/** The gestures to show (`shownOn`), split between the body of the menu and its submenu. */
+export function menuOn(
+  row: GridNode | undefined,
+  scope: StructureGestures,
+  acted: readonly GridNode[] = row === undefined ? [] : [row],
+): MenuGestures {
+  const shown = shownOn(row, scope, acted);
+  const { submenu } = scope.layout;
+  return {
+    body: shown.filter((gesture) => !submenu.includes(gesture)),
+    submenu: shown.filter((gesture) => submenu.includes(gesture)),
+  };
 }
 
 /**
@@ -375,8 +425,11 @@ function createdOn(row: GridNode, scope: StructureGestures): readonly Gesture[] 
   return [...(task && scope.tasks ? tasks : []), ...(line ? ["line" as const] : [])];
 }
 
-/** The keys a gesture is asked by, as `aria-keyshortcuts` names them. */
-export const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
+/**
+ * The keys a gesture is asked by, as `aria-keyshortcuts` names them, where Insert inserts a task:
+ * the grid that inserts lines swaps those of the task below and of the line (`keysOf`).
+ */
+const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
   first: "Insert",
   below: "Insert",
   child: "Alt+Insert",
@@ -387,6 +440,17 @@ export const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
   down: "Alt+Shift+ArrowDown",
   delete: "Control+Delete",
 };
+
+/**
+ * The keys a gesture is asked by in a grid: where Insert inserts a line, the line has Insert and
+ * the task below Ctrl+Insert, the other gestures of the tasks keeping theirs (US-3670).
+ */
+export function keysOf(gesture: Gesture, layout: GestureLayout): string {
+  if (layout.insert === "line" && (gesture === "line" || gesture === "below")) {
+    return gesture === "line" ? "Insert" : "Control+Insert";
+  }
+  return GESTURE_KEYS[gesture];
+}
 
 /** A key pressed. */
 interface Pressed {
@@ -414,13 +478,21 @@ function movingKey(pressed: Pressed): Moving | undefined {
 }
 
 /**
- * The gesture a key asks of a row, if it asks one: Insert a task below — a line below a line —,
- * Alt+Insert a sub-task, Ctrl+Insert a line, Alt+Shift+Right an indentation, Alt+Shift+Left an
- * outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the deletion.
- * Shift+Insert pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the
- * grid's too; Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
+ * The gesture a key asks of a row, if it asks one. Where the grid lists tasks first (the planning),
+ * Insert asks a task below — a line below a line — and Ctrl+Insert a line. Where it inserts lines
+ * first (`LINES_FIRST`: the estimate and the remaining to commit), Insert asks a line and
+ * Ctrl+Insert the task below. Alt+Insert asks a sub-task in both; Alt+Shift+Right an indentation,
+ * Alt+Shift+Left an outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the
+ * deletion. Insert asks "line" of a summary or a milestone, which takes none (`createdOn`): the key
+ * is then taken by no gesture and does nothing, with no fall back on the task below. Shift+Insert
+ * pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the grid's too;
+ * Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
  */
-export function gestureOfKey(row: GridNode | undefined, pressed: Pressed): Gesture | undefined {
+export function gestureOfKey(
+  row: GridNode | undefined,
+  pressed: Pressed,
+  layout: GestureLayout,
+): Gesture | undefined {
   if (pressed.key in ARROWS) {
     return movingKey(pressed);
   }
@@ -436,23 +508,54 @@ export function gestureOfKey(row: GridNode | undefined, pressed: Pressed): Gestu
   if (pressed.altKey) {
     return pressed.ctrlKey ? undefined : "child";
   }
-  if (pressed.ctrlKey) {
+  return insertKey(row, pressed.ctrlKey, layout);
+}
+
+/**
+ * The gesture Insert asks, with Ctrl or without, Alt aside. Where the grid inserts lines, Insert
+ * asks a line and Ctrl+Insert the task below; elsewhere Insert asks the task below — a line below a
+ * line — and Ctrl+Insert a line. No row: the first task.
+ */
+function insertKey(row: GridNode | undefined, ctrl: boolean, layout: GestureLayout): Gesture {
+  if (row === undefined) {
+    return ctrl && layout.insert === "task" ? "line" : "first";
+  }
+  if (layout.insert === "line") {
+    return ctrl ? "below" : "line";
+  }
+  if (ctrl) {
     return "line";
   }
-  if (row === undefined) {
-    return "first";
-  }
   return row.kind === "estimate_line" ? "line" : "below";
+}
+
+/** Where a line goes: under a task, or under the parent of a line, after the one it follows. */
+function lineSite(
+  row: GridNode | undefined,
+  after: string | undefined,
+): Pick<NodeCreate, "parent_id" | "after_node_id"> {
+  const beside = row?.kind === "estimate_line";
+  const place = after ?? (beside ? row.node_id : undefined);
+  return {
+    parent_id: beside ? row.parent_id : (row?.node_id ?? null),
+    ...(place === undefined ? {} : { after_node_id: place }),
+  };
 }
 
 /**
  * The body of the node a gesture creates from a row, with what its dialog gathered: a task below a
  * row after it among its siblings, a sub-task or a line at the end of the row, a line below a line
- * after it. The place is named by the node to follow (`after_node_id`), never by a rank a filtered
- * grid could not count; without it, the node goes last under its parent (#1183). The server gives
- * the rest: a task created is a leaf, automatic, of one day, without predecessor (WF-DEV-0050).
+ * after it, or after the line a dialog has just created (`after`). The place is named by the node
+ * to follow (`after_node_id`), never by a rank a filtered grid could not count; without it, the
+ * node goes last under its parent (#1183). The server gives the rest: a task created is a leaf,
+ * automatic, of one day, without predecessor (WF-DEV-0050).
  */
-export function bodyOf(gesture: Gesture, row: GridNode | undefined, entered: Entered): NodeCreate {
+export function bodyOf(
+  gesture: Gesture,
+  row: GridNode | undefined,
+  entered: Entered,
+  after?: string,
+): NodeCreate {
   if (entered.line !== undefined) {
     const line = {
       // A label left out is composed by the server (WF-DEV-0020).
@@ -464,14 +567,13 @@ export function bodyOf(gesture: Gesture, row: GridNode | undefined, entered: Ent
         : { cost_category_id: entered.line.entry.id }),
       quantity: entered.line.quantity,
     };
-    return row?.kind === "estimate_line"
-      ? {
-          kind: "estimate_line",
-          parent_id: row.parent_id,
-          after_node_id: row.node_id,
-          estimate_line: line,
-        }
-      : { kind: "estimate_line", parent_id: row?.node_id ?? null, estimate_line: line };
+    // A line goes after the line it was asked from, or after `after`, the one just created by the
+    // same dialog: « Insérer, puis une autre » adds the lines in the order they are entered.
+    return {
+      kind: "estimate_line",
+      ...lineSite(row, after),
+      estimate_line: line,
+    };
   }
   const task = { label: entered.label };
   if (gesture === "below" && row !== undefined) {
@@ -512,8 +614,8 @@ function within(row: GridNode, nodes: readonly GridNode[], rows: readonly GridNo
 }
 
 /**
- * Whether a task bears rows of a kind dropped under it: tasks unless it is a milestone, lines unless
- * it is a summary too.
+ * Whether a task bears rows of a kind dropped under it: tasks unless it is a milestone, lines
+ * unless it is a summary too.
  */
 function bears(target: GridNode, kind: GridNode["kind"]): boolean {
   return (
@@ -526,10 +628,10 @@ function bears(target: GridNode, kind: GridNode["kind"]): boolean {
 /**
  * The place rows dropped beside a row take: under it, last of their kind, where it bears them
  * (`bears`); before it, after the sibling just above it, or first where it is the first of its
- * siblings; after it, the last row of the grid. The rows go at the level of the row they are dropped
- * before or after, which is of their kind. None where the grid does not show the sibling the place
- * rests on, nor where the place is among the rows dropped or under them, which would leave them
- * where they are or put them under themselves.
+ * siblings; after it, the last row of the grid. The rows go at the level of the row they are
+ * dropped before or after, which is of their kind. None where the grid does not show the sibling
+ * the place rests on, nor where the place is among the rows dropped or under them, which would
+ * leave them where they are or put them under themselves.
  */
 function dropPlace(
   tops: readonly GridNode[],
@@ -566,8 +668,8 @@ function dropPlace(
 
 /**
  * The body of the move of rows dropped beside a row (`DropPlace`): the nodes that bear them, in the
- * order of the grid, where `dropPlace` puts them. None where it puts them nowhere, or where they are
- * of a kind the grid does not move.
+ * order of the grid, where `dropPlace` puts them. None where it puts them nowhere, or where they
+ * are of a kind the grid does not move.
  */
 export function dropOf(
   nodes: readonly GridNode[],
