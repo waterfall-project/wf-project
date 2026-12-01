@@ -52,7 +52,7 @@ class AccountState:
 
 
 def account_commands(
-    state: AccountState, *, may_change: bool, may_attribute: bool, may_take: bool = True
+    state: AccountState, *, may_change: bool, may_attribute: bool, may_take: bool
 ) -> tuple[CommandAvailability, ...]:
     """Give the commands of an account its reader may exercise, in the order of the contract.
 

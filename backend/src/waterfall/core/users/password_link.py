@@ -35,9 +35,15 @@ def not_local() -> ConflictError:
     return ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": IS_LOCAL_ACCOUNT})
 
 
-def lock_link_holder(
-    session: Session, user_id: UUID, judge: Callable[[], object] | None = None
-) -> UserAccount:
+def no_judge() -> None:
+    """Refuse nothing: the judge of a link asked with no caller, the bootstrap's (US-3560).
+
+    Named, and never a default: a caller that forgets its judge does not compile, rather than
+    give a link to whoever asks.
+    """
+
+
+def lock_link_holder(session: Session, user_id: UUID, judge: Callable[[], object]) -> UserAccount:
     """Lock the account a link is asked for and read it under the lock; refuse it if it has none.
 
     Refused if unknown (404), then by ``judge``, which refuses what the caller may not obtain of
@@ -47,8 +53,7 @@ def lock_link_holder(
     implies. The lock keeps it local, whole and active until the transaction ends.
     """
     account = lock_account(session, user_id)
-    if judge is not None:
-        judge()
+    judge()
     if account.origin != LOCAL:
         raise not_local()
     if account.anonymized_at is not None:
@@ -58,9 +63,7 @@ def lock_link_holder(
     return account
 
 
-def inscribe_link(
-    session: Session, user_id: UUID, act: Act, judge: Callable[[], object] | None = None
-) -> None:
+def inscribe_link(session: Session, user_id: UUID, act: Act, judge: Callable[[], object]) -> None:
     """Inscribe that a link was made for an account, which must still be able to have one.
 
     The account is locked and read again, and ``judge`` run under the lock: one deactivated, or

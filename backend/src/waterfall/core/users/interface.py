@@ -59,6 +59,7 @@ from waterfall.core.users.identity import (
     IdentityChange,
     attachment_faults,
     change,
+    changed_identity,
     create_local,
     display_name,
     identity_faults,
@@ -79,7 +80,12 @@ from waterfall.core.users.listing import (
     author_order,
     find_accounts,
 )
-from waterfall.core.users.password_link import inscribe_link, lock_link_holder, not_local
+from waterfall.core.users.password_link import (
+    inscribe_link,
+    lock_link_holder,
+    no_judge,
+    not_local,
+)
 from waterfall.core.users.personal import (
     Avatar,
     change_preferences,
@@ -215,6 +221,7 @@ __all__ = [
     "latest_report",
     "list_accounts",
     "lock_account_for_change",
+    "no_judge",
     "note_account_change",
     "note_first_sign_in",
     "note_sessions_closed",
@@ -483,14 +490,14 @@ def changes_local_address(session: Session, user_id: UUID, sent: IdentityChange)
 
     The change that gives the account away: the provider mails the new address the link of a
     forgotten password (US-3560, #3342); the names do not. The address compared as the change
-    compares it (``planned_change``): one sent unchanged changes nothing.
+    compares it, by the same function (``changed_identity``): one sent unchanged changes nothing.
     """
     if sent.email is None:
         return False
     account = find_account(session, user_id)
     if account is None:
         raise NotFoundError(NOT_FOUND)
-    return account.origin == LOCAL and sent.email != account.email
+    return account.origin == LOCAL and "email" in changed_identity(account, sent)
 
 
 def check_account_change(
@@ -633,9 +640,7 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
     ]
 
 
-def password_link_holder(
-    session: Session, user_id: UUID, judge: Callable[[], object] | None = None
-) -> Account:
+def password_link_holder(session: Session, user_id: UUID, judge: Callable[[], object]) -> Account:
     """Read the account a link to set its password is asked for, or refuse (404, 409).
 
     Only a local and active account has one (WF-ADM-0140, WF-ADM-0060). ``judge`` refuses, once
@@ -650,7 +655,7 @@ def password_link_not_local() -> ConflictError:
 
 
 def inscribe_password_link(
-    session: Session, user_id: UUID, act: Act, judge: Callable[[], object] | None = None
+    session: Session, user_id: UUID, act: Act, judge: Callable[[], object]
 ) -> None:
     """Inscribe that a link was made for an account, refused if it may no longer have one (409).
 

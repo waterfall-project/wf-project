@@ -13,18 +13,22 @@ after the refusal is tried against the platform (``test_keycloak_outranking.py``
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
-from access_rows import ADMINISTRATION, account, role
+from access_rows import ADMINISTRATION, account, anonymized_account, role
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm
-from sqlalchemy import event, select
+from sqlalchemy import delete, event, select
 from support import ContractClient, Watching, bearer, nowhere
 
+from waterfall.api import users as users_api
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.access_roles.interface import Actor, outranked, outranking
+from waterfall.core.access_roles.tables import UserAccessRole
+from waterfall.core.users.identity import planned_change
+from waterfall.core.users.interface import IdentityChange, changes_local_address
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import AuditEntry
 from waterfall.platform.keycloak_admin import InvitationFailure, LocalIdentity, PasswordLink
@@ -402,3 +406,112 @@ def test_the_first_permission_the_caller_lacks_is_named_in_the_order_of_the_cata
     assert outranking(session, actor, me) is None
     assert outranked(session, actor, [jeanne, paul, me]) == {jeanne: "audit_log.read"}
     assert outranked(session, actor, [me]) == {}
+
+
+@pytest.mark.parametrize("ask", LINK_ASKS, ids=ASK_IDS[:2])
+@pytest.mark.story("US-3560")
+def test_the_routes_of_the_link_and_of_the_invitation_pass_a_judge_at_both_reads(
+    client: ContractClient,
+    database: Database,
+    headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    ask: Ask,
+) -> None:
+    # The judge is no default that a route could forget (fail-open): each route hands one to the
+    # read of the account and to the inscription.
+    judges: list[object] = []
+    holder_of, inscribe = users_api.password_link_holder, users_api.inscribe_password_link
+
+    def holder_with(session: Session, user_id: UUID, judge: Callable[[], object]) -> Any:
+        judges.append(judge)
+        return holder_of(session, user_id, judge)
+
+    def inscribe_with(
+        session: Session, user_id: UUID, act: Any, judge: Callable[[], object]
+    ) -> None:
+        judges.append(judge)
+        inscribe(session, user_id, act, judge)
+
+    monkeypatch.setattr(users_api, "password_link_holder", holder_with)
+    monkeypatch.setattr(users_api, "inscribe_password_link", inscribe_with)
+    jeanne = account(database, "Montgolfier", "Jeanne")
+    assert ask.send(client, headers, jeanne).status_code == ask.success
+    assert len(judges) == 2
+    assert all(callable(judge) for judge in judges)
+
+
+@pytest.mark.parametrize("ask", LINK_ASKS, ids=ASK_IDS[:2])
+@pytest.mark.story("US-3560")
+def test_a_role_withdrawn_from_the_caller_while_the_provider_answers_refuses_the_inscription(
+    client: ContractClient,
+    database: Database,
+    headers: dict[str, str],
+    provider: Granting,
+    ask: Ask,
+) -> None:
+    # The permissions of the caller are read again at the inscription (``reread_judge``): the
+    # account holds ``users.write``, the caller loses it meanwhile, and the link is refused.
+    writing = role(database, "Écriture des comptes", permissions=("users.write",))
+    jeanne = account(database, "Montgolfier", "Jeanne", roles=(writing,))
+
+    def withdraw() -> None:
+        with database.transaction() as session:
+            session.execute(delete(UserAccessRole).where(UserAccessRole.user_account_id == CALLER))
+
+    provider.meanwhile = withdraw
+    response = ask.send(client, headers, jeanne)
+    assert refusal(response) == (403, "PERMISSION_MISSING", {"missing_permission": "users.write"})
+    assert LINK not in response.text
+    assert journal(database) == []
+
+
+@pytest.mark.parametrize("ask", ASKS, ids=ASK_IDS)
+@pytest.mark.story("US-3560")
+def test_an_unknown_account_is_answered_not_found_before_the_rule(
+    client: ContractClient, headers: dict[str, str], provider: Granting, ask: Ask
+) -> None:
+    # The account is read before it is judged: unknown, it is 404, not a permission missing.
+    unknown = uuid4()
+    if ask.send is ask_address:
+        response = client.patch(
+            f"{USERS}/{unknown}", headers=headers, json={"email": NEW_ADDRESS, "lock_version": 0}
+        )
+    else:
+        response = ask.send(client, headers, unknown)
+    assert refusal(response)[:2] == (404, "NOT_FOUND")
+    assert provider.held == []
+
+
+@pytest.mark.parametrize("ask", LINK_ASKS, ids=ASK_IDS[:2])
+@pytest.mark.story("US-3560")
+def test_an_anonymised_account_that_outranks_the_caller_is_refused_by_permission_before_state(
+    client: ContractClient,
+    database: Database,
+    headers: dict[str, str],
+    provider: Granting,
+    ask: Ask,
+) -> None:
+    # The permission comes before the state of the account: anonymised, it would be 409, but it
+    # holds a permission more than the caller, and says so first.
+    gone = anonymized_account(database)
+    role(database, "Administration", permissions=ADMINISTRATION, holders=(gone,))
+    assert refusal(ask.send(client, headers, gone)) == (
+        403,
+        "PERMISSION_MISSING",
+        {"missing_permission": "access_roles.read"},
+    )
+    assert provider.held == []
+
+
+@pytest.mark.story("US-3560")
+def test_the_guard_and_the_write_judge_an_address_that_differs_by_its_case_alike(
+    database: Database, session: Session
+) -> None:
+    # One function compares the address for both (``changed_identity``): the guard of
+    # ``updateUser`` and the write cannot part on what counts as another address.
+    jeanne = account(database, "Montgolfier", "Jeanne", email="jeanne@example.org")
+    for sent_email in ("Jeanne@Example.org", "jeanne@example.org", "autre@example.org"):
+        sent = IdentityChange(email=sent_email)
+        _, changed = planned_change(session, jeanne, sent, 0)
+        assert changes_local_address(session, jeanne, sent) == ("email" in changed)
+    assert changes_local_address(session, jeanne, IdentityChange(email="Jeanne@Example.org"))

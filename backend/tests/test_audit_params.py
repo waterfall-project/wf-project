@@ -45,6 +45,7 @@ from waterfall.core.users.interface import (
     deactivate_unheld,
     follow,
     inscribe_password_link,
+    no_judge,
     set_account_activation,
 )
 from waterfall.platform.audit import Act, AuditActor, AuditEntry, AuditObject
@@ -135,7 +136,7 @@ def write_every_action(database: Database, queue: TaskQueue) -> UUID:
             set_access_roles(session, user_id, [], version, act)
             version += 1
         with database.transaction() as session:
-            inscribe_password_link(session, user_id, act)
+            inscribe_password_link(session, user_id, act, no_judge)
         for is_active in (False, True, False):
             with database.transaction() as session:
                 version = set_account_activation(
