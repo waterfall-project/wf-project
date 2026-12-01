@@ -10,9 +10,9 @@
  * neither Escape, a click outside nor « Annuler » closes it, so that a refusal is told in it and
  * nothing restores that the user believes abandoned — a state that forbids the restoration (409),
  * the condition named, as any outcome; a date confirmed that is not that of the backup named (400,
- * `CONFIRMATION_REQUIRED`, EP-03/US-0440/L2) at the date the dialog states, which the list gave: the
- * list read is no longer that of the backup, and the page reads anew. Queued, the restoration is
- * handed over to the screen of its maintenance (`Restoration`), which follows it to its end: a
+ * `CONFIRMATION_REQUIRED`, EP-03/US-0440/L2) at the date the dialog states, which the list gave:
+ * the list read is no longer that of the backup, and the page reads anew. Queued, the restoration
+ * is handed over to the screen of its maintenance (`Restoration`), which follows it to its end: a
  * restoration starts again from this confirmation alone.
  */
 "use client";
@@ -116,7 +116,8 @@ export function RestoreDialog({
       }
       const refusal = placed(answer);
       if (refusal.date !== undefined) {
-        // Told at the date, out of the notice: noted whole, the notice of the rest noting nothing more.
+        // Told at the date, out of the notice: noted whole, the notice of the rest noting nothing
+        // more.
         noteRefusal(answer, { subject: date, parts: [refusal.told] });
       }
       // In the transition too, which an update after an await is not by itself: the refusal is told

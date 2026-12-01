@@ -33,7 +33,9 @@ export type RiskState = components["schemas"]["RiskState"];
 /** The parameter of the address the states filtered on go by, as the contract names it. */
 export const STATES = "states";
 
-/** The parameter of the address the zones of the matrix filtered on go by, as the contract names it. */
+/**
+ * The parameter of the address the zones of the matrix filtered on go by, as the contract names it.
+ */
 export const ZONES = "zones";
 
 /** The column of the probability, which `probability_min` and `probability_max` bound. */
@@ -41,8 +43,8 @@ export const PROBABILITY = "probability";
 
 /**
  * The columns of amounts the register bounds, as the contract names them: their bounds are
- * `<column>_min` and `<column>_max` (`boundNames`). A risk that is not occurred bears neither a cost
- * at the occurrence nor a reestimated amount, and no bound of these two retains it.
+ * `<column>_min` and `<column>_max` (`boundNames`). A risk that is not occurred bears neither a
+ * cost at the occurrence nor a reestimated amount, and no bound of these two retains it.
  */
 export const AMOUNT_COLUMNS = [
   "severity",
@@ -149,7 +151,9 @@ export interface RiskFilters {
   readonly review: Period;
 }
 
-/** The filters of the register the address names; a value the contract would refuse is not asked. */
+/**
+ * The filters of the register the address names; a value the contract would refuse is not asked.
+ */
 export function readRiskFilters(search: SearchParameters, zones: readonly RiskZone[]): RiskFilters {
   return {
     zones,

@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the screen says of a marking or of the merge of an amendment whose task failed because the own
- * estimate of some risks could not be updated without presenting its update (US-3140, WF-RIS-0070,
- * `OWN_ESTIMATES_OUT_OF_DATE`): the update keeps a value against the project, or is refused, and nothing
- * was written. The screen names the risks the task names (`params.risks`, in the order of the list of
- * risks), and leads each to its detail, where « Réexaminer » presents the report of the update to
- * confirm or to correct (`own-estimate-first.tsx`); once they are up to date, the gesture is made again.
+ * What the screen says of a marking or of the merge of an amendment whose task failed because the
+ * own estimate of some risks could not be updated without presenting its update (US-3140,
+ * WF-RIS-0070, `OWN_ESTIMATES_OUT_OF_DATE`): the update keeps a value against the project, or is
+ * refused, and nothing was written. The screen names the risks the task names (`params.risks`, in
+ * the order of the list of risks), and leads each to its detail, where « Réexaminer » presents the
+ * report of the update to confirm or to correct (`own-estimate-first.tsx`); once they are up to
+ * date, the gesture is made again.
  *
  * A task that failed for any other motive says nothing here: the tracker tells it.
  */

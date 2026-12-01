@@ -23,19 +23,20 @@
  * the structure create tasks, which the server says in the plan (`created`, #2559). Otherwise the
  * server says what it would write, create and refuse, with the reason of each refusal, and writes
  * nothing (`GridPaste.preview`);
- * the grid shows that plan, and applies it once confirmed, in one operation (`GridPaste.apply`), what
- * the server wrote taking the place of what was read (`CellWrites.applied`) and the tasks it created
- * entering the grid, which is read anew for them (`GridPaste.apply`), the navigations of the
- * page held until it answers, and dropped when it is refused (`useHeldCommand`, #688) — its valid
- * rows, a plan that refuses some applied all the same, the refused rows left as they were
+ * the grid shows that plan, and applies it once confirmed, in one operation (`GridPaste.apply`),
+ * what the server wrote taking the place of what was read (`CellWrites.applied`) and the tasks it
+ * created entering the grid, which is read anew for them (`GridPaste.apply`), the navigations of
+ * the page held until it answers, and dropped when it is refused (`useHeldCommand`, #688) — its
+ * valid rows, a plan that refuses some applied all the same, the refused rows left as they were
  * (EP-14/L42q). The confirmation waits for any other write of the grid under way — a cell entered,
- * a gesture —, whose answer moves on the version of the structure it carries (`busy`, #1224). What the
- * confirmation did not write — the refusals of the preview, and those the server adds judging the
- * accepted rows again — is told with the cell the block was pasted from and the number of rows
+ * a gesture —, whose answer moves on the version of the structure it carries (`busy`, #1224). What
+ * the confirmation did not write — the refusals of the preview, and those the server adds judging
+ * the accepted rows again — is told with the cell the block was pasted from and the number of rows
  * written, the refusals in a region whose height is bounded, until the next paste or until the user
- * dismisses it (`applied`) — a paste that wrote every row tells nothing, the grid showing them,
- * and both are noted in the history of the messages. A paste abandoned asks nothing more, and an answer that arrives after
- * it is dropped. The grid judges nothing of what is pasted: the server reads the cells, and says why.
+ * dismisses it (`applied`) — a paste that wrote every row tells nothing, the grid showing them, and
+ * both are noted in the history of the messages. A paste abandoned asks nothing more, and an answer
+ * that arrives after it is dropped. The grid judges nothing of what is pasted: the server reads the
+ * cells, and says why.
  *
  * A grid without `paste` in its configuration — read only — takes no paste: the browser does what
  * it does with one, and nothing is asked.
@@ -51,13 +52,14 @@ import { useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedRead } from "@/components/commands/rejection";
 
 import type { CellWrites } from "./cell-writes";
-import type {
-  ColumnName,
-  GridColumn,
-  GridConfig,
-  PastedBlock,
-  PastePlan,
-  PasteRejection,
+import {
+  type ColumnName,
+  type GridColumn,
+  type GridConfig,
+  labelColumn,
+  type PastedBlock,
+  type PastePlan,
+  type PasteRejection,
 } from "./columns";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 
@@ -148,7 +150,7 @@ function landing<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   at: CellPosition,
 ): GridColumn<Row, Sort, Totals> | undefined {
-  return config.columns.find((column) => column.key === at.column) ?? config.columns[0];
+  return config.columns.find((column) => column.key === at.column) ?? labelColumn(config);
 }
 
 /**
@@ -307,20 +309,20 @@ function walkPlan<Row extends RowData, Sort extends string, Totals>(
 }
 
 /**
- * Why a block of rows pasted on the row shown at an index would fill a row of the plan the grid does
- * not show at the same distance under it (L40, #527); nothing when each row of the block lands on
- * the row shown below. The server fills the rows at the same distance under the row in the order of
- * the plan, which the grid knows by their numbers in the whole structure (`row_number`): a grid that
- * pastes reads every kind of node — the estimate, its tasks and its lines —, so that its numbers
- * follow one another, and the row of the plan `k` rows under the cell is the one numbered `k` more.
- * The cause told is the one the user may lift first, judged by the number of the row of the plan
- * the first row out of place should have shown: a row of the span folded away, sought first over the
- * whole span; that row shown elsewhere, moved by the sort; that row past the last one the answer
- * holds — the end of the plan, or rows the reading left out after it, which the grid cannot tell
- * apart —; that row left out by a search or a filter. Past the last row of the answer, a reading
- * that is not narrowed refuses nothing, the lines past the last node creating tasks, and a narrowed
- * one is refused as left out by the search or the filter, which may hide rows after it. Nothing
- * for a grid that does not number its rows.
+ * Why a block of rows pasted on the row shown at an index would fill a row of the plan the grid
+ * does not show at the same distance under it (L40, #527); nothing when each row of the block lands
+ * on the row shown below. The server fills the rows at the same distance under the row in the order
+ * of the plan, which the grid knows by their numbers in the whole structure (`row_number`): a grid
+ * that pastes reads every kind of node — the estimate, its tasks and its lines —, so that its
+ * numbers follow one another, and the row of the plan `k` rows under the cell is the one numbered
+ * `k` more. The cause told is the one the user may lift first, judged by the number of the row of
+ * the plan the first row out of place should have shown: a row of the span folded away, sought
+ * first over the whole span; that row shown elsewhere, moved by the sort; that row past the last
+ * one the answer holds — the end of the plan, or rows the reading left out after it, which the grid
+ * cannot tell apart —; that row left out by a search or a filter. Past the last row of the answer,
+ * a reading that is not narrowed refuses nothing, the lines past the last node creating tasks, and
+ * a narrowed one is refused as left out by the search or the filter, which may hide rows after it.
+ * Nothing for a grid that does not number its rows.
  */
 function unshownRows<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
@@ -366,13 +368,15 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
   readonly scroller: RefObject<HTMLElement | null>;
   /** The rows of the answer, those the tree folds away among them; the rows shown when none. */
   readonly answered?: readonly Row[] | undefined;
-  /** Whether the reading is narrowed by a search or a filter, which may leave rows of the plan out. */
+  /**
+   * Whether the reading is narrowed by a search or a filter, which may leave rows of the plan out.
+   */
   readonly narrowed?: boolean | undefined;
   /** Tell the screen a paste applied is under way, whose gestures wait for it (#1224). */
   readonly writing?: ((write: Promise<unknown>) => void) | undefined;
   /**
-   * Whether another write of the grid is under way — a cell entered, a gesture — or the reading anew
-   * that follows a gesture: the confirmation waits for it, since it carries the version of the
+   * Whether another write of the grid is under way — a cell entered, a gesture — or the reading
+   * anew that follows a gesture: the confirmation waits for it, since it carries the version of the
    * structure that write's answer is about to move on, and would be refused (412, #1224).
    */
   readonly busy?: boolean | undefined;
@@ -496,8 +500,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
    * Apply the plan shown, once: what the server wrote takes the place of what was read, the rows it
    * did not write are told, and a refusal is told. The dialog stays until the server answers, and
    * cannot be abandoned meanwhile: what is under way is written whatever happens to it. Confirmed
-   * while another write of the grid is under way, it does nothing: it is offered again once that one
-   * answered, with the version it moved the structure on to (#1224).
+   * while another write of the grid is under way, it does nothing: it is offered again once that
+   * one answered, with the version it moved the structure on to (#1224).
    */
   const apply = () => {
     const plan = pasting?.plan;

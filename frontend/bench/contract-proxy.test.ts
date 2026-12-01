@@ -8,8 +8,9 @@
  */
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import {
+  Agent,
   type IncomingHttpHeaders,
   type IncomingMessage,
   type OutgoingHttpHeaders,
@@ -17,6 +18,7 @@ import {
   type RequestListener,
   type Server,
 } from "node:http";
+import { Agent as SecureAgent, createServer as createSecureServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -85,10 +87,44 @@ afterEach(async () => {
   );
 });
 
-async function started(listener: RequestListener): Promise<URL> {
+async function startedServer(listener: RequestListener): Promise<{ at: URL; server: Server }> {
   const server = await serve(listener, 0, LOOPBACK);
   servers.push(server);
-  return new URL(`http://${LOOPBACK}:${String((server.address() as AddressInfo).port)}`);
+  return {
+    at: new URL(`http://${LOOPBACK}:${String((server.address() as AddressInfo).port)}`),
+    server,
+  };
+}
+
+async function started(listener: RequestListener): Promise<URL> {
+  return (await startedServer(listener)).at;
+}
+
+/**
+ * A fake API in TLS on a free port of the loopback, its certificate one of its own for 127.0.0.1,
+ * which `openssl` draws; its address, and an agent that trusts that certificate alone.
+ */
+async function startedSecure(listener: RequestListener): Promise<{ api: URL; trust: SecureAgent }> {
+  const directory = await mkdtemp(join(tmpdir(), "contract-proxy-"));
+  try {
+    const [key, cert] = [join(directory, "key.pem"), join(directory, "cert.pem")];
+    await run("openssl", [
+      ...["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes"],
+      ...["-keyout", key, "-out", cert, "-days", "1", "-subj", "/CN=127.0.0.1"],
+      ...["-addext", "subjectAltName=IP:127.0.0.1"],
+    ]);
+    const [keyPem, certPem] = await Promise.all([readFile(key), readFile(cert)]);
+    const server = createSecureServer({ key: keyPem, cert: certPem }, listener);
+    await new Promise<void>((resolve) => server.listen(0, LOOPBACK, resolve));
+    servers.push(server);
+    const port = (server.address() as AddressInfo).port;
+    return {
+      api: new URL(`https://${LOOPBACK}:${String(port)}`),
+      trust: new SecureAgent({ ca: certPem, keepAlive: false }),
+    };
+  } finally {
+    await rm(directory, { recursive: true });
+  }
 }
 
 /** What Prism does to a body that is not JSON: read as text, written back as UTF-8. */
@@ -209,14 +245,34 @@ async function bench(
   blob: Buffer = Buffer.alloc(0),
   behaviour: Behaviour = {},
   lifetime = 120_000,
-): Promise<{ front: string; received: Received[]; prism: URL }> {
+  tls?: "trusted" | "untrusted",
+): Promise<{
+  front: string;
+  received: Received[];
+  prism: URL;
+  entranceServer: Server;
+  exitServer: Server;
+  exitOrigin: string;
+}> {
   const received: Received[] = [];
   const kept = new Kept(lifetime);
-  const api = await started(fakeApi(blob, received));
-  const exitAt = await started(exit(api, kept));
-  const prism = await started(fakePrism(exitAt, behaviour));
-  const front = await started(entrance(prism, kept));
-  return { front: front.origin, received, prism };
+  let exitStarted: { at: URL; server: Server };
+  if (tls === undefined) {
+    exitStarted = await startedServer(exit(await started(fakeApi(blob, received)), kept));
+  } else {
+    const { api, trust } = await startedSecure(fakeApi(blob, received));
+    exitStarted = await startedServer(tls === "trusted" ? exit(api, kept, trust) : exit(api, kept));
+  }
+  const prism = await started(fakePrism(exitStarted.at, behaviour));
+  const front = await startedServer(entrance(prism, kept));
+  return {
+    front: front.at.origin,
+    received,
+    prism,
+    entranceServer: front.server,
+    exitServer: exitStarted.server,
+    exitOrigin: exitStarted.at.origin,
+  };
 }
 
 /** Every byte, then random ones: what Prism spoils and what it does not. */
@@ -365,10 +421,70 @@ describe("the legs around Prism", () => {
     expect(answered.body.length).toBe(0);
   });
 
+  it("close each connection once answered, so that a client keeping its own never sends on one the legs close idle (#5220)", async () => {
+    // Playwright's request context keeps its connections alive; on one the entrance closed idle
+    // just as a request went out, the request was lost (`socket hang up`). Told to close, a client
+    // that keeps its connections opens one for each request, at the entrance and at the exit.
+    const { front, entranceServer, exitServer, exitOrigin } = await bench();
+    const opened = { entrance: 0, exit: 0 };
+    entranceServer.on("connection", () => {
+      opened.entrance += 1;
+    });
+    exitServer.on("connection", () => {
+      opened.exit += 1;
+    });
+    const keeping = new Agent({ keepAlive: true });
+    const keepingCall = (url: string) =>
+      new Promise<Answer>((resolve, reject) => {
+        const sent = request(url, { agent: keeping }, (answer) => {
+          read(answer).then((body) => {
+            resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body });
+          }, reject);
+        });
+        sent.on("error", reject);
+        sent.end();
+      });
+    try {
+      for (const origin of [front, exitOrigin]) {
+        for (let time = 0; time < 2; time += 1) {
+          const answered = await keepingCall(`${origin}/api/v1/json`);
+          expect(answered.status).toBe(200);
+          expect(answered.headers.connection).toBe("close");
+        }
+      }
+    } finally {
+      keeping.destroy();
+    }
+    expect(opened.entrance).toBe(2);
+    // The exit also serves what the entrance sent through Prism: two more, one for each request.
+    expect(opened.exit).toBe(2 + 2);
+  });
+
   it("send a path that starts with two slashes to the API, not to another host", async () => {
     const { front, received } = await bench();
     await call(`${front}//elsewhere.invalid/echo`, "PUT", OCTETS, binary(300));
     expect(received[0]?.url).toBe("//elsewhere.invalid/echo");
+  });
+});
+
+describe("the exit to an API in TLS, as on the Compose of production (US-2990) [WF-QUA-0050-A] [WF-ARC-0060-A]", () => {
+  it("carries a body that is not JSON byte for byte, both ways, to an API whose authority it trusts", async () => {
+    const blob = binary(16 * 1024);
+    const { front, received } = await bench(blob, {}, 120_000, "trusted");
+    const sent = binary(8 * 1024);
+    const echoed = await call(`${front}/api/v1/echo`, "PUT", OCTETS, sent);
+    expect(received[0]?.body.equals(sent)).toBe(true);
+    expect(echoed.status).toBe(200);
+    expect(echoed.body.equals(sent)).toBe(true);
+    const downloaded = await call(`${front}/api/v1/blob`, "GET");
+    expect(downloaded.body.equals(blob)).toBe(true);
+  });
+
+  it("reaches no API whose certificate no authority it trusts has signed", async () => {
+    const { front, received } = await bench(Buffer.alloc(0), {}, 120_000, "untrusted");
+    const answered = await call(`${front}/api/v1/json`, "GET");
+    expect(answered.status).toBe(502);
+    expect(received).toEqual([]);
   });
 });
 

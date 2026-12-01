@@ -45,7 +45,8 @@ export const SESSION_REQUIRED_DIGEST = "WATERFALL_SESSION_REQUIRED";
 /**
  * The digest of an error that says the API refused the read, the token being of a sign-in that
  * precedes the closing of the sessions of the account (401 `SESSION_REVOKED`, #855): the screen of
- * failure offers a sign-in that asks for the identifiers again, by a link — as for want of a session.
+ * failure offers a sign-in that asks for the identifiers again, by a link — as for want of a
+ * session.
  */
 export const SESSION_REVOKED_DIGEST = "WATERFALL_SESSION_REVOKED";
 
@@ -92,6 +93,7 @@ const PLATFORM_COMPONENTS: Readonly<Record<PlatformComponent, true>> = {
   object_storage: true,
   identity_provider: true,
   metrics: true,
+  front: true,
 };
 
 /** Whether a value is a component of the platform the contract names. */
@@ -176,7 +178,8 @@ export function failureOf(error: BoundaryError): Failure {
 
 /**
  * The texts of each failure in the catalogue, under `failure`: the one table the screen of failure
- * and the screen "not found" read, the latter for a session the API refuses (`src/app/not-found.tsx`).
+ * and the screen "not found" read, the latter for a session the API refuses
+ * (`src/app/not-found.tsx`).
  */
 export const FAILURE_TEXTS = {
   unreachable: "unreachable",

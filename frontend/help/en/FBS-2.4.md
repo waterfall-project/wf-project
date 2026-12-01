@@ -24,6 +24,8 @@ The tables are read only: they are neither sorted nor filtered.
 
 The amount of a cost type or of a node is the sum of those of the projects of the perimeter; its share, this amount over the total of the table. Everything is calculated by the server. A cost type or a node without a name reads “Unnamed”.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
 ## Keyboard gestures
 
 - `Tab` goes through the filters and the tables; a table wider than the window scrolls with the keyboard.

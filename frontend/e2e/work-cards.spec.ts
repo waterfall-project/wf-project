@@ -4,15 +4,16 @@
  * The grids of work of a revision in cards (EP-25, US-2140/L1), measured rather than compared to an
  * image: the planning, the estimate, the remaining to commit and the task tree stay tight — their
  * card is as wide as the window leaves it, in no centred column —, the card fills the window, the
- * grid is as wide as the body of its card, the height of its rows is the one it had (`ROW`), and the
- * planning start date lies in the card, not under the title (WF-IHM-0100-A). That the screens are
- * walked entirely by the keyboard, their contrast measured in both modes and nothing lost at 911
- * points — a zoom of 150 % — is proven by `accessibility.spec.ts`, which draws them from the table
- * of the functions.
+ * grid is as wide as the body of its card, the height of its rows is the one it had (`ROW`), and
+ * the planning start date lies in the card, not under the title (WF-IHM-0100-A). That the screens
+ * are walked entirely by the keyboard, their contrast measured in both modes and nothing lost at
+ * 911 points — a zoom of 150 % — is proven by `accessibility.spec.ts`, which draws them from the
+ * table of the functions.
  *
- * US-2140/L2 adds the actual costs — their grid in a card of work beside the journal of the imports,
- * a card of its own, the title saying no count of lines —, the timelines — the choice a row of
- * tabs, the creation filled — and the Kanban — its columns panels with the shape of their state.
+ * US-2140/L2 adds the actual costs — their grid in a card of work beside the journal of the
+ * imports, a card of its own, the title saying no count of lines —, the timelines — the choice a
+ * row of tabs, the creation filled — and the Kanban — its columns panels with the shape of their
+ * state.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
@@ -54,7 +55,9 @@ interface Fit {
   readonly frame: number;
   readonly table: number;
   readonly row: number;
-  /** Whether the date of the planning start is in the card, and the heading of the screen is not. */
+  /**
+   * Whether the date of the planning start is in the card, and the heading of the screen is not.
+   */
   readonly start: boolean | undefined;
 }
 
@@ -126,8 +129,8 @@ for (const address of GRIDS) {
       // Measured: the cells of the planning hold an editable control as tall as the row, `h-7`, and
       // the row adds its bottom border, 1 px, 29 px in all. The planning had the same height before
       // the card: on 2026-11-15, on the tree before US-2140/L1 (the planning in no card, 1366 x 900
-      // points), a probe read 29 px for each of the first three rows of its treegrid. These 29 px are
-      // not new (#3423).
+      // points), a probe read 29 px for each of the first three rows of its treegrid. These 29 px
+      // are not new (#3423).
       expect(fit.row, "the height of a row").toBeCloseTo(
         address.endsWith("/planning") ? ROW + 1 : ROW,
         0,

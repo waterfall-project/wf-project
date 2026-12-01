@@ -608,6 +608,8 @@ créer, où filtrer, où l'on est dans les pages —, **afin de** ne pas réappr
   ouvert ou fermé comme l'utilisateur l'a laissé, sans changer celui des autres tables ; ses filtres
   actifs restent dits, panneau fermé, chacun ôtable. » : chaque filtre actif par une pastille teinte
   de la couleur primaire, son libellé et sa croix (#3077) ;
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770) ;
 - `WF-IHM-0130-A` — « La liste des projets filtrée sur un état ne compte que les projets de cet état
   dans ses totaux. » : le nombre retenu par un filtre n'est plus dit que par la ligne de total ;
 - écart : `WF-IHM-0130-A` — « Le plan de charge d'un projet exporté est une image PNG qui porte le
@@ -1144,9 +1146,10 @@ datée de la veille.
   courant et modifiable. » : le jour proposé par l'écran et le jour écrit par défaut par le service
   sont celui du fuseau de l'installation ; à 23 h 30 en temps universel, une installation au fuseau
   de Paris date du lendemain ;
-- écart : `WF-PLA-0130-A` — « Chacun de ces attributs est affiché dans la grille de planning, et
-  ceux que MS Project connaît sont transportés par l'export. » : non touché ; constaté par EP-06
-  (US-1410, US-1430, US-1470) ;
+- écart : `WF-PLA-0130-A` — « Chacun de ces attributs a sa colonne dans la grille de planning,
+  visible par défaut ou réaffichable par le choix des colonnes (WF-IHM-0060), et ceux que MS Project
+  connaît sont transportés par l’export. » : non touché ; constaté par EP-06 (US-1410, US-1430,
+  US-1470) ;
 - écart : `WF-PLA-0130-A` — « Une terminaison datée avant le démarrage de la tâche est refusée. » :
   non touché ; constaté par EP-06 (US-1410) ;
 - écart : `WF-PLA-0130-A` — « Un import de reste à engager qui met une tâche à zéro la date de la
@@ -1154,9 +1157,11 @@ datée de la veille.
   subordonnée. » : non touché ; la récapitulative par EP-06, l'import par EP-09, EP-10 clôt ;
 - écart : `WF-PLA-0130-A` — « La durée d'un jalon est nulle et n'est pas modifiable ; les dates
   d'une récapitulative ne sont pas saisissables. » : non touché ; constaté par EP-06 (US-1380) ;
-- écart : `WF-PLA-0130-A` — « La marge totale, la criticité et l'avancement physique s'affichent et
-  ne sont pas saisissables. » : non touché ; la marge et la criticité par EP-06, l'avancement
-  physique par EP-10, qui clôt ;
+- écart : `WF-PLA-0130-A` — « La marge totale, la criticité et l’avancement physique s’affichent
+  dans leur colonne et ne sont pas saisissables. » : non touché ; la marge et la criticité par
+  EP-06, l'avancement physique par EP-10, qui clôt ;
+- écart : `WF-PLA-0130-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme ; exportée vers MS Project puis réimportée, elle revient identique. » :
+  ajouté par la spécification 1.0.11 (#4956) ; EP-37 le réalise (US-3740) ;
 - propre à l'US : l'amorçage garde le fuseau horaire de l'installation, donné à
   `waterfall-api install` ; relancé, il ne le change pas ; un fuseau inconnu est refusé (WF-EXP-0020,
   #2527) ;

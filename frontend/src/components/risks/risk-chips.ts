@@ -24,7 +24,9 @@ import {
   ZONES,
 } from "./address";
 
-/** The key of the heading of each column of figures in the catalogue of the columns of the grids. */
+/**
+ * The key of the heading of each column of figures in the catalogue of the columns of the grids.
+ */
 const HEADING = {
   probability: "probability",
   severity: "severity",

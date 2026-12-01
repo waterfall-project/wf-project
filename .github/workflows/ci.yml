@@ -39,6 +39,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # In the merge queue only: cancels the runs of this chain that the queue made stale, an earlier
+  # build of the same pull request or a pull request that left the queue, which would keep the
+  # runners from the new ones (wftools.queuecancel, US-2800/L7). Nothing waits for it, and it is
+  # the only job that may cancel a run.
+  cancel-stale:
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make queue-cancel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   changes:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -56,6 +82,8 @@ jobs:
       keycloak: ${{ steps.families.outputs.keycloak }}
       service: ${{ steps.families.outputs.service }}
       production: ${{ steps.families.outputs.production }}
+      chart: ${{ steps.families.outputs.chart }}
+      migrations: ${{ steps.families.outputs.migrations }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,8 +135,9 @@ jobs:
     if: >-
       needs.changes.outputs.back == 'true' || needs.changes.outputs.front == 'true' ||
       needs.changes.outputs.front-image == 'true' || needs.changes.outputs.keycloak == 'true' ||
-      needs.changes.outputs.service == 'true' ||
-      (needs.changes.outputs.production == 'true' && needs.changes.outputs.tier == 'full')
+      needs.changes.outputs.service == 'true' || needs.changes.outputs.chart == 'true' ||
+      (needs.changes.outputs.production == 'true' && needs.changes.outputs.tier == 'full') ||
+      (needs.changes.outputs.migrations == 'true' && needs.changes.outputs.tier == 'full')
     runs-on: ubuntu-26.04
     # About thirteen lookups; a copy, a few seconds each, on the first run after a digest changed.
     timeout-minutes: 15
@@ -202,6 +231,50 @@ jobs:
             frontend/.next/
             !frontend/.next/cache/
           include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # The image of Keycloak built once for the whole run (#4790), as the front is: the four parts of the
+  # paths against the service download it and load it, and download nothing from Maven Central, which
+  # answered a timeout of dependency:go-offline, then HTTP 429, to four builds at once. `make
+  # build-keycloak` keeps its retries (wftools.retried).
+  keycloak-image:
+    needs: [changes, mirror]
+    if: needs.changes.outputs.service == 'true' && needs.changes.outputs.tier == 'full'
+    runs-on: ubuntu-26.04
+    # The build of the extension and its tests, as keycloak.yml plays it, and the retries of its downloads.
+    timeout-minutes: 20
+    # The mirror is read from the registry, where it may be private.
+    permissions:
+      contents: read
+      packages: read
+    env:
+      WATERFALL_MIRROR: ghcr.io/waterfall-project/mirror/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The cache of the builds of images, written after a merge (images.yml).
+      - uses: ./.github/actions/build-cache
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make build-keycloak
+      - run: make save-keycloak
+        env:
+          KEYCLOAK_ARCHIVE: ${{ runner.temp }}/keycloak-image.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: keycloak-image
+          path: ${{ runner.temp }}/keycloak-image.tar
           if-no-files-found: error
           retention-days: 1
 
@@ -329,7 +402,7 @@ jobs:
 
   # Skipped in the fast tier as when nothing it traverses is touched.
   service:
-    needs: [changes, mirror, front-build, e2e-image-publish]
+    needs: [changes, mirror, front-build, keycloak-image, e2e-image-publish]
     if: needs.changes.outputs.service == 'true' && needs.changes.outputs.tier == 'full'
     permissions:
       contents: read
@@ -348,6 +421,30 @@ jobs:
     if: needs.changes.outputs.production == 'true' && needs.changes.outputs.tier == 'full'
     uses: ./.github/workflows/production.yml
 
+  # The chart (US-2800): linted and rendered in both tiers, installed on a cluster of kind and on one
+  # of k3s (US-2810) from the three images built here in the full tier only. Its job waits for the
+  # mirror in both, which reads nothing in the fast tier but is the same condition to keep.
+  chart:
+    needs: [changes, mirror]
+    permissions:
+      contents: read
+      packages: read
+    if: needs.changes.outputs.chart == 'true'
+    uses: ./.github/workflows/chart.yml
+    with:
+      tier: ${{ needs.changes.outputs.tier }}
+
+  # The migrations of the branch against the last published version, without the chart (US-2850,
+  # #4089): the tests of the back of that version on the schema the branch migrates, and a backup its
+  # production platform takes, restored then migrated; in the full tier only, on a runner of its own.
+  migrations:
+    needs: [changes, mirror]
+    permissions:
+      contents: read
+      packages: read
+    if: needs.changes.outputs.migrations == 'true' && needs.changes.outputs.tier == 'full'
+    uses: ./.github/workflows/migrations.yml
+
   gate:
     # Every job of the chain, each part of the end-to-end paths included: the result of e2e is
     # a failure as soon as one of its parts failed or was cancelled. A build of the front, or a
@@ -363,6 +460,7 @@ jobs:
       - back
       - front
       - front-build
+      - keycloak-image
       - e2e-image
       - e2e-image-publish
       - e2e
@@ -372,6 +470,8 @@ jobs:
       - keycloak
       - service
       - production
+      - chart
+      - migrations
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5

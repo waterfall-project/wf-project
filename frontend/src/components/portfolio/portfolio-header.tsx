@@ -10,7 +10,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader } from "@/components/shell/page-header";
 import type { NavigationFunction } from "@/navigation/functions";
 
@@ -36,7 +36,9 @@ export function portfolioLabel(fn: PortfolioFunction) {
   return LABELS[fn];
 }
 
-/** The perimeter the server retained, in a sentence: states, projects, period, date of calculation. */
+/**
+ * The perimeter the server retained, in a sentence: states, projects, period, date of calculation.
+ */
 function ScopeLine({ scope }: { readonly scope: PortfolioScope }) {
   return useScopeSentence()(scope);
 }
@@ -66,7 +68,6 @@ export function PortfolioHeader({
     <PageHeader
       title={t(LABELS[fn])}
       icon={FUNCTION_ICONS[fn]}
-      density={FUNCTION_DENSITY[fn]}
       subtitle={
         scope === undefined ? undefined : (
           <>

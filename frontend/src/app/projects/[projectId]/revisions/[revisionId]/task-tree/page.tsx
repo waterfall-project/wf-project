@@ -105,7 +105,6 @@ function TaskTreeScreen({
       <PageHeader
         title={t("functions.taskTree")}
         icon={LEAF_ICONS["FBS-4.3.5"]}
-        density={LEAF_DENSITY["FBS-4.3.5"]}
         subtitle={t("taskTree.summary")}
         actions={
           <div className="flex flex-wrap items-start gap-2">

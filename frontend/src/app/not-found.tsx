@@ -40,13 +40,7 @@ function NothingHere() {
   const t = useTranslations("notFound");
   return (
     <Screen density="airy">
-      <PageHeader
-        title={t("title")}
-        icon={SearchX}
-        subtitle={t("explanation")}
-        density="airy"
-        helped={false}
-      />
+      <PageHeader title={t("title")} icon={SearchX} subtitle={t("explanation")} helped={false} />
       <Link
         href={HOME}
         className={buttonVariants({ variant: "outline", size: "sm", className: "w-fit" })}
@@ -70,7 +64,6 @@ function SessionRefused({ kind }: { readonly kind: SessionRefusal }) {
         title={t(`${FAILURE_TEXTS[kind]}.title`)}
         icon={LockKeyhole}
         subtitle={t(`${FAILURE_TEXTS[kind]}.explanation`)}
-        density="airy"
         helped={false}
       />
       <FailureWayOut kind={kind} />

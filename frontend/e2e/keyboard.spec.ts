@@ -314,7 +314,8 @@ test("moves through the estimate of the service by the keys alone, stops on the 
   await press(page, ...times("ArrowRight", at.label));
   await expect(cellAt(grid, 1, at.label)).toBeFocused();
 
-  // The amount of the line is computed: the arrows stop on it, which opens no entry, a try is refused.
+  // The amount of the line is computed: the arrows stop on it, which opens no entry, a try is
+  // refused.
   await press(page, "ArrowDown", "ArrowDown", ...times("ArrowRight", at.reference - at.label));
   await expect(cellAt(grid, 3, at.reference)).toBeFocused();
   await expect(cellAt(grid, 3, at.reference)).toHaveAttribute("aria-readonly", "true");

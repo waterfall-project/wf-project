@@ -1,0 +1,325 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The settings of the chart: one section per component, each written by the lot that makes it
+# (EP-13, « L'empaquetage »). A section a later lot fills is here already, empty, saying which: the
+# others never touch it. What compose.prod.yaml reads from its .env is read here under the same
+# meaning; an empty value the chart cannot do without stops the rendering, naming it.
+
+# Where the browser reaches the platform: the domain, and the port of HTTPS when it is not 443.
+platform:
+  domain: ""
+  httpsPort: ""
+
+# The images the chain publishes, wf-project-frontend, wf-project-backend and wf-project-keycloak, each designated by its digest, never
+# by a tag, which a writer of the registry may move (#3726): the publication writes them, at each
+# merge, in digests.values.yaml, an artifact of its run (images.yml) to give to the installation as
+# it is (--values). An image designated otherwise — a tag, an empty digest — stops the rendering, as
+# does an image of a third party below without its digest.
+images:
+  registry: ghcr.io/waterfall-project
+  # The name of each image in the registry, by component (the keys of digests): the chain publishes
+  # them under these names from the version after 0.3.0, which carries the former ones, front,
+  # waterfall and keycloak.
+  names:
+    front: wf-project-frontend
+    waterfall: wf-project-backend
+    keycloak: wf-project-keycloak
+  digests:
+    front: ""
+    waterfall: ""
+    keycloak: ""
+  pullPolicy: IfNotPresent
+  # The secrets of the registries the cluster pulls from, by their names.
+  pullSecrets: []
+  # Where the images of third parties are read from: empty, Docker Hub; the chain gives the
+  # registry of its mirror and a slash (WATERFALL_MIRROR, US-1900); an installation on a network
+  # without access to Internet, its internal registry and a slash (US-3010,
+  # docs/exploitation/reseau-isole.md).
+  mirror: ""
+
+# The passwords and the secrets of the platform, under the names of production.env.example: a
+# Secret the chart makes from `values`, or the one `existingSecret` names, which holds the same keys.
+# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only.
+secrets:
+  existingSecret: ""
+  values: {}
+  # WATERFALL_POSTGRES_ADMIN_PASSWORD, WATERFALL_POSTGRES_PASSWORD,
+  # WATERFALL_SERVICE_DATABASE_PASSWORD, WATERFALL_BACKUP_DATABASE_PASSWORD,
+  # WATERFALL_KEYCLOAK_DATABASE_PASSWORD, WATERFALL_REDIS_PASSWORD,
+  # WATERFALL_KEYCLOAK_ADMIN_PASSWORD, WATERFALL_FRONT_CLIENT_SECRET,
+  # WATERFALL_SERVICE_CLIENT_SECRET, WATERFALL_INSTALLATION_CLIENT_SECRET,
+  # WATERFALL_SERVER_ACTIONS_KEY, WATERFALL_STORAGE_SECRET, WATERFALL_STORAGE_RPC_SECRET
+
+# The only door: the routes of the front at the root and under /auth, those of the realm waterfall
+# under /auth. The console of Keycloak and its realm master are not routed: the front answers 404.
+ingress:
+  className: ""
+  annotations: {}
+  # The Secret of type kubernetes.io/tls that holds the certificate of the domain.
+  tlsSecret: ""
+  # The front, Keycloak and Grafana serve in HTTPS alone (US-2840), each behind an Ingress of its
+  # own, whose annotations, added to those above, tell the controller to reach it in HTTPS and to
+  # check its certificate against the root of the platform, under its name — <release>-front,
+  # -keycloak, -grafana: that depends on the controller, the chart writes none
+  # (docs/exploitation/chiffrement-chart.md). Their Services name their port https, which Traefik
+  # reads as HTTPS by itself.
+  backends:
+    front:
+      annotations: {}
+    keycloak:
+      annotations: {}
+    grafana:
+      annotations: {}
+
+# The front: its replicas, and the hosts its pods resolve otherwise than the cluster does — the
+# server of Next reaches Keycloak at the published address, in HTTPS, through the ingress.
+front:
+  replicas: 1
+  hostAliases: []
+  resources: {}
+  # The proxy in TLS beside it in its pod (transport.proxyImage).
+  proxyResources: {}
+
+# The API: its replicas (WF-ARC-0050), and the processes of each (WATERFALL_API_PROCESSES), which
+# PostgreSQL counts fifteen connections for.
+api:
+  replicas: 1
+  processes: 1
+  indicatorsCacheTtl: 600
+  resources: {}
+
+# The worker, which runs the background tasks of the queue (WF-ARC-0090).
+worker:
+  replicas: 1
+  # What its purge keeps: the history of a session, in hours; a task ended, in days.
+  undoRetentionHours: 12
+  backgroundTaskRetentionDays: 30
+  # How long a task of a kind it does not run waits for a newer worker, in seconds, then fails.
+  unknownKindWaitSeconds: 3600
+  # How many sets of partitions it keeps made for the projects to come, which the scheduler reads
+  # too (docs/exploitation/creation-des-projets.md).
+  partitionReserveSize: 3
+  # The longest a copy of a backup to an external location takes, in seconds, then it is refused as
+  # timed out (WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS).
+  externalCopyTimeoutSeconds: 3600
+  resources: {}
+
+# The service of the restoration (WF-ADM-0160), one alone, with the application of the realm beside
+# it, which applies it again over a database of Keycloak it has restored (#955).
+restore:
+  resources: {}
+  realm:
+    resources: {}
+
+# The tasks planned (PBS-5.3): one CronJob, as the loop of the service scheduler of the Compose is
+# one, which runs `waterfall-worker schedule` and stops. The command deposits what is due — the
+# reading of the accounts and the backup at the time their schedules say, which an administrator
+# sets on the screen (the database keeps them), the purge of what expired at the end of each purge
+# interval, ten minutes — and the worker runs it. The purge interval is in seconds.
+scheduler:
+  schedule: "*/5 * * * *"
+  purgeInterval: 600
+  resources: {}
+
+# The bootstrap (US-0420), run once after the installation: the link of the first administrator is
+# in the log of its Job. `avatarMaxBytes` is the largest avatar a user may give, in bytes, at most
+# 8 MiB (WATERFALL_AVATAR_MAX_BYTES).
+bootstrap:
+  adminEmail: ""
+  defaultLanguage: fr
+  currency: ""
+  companyName: ""
+  timeZone: ""
+  avatarMaxBytes: 524288
+
+# Keycloak, behind the ingress under /auth, and the application of its realm after each
+# installation and each upgrade.
+keycloak:
+  resources: {}
+  realm:
+    resources: {}
+
+# PostgreSQL, with Waterfall's database and Keycloak's. `enabled: false` leaves it to the operator's,
+# at `host` and `port`: the chart then makes no PostgreSQL, and runs the steps of the database and the
+# migrations before the installation (hooks.yaml) as `adminUser`, whose password is the key
+# WATERFALL_POSTGRES_ADMIN_PASSWORD of the Secret — `secrets.existingSecret`, which the operator makes
+# beforehand, is required then. What the server must have is in docs/exploitation/postgresql-fourni.md.
+postgresql:
+  enabled: true
+  host: ""
+  port: 5432
+  adminUser: postgres
+  image: postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+  persistence:
+    size: 10Gi
+    className: ""
+  # The connections PostgreSQL accepts, whatever the replicas: changing it restarts the database, which
+  # scaling the API must not. It covers fifteen for each process of each instance of the API (three
+  # instances of two processes at most: 90), the worker, and two hundred for the others, Keycloak's
+  # hundred included. The rendering stops when 15 x api.replicas x api.processes + 200 exceeds it,
+  # naming it. Without effect when the operator provides PostgreSQL.
+  maxConnections: 300
+  resources: {}
+
+# Redis: nothing durable is kept in it. `enabled: false` leaves it to the operator's, at `host` and
+# `port`, with the password WATERFALL_REDIS_PASSWORD of the Secret.
+redis:
+  enabled: true
+  host: ""
+  port: 6379
+  image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+  resources: {}
+
+# The object storage, Garage on one node, its memory bounded (WF-CMP-0020), and the buckets the
+# platform makes. `enabled: false` leaves it to the operator's, an S3 at `address` (a URL), with the
+# key `accessKey` and the secret WATERFALL_STORAGE_SECRET of the Secret.
+storage:
+  enabled: true
+  address: ""
+  image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+  bucketsImage: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+  accessKey: GK000000000000000000000001
+  persistence:
+    size: 10Gi
+    className: ""
+  resources:
+    limits:
+      memory: 256Mi
+  # The proxy in TLS beside Garage in its pod (transport.proxyImage).
+  proxyResources: {}
+
+# The encryption between the services, and the authority that signs their certificates (US-2840,
+# WF-SEC-0010): every component serves in TLS alone — the front and the storage behind a proxy in
+# TLS in their pod —, and every client checks the certificate against the root of the platform. The
+# metrics alone stay in HTTP, on ports no ingress routes (TFX-09). docs/exploitation/
+# chiffrement-chart.md says it all.
+# `authority` names the Secret of the authority the operator provides: ca.crt, its certificate —
+# followed by those up to its root —, and ca.key, its key, unencrypted. Empty, the chart makes one
+# at the installation (a hook pre-install, <release>-authority), which an upgrade keeps. Every
+# client trusts its root, the front too, when it reaches Keycloak through the ingress: a
+# certificate of the domain it signs is trusted.
+# `providedAuthority` names the Secret whose key ca.crt holds the roots the certificates of the data
+# components the operator provides are checked against (postgresql, redis or storage with enabled
+# false), which the clients trust besides the root of the platform; it may name the Secret of
+# `authority`. A component provided without it stops the rendering.
+transport:
+  authority: ""
+  providedAuthority: ""
+  # The proxy in TLS of the front and of the storage, which do not encrypt by themselves: the Caddy of
+  # the Compose, beside each in its pod.
+  proxyImage: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+
+# The metrics of the front, the API and the worker (US-2870).
+# `port` is that of the front (WATERFALL_METRICS_PORT, the worker's variable): a port of its own on
+# the pod, which the Service and the ingress do not route.
+metrics:
+  port: 9100
+
+# Prometheus (US-2880, WF-OBS-0030): it collects the metrics of the front, the API and the worker,
+# and evaluates the rules of the alerts. `enabled: false` leaves both to a Prometheus of the
+# operator: the chart still renders the rules, the key alerts.yml of the ConfigMap
+# <release>-prometheus, and the headless Services <release>-front-metrics, -api-metrics and
+# -worker-metrics its collection finds the instances by, as prometheus.yml beside them does. The API
+# is then given the address of no Prometheus: the status screen shows no metrics, and says them
+# unavailable (docs/exploitation/chiffrement-chart.md).
+prometheus:
+  enabled: true
+  image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+  # How long the series are kept.
+  retention: 15d
+  persistence:
+    size: 10Gi
+    className: ""
+  # The three thresholds of WF-OBS-0030, operating parameters, shipped at fifteen minutes, 85 % and
+  # 5 % over five minutes, which the rules are written with: a threshold changed changes the value at
+  # which its alert appears. The wait of the oldest task queued, in seconds; the occupancy of a space
+  # and the share of the requests in error, ratios above 0, at most 1; the window of that share, in
+  # seconds. compose.prod.yaml reads them as WATERFALL_TASK_QUEUE_AGE_THRESHOLD_SECONDS,
+  # WATERFALL_STORAGE_USAGE_THRESHOLD, WATERFALL_ERROR_RATE_THRESHOLD and
+  # WATERFALL_ERROR_RATE_WINDOW_SECONDS.
+  thresholds:
+    taskQueueAgeSeconds: 900
+    storageUsage: "0.85"
+    errorRate: "0.05"
+    errorRateWindowSeconds: 300
+  resources: {}
+
+# Alertmanager, which notifies each alert of Prometheus by e-mail (US-2880, WF-OBS-0030), through the
+# mail server `smtp` names; without a `host`, it notifies nothing, and the alerts stay on the status
+# screen and the dashboard. The values are those of compose.prod.yaml, read there as
+# WATERFALL_ALERT_SMTP_HOST, WATERFALL_ALERT_SMTP_FROM, WATERFALL_ALERT_RECIPIENT,
+# WATERFALL_ALERT_SMTP_REQUIRE_TLS and WATERFALL_ALERT_SMTP_USER. The password of that server, if it asks
+# to sign in, is the key WATERFALL_ALERT_SMTP_PASSWORD of the Secret of the platform (secrets), which
+# nothing requires. Its silences are kept as long as its pod.
+alertmanager:
+  image: prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+  smtp:
+    # host:port of the mail server.
+    host: ""
+    from: ""
+    # One address alone: the script refuses a list.
+    recipient: ""
+    requireTls: true
+    user: ""
+  resources: {}
+
+# Grafana, the dashboard of the operator (US-2880, WF-OBS-0030): the dashboard the chart delivers,
+# on the one source that is the Prometheus of the chart, served by the ingress under /grafana, with
+# an account of its own, outside Keycloak (TFX-15): `adminUser`, and the password that is the key
+# WATERFALL_GRAFANA_ADMIN_PASSWORD of the Secret of the platform (secrets), without which the chart
+# does not render. `prometheusUrl` names another Prometheus, and is required when prometheus.enabled
+# is false (the Alertmanager of the chart then stays, for the Prometheus of the operator). It keeps
+# nothing: its account is written at each start, with the password of the Secret.
+grafana:
+  image: grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
+  adminUser: operator
+  prometheusUrl: ""
+  resources: {}
+
+# The backups planned, kept and copied outside the platform (US-2910).
+backups:
+  # The external locations of the copy (WF-ADM-0170, docs/exploitation/copie-externe.md): the file in
+  # JSON that declares them, which the API and the worker both read. A Secret, since it holds the
+  # keys of the S3 storages: `existingSecret` names one that holds it under the key locations.json,
+  # or `locations` is the object the file holds — the names of the locations and what reaches each
+  # — and the chart makes the Secret. Neither: no location, no copy. A share is mounted by the
+  # operator in the API and the worker alike, by `volumes` and `volumeMounts`, at the `directory`
+  # its location names.
+  externalLocations:
+    existingSecret: ""
+    locations: {}
+    volumes: []
+    volumeMounts: []
+
+# The test of a restoration (US-2930, WF-EXP-0060): every `interval` seconds, thirty days, once a
+# scheduled backup verified is there to test, the schedule makes its Job (templates/restore-test.yaml),
+# as the service account <release>-scheduler, which may create Jobs in the namespace and nothing
+# else. One pod holds a PostgreSQL, a Keycloak and an API made for the test, which no user reaches,
+# restores the latest scheduled backup verified, compares, and is deleted with its volumes once the
+# test has ended; the production inscribes the result, which the status screen presents.
+# The pod holds a copy of both databases while it runs: its node must have the room for it.
+# `deadline` bounds the test, in seconds, its restoration included; `patience` is how long the
+# platform of the test has to start once restored. `enabled: false` plans no test: a planned task
+# runs deploy/compose/restore-test.sh then, as under Compose (docs/exploitation/test-de-restauration.md).
+# `egress` is where its pod may go out, as the peers of a NetworkPolicy: `dns`, the DNS of the
+# cluster (the pods k8s-app=kube-dns of kube-system; another for a cache of the node); `postgresql`
+# and `storage`, the PostgreSQL and the storage the operator provides — the chart names its own by
+# their pods —, an ipBlock of their addresses, required when postgresql.enabled or storage.enabled
+# is false: the chart does not render without them, rather than let the copy out anywhere.
+restoreTest:
+  enabled: true
+  interval: 2592000
+  deadline: 21600
+  patience: 1800
+  resources: {}
+  egress:
+    dns:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    postgresql: []
+    storage: []

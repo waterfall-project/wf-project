@@ -29,7 +29,7 @@ import { type ReactElement, type Ref, useId, useState } from "react";
 import type { Outcome } from "@/api/problem";
 import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
-import { formatLocale } from "@/i18n/format";
+import { formatConjunction } from "@/i18n/format";
 
 import { CommandTooltip } from "./command-tooltip";
 import { useHeldCommand } from "./held";
@@ -206,9 +206,7 @@ export function useUnmet(): (offer: CommandOffer) => string {
     const missing = offer.missing_conditions.map((condition) => conditionLabel(condition));
     return t("unmet", {
       count: missing.length,
-      conditions: new Intl.ListFormat(formatLocale(locale), { type: "conjunction" }).format(
-        missing,
-      ),
+      conditions: formatConjunction(missing, locale),
     });
   };
 }
@@ -241,8 +239,8 @@ export function Command({
 }: CommandProps) {
   const id = useId();
   const unmetText = useUnmet();
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a transition,
-  // whose end would wait for every other async action of the page (#1484).
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // An unavailable command pressed: it tells what it lacks, as the refusal it would have drawn.

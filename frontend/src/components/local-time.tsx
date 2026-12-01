@@ -22,9 +22,9 @@ export interface LocalTimeProps {
 const unchanging = () => () => undefined;
 
 /**
- * An instant in the language of the interface and the time zone of the workstation, once the browser
- * has written it; empty on the server, and while the page hydrates — a name of a command that says
- * the date of its object (`backup-commands.tsx`).
+ * An instant in the language of the interface and the time zone of the workstation, once the
+ * browser has written it; empty on the server, and while the page hydrates — a name of a command
+ * that says the date of its object (`backup-commands.tsx`).
  */
 export function useLocalTimestamp(value: LocalTimeProps["value"]): string {
   const locale = useLocale();

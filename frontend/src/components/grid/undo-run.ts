@@ -11,11 +11,12 @@
  *
  * A change undone is one write of the structure, counted in its account like the others: the
  * gestures and the confirmation of a paste wait for it, and it waits for them (#1224). A refusal is
- * told as every screen tells one (`OutcomeNotice`), by the sentence of the catalogue its code and its
- * parameters name — the object a later change took up, the condition the history lacks, a session
- * of sign-in that carries no identifier — and stays told until it is dismissed or the next command
- * is given. A command done is announced with the depth left to undo or to redo (`remaining_depth`).
- * What is answered belongs to the structure it was sent in (défaut n° 1 de `typescript.md`).
+ * told as every screen tells one (`OutcomeNotice`), by the sentence of the catalogue its code and
+ * its parameters name — the object a later change took up, the condition the history lacks, a
+ * session of sign-in that carries no identifier — and stays told until it is dismissed or the next
+ * command is given. A command done is announced with the depth left to undo or to redo
+ * (`remaining_depth`). What is answered belongs to the structure it was sent in (défaut n° 1 de
+ * `typescript.md`).
  */
 "use client";
 
@@ -61,7 +62,8 @@ export function useUndoRedo(
   const [done, setDone] = useState<Done>();
   const structure = scope.structure_id;
   const shown = told?.structure === structure ? told.outcome : undefined;
-  // A command lost once sent: the structure is read anew, and none is asked until it is back (US-2240).
+  // A command lost once sent: the structure is read anew, and none is asked until it is back
+  // (US-2240).
   const reading = useReadAnew(shown);
   const press = (command: UndoCommand) => {
     // One command at a time, and none while the structure is being written: the history the server

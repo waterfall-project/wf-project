@@ -6,9 +6,9 @@
  * commands of the work breakdown, which went out of their card on one line below 1280 points, wrap
  * (#3418) —, then at 911, what a zoom of 150 % leaves of it, the grid of each list is as wide as
  * the body of its card, its bar holds its commands on one line from 1280 points, and none goes out
- * of its card at any of them (WF-IHM-0100). That
- * the screens are walked entirely by the keyboard, their contrast measured in both modes and
- * nothing lost at 911 points is proven by `accessibility.spec.ts`.
+ * of its card at any of them (WF-IHM-0100). That the screens are walked entirely by the keyboard,
+ * their contrast measured in both modes and nothing lost at 911 points is proven by
+ * `accessibility.spec.ts`.
  */
 import { expect, type Page, test } from "@playwright/test";
 

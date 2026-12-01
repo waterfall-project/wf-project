@@ -290,8 +290,8 @@ export function fakeClient<const A extends FakeAnswers>(
  * refusal the contract no longer declares for it — the 404 of a read it does not serve yet —,
  * which `fakeClient` refuses to type. The call
  * still needs an answer of the contract, and is recorded as any other, but is answered the
- * envelope given. Only for a screen that must stand against the service as it is: an answer the contract
- * declares goes through `fakeClient`.
+ * envelope given. Only for a screen that must stand against the service as it is: an answer the
+ * contract declares goes through `fakeClient`.
  */
 export function behindTheContract(client: FakeClient, route: Route, problem: Problem): FakeClient {
   const replaced = behind.get(client) ?? new Map<string, AnyAnswer>();

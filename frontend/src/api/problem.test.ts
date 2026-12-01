@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
+import { CATALOGUES } from "@/i18n/catalogues";
 import { SessionLost } from "@/session/tokens";
 import { example, type FakeAnswer, fakeClient, refusedConnection } from "@/test/fixtures";
+import { say } from "@/test/refusals";
 
 import {
   ACCOUNT_DEACTIVATED_DIGEST,
@@ -16,13 +18,14 @@ import {
   UNREACHABLE_DIGEST,
 } from "@/components/system/failure";
 
-import { createApiClient, Unreachable } from "./client";
+import { ComponentUnreachable, createApiClient, Unreachable } from "./client";
 import { ACCOUNT_REFUSALS, accountRefusalOf, isAccountRefusal, kindOf } from "./problem-kind";
 import {
   AccountRefused,
   type BackgroundTask,
   ComponentUnavailable,
   decode,
+  decodeOrLost,
   decodeTask,
   type ExpectedRefusal,
   OPTIONAL_READ_REFUSALS,
@@ -120,7 +123,8 @@ describe("the decoder of an answer of the API", () => {
         },
       }),
     );
-    // The code is held by the electrical equipment, which the outcome names; each field says its own.
+    // The code is held by the electrical equipment, which the outcome names; each field says its
+    // own.
     expect(outcome).toEqual({
       kind: "conflict",
       problem: taken,
@@ -649,6 +653,24 @@ describe("a read refused for a component of the platform unavailable", () => {
   });
 });
 
+describe("a call a component of the platform out of reach stops, whose outcome names it (decodeOrLost) [US-2860]", () => {
+  it("refuses an action whose component is down, naming it, and sent nothing [WF-EXP-0040-A]", async () => {
+    const outcome = await decodeOrLost(() =>
+      Promise.reject(new ComponentUnreachable("cache", new Error("down"), "Redis is down")),
+    );
+    expect(outcome).toEqual({
+      kind: "refused",
+      problem: { code: "COMPONENT_UNAVAILABLE", status: 503, params: { component: "cache" } },
+      conflictingObjectId: null,
+    });
+  });
+
+  it("tells an ordinary Unreachable as the API out of reach, not as a component refused [WF-EXP-0040-A]", async () => {
+    const outcome = await decodeOrLost(() => Promise.reject(new Unreachable()));
+    expect(outcome).toEqual({ kind: "unreachable" });
+  });
+});
+
 describe("a refusal whose code the catalogue does not know (#2264)", () => {
   /** Write the preferences, answered by a service newer than the front with the body given. */
   function newer(body: object) {
@@ -696,4 +718,78 @@ describe("a refusal whose code the catalogue does not know (#2264)", () => {
       conflictingObjectId: null,
     });
   });
+});
+
+describe("a refusal by field whose code the catalogue does not know (FSO-06)", () => {
+  /** The code of a refusal by field that a service newer than the front would send. */
+  const NEWER = "A_CODE_OF_A_NEWER_SERVICE";
+
+  /**
+   * Write the preferences, refused at validation by a service newer than the front: the envelope
+   * of the contract, its code known, one of its refusals by field with a code the front does not
+   * know, at the pointer of a known one.
+   */
+  function refusedByField() {
+    const client = answering(() =>
+      Promise.resolve(
+        Response.json(
+          {
+            code: "COMPUTED_VALUE",
+            status: 422,
+            fields: [
+              { pointer: "/label", code: "COMPUTED_VALUE" },
+              { pointer: "/label", code: NEWER, params: { limit: 3 } },
+              { pointer: "/code", code: "ALREADY_EXISTS" },
+            ],
+          },
+          { status: 422, headers: { "content-type": "application/problem+json" } },
+        ),
+      ),
+    );
+    return decode(() => client.PATCH("/me/preferences", { body: {} }));
+  }
+
+  it("brings the unknown code of a field back to the generic refusal of validation, its pointer kept, the known ones untouched [US-3840]", async () => {
+    expect(await refusedByField()).toEqual({
+      kind: "refused",
+      problem: {
+        code: "COMPUTED_VALUE",
+        status: 422,
+        fields: [
+          { pointer: "/label", code: "COMPUTED_VALUE" },
+          { pointer: "/label", code: "VALIDATION_FAILED" },
+          { pointer: "/code", code: "ALREADY_EXISTS" },
+        ],
+      },
+      conflictingObjectId: null,
+    });
+  });
+
+  it("keeps the parameters of a refusal by field whose code is known [US-3840]", async () => {
+    const field = { pointer: "/code", code: "ALREADY_EXISTS", params: { value: "P-1" } };
+    const client = answering(() =>
+      Promise.resolve(
+        Response.json(
+          { code: "VALIDATION_FAILED", status: 422, fields: [field] },
+          { status: 422, headers: { "content-type": "application/problem+json" } },
+        ),
+      ),
+    );
+    const outcome = await decode(() => client.PATCH("/me/preferences", { body: {} }));
+    expect(outcome).toMatchObject({ kind: "refused", problem: { fields: [field] } });
+  });
+
+  it.each(["fr", "en"] as const)(
+    "says the generic refusal of validation for it, never the key of its code, in %s [US-3840]",
+    async (locale) => {
+      const outcome = await refusedByField();
+      if (outcome.kind !== "refused") {
+        throw new Error(`a refusal was expected, not ${outcome.kind}`);
+      }
+      const { errors } = CATALOGUES[locale];
+      expect(say(outcome.problem, locale)).toBe(
+        `${errors.COMPUTED_VALUE} ${errors.VALIDATION_FAILED}`,
+      );
+    },
+  );
 });

@@ -66,8 +66,10 @@ its code refused and its readings by the quality of its reader, by ``wftools.moc
 refusals the contract declared without a code, a condition nor an example, by
 ``wftools.mockdeclared`` (US-0702/L2); and the examples of the majors of the review of the
 2026-10-31, by ``wftools.mockreview`` (US-0704), with the Kanban of the summary that awaits its own
-lines (US-1240); and the chronology, the tasks, the lines and the costs of the witness, by
-``wftools.mockchronology`` and ``mockwitness*``.
+lines (US-1240); and the examples of the contract of the exchanges that EP-33 changes, by
+``wftools.mockimportfindings`` (US-3250/L1), and those of the WBS element compared whole and of the
+free subproject code, by ``wftools.mockfreecodes`` (US-3270/L1); and the chronology, the tasks, the
+lines and the costs of the witness, by ``wftools.mockchronology`` and ``mockwitness*``.
 
 They live in the universe of the other examples: identifiers are kept, and what the witness project,
 the offer and the labels of the universe say is read from their fixtures, never copied here. Nothing
@@ -94,6 +96,7 @@ from wftools import (
     mockanonymized,
     mockaudit,
     mockauditadmin,
+    mockauditmanagers,
     mockchronology,
     mockcomparisons,
     mockcore,
@@ -102,8 +105,10 @@ from wftools import (
     mockdeclared,
     mockdifferentials,
     mockexchanges,
+    mockfreecodes,
     mockgestures,
     mockhistory,
+    mockimportfindings,
     mockkanban,
     mocklists,
     mocknonworking,
@@ -190,16 +195,18 @@ def named() -> dict[str, JsonObject]:
 
     Its readings, its writes, its history — its revisions compared and its risks —, its indicators
     today, its actual costs with the journal of their imports; the views of the portfolio over time
-    (``mockportfoliotime``); the audit (``mockaudit``) and its variants of the administration and of
-    a restore (``mockauditadmin``); the lists of the reference (``mockreference``), of the projects,
-    the subprojects and the contributors (``mocklists``), the contributors once an account is
+    (``mockportfoliotime``); the audit (``mockaudit``), its variants of the administration and of
+    a restore (``mockauditadmin``) and its project managers (``mockauditmanagers``); the lists of
+    the reference (``mockreference``), of the projects, the subprojects and the contributors
+    (``mocklists``), the contributors once an account is
     anonymised (``mockanonymized``); the exit of the witness (``mockproject``); the refusals of one
     form each (``mockrefusals``), those the contract declared without a code, a condition nor an
     example (``mockdeclared``), of the administration (``mockadminrefusals``), served undeclared
-    (``mockservedrefusals``), of the differentials (``mockdifferentials``); the update of the
-    amendment 2 (``mockrebase``); the own estimate of the risk 751 read as a differential
-    (``mockownestimate``); an opportunity and its occurrence (``mockopportunity``); the majors of
-    the review (``mockreview``); the loaders' (``mockwitness*``, ``mockchronology``).
+    (``mockservedrefusals``), of the differentials (``mockdifferentials``); the contract of the
+    exchanges of EP-33 (``mockimportfindings``) and of the free codes (``mockfreecodes``); the
+    update of the amendment 2 (``mockrebase``); the own estimate of the risk 751 read as a
+    differential (``mockownestimate``); an opportunity and its occurrence (``mockopportunity``);
+    the majors of the review (``mockreview``); the loaders' (``mockwitness*``, ``mockchronology``).
     """
     marked = mocksnapshot.revisions(mockrates.categories())
     return {
@@ -222,6 +229,7 @@ def named() -> dict[str, JsonObject]:
         **mockportfolio.refusals(),
         **mockaudit.examples(),
         **mockauditadmin.examples(),
+        **mockauditmanagers.examples(),
         **mockreference.named(),
         **mocklists.examples(),
         **mockanonymized.examples(),
@@ -236,6 +244,8 @@ def named() -> dict[str, JsonObject]:
         **mockownestimate.examples(),
         **mockopportunity.examples(),
         **mockservedrefusals.examples(),
+        **mockimportfindings.examples(),
+        **mockfreecodes.examples(),
         **mockspendingrefusals.examples(),
         **mockchronology.examples(),
         **mockwitnesstasks.examples(),

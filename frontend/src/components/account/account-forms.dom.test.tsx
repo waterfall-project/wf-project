@@ -422,7 +422,8 @@ describe("the avatar of the account", () => {
     const client = serve({ "DELETE /me/avatar": { status: 204 } });
     const { container } = render(inFrench(<AvatarForm hasAvatar maxBytes={MAX_BYTES} />));
     // Whether the form was still busy in the commit that told the avatar withdrawn: the request
-    // over, never while its fieldset is inactive, the choice of an image refusing the focus (#1484).
+    // over, never while its fieldset is inactive, the choice of an image refusing the focus
+    // (#1484).
     const form = container.querySelector("form") ?? container;
     const busyWhenTold = atCommit(
       form,

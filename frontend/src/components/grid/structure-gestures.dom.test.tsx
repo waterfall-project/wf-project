@@ -17,15 +17,16 @@ import {
   held,
   type Problem,
 } from "@/test/fixtures";
-import { spokenText } from "@/test/menu";
+import { menuItemIn, spokenText } from "@/test/menu";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
-import { estimateReference } from "@/test/reference";
+import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
 import type { NodeList, NodeSortColumn } from "./nodes";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 import { RemainingGrid } from "./remaining-grid";
+import { forgetEntry } from "./structure-entry";
 
 // The server of Next, as far as the grid needs it, as for the other tests of the grid.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -65,11 +66,14 @@ const LINE = rowOf("Raccordement des borniers");
 const COMPLETED = rowOf("Relance du fournisseur");
 const node = (row: number) => estimate.items[row];
 const planning = example("nodes_planning") as NodeList;
-const categories = estimateReference().categories ?? [];
-const roles = estimateReference().roles ?? [];
-const CATEGORY =
-  categories.find((category) => category.active && category.kind === "non_labor")?.id ?? "";
-const ROLE = roles.find((role) => role.active)?.id ?? "";
+const entry = entryReference();
+// The category of expense and the role the dialog is made to pick, found by their code.
+const EXPENSE = entry.categories.find(
+  (each) => each.is_active && each.cost_type_kind === "non_labor",
+);
+const ROLE_PICKED = entry.roles.find((each) => each.is_active);
+const CATEGORY = EXPENSE?.cost_category_id ?? "";
+const ROLE = ROLE_PICKED?.resource_role_id ?? "";
 
 /** Serve the fake back, and give it back to read its calls. */
 function serve(answers: FakeAnswers, hold?: Promise<unknown>): FakeClient {
@@ -127,16 +131,26 @@ async function openMenu(row: number): Promise<HTMLElement> {
 /** Choose a gesture in the menu of a row. */
 async function choose(row: number, name: string) {
   const menu = await openMenu(row);
-  await userEvent.click(within(menu).getByRole("menuitem", { name }));
+  await userEvent.click(await menuItemIn(menu, name));
 }
 
-/** The gestures of structure the menu of a row offers, in the order it offers them. */
+/**
+ * The gestures of structure the menu of a row offers, in the order it offers them: those of its
+ * body, then those of the submenu « Structure des tâches » where the grid keeps them (US-3670).
+ */
 async function offered(row: number): Promise<string[]> {
   const menu = await openMenu(row);
-  const names = within(menu)
-    .getAllByRole("menuitem")
-    .map(spokenText)
-    .filter((text) => /Insérer|Supprimer/.test(text));
+  const listed = (from: HTMLElement) =>
+    within(from)
+      .getAllByRole("menuitem")
+      .map(spokenText)
+      .filter((text) => /Insérer|Supprimer/.test(text));
+  const names = listed(menu);
+  const trigger = within(menu).queryByRole("menuitem", { name: "Structure des tâches" });
+  if (trigger !== null) {
+    await userEvent.click(trigger);
+    names.push(...listed(await screen.findByRole("menu", { name: "Structure des tâches" })));
+  }
   await userEvent.keyboard("{Escape}");
   return names;
 }
@@ -147,12 +161,31 @@ function created(client: FakeClient): unknown {
 }
 
 /** Name a node in the dialog opened, and send it. */
-async function create(label: string) {
+async function create(label: string, button = "Créer") {
   const dialog = screen.getByRole("dialog");
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Libellé" }), {
     target: { value: label },
   });
-  await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: button }));
+}
+
+/** Pick, in the dialog of a line, what it is made of: its nature, then what is typed and Enter. */
+async function pickEntry(kind: "category" | "role") {
+  const dialog = screen.getByRole("dialog");
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: kind === "role" ? "Main-d'œuvre" : "Débours" }),
+  );
+  const search = within(dialog).getByRole("combobox", {
+    name: kind === "role" ? "Rôle" : "Catégorie",
+  });
+  await userEvent.type(search, kind === "role" ? (ROLE_PICKED?.code ?? "") : (EXPENSE?.code ?? ""));
+  await userEvent.keyboard("{Enter}");
+}
+
+/** Pick what a line is made of, name it, and send it: « Insérer ». */
+async function insert(kind: "category" | "role", label: string) {
+  await pickEntry(kind);
+  await create(label, "Insérer");
 }
 
 /** The grid of the planning, entered or read only, over the nodes given. */
@@ -183,8 +216,7 @@ function remainingGrid(editable: boolean, withCategories = true, nodes: NodeList
         structureVersion={1}
         filters={{ progress: ["started"] }}
         editable={editable}
-        categories={withCategories ? categories : undefined}
-        roles={withCategories ? roles : undefined}
+        entry={withCategories ? entryReference() : undefined}
         query={NO_QUERY}
         preferences={undefined}
       />
@@ -200,7 +232,10 @@ const CREATE_COMPLETED_REFUSED = {
 const COMPLETED_REFUSED = {
   problem: example("node_delete_line_completed_refused") as Problem & { status: 409 },
 };
-/** The refusal of a deletion sent with a counter no longer the current one, as the fake back gives it (#1210). */
+/**
+ * The refusal of a deletion sent with a counter no longer the current one, as the fake back gives
+ * it (#1210).
+ */
 const STALE_REFUSED = {
   problem: example("node_delete_stale") as Problem & { status: 412 },
 };
@@ -208,6 +243,7 @@ const STALE_REFUSED = {
 beforeEach(() => {
   window.sessionStorage.clear();
   forgetMessages();
+  forgetEntry();
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1600);
   // The implementation a test gave `refresh` (`holdReading`) goes with the test.
@@ -268,13 +304,11 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     render(estimateGrid());
     await choose(TASK, "Insérer une ligne");
     const dialog = screen.getByRole("dialog", { name: "Insérer une ligne" });
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Rôle ou catégorie" }), {
-      target: { value: `category:${CATEGORY}` },
-    });
+    await pickEntry("category");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Quantité" }), {
       target: { value: "2,5" },
     });
-    await create("Consommables d’essais");
+    await create("Consommables d’essais", "Insérer");
     expect(created(client)).toEqual({
       kind: "estimate_line",
       parent_id: node(TASK)?.node_id,
@@ -287,46 +321,11 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     expect(await screen.findByText("« Consommables d’essais » créée.")).toBeVisible();
   });
 
-  it("offers the active roles, then the categories of expense, and neither labour nor provision categories [WF-DEV-0020-A]", async () => {
-    serve({});
-    render(estimateGrid());
-    await choose(TASK, "Insérer une ligne");
-    const dialog = screen.getByRole("dialog", { name: "Insérer une ligne" });
-    const field = within(dialog).getByRole("combobox", { name: "Rôle ou catégorie" });
-    const groups = within(field).getAllByRole("group");
-    expect(groups.map((group) => group.getAttribute("label"))).toEqual([
-      "Rôles (main-d’œuvre)",
-      "Catégories de débours",
-    ]);
-    const labelsOf = (group: HTMLElement) =>
-      within(group)
-        .getAllByRole("option")
-        .map((option) => option.textContent);
-    expect(labelsOf(groups[0] ?? field)).toEqual([
-      "Ingénieur électricien",
-      "Monteur câbleur",
-      "Technicien de mise en service",
-    ]);
-    const expenses = categories.filter(
-      (category) => category.active && category.kind === "non_labor",
-    );
-    expect(labelsOf(groups[1] ?? field)).toEqual(expenses.map((category) => category.label));
-    const hidden = categories
-      .filter((category) => category.kind !== "non_labor")
-      .map((category) => category.label);
-    expect(hidden.length).toBeGreaterThan(0);
-    expect(labelsOf(field).filter((label) => hidden.includes(label))).toEqual([]);
-  });
-
   it("inserts a line of labour from a role, which sends the role and no category [WF-DEV-0020-A]", async () => {
     const client = serve({ [CREATE]: { example: "estimate_line_created", status: 201 } });
     render(estimateGrid());
     await choose(TASK, "Insérer une ligne");
-    const dialog = screen.getByRole("dialog", { name: "Insérer une ligne" });
-    expect(within(dialog).getByRole("combobox", { name: "Rôle ou catégorie" })).toHaveValue(
-      `role:${ROLE}`,
-    );
-    await create("Études");
+    await insert("role", "Études");
     expect(created(client)).toEqual({
       kind: "estimate_line",
       parent_id: node(TASK)?.node_id,
@@ -335,7 +334,8 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
   });
 
   it("inserts a line without a label, which the server composes of its task and its role [WF-DEV-0020-A]", async () => {
-    // Le libellé d'une ligne est facultatif : absent, le serveur compose celui de la tâche et du rôle.
+    // Le libellé d'une ligne est facultatif : absent, le serveur compose celui de la tâche et du
+    // rôle.
     const client = serve({ [CREATE]: { example: "estimate_line_created_labelled", status: 201 } });
     render(estimateGrid());
     await choose(TASK, "Insérer une ligne");
@@ -343,17 +343,15 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     expect(within(dialog).getByRole("textbox", { name: "Libellé" })).toHaveAccessibleDescription(
       "Facultatif : à défaut, le libellé de la tâche qui porte la ligne, suivi de celui de son rôle.",
     );
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Rôle ou catégorie" }), {
-      target: { value: `category:${CATEGORY}` },
-    });
-    await create("   ");
+    await insert("category", "   ");
     expect(created(client)).toEqual({
       kind: "estimate_line",
       parent_id: node(TASK)?.node_id,
       estimate_line: { cost_category_id: CATEGORY, quantity: "1" },
     });
-    // The label the server composes is its own to give — of the task and of the role, not of the row
-    // acted on, which it is not when the line is inserted below a sister line: told without a name.
+    // The label the server composes is its own to give — of the task and of the role, not of the
+    // row acted on, which it is not when the line is inserted below a sister line: told without a
+    // name.
     expect(await screen.findByText("Ligne créée.")).toBeVisible();
   });
 
@@ -362,11 +360,7 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     serve({ [CREATE]: { example: "estimate_line_created_labelled", status: 201 } });
     render(estimateGrid());
     await choose(LINE, "Insérer une ligne");
-    const dialog = screen.getByRole("dialog", { name: "Insérer une ligne" });
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Rôle ou catégorie" }), {
-      target: { value: `category:${CATEGORY}` },
-    });
-    await create("");
+    await insert("category", "");
     expect(await screen.findByText("Ligne créée.")).toBeVisible();
     const { messages } = readMessages();
     expect(messages).toHaveLength(1);
@@ -383,13 +377,14 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Quantité" }), {
       target: { value: "beaucoup" },
     });
-    await create("Pièces");
+    await create("Pièces", "Insérer");
     expect(within(dialog).getByRole("textbox", { name: "Quantité" })).toBeInvalid();
     expect(client.calls.filter((call) => call.route === CREATE)).toEqual([]);
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Quantité" }), {
       target: { value: "3" },
     });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    await pickEntry("category");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer" }));
     expect(created(client)).toMatchObject({
       kind: "estimate_line",
       parent_id: node(LINE)?.parent_id,
@@ -410,15 +405,15 @@ describe("the gestures that create tasks and lines in a grid of the structure", 
     serve({});
     render(estimateGrid());
     expect(await offered(SUMMARY)).toEqual([
+      "Supprimer",
       "Insérer au-dessous",
       "Insérer une sous-tâche",
-      "Supprimer",
     ]);
     expect(await offered(TASK)).toEqual([
-      "Insérer au-dessous",
-      "Insérer une sous-tâche",
       "Insérer une ligne",
       "Supprimer",
+      "Insérer au-dessous",
+      "Insérer une sous-tâche",
     ]);
     expect(await offered(LINE)).toEqual(["Insérer une ligne", "Supprimer"]);
   });
@@ -621,7 +616,7 @@ describe("the refusal of a gesture, said to the row in cause", () => {
     const client = serve({ [CREATE]: CREATE_COMPLETED_REFUSED });
     render(estimateGrid());
     await choose(COMPLETED, "Insérer une ligne");
-    await create("Pièces");
+    await insert("category", "Pièces");
     expect(client.calls.map((call) => call.route)).toEqual([CREATE]);
     const row = node(COMPLETED);
     const alert = await screen.findByRole("alert");
@@ -652,11 +647,7 @@ describe("the refusal of a gesture, said to the row in cause", () => {
     });
     render(estimateGrid());
     await choose(LINE, "Insérer une ligne");
-    const dialog = screen.getByRole("dialog", { name: "Insérer une ligne" });
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Rôle ou catégorie" }), {
-      target: { value: `category:${CATEGORY}` },
-    });
-    await create("");
+    await insert("category", "");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(`Refusé à la ligne ${String(node(LINE)?.row_number)} :`);
     expect(alert).not.toHaveTextContent("Raccordement des borniers");
@@ -672,7 +663,7 @@ describe("the refusal of a gesture, said to the row in cause", () => {
     });
     render(estimateGrid());
     await choose(TASK, "Insérer une ligne");
-    await create("Pièces");
+    await insert("role", "Pièces");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Une tâche n’aurait plus aucune heure travaillée");
     expect(alert).toHaveTextContent("Ingénieur électricien");
@@ -748,7 +739,8 @@ describe("the refusal of a gesture, said to the row in cause", () => {
   });
 
   it("passes every write of the hook, the deletion too, through the reading of the reason of a field, which leaves a refusal without field as it is", async () => {
-    // `byField` holds for `deleteNode` too; the contract cites no field for it: told by its own code.
+    // `byField` holds for `deleteNode` too; the contract cites no field for it: told by its own
+    // code.
     serve({ [DELETE]: COMPLETED_REFUSED });
     render(estimateGrid());
     await choose(LINE, "Supprimer");
@@ -903,10 +895,10 @@ describe("the grids that offer no gesture", () => {
     serve({});
     const { unmount } = render(remainingGrid(true));
     expect(await offered(TASK)).toEqual([
-      "Insérer au-dessous",
-      "Insérer une sous-tâche",
       "Insérer une ligne",
       "Supprimer",
+      "Insérer au-dessous",
+      "Insérer une sous-tâche",
     ]);
     unmount();
     // Sur un projet qui n'est pas En cours, la grille ne propose ni création ni suppression.
@@ -927,9 +919,9 @@ describe("the grids that offer no gesture", () => {
     serve({});
     render(remainingGrid(true, false));
     expect(await offered(TASK)).toEqual([
+      "Supprimer",
       "Insérer au-dessous",
       "Insérer une sous-tâche",
-      "Supprimer",
     ]);
   });
 });

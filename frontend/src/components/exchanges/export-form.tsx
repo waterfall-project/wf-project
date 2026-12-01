@@ -112,8 +112,9 @@ function OfferedExports({
   const running = useTaskRunning(exporting ?? found);
   // An export lost once sent: the request waits until the screen has been read anew (US-2240).
   const reading = useReadAnew(outcome);
-  // Its file leaves by itself once made, while the form that asked it still shows (#3103): one found
-  // again leaves from the card of its end, lest a form mounted after that end download it again.
+  // Its file leaves by itself once made, while the form that asked it still shows (#3103): one
+  // found again leaves from the card of its end, lest a form mounted after that end download it
+  // again.
   useDownloadWhenTaskSucceeds(exporting);
   const waiting = busy || running || reading;
   // A link clicked while the export is asked waits for it, and is not followed when refused.

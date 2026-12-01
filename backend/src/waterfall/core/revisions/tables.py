@@ -161,7 +161,7 @@ class CostStructure(Audited):
     (``main_lock_version``, there for that kind and the own estimate of a risk alone): it is up to
     date while the main structure bears it (US-3050, migration ``0038``). An own estimate pruned
     names the marked revision its differences are exact against (``pruned_revision_id``, EP-30,
-    migration ``0044``), and what it abandons is kept apart (``OwnEstimateAbandonment``).
+    migration ``0059``), and what it abandons is kept apart (``OwnEstimateAbandonment``).
     ``lineage_id`` is kept by the copy of the revision, its own identifier at the creation of the
     structure (WF-DAT-0030). The date its
     planning starts on and the instant its dates were computed (EP-06, #2170) are null for a row

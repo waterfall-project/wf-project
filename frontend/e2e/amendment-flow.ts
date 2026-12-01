@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The two gestures of an amendment against the service that the paths of `amendment-service.spec.ts`
- * and of the course of the project manager (`service/project-manager-risks.spec.ts`) both play: prepared
- * from the screen of the revisions, then merged from its banner, as a user does (US-2640, US-2650).
+ * The two gestures of an amendment against the service that the paths of
+ * `amendment-service.spec.ts` and of the course of the project manager
+ * (`service/project-manager-risks.spec.ts`) both play: prepared from the screen of the revisions,
+ * then merged from its banner, as a user does (US-2640, US-2650).
  */
 import { expect, type Page } from "@playwright/test";
 

@@ -58,7 +58,9 @@ export interface KanbanCard {
   readonly completed_on: string | undefined;
   /** Whether every predecessor is completed, as the API says it of a task not started. */
   readonly predecessors_completed: boolean;
-  /** The gestures of the card, in the order of the API; none without the permission to make them. */
+  /**
+   * The gestures of the card, in the order of the API; none without the permission to make them.
+   */
   readonly commands: readonly CardGesture[];
 }
 
@@ -151,9 +153,9 @@ export function unanswered(
 }
 
 /**
- * The columns once the cards the API answered a gesture with replace theirs: a card answered goes to
- * the column of its new state, in the order of the plan, unless the columns read since already hold
- * the node at that version or a later one — the most recent wins, by the counter of the node.
+ * The columns once the cards the API answered a gesture with replace theirs: a card answered goes
+ * to the column of its new state, in the order of the plan, unless the columns read since already
+ * hold the node at that version or a later one — the most recent wins, by the counter of the node.
  */
 export function replaced(
   columns: KanbanColumns,
@@ -182,9 +184,9 @@ export function replaced(
 }
 
 /**
- * The gesture of a card that leads it to a column, as the API lists it: the one available when there
- * is one, else the one that lacks conditions; none when no gesture sends the card to that state —
- * the screen does not say which should (WF-IHM-0090).
+ * The gesture of a card that leads it to a column, as the API lists it: the one available when
+ * there is one, else the one that lacks conditions; none when no gesture sends the card to that
+ * state — the screen does not say which should (WF-IHM-0090).
  */
 export function gestureToward(card: KanbanCard, state: TaskProgress): CardGesture | undefined {
   const leading = card.commands.filter((gesture) => gesture.progress === state);
@@ -272,7 +274,8 @@ export function focusOf(columns: KanbanColumns, id: string, key: string): string
 
 /**
  * The column Shift and a sideways arrow carry a card to (WF-IHM-0100): the neighbouring one, the
- * equivalent of the drag. None past the ends, for another key, or for a card the columns do not hold.
+ * equivalent of the drag. None past the ends, for another key, or for a card the columns do not
+ * hold.
  */
 export function carriedTo(
   columns: KanbanColumns,

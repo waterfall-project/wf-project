@@ -6,8 +6,8 @@
  * tests in the project `node`.
  *
  * A rectangle takes the lane the user placed it in (`DisplayPreferences.timelines`), when it still
- * fits there; the others are stacked automatically, in the order of the plan, each in the first lane
- * where it overlaps no other. The lanes left empty are closed up, the top one being 0.
+ * fits there; the others are stacked automatically, in the order of the plan, each in the first
+ * lane where it overlaps no other. The lanes left empty are closed up, the top one being 0.
  *
  * A rectangle moves from lane to lane, and never into one where it would overlap another: the move
  * is refused, and nothing else moves. Below the last lane there is always an empty one, where a

@@ -27,18 +27,27 @@ export type Gesture =
   | { readonly kind: "delete"; readonly row: BreakdownRow };
 
 /** An element of what is sent: its kind, its pointer, what it is, and how it changes. */
-interface Slot {
+export interface Slot {
   readonly id: string | undefined;
   readonly kind: BreakdownKind;
   readonly pointer: string;
   readonly element: { label: string };
+  /**
+   * The list of what is sent it stands in, among its siblings: the work packages, or those of its
+   * parent.
+   */
+  readonly list: object[];
+  /** The list of what it holds — its order items, its deliverables; none under a deliverable. */
+  readonly children?: object[];
   /** Add an element under it, last; the pointer of the element added. None under a deliverable. */
   readonly add?: (label: string) => string;
   readonly remove: () => void;
 }
 
-/** The work breakdown of a reading as `setWorkBreakdown` writes it: each element, without its mark. */
-function written(reading: WorkBreakdown): WorkPackage[] {
+/**
+ * The work breakdown of a reading as `setWorkBreakdown` writes it: each element, without its mark.
+ */
+export function written(reading: WorkBreakdown): WorkPackage[] {
   return reading.work_packages.map(({ work_package_id, label, order_items }) => ({
     work_package_id,
     label,
@@ -51,7 +60,7 @@ function written(reading: WorkBreakdown): WorkPackage[] {
 }
 
 /** Each element of what is sent, in the order entered, with its pointer. */
-function slots(packs: WorkPackage[]): Slot[] {
+export function slots(packs: WorkPackage[]): Slot[] {
   return packs.flatMap((pack, i): Slot[] => {
     const at = `/work_packages/${String(i)}`;
     return [
@@ -60,6 +69,8 @@ function slots(packs: WorkPackage[]): Slot[] {
         kind: "work_package",
         pointer: at,
         element: pack,
+        list: packs,
+        children: pack.order_items,
         add: (label) =>
           `${at}/order_items/${String(pack.order_items.push({ label, deliverables: [] }) - 1)}`,
         remove: () => packs.splice(i, 1),
@@ -72,6 +83,8 @@ function slots(packs: WorkPackage[]): Slot[] {
             kind: "order_item",
             pointer: under,
             element: item,
+            list: pack.order_items,
+            children: item.deliverables,
             add: (label) =>
               `${under}/deliverables/${String(item.deliverables.push({ label }) - 1)}`,
             remove: () => pack.order_items.splice(j, 1),
@@ -81,6 +94,7 @@ function slots(packs: WorkPackage[]): Slot[] {
             kind: "deliverable",
             pointer: `${under}/deliverables/${String(k)}`,
             element: deliverable,
+            list: item.deliverables,
             remove: () => item.deliverables.splice(k, 1),
           })),
         ];
@@ -89,12 +103,17 @@ function slots(packs: WorkPackage[]): Slot[] {
   });
 }
 
-/** What a gesture sends: the work breakdown, the pointer of the element it adds or renames, its label. */
+/**
+ * What a gesture sends: the work breakdown, the pointer of the element it adds or renames, its
+ * label.
+ */
 export interface Edit {
   readonly sent: BreakdownWrite;
   /** The pointer of the element added or renamed; none for a deletion. */
   readonly at: string | undefined;
-  /** The label of the element the gesture is about, as the reading holds it — not as a row shows it. */
+  /**
+   * The label of the element the gesture is about, as the reading holds it — not as a row shows it.
+   */
   readonly label: string;
 }
 

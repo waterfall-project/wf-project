@@ -4,10 +4,11 @@
  * The reading of the accounts of the identity provider, on the screen of the accounts (US-0370,
  * WF-ADM-0070): the report of the last reading that ended (`getLatestIdentitySync`), asked by an
  * administrator or by the platform at its interval — the accounts created, updated, deactivated,
- * those whose identity it gave back to the provider, the local accounts it removes from it, and what
- * it left as it was, each with its motive, a sentence of the catalogue of the codes of error —; and,
- * for a session that may modify the accounts (`users.write`), the command that asks a new one; and
- * the periodicity of the reading (`getIdentitySyncSchedule`), which the same session sets.
+ * those whose identity it gave back to the provider, the local accounts it removes from it, and
+ * what it left as it was, each with its motive, a sentence of the catalogue of the codes of
+ * error —; and, for a session that may modify the accounts (`users.write`), the command that asks a
+ * new one; and the periodicity of the reading (`getIdentitySyncSchedule`), which the same session
+ * sets.
  *
  * A card under the table of the accounts (`SectionCard`): the command at the right of its title,
  * outlined, its state in its body; the refusal of the command is told at the head of the body.
@@ -20,8 +21,8 @@
  * An account of Waterfall left as it was is named as it reads now, the neutral label for one
  * anonymised since (WF-ADM-0060, #920); a person of the provider without an account by her name and
  * her identifier there, her address when she has one (#918) — save one whose address an account
- * holds, by her identifier and the account as it reads now (#920). Every figure as the API gives it.
- * Every prop is data (défaut n° 12 de `typescript.md`).
+ * holds, by her identifier and the account as it reads now (#920). Every figure as the API gives
+ * it. Every prop is data (défaut n° 12 de `typescript.md`).
  */
 "use client";
 
@@ -80,8 +81,8 @@ function PersonName({ entry }: { readonly entry: Skipped }) {
 }
 
 /**
- * One thing the reading left as it was: who, what, how the provider knows it, and why. A person whose
- * address an account of Waterfall holds (`ALREADY_EXISTS`) keeps nothing of her own but her
+ * One thing the reading left as it was: who, what, how the provider knows it, and why. A person
+ * whose address an account of Waterfall holds (`ALREADY_EXISTS`) keeps nothing of her own but her
  * identifier at the provider: the entry names the account that holds it, as it reads now, and only
  * her identifier when none held it any more (#920).
  */
@@ -191,7 +192,10 @@ function Report({ report }: { readonly report: IdentitySyncReport }) {
   );
 }
 
-/** What a reading of the accounts aims at: the installation, by which its command finds it again (#3404). */
+/**
+ * What a reading of the accounts aims at: the installation, by which its command finds it again
+ * (#3404).
+ */
 const SYNC_AIM = taskAim("identity_sync", INSTALLATION);
 
 /** Ask a reading of the accounts, and hand its task over to the tracker. */
@@ -207,11 +211,11 @@ function StartIdentitySync({
   const t = useTranslations("admin.identitySync");
   const track = useTrackTask();
   const held = useHeldCommand();
-  // Busy from the press to the answer, and lifted in the very update that tells it — not a transition,
-  // whose end would wait for every other async action of the page (#1484).
+  // Busy from the press to the answer, and lifted in the very update that tells it — not a
+  // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
-  // The task of the last reading asked — else, mounted anew, the reading that runs (#3404): the command
-  // waits while it runs (WF-IHM-0080, #3279).
+  // The task of the last reading asked — else, mounted anew, the reading that runs (#3404): the
+  // command waits while it runs (WF-IHM-0080, #3279).
   const [started, setStarted] = useState<string>();
   const found = useRunningTask(SYNC_AIM);
   const running = useTaskRunning(started ?? found);
@@ -247,10 +251,10 @@ function StartIdentitySync({
 
 /**
  * The reading of the accounts of the identity provider in its card, under the table of the accounts
- * (US-2100): its title, the command that asks a new reading at the right of the title — outlined, it
- * is not the principal command of the screen, which creates an account —, to a session that may
- * modify the accounts, and its state in the body: the refusal of the command, the report of the last
- * reading — none until one has ended — and the periodicity.
+ * (US-2100): its title, the command that asks a new reading at the right of the title — outlined,
+ * it is not the principal command of the screen, which creates an account —, to a session that may
+ * modify the accounts, and its state in the body: the refusal of the command, the report of the
+ * last reading — none until one has ended — and the periodicity.
  */
 export function IdentitySync({
   report,

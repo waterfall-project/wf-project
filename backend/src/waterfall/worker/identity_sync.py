@@ -23,7 +23,8 @@ of the administration that change an account take it (``api/users.py``, not thos
 own preferences, avatar and sessions): the reading and such a route never wait each on what the
 other holds.
 The orphans and the identities to give back are told in the report, and the provider is written
-once it is committed, out of any transaction (#669): a reading stopped before writes nothing there,
+once it is committed, out of any transaction (#669) and with no connection of the database lent
+(#977): a reading stopped before writes nothing there,
 and the next one, which finds them again, does. Each identity given back is read again first, in a
 short transaction of its own that locks nothing: a change of the account committed since is what
 the provider gets, and an account anonymised since is left alone (WF-ADM-0060).
@@ -38,7 +39,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, SessionTransaction
 from structlog.contextvars import get_contextvars
 
-from waterfall.core.access_roles.interface import guard_deactivation, lock_administrators
+from waterfall.core.access_roles.interface import (
+    administrators,
+    guard_deactivation,
+    lock_administrators,
+)
 from waterfall.core.users.interface import (
     HeldAccount,
     NotAdmitted,
@@ -48,6 +53,8 @@ from waterfall.core.users.interface import (
     SkippedAddressHeld,
     SkippedPerson,
     SyncReport,
+    admit_all,
+    deactivate_all_unheld,
     deactivate_unheld,
     follow,
     identity_to_restore,
@@ -64,6 +71,7 @@ from waterfall.platform.logs import get_logger, logging_context
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from waterfall.platform.metrics import WorkerMetrics
     from waterfall.platform.settings import ServiceSettings
     from waterfall.platform.tasks import Task
 
@@ -84,18 +92,27 @@ logger = get_logger(__name__)
 class IdentitySync:
     """Read the accounts of the provider, as the worker runs a task ``identity_sync``."""
 
-    def __init__(self, admin: KeycloakAdmin, grace: timedelta = GRACE) -> None:
+    def __init__(
+        self, admin: KeycloakAdmin, grace: timedelta = GRACE, metrics: WorkerMetrics | None = None
+    ) -> None:
         self.admin = admin
         self.grace = grace
+        self.metrics = metrics
 
     @classmethod
-    def of(cls, settings: ServiceSettings) -> IdentitySync:
+    def of(cls, settings: ServiceSettings, metrics: WorkerMetrics | None = None) -> IdentitySync:
         """Reach the provider the settings name, as the service account of its realm."""
-        return cls(KeycloakAdmin(Keycloak(settings), settings))
+        return cls(KeycloakAdmin(Keycloak(settings), settings), metrics=metrics)
 
     def __call__(self, session: Session, task: Task) -> dict[str, Any]:
-        """Read, follow, deactivate; keep the report, remove the orphans once it is committed."""
-        self.admin.synchronize_directories()
+        """Read, follow, deactivate; keep the report, remove the orphans once it is committed.
+
+        The entries of the directories the provider failed to synchronise are counted in the
+        metrics of the worker as soon as it says them, whatever the reading becomes (#917).
+        """
+        failed = self.admin.synchronize_directories()
+        if self.metrics is not None:
+            self.metrics.directories_failed(failed)
         listed = self.admin.list_accounts()
         known = known_subjects(session)
         people: list[ProviderAccount] = []
@@ -241,12 +258,23 @@ def write_accounts(
 ) -> Written:
     """Follow the persons, then deactivate the accounts no longer held; tell what was written.
 
-    Under the lock of the rule, taken before any row: each deactivation runs under the guard of the
-    last administrator, who is kept and reported (WF-ADM-0120).
+    Under the lock of the rule, taken before any row: the accounts to create are created all at
+    once, the deactivation of an administrator runs under the guard of the last one, who is kept
+    and reported (WF-ADM-0120), and the others, which take no administration away, are deactivated
+    all at once. The journal therefore inscribes the creations first, in a block, and the
+    deactivations of the accounts that are not administrators before those of the administrators:
+    not the actions in the order the accounts were read.
     """
     lock_administrators(session)
     written = Written()
+    # The accounts the provider holds that Waterfall has not are created all at once, then the
+    # others followed one by one: the journal inscribes the creations first, in a block.
+    created = admit_all(session, people, at)
+    written.counts["created"] += len(created)
     for person in people:
+        if person.subject in created:
+            created.remove(person.subject)
+            continue
         followed = follow(session, person, at)
         if isinstance(followed, NotFollowed):
             code = REPORTED.get(followed.reason)
@@ -258,7 +286,14 @@ def write_accounts(
         written.counts[followed] += 1
         if followed == "restored":
             written.restorable.append(person.subject)
+    # Only the deactivation of an administrator can leave the installation without one: the
+    # others are deactivated all at once, and those under the guard one by one (WF-ADM-0120).
+    administration = administrators(session)
+    others = [account for account in unheld if account.user_id not in administration]
+    written.counts["deactivated"] += deactivate_all_unheld(session, others, at)
     for account in unheld:
+        if account.user_id not in administration:
+            continue
         try:
             with session.begin_nested(), guard_deactivation(session):
                 deactivated = deactivate_unheld(session, account, at)
@@ -276,25 +311,40 @@ def after_commit(session: Session, action: Callable[[], None]) -> None:
     Not at the release of a savepoint of it, nor if the transaction it is registered in is rolled
     back: neither the savepoint active then, nor any it is within, nor the root. A savepoint rolled
     back under a root then committed — the worker's run of a task that fails — undoes the action.
-    The session ends with its transaction (``Database.transaction``): the action runs once.
+    It runs once the root transaction has ended, its connection given back to the pool: what it
+    asks of Keycloak holds no connection of the database (#977), where the event ``after_commit``
+    fires before SQLAlchemy gives it back. It runs once: the root ends once.
+
+    A session with no transaction begun has no end to wait for: the action would never run, so it
+    is refused (``RuntimeError``) rather than dropped in silence.
     """
     context = get_contextvars()
     registered = session.get_nested_transaction() or session.get_transaction()
-    within: set[SessionTransaction] = set()
+    within: list[SessionTransaction] = []
     while registered is not None:
-        within.add(registered)
+        within.append(registered)
         registered = registered.parent
+    if not within:
+        message = "after_commit is registered in a session with no transaction begun"
+        raise RuntimeError(message)
+    root = within[-1]
     undone = False
+    committed = False
 
     def undo(_session: Session, rolled_back: SessionTransaction) -> None:
         nonlocal undone
         undone = undone or rolled_back in within
 
-    def run(committed: Session) -> None:
-        if undone or committed.get_nested_transaction() is not None:
+    def note(committing: Session) -> None:
+        nonlocal committed
+        committed = committed or committing.get_nested_transaction() is None
+
+    def run(_session: Session, ended: SessionTransaction) -> None:
+        if ended is not root or undone or not committed:
             return
         with logging_context(**context):
             action()
 
     event.listen(session, "after_soft_rollback", undo)
-    event.listen(session, "after_commit", run)
+    event.listen(session, "after_commit", note)
+    event.listen(session, "after_transaction_end", run)

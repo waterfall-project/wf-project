@@ -86,8 +86,9 @@ interface TimelineShown {
 }
 
 /**
- * The head of the screen — the timelines and their commands, as the project lists `manage_timelines`
- * —, and the tasks of the one shown, drawn here and given way once it is deleted (`TimelineBody`).
+ * The head of the screen — the timelines and their commands, as the project lists
+ * `manage_timelines` —, and the tasks of the one shown, drawn here and given way once it is deleted
+ * (`TimelineBody`).
  */
 function TimelinesScreen({
   project,
@@ -129,7 +130,6 @@ function TimelinesScreen({
         <PageHeader
           title={t("functions.timelines")}
           icon={LEAF_ICONS["FBS-4.3.1"]}
-          density={LEAF_DENSITY["FBS-4.3.1"]}
           subtitle={t("timelines.summary")}
           actions={
             timelines.length === 0 && offer === undefined ? undefined : (

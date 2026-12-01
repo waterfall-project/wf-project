@@ -5,12 +5,12 @@
  * horizon, its threshold of under-load and the node of organisation of its perimeter — display
  * preferences (WF-ADM-0040), kept as the settings of a grid are (WF-IHM-0060): under a key of its
  * own, in the `filters` of its `GridPreferences`, each parameter under the name of the address with
- * its value as text. The address stays the truth of the screen: a setting it names — even empty, "by
- * default" — stands, one it leaves out takes the value kept, which the page restores, on the server,
- * by redirecting to the address that names it (`restoredWorkload`). The node being a parameter of
- * the perimeter other views share, an address that names it alone still finds the horizon and the
- * threshold kept. The other parameters of the perimeter — the states, the period, the date of
- * calculation — are shared with the other views of the portfolio, and kept by none.
+ * its value as text. The address stays the truth of the screen: a setting it names — even empty,
+ * "by default" — stands, one it leaves out takes the value kept, which the page restores, on the
+ * server, by redirecting to the address that names it (`restoredWorkload`). The node being a
+ * parameter of the perimeter other views share, an address that names it alone still finds the
+ * horizon and the threshold kept. The other parameters of the perimeter — the states, the period,
+ * the date of calculation — are shared with the other views of the portfolio, and kept by none.
  *
  * Pure, and neither server nor client: the page restores, the screen records (`kept-workload.tsx`).
  */
@@ -22,7 +22,9 @@ import { AS_OF, FROM, HORIZON, ORG_NODE, STATES, THRESHOLD, TO } from "./address
 /** The three settings, under the names of the address. */
 const SETTINGS = [HORIZON, THRESHOLD, ORG_NODE];
 
-/** The key the preferences of the aggregated workload are kept under, as `portfolio_projects` is. */
+/**
+ * The key the preferences of the aggregated workload are kept under, as `portfolio_projects` is.
+ */
 export const WORKLOAD_KEY = "portfolio_workload";
 
 /** The route of the aggregated workload. */
@@ -44,10 +46,10 @@ export const WORKLOAD_KEPT: KeptReading = {
 const SHARED = [STATES, FROM, TO, AS_OF] as const;
 
 /**
- * The address of the settings kept, setting by setting: one the address does not name takes the value
- * kept for it, if any; one it names, even empty — "by default" —, stands as written. None when no
- * setting the address leaves out has a value kept, which ends the redirection: the address then names
- * every setting restored. The shared parameters of the address are carried over.
+ * The address of the settings kept, setting by setting: one the address does not name takes the
+ * value kept for it, if any; one it names, even empty — "by default" —, stands as written. None
+ * when no setting the address leaves out has a value kept, which ends the redirection: the address
+ * then names every setting restored. The shared parameters of the address are carried over.
  */
 export function restoredWorkload(
   search: SearchParameters,

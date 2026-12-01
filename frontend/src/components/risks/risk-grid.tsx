@@ -4,11 +4,11 @@
  * The configuration of the grid of the risks (WF-RIS-0040), the register of the risks of the
  * project as the revision read holds them: for each risk, its label, its probability, its
  * severity, the amount of its provision — for a risk occurred or dismissed, the provision it bore
- * in the reference revision —, its cost at the occurrence when it occurred (WF-RIS-0010) and, beside
- * it, what the lines that came of it cost now (`occurred_reestimated_amount`, WF-RIS-0050), its
- * state and the date of its last review, and the cell of the matrix that colours it. The same
- * dense grid as the planning and the estimate: another configuration, read only — a risk is
- * entered by the epic of the risks (EP-08).
+ * in the reference revision —, its cost at the occurrence when it occurred (WF-RIS-0010) and,
+ * beside it, what the lines that came of it cost now (`occurred_reestimated_amount`, WF-RIS-0050),
+ * its state and the date of its last review, and the cell of the matrix that colours it. The same
+ * dense grid as the planning and the estimate: another configuration, read only — a risk is entered
+ * by the epic of the risks (EP-08).
  *
  * Each column but the cell of the matrix sorts by the column of the contract of the same name, the
  * server sorting (WF-IHM-0130) — the reestimated amount too (`occurred_reestimated_amount`, whose

@@ -25,8 +25,8 @@ vi.mock("next/navigation", async (original) => ({
 const CODE = "org_code";
 
 /**
- * The filter of the code of the nodes, under the address that filters on a code, on its own: it keeps
- * the address last asked itself, outside of a screen that shares one.
+ * The filter of the code of the nodes, under the address that filters on a code, on its own: it
+ * keeps the address last asked itself, outside of a screen that shares one.
  */
 function filter(value: string | undefined) {
   return (
@@ -117,7 +117,8 @@ describe("the filter of a list on a text", () => {
   it("shows a code sent on while the one before was on its way as the address writes it, once it arrives (#557)", async () => {
     const { rerender } = render(filter(undefined));
     await userEvent.type(field(), "ELEC{Enter}");
-    // Typed on and sent before the server answers: the second code arrives in the place of the first.
+    // Typed on and sent before the server answers: the second code arrives in the place of the
+    // first.
     await userEvent.type(field(), "-TRIC  {Enter}");
     expect(lastAddress()).toBe("/reference/resources?org_code=ELEC-TRIC");
     page.search = "org_code=ELEC-TRIC";

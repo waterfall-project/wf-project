@@ -154,12 +154,12 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   // The category of a line of labour is computed from its role (WF-DEV-0020): the cell is read
   // only, and the keyboard goes along the row to the role.
   await expect(cellAt(grid, LINE, at.role)).toBeFocused();
-  // The role, from its list opened by Enter.
+  // The role, searched by a few letters in the cell opened by Enter (US-3660): Enter picks the
+  // role found, Tab validates it and goes along the row.
   await page.keyboard.press("Enter");
   await page.keyboard.type("Ingénieur");
-  await expect(page.getByRole("combobox", { name: "Rôle" })).toHaveValue(
-    "01926f3a-7c00-7000-8000-000000000451",
-  );
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Rôle" })).toHaveValue(/Ingénieur électricien$/);
   await page.keyboard.press("Tab");
   await expect(cellAt(grid, LINE, at.quantity)).toBeFocused();
   await page.keyboard.type("2");
@@ -286,9 +286,10 @@ test("opens the entry of the effort on a digit typed, and the refusal of the amo
 });
 
 // The remaining to commit of the same revision is entered where the estimate of its main structure
-// is not: the main structure lists `edit_remaining` available (WF-RAE-0040). Row 10 is a line of labour,
-// « Raccordement des borniers » (`test_the_marks_the_journeys_read`); its figures are re-estimated
-// by `setLineRemaining`, whose first example the fake back serves whatever was written.
+// is not: the main structure lists `edit_remaining` available (WF-RAE-0040). Row 10 is a line of
+// labour, « Raccordement des borniers » (`test_the_marks_the_journeys_read`); its figures are
+// re-estimated by `setLineRemaining`, whose first example the fake back serves whatever was
+// written.
 const REMAINING = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;
 const REMAINING_LINE = 10;
 

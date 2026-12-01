@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The tooltip of a command (US-0580, #1071): beside a button, a link or an item of a menu, its name,
- * a sentence that says what it does, the keys that press it, and, the command unavailable, the
- * condition it lacks (WF-IHM-0090). Every button of the application bears one; none bears a
+ * The tooltip of a command (US-0580, #1071): beside a button, a link or an item of a menu, its
+ * name, a sentence that says what it does, the keys that press it, and, the command unavailable,
+ * the condition it lacks (WF-IHM-0090). Every button of the application bears one; none bears a
  * `title`, which the browser shows late, unstyled, and never on the focus of the keyboard.
  *
  * The sentence comes translated: the help the catalogue holds for a command —
@@ -12,11 +12,11 @@
  * of inflation names its year of reference and its rate. An item of a menu takes it from
  * `MenuCommand`, which writes its name and its keys once.
  *
- * The keys are written once, as `aria-keyshortcuts` names them (`shortcut.ts`): the tooltip sets the
- * attribute on the control and shows the same keys in `<kbd>`, the way of the workstation — Cmd on a
- * Mac, Ctrl elsewhere —, so that the two never part. A command unavailable is marked `aria-disabled`,
- * never `disabled`, which would take it out of the reach of the pointer and of the keyboard: it is
- * hovered and focused, and its tooltip says why it waits.
+ * The keys are written once, as `aria-keyshortcuts` names them (`shortcut.ts`): the tooltip sets
+ * the attribute on the control and shows the same keys in `<kbd>`, the way of the workstation — Cmd
+ * on a Mac, Ctrl elsewhere —, so that the two never part. A command unavailable is marked
+ * `aria-disabled`, never `disabled`, which would take it out of the reach of the pointer and of the
+ * keyboard: it is hovered and focused, and its tooltip says why it waits.
  *
  * WCAG 1.4.13: the tooltip opens on hover as on the focus of the keyboard, closes by Escape, the
  * focus left where it is, and stays open while the pointer passes over it; open, it describes its
@@ -54,8 +54,8 @@ export type CommandHelp = {
 }[keyof Catalogue["commands"]];
 
 /**
- * How long the pointer rests on a command before its tooltip opens: long enough for a bar crossed on
- * the way elsewhere to open none. The focus of the keyboard opens it at once.
+ * How long the pointer rests on a command before its tooltip opens: long enough for a bar crossed
+ * on the way elsewhere to open none. The focus of the keyboard opens it at once.
  */
 const HOVER_DELAY_MS = 300;
 

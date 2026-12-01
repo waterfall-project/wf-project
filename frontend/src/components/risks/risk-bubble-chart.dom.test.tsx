@@ -5,9 +5,7 @@ import type { ScatterSeriesOption } from "echarts/charts";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateChartPreferences } from "@/api/actions/preferences";
 import type { components } from "@/api/generated/schema";
-import type { Settled } from "@/api/problem";
 import { FADED, type ChartPalette, type ChartProps } from "@/components/chart/chart";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
@@ -32,9 +30,6 @@ vi.mock("@/components/chart/chart", async (original) => {
     },
   };
 });
-
-// The server action that keeps the state of the chart: what it is asked, and the answer a test gives.
-vi.mock("@/api/actions/preferences", () => ({ updateChartPreferences: vi.fn() }));
 
 // The instance of the screen is the real one; the instances made and released are counted. The
 // image is drawn on a canvas, which the simulated document does not paint: an instance in its
@@ -124,7 +119,7 @@ const PROVENANCE = {
 };
 
 /** The matrix of a project in English. */
-function project(matrix: RiskMatrix = MATRIX, folded = true) {
+function project(matrix: RiskMatrix = MATRIX) {
   charts.props = [];
   return render(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
@@ -132,13 +127,15 @@ function project(matrix: RiskMatrix = MATRIX, folded = true) {
         matrix={matrix}
         provenance={PROVENANCE}
         computedAt="2026-06-03T14:05:00Z"
-        folded={folded}
       />
     </NextIntlClientProvider>,
   );
 }
 
-/** The option the chart drew, in the palette above, with the series of zones, of the grid and of bubbles. */
+/**
+ * The option the chart drew, in the palette above, with the series of zones, of the grid and of
+ * bubbles.
+ */
 function drawn() {
   const option = charts.props.at(-1)?.option(PALETTE);
   const series = [option?.series].flat() as ScatterSeriesOption[];
@@ -159,8 +156,6 @@ roomForCharts();
 
 beforeEach(() => {
   router.push.mockClear();
-  vi.mocked(updateChartPreferences).mockReset();
-  vi.mocked(updateChartPreferences).mockResolvedValue({ kind: "done", data: null });
 });
 
 afterEach(() => {
@@ -175,7 +170,7 @@ describe("the risk matrix as a bubble chart", () => {
     // The one risk identified of the example is in the watch zone: the occurred and the dismissed
     // ones are not drawn, and the colour is the one of the zone the server rendered (WF-ARC-0020).
     expect(bubbles.map((each) => [each.type, each.name, each.symbol, each.color])).toEqual([
-      ["scatter", "Watch", "diamond", "zone-watch"],
+      ["scatter", "Watch", "circle", "zone-watch"],
     ]);
     // Placed at the values of the point, the strings of the API as they are, never rounded to a
     // cell nor read as floats.
@@ -222,13 +217,13 @@ describe("the risk matrix as a bubble chart", () => {
     for (const bubble of bubbles) expect(gridZ).toBeLessThan((bubble as { z: number }).z);
   });
 
-  it("gives the bubbles of each zone the colour of the zone the server rendered and a shape of its own, so that a zone is told without its colour [WF-RIS-0040-A, WF-IHM-0070-A]", () => {
+  it("gives the bubbles of each zone the colour of the zone the server rendered, all of them round: the zone is told without its colour by its name and its stroke [WF-RIS-0040-A, WF-IHM-0070-A, US-3810]", () => {
     project(IDENTIFIED);
     const { bubbles } = drawn();
     expect(bubbles.map((each) => [each.name, each.symbol, each.color])).toEqual([
       ["Nominal", "circle", "zone-nominal"],
-      ["Watch", "diamond", "zone-watch"],
-      ["Alert", "triangle", "zone-alert"],
+      ["Watch", "circle", "zone-watch"],
+      ["Alert", "circle", "zone-alert"],
     ]);
   });
 
@@ -248,15 +243,55 @@ describe("the risk matrix as a bubble chart", () => {
     expect(tooltip.formatter({ data: { id: AUTOMATON } })).toBe("");
   });
 
-  it("sizes a bubble by the severity in amount, within bounds, the heaviest risk the largest bubble [WF-RIS-0040-A]", () => {
+  it("sizes the diameter of a bubble in proportion to the severity in amount, the heaviest risk the largest bubble, none under the minimum [WF-RIS-0040-A, US-3810]", () => {
+    // 1 000, 2 000 and 3 000: the heaviest is 40, the second two thirds of it, the lightest a third
+    // of it, 13.33, above the minimum of 12.
     project(IDENTIFIED);
-    const sizes = drawn().bubbles.flatMap((each) =>
+    const sizes = Object.fromEntries(
+      drawn().bubbles.flatMap((each) =>
+        (each.data as { id: string; symbolSize: number }[]).map(
+          ({ id, symbolSize }) => [id, symbolSize] as const,
+        ),
+      ),
+    );
+    expect(sizes["risk-2"]).toBe(40);
+    expect(sizes["risk-1"]).toBeCloseTo(80 / 3, 5);
+    expect(sizes["risk-0"]).toBeCloseTo(40 / 3, 5);
+    const lightest = {
+      ...IDENTIFIED,
+      points: IDENTIFIED.points.map((point, rank) => ({
+        ...point,
+        severity_amount: ["1", "1000", "100000"][rank] ?? "1",
+      })),
+    };
+    cleanup();
+    project(lightest);
+    const small = drawn().bubbles.flatMap((each) =>
       (each.data as { symbolSize: number }[]).map(({ symbolSize }) => symbolSize),
     );
-    expect(sizes).toHaveLength(3);
-    expect(Math.max(...sizes)).toBe(40);
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
-    expect(new Set(sizes).size).toBe(3);
+    // A severity far under the heaviest keeps a bubble that can be seen and clicked.
+    expect(Math.min(...small)).toBe(12);
+    expect(Math.max(...small)).toBe(40);
+  });
+
+  it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810, WF-RIS-0040-A]", () => {
+    project();
+    const bubble = screen.getByRole("img", { name: "Risque de reprise du câblage, Watch zone" });
+    expect(bubble).toHaveAttribute("data-slot", "chart-mark");
+    expect(bubble.className).toContain("pointer-events-none");
+    expect(bubble.style.width).toBe("40px");
+    expect(bubble.style.height).toBe("40px");
+    cleanup();
+    render(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+        <PortfolioRiskMatrix matrix={RISKS.matrix} scope={RISKS.scope} />
+      </NextIntlClientProvider>,
+    );
+    const marks = document.querySelectorAll("[data-slot='chart-mark']");
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) {
+      expect(mark.getAttribute("aria-label")).toMatch(/, (Nominal|Watch|Alert) zone$/);
+    }
   });
 
   it("draws the sixteen zones as areas under the bubbles, from the bounds of the levels the server gives, the last level up to the end of the axis [WF-RIS-0040-A]", () => {
@@ -278,7 +313,8 @@ describe("the risk matrix as a bubble chart", () => {
       { name: "Alert", xAxis: 0.6, yAxis: 0.1 },
       { xAxis: 1, yAxis: axis.max },
     ]);
-    // The axis reaches over the heaviest bubble of all, the dismissed one included (the automation engineer, 17.07 %), and the end of the last level.
+    // The axis reaches over the heaviest bubble of all, the dismissed one included (the automation
+    // engineer, 17.07 %), and the end of the last level.
     expect(axis.max).toBeGreaterThan(0.1707);
     expect(zones).toMatchObject({ silent: true, data: [] });
   });
@@ -378,7 +414,9 @@ describe("the risk matrix as a bubble chart", () => {
     expect((drawn().option?.yAxis as { max: number }).max).toBe(reference);
   });
 
-  /** The count the table of the counts gives at a level of probability and the first of severity. */
+  /**
+   * The count the table of the counts gives at a level of probability and the first of severity.
+   */
   function countAtLowestSeverity(probabilityLevel: number): string {
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     // Two rows of heads, then the levels of probability from the highest down to the first.
@@ -398,8 +436,8 @@ describe("the risk matrix as a bubble chart", () => {
     const { bubbles, option, zones } = drawn();
     expect(bubbles.map((each) => each.data)).toEqual([[]]);
     expect(zones?.markArea?.data).toHaveLength(16);
-    // The lowest level of severity holds the risks at probabilities 0.4 and 0.3 (level 3), and 0.05 (level 1);
-    // a cell counts only the identified ones (#1395): one at level 3, none at level 1.
+    // The lowest level of severity holds the risks at probabilities 0.4 and 0.3 (level 3), and 0.05
+    // (level 1); a cell counts only the identified ones (#1395): one at level 3, none at level 1.
     expect(countAtLowestSeverity(3)).toBe("1");
     expect(countAtLowestSeverity(1)).toBe("0");
     // No ratio to lay out: the top of the axis is the one of the last level alone, a number.
@@ -454,7 +492,8 @@ describe("the risk matrix as a bubble chart", () => {
         "1 risk is not drawn: its severity cannot be set as a share of the base of the project — No reference budget.",
       ),
     ).toBeInTheDocument();
-    // The highest ratio is gone from the axis, which falls back on the last level and stays a number.
+    // The highest ratio is gone from the axis, which falls back on the last level and stays a
+    // number.
     const max = (drawn().option?.yAxis as { max: number }).max;
     expect(max).toBeCloseTo(0.15);
     // The tooltip of the risk without a bubble says nothing.
@@ -518,84 +557,24 @@ describe("the risk matrix as a bubble chart", () => {
     });
   });
 
-  it("starts folded, makes no instance of the chart until a command unfolds it, and folds it again (#1252)", () => {
+  it("is always drawn, with no command to fold it, and releases its instance with the screen [US-3810]", () => {
     instances.made = 0;
     instances.disposed = 0;
-    project();
-    const drawing = /^Bubble chart of the risks: the probability across/;
-    expect(screen.queryByRole("img", { name: drawing })).not.toBeInTheDocument();
-    expect(instances.made).toBe(0);
-    const unfold = screen.getByRole("button", { name: "Chart" });
-    expect(unfold).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(unfold);
-    expect(screen.getByRole("img", { name: drawing })).toBeInTheDocument();
+    const { unmount } = project();
+    expect(
+      screen.getByRole("img", { name: /^Bubble chart of the risks: the probability across/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chart" })).not.toBeInTheDocument();
     expect(instances.made).toBe(1);
-    const fold = screen.getByRole("button", { name: "Chart" });
-    expect(fold).toHaveAttribute("aria-expanded", "true");
-    expect(fold).toHaveAttribute("aria-controls", screen.getByRole("img", { name: drawing }).id);
-    fireEvent.click(fold);
-    expect(screen.queryByRole("img", { name: drawing })).not.toBeInTheDocument();
-    // One instance made, one released: the fold leaves none behind.
-    expect(instances.made).toBe(1);
+    unmount();
     expect(instances.disposed).toBe(1);
   });
 
-  it("starts unfolded when the account kept it so, and folded when it kept nothing: the state read is the one drawn [WF-RIS-0040-A]", () => {
-    project(MATRIX, false);
-    expect(screen.getByRole("button", { name: "Chart" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("img", { name: /^Bubble chart of the risks/ })).toBeInTheDocument();
-    cleanup();
-    project();
-    expect(screen.getByRole("button", { name: "Chart" })).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("keeps the state under « risk_matrix » at each click, without waiting for the answer, the focus staying on the command", () => {
-    // An answer that never comes: the chart changes at once, and the command stays usable.
-    vi.mocked(updateChartPreferences).mockReturnValue(new Promise<Settled>(() => undefined));
-    project();
-    const command = screen.getByRole("button", { name: "Chart" });
-    command.focus();
-    fireEvent.click(command);
-    expect(updateChartPreferences).toHaveBeenLastCalledWith("risk_matrix", { folded: false });
-    expect(command).toHaveAttribute("aria-expanded", "true");
-    expect(command).toHaveFocus();
-    fireEvent.click(command);
-    expect(updateChartPreferences).toHaveBeenLastCalledWith("risk_matrix", { folded: true });
-    expect(command).toHaveAttribute("aria-expanded", "false");
-    expect(updateChartPreferences).toHaveBeenCalledTimes(2);
-    expect(command).toHaveFocus();
-  });
-
-  it("tells a refusal of the service, which can be dismissed, the chart staying as the user left it [WF-RIS-0040-A]", async () => {
-    vi.mocked(updateChartPreferences).mockResolvedValue({ kind: "unreachable" });
-    project();
-    fireEvent.click(screen.getByRole("button", { name: "Chart" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chart" })).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(screen.getByRole("button", { name: CATALOGUES.en.outcome.dismiss }));
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("folds into another node than the one ECharts styled, which keeps neither its role nor its styles (#1252)", () => {
-    project();
-    fireEvent.click(screen.getByRole("button", { name: "Chart" }));
-    const drawing = screen.getByRole("img", { name: /^Bubble chart of the risks/ });
-    expect(drawing.getAttribute("style")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Chart" }));
-    const folded = document.getElementById(drawing.id);
-    expect(folded).not.toBeNull();
-    expect(folded).not.toBe(drawing);
-    expect(folded?.getAttribute("role")).toBeNull();
-    expect(folded?.getAttribute("style")).toBeNull();
-    expect(folded?.className).toBe("");
-  });
-
-  it("exports a PNG image while the matrix is unfolded, the instance of the screen kept (#1252, WF-IHM-0130-A)", () => {
+  it("exports a PNG image, the instance of the screen kept (WF-IHM-0130-A)", () => {
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => undefined);
     project();
-    fireEvent.click(screen.getByRole("button", { name: "Chart" }));
     instances.images = [];
     fireEvent.click(screen.getByRole("button", { name: "Export as PNG" }));
     expect(instances.images).toHaveLength(1);
@@ -605,7 +584,6 @@ describe("the risk matrix as a bubble chart", () => {
 
   it("describes its drawing in a sentence and breaks no rule of accessibility [WF-IHM-0100-A]", async () => {
     const { container } = project();
-    fireEvent.click(screen.getByRole("button", { name: "Chart" }));
     expect(
       screen.getByRole("img", { name: /^Bubble chart of the risks: the probability across/ }),
     ).toBeInTheDocument();

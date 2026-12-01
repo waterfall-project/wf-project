@@ -32,6 +32,8 @@ The horizon, the threshold and the organisation node live in the address of the 
 
 Every value is the server’s: the load of a role is the sum of the loads of the projects of the perimeter, the total of a month that of the roles, the capacity of the perimeter that of the roles retained. A rate the server cannot calculate says so, with its reason, and is never worth zero. The zones — overload, under-load — are read by their signal, never by the colour alone.
 
+An icon tells the zone: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
+
 ## Keyboard gestures
 
 - `Tab` goes through the filters, the commands of the chart and its tables; a table wider than the window scrolls with the keyboard.

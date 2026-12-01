@@ -42,7 +42,10 @@ export interface BarFilters {
   /** Whether the panel is open. */
   readonly open: boolean;
   readonly onOpen: (open: boolean) => void;
-  /** The parameter of the page of the list the server pages, which lifting a filter takes back to its first. */
+  /**
+   * The parameter of the page of the list the server pages, which lifting a filter takes back to
+   * its first.
+   */
   readonly page: string | undefined;
   /**
    * Every parameter of the address the grid reads as a filter, its search apart: clearing the
@@ -158,12 +161,12 @@ export function FilterPanel({
 }
 
 /**
- * What a lift leaves for the focus: the cross to take once the chips lifted are gone from the address —
- * the next one's, the previous one's for the last —, none for the button of the filters. The focus is
- * given in an effect on the chips the address holds, not at the click: the navigation shows them
- * later, and the cross lifted takes the focus with it (défaut n° 20). The navigation asked, and the
- * address it was asked from, tell one that never arrives: another address shown that still holds
- * the chips — Next dropped it, the history went elsewhere — forgets the lift (#2916).
+ * What a lift leaves for the focus: the cross to take once the chips lifted are gone from the
+ * address — the next one's, the previous one's for the last —, none for the button of the filters.
+ * The focus is given in an effect on the chips the address holds, not at the click: the navigation
+ * shows them later, and the cross lifted takes the focus with it (défaut n° 20). The navigation
+ * asked, and the address it was asked from, tell one that never arrives: another address shown that
+ * still holds the chips — Next dropped it, the history went elsewhere — forgets the lift (#2916).
  */
 interface Lifted {
   readonly gone: readonly string[];
@@ -205,10 +208,10 @@ export function FilterChips({
       // arrive, and nothing is left to give the focus for.
       // The address asked arrives and the chip stays in it (a key rewritten by `liftedInstead`):
       // nothing is left to wait for either, and a later removal is none of this lift's.
-      // An address of the streak that is not its last (Next shows a step of a chain asked before the
-      // first arrived) keeps the chips, and the lift: the last is still to come. The last is the
-      // one the streak ends with now, not the one it ended with when the lift was made: an address
-      // asked since, by another change, is added to the streak the lift shares (#3037).
+      // An address of the streak that is not its last (Next shows a step of a chain asked before
+      // the first arrived) keeps the chips, and the lift: the last is still to come. The last is
+      // the one the streak ends with now, not the one it ended with when the lift was made: an
+      // address asked since, by another change, is added to the streak the lift shares (#3037).
       const step = waiting.asked.streak.has(shown) && shown !== [...waiting.asked.streak].at(-1);
       if (shown !== waiting.from && !step) {
         lifted.current = undefined;
@@ -234,7 +237,8 @@ export function FilterChips({
     const params = all ? [...every, ...liftedParams(gone)] : liftedParams(gone);
     startTransition(() => {
       request((query) => liftedHref(pathname, query, params, page, liftedInstead(gone)));
-      // An address that does not change is no navigation: nothing will arrive to give the focus for.
+      // An address that does not change is no navigation: nothing will arrive to give the focus
+      // for.
       const asked = underWay();
       lifted.current =
         asked === undefined

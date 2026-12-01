@@ -10,6 +10,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { expectAccessible } from "@/test/axe";
 import { pick } from "@/test/check-menu";
+import { pressPadDecimal } from "@/test/numpad";
 
 import type { Bounds, FigureKind } from "./filters";
 import { PendingAddress } from "./pending-address";
@@ -106,6 +107,25 @@ describe("the filter of a list on the bounds of its figures", () => {
     );
     expect(lastAddress()).toBe("/reference/resources?role_monthly_hours_max=1234.5");
   });
+
+  it.each([
+    { locale: "fr", shown: "12,5" },
+    { locale: "en", shown: "12.5" },
+  ] as const)(
+    "types the separator of the language for the decimal key of the pad in an amount, and asks 12.5 [US-3680]",
+    async ({ locale, shown }) => {
+      render(filter(roleColumns(), { locale, kind: "money" }));
+      const least = screen.getByRole("textbox", {
+        name: locale === "fr" ? "Heures par mois, du" : "Heures par mois, from",
+      });
+      await userEvent.type(least, "12");
+      pressPadDecimal(least);
+      await userEvent.type(least, "5");
+      expect(least).toHaveValue(shown);
+      await userEvent.keyboard("{Enter}");
+      expect(lastAddress()).toBe("/reference/resources?role_monthly_hours_min=12.5");
+    },
+  );
 
   it("names each field by the column and the side written beside it", () => {
     render(filter(roleColumns()));
@@ -392,7 +412,8 @@ describe("the entry of the bounds, dated by the address (#553)", () => {
     const most = screen.getByRole("textbox", { name: "Taux horaire, au" });
     await userEvent.type(most, "abc{Enter}");
     expect(router.push).not.toHaveBeenCalled();
-    // The year is still refused, and comes first in the form: the bound typed wrong takes the focus.
+    // The year is still refused, and comes first in the form: the bound typed wrong takes the
+    // focus.
     expect(year).toHaveAttribute("aria-invalid", "true");
     expect(most).toHaveAttribute("aria-invalid", "true");
     await userEvent.keyboard("{Enter}");

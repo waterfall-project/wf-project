@@ -203,7 +203,7 @@ describe("the settings of the costs", () => {
     expect(handed?.grid.meta.total).toBe(150);
     expect(handed?.currency).toBe("EUR");
     expect(handed?.editable).toBe(true);
-    expect(handed?.query).toEqual({ sort: undefined, search: undefined, size: 50 });
+    expect(handed?.query).toEqual({ sort: undefined, search: undefined, size: 10 });
     // The page of the server's size: nothing asked but what the address asks, and the state of
     // the categories by default, the active ones alone.
     expect(queriesOf(RATES)).toEqual([{ is_active: "true" }]);
@@ -605,10 +605,10 @@ describe("the settings of the costs, the size of the pages", () => {
     ["the natures", "GET /reference/cost-types", "type_limit"],
     ["the categories", "GET /reference/cost-categories", "category_limit"],
   ])(
-    "sends the limit of the reading of %s: 50 unasked, the page size asked [WF-IHM-0060-A]",
+    "sends the limit of the reading of %s: 10 unasked, the page size asked [WF-IHM-0060-A]",
     async (_name, route, name) => {
       for (const [search, limit] of [
-        [{}, "50"],
+        [{}, "10"],
         [{ [name]: "25" }, "25"],
       ] as const) {
         server.clients = [];

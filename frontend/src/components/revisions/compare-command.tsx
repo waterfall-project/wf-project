@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * « Comparer à la révision lue », a command of a marked revision of the history (US-2370): a menu of
- * the grids that compare — the planning, the estimate, the remaining to commit — the user may read,
- * each a link to the grid of the revision read with this revision as its base (`base_revision_id`,
- * US-2330). The addresses are built by the screen, by `functionHref`; the texts come translated
- * (défaut n° 12): the component only opens the menu.
+ * « Comparer à la révision lue », a command of a marked revision of the history (US-2370): a menu
+ * of the grids that compare — the planning, the estimate, the remaining to commit — the user may
+ * read, each a link to the grid of the revision read with this revision as its base
+ * (`base_revision_id`, US-2330). The addresses are built by the screen, by `functionHref`; the
+ * texts come translated (défaut n° 12): the component only opens the menu.
  */
 "use client";
 
@@ -20,7 +20,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/** A grid the comparison may be read in: its name, and the address that reads it against the base. */
+/**
+ * A grid the comparison may be read in: its name, and the address that reads it against the base.
+ */
 export interface ComparisonGrid {
   readonly key: string;
   readonly label: string;

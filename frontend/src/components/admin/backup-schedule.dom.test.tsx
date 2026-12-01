@@ -380,7 +380,8 @@ describe("the schedule of the backups", () => {
   });
 
   it("says in one sending a field left empty and a rule a field breaks: a location undeclared and no folder", async () => {
-    // The witness schedule copies to « secours-lyon », which the installation here no longer declares.
+    // The witness schedule copies to « secours-lyon », which the installation here no longer
+    // declares.
     const client = serve();
     const form = await openForm(witness, locations.slice(0, 1));
     const path = within(form).getByRole("textbox", { name: "Dossier dans l’emplacement" });
@@ -621,7 +622,8 @@ describe("the schedule of the backups", () => {
     await vi.waitFor(() => {
       expect(refresh).toHaveBeenCalledOnce();
     });
-    // The page read anew serves the version 2 again — the fake back keeps nothing: the answer stays.
+    // The page read anew serves the version 2 again — the fake back keeps nothing: the answer
+    // stays.
     rerender(inFrench(<BackupScheduleSection schedule={witness} locations={locations} />));
     const facts = screen.getByLabelText("Planification");
     expect(facts).toHaveTextContent("Rétention14 sauvegardes conservées");

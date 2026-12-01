@@ -194,7 +194,7 @@ WAITING_FOR_PARTITIONS = text(
     "AND database = (SELECT oid FROM pg_database WHERE datname = current_database()) "
     "AND (classid::bigint << 32) | objid::bigint = :key"
 )
-FIFTEEN_REVISED = [
+SIXTEEN_REVISED = [
     "cost_structure",
     "estimate_line",
     "node",
@@ -210,8 +210,9 @@ FIFTEEN_REVISED = [
     "structure_reading",
     "task",
     "task_link",
+    "task_link_conflict",
 ]
-SEVENTEEN_BOUND = [
+EIGHTEEN_BOUND = [
     "cost_category",
     "cost_structure",
     "estimate_line",
@@ -227,6 +228,7 @@ SEVENTEEN_BOUND = [
     "subproject",
     "task",
     "task_link",
+    "task_link_conflict",
     "user_account",
     "work_package",
 ]
@@ -273,20 +275,20 @@ def created_alone(database: Database, project_id: UUID) -> None:
         create_project_partitions(session, project_id)
 
 
-def test_the_revised_tables_the_catalogue_partitions_by_project_are_the_fifteen_expected(
+def test_the_revised_tables_the_catalogue_partitions_by_project_are_the_sixteen_expected(
     owner: Engine,
 ) -> None:
     # What the function reads at each call: a table partitioned by another column, or by range,
     # would not be one; a table an epic adds enters by itself, and this list with it — the
-    # indicators of EP-10, the risks of EP-08 and the abandonments of EP-30 among them. The keys of
-    # the fifteen bind seventeen tables, the risks and their evaluations among them, which it locks
-    # besides; a key an epic adds enters too, as the imports' to their structure did (US-3060,
-    # #4139).
+    # indicators of EP-10, the risks of EP-08, the conflicts of EP-32 and the abandonments of EP-30
+    # among them. The keys of the sixteen bind eighteen tables, the risks and their evaluations
+    # among them, which it locks besides; a key an epic adds enters too, as the imports' to their
+    # structure did (US-3060, #4139).
     with owner.connect() as connection:
-        assert connection.scalars(REVISED_TABLES).all() == FIFTEEN_REVISED
-        bound = connection.scalars(BOUND_TABLES, {"revised": FIFTEEN_REVISED}).all()
-        assert bound == SEVENTEEN_BOUND
-        assert locked_tables(connection) == sorted({*FIFTEEN_REVISED, *SEVENTEEN_BOUND})
+        assert connection.scalars(REVISED_TABLES).all() == SIXTEEN_REVISED
+        bound = connection.scalars(BOUND_TABLES, {"revised": SIXTEEN_REVISED}).all()
+        assert bound == EIGHTEEN_BOUND
+        assert locked_tables(connection) == sorted({*SIXTEEN_REVISED, *EIGHTEEN_BOUND})
 
 
 def test_the_creation_takes_the_advisory_lock_of_the_revisions_distinct_from_the_others(

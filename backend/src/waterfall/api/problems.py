@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any, cast
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from psycopg.errors import LockNotAvailable
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
 from waterfall.api.contract.base import PLACED_FAULTS
@@ -104,6 +106,20 @@ def _on_service_error(request: Request, error: Exception) -> JSONResponse:
     return problem_response(request, refusal.status, refusal.code, refusal.params, refusal.fields)
 
 
+def _on_database_error(request: Request, error: Exception) -> JSONResponse:
+    """Answer a lock the database did not give in the time a transaction bounds it to (503).
+
+    The wait of a write of the administration is bounded (#924): beyond, the database does not
+    let the operation through, which is not presented as done. Any other error of the database is
+    the error nobody expected it was, left to the 500 of the middleware.
+    """
+    if not isinstance(cast("OperationalError", error).orig, LockNotAvailable):
+        raise error
+    logger.warning("request.lock_not_obtained")
+    params = {"component": "database"}
+    return problem_response(request, 503, ErrorCode.COMPONENT_UNAVAILABLE, params)
+
+
 def _on_http_error(request: Request, error: Exception) -> JSONResponse:
     status = cast("HTTPException", error).status_code
     if status in {HTTPStatus.NOT_FOUND, HTTPStatus.METHOD_NOT_ALLOWED}:
@@ -190,8 +206,8 @@ def _field_of(fault: Mapping[str, Any]) -> FieldError:
         code = ErrorCode.VALUE_OUT_OF_RANGE
         params[_INCLUSIVE_BOUNDS[kind]] = next(iter(fault["ctx"].values()))
     elif kind in ErrorCode.__members__:
-        # A rule of a body that names its own code of the contract (``PROJECT_CODE_INVALID``): its
-        # context is the parameters of the refusal.
+        # A rule of a body that names its own code of the contract (``VALUE_REQUIRED`` of a blank
+        # code of a subproject): its context is the parameters of the refusal.
         code = ErrorCode(kind)
         params.update(fault.get("ctx", {}))
     elif _is_integer_not_admitted(fault):
@@ -246,5 +262,6 @@ def internal_error_response(request: Request) -> JSONResponse:
 def install_problem_handlers(app: FastAPI) -> None:
     """Route every kind of error of the application to the envelope."""
     app.add_exception_handler(ServiceError, _on_service_error)
+    app.add_exception_handler(OperationalError, _on_database_error)
     app.add_exception_handler(HTTPException, _on_http_error)
     app.add_exception_handler(RequestValidationError, _on_validation_error)

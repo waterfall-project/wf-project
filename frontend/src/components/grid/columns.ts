@@ -8,8 +8,8 @@
  * cells the server computes, and which column of the contract it shows — the name the server sorts
  * it by, and a paste lands on it by —; the totals row reads the totals of the answer, never a sum
  * of the rows (WF-ARC-0020). Whether a column sorts is the grid's to say first: a grid of a tree in
- * the order of its plan sorts none (§3.4, WF-IHM-0060); in one that sorts the lines under each task,
- * a column of the task alone sorts nothing, and says so itself (#526).
+ * the order of its plan sorts none (§3.4, WF-IHM-0060); in one that sorts the lines under each
+ * task, a column of the task alone sorts nothing, and says so itself (#526).
  *
  * Neither server nor client: the page reads the sortable columns of a configuration to check
  * the address, the grid the rest. Its functions stay on the side of the browser, which is why
@@ -26,6 +26,7 @@ import type { Locale } from "@/i18n/locale";
 
 import type { PredecessorsParsed } from "./predecessors-entry";
 import type { GridAddress } from "./query";
+import type { EntryReference } from "./structure-rules";
 
 /**
  * How the value of a cell shows, from the exact string of the contract: as it is (`text`), an
@@ -105,9 +106,9 @@ export interface GridColumn<Row, Sort extends string, Totals> {
   /**
    * The identifying column (`true`): it stays at the start when the grid scrolls sideways, and
    * cannot be hidden. The first of them carries the tree, when the grid has one. Or the column that
-   * stays at the end (`"end"`), the Gantt: it slides over the columns before it as it widens, by the
-   * handle on its left edge, up to the room of the frame less the identifying columns and the widest
-   * other column (US-0530, `endMaxOf`).
+   * stays at the end (`"end"`), the Gantt: it slides over the columns before it as it widens, by
+   * the handle on its left edge, up to the room of the frame less the identifying columns and the
+   * widest other column (US-0530, `endMaxOf`).
    */
   readonly pinned?: boolean | "end";
   /**
@@ -122,10 +123,10 @@ export interface GridColumn<Row, Sort extends string, Totals> {
    */
   readonly compared?: true;
   /**
-   * What the base of a comparison carried in the cell of a row, as the cell would have shown it: the
-   * cell then bears the mark of a value that differs, and gives this on demand (`BaseMark`). None for
-   * a cell whose value does not differ from the base: the grid compares nothing, the server says it
-   * (`ComparedNodeRead.base`, WF-ARC-0020).
+   * What the base of a comparison carried in the cell of a row, as the cell would have shown it:
+   * the cell then bears the mark of a value that differs, and gives this on demand (`BaseMark`).
+   * None for a cell whose value does not differ from the base: the grid compares nothing, the
+   * server says it (`ComparedNodeRead.base`, WF-ARC-0020).
    */
   readonly base?: (row: Row) => ReactNode;
   /**
@@ -161,6 +162,12 @@ export interface GridColumn<Row, Sort extends string, Totals> {
    * `value` then serves the sort offered alone.
    */
   readonly render?: (row: Row) => ReactNode;
+  /**
+   * What its cell draws in the row that stands for a run of rows folded away (`FoldedRunRow`),
+   * given the index of the row shown just after it — the stretch of the links of the Gantt that
+   * cross it —; none, and the cell is blank. Read of a column pinned at the end alone.
+   */
+  readonly runCell?: (before: number) => ReactNode;
   /** What it reads of the totals of the answer, for the totals row; none, and it is blank. */
   readonly total?: (totals: Totals) => CellValue;
   /**
@@ -251,10 +258,10 @@ export interface Choice {
  * What a cell takes (WF-IHM-0040): a text, of `maxLength` characters at most where the contract
  * bounds it, blank only where it may be emptied; a number in the format of the language, which
  * travels as the exact decimal of the contract — an amount keeps two decimals at most —; a whole
- * number, of digits alone, as the contract takes an integer — a number of days —; one of the choices
- * of a list; a duration with the suffix of its unit (WF-PLA-0160); a date of planning in the form the
- * language writes it; the links of a task to its predecessors (WF-PLA-0030), a cell always emptied
- * by a blank text. A cell that may be emptied (`nullable`) writes `null` then.
+ * number, of digits alone, as the contract takes an integer — a number of days —; one of the
+ * choices of a list; a duration with the suffix of its unit (WF-PLA-0160); a date of planning in
+ * the form the language writes it; the links of a task to its predecessors (WF-PLA-0030), a cell
+ * always emptied by a blank text. A cell that may be emptied (`nullable`) writes `null` then.
  */
 export type EntryKind =
   | {
@@ -267,7 +274,9 @@ export type EntryKind =
       readonly type: "duration";
       /** The suffix of a unit in the language of the interface (`enums.DurationUnit`). */
       readonly suffix: (unit: DurationUnit) => string;
-      /** A duration written as the cell shows it: its value, formatted, and the suffix of its unit. */
+      /**
+       * A duration written as the cell shows it: its value, formatted, and the suffix of its unit.
+       */
       readonly written: (value: string, unit: DurationUnit) => string;
     }
   | { readonly type: "date" }
@@ -275,7 +284,8 @@ export type EntryKind =
       readonly type: "predecessors";
       /**
        * Validate the text typed in the language: the links as the value an entry holds, `null`
-       * for none, why the text is not one, or the row numbers to ask first (`predecessors-entry.ts`).
+       * for none, why the text is not one, or the row numbers to ask first
+       * (`predecessors-entry.ts`).
        */
       readonly parse: (text: string, locale: Locale) => PredecessorsParsed;
       /**
@@ -291,7 +301,20 @@ export type EntryKind =
       /** The choices, read by the entry alone: a function, never the list (défaut n° 14). */
       readonly choices: () => readonly Choice[];
       readonly nullable: boolean;
+      /**
+       * Where the reference data allow it, the list is the search of `EntryPicker` (US-3660) in
+       * place of a native list: the role or the category entered, what the reference data are, and
+       * the identifiers the lines the grid has read employ — read by the entry alone.
+       */
+      readonly picker?: EntryPick | undefined;
     };
+
+/** What the search of a role or of a category in a cell is given. */
+export interface EntryPick {
+  readonly kind: "role" | "category";
+  readonly entry: EntryReference;
+  readonly employed: () => readonly string[];
+}
 
 /**
  * A part of a row a write changed without writing it nor answering it whole — the schedule of a
@@ -389,7 +412,9 @@ export interface GridPaste<Row, Sort extends string = string, Totals = unknown> 
    * when the contract does not say, and the server alone judges the block.
    */
   readonly span: (row: Row, column: Sort) => readonly Sort[] | undefined;
-  /** The name of a column of the contract the grid has none for, in the language of the interface. */
+  /**
+   * The name of a column of the contract the grid has none for, in the language of the interface.
+   */
   readonly name: (column: Sort) => string;
 }
 
@@ -428,22 +453,33 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   readonly paged?: boolean;
   /**
    * The names under which the grid writes its sort and its search in the address: those of the
-   * contract when none — a grid alone on its screen —, or its own among several (`prefixedAddress`).
+   * contract when none — a grid alone on its screen —, or its own among several
+   * (`prefixedAddress`).
    */
   readonly address?: GridAddress;
-  /** The number of a row, shown first and pinned, as the API computes it; none, no column. */
+  /**
+   * The number of a row, shown first and pinned: as the API computes it, or as the screen does
+   * when the API numbers none (the tree of the organisation, by place among the nodes shown);
+   * none, no column.
+   */
   readonly rowNumber?: (row: Row) => number;
   /**
    * Whether the grid has the column of the handles though the API numbers no row (#2916/L4): a
    * flat table whose rows are selected, numbered by their place among those shown. Set by the grid
-   * itself (`useSelectedConfig`), never by a screen.
+   * itself (`useSelectedConfig`); a screen that numbers its rows gives `rowNumber` instead.
    */
   readonly handles?: boolean;
   readonly tree?: GridTree<Row>;
   /**
+   * The key of the column that carries the label — the tree, the fold keys, the caption of the
+   * totals, the cursor at the start —, when it is not the first: the planning puts the scheduling
+   * mode before the name, as Microsoft Project does (US-3720). By default, the first column.
+   */
+  readonly labelKey?: string;
+  /**
    * The difference a row bears with the structure it is read against, as the server marks it
-   * (`Node.difference`, US-0500): given, the grid has a column of marks at its start, `+`, `-` or `M`
-   * written on the row, tinted by it; none, and it has no such column. A row with none, or
+   * (`Node.difference`, US-0500): given, the grid has a column of marks at its start, `+`, `-` or
+   * `M` written on the row, tinted by it; none, and it has no such column. A row with none, or
    * unchanged, bears nothing.
    */
   readonly difference?: (row: Row) => RowDifference | null | undefined;
@@ -469,8 +505,8 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   readonly columns: readonly GridColumn<Row, Sort, Totals>[];
   /**
    * What the rows a block pasted creates are: the tasks of a planning — the default —, or the lines
-   * of an estimate; it words the preview of the paste (#2753). The word is the configuration's, never
-   * read from the name of the grid, which only titles it.
+   * of an estimate; it words the preview of the paste (#2753). The word is the configuration's,
+   * never read from the name of the grid, which only titles it.
    */
   readonly creates?: "tasks" | "lines";
   /** How a block pasted from a spreadsheet is written; none, and the grid takes no paste. */
@@ -490,8 +526,8 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   readonly fresher?: ((answered: Row, read: Row) => boolean | undefined) | undefined;
   /**
    * The parameters of the address its screen filters it by, besides its search, kept with its
-   * settings as the address writes them (`kept-filters.ts`, WF-IHM-0060); none, and its screen keeps
-   * no filter.
+   * settings as the address writes them (`kept-filters.ts`, WF-IHM-0060); none, and its screen
+   * keeps no filter.
    */
   readonly filters?: readonly string[] | undefined;
   /**
@@ -505,7 +541,9 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   readonly searchKept?: boolean | undefined;
 }
 
-/** Whether a grid has the column of the row numbers: the API numbers its rows, or it has handles. */
+/**
+ * Whether a grid has the column of the row numbers: the API numbers its rows, or it has handles.
+ */
 export function hasRowNumbers(config: {
   readonly rowNumber?: unknown;
   readonly handles?: boolean;
@@ -527,6 +565,19 @@ export const MIN_WIDTH = 40;
 
 /** The widest a column gets. */
 export const MAX_WIDTH = 800;
+
+/** How far an arrow of the keyboard moves the width of a column or of a pane, in pixels. */
+export const RESIZE_STEP = 16;
+
+/** The widest a column gets: that its configuration allows, else `MAX_WIDTH`. */
+export function widestOf(column: { readonly columnDef: { readonly maxSize?: number } }): number {
+  return column.columnDef.maxSize ?? MAX_WIDTH;
+}
+
+/** A width kept within its bounds — never under `least`, never over `widest` — in whole pixels. */
+export function boundedWidth(width: number, least: number, widest: number): number {
+  return Math.min(widest, Math.max(least, Math.round(width)));
+}
 
 /**
  * The widest a column pinned at the end gets, the room of its frame unknown: that of a window of
@@ -621,4 +672,11 @@ export function offeredColumns<Row, Sort extends string, Totals>(
   return config.comparing === true || config.columns.every((column) => column.compared !== true)
     ? config
     : { ...config, columns: config.columns.filter((column) => column.compared !== true) };
+}
+
+/** The column of a grid that carries its label, and the tree: its `labelKey`, or the first. */
+export function labelColumn<Row, Sort extends string, Totals>(
+  config: GridConfig<Row, Sort, Totals>,
+): GridColumn<Row, Sort, Totals> | undefined {
+  return config.columns.find((column) => column.key === config.labelKey) ?? config.columns[0];
 }

@@ -3,15 +3,16 @@
 /**
  * The commands of the table of the access roles (US-0380, #380), for a session that may modify them
  * (`access_roles.write`): a role created from its label alone, in the dialog that « Nouveau rôle »
- * opens (`role-creation.tsx`) — its permissions are written in the matrix —, and deleted from its row once the deletion is confirmed — a logical deletion
- * (#456), which nothing restores, a predefined role included: a role created again is never
- * predefined —, unavailable while an account holds it, as the server would refuse it
- * (`ACCESS_ROLE_IN_USE`, WF-ADM-0090); its renaming is the entry of its label (`admin-grids.tsx`).
- * What a write did is said in the region of the table, named after it; a refusal, above it by the
- * catalogue of the codes of error, on the reading it was asked from alone (`Reactivations`). The
- * roles answered are shared with the matrix (`RoleAnswers`). The navigations of the page wait for
- * each write, and do not take place when it is refused (`held` of the list, #688). Every prop is
- * data, never a function (défaut n° 12 de `typescript.md`).
+ * opens (`role-creation.tsx`) — its permissions are written in the matrix —, and deleted from its
+ * row once the deletion is confirmed — a logical deletion (#456), which nothing restores, a
+ * predefined role included: a role created again is never predefined —, unavailable while an
+ * account holds it, as the server would refuse it (`ACCESS_ROLE_IN_USE`, WF-ADM-0090); its renaming
+ * is the entry of its label (`admin-grids.tsx`). What a write did is said in the region of the
+ * table, named after it; a refusal, above it by the catalogue of the codes of error, on the reading
+ * it was asked from alone (`Reactivations`). The roles answered are shared with the matrix
+ * (`RoleAnswers`). The navigations of the page wait for each write, and do not take place when it
+ * is refused (`held` of the list, #688). Every prop is data, never a function (défaut n° 12 de
+ * `typescript.md`).
  */
 "use client";
 
@@ -154,11 +155,13 @@ function Deletion({ children }: { readonly children: ReactNode }) {
   // confirmation is closed meanwhile (#688, #889).
   const own = useHeldCommand();
   const held = list?.held ?? own;
-  // The role whose deletion is asked — kept while the confirmation closes —, and whether it is open.
+  // The role whose deletion is asked — kept while the confirmation closes —, and whether it is
+  // open.
   const [asked, setAsked] = useState<{ readonly role: AccessRole; readonly open: boolean }>();
   const answers = useRoleAnswers();
   const raise = useRaise();
-  // A write of the list lost once sent: the list is read anew, and this waits until it is back (US-2240).
+  // A write of the list lost once sent: the list is read anew, and this waits until it is back
+  // (US-2240).
   const reading = useListReading();
   const ask = useCallback((role: AccessRole) => {
     setAsked({ role, open: true });
@@ -277,8 +280,9 @@ export function CreateRole({ variant = "outline" }: { readonly variant?: Princip
 }
 
 /**
- * The deletion of a role, named after it: unavailable while an account holds it, as the server would
- * refuse it, with the condition it lacks; available, it asks for the confirmation of the table.
+ * The deletion of a role, named after it: unavailable while an account holds it, as the server
+ * would refuse it, with the condition it lacks; available, it asks for the confirmation of the
+ * table.
  */
 export function DeleteRole({ role }: { readonly role: AccessRole }) {
   const t = useTranslations("admin.accessRoles");

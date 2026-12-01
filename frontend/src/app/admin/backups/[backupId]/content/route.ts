@@ -4,12 +4,12 @@
  * A backup, downloaded (`downloadBackup`, WF-ADM-0150): the copy out of the platform that protects
  * from its loss, under the permissions of reading and of modifying the backups (`backups.read`,
  * `backups.write`, EP-03/US-0440, #705), which the server judges. The browser calls no API
- * (§4.3.1): the server of Next hands it on as a stream, never held whole in memory — a backup weighs
- * gigabytes —, out of the queue of the server actions
- * (`relay.ts`): bytes, the one type the contract declares, under the name the API gives it
- * (`Content-Disposition`, which the contract requires: `waterfall-backup-`, the instant of the backup
- * and the extension of its archive, EP-14/L42h), of its length when the body comes as it was sent,
- * not encoded, `fetch` handing it on decoded.
+ * (§4.3.1): the server of Next hands it on as a stream, never held whole in memory — a backup
+ * weighs gigabytes —, out of the queue of the server actions (`relay.ts`): bytes, the one type the
+ * contract declares, under the name the API gives it (`Content-Disposition`, which the contract
+ * requires: `waterfall-backup-`, the instant of the backup and the extension of its archive,
+ * EP-14/L42h), of its length when the body comes as it was sent, not encoded, `fetch` handing it on
+ * decoded.
  *
  * What the route cannot hand on — a refusal of the API (403; 404, a backup unknown or not readable
  * alike, WF-ADM-0110; 409, a backup not yet verified, as its command said), the API out of reach,
@@ -22,7 +22,7 @@ import { BAD_GATEWAY, handedOn, mediaType, readFile, sentBack } from "@/api/rela
 import { serverClient } from "@/api/server";
 import { downloadRefusedHref } from "@/components/admin/backup-address";
 import { FROM } from "@/components/tasks/result-refusal";
-import { isIdentifier } from "@/navigation/context";
+import { isUuid } from "@/navigation/context";
 
 /** The one type the contract declares for a backup. */
 const BYTES = "application/octet-stream";
@@ -33,7 +33,7 @@ export async function GET(
   { params }: { params: Promise<{ backupId: string }> },
 ): Promise<Response> {
   const { backupId } = await params;
-  if (!isIdentifier(backupId)) {
+  if (!isUuid(backupId)) {
     return new Response(null, { status: 404 });
   }
   const from = new URL(request.url).searchParams.get(FROM);

@@ -1,36 +1,39 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The cells of the table of the accounts that write it (US-0360, #379), for a session that may modify
- * the accounts, each as the account lists its command (`available_commands`):
+ * The cells of the table of the accounts that write it (US-0360, #379), for a session that may
+ * modify the accounts, each as the account lists its command (`available_commands`):
  *
- * - the state, on a switch, with its word beside it — deactivated or reactivated from the version the
- *   screen holds (`setUserActivation`), never deleted (WF-ADM-0060); the deactivation of the last
- *   administrator is unavailable, as the account lists it (WF-ADM-0120): marked `aria-disabled`,
- *   described by the condition it lacks, and, pressed, saying it in the region of the table;
+ * - the state, on a switch, with its word beside it — deactivated or reactivated from the version
+ *   the screen holds (`setUserActivation`), never deleted (WF-ADM-0060); the deactivation of the
+ *   last administrator is unavailable, as the account lists it (WF-ADM-0120): marked
+ *   `aria-disabled`, described by the condition it lacks, and, pressed, saying it in the region of
+ *   the table;
  * - the access roles, a list of several choices of the roles of the installation, whatever the node
- *   the account is attached to (WF-ADM-0030): each role checked or unchecked writes the roles of the
- *   account (`setUserAccessRoles`), none, one or more (WF-ADM-0050) — the server judges the roles
- *   sent, and refuses by `LAST_ADMINISTRATOR` those that would take its permissions from the last
- *   administrator (WF-ADM-0120);
+ *   the account is attached to (WF-ADM-0030): each role checked or unchecked writes the roles of
+ *   the account (`setUserAccessRoles`), none, one or more (WF-ADM-0050) — the server judges the
+ *   roles sent, and refuses by `LAST_ADMINISTRATOR` those that would take its permissions from the
+ *   last administrator (WF-ADM-0120);
  * - the node of the organisation chart, a drop-down list of the active nodes in the cell of the
- *   « Rattachement » column, or none (`updateUser`, `org_node_id`, from the version the screen holds):
- *   the node a deactivated one the account stays attached to is shown by its label, as the server
- *   resolves it, and not offered once left (WF-REF-0070, WF-ADM-0030); an attachment gives no right;
+ *   « Rattachement » column, or none (`updateUser`, `org_node_id`, from the version the screen
+ *   holds): the node a deactivated one the account stays attached to is shown by its label, as the
+ *   server resolves it, and not offered once left (WF-REF-0070, WF-ADM-0030); an attachment gives
+ *   no right;
  * - the link by which the holder of a local account sets its password (`createPasswordSetupLink`),
- *   and the resending of the invitation, each as the account lists it: none for another account or an
- *   anonymised one, unavailable while it is deactivated (`is_active_account`);
+ *   and the resending of the invitation, each as the account lists it: none for another account or
+ *   an anonymised one, unavailable while it is deactivated (`is_active_account`);
  * - the anonymisation, offered to a deactivated account only and unavailable once it is anonymised,
  *   its reactivation unavailable too (WF-ADM-0060): confirmed first, being irreversible
  *   (`AnonymizeCommand`).
  *
- * While a write of its row is under way, whatever its cell, each is marked busy, and the switch, the
- * roles, the link and the anonymisation unavailable: a press asks nothing (`UserWrites.busy`).
- * The switch waits too while a link is asked or shown (`UserWrites.linking`), as the link waits for a
- * deactivation asked: the invariant holds both ways (#949).
+ * While a write of its row is under way, whatever its cell, each is marked busy, and the switch,
+ * the roles, the link and the anonymisation unavailable: a press asks nothing (`UserWrites.busy`).
+ * The switch waits too while a link is asked or shown (`UserWrites.linking`), as the link waits for
+ * a deactivation asked: the invariant holds both ways (#949).
  *
- * In a dense grid, each is out of the order of tabulation, the grid being one stop: Enter on its cell
- * presses it (`CELL_COMMAND`). Every prop is data, never a function (défaut n° 12 de `typescript.md`).
+ * In a dense grid, each is out of the order of tabulation, the grid being one stop: Enter on its
+ * cell presses it (`CELL_COMMAND`). Every prop is data, never a function (défaut n° 12 de
+ * `typescript.md`).
  */
 "use client";
 
@@ -161,9 +164,9 @@ export function StateSwitch({ user }: { readonly user: User }) {
 }
 
 /**
- * The access roles of an account, and the list of the roles of the installation that attributes them,
- * each checked when the account holds it — the roles asked shown until the server answers; the roles
- * alone when the account lists no attribution, or the session reads no role.
+ * The access roles of an account, and the list of the roles of the installation that attributes
+ * them, each checked when the account holds it — the roles asked shown until the server answers;
+ * the roles alone when the account lists no attribution, or the session reads no role.
  */
 export function RolesCell({
   user,
@@ -305,9 +308,9 @@ export function RolesCell({
  * session may not write the accounts, or the account is anonymised.
  *
  * Only the list shows « CODE · Label » set in by depth: the account lists the label of its node
- * (`org_node_label`) and no code, so the deactivated node kept and the read-only cell show the label
- * alone, as the server names it — a code would have to be looked up in a list that does not hold the
- * deactivated nodes, and the contract is left as it is.
+ * (`org_node_label`) and no code, so the deactivated node kept and the read-only cell show the
+ * label alone, as the server names it — a code would have to be looked up in a list that does not
+ * hold the deactivated nodes, and the contract is left as it is.
  */
 export function AttachmentCell({
   user,
@@ -384,13 +387,14 @@ export function AttachmentCell({
 }
 
 /**
- * The command that asks the link of a local account, as the account lists it (`create_password_link`),
- * named after it — unavailable, by the condition it lacks, while the account is deactivated —; none
- * when the account does not list it: another account sets no password in Waterfall, an anonymised
- * one is withdrawn from the identity provider (WF-ADM-0060), a session without `users.write` reads
- * none. Marked busy while a write of its row is under way, or a link asked or shown — one at a
- * time —, and unavailable the while, or while a deactivation asked is unanswered: no link is given
- * for an account being deactivated (WF-ADM-0140), and a press asks nothing.
+ * The command that asks the link of a local account, as the account lists it
+ * (`create_password_link`), named after it — unavailable, by the condition it lacks, while the
+ * account is deactivated —; none when the account does not list it: another account sets no
+ * password in Waterfall, an anonymised one is withdrawn from the identity provider (WF-ADM-0060), a
+ * session without `users.write` reads none. Marked busy while a write of its row is under way, or a
+ * link asked or shown — one at a time —, and unavailable the while, or while a deactivation asked
+ * is unanswered: no link is given for an account being deactivated (WF-ADM-0140), and a press asks
+ * nothing.
  */
 export function SetupLinkCommand({ user }: { readonly user: User }) {
   const t = useTranslations("admin.users");
@@ -483,7 +487,8 @@ export function ResendInvitationCommand({ user }: { readonly user: User }) {
  * (WF-ADM-0060) —, and nothing when the account does not list it. Pressed, it asks the confirmation
  * of the table, which says the anonymisation irreversible (`UserWrites.anonymize`); unavailable, it
  * says the condition it lacks. Like the switch, it is marked busy while a write of its row is under
- * way, and unavailable the while, or while a reactivation asked is unanswered: a press asks nothing.
+ * way, and unavailable the while, or while a reactivation asked is unanswered: a press asks
+ * nothing.
  */
 export function AnonymizeCommand({ user }: { readonly user: User }) {
   const t = useTranslations("admin.users");

@@ -24,8 +24,15 @@ JSON_BUNDLE := $(API)/waterfall.bundle.json
 COMPOSE_DEV := docker compose -f deploy/compose/compose.dev.yaml
 # Prism is named at the version pinned below: the proxy of `make e2e-service` runs it too. The
 # platform runs under the project of the slot of the worktree (WATERFALL_SERVICE_PROJECT, below).
-COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/compose/compose.service.yaml
+# WATERFALL_KEYCLOAK_LOADED=1 says the image of Keycloak was loaded (load-keycloak): the platform then
+# starts it as it is and never builds it again (ci.yml builds it, service.yml loads it, #4790).
+COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/compose/compose.service.yaml \
+	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml)
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
+# The profiles of the services of that file the platform starts: service-down stops them, and the
+# logs are read under them, Compose leaving out of its commands the services of a profile not given.
+SERVICE_PROFILES = e2e install witness load
+COMPOSE_SERVICE_ALL = $(COMPOSE_SERVICE) $(addprefix --profile ,$(SERVICE_PROFILES))
 # The services of the tests (US-1110), under the project of the slot of the worktree.
 COMPOSE_TEST = docker compose -f deploy/compose/compose.test.yaml -p $(WATERFALL_TEST_PROJECT)
 # The production platform (US-0430), under a local name: Caddy's own authority makes its certificate.
@@ -42,6 +49,7 @@ TOOLS   := tools
 DOC_TOOLS := ../docs/api/tools ../docs/spec/tools
 BACK    := backend
 FRONT   := frontend
+FRONT_LOG = $(FRONT)/.e2e/front.log
 # An address where no API answers: the front builds without reaching one (#131).
 NOWHERE := http://127.0.0.1:9
 PNPM_ENV := NEXT_TELEMETRY_DISABLED=1
@@ -68,9 +76,10 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
-	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-purge service-logs service-down measure-core migrate \
-	build-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service check-service images \
-	production-trial check-production \
+	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
+	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
+	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
+	check-migrations migrations-tests migrations-backup \
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
 	requirements-release screens implementations readmes reuse lint-workflows \
 	lint-shell check slot slot-release e2e-down slots test-services test-services-down \
@@ -78,7 +87,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 	check-contract check-back check-back-static check-back-tests coverage-back-merge lint-back typecheck-back imports-back test-back check-front \
 	check-front-code check-front-e2e check-front-image \
 	install-front lint-front typecheck-front test-front build-front prerendered-front generate-client client-up-to-date generate-server-models server-models-up-to-date catalogs \
-	coverage-back coverage-front roadmap check-roadmap check-measures e2e e2e-durations e2e-measure e2e-browsers e2e-image mirror mirror-sync lot-size measure-reference tracking merge-queue merge-queue-check queue-report \
+	coverage-back coverage-front roadmap check-roadmap check-measures e2e e2e-durations e2e-measure e2e-compat e2e-browsers e2e-chromium e2e-image mirror mirror-sync lot-size measure-reference tracking merge-queue merge-queue-check queue-cancel queue-report \
 	lint-docker changes gate \
 	check-tools clean
 
@@ -104,7 +113,7 @@ SHARD ?=
 # Refused as the Makefile is read, before the installation and the build of the front, which the
 # recipe would otherwise wait for to say so (#3026). Every goal that reaches the paths is named,
 # the families that run them included.
-E2E_PATH_GOALS := e2e e2e-service check-service check-front-e2e check-front check-all check
+E2E_PATH_GOALS := e2e e2e-service e2e-reference e2e-release check-service check-front-e2e check-front check-all check
 ifneq ($(and $(SHARD),$(TESTS),$(filter $(E2E_PATH_GOALS),$(MAKECMDGOALS))),)
 $(error SHARD and TESTS do not combine for the end-to-end paths: the file may be in another part)
 endif
@@ -179,24 +188,34 @@ slot-export = $(foreach name,$(2),$(eval $(1): export $(name) ?= $$(call slot-va
 SLOT_SERVICE := WATERFALL_SERVICE_PROJECT WATERFALL_KEYCLOAK_IMAGE WATERFALL_OPENLDAP_IMAGE \
 	WATERFALL_POSTGRES_PORT WATERFALL_REDIS_PORT WATERFALL_API_PORT WATERFALL_KEYCLOAK_PORT \
 	WATERFALL_MAILPIT_PORT WATERFALL_PROXY_PORT
-SLOT_PATHS := E2E_API_PORT E2E_FRONT_PORT
-$(call slot-export,service-up service-install service-witness service-purge keycloak-authority service-logs service-down service-api-processes \
-	test-keycloak e2e-service,$(SLOT_SERVICE))
+SLOT_PATHS := E2E_API_PORT E2E_FRONT_PORT E2E_METRICS_FRONT_PORT E2E_METRICS_PORT
+$(call slot-export,service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
+	test-keycloak e2e-service e2e-reference,$(SLOT_SERVICE))
 # e2e-down is not tolerant of a worktree without a slot, on purpose: its first command, stop-servers,
 # already stops on "run make slot" (US-1300), because without a slot there are no ports to look at and
 # no load container (named after the slot's project) to stop — nothing was started by this worktree.
 # Being tolerant for the container alone would hide the same refusal one command later (#3429).
 $(call slot-export,e2e-down,WATERFALL_SERVICE_PROJECT)
-$(call slot-export,build-keycloak,WATERFALL_KEYCLOAK_IMAGE)
+# The production platform of the paths of a version (make e2e-release, US-2990): its projects of
+# Compose, its networks and its ports, which e2e-down removes too.
+SLOT_RELEASE := WATERFALL_RELEASE_PROJECT WATERFALL_RELEASE_REGISTRY_PROJECT WATERFALL_RELEASE_NETWORK \
+	WATERFALL_RELEASE_HTTP_PORT WATERFALL_RELEASE_HTTPS_PORT WATERFALL_RELEASE_API_PORT \
+	WATERFALL_RELEASE_KEYCLOAK_PORT WATERFALL_RELEASE_POSTGRES_PORT WATERFALL_RELEASE_PROXY_PORT
+$(call slot-export,e2e-release e2e-down,$(SLOT_RELEASE))
+$(call slot-export,build-keycloak save-keycloak load-keycloak,WATERFALL_KEYCLOAK_IMAGE)
 $(call slot-export,test-services test-services-down,WATERFALL_TEST_PROJECT \
 	WATERFALL_TEST_POSTGRES_PORT WATERFALL_TEST_REDIS_PORT WATERFALL_TEST_STORAGE_PORT)
-$(call slot-export,e2e e2e-measure e2e-service,$(SLOT_PATHS))
+$(call slot-export,e2e e2e-measure e2e-compat e2e-service e2e-reference,$(SLOT_PATHS))
 $(call slot-export,check-front-image,WATERFALL_FRONT_CHECK_IMAGE)
 
 full-only = $(if $(filter full,$(TIER)),$(1))
 # The coverage run executes the same tests: in the full tier it replaces the plain run.
 full-else = $(if $(filter full,$(TIER)),$(1),$(2))
 WFTOOLS := uv run --frozen --project $(TOOLS) python -m wftools
+# A command of Docker that resolves the images of the mirror, tried again when ghcr.io does not answer
+# (#4894); `env` lets it be given variables first, as COMPOSE_SERVICE is. Never read the standard
+# output of a wrapped command (`$(shell …)`, a pipe): retried returns it on the standard error.
+RETRIED := $(WFTOOLS).retried -- env
 # A part of the paths of a shape the plan refuses (i/N, N >= 2) is refused as the Makefile is read
 # too, before the installation and the build of the front, whichever goal of the paths asks for it
 # (#3108): one guard for all of E2E_PATH_GOALS. Two things keep the value from a shell. SHARD_BAD
@@ -270,6 +289,11 @@ test-tools: install-front ## Run the tests of the repository tools (TESTS=<file>
 test-openldap: ## Try the entrypoint of the directory of test on throwaway volumes (needs Docker)
 	@cd $(TOOLS) && uv run --frozen pytest -m openldap -n $(WATERFALL_PROCESSORS) --dist worksteal
 
+# The tests of the chart (deploy/helm/waterfall, US-2800), which render it by Helm: the tools leave
+# them out (the marker chart), the chart family runs them.
+test-chart: kube-tools ## Render the chart and hold what its objects say (US-2800)
+	@cd $(TOOLS) && uv run --frozen pytest -m chart -n $(WATERFALL_PROCESSORS) --dist worksteal
+
 lint-tools: ## Lint and format check of the repository tools
 	@cd $(TOOLS) && uv run --frozen ruff check . $(DOC_TOOLS) \
 		&& uv run --frozen ruff format --check . $(DOC_TOOLS)
@@ -315,6 +339,40 @@ lint-shell: ## Lint the shell scripts
 lint-docker: ## Lint the Dockerfiles
 	@git ls-files '*Dockerfile' | xargs -r uv run --frozen --project $(TOOLS) hadolint
 
+# Helm, kind and kubectl, which PyPI does not hold as it holds the linters above: downloaded at the
+# versions and digests wftools.kubetools pins, kept under the cache of the user, shared by worktrees.
+kube-tools: ## Install Helm, kind, kubectl, promtool, amtool and alertmanager at their pinned versions, under ~/.cache/waterfall/bin
+	@$(WFTOOLS).kubetools
+
+lint-chart: kube-tools ## Lint the chart strictly, with the values of the chain (US-2800)
+	@$(WFTOOLS).chart
+
+# The chart installed on a cluster of kind made for it, from the images of WATERFALL_IMAGE_TAG (the
+# commit by default) built here, bootstrapped, its liveness and the sign-in of its first
+# administrator held, the test of a restoration played as the platform plans it, then deleted
+# (wftools.charttrial). A heavy run: a cluster, Keycloak three times — the test starts its own — and
+# PostgreSQL. The cluster is named after the slot, so that two worktrees never share one.
+chart-trial: export WATERFALL_CHART_CLUSTER ?= waterfall-chart-s$(call slot-value,WATERFALL_SLOT)
+chart-trial: kube-tools ## Install the chart on a throwaway cluster of kind from the images of WATERFALL_IMAGE_TAG (the commit by default, make images first), bootstrap it, hold its liveness, the sign-in of its first administrator and its services without state (one token answered the same by each instance, a worker killed in a marking) and the test of a restoration the platform plans (closed while it runs, gone after), then delete the cluster
+	@$(heavy) $(WFTOOLS).charttrial
+
+# The same chart on the second distribution, k3s in a container, by the very same values: that the
+# chart installs on two distributions without modification (WF-CMP-0020-A, US-2810). It holds the
+# installation, the sign-in of the first administrator and the transport; the rest is held on kind.
+chart-trial-k3s: export WATERFALL_CHART_CLUSTER ?= waterfall-chart-k3s-s$(call slot-value,WATERFALL_SLOT)
+chart-trial-k3s: export WATERFALL_CHART_DISTRIBUTION = k3s
+chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, by the values of kind, from the images of WATERFALL_IMAGE_TAG (make images first), bootstrap it, hold its liveness, the sign-in of its first administrator and its transport, then delete the cluster (WF-CMP-0020-A)
+	@$(heavy) $(WFTOOLS).charttrial
+
+# The upgrade of the chart under load (US-2850): the version N — the last published version that
+# carries the chart, or else the base, BASE, or its nearest first parent whose images are published —
+# installed on a cluster of kind of its own, upgraded to the images of WATERFALL_IMAGE_TAG (make images
+# first) and the chart of the branch, rolled back, upgraded again; not executed, and said so, when the
+# base carries no chart (wftools.chartupgrade). A heavy run, as chart-trial is.
+chart-upgrade: export WATERFALL_CHART_CLUSTER ?= waterfall-upgrade-s$(call slot-value,WATERFALL_SLOT)
+chart-upgrade: kube-tools ## Upgrade the chart from the version N (the last published with a chart, or BASE) to the branch under requests none of which may fail, roll back to N on the schema of N+1, upgrade again and see no migration run twice, on a throwaway cluster of kind
+	@$(heavy) $(WFTOOLS).chartupgrade "$(BASE)"
+
 # Keycloak answers before its realm is applied: the application starts once it does, anew at each
 # start, and stays, to apply it again after a restoration (#955). The root of the authority of its
 # front end is copied out first: a new volume makes a new one. The service of the restoration waits
@@ -323,31 +381,83 @@ lint-docker: ## Lint the Dockerfiles
 # A start that fails prints the log of the control of the volume of PostgreSQL, which says nothing
 # unless it refuses the data of another major version (US-1130): `up --detach` shows no log.
 service-up: ## Start the service platform: PostgreSQL, Redis, the migrations, the API, the worker and its schedule, the service of the restoration, Keycloak in HTTPS and its realm, OpenLDAP, Mailpit (needs the secrets of the guide, "Commandes")
-	@$(COMPOSE_SERVICE) up --build --detach --wait postgres redis api worker scheduler keycloak keycloak-front-end openldap mailpit \
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait postgres redis api worker scheduler keycloak keycloak-front-end openldap mailpit \
 		|| { rc=$$?; $(COMPOSE_SERVICE) logs --no-color --no-log-prefix postgres-volume >&2; exit $$rc; }
 	@$(MAKE) --no-print-directory keycloak-authority
 	@$(COMPOSE_SERVICE) up --detach --wait --force-recreate --no-deps keycloak-realm
-	@$(COMPOSE_SERVICE) up --build --detach --wait restore
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait restore
 
 # The bootstrap of the platform (US-0420), once its realm is applied: the link of the first
 # administrator on the standard output, alone — its image built quietly first, and no terminal,
 # which would mix the logs in —, and nothing on an installation whose administrator has set a
 # password.
 service-install: ## Bootstrap the installation of the service platform, started, and print the link of its first administrator (WATERFALL_ADMIN_EMAIL, WATERFALL_DEFAULT_LANGUAGE, WATERFALL_CURRENCY, WATERFALL_COMPANY_NAME, WATERFALL_TIME_ZONE)
-	@$(COMPOSE_SERVICE) build --quiet install
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install
 	@$(COMPOSE_SERVICE) run --rm --no-TTY install
 
 # The witness (EP-05), once the platform is bootstrapped: the examples of the contract written on it
 # by `waterfall-api load-witness`, as the role of the service; run again, it writes nothing.
 service-witness: ## Load the witness, the examples of the contract (fixtures/api and fixtures/witness), on the service platform, started and bootstrapped
-	@$(COMPOSE_SERVICE) build --quiet witness
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
 	@$(COMPOSE_SERVICE) run --rm --no-TTY witness
 
-# The purge of what expired (EP-06, "La purge"), by hand: the verb the scheduler calls at each
-# interval of WATERFALL_PURGE_INTERVAL, run in the container of the scheduler, which holds its
-# settings. Two purges never run together: the verb takes a lock of its own.
-service-purge: ## Purge what expired on the service platform, started: imports, deposits, exports, history (`waterfall-worker purge`)
-	@$(COMPOSE_SERVICE) exec --no-TTY scheduler waterfall-worker purge
+# The reference set of WF-QUA-0040 (US-2950), on the platform that holds the witness or not: the
+# service `witness` runs `waterfall-api load-reference` in place of `load-witness`, which the command
+# runs first itself. Taken up where it stopped, a project and a month of PRJ-001 each in a transaction
+# of their own; the full set — three hundred projects, a hundred and eighty revisions of PRJ-001,
+# eighteen thousand lines of cost — takes most of an hour. REFERENCE_PROJECTS, REFERENCE_REVISIONS and
+# REFERENCE_COST_LINES say less, for a trial.
+# `waterfall-api check-reference` counts what the platform holds and checks the sums of its portfolio:
+# the volumes of the set are verified there, on the platform, never against fixtures/api/volume/.
+REFERENCE_PROJECTS ?= 300
+REFERENCE_REVISIONS ?= 180
+REFERENCE_COST_LINES ?= 18000
+service-reference: ## Load the reference set (the witness, then the 300 projects and the 180 revisions of PRJ-001) on the service platform, started and bootstrapped; REFERENCE_PROJECTS, REFERENCE_REVISIONS, REFERENCE_COST_LINES for less; taken up where it stopped
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
+	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+
+service-reference-check: ## Check the reference set the service platform holds: its volumes, its identifiers, the sums of its portfolio (same REFERENCE_* variables); ends 1 on a fault
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
+	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api check-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+
+# The reference set kept as a backup (US-2950/L2b, #4114), engendered once per version: its archive and
+# its manifest out of the platform, in REFERENCE_ARCHIVES — a folder of the workstation, shared by its
+# worktrees, readable by its user alone —, named after the version, the seed and the volumes
+# (reference-<version>-<seed>-<projects>-<revisions>-<cost lines>.tar and .manifest.json).
+# service-reference-backup checks the set, has the platform back itself up as its schedule does, without
+# an account, and reads the archive out of the bucket: `waterfall-api backup-reference`, in a container
+# of the worker, under the user of the workstation, the description of the witness read-only.
+# service-reference-restore drops the data of the platform of the slot, makes its databases, restores
+# the archive in them before Keycloak, the API and the worker start (`waterfall-api restore-reference`,
+# in a container of the service of the restoration, as their owners), then starts the platform.
+REFERENCE_ARCHIVES ?= $(HOME)/.local/share/waterfall/reference
+REFERENCE_VOLUMES = --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+service-reference-backup: ## Keep the reference set the service platform holds as a backup, its archive and manifest in REFERENCE_ARCHIVES (~/.local/share/waterfall/reference), named after the version and the seed; same REFERENCE_* variables
+	@mkdir -p $(REFERENCE_ARCHIVES) && chmod 700 $(REFERENCE_ARCHIVES)
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet worker
+	@$(COMPOSE_SERVICE) run --rm --no-TTY --no-deps --user "$$(id -u):$$(id -g)" \
+		--env WATERFALL_WITNESS_PATH=/fixtures/api --volume "$(CURDIR)/fixtures/api:/fixtures/api:ro" \
+		--volume "$(CURDIR)/fixtures/witness:/fixtures/witness:ro" --volume "$(REFERENCE_ARCHIVES):/reference" \
+		worker waterfall-api backup-reference $(REFERENCE_VOLUMES) --into /reference
+
+service-reference-restore: ## Drop the data of the service platform, restore on it the reference set kept in REFERENCE_ARCHIVES (make service-reference-backup) before it starts, then start it; same REFERENCE_* variables
+	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
+	@$(MAKE) --no-print-directory service-down WATERFALL_RESET_DATA=yes
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet migrate restore
+	@$(COMPOSE_SERVICE) run --rm --no-TTY keycloak-database > /dev/null
+	@$(COMPOSE_SERVICE) run --rm --no-TTY migrate
+	@$(COMPOSE_SERVICE) run --rm --no-TTY --no-deps --user "$$(id -u):$$(id -g)" \
+		--volume "$(REFERENCE_ARCHIVES):/reference:ro" \
+		restore waterfall-api restore-reference $(REFERENCE_VOLUMES) --from /reference
+	@$(MAKE) --no-print-directory service-up
+
+# The purge of what expired (EP-06, "La purge"), by hand: the schedule the scheduler calls every five
+# minutes, run in its container with a purge interval of one second, so that the purge is due now;
+# the worker runs the task. No purge is deposited while one is queued or running. The interval of one
+# second is that of the purge alone: a reading of the accounts whose last is older than a day is
+# deposited as well, the schedule depositing whatever is due.
+service-purge: ## Deposit the purge of what expired on the service platform, started: the worker runs it (`waterfall-worker schedule`)
+	@$(COMPOSE_SERVICE) exec --no-TTY --env WATERFALL_PURGE_INTERVAL=1 scheduler waterfall-worker schedule
 
 # The measure of the core in process (US-2210, EP-26, "La mesure"): backend/measure/, which calls the
 # core as the API does, on the database of the service platform of the slot, without HTTP or Keycloak;
@@ -375,6 +485,21 @@ measure-core-run: measure-fresh-witness
 	@cd $(BACK) && PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
 		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON)))
 
+# The measure of the workbooks (US-3190/L2b, EP-33, "Les bornes des classeurs"): backend/measure/workbooks.py,
+# on workbooks it engenders alone (tests/workbook_bombs.py, the writers of the exports, the support of the
+# tests, the prototypes of the specification), each point of a sweep read in a fresh process. No database.
+# Without VECTOR, the vectors of the workbooks engendered, the time the judgment of the archive adds,
+# the members of each parsed into a tree and where the nodes of its tabs lie, and the peak of reading each
+# (US-3190/L3); VECTOR=<vector> COUNTS="<count>..." the peak of the reading along one vector. It takes
+# the workstation for itself alone, as measure-core does, and never fails on a figure.
+.PHONY: measure-workbooks
+measure-workbooks: ## Measure what a workbook engendered costs its reader (US-3190/L2b, L3), the workstation for itself alone: the vectors of the workbooks engendered, the time of the judgment of the archive, the members parsed into a tree, the peak of each; VECTOR=<vector> COUNTS="<count>..." the peak resident size along one vector, READER=openpyxl by openpyxl alone, behind the bounds
+	@cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks \
+		$(if $(VECTOR),sweep $(VECTOR) $(COUNTS) $(if $(READER),--reader $(READER)),books)
+	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks preread)
+	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks members)
+	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks peaks)
+
 # The witness freshly loaded, for a measure: the platform of the slot stopped and its data dropped,
 # started again, bootstrapped (its link discarded) and the witness loaded.
 $(call slot-export,measure-fresh-witness,$(SLOT_SERVICE))
@@ -382,7 +507,7 @@ measure-fresh-witness:
 	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
 	@$(MAKE) --no-print-directory service-down WATERFALL_RESET_DATA=yes
 	@$(MAKE) --no-print-directory service-up
-	@$(COMPOSE_SERVICE) build --quiet install witness
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@$(COMPOSE_SERVICE) run --rm --no-TTY install > /dev/null
 	@$(COMPOSE_SERVICE) run --rm --no-TTY witness
 
@@ -392,15 +517,50 @@ keycloak-authority: ## Copy out of the service platform the root of the authorit
 	@echo "  -> $(KEYCLOAK_AUTHORITY)"
 
 service-logs: ## Print the logs of the services of the platform (SERVICES, all of them by default)
-	@$(COMPOSE_SERVICE) logs --no-color $(SERVICES)
+	@$(COMPOSE_SERVICE_ALL) logs --no-color $(SERVICES)
+
+# The logs the search reads (WF-OBS-0020, US-2900), put in a file — a pipe would pass whatever the
+# reading did, the shell having no pipefail: those of every service of Compose, under all its
+# profiles, the log of the front end of the paths (FRONT_LOG, which Compose does not hold: the
+# server of Next is a web server of Playwright), and those of the bootstrap and of the witness, which
+# e2e-service runs by `run --rm` and whose containers go with their logs (RUN_LOGS, #4395): of the
+# bootstrap, its log alone, its standard output being the link of the first administrator, a token
+# of one use it prints on purpose. A reading that fails fails the search; so does an empty text
+# (logsearch).
+SERVICE_LOGS = $(FRONT)/.e2e/service-logs.txt
+SERVICE_LOGS_OF_WATERFALL = $(FRONT)/.e2e/service-logs-waterfall.txt
+INSTALL_LOG = $(FRONT)/.e2e/install.log
+WITNESS_LOG = $(FRONT)/.e2e/witness.log
+RUN_LOGS = $(INSTALL_LOG) $(WITNESS_LOG)
+service-logs-text = mkdir -p $(FRONT)/.e2e && { $(COMPOSE_SERVICE_ALL) logs --no-color $(SERVICES) && { test ! -f $(FRONT_LOG) || cat $(FRONT_LOG); } && for each in $(RUN_LOGS); do test ! -f $$each || cat $$each; done; } > $(SERVICE_LOGS)
+# A service run once, what it writes kept in a file, then shown: (call run-logged,<service>,<file>,
+# <redirection to the file>) — `2>` for its log alone, `>` then `2>&1` for both its outputs.
+run-logged = { $(COMPOSE_SERVICE) run --rm --no-TTY $(1) $(3); ran=$$?; cat $(2) >&2; [ $$ran -eq 0 ]; }
+service-logs-secrets = $(service-logs-text) && $(WFTOOLS).logsearch secrets $(SERVICE_LOGS)
+# The secrets of the platform of service, by their values, in every file git tracks (WF-SEC-0010,
+# US-2840): e2e-service, which the chain plays with them, searches them there too. Those values
+# alone: neither the shapes of the tokens, nor the password of the paths, a constant of the
+# repository (FIXED_SECRETS), nor the values a workflow sets in clear, those of a workstation, public
+# (wftools.logsearch, chain_values): under the chain, it searches nothing and says so.
+repository-secrets = $(WFTOOLS).logsearch repository
+service-logs-check = mkdir -p $(FRONT)/.e2e && $(COMPOSE_SERVICE_ALL) logs --no-color api worker scheduler restore > $(SERVICE_LOGS_OF_WATERFALL) && $(WFTOOLS).logsearch fields $(SERVICE_LOGS_OF_WATERFALL)
+service-logs-search: ## Search the logs of the platform and the log of the front of the last e2e-service for the secrets and tokens known; CORRELATION=<identifier>: the story of an identifier instead (its lines, and those of the deposit, the import and the task they name). The front log is the last run's, kept until e2e-service empties it
+	@$(if $(CORRELATION),$(service-logs-text) && $(WFTOOLS).logsearch follow $(CORRELATION) $(SERVICE_LOGS),$(service-logs-secrets))
+
+service-logs-fields: ## Check that every record of the logs of the API, the worker, its schedule and the service of the restoration carries its correlation identifier, its author and its severity (WF-OBS-0020, US-2900)
+	@$(service-logs-check)
 
 service-down: ## Stop the service platform, the proxy of e2e-service and the load of make measure-version included; WATERFALL_RESET_DATA=yes also drops its databases, its directory and its authority
-	@$(COMPOSE_SERVICE) --profile e2e --profile install --profile witness --profile load down $(if $(filter yes,$(WATERFALL_RESET_DATA)),--volumes)
+	@$(COMPOSE_SERVICE_ALL) down $(if $(filter yes,$(WATERFALL_RESET_DATA)),--volumes)
 
 migrate: ## Apply the migrations to the database WATERFALL_DATABASE_URL designates (the guide, "Migrations")
 	@cd $(BACK) && uv run --frozen waterfall-migrate
 
 # The Compose files refuse to start without their secrets: validated with stand-ins that never run.
+# The images of production by their digests (#3726): stand-ins of no image.
+STAND_IN_DIGESTS := WATERFALL_DIGEST_FRONT=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+	WATERFALL_DIGEST_WATERFALL=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+	WATERFALL_DIGEST_KEYCLOAK=sha256:0000000000000000000000000000000000000000000000000000000000000000
 lint-compose: ## Validate the Compose files
 	@PRISM_VERSION=$(PRISM_VERSION) $(COMPOSE_DEV) config --quiet
 	@WATERFALL_POSTGRES_PASSWORD=stand-in WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
@@ -410,16 +570,23 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_INSTALLATION_CLIENT_SECRET=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_STORAGE_RPC_SECRET=stand-in \
 		$(COMPOSE_SERVICE_FILE) --profile e2e --profile install --profile witness config --quiet
-	@WATERFALL_DOMAIN=waterfall.localhost WATERFALL_ACME_EMAIL=stand-in WATERFALL_IMAGE_TAG=stand-in \
+	@WATERFALL_DOMAIN=waterfall.localhost WATERFALL_ACME_EMAIL=stand-in $(STAND_IN_DIGESTS) \
 		WATERFALL_ADMIN_EMAIL=stand-in WATERFALL_SERVER_ACTIONS_KEY=stand-in \
 		WATERFALL_CURRENCY=EUR WATERFALL_COMPANY_NAME=stand-in \
+		WATERFALL_DATABASE_CAPACITY_BYTES=1 WATERFALL_STORAGE_CAPACITY_BYTES=1 \
 		WATERFALL_POSTGRES_ADMIN_PASSWORD=stand-in WATERFALL_POSTGRES_PASSWORD=stand-in WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
 		WATERFALL_BACKUP_DATABASE_PASSWORD=stand-in \
 		WATERFALL_REDIS_PASSWORD=stand-in WATERFALL_KEYCLOAK_DATABASE_PASSWORD=stand-in WATERFALL_KEYCLOAK_ADMIN_PASSWORD=stand-in \
 		WATERFALL_FRONT_CLIENT_SECRET=stand-in WATERFALL_SERVICE_CLIENT_SECRET=stand-in \
 		WATERFALL_INSTALLATION_CLIENT_SECRET=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_STORAGE_RPC_SECRET=stand-in \
-		$(COMPOSE_PRODUCTION) --profile install config --quiet
+		WATERFALL_GRAFANA_ADMIN_PASSWORD=stand-in \
+		PRISM_VERSION=$(PRISM_VERSION) WATERFALL_RELEASE_API_PORT=1 WATERFALL_RELEASE_KEYCLOAK_PORT=1 \
+		WATERFALL_RELEASE_POSTGRES_PORT=1 WATERFALL_RELEASE_PROXY_PORT=1 WATERFALL_HTTP_PORT=1 WATERFALL_HTTPS_PORT=1 \
+		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml --profile install config --quiet
+	@WATERFALL_DOMAIN=waterfall.localhost $(STAND_IN_DIGESTS) WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
+		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_RESTORE_TEST_PASSWORD=stand-in \
+		docker compose -f deploy/compose/compose.restore-test.yaml --profile restore-test config --quiet
 	@WATERFALL_DOMAIN=demo.localhost WATERFALL_ACME_EMAIL=stand-in WATERFALL_IMAGE_TAG=stand-in \
 		WATERFALL_DEMO_USER=stand-in WATERFALL_DEMO_PASSWORD_HASH=stand-in \
 		WATERFALL_SERVER_ACTIONS_KEY=stand-in PRISM_VERSION=$(PRISM_VERSION) \
@@ -427,7 +594,20 @@ lint-compose: ## Validate the Compose files
 	@docker compose -f deploy/compose/compose.test.yaml config --quiet
 
 build-keycloak: ## Build the image of Keycloak: the extension compiled and tested, the themes, the realm (deploy/keycloak)
-	@docker build --build-arg WATERFALL_MIRROR $(call build-cache-from,keycloak) --tag $(WATERFALL_KEYCLOAK_IMAGE) deploy/keycloak
+	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR $(call build-cache-from,keycloak) --tag $(WATERFALL_KEYCLOAK_IMAGE) deploy/keycloak
+
+# The image of Keycloak built once in the run of the chain, by one job (keycloak-image, in ci.yml, #4790): the
+# Maven downloads of its build are made there and nowhere else. save-keycloak writes it to
+# KEYCLOAK_ARCHIVE, which the job uploads; load-keycloak reads it in each part of the paths
+# (service.yml), which then start the
+# platform with WATERFALL_KEYCLOAK_LOADED=1, so that Compose does not build it again.
+KEYCLOAK_ARCHIVE ?= $(or $(RUNNER_TEMP),/tmp)/keycloak-image.tar
+
+save-keycloak: ## Write the image of Keycloak, built by build-keycloak, to KEYCLOAK_ARCHIVE
+	@docker save --output $(KEYCLOAK_ARCHIVE) $(WATERFALL_KEYCLOAK_IMAGE)
+
+load-keycloak: ## Load the image of Keycloak from KEYCLOAK_ARCHIVE, without building it
+	@docker load --quiet --input $(KEYCLOAK_ARCHIVE)
 
 # The cache of the builds of the images on GitHub Actions (type=gha, .github/actions/build-cache):
 # every build of an image reads it, under the name of the image (wftools.images); after a merge,
@@ -437,30 +617,35 @@ build-keycloak: ## Build the image of Keycloak: the extension compiled and teste
 build-cache-from = --cache-from type=gha,scope=$(1)
 build-cache-to = --output type=cacheonly --cache-to type=gha,mode=max,scope=$(1) $(call build-cache-from,$(1))
 
-build-cache: ## Write the builds of the images front, waterfall and keycloak into the cache of GitHub Actions (images.yml)
-	@docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,front) frontend
-	@docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,waterfall) backend
-	@docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,keycloak) deploy/keycloak
+build-cache: ## Write the builds of the three images (components front, waterfall, keycloak) into the cache of GitHub Actions (images.yml)
+	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,front) frontend
+	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,waterfall) backend
+	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR --target production $(call build-cache-to,keycloak) deploy/keycloak
 
-# The images the chain publishes (US-0430): front, waterfall and keycloak, under
-# ghcr.io/waterfall-project, tagged by the commit and the branch they are built from, and by the
-# version of the back's distribution on main, unless the registry holds it already: the tag of a
-# version is immutable (wftools.images). The branch and the commit are the checkout's unless
-# IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment. PUSH=yes publishes
-# them, from main or an epic branch alone, from a clean checkout at the commit named, once the three
-# are built and none holds a value of the development (.github/workflows/images.yml).
-images: ## Build the images front, waterfall and keycloak, tagged by commit, by branch, and by version on main once; PUSH=yes publishes them
+# The images the chain publishes (US-0430): wf-project-frontend, wf-project-backend and wf-project-keycloak, under
+# ghcr.io/waterfall-project, tagged by the commit and the branch they are built from. On main, the
+# version of the back's distribution, unless the registry holds it already — the tag of a version is
+# immutable —, is written for make release-version, which poses it once the paths of the version
+# passed on the images (wftools.images, wftools.release). The branch and the commit are the
+# checkout's unless IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment.
+# PUSH=yes publishes them, from main or an epic branch alone, from a clean checkout at the commit
+# named, once the three are built and none holds a value of the development
+# (.github/workflows/images.yml).
+images: ## Build the images wf-project-frontend, wf-project-backend and wf-project-keycloak, tagged by commit and by branch; PUSH=yes publishes them, and on main writes the version make release-version poses after the paths
 	@$(WFTOOLS).images $(if $(filter yes,$(PUSH)),--push)
 
 # The production platform (compose.prod.yaml, US-0430) on the images tagged WATERFALL_IMAGE_TAG — the
-# commit of the checkout by default —, built here or published, under a local name
-# (WATERFALL_DOMAIN, waterfall.localhost by default) on ports 80 and 443 (WATERFALL_HTTP_PORT,
+# commit of the checkout by default —, built here, pushed to a registry that lives for the run and
+# run by the digests its pushes say (wftools.trialregistry, #3726), or published and run by the
+# WATERFALL_DIGEST_* the environment gives, under WATERFALL_DOMAIN — waterfall.example.org by
+# default, a public name whose certificate the trial gives the door, from an authority of test
+# (US-3010), or a local name, certified by Caddy — on ports 80 and 443 (WATERFALL_HTTP_PORT,
 # WATERFALL_HTTPS_PORT): started, bootstrapped, its API's liveness and the sign-in of its first
 # administrator held, then removed with its volumes (wftools.production). Its secrets come from the
 # environment, as production.env.example names them; the project of Compose is
 # WATERFALL_PRODUCTION_PROJECT (waterfall-production-trial). Outside the slots, at slot 0 alone: from
 # the worktree of a lot, it would take the ports 80 and 443 of the workstation (US-1100).
-production-trial: ## Start the production platform on the images of WATERFALL_IMAGE_TAG (the commit by default) under a local name, bootstrap it, hold its liveness and the sign-in of its first administrator, back it up and restore it by the API with WATERFALL_TRIAL_RESTORATION=1, then remove it (needs its secrets); at slot 0 alone, the main repository
+production-trial: ## Start the production platform on the images of WATERFALL_IMAGE_TAG (the commit by default) under a public name whose certificate it gives, bootstrap it, hold its liveness and the sign-in of its first administrator, back it up and restore it by the API, then play the test of a restoration (deploy/compose/restore-test.sh) on a scheduled backup, with WATERFALL_TRIAL_RESTORATION=1, then remove it (needs its secrets); at slot 0 alone, the main repository
 	@[ "$$($(SLOTS) which 2>/dev/null)" = 0 ] || { echo "make production-trial runs at slot 0 alone, from the main repository, never from the worktree of a lot" >&2; exit 1; }
 	@$(WFTOOLS).production
 
@@ -474,7 +659,7 @@ production-trial: ## Start the production platform on the images of WATERFALL_IM
 # SSL_CERT_FILE: uv reads it too, and would trust no other authority to download Python or the
 # packages (#737). One of them restarts Keycloak, whose container is named to it (#852).
 test-keycloak: ## Start Keycloak on the service platform, apply its realm, and try it, the API that validates its tokens and the bootstrap included, measuring its administration client and the bootstrap (needs the secrets of service-up)
-	@$(COMPOSE_SERVICE) up --build --detach --wait keycloak keycloak-front-end openldap
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait keycloak keycloak-front-end openldap
 	@$(MAKE) --no-print-directory keycloak-authority
 	@$(COMPOSE_SERVICE) up --detach --wait --force-recreate --no-deps keycloak-realm
 	@cd $(BACK) && uv sync --frozen
@@ -496,7 +681,7 @@ check: ## Run the checks of what the change touches (BASE=origin/main by default
 		echo "== $$target"; $(MAKE) --no-print-directory $$target || exit 1; \
 	done
 
-check-all: check-repo check-repo-tools check-spec check-contract check-back check-front check-front-image check-roadmap check-measures check-keycloak check-service check-production ## Run every family of checks
+check-all: check-repo check-repo-tools check-spec check-contract check-back check-front check-front-image check-roadmap check-measures check-keycloak check-service check-production check-chart ## Run every family of checks
 
 check-repo: reuse lint-workflows lint-shell lint-docker lint-compose sources check-fixtures \
 	requirements screens implementations readmes ## Checks that run on any change
@@ -534,7 +719,11 @@ imports-back: ## The boundaries of the core (WF-ARC-0010)
 # The tests of the back wait on PostgreSQL, Redis and the storage more than they compute: they run on
 # one process per core (pytest-xdist), eight at most — each takes a database of Redis of its own,
 # which has sixteen. The tests of Keycloak (test-keycloak) stay on one: one of them restarts it.
-PYTEST_WORKERS = -n $(WATERFALL_PROCESSORS) --maxprocesses 8
+# `--dist worksteal` hands each process a contiguous slice and steals from the tail of a slice, never
+# its head: the heavy tests, placed at the heads and the middles of the slices
+# (backend/tests/sharding.py), run one per process, where `load` would send them in a batch to the
+# same one (#5155).
+PYTEST_WORKERS = -n $(WATERFALL_PROCESSORS) --maxprocesses 8 --dist worksteal
 BACK_PART = $(if $(SHARD),--shard=$(SHARD))
 
 test-back: ## Tests of the back (TESTS=<file> runs one file; SHARD=i/N one part of them, as the chain spreads them)
@@ -573,7 +762,7 @@ check-front-static: client-up-to-date lint-front typecheck-front catalogs $(call
 check-front-tests: $(call full-else,coverage-front,test-front) ## The tests of the front, SHARD=lint or i/N one part of them; in the full tier, measured
 
 # The paths build the front for production, whose manifest prerendered-front then reads.
-check-front-e2e: $(call full-only,e2e-browsers e2e prerendered-front) ## The end-to-end paths of the front, which build it for production, and what that build prerendered, in the full tier only
+check-front-e2e: $(call full-only,e2e-chromium e2e prerendered-front) ## The end-to-end paths of the front, which build it for production, and what that build prerendered, in the full tier only
 
 install-front: ## Install the dependencies of the front, as the lock file says
 	@$(PNPM) install --frozen-lockfile --silent
@@ -676,11 +865,54 @@ check-service: $(call full-only,e2e-service) ## The paths against the real servi
 # them (production-trial): in the full tier only, as images.yml does again on the images it published.
 check-production: $(call full-only,images production-trial) ## The production platform starts on the images built here, bootstraps and lets its first administrator in, in the full tier only (US-0430)
 
+# The chart linted and rendered in every tier; installed on a cluster of kind, then of k3s, from the
+# three images built here, in the full tier only, as check-production starts the Compose (US-2800);
+# then, on a cluster of its own, the version N upgraded to them under load, from BASE (US-2850).
+# CHART_TRIALS names the clusters it is installed on and the upgrade, all by default: the chain gives
+# each its job, the upgrade to the one of kind.
+# CHART_CHECKS names the lint and the tests of the rendering: the job of the second cluster leaves
+# them to the first, which has run them (chart.yml).
+CHART_TRIALS ?= chart-trial chart-trial-k3s chart-upgrade
+CHART_CHECKS ?= lint-chart test-chart
+check-chart: $(CHART_CHECKS) $(call full-only,images $(CHART_TRIALS)) ## The chart lints and says what it must; in the full tier, it installs on throwaway clusters of kind and of k3s, bootstraps and lets its first administrator in (US-2800, US-2810), then upgrades from the version N under load, rolls back and upgrades again (US-2850)
+
+# The migrations of the branch against the last published version, without the chart (US-2850,
+# #4089), in the full tier only: the tests of the back of that version on the schema the branch
+# migrates, then a backup its production platform takes, restored and migrated by the branch. Both
+# run, the second whatever the first said, so that one run says every incompatibility.
+check-migrations: ## In the full tier, the tests of the back of the last published version run on the schema of the branch, and a backup of its production platform is restored then migrated by the branch, unchanged (WF-DAT-0140, US-2850)
+	$(if $(filter full,$(TIER)),@status=0; \
+		$(MAKE) --no-print-directory migrations-tests || status=1; \
+		$(MAKE) --no-print-directory migrations-backup || status=1; \
+		exit $$status)
+
+# On the services of the tests of the back, as test-back; SHARD=i/N runs one part of them. Each part
+# fails on a failure the known failures of the version do not hold (tools/migrations-known.toml), or
+# on one of them that no longer fails; the outcomes stay in .waterfall/migrations-tests.jsonl.
+migrations-tests: ## The tests of the back of the last published version, extracted from its tag, on the schema the migrations of the branch make, its own tests of its migrations left out; judged against tools/migrations-known.toml (SHARD=i/N one part of them)
+	@$(TESTING_BACK) $(WFTOOLS).migrationtests
+
+# The platform of the last published version under a project of the slot, which publishes no port:
+# its backup written to EARLIER_BACKUP, then read, restored and migrated by the tests of the branch
+# that name it (backend/tests/test_earlier_backup.py), on the services of the tests of the back, and
+# judged against the known failures; the outcomes stay in .waterfall/migrations-backup.jsonl.
+EARLIER_BACKUP ?= $(CURDIR)/.waterfall/earlier-backup.tar
+migrations-backup: export WATERFALL_MIGRATIONS_PROJECT ?= waterfall-migrations-s$(call slot-value,WATERFALL_SLOT)
+migrations-backup: ## A backup taken by the production platform of the last published version, its witness loaded, restored then migrated by the branch: no row lost, the rows of its marked revisions unchanged; judged against tools/migrations-known.toml
+	@$(TESTING_BACK) $(WFTOOLS).migrationbackup "$(EARLIER_BACKUP)"
+
 roadmap: ## Confront the stories of docs/roadmap with the requirements of the document
 	@$(WFTOOLS).roadmap
 
-e2e-browsers: install-front ## Install the browser the end-to-end tests run in
+# The paths of the chain play in Chromium alone (e2e-chromium); the browsers of the specification
+# (WF-CMP-0010-A, US-0290) are Chrome and Edge, the channels of Chromium that Playwright installs
+# from the vendors' packages — which a workstation may refuse without its administrator —, Firefox
+# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them (e2e-compat).
+e2e-chromium: install-front ## Install Chromium, the browser the end-to-end paths run in
 	@$(PNPM) exec playwright install $(PLAYWRIGHT_INSTALL) chromium
+
+e2e-browsers: install-front ## Install every browser of the specification: Chromium, Chrome, Edge, Firefox and WebKit
+	@$(PNPM) exec playwright install $(PLAYWRIGHT_INSTALL) chromium chrome msedge firefox webkit
 
 # The work image of the end-to-end paths (deploy/e2e, US-1900): Playwright's, with make, the Python
 # of the tools, pnpm and Docker's client, so that no job of the paths downloads a package of Ubuntu
@@ -705,7 +937,10 @@ mirror-sync: ## Copy the manifest of the images of Docker Hub (deploy/images/Doc
 # and the harness stay. The browser and its system packages are the image's, where the runner would
 # install them from the mirrors of Ubuntu. The paths played whole in the image took 17.3 minutes of
 # `playwright test` in the median of four runs, against 14.2 in three so (US-1900). The server is
-# stopped with the shell, after the paths. Empty, on a workstation, the paths play on it.
+# stopped with the shell, after the paths. --unsafe lets the client's launch options reach the browser:
+# without it run-server drops `args`, and the part release (--ignore-certificate-errors-spki-list, the
+# door's key) would meet ERR_CERT_AUTHORITY_INVALID; the server listens on the loopback, behind a drawn
+# path. Empty, on a workstation, the paths play on it.
 E2E_IMAGE ?=
 E2E_BROWSER_PORT ?= 3990
 e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2eimage run --image $(E2E_IMAGE) --
@@ -721,7 +956,7 @@ e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2
 # on the port is all a request to `/` can tell, and a probe of the path itself would be
 # Playwright's to answer.
 e2e-port-free = python3 -c 'import socket, sys; sys.exit(socket.socket().connect_ex(("127.0.0.1", $(E2E_BROWSER_PORT))) == 0)'
-e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); $(e2e-in-image) node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --path /$$secret & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
+e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); $(e2e-in-image) node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --path /$$secret --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
 
 # The paths play against the front built for production (US-0590): built first by build-front, which
 # Next's cache (.next/cache) shortens after the first time, then started by the harness, told it is
@@ -752,6 +987,16 @@ e2e-measure: export E2E_PART = measure
 e2e-measure: export E2E_BUILT = 1
 e2e-measure: install-front $(call e2e-build) ## The measure of the second of §4.6.2 alone, against the front built for production (US-0110)
 	@$(PNPM_HEAVY) exec playwright test
+
+# The paths tagged @browsers — the grids, the Gantt and the curves — on Chrome, Edge, Firefox and WebKit
+# at 1366 points, and those tagged @mobile — the indicators, read and never written — at 360 points
+# (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of the chain, which
+# installs the browsers first (make e2e-browsers). Against the front built for production, as the paths.
+e2e-compat: export E2E_PART = browsers
+e2e-compat: export E2E_BUILT = 1
+e2e-compat: export E2E_WORKERS = $(WORKERS)
+e2e-compat: install-front $(call e2e-build) ## The paths tagged @browsers on Chrome, Edge, Firefox and WebKit at 1366 points, and those tagged @mobile at 360 points (needs make e2e-browsers); TESTS=<arguments of playwright test>
+	@$(PNPM_HEAVY) exec playwright test $(TESTS)
 
 # The paths of the Playwright project `service` (frontend/e2e/service/), against the real service:
 # the platform started — its realm applied with the address of the front of the harness, and the
@@ -798,7 +1043,7 @@ E2E_SERVICE_WORKERS = $(shell workers=$$(($(E2E_SERVICE_PROCESSORS) * 3 / 4)); e
 # make of its own and only if the change touches it, is not covered: it would pay a $(shell) in
 # the fast tier, which does not play the paths. The target-specific override below keeps an empty
 # E2E_WORKERS= of the command line, which would win with its empty value, from reaching Playwright.
-$(if $(or $(filter e2e-service,$(MAKECMDGOALS)),$(and $(filter full,$(TIER)),$(filter check-service check-all,$(MAKECMDGOALS)))),$(if $(E2E_SERVICE_PROCESSORS),))
+$(if $(or $(filter e2e-service e2e-reference e2e-release,$(MAKECMDGOALS)),$(and $(filter full,$(TIER)),$(filter check-service check-all,$(MAKECMDGOALS)))),$(if $(E2E_SERVICE_PROCESSORS),))
 # The workers the paths against the service take here, written in the log of the chain beside the
 # processors of its runner (service.yml, US-2290): four processors give three workers, beside the
 # four processes of the API.
@@ -815,23 +1060,160 @@ e2e-service: export E2E_SERVICE_SERIAL =
 e2e-service: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-service: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-service: export E2E_BUILT = 1
-e2e-service: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end paths of the project `service` against the real service, through Prism as a proxy, on the front built for production (needs the secrets of service-up and a browser, make e2e-browsers); TESTS=<arguments of playwright test>: a file alone also plays installation and, with a @realm-wide or @platform-wide path, the projects its own depends on; TESTS="--no-deps --project=shared --project=realm <files>" plays only the files, on an installation already played; SHARD=i/N (N >= 2, not with TESTS) plays the i-th of N parts on a platform of its own, the last one the paths that play one at a time
+# What the paths against the service are given, once the platform is up: the containers of the proxy, of
+# PostgreSQL, of Redis, of the directory and of the worker, the address of the API the front reaches
+# (the proxy), the address and the authority of Keycloak, the Redis of the sessions — and what runs
+# them, then searches the logs and the files for the secrets (WF-OBS-0020, US-2900, WF-SEC-0010,
+# US-2840): make e2e-service and make e2e-reference play the same harness, on a platform that is not the
+# same.
+service-harness-env = E2E_CONTRACT_PROXY=$$($(COMPOSE_SERVICE) ps --quiet contract-proxy) && \
+	E2E_SERVICE_DATABASE=$$($(COMPOSE_SERVICE) ps --quiet postgres) && \
+	E2E_SERVICE_CACHE=$$($(COMPOSE_SERVICE) ps -a --quiet redis) && \
+	E2E_SERVICE_DIRECTORY=$$($(COMPOSE_SERVICE) ps -a --quiet openldap) && \
+	E2E_SERVICE_WORKER=$$($(COMPOSE_SERVICE) ps -a --quiet worker) && \
+	WATERFALL_API_ADDRESS=http://127.0.0.1:$(WATERFALL_PROXY_PORT) && \
+	WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
+	WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
+	NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
+	export E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE E2E_SERVICE_CACHE E2E_SERVICE_DIRECTORY E2E_SERVICE_WORKER WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS
+service-harness-play = mkdir -p $(FRONT)/.e2e && : > $(FRONT_LOG) && \
+	{ ( cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $$part $(TESTS); } ); played=$$?; \
+	echo 'Searching the logs of the platform and of the front for the secrets and tokens known (WF-OBS-0020, US-2900).'; \
+	$(service-logs-secrets); found=$$?; \
+	echo 'Checking the records of the services of Waterfall for their fields (WF-OBS-0020, US-2900).'; \
+	$(service-logs-check); fields=$$?; \
+	echo 'Searching the files of the repository for the secrets of the platform of service (WF-SEC-0010, US-2840).'; \
+	$(repository-secrets); written=$$?; \
+	if [ $$played -ne 0 ]; then exit $$played; fi; if [ $$found -ne 0 ]; then exit $$found; fi; \
+	if [ $$written -ne 0 ]; then exit $$written; fi; exit $$fields; }
+e2e-service: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end paths of the project `service` against the real service, through Prism as a proxy, on the front built for production (needs the secrets of service-up and a browser, make e2e-chromium); TESTS=<arguments of playwright test>: a file alone also plays installation and, with a @realm-wide or @platform-wide path, the projects its own depends on; TESTS="--no-deps --project=shared --project=realm <files>" plays only the files, on an installation already played; SHARD=i/N (N >= 2, not with TESTS) plays the i-th of N parts on a platform of its own, the last one the paths that play one at a time
 	@$(if $(SHARD),$(WFTOOLS).e2eparts service-part $(SHARD) > /dev/null)
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
 	@$(MAKE) --no-print-directory service-up
 	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
-	@$(COMPOSE_SERVICE) build --quiet install witness
-	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
-		$(COMPOSE_SERVICE) run --rm --no-TTY witness && \
-		E2E_CONTRACT_PROXY=$$($(COMPOSE_SERVICE) ps --quiet contract-proxy) && \
-		E2E_SERVICE_DATABASE=$$($(COMPOSE_SERVICE) ps --quiet postgres) && \
-		WATERFALL_API_ADDRESS=http://127.0.0.1:$(WATERFALL_PROXY_PORT) && \
-		WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
-		WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
-		NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
-		export E2E_INSTALLATION_LINK E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS && \
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
+	@mkdir -p $(FRONT)/.e2e && \
+		E2E_INSTALLATION_LINK=$$($(call run-logged,install,$(INSTALL_LOG),2> $(INSTALL_LOG))) && \
+		$(call run-logged,witness,$(WITNESS_LOG),> $(WITNESS_LOG) 2>&1) && \
+		$(service-harness-env) && export E2E_INSTALLATION_LINK && \
 		part= && $(e2e-service-part) \
-		cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $$part $(TESTS); }
+		$(service-harness-play)
+
+# The paths of the Playwright project `reference` (frontend/e2e/reference/), against the service
+# platform of the slot that holds the reference set of WF-QUA-0040 (US-2950/L3): the platform that
+# make service-reference-restore restores and starts — or any platform that holds the set and the
+# installation made by its administrator —, neither installed nor loaded again, where e2e-service
+# starts from a new one. It starts the platform as e2e-service does — its realm told the address of
+# the front of the harness —, Prism between the front and the API, and plays what concerns the set
+# alone: the paths that affirm its volumes without a value, the count, the pages, the filters, the
+# sort. The administrator of the installation, whose password the paths of the realm are the only
+# ones to set, is given the password of the paths by the administration of Keycloak, as a person of
+# the directory would be (frontend/e2e/reference/administrator.setup.ts). The platform stays up
+# afterwards: make service-down stops it. Another consumer of the set (US-2990) adds its files
+# under frontend/e2e/reference/.
+e2e-reference: override export E2E_WORKERS = $(or $(E2E_WORKERS_GIVEN),$(E2E_SERVICE_WORKERS))
+e2e-reference: export WATERFALL_FRONT_ADDRESS = http://127.0.0.1:$(E2E_FRONT_PORT)
+e2e-reference: export WATERFALL_FRONT_BACKCHANNEL = http://host.docker.internal:$(E2E_FRONT_PORT)
+e2e-reference: export E2E_PART = reference
+e2e-reference: export E2E_SERVICE_SERIAL =
+e2e-reference: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
+e2e-reference: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
+e2e-reference: export E2E_BUILT = 1
+# The platform holds the set: its projects counted in its database, a second's reading, before a
+# browser is started; a platform that is new, or loaded with less, says what to run first.
+reference-held = held=$$($(COMPOSE_SERVICE) exec --no-TTY postgres psql --username waterfall --dbname waterfall --tuples-only --no-align --command 'SELECT count(*) FROM project') \
+		|| { echo "make e2e-reference: the projects of the platform cannot be counted: run make service-up, then make service-reference-restore." >&2; exit 1; } && \
+	if [ "$${held:-0}" -lt $(REFERENCE_PROJECTS) ]; then \
+		echo "make e2e-reference: the platform holds $${held:-0} projects, the reference set $(REFERENCE_PROJECTS): run make service-reference-restore first." >&2; exit 1; fi
+e2e-reference: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end paths of the project `reference` (frontend/e2e/reference/) against the service platform that holds the reference set — make service-reference-restore first —, neither installed nor loaded again, through Prism as a proxy, on the front built for production (needs the secrets of service-up and a browser, make e2e-browsers); TESTS=<arguments of playwright test>, e.g. a file of frontend/e2e/reference/
+	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
+	@$(MAKE) --no-print-directory service-up
+	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
+	@$(reference-held)
+	@mkdir -p $(FRONT)/.e2e && \
+		$(service-harness-env) && \
+		part= && \
+		$(service-harness-play)
+
+# The paths of a version (US-2990, WF-QUA-0050-A): the Compose of production of its images, on
+# networks without a way out (compose.isolated.yaml, #4123), with the accesses of the paths
+# (compose.paths.yaml: Prism between the front and the API, the API, the administration of Keycloak,
+# PostgreSQL and Prism on the loopback), under the project and on the ports of the slot. The images
+# are designated by their digests: the three WATERFALL_DIGEST_* given (WATERFALL_REGISTRY, ghcr.io by
+# default), or else those of the images of WATERFALL_IMAGE_TAG built here (make images first), pushed
+# to a registry of the run, as make production-trial does. The reference set of REFERENCE_ARCHIVES
+# (same REFERENCE_* as service-reference-restore) is restored on it before Keycloak and the API start,
+# then the paths of E2E_PART=release are played through the door, Caddy, at
+# https://waterfall.localhost:<WATERFALL_RELEASE_HTTPS_PORT>, given the environment that
+# deploy/compose/README.md, « Les parcours d'une version », describes; then the sink of the names
+# fails the run if a component asked for a name outside the platform. The platform is removed at the
+# end, its volumes with it, whatever the outcome (wftools.releasepaths); after an interruption, make
+# e2e-down removes it. Needs the secrets of service-up, the very ones of the platform that made the
+# archive, and a browser (make e2e-browsers). It takes the workstation for itself alone (the exclusive
+# turn, US-2210/L2), once the heavy runs in progress have ended: the paths go through a door of the
+# host (*.localhost), and Chromium raises net::ERR_NETWORK_CHANGED when another slot creates or
+# removes a Docker network. On a runner of the chain, the turn is immediate.
+e2e-release: override export E2E_WORKERS = $(or $(E2E_WORKERS_GIVEN),$(E2E_SERVICE_WORKERS))
+e2e-release: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
+e2e-release: export PRISM_VERSION := $(PRISM_VERSION)
+e2e-release: export REFERENCE_ARCHIVES := $(REFERENCE_ARCHIVES)
+e2e-release: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+e2e-release: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+e2e-release: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+e2e-release: export TESTS := $(TESTS)
+e2e-release: install-front ## The paths of E2E_PART=release on the Compose of production of the images by their digests (WATERFALL_DIGEST_*, or those of WATERFALL_IMAGE_TAG built here, make images first), isolated, with the accesses of compose.paths.yaml, the reference set of REFERENCE_ARCHIVES restored on it; fails on a path that fails or on a name asked outside the platform, then removes it; the workstation for itself alone (needs the secrets of service-up and a browser); TESTS=<arguments of playwright test>
+	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
+	@$(exclusive) $(WFTOOLS).releasepaths
+
+# Playwright, as wftools.releasepaths runs it, the platform up and its environment given: never alone.
+e2e-release-play:
+	@cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $(TESTS); }
+
+# The publication of a version (US-2990/L4, WF-QUA-0050-A), which images.yml plays when a version is
+# to be posed, and by hand (workflow_dispatch) without posing it: the images, then make e2e-release on
+# their digests, then the tag of the version (wftools.release). The archive of the reference set the
+# chain engenders on its service platform is kept in the cache of Actions under its own name:
+# release-reference-key prints key=<that name> (the version, the seed, the REFERENCE_* volumes), and
+# release-reference-held fails unless REFERENCE_ARCHIVES holds the archive and its manifest under it.
+# release-version poses the version the publication wrote in .waterfall/digests/version.env on the
+# three images, by the digests their pushes said, once their paths passed; none if it wrote none.
+release-reference-key: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+release-reference-key: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+release-reference-key: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+release-reference-key: ## Print key=<the key of the cache of Actions that keeps the archive of the reference set>, its name: reference-<version>-<seed>-<volumes> (same REFERENCE_* variables)
+	@$(WFTOOLS).release key
+
+release-reference-held: export REFERENCE_PROJECTS := $(REFERENCE_PROJECTS)
+release-reference-held: export REFERENCE_REVISIONS := $(REFERENCE_REVISIONS)
+release-reference-held: export REFERENCE_COST_LINES := $(REFERENCE_COST_LINES)
+release-reference-held: ## Fail unless REFERENCE_ARCHIVES holds the archive of the reference set and its manifest under the key of make release-reference-key
+	@$(WFTOOLS).release held --into $(REFERENCE_ARCHIVES)
+
+release-version: ## Pose the version the publication wrote (.waterfall/digests/version.env) on the three images, by the digests it pushed, once their paths passed; refused if the registry holds it on other images
+	@$(WFTOOLS).release pose
+
+# What the publication of a version holds besides its images and its paths (US-3000), in the order
+# images.yml plays it: the coverage of the requirements, then the measures, then the version. Their
+# reports are put in RELEASE_REPORTS, which images.yml hands to the job that keeps them with the
+# version (release-assets: a release of GitHub, drafted; an artifact of a run expires, #4982).
+# release-coverage writes the report of coverage and, from the 1.0, calls requirements-release,
+# which fails naming each requirement F0 that no test and no record of acceptance of docs/recette
+# cover (WF-QUA-0010-A); before the 1.0 it refuses nothing. release-kubernetes draws the list of the
+# versions of Kubernetes maintained up again and refuses a chart whose kubeVersion is older than the
+# oldest of them (#5069, #5070).
+RELEASE_REPORTS ?= .waterfall/release
+release-coverage: ## Write the report of coverage of the requirements (RELEASE_REPORTS/coverage.md); from the 1.0, fail naming each F0 requirement no test and no record of acceptance cover (make requirements-release)
+	@$(WFTOOLS).coverage --output $(RELEASE_REPORTS)/coverage.md
+	@if [ "$$($(WFTOOLS).release refuses)" = yes ]; then $(MAKE) --no-print-directory requirements-release; else echo 'release-coverage: before the 1.0 the publication refuses no uncovered requirement'; fi
+
+release-kubernetes: ## Draw the list of the versions of Kubernetes maintained up again into RELEASE_REPORTS (tools/kubernetes-maintained.toml is not touched), and refuse a chart whose kubeVersion is older than the oldest of them
+	@$(WFTOOLS).release kubernetes --into $(RELEASE_REPORTS)
+
+release-measures: ## Hold the report of the measures of the version (docs/measures/<version>.json, kept in RELEASE_REPORTS): it exists, is the latest, and holds against the objectives
+	@$(WFTOOLS).release measures --into $(RELEASE_REPORTS)
+
+release-assets: ## Keep the reports, and the digests of the images, with the release of GitHub of the version the publication wrote (drafted if absent; GH_TOKEN, GITHUB_SHA)
+	@$(WFTOOLS).release assets --into $(RELEASE_REPORTS)
 
 # The measure of the journey of the grids against the service (US-2210, frontend/e2e/measure/): the
 # platform started as e2e-service starts it — its realm told the address of the front of the
@@ -863,7 +1245,7 @@ measure-run:
 	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
 	@$(MAKE) --no-print-directory service-down WATERFALL_RESET_DATA=yes
 	@$(MAKE) --no-print-directory service-up
-	@$(COMPOSE_SERVICE) build --quiet install witness
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
 		$(COMPOSE_SERVICE) run --rm --no-TTY witness && \
 		E2E_SERVICE_API=$$($(COMPOSE_SERVICE) ps --quiet api) && \
@@ -887,6 +1269,15 @@ LOAD_CONTAINER = $(WATERFALL_SERVICE_PROJECT)-load
 MEASURE_VERSION ?= $(shell sed -n 's/^  "version": "\([^"]*\)".*/\1/p' $(FRONT)/package.json)
 MEASURE_VERSION_REPORT ?= $(FRONT)/.e2e/measures/$(MEASURE_VERSION).json
 MEASURE_TASK_PASSES ?= 3
+# The data a report of a version is measured on (US-2970): the reference set restored from its archive
+# (make service-reference-backup, 300 projects; the platform of the slot dropped and made again from it),
+# or, for a trial or a measure at the volumes of the witness, MEASURE_FROM=witness: the witness loaded
+# afresh, as before. The link of the administrator is asked in both: the archive holds an administrator
+# who set no password.
+MEASURE_FROM ?= reference
+MEASURE_FRESH = service-down service-up WATERFALL_RESET_DATA=yes
+MEASURE_PLATFORM = $(if $(filter witness,$(MEASURE_FROM)),$(MEASURE_FRESH),service-reference-restore)
+MEASURE_WITNESS = $(if $(filter witness,$(MEASURE_FROM)),$(COMPOSE_SERVICE) run --rm --no-TTY witness &&)
 # The cost of the entry of the cache of the indicators (US-2420) is not measured here: make measure-core
 # ONLY=indicators JSON=<file> measures it, on a witness of its own, and the report of the version takes
 # it from MEASURE_CACHE. The two both start from a witness freshly loaded and take the workstation alone:
@@ -913,14 +1304,14 @@ measure-version: export E2E_MEASURE_TASK_PASSES = $(MEASURE_TASK_PASSES)
 measure-version: export E2E_MEASURE_VERSION = $(MEASURE_VERSION)
 measure-version: export E2E_MEASURE_VERSION_REPORT = $(abspath $(MEASURE_VERSION_REPORT))
 measure-version: export E2E_MEASURE_CACHE = $(abspath $(MEASURE_CACHE))
+measure-version: export E2E_MEASURE_SCALE = $(abspath $(SCALE_REPORT))
 measure-version: export PRISM_VERSION := $(PRISM_VERSION)
-measure-version: measure-cache-present measure-secrets install-front $(call e2e-build) ## The report of the measures of a version (US-2300): on the witness loaded afresh, each operation of table 15 the service serves, measured by a browser under the load of fifty users played by k6, then the export, the import of 18,000 lines of actual costs and the marking, read at their tasks; takes the workstation alone; MEASURE_VERSION (that of frontend/package.json), MEASURE_PASSES=5, MEASURE_TASK_PASSES=3, MEASURE_VERSION_REPORT=<file> (frontend/.e2e/measures/<version>.json); the cost of the entry of the cache of the indicators is read in MEASURE_CACHE (frontend/.e2e/measure-core-indicators.json), which make measure-core ONLY=indicators JSON=<that file> writes first; needs the secrets of service-up and a browser
-	@$(MAKE) --no-print-directory service-down WATERFALL_RESET_DATA=yes
-	@$(MAKE) --no-print-directory service-up
-	@$(COMPOSE_SERVICE) build --quiet install witness
+measure-version: measure-cache-present measure-secrets install-front $(call e2e-build) ## The report of the measures of a version (US-2300, US-2970): on the reference set of 300 projects restored from its archive (make service-reference-backup; MEASURE_FROM=witness for the witness loaded afresh, a trial), each operation of table 15 the service serves, measured by a browser under the load of fifty users played by k6, then the portfolio view read cold and hot, the indicators kept at past dates, the export, the import of 18,000 lines of actual costs and the marking, read at their tasks; takes the workstation alone; MEASURE_VERSION (that of frontend/package.json), MEASURE_PASSES=5, MEASURE_TASK_PASSES=3, MEASURE_VERSION_REPORT=<file> (frontend/.e2e/measures/<version>.json); the cost of the entry of the cache of the indicators is read in MEASURE_CACHE (frontend/.e2e/measure-core-indicators.json), which make measure-core ONLY=indicators JSON=<that file> writes first; needs the secrets of service-up and a browser
+	@$(MAKE) --no-print-directory $(MEASURE_PLATFORM)
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@$(COMPOSE_SERVICE) --profile load pull --quiet load
 	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
-		$(COMPOSE_SERVICE) run --rm --no-TTY witness && \
+		$(MEASURE_WITNESS) \
 		WATERFALL_API_ADDRESS=http://127.0.0.1:$${WATERFALL_API_PORT:-8000} && \
 		WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
 		WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
@@ -928,6 +1319,48 @@ measure-version: measure-cache-present measure-secrets install-front $(call e2e-
 		export E2E_INSTALLATION_LINK WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS && \
 		{ ( cd $(FRONT) && $(exclusive) $(PNPM_ENV) pnpm exec playwright test ); status=$$?; \
 		docker stop --time 60 $(LOAD_CONTAINER) > /dev/null 2>&1; exit $$status; }
+
+# The reading of a revision on a platform of one project and on one of six hundred (US-2970/L2,
+# WF-DAT-0050-A, second sentence; frontend/e2e/measure/scale.measure.ts): the same marked revisions of
+# PRJ-001 are read on the witness freshly loaded, then on the reference set restored at SCALE_PROJECTS
+# projects (make service-reference-backup REFERENCE_PROJECTS=600 first), and the gap is written. Never in
+# the chain: the measure takes the workstation alone, and the set of six hundred takes an hour to engender.
+SCALE_PROJECTS ?= 600
+SCALE_PASSES ?= 9
+SCALE_DIRECTORY ?= $(FRONT)/.e2e/scale
+SCALE_REPORT ?= $(SCALE_DIRECTORY)/scale.json
+.PHONY: measure-scale measure-scale-play
+$(call slot-export,measure-scale measure-scale-play,$(SLOT_SERVICE) $(SLOT_PATHS))
+measure-scale: export E2E_PART = measure-scale
+measure-scale: export E2E_BUILT = 1
+measure-scale-play: export WATERFALL_FRONT_ADDRESS = http://127.0.0.1:$(E2E_FRONT_PORT)
+measure-scale-play: export WATERFALL_FRONT_BACKCHANNEL = http://host.docker.internal:$(E2E_FRONT_PORT)
+measure-scale-play: export E2E_PART = measure-scale
+measure-scale-play: export E2E_BUILT = 1
+measure-scale-play: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
+measure-scale-play: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
+measure-scale-play: export E2E_SCALE_PASSES = $(SCALE_PASSES)
+measure-scale-play: export PRISM_VERSION := $(PRISM_VERSION)
+measure-scale: measure-secrets install-front $(call e2e-build) ## The reading of the same revisions of PRJ-001 on the witness (one project) then on the reference set restored at SCALE_PROJECTS (600) projects, the gap written in SCALE_REPORT (frontend/.e2e/scale/scale.json); the workstation alone; SCALE_PASSES=9; needs the secrets of service-up, a browser and the archive of make service-reference-backup REFERENCE_PROJECTS=600
+	@$(MAKE) --no-print-directory measure-scale-play SCALE_STEP=witness
+	@$(MAKE) --no-print-directory measure-scale-play SCALE_STEP=large
+
+# One play of the reading of the revisions on the platform SCALE_STEP names: the witness freshly loaded,
+# or the reference set restored; the link of the administrator is asked again in both, the archive
+# holding an administrator who set no password.
+measure-scale-play:
+	@$(MAKE) --no-print-directory $(if $(filter witness,$(SCALE_STEP)),$(MEASURE_FRESH),service-reference-restore REFERENCE_PROJECTS=$(SCALE_PROJECTS))
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
+	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
+		$(if $(filter witness,$(SCALE_STEP)),$(COMPOSE_SERVICE) run --rm --no-TTY witness &&) \
+		WATERFALL_API_ADDRESS=http://127.0.0.1:$${WATERFALL_API_PORT:-8000} && \
+		WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
+		WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
+		NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
+		E2E_SCALE_FILE=$(abspath $(SCALE_DIRECTORY))/$(SCALE_STEP).json && \
+		$(if $(filter large,$(SCALE_STEP)),E2E_SCALE_BASELINE=$(abspath $(SCALE_DIRECTORY))/witness.json E2E_SCALE_REPORT=$(abspath $(SCALE_REPORT)) &&) \
+		export E2E_INSTALLATION_LINK WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS E2E_SCALE_FILE $(if $(filter large,$(SCALE_STEP)),E2E_SCALE_BASELINE E2E_SCALE_REPORT) && \
+		( cd $(FRONT) && $(exclusive) $(PNPM_ENV) pnpm exec playwright test )
 
 # The slot of the worktree, among the N of WATERFALL_SLOTS, in the register of the workstation
 # (waterfall-slots of /run/user/<uid>, of /tmp without it), whatever the repository and the session.
@@ -939,9 +1372,11 @@ slot: ## Take a slot of 1 to N for this worktree of a lot — its ports and its 
 slot-release: ## Stop the servers of the e2e paths, remove the containers and volumes of the slot of this worktree — the service platform, the services of the tests —, then free it
 	@$(SLOTS) release
 
-e2e-down: ## Stop the servers of the end-to-end paths of the slot of this worktree — the fake back, the fronts —, found by their ports and stopped by PID, and the load of make measure-version; after an interrupted e2e, e2e-service or check-front (US-1300)
+e2e-down: ## Stop the servers of the end-to-end paths of the slot of this worktree — the fake back, the fronts —, found by their ports and stopped by PID, the load of make measure-version, and remove the platform of make e2e-release and its registry; after an interrupted e2e, e2e-service, e2e-release or check-front (US-1300)
 	@$(SLOTS) stop-servers
 	@docker stop --time 60 $(LOAD_CONTAINER) > /dev/null 2>&1 || true
+	@docker compose -p $(WATERFALL_RELEASE_PROJECT) down --volumes --remove-orphans > /dev/null 2>&1 || true
+	@docker compose -p $(WATERFALL_RELEASE_REGISTRY_PROJECT) down --volumes > /dev/null 2>&1 || true
 
 slots: ## Print N, then the slots taken on the workstation, their worktrees and their lots
 	@$(SLOTS) list
@@ -988,6 +1423,9 @@ merge-queue: ## Create the merge queue ruleset of an epic's branch from .github/
 
 merge-queue-check: ## Check that an active ruleset with a merge queue targets an epic's branch (EPIC=EP-nn)
 	@$(WFTOOLS).mergequeue check "$(EPIC)"
+
+queue-cancel: ## Cancel the runs of the chain that the merge queue made stale, in the merge queue only (wftools.queuecancel, US-2800/L7)
+	@$(WFTOOLS).queuecancel
 
 # The runs of the merge queue of a branch, read by gh from a workstation, never in the chain: their
 # failures by job and step, the tests and paths that failed, classified against

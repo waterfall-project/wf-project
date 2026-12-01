@@ -6,16 +6,16 @@
  * computes whole (WF-IHM-0030), as each of its cells bears it; the sort, when the server sorts
  * it — a button; `aria-sort` on the column sorted, and on it alone —; and the handle that widens
  * it, by the pointer or by the arrows of the keyboard, a separator whose value is the width. The
- * column pinned at the end, the Gantt, has it on its left edge, where it splits the table from the
- * Gantt: dragged to the left, or moved by the left arrow, it widens the Gantt over the columns
- * before it, up to the room of the frame less the columns pinned at the start (US-0530) and the
- * widest column between, where an active cell shows (`endMaxOf`). It
- * changes a display preference alone, never a task (WF-PLA-0090).
+ * column pinned at the end, the Gantt, has none: the separator of the panes sets its width, over
+ * the whole height of the grid (US-3730); Shift and the arrows on its header still move it, up to
+ * the room of the frame less the columns pinned at the start (US-0530) and the widest column
+ * between, where an active cell shows (`endMaxOf`). Each changes a display preference alone,
+ * never a task (WF-PLA-0090).
  *
  * The column that takes the rest of the card (`table-width.ts`, #3075) shows wider than its width
- * chosen when the others leave it more: its handle announces the width it shows, drags or steps from
- * its visible edge, and goes no narrower than what the others leave it — its least there —, so that
- * its edge follows the pointer and the width written is the one seen; a step that would change
+ * chosen when the others leave it more: its handle announces the width it shows, drags or steps
+ * from its visible edge, and goes no narrower than what the others leave it — its least there —, so
+ * that its edge follows the pointer and the width written is the one seen; a step that would change
  * nothing seen writes nothing.
  *
  * The header is a row of the grid, which its arrows move along (`useGridKeyboard`): the active one
@@ -26,7 +26,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Sigma } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
@@ -38,24 +38,24 @@ import {
 } from "react";
 
 import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { ComputedMark } from "@/components/computed-mark";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 
 import {
   alignment,
+  boundedWidth,
   DIFF_MARK_KEY,
   type GridColumn,
   headingOf,
-  MAX_WIDTH,
   MIN_WIDTH,
+  RESIZE_STEP,
+  widestOf,
 } from "./columns";
 import type { CellPosition } from "./grid-keyboard";
 import type { GridHeader, GridTable } from "./grid-table";
 import type { Pinning } from "./pinning";
-
-/** How far an arrow of the keyboard moves the width of a column, in pixels. */
-export const RESIZE_STEP = 16;
 
 /** The value of `aria-sort` for each state of the sort of a column. */
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
@@ -133,9 +133,9 @@ function endPinned<Row extends RowData>(header: GridHeader<Row>): boolean {
   return header.column.getIsPinned() === "end";
 }
 
-/** The widest a column gets: the room of the frame, for the column pinned at the end. */
-function widestOf<Row extends RowData>(header: GridHeader<Row>): number {
-  return header.column.columnDef.maxSize ?? MAX_WIDTH;
+/** Whether a column has a handle of its own in its header: not the one pinned at the end. */
+function hasHandle<Row extends RowData>(header: GridHeader<Row>): boolean {
+  return header.column.getCanResize() && !endPinned(header);
 }
 
 /** The width chosen for a column, the width it shows, and the narrowest its handle takes it to. */
@@ -165,7 +165,7 @@ function sizeTo<Row extends RowData>(
   span: Span,
   width: number,
 ): void {
-  const bounded = Math.min(widestOf(header), Math.max(span.least, Math.round(width)));
+  const bounded = boundedWidth(width, span.least, widestOf(header.column));
   if (Math.max(bounded, span.least) === span.shown) {
     return;
   }
@@ -192,16 +192,14 @@ function resizeBy<Row extends RowData>(
 }
 
 /**
- * The drag of a handle from the width its column shows: that of the column pinned at the end, on
- * its left edge, widens it by as much as the pointer goes left of where it was pressed (`sign` -1);
- * that of the column that takes the rest, by as much as it goes right (`sign` 1). The pointer is
- * captured, so that the drag goes on over the rows.
+ * The drag of the handle of the column that takes the rest, from the width it shows: it widens by
+ * as much as the pointer goes right of where it was pressed. The pointer is captured, so that the
+ * drag goes on over the rows.
  */
 function useHandleDrag<Row extends RowData>(
   table: GridTable<Row>,
   header: GridHeader<Row>,
   span: Span,
-  sign: 1 | -1,
 ) {
   const from = useRef<{ readonly x: number; readonly width: number } | undefined>(undefined);
   return {
@@ -217,7 +215,7 @@ function useHandleDrag<Row extends RowData>(
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const start = from.current;
       if (start !== undefined) {
-        sizeTo(table, header, span, start.width + sign * (event.clientX - start.x));
+        sizeTo(table, header, span, start.width + (event.clientX - start.x));
       }
     },
     onPointerUp: () => {
@@ -231,8 +229,8 @@ function useHandleDrag<Row extends RowData>(
 
 /**
  * The handle that widens a column: dragged, or moved by the arrows once it has the focus — which
- * the pointer gives it; out of the order of tabulation, the header widening its column itself. That
- * of the column pinned at the end is on its left edge, and splits the table from it.
+ * the pointer gives it; out of the order of tabulation, the header widening its column itself. The
+ * column pinned at the end has none: the separator of the panes (`pane-separator.tsx`) is its own.
  */
 function ResizeHandle<Row extends RowData>({
   table,
@@ -250,8 +248,7 @@ function ResizeHandle<Row extends RowData>({
 }) {
   const t = useTranslations("grid");
   const start = header.getResizeHandler();
-  const end = endPinned(header);
-  const drag = useHandleDrag(table, header, span, end ? -1 : 1);
+  const drag = useHandleDrag(table, header, span);
   const resize = (event: KeyboardEvent) => {
     if (resizeBy(table, header, span, event.key)) {
       event.preventDefault();
@@ -264,17 +261,27 @@ function ResizeHandle<Row extends RowData>({
       aria-label={t("resize", { column: label })}
       aria-valuenow={span.shown}
       aria-valuemin={span.least}
-      aria-valuemax={Math.max(widestOf(header), span.shown)}
+      aria-valuemax={Math.max(widestOf(header.column), span.shown)}
       tabIndex={-1}
-      {...(end || stretched ? drag : { onMouseDown: start, onTouchStart: start })}
+      {...(stretched ? drag : { onMouseDown: start, onTouchStart: start })}
       onKeyDown={resize}
       className={cn(
-        "absolute top-0 h-full w-1.5 cursor-col-resize touch-none select-none",
-        end ? "left-0" : "right-0",
+        "absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none select-none",
         "hover:bg-border focus-visible:bg-ring focus-visible:outline-none",
         header.column.getIsResizing() ? "bg-ring" : null,
       )}
     />
+  );
+}
+
+/**
+ * Whether the heading of a column bears the label in a tooltip of the browser: an icon, a column
+ * that asks for it, and a label written that no definition (`Defined`) already shows whole in its
+ * own tooltip. The label is written on two lines at most; what is cut after them reads there.
+ */
+function titledHeading(column: HeaderColumn | undefined, written: boolean): boolean {
+  return (
+    column?.icon !== undefined || column?.titled === true || (written && column?.help === undefined)
   );
 }
 
@@ -300,19 +307,19 @@ function Heading({
    */
   readonly width: number;
 }) {
-  const t = useTranslations("grid");
   const Icon = column?.icon;
+  const written = column?.axis === undefined && !named;
   return (
     <span
       id={id}
-      title={Icon === undefined && column?.titled !== true ? undefined : label}
+      title={titledHeading(column, written) ? label : undefined}
       className="inline-flex min-w-0 items-center gap-1"
     >
-      {column?.computed?.whole === true ? (
-        <Sigma role="img" aria-label={t("computed")} className="size-3 shrink-0" />
-      ) : null}
+      {column?.computed?.whole === true ? <ComputedMark /> : null}
       {Icon === undefined ? (
-        <span className={column?.axis === undefined && !named ? "truncate" : "sr-only"}>
+        <span
+          className={written ? "line-clamp-2 min-w-0 break-words whitespace-normal" : "sr-only"}
+        >
           {label}
         </span>
       ) : (
@@ -329,8 +336,8 @@ function cornerOf(column: HeaderColumn | undefined): ReactNode {
 }
 
 /**
- * A header with the definition of its column in a tooltip, which opens on the header as on its focus;
- * the header itself when the column has none.
+ * A header with the definition of its column in a tooltip, which opens on the header as on its
+ * focus; the header itself when the column has none.
  */
 function Defined({
   column,
@@ -352,7 +359,10 @@ function Defined({
   );
 }
 
-/** What a header holds in place of its heading alone: the button that sorts, or the box of all the rows. */
+/**
+ * What a header holds in place of its heading alone: the button that sorts, or the box of all the
+ * rows.
+ */
 function HeadContent({
   heading,
   sort,
@@ -404,7 +414,10 @@ function HeadContent({
   );
 }
 
-/** Space on the header of the handles selects all the rows shown, or lifts the selection: whether it was pressed. */
+/**
+ * Space on the header of the handles selects all the rows shown, or lifts the selection: whether it
+ * was pressed.
+ */
 function selectAllKey(
   selectAll: SelectAll | undefined,
   event: KeyboardEvent<HTMLElement>,
@@ -496,7 +509,7 @@ export function HeaderCell<Row extends RowData>({
         stateId={stateId}
       />
       {cornerOf(column)}
-      {resizes ? (
+      {hasHandle(header) ? (
         <ResizeHandle
           table={table}
           header={header}

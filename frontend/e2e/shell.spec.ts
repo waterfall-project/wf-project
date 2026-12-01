@@ -23,8 +23,8 @@ test("the side bar folds into a rail of icons, whose entries keep their names in
 
   // Folded, the bar is a rail as wide as its icons, and each entry still names itself.
   await expect.poll(async () => (await nav.boundingBox())?.width).toBeLessThanOrEqual(48);
-  await nav.getByRole("link", { name: "Projets", exact: true }).hover();
-  await expect(page.getByRole("tooltip")).toHaveText("Projets");
+  await nav.getByRole("link", { name: "Liste des projets", exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Liste des projets");
 
   // The next visit finds it as the user left it; a block pressed in the rail unfolds it on its
   // functions.
@@ -90,7 +90,7 @@ test("an open block of the FBS is not painted as the page shown", async ({ page 
   expect(await block.evaluate(background)).not.toBe(await current.evaluate(background));
 });
 
-test("the bar keeps the search, the tasks and the account at its right where the address leads nowhere", async ({
+test("the bar keeps the tasks and the account at its right where the address leads nowhere [US-3850]", async ({
   page,
 }) => {
   await page.goto("/admin/nobody");
@@ -109,9 +109,13 @@ test("the bar shows where the page sits, and the side bar names the project its 
 }) => {
   await page.goto(`/projects/${PROJECT}/revisions/${REVISION}/risks`);
   const crumbs = page.getByRole("banner").getByRole("navigation", { name: "Fil d’Ariane" });
-  await expect(crumbs.getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/");
+  await expect(crumbs.getByRole("link", { name: "Liste des projets" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  // [US-3790] The project is named in the breadcrumb by its code and its name.
   await expect(
-    crumbs.getByRole("link", { name: "Modernisation du poste de commande" }),
+    crumbs.getByRole("link", { name: "PRJ-001 — Modernisation du poste de commande" }),
   ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}`);
   await expect(crumbs.getByText("Gestion des risques")).toHaveAttribute("aria-current", "page");
   await expect(
@@ -254,7 +258,7 @@ test("the bar tells the refusal of a write whose screen was left by « Précéde
     // that alone makes the home shown and « Mon compte » gone prove the router did not wait for the
     // record (#1476). The bar without a notice proves no more than that nothing was told before the
     // refusal, which `cut()` alone brings.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projets");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liste des projets");
     await expect(page.getByRole("heading", { name: "Mon compte" })).toHaveCount(0);
     const bar = page.getByRole("banner");
     await expect(bar.getByRole("alert")).toHaveCount(0);

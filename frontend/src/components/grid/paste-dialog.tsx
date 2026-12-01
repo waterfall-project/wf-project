@@ -153,16 +153,16 @@ export interface PasteAppliedNoticeProps {
 }
 
 /**
- * Tell, once a paste is applied, where the block was pasted from, how many rows the server wrote and
- * the rows it did not, each with its place in the block, its cells and its reason — those the
+ * Tell, once a paste is applied, where the block was pasted from, how many rows the server wrote
+ * and the rows it did not, each with its place in the block, its cells and its reason — those the
  * confirmation refused judging the accepted rows again among them —, until the user dismisses it;
  * nothing when every row was written, the grid showing them. Either is noted in the history of the
  * messages: a success when every row was written, a refusal otherwise, with how many rows were
- * refused. The rows refused are a region of their own, named, described
- * by what the alert says, reached by the keyboard, whose height is bounded: they scroll, and the grid
- * under them stays in the window, the sentence and the command to dismiss staying out of the scroll.
- * The alert says where the block was pasted from and how many rows were written and refused, never
- * the rows, which may run to thousands and would be read at once (#765).
+ * refused. The rows refused are a region of their own, named, described by what the alert says,
+ * reached by the keyboard, whose height is bounded: they scroll, and the grid under them stays in
+ * the window, the sentence and the command to dismiss staying out of the scroll. The alert says
+ * where the block was pasted from and how many rows were written and refused, never the rows, which
+ * may run to thousands and would be read at once (#765).
  */
 export function PasteAppliedNotice({ applied, onClear, onDismissed }: PasteAppliedNoticeProps) {
   const t = useTranslations("grid");

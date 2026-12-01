@@ -5,13 +5,14 @@
  * state its trigger will lead it to, the trigger itself, and the conditions it still lacks, one by
  * one — none of them a command: the transitions to pricing and in progress follow their facts alone
  * (WF-CYC-0020). A project that no fact leads further has no next state, and the screen says why:
- * in progress, only the exits of its lifecycle remain; terminal, it is closed, and no state follows it
- * (WF-CYC-0080) — the terminal states being those an exit leads to (`EXIT_STATES`), from the contract.
+ * in progress, only the exits of its lifecycle remain; terminal, it is closed, and no state follows
+ * it (WF-CYC-0080) — the terminal states being those an exit leads to (`EXIT_STATES`), from the
+ * contract.
  *
  * The trigger is one of the two facts of the lifecycle the contract enumerates (`LifecycleTrigger`,
- * figure 8 of the specification, EP-14/L42i), rendered by the catalogue of the enumeration; the server
- * answers a project in progress or terminal without a next state nor a trigger. Neither server nor
- * client: it renders on either side.
+ * figure 8 of the specification, EP-14/L42i), rendered by the catalogue of the enumeration; the
+ * server answers a project in progress or terminal without a next state nor a trigger. Neither
+ * server nor client: it renders on either side.
  */
 import { CircleArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";

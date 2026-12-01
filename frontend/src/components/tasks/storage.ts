@@ -6,14 +6,14 @@
  * (`listBackgroundTasks`) does not say —, kept in the storage of the session of the tab
  * (`sessionStorage`), and read back when the shell mounts.
  *
- * Kept with care: only what names a running task still followed — its identifier, its kind, its status,
- * the subject the user typed, and what the button that started it aims at, by which the button finds
- * it again once mounted anew (`taskAim`, #3404) —, read back only when it has that shape, and nothing is lost
- * but the follow-up when the storage is refused (a private window, a quota). A task that
- * ended is not kept: its end was announced. The command that started a task does not survive
- * a reload — a function is no data —: a task followed again after one cannot be relaunched
- * from the tracker, and the user starts it again from its screen. Signing out, and a session found
- * ended, forget them.
+ * Kept with care: only what names a running task still followed — its identifier, its kind, its
+ * status, the subject the user typed, and what the button that started it aims at, by which the
+ * button finds it again once mounted anew (`taskAim`, #3404) —, read back only when it has that
+ * shape, and nothing is lost but the follow-up when the storage is refused (a private window, a
+ * quota). A task that ended is not kept: its end was announced. The command that started a task
+ * does not survive a reload — a function is no data —: a task followed again after one cannot be
+ * relaunched from the tracker, and the user starts it again from its screen. Signing out, and a
+ * session found ended, forget them.
  */
 import { RUNNING, type TaskKind, type TaskStatus, type TrackedTask } from "./tracking";
 

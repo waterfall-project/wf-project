@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * What the rate the server answers changes of a row of the grid of the hourly rates: the cell of its
- * year, never the row whole. A row carries no counter of its own, each rate its own (`lock_version`
- * of `HourlyRate`): the answer is the change of one cell, laid over the row shown — or over a row
- * read anew — while the cell there is older than the rate answered, so that a reading anew that
- * caught up with another cell of the row keeps the rate answered since (`RowPart.versioned`). The
- * cell is found by its year among those of the row laid over, never by a place fixed when the rate
- * was written: a reading anew that holds a year more before it moves every cell after it. Each row
- * so carries the year of each of its cells — those of its reading, then those the grid added past
- * them —, one array the rows of a reading share.
+ * What the rate the server answers changes of a row of the grid of the hourly rates: the cell of
+ * its year, never the row whole. A row carries no counter of its own, each rate its own
+ * (`lock_version` of `HourlyRate`): the answer is the change of one cell, laid over the row shown —
+ * or over a row read anew — while the cell there is older than the rate answered, so that a reading
+ * anew that caught up with another cell of the row keeps the rate answered since
+ * (`RowPart.versioned`). The cell is found by its year among those of the row laid over, never by a
+ * place fixed when the rate was written: a reading anew that holds a year more before it moves
+ * every cell after it. Each row so carries the year of each of its cells — those of its reading,
+ * then those the grid added past them —, one array the rows of a reading share.
  *
  * Neither server nor client: the grid writes by it, and its tests read it.
  */
@@ -30,7 +30,10 @@ export interface YearCell {
   readonly index: number;
 }
 
-/** The rows of a reading, each with the year of each of its cells, as the years of the grid place them. */
+/**
+ * The rows of a reading, each with the year of each of its cells, as the years of the grid place
+ * them.
+ */
 export function withYears(
   rows: readonly components["schemas"]["HourlyRateRow"][],
   cells: readonly YearCell[],

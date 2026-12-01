@@ -109,8 +109,7 @@ function tree(version: number) {
 async function enterRole(): Promise<void> {
   cell(LABOUR, "resource_role").focus();
   await userEvent.keyboard("{Enter}");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Rôle" }), "Monteur câbleur");
-  await userEvent.keyboard("{Tab}");
+  await userEvent.keyboard("{Control>}a{/Control}Monteur{Enter}{Tab}");
 }
 
 /** Paste a cell on the label of the labour line, and confirm the plan. */

@@ -76,7 +76,9 @@ export interface IdentityProvider {
   loggedOut(logoutToken: string): Promise<string | undefined>;
 }
 
-/** How the server of Next sends a request to the realm: the platform's fetch, unless told otherwise. */
+/**
+ * How the server of Next sends a request to the realm: the platform's fetch, unless told otherwise.
+ */
 export type Send = (
   url: string,
   init: {

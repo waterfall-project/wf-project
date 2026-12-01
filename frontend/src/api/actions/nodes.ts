@@ -10,11 +10,10 @@
  * (`createNode`, `deleteNode`), nodes moved under a task (`moveNodes`), the timelines a task is
  * inscribed to (`setNodeTracking`), a block pasted from a
  * spreadsheet (`previewPaste`, `applyPaste`), the totals of a filtered reading read anew
- * (`listNodes`, `readNodeCounters`), the skeleton of the planning generated on an empty main structure
- * (`generatePlanningSkeleton`), the planning start date of a structure written (`updateStructure`)
- * —: the grid asks the server of Next,
- * which calls the API (§4.3.1), and gets back the outcome the one decoder makes of its answer
- * (`src/api/problem.ts`).
+ * (`listNodes`, `readNodeCounters`), the skeleton of the planning generated on an empty main
+ * structure (`generatePlanningSkeleton`), the planning start date of a structure written
+ * (`updateStructure`) —: the grid asks the server of Next, which calls the API (§4.3.1), and gets
+ * back the outcome the one decoder makes of its answer (`src/api/problem.ts`).
  */
 "use server";
 
@@ -76,8 +75,8 @@ export async function readComputedDependencies(
 
 /**
  * Read the node a row number names in the numbering of the whole structure, whatever the search and
- * the filters of the grid (`resolveRowNumber`, US-0650): its identifier, its label and its kind — or
- * 404 `NOT_FOUND` for a number no node bears.
+ * the filters of the grid (`resolveRowNumber`, US-0650): its identifier, its label and its kind —
+ * or 404 `NOT_FOUND` for a number no node bears.
  */
 export async function resolveRowNumber(
   structure: StructurePath,
@@ -169,12 +168,12 @@ export async function setTaskProgress(
 }
 
 /**
- * Replace the predecessors of the task of a node by those sent, each with the type of its link and its
- * lag in its unit, with the version of the node read (WF-PLA-0030, WF-PLA-0160): the API answers the
- * node as it now is, its ancestors, the tasks the links redate and the totals of the structure — or
- * refuses the links, a loop (`LINK_CYCLE`, its tasks named), a summary linked to one of its
- * subordinates (`LINK_FORBIDDEN`) or a project past its horizon among its reasons; nothing is written
- * then.
+ * Replace the predecessors of the task of a node by those sent, each with the type of its link and
+ * its lag in its unit, with the version of the node read (WF-PLA-0030, WF-PLA-0160): the API
+ * answers the node as it now is, its ancestors, the tasks the links redate and the totals of the
+ * structure — or refuses the links, a loop (`LINK_CYCLE`, its tasks named), a summary linked to one
+ * of its subordinates (`LINK_FORBIDDEN`) or a project past its horizon among its reasons; nothing
+ * is written then.
  */
 export async function setPredecessors(
   structure: StructurePath,
@@ -191,10 +190,10 @@ export async function setPredecessors(
 
 /**
  * Replace the inscriptions of the task of a node — the timelines it is inscribed to, and the
- * time/time tracking of a milestone — by those sent, with the version of the node read (WF-PLA-0060):
- * the API answers the node as it now is, with its ancestors and the totals of the structure — or
- * refuses it, a tracking of a task that is no milestone among its reasons (`MILESTONE_REQUIRED`);
- * nothing is written then.
+ * time/time tracking of a milestone — by those sent, with the version of the node read
+ * (WF-PLA-0060): the API answers the node as it now is, with its ancestors and the totals of the
+ * structure — or refuses it, a tracking of a task that is no milestone among its reasons
+ * (`MILESTONE_REQUIRED`); nothing is written then.
  */
 export async function setNodeTracking(
   structure: StructurePath,
@@ -295,10 +294,10 @@ export async function deleteNode(
  * Move nodes of the structure of a grid under a parent, after the node the gesture names
  * (WF-PLA-0080, WF-PLA-0040; #1183): an indentation is a move under the task above, in the last
  * place, and an outdentation a move after the parent, under the parent of it. The API answers the
- * nodes as they now are, their old and new ancestors recalculated, the tasks redated, the totals and
- * the version the structure moved on to — or refuses it, a link a summary would hold to one of its
- * subordinates (`LINK_FORBIDDEN`), a loop (`LINK_CYCLE`), a parent taken among the moved nodes or
- * their subordinates (`NODE_CYCLE`) or a node to follow that is no sibling (`NODE_NOT_SIBLING`)
+ * nodes as they now are, their old and new ancestors recalculated, the tasks redated, the totals
+ * and the version the structure moved on to — or refuses it, a link a summary would hold to one of
+ * its subordinates (`LINK_FORBIDDEN`), a loop (`LINK_CYCLE`), a parent taken among the moved nodes
+ * or their subordinates (`NODE_CYCLE`) or a node to follow that is no sibling (`NODE_NOT_SIBLING`)
  * among its reasons; nothing is written then.
  */
 export async function moveNodes(
@@ -372,10 +371,10 @@ export async function readNodeCounters(
 }
 
 /**
- * Generate the skeleton of the planning of a revision from the work breakdown of its project, on its
- * main structure still without a task (WF-PRJ-0030): the API answers the tasks it created, as any
- * write of a grid, with the totals and the version the structure moved on to — or refuses it, naming
- * the first condition it lacks (409).
+ * Generate the skeleton of the planning of a revision from the work breakdown of its project, on
+ * its main structure still without a task (WF-PRJ-0030): the API answers the tasks it created, as
+ * any write of a grid, with the totals and the version the structure moved on to — or refuses it,
+ * naming the first condition it lacks (409).
  */
 export async function generatePlanningSkeleton(
   projectId: string,
@@ -389,11 +388,11 @@ export async function generatePlanningSkeleton(
 }
 
 /**
- * Write the planning start date of a structure, with the version of the structure read (WF-PLA-0020):
- * the API answers the tasks it redates, their amounts and the totals, with the version the structure
- * moved on to — or refuses a day without a working hour (422 `NON_WORKING_DAY`, at `/planning_start_on`)
- * or a version it no longer has. The page is read anew once it is written: the tasks it redates are
- * the server's again, in the grid and in the Gantt.
+ * Write the planning start date of a structure, with the version of the structure read
+ * (WF-PLA-0020): the API answers the tasks it redates, their amounts and the totals, with the
+ * version the structure moved on to — or refuses a day without a working hour (422
+ * `NON_WORKING_DAY`, at `/planning_start_on`) or a version it no longer has. The page is read anew
+ * once it is written: the tasks it redates are the server's again, in the grid and in the Gantt.
  */
 export async function updateStructure(
   structure: StructurePath,

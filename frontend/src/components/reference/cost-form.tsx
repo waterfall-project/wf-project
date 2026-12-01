@@ -1,23 +1,23 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The form that creates or modifies a nature (WF-REF-0030) or a category of cost (WF-REF-0040), in a
- * dialog over its list (EP-02/L43a, `ReferenceForm`): a nature by its code, its name and its type,
- * offered among the three of the contract; a category by its code, its name, its nature — chosen among
- * the active ones, a deactivated one being no longer offered to an entry (WF-REF-0010), save the one
- * the category is attached to, marked deactivated — and its accounting code, required and unique
- * (WF-REF-0040, decision of the author of 2026-10-09). What the form requires is refused before
- * anything is asked, a category without a nature among them.
+ * The form that creates or modifies a nature (WF-REF-0030) or a category of cost (WF-REF-0040), in
+ * a dialog over its list (EP-02/L43a, `ReferenceForm`): a nature by its code, its name and its
+ * type, offered among the three of the contract; a category by its code, its name, its nature —
+ * chosen among the active ones, a deactivated one being no longer offered to an entry
+ * (WF-REF-0010), save the one the category is attached to, marked deactivated — and its accounting
+ * code, required and unique (WF-REF-0040, decision of the author of 2026-10-09). What the form
+ * requires is refused before anything is asked, a category without a nature among them.
  *
  * What a modification may change follows the commands the object lists (WF-IHM-0090, EP-02/L42g):
- * the type of a nature is offered only when it lists `change_kind` available, shown fixed otherwise,
- * the conditions it lacks said under it — a category of it employed —, and the description of the
- * dialog says so; a category is offered a nature of another type only when it lists
- * `change_cost_type` available, and otherwise the natures of its own type alone, the conditions said
- * under the choice — employed, bearing rates (#577). The type of a nature is that of every nature
- * the page reads for a session that writes, deactivated ones included (`every`); a nature not among
- * them leaves the category its own alone. A code or an accounting code already held names the
- * object that holds it, as the list shows it (`names`).
+ * the type of a nature is offered only when it lists `change_kind` available, shown fixed
+ * otherwise, the conditions it lacks said under it — a category of it employed —, and the
+ * description of the dialog says so; a category is offered a nature of another type only when it
+ * lists `change_cost_type` available, and otherwise the natures of its own type alone, the
+ * conditions said under the choice — employed, bearing rates (#577). The type of a nature is that
+ * of every nature the page reads for a session that writes, deactivated ones included (`every`); a
+ * nature not among them leaves the category its own alone. A code or an accounting code already
+ * held names the object that holds it, as the list shows it (`names`).
  */
 "use client";
 
@@ -77,9 +77,9 @@ function categoryOf({ code = "", label = "", cost_type_id = "", accounting_code 
 }
 
 /**
- * The natures a category that may not change its type is offered, among those `offered` gives: those
- * of the type of its own nature, as the natures read give it — deactivated ones included for a session
- * that writes —, and its own; its own alone when they do not give its type.
+ * The natures a category that may not change its type is offered, among those `offered` gives:
+ * those of the type of its own nature, as the natures read give it — deactivated ones included for
+ * a session that writes —, and its own; its own alone when they do not give its type.
  */
 function sameKind<Offer extends { readonly id: string }>(
   choices: readonly Offer[],
@@ -100,8 +100,8 @@ function lacking(offer: CommandOffer | undefined): offer is CommandOffer {
 
 /**
  * The field of the type of a nature, and whether it changes: a choice among the three of the
- * contract on a creation, or when the nature lists its change available (`change_kind`); shown fixed
- * otherwise, the conditions it lacks said under it.
+ * contract on a creation, or when the nature lists its change available (`change_kind`); shown
+ * fixed otherwise, the conditions it lacks said under it.
  */
 function useTypeField(): (nature: CostType | undefined) => {
   readonly field: FormField;
@@ -129,9 +129,9 @@ function useTypeField(): (nature: CostType | undefined) => {
 }
 
 /**
- * The field of the nature of a category: the active natures, and the one it is attached to; those of
- * its own type alone, the conditions it lacks said under the choice, unless it is created or lists its
- * attachment to a nature of another type available (`change_cost_type`).
+ * The field of the nature of a category: the active natures, and the one it is attached to; those
+ * of its own type alone, the conditions it lacks said under the choice, unless it is created or
+ * lists its attachment to a nature of another type available (`change_cost_type`).
  */
 function useNatureField(
   natures: readonly NatureChoice[],

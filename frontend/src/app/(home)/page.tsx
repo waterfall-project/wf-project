@@ -4,12 +4,12 @@
  * The home, which is the list of projects (US-0090, US-0210, #522), a screen of consultation in the
  * airy column, its list in a card (US-2130): filtered by default on the projects the user
  * contributes to, by the filter of the contract (`is_contributor`) — a filter by default of the
- * table, like its states: told by its chip « Mes projets (par défaut) », lifted by removing the chip
- * or by its field in the panel of the filters, for a session that may read every project — a filter,
- * never a restriction of reading (WF-PRJ-0060) —, and applied, said by the card without a chip, for
- * any other; filtered by state and by the period of the last modification — local days, sent as
- * instants —, sorted and searched — on the label and the code — as the address asks, under the
- * names of the contract (`states`, `from`, `to`, `sort_by`, `sort_order`, `search`), the server
+ * table, like its states: told by its chip « Mes projets (par défaut) », lifted by removing the
+ * chip or by its field in the panel of the filters, for a session that may read every project — a
+ * filter, never a restriction of reading (WF-PRJ-0060) —, and applied, said by the card without a
+ * chip, for any other; filtered by state and by the period of the last modification — local days,
+ * sent as instants —, sorted and searched — on the label and the code — as the address asks, under
+ * the names of the contract (`states`, `from`, `to`, `sort_by`, `sort_order`, `search`), the server
  * filtering, sorting and searching; the page after the first asked by its `offset`, and a page
  * beyond the end of the list leading back into it. An address that names no state asks the states
  * by default, Créé, Chiffrage and En cours, said as the filter of the contributor is, or those the
@@ -80,7 +80,7 @@ import { screenMetadata } from "../title";
 
 /** Title the tab with the list of projects. */
 export async function generateMetadata(): Promise<Metadata> {
-  return screenMetadata("functionGroups.projects");
+  return screenMetadata("functionGroups.projectList");
 }
 
 /** The refusal of a period the server cannot apply — its end before its start (422). */
@@ -91,9 +91,8 @@ function ProjectsHeader() {
   const t = useTranslations();
   return (
     <PageHeader
-      title={t("functionGroups.projects")}
-      icon={GROUP_ICONS["functionGroups.projects"]}
-      density="airy"
+      title={t("functionGroups.projectList")}
+      icon={GROUP_ICONS["functionGroups.projectList"]}
     />
   );
 }
@@ -106,12 +105,15 @@ function ProjectsHeader() {
 function ProjectsCard({
   creates,
   ready,
+  configures,
   mayLift,
   children,
 }: {
   readonly creates: boolean;
   /** Whether the minimum reference data is complete, which the creation requires (WF-CYC-0120). */
   readonly ready: boolean;
+  /** Whether the session reads the settings of a project, where its creation leads (US-3760). */
+  readonly configures: boolean;
   readonly mayLift: boolean;
   readonly children: ReactNode;
 }) {
@@ -125,7 +127,9 @@ function ProjectsCard({
         creates
           ? {
               does: "create",
-              command: (variant) => <CreateProject ready={ready} variant={variant} />,
+              command: (variant) => (
+                <CreateProject ready={ready} configures={configures} variant={variant} />
+              ),
             }
           : undefined
       }
@@ -260,7 +264,12 @@ export default async function HomePage({
       <Screen density="airy">
         <ProjectsHeader />
         <ReferenceIncomplete readiness={readiness} permissions={permissions} />
-        <ProjectsCard creates={creates} ready={readiness.is_complete} mayLift={mayLift}>
+        <ProjectsCard
+          creates={creates}
+          ready={readiness.is_complete}
+          configures={permissions.includes("project_settings.read")}
+          mayLift={mayLift}
+        >
           <ProjectsShown projects={projects} asked={asked} mayLift={mayLift} preferences={kept} />
         </ProjectsCard>
       </Screen>

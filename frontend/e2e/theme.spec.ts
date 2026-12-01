@@ -73,8 +73,8 @@ function backgroundOf(cell: Locator): Promise<string> {
 }
 
 // The access roles set a dense grid and a list one above the other: the grid of the roles, and the
-// matrix of the permissions (#508) — the settings of costs, which set them side by side before, hold
-// dense grids alone since EP-02/L42a.
+// matrix of the permissions (#508) — the settings of costs, which set them side by side before,
+// hold dense grids alone since EP-02/L42a.
 for (const mode of ["light", "dark"] as const) {
   test.describe(`the tables of a workstation in ${mode} mode`, () => {
     test.use({ colorScheme: mode });
@@ -112,7 +112,8 @@ for (const mode of ["light", "dark"] as const) {
       await page.goto("/");
       const bar = page.locator('[data-sidebar="sidebar"]');
       await expect(bar).toHaveCSS("background-color", "rgb(15, 27, 45)");
-      // A label of a group, written `text-muted-foreground` for the page: the muted light of the bar.
+      // A label of a group, written `text-muted-foreground` for the page: the muted light of the
+      // bar.
       await expect(bar.locator('[data-sidebar="group-label"]').first()).toHaveCSS(
         "color",
         "rgb(159, 176, 200)",
@@ -125,7 +126,8 @@ for (const mode of ["light", "dark"] as const) {
       page,
     }) => {
       // Chaque écran se parcourt entièrement au clavier et le focus reste visible : on the dark bar
-      // too, and at 911 points — what a zoom of 150 % leaves of 1366 — the bar still beside the page.
+      // too, and at 911 points — what a zoom of 150 % leaves of 1366 — the bar still beside the
+      // page.
       for (const width of [1366, 911]) {
         await page.setViewportSize({ width, height: 768 });
         await page.goto("/");

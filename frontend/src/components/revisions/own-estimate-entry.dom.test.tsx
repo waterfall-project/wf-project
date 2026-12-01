@@ -28,7 +28,8 @@ type NodesWritten = components["schemas"]["NodesWritten"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
-// The own estimate in arrears of the structures of the witness (`structures`), and the one a marking pruned.
+// The own estimate in arrears of the structures of the witness (`structures`), and the one a
+// marking pruned.
 const LATE = "01926f3a-7c00-7000-8000-000000000206";
 const PRUNED = "01926f3a-7c00-7000-8000-000000000209";
 const STRUCTURE = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}";
@@ -36,7 +37,8 @@ const REPORT = `GET ${STRUCTURE}/rebase` as const;
 const REBASE = `POST ${STRUCTURE}/rebase` as const;
 const RECOMPOSE = `POST ${STRUCTURE}/recompose` as const;
 const NODES = `GET ${STRUCTURE}/nodes` as const;
-// A line of the own estimate of the witness, which accepts its quantity, and a node it does not have.
+// A line of the own estimate of the witness, which accepts its quantity, and a node it does not
+// have.
 const LINE = "01926f3a-7c00-7000-8000-000000002053";
 const ABSENT = "01926f3a-7c00-7000-8000-000000009999";
 
@@ -136,7 +138,9 @@ function Entered({
   later,
 }: {
   readonly entries: readonly Entry<NodesWritten>[];
-  /** A write of a function — the timelines —, made by a second button once the first are under way. */
+  /**
+   * A write of a function — the timelines —, made by a second button once the first are under way.
+   */
   readonly later?: (() => Promise<Outcome<NodesWritten>>) | undefined;
 }) {
   const guard = useEntryGuard();
@@ -297,7 +301,8 @@ describe("the first entry into an own estimate in arrears", () => {
     });
     const sent: (Fresh | undefined)[] = [];
     const answered = quantity(sent, { moved: 4 });
-    // The first write held back for the update is held on its way: the second entry is made meanwhile.
+    // The first write held back for the update is held on its way: the second entry is made
+    // meanwhile.
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -423,7 +428,8 @@ describe("the first entry into an own estimate in arrears", () => {
     await waitFor(() => {
       expect(screen.getByRole("status", { name: "Saisies" })).toHaveTextContent("done,done");
     });
-    // One reading, one update, one reading of the nodes, and two writes in the order of the entries.
+    // One reading, one update, one reading of the nodes, and two writes in the order of the
+    // entries.
     expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES]);
     expect(sent).toHaveLength(2);
     expect(seen).toEqual([4, 7]);

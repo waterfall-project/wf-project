@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The search and the filters of a grid recorded with its settings (WF-IHM-0060, US-0380), under
- * `filters`, as the address writes them (`GridConfig.filters`): each time the page shows filters that
- * differ from those kept — a reading lifted too, which the address says (`spokenHref`) —, those
- * recorded. Finding them again is the page's, on the server, when the address says nothing of the
- * grid (`restoredAddress`, `kept-address.ts`): nothing is replaced in the browser, nor read twice.
+ * `filters`, as the address writes them (`GridConfig.filters`): each time the page shows filters
+ * that differ from those kept — a reading lifted too, which the address says (`spokenHref`) —,
+ * those recorded. Finding them again is the page's, on the server, when the address says nothing of
+ * the grid (`restoredAddress`, `kept-address.ts`): nothing is replaced in the browser, nor read
+ * twice.
  */
 "use client";
 

@@ -34,7 +34,7 @@ ADMINISTRATOR=${KEYCLOAK_USER:?set KEYCLOAK_USER}
 APPLIED=/tmp/realm-applied
 # Where kcadm keeps the session of the temporary administrator: removed after each application,
 # at the start, and when the service stops.
-CONFIG=/tmp/realm-service.kcadm
+CONFIG=${TMPDIR:-/tmp}/realm-service.kcadm
 # What the identifier of a temporary administrator begins with.
 TEMPORARY=waterfall-realm-
 KC=/opt/keycloak/bin/kc.sh
@@ -52,6 +52,14 @@ trap 'exit 130' INT
 drawn() {
     od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'
 }
+
+# Keycloak in TLS (US-2840): the Java of kcadm, and of keycloak-config-cli that the command runs,
+# checks its certificate against the root of the platform, WATERFALL_TLS_AUTHORITY (trust-root.sh,
+# beside this script).
+trusted=$("$(dirname "$0")/trust-root.sh")
+if [ -n "$trusted" ]; then
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-}$trusted"
+fi
 
 # Removes from master every temporary administrator, as the one signed in to kcadm, $1: the others
 # first, then itself, after which kcadm is refused.

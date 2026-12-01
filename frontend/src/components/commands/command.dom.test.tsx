@@ -76,8 +76,9 @@ function available(action: () => Promise<Outcome<unknown>>, names?: Record<strin
 }
 
 /**
- * Another async action of the page — a dialog that writes, a long command —, run in a transition until
- * the test settles it: React 19 gives every async action under way one lane (`currentEntangledLane`).
+ * Another async action of the page — a dialog that writes, a long command —, run in a transition
+ * until the test settles it: React 19 gives every async action under way one lane
+ * (`currentEntangledLane`).
  */
 function OtherAction({ until }: { readonly until: Promise<void> }) {
   const [pending, startTransition] = useTransition();

@@ -56,8 +56,8 @@ export function DifferenceFilterToggle({
 }
 
 /**
- * The button « Écarts seulement » as it shows, whatever it does: the filter of a differential, or the
- * folding of the rows without difference of a comparison (`folded-runs.tsx`, US-2360).
+ * The button « Écarts seulement » as it shows, whatever it does: the filter of a differential, or
+ * the folding of the rows without difference of a comparison (`folded-runs.tsx`, US-2360).
  */
 export function DifferencesButton({
   label,
@@ -82,6 +82,8 @@ export function DifferencesButton({
           onClick={onPress}
         >
           <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          {/* Cut, its whole text is the name the tooltip of the command opens on, never a
+             `title`. */}
           <span className="truncate">{label}</span>
         </Button>
       </CommandTooltip>

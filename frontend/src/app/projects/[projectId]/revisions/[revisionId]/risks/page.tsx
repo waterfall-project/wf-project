@@ -78,7 +78,6 @@ import { PageHeader, Screen } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { startReading } from "@/components/start-reading";
 import { Streamed } from "@/components/streamed";
-import { cn } from "@/components/ui/utils";
 import type { PageSearchParams } from "@/navigation/context";
 import { functionHref, functionOf } from "@/navigation/functions";
 import type { ListPage } from "@/navigation/pages";
@@ -226,7 +225,9 @@ function gridsOf(
   return { estimate, occurred: estimate ?? planning };
 }
 
-/** What stands for the grid when the server refused a filter of a column (422), the risks unread. */
+/**
+ * What stands for the grid when the server refused a filter of a column (422), the risks unread.
+ */
 function FiltersRefused() {
   const t = useTranslations("risks.filters");
   return <p className="text-sm text-destructive">{t("refused")}</p>;
@@ -296,7 +297,6 @@ function RisksHeader({ count, actions }: { readonly count: number; readonly acti
     <PageHeader
       title={t("functions.risks")}
       icon={FUNCTION_ICONS.risks}
-      density={FUNCTION_DENSITY.risks}
       subtitle={t("risks.summary", { risks: count })}
       actions={actions}
     />
@@ -306,20 +306,18 @@ function RisksHeader({ count, actions }: { readonly count: number; readonly acti
 /**
  * The matrix of the revision as a bubble chart, in a card over the whole width of the screen, its
  * exported image naming the project, the revision and the date of the calculation of the coverage,
- * which the matrix is read with. The chart names itself and holds its own commands — fold, export —
- * at the right of its caption: the card adds no header of its own, which a window 768 high could
- * not afford over the grid, and no second title.
+ * which the matrix is read with. The chart is always drawn, and the page scrolls to the grid under
+ * it (US-3810). The chart names itself and holds its own command — export — at the right of its
+ * caption: the card adds no header of its own, and no second title.
  */
 function RiskMatrixSection({
   reading,
   matrix,
   computedAt,
-  folded,
 }: {
   readonly reading: ProjectReading;
   readonly matrix: RiskMatrix;
   readonly computedAt: string;
-  readonly folded: boolean;
 }) {
   const t = useTranslations("contextBanner");
   const { project, revision } = reading;
@@ -334,7 +332,6 @@ function RiskMatrixSection({
             revision: revision?.version_name ?? t("currentRevision"),
           }}
           computedAt={computedAt}
-          folded={folded}
         />
       </CardContent>
     </Card>
@@ -352,17 +349,13 @@ async function coverageOf(coverage: ReturnType<typeof readCoverage>): Promise<Re
 }
 
 /** The card of the matrix while it is read, its place kept: the grid below does not move. */
-function RiskMatrixLoading({ folded }: { readonly folded: boolean }) {
+function RiskMatrixLoading() {
   return (
     <Card>
       <CardContent
         aria-hidden="true"
         aria-busy="true"
-        className={cn(
-          "rounded-md bg-muted motion-safe:animate-pulse",
-          // A folded chart is its caption and its table of values; shown, its drawing too.
-          folded ? "min-h-20" : "min-h-96",
-        )}
+        className="min-h-96 rounded-md bg-muted motion-safe:animate-pulse"
       />
     </Card>
   );
@@ -373,21 +366,14 @@ async function matrixOf({
   coverage,
   reading,
   matrix,
-  folded,
 }: {
   readonly coverage: ReturnType<typeof readCoverage>;
   readonly reading: ProjectReading;
   readonly matrix: ReturnType<typeof readMatrix>;
-  readonly folded: boolean;
 }): Promise<ReactNode> {
   const [read, drawn] = await Promise.all([coverage, matrix]);
   return (
-    <RiskMatrixSection
-      reading={reading}
-      matrix={drawn}
-      computedAt={read.context.computed_at}
-      folded={folded}
-    />
+    <RiskMatrixSection reading={reading} matrix={drawn} computedAt={read.context.computed_at} />
   );
 }
 
@@ -415,9 +401,10 @@ export default async function RisksPage({
   );
   // The risks take neither a sub-project nor a date: the banner shows no filter (#302).
   const reading = readProjectContext(at.pathname, at.context, []);
-  // « Identifier un risque » as the revision lists `declare_risk`, and the modification and the review
-  // of the risk shown, as it lists `update` and `review`: the choices of the provision are read as
-  // soon as the revision and the risk are, beside the other reads, when any of these commands is available.
+  // « Identifier un risque » as the revision lists `declare_risk`, and the modification and the
+  // review of the risk shown, as it lists `update` and `review`: the choices of the provision are
+  // read as soon as the revision and the risk are, beside the other reads, when any of these
+  // commands is available.
   const declare = reading.then((read) =>
     read === "not_found" || read.revision === undefined
       ? undefined
@@ -454,8 +441,7 @@ export default async function RisksPage({
     notFound();
   }
   const { estimate, occurred: occurredGrid } = gridsOf(kept?.permissions, at);
-  const folded = kept?.display_preferences?.charts?.risk_matrix?.folded ?? true;
-  const drawing = startReading(matrixOf({ coverage, reading: read, matrix, folded }));
+  const drawing = startReading(matrixOf({ coverage, reading: read, matrix }));
   return (
     // The banner, the filter, the grid and the links compose the changes they make to the address.
     <PendingAddress>
@@ -480,7 +466,7 @@ export default async function RisksPage({
             </Suspense>
           </FiguresGrid>
         </div>
-        <Suspense fallback={<RiskMatrixLoading folded={folded} />}>
+        <Suspense fallback={<RiskMatrixLoading />}>
           <Streamed content={drawing} />
         </Suspense>
         {/* The detail of a risk, beside the grid, keeps the height to read it in: the window too

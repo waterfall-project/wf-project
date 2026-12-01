@@ -101,9 +101,9 @@ export interface PeriodFilterProps {
 
 /**
  * The bound a side was refused against — the start of an end, the end of a start —, as a field of
- * the period shows it: a day of planning, the local day of an instant drawn from days, or an instant
- * in the local time; none while only the browser could say it, before the hydration, or of a bound
- * the form of the period does not take.
+ * the period shows it: a day of planning, the local day of an instant drawn from days, or an
+ * instant in the local time; none while only the browser could say it, before the hydration, or of
+ * a bound the form of the period does not take.
  */
 function startShown(
   kind: PeriodKind,
@@ -123,8 +123,8 @@ function startShown(
 }
 
 /**
- * The sentence that says why the API refused a side of a period, the bound it names shown as a field
- * of the period shows it — this filter's, or a form of dates of its own (the perimeter of the
+ * The sentence that says why the API refused a side of a period, the bound it names shown as a
+ * field of the period shows it — this filter's, or a form of dates of its own (the perimeter of the
  * portfolio). A bound the server completed a period sent with one side alone with (`completed`) is
  * said its bound by default — the end, the date of calculation of the portfolio.
  */

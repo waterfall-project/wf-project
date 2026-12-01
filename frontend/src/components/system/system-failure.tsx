@@ -72,8 +72,8 @@ function RealmSignOut() {
  * The way out a failure offers, if any: the sign-in page — at once for a request the front held no
  * session for, by a link for a read the API refused for want of one, a sign-in that asks for the
  * identifiers again for a session closed (#855) —, or the way out of the session of the realm for
- * an account Waterfall does not admit (#664). The screen of failure and the screen "not found" offer
- * the same (`src/app/not-found.tsx`).
+ * an account Waterfall does not admit (#664). The screen of failure and the screen "not found"
+ * offer the same (`src/app/not-found.tsx`).
  */
 export function FailureWayOut({ kind }: { readonly kind: Failure["kind"] }) {
   switch (kind) {
@@ -105,7 +105,7 @@ export function SystemFailure({ error, retry }: SystemFailureProps) {
   const reference = failure.kind === "unexpected" ? failure.reference : undefined;
   const component =
     failure.kind === "component_unavailable" ? components(failure.component) : undefined;
-  if (phase.kind === "maintenance" || phase.kind === "done") {
+  if (phase.kind === "maintenance" || phase.kind === "abandoned" || phase.kind === "done") {
     return (
       <Screen density="airy">
         <RestorationNotice phase={phase} />
@@ -115,7 +115,7 @@ export function SystemFailure({ error, retry }: SystemFailureProps) {
   return (
     <Screen density="airy">
       <div role="alert" className="space-y-2">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
+        <h1 className="flex items-center gap-2 text-xl font-semibold">
           <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-destructive" />
           {t(`${FAILURE_TEXTS[failure.kind]}.title`)}
         </h1>

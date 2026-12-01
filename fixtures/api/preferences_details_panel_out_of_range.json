@@ -1,0 +1,17 @@
+{
+  "summary": "Les préférences enregistrées avec le volet « Détails » de la grille de planning porté à 900 pixels de haut : refusées, la hauteur au-dessus de la plus grande admise, 800 pixels, le champ désigné avec la borne franchie ; rien n'est enregistré (EP-37/US-3740).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/grids/planning/details_panel/height",
+        "code": "VALUE_OUT_OF_RANGE",
+        "params": {
+          "maximum": 800
+        }
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-c90090597f14"
+  }
+}

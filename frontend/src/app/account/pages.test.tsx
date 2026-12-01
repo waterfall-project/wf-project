@@ -142,7 +142,7 @@ describe("the screens of the account, in the charter (US-2130)", () => {
       const page = html(await open());
       expect(page.startsWith(`<main class="${SCREEN.airy}">`)).toBe(true);
       // Whatever the order of the classes of the title.
-      expect(/<div class="([^"]*)"><h1/.exec(page)?.[1]?.split(" ")).toContain("text-2xl");
+      expect(/<div class="([^"]*)"><h1/.exec(page)?.[1]?.split(" ")).toContain("text-xl");
       // The avatar has no command beside its title: the slot is there for the account alone.
       const commands = /data-slot="screen-commands"[^>]*>(.*?)<\/div>/.exec(page)?.[1];
       expect(commands !== undefined).toBe(hasCommands);

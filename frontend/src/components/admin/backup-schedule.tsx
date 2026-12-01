@@ -6,19 +6,19 @@
  * (`backups.write`, WF-ADM-0100), their form, in the dialog of the forms of the reference data
  * (`ReferenceForm`).
  *
- * The form writes the schedule whole (`setBackupSchedule` is a `PUT`), from the version it opened on:
- * on or suspended, how often, on which day, at what time, how many backups are kept; and the copy of
- * each scheduled backup to an external location — one of those the installation declares
+ * The form writes the schedule whole (`setBackupSchedule` is a `PUT`), from the version it opened
+ * on: on or suspended, how often, on which day, at what time, how many backups are kept; and the
+ * copy of each scheduled backup to an external location — one of those the installation declares
  * (`listExternalBackupLocations`), never a secret nor an address —, a folder relative to it, and as
  * many copies at least as the platform keeps backups (WF-EXP-0050), checked here before anything is
  * asked; « no copy » withdraws it. The time is entered in universal time, as the contract gives it,
- * and the local time it stands for today is said beside it — never converted here, a change of summer
- * time making a time of day without its date ambiguous. « Test the location » asks the server to
- * write then erase a witness file there (`testExternalBackupLocation`), and says its outcome.
+ * and the local time it stands for today is said beside it — never converted here, a change of
+ * summer time making a time of day without its date ambiguous. « Test the location » asks the
+ * server to write then erase a witness file there (`testExternalBackupLocation`), and says its
+ * outcome.
  *
  * The answer takes the place of what the screen shows as long as it is newer than the schedule read
- * (`lock_version`) — against the fake back, which keeps nothing, for as long as the screen stays
- * —, and the page is read anew; the command that opens the form waits while a
+ * (`lock_version`), and the page is read anew; the command that opens the form waits while a
  * write of a dialog closed is under way, for the form to open on the version its answer brings
  * (#661). A refusal by field is said at its field — a location the installation does not declare, a
  * path that is not relative, too few copies —, any other under the form, the version stale (412)
@@ -80,9 +80,9 @@ const PATH_LENGTH = 255;
 
 /**
  * The schedule of the backups — off, or how often, on which day, at what time —, their retention,
- * and the copy of each scheduled backup to an external location (WF-ADM-0170): none, or the location
- * the installation declares, the folder in it and the copies kept there, suspended or not. Its time
- * is said in universal time as the contract gives it.
+ * and the copy of each scheduled backup to an external location (WF-ADM-0170): none, or the
+ * location the installation declares, the folder in it and the copies kept there, suspended or not.
+ * Its time is said in universal time as the contract gives it.
  */
 export function BackupScheduleFacts({ schedule }: { readonly schedule: BackupSchedule }) {
   const t = useTranslations("admin.schedule");
@@ -139,10 +139,9 @@ function draftOf(schedule: BackupSchedule): Draft {
 }
 
 /**
- * The schedule the form writes, whole, from the values checked and the version it opened on: the day
- * of a weekly schedule alone — none otherwise —, the frequency and the time, which a suspended
- * schedule keeps too, and no copy when no location is chosen, which withdraws the
- * copy set.
+ * The schedule the form writes, whole, from the values checked and the version it opened on: the
+ * day of a weekly schedule alone — none otherwise —, the frequency and the time, which a suspended
+ * schedule keeps too, and no copy when no location is chosen, which withdraws the copy set.
  */
 function scheduleOf(values: Draft, lockVersion: number): BackupSchedule {
   // The field is required and offers the two frequencies alone: the form asks with one of them,
@@ -246,8 +245,8 @@ function TestOutcome({ test }: { readonly test: ExternalBackupLocationTest }) {
 }
 
 /**
- * The outcome of a test as it is told: a folder the server refuses (422, `/path`) by the sentence of
- * its own code — the folder is what is wrong, not the request as a whole —, any other as it is.
+ * The outcome of a test as it is told: a folder the server refuses (422, `/path`) by the sentence
+ * of its own code — the folder is what is wrong, not the request as a whole —, any other as it is.
  */
 function toldOf(outcome: Outcome<ExternalBackupLocationTest>): Outcome<ExternalBackupLocationTest> {
   const folder =
@@ -281,8 +280,8 @@ interface Tested {
  * said in a region a reader of the screen hears; a refusal of the server — a folder that is not
  * relative (422), a location the installation does not declare (404) — said under it, the folder by
  * the sentence of its own code. Only the answer of the last test asked is said: one answered after
- * another was asked is left to fall; and it is said only while the folder typed is the one it tested —
- * the form keys the test by its location, which another location chosen starts anew.
+ * another was asked is left to fall; and it is said only while the folder typed is the one it
+ * tested — the form keys the test by its location, which another location chosen starts anew.
  */
 function LocationTest({ location, path }: { readonly location: string; readonly path: string }) {
   const t = useTranslations("admin.schedule.form");
@@ -353,9 +352,9 @@ interface Opened {
 }
 
 /**
- * The form that sets the schedule whole, from the version it opened on: its fields, those of the copy
- * when the installation declares a location or the schedule sets a copy, and the test of the location
- * chosen.
+ * The form that sets the schedule whole, from the version it opened on: its fields, those of the
+ * copy when the installation declares a location or the schedule sets a copy, and the test of the
+ * location chosen.
  */
 function ScheduleForm({
   opened: { schedule, at },
@@ -381,9 +380,10 @@ function ScheduleForm({
   const undeclared = set === undefined || locations.some(({ name }) => name === set) ? [] : [set];
   const copying = locations.length > 0 || undeclared.length > 0;
   /**
-   * The local time a time typed stands for, said beside it: the time alone for a daily schedule; for
-   * a weekly one, the local day too, which may be the one before or after the universal day. Each is
-   * taken in the week the form is opened in, whose offset summer time may change; nothing for no time.
+   * The local time a time typed stands for, said beside it: the time alone for a daily schedule;
+   * for a weekly one, the local day too, which may be the one before or after the universal day.
+   * Each is taken in the week the form is opened in, whose offset summer time may change; nothing
+   * for no time.
    */
   const localTime = (draft: Draft) => {
     const weekday = Number(draft[WEEKDAY]);

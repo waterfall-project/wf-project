@@ -41,7 +41,8 @@ export async function openMenu(page: Page, label: string): Promise<Locator> {
 
 /**
  * Check, or uncheck, a value in the menu of a label, and close the menu: its list is a modal
- * dialog, which hides the rest of the page until it is closed. What is chosen is read on the button.
+ * dialog, which hides the rest of the page until it is closed. What is chosen is read on the
+ * button.
  */
 export async function pick(
   page: Page,
@@ -55,9 +56,9 @@ export async function pick(
 }
 
 /**
- * Open the panel of the filters of a table, closed until the bar opens it (#2916): pressed until the
- * button says it is open, as the page may not be hydrated yet. A screen of several tables gives the
- * region of the one it means (`within`).
+ * Open the panel of the filters of a table, closed until the bar opens it (#2916): pressed until
+ * the button says it is open, as the page may not be hydrated yet. A screen of several tables gives
+ * the region of the one it means (`within`).
  */
 export async function openFilters(page: Page, within?: Locator): Promise<void> {
   await setExpanded((within ?? page).getByRole("button", { name: /^Filtres( \(|$)/ }), true);

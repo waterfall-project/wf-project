@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The matrix of the permissions as the place of their modification (US-0380, #380): each cell a
- * checkbox that writes its role whole — its label, its permissions in the order of the catalogue, the
- * version the screen holds (`updateAccessRole`), any set of them (WF-ADM-0020). The cell shows what
- * was asked until the server answers, the other cells of the role waiting for the answer, which the
- * screen keeps for the matrix and the table alike (`RoleAnswers`): the next write, a cell or a
- * renaming, goes from its version. A refusal is told above the matrix by the catalogue of the codes
- * of error, on the reading it was asked from alone (`Reactivations`), the cell showing the role as it
- * was, and taking the focus back once the refusal is dismissed. The navigations of the page wait
- * for the write, and do not take place when it is refused (`held` of the list, #688).
+ * checkbox that writes its role whole — its label, its permissions in the order of the catalogue,
+ * the version the screen holds (`updateAccessRole`), any set of them (WF-ADM-0020). The cell shows
+ * what was asked until the server answers, the other cells of the role waiting for the answer,
+ * which the screen keeps for the matrix and the table alike (`RoleAnswers`): the next write, a cell
+ * or a renaming, goes from its version. A refusal is told above the matrix by the catalogue of the
+ * codes of error, on the reading it was asked from alone (`Reactivations`), the cell showing the
+ * role as it was, and taking the focus back once the refusal is dismissed. The navigations of the
+ * page wait for the write, and do not take place when it is refused (`held` of the list, #688).
  */
 "use client";
 
@@ -71,8 +71,8 @@ export function MatrixWrites(props: WritesProps) {
 }
 
 /**
- * The permissions asked, by role, the roles as the screen holds them — read, or answered since —, and
- * the writes that change them.
+ * The permissions asked, by role, the roles as the screen holds them — read, or answered since —,
+ * and the writes that change them.
  */
 function Writing({ order, roles, children }: WritesProps) {
   const list = useListReport();
@@ -80,7 +80,8 @@ function Writing({ order, roles, children }: WritesProps) {
   const own = useHeldCommand();
   const heldWrite = list?.held ?? own;
   const answers = useRoleAnswers();
-  // A write of the list lost once sent: the list is read anew, and this waits until it is back (US-2240).
+  // A write of the list lost once sent: the list is read anew, and this waits until it is back
+  // (US-2240).
   const reading = useListReading();
   const [asked, setAsked] = useState<ReadonlyMap<string, ReadonlySet<PermissionCode>>>(
     () => new Map(),

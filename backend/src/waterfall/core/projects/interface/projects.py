@@ -41,6 +41,7 @@ from waterfall.core.projects.commands import (
 from waterfall.core.projects.interface.contributors import require_project_manager
 from waterfall.core.projects.interface.estimate_facts import hold_estimate, reinflate_estimate
 from waterfall.core.projects.interface.lifecycle import advance
+from waterfall.core.projects.interface.partition_reserve import take_partitions
 from waterfall.core.projects.interface.skeleton import opening_main_with_tasks
 from waterfall.core.projects.interface.work_breakdown import BORN_LOCK_VERSION, follow_project_label
 from waterfall.core.projects.tables import (
@@ -49,6 +50,7 @@ from waterfall.core.projects.tables import (
     OrderItem,
     Project,
     ProjectStateTransition,
+    Subproject,
     WorkPackage,
 )
 from waterfall.core.resource_settings.interface import share_reference
@@ -71,7 +73,7 @@ from waterfall.platform.permissions import ALL_PROJECTS_READ
 from waterfall.platform.tasks import projects_with_task_pending
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Generator, Iterable, Mapping
+    from collections.abc import Callable, Collection, Generator, Iterable, Mapping
     from datetime import date, datetime
 
     from sqlalchemy.orm import Session
@@ -83,6 +85,7 @@ type ProjectState = Literal["created", "pricing", "in_progress", "completed", "l
 
 VALUE_OUT_OF_RANGE = "VALUE_OUT_OF_RANGE"
 ALREADY_EXISTS = "ALREADY_EXISTS"
+SUBPROJECT_CODE_INVALID = "SUBPROJECT_CODE_INVALID"
 REFERENCE_INCOMPLETE = "REFERENCE_INCOMPLETE"
 # Who may import the actual costs of a project: its mapping is read for the command (WF-REF-0190).
 ACTUAL_COSTS_WRITE = "actual_costs.write"
@@ -557,25 +560,34 @@ def _create(
     session: Session,
     draft: ProjectDraft,
     act: Act,
-    project_id: UUID | None,
-    *,
-    partitioned: bool = False,
+    partitioned_id: UUID | None,
+    when_taken: Callable[[], None] | None = None,
 ) -> Project:
     """Create a project and what is born with it, once the minimal reference holds.
 
     The lock of the reference is shared before the four questions are asked, and held until the
     commit: a write that could empty the reference waits for the project, or is waited for (#2154).
-    The partitions of the project are created right after, before any write of the transaction:
-    their function waits for no lock while it holds one, and the transaction holds none yet that a
-    writer or another creation waits for (#2603, #2667). Unless ``partitioned``: the witness has
-    created them at the start of its transaction, before its first write (``load_project``). That
-    is a precondition of the caller, not checked here: without them the first insertion of the
-    project fails on its partitioned tables, with no cause named.
+    A project the service creates takes a set of partitions of the reserve, with no DDL, and its
+    identifier; ``when_taken`` is called once it is written, which asks the worker for another
+    (#4801). With the reserve empty, the partitions are created right after, before any write of
+    the transaction: their function waits for no lock while it holds one, and the transaction holds
+    none yet that a writer or another creation waits for (#2603, #2667) — but it waits for a
+    marking that runs, or gives up. A project ``partitioned_id`` has the identifier given: the
+    witness has created its partitions at the start of its transaction, before its first write
+    (``load_project``). That is a precondition of the caller, not checked here: without them the
+    first insertion of the project fails on its partitioned tables, with no cause named.
     """
     share_reference(session)
-    identifier = new_id() if project_id is None else project_id
-    if not partitioned:
-        session.execute(select(func.create_project_partitions(identifier)))
+    taken: UUID | None = None
+    if partitioned_id is not None:
+        identifier = partitioned_id
+    else:
+        taken = take_partitions(session)
+        if taken is not None:
+            identifier = taken
+        else:
+            identifier = new_id()
+            session.execute(select(func.create_project_partitions(identifier)))
     missing = missing_prerequisites(session)
     if missing:
         raise ConflictError(REFERENCE_INCOMPLETE, {"missing_prerequisites": list(missing)})
@@ -618,7 +630,12 @@ def _create(
     )
     if act.author is not None:
         session.add(
-            Contributor(project_id=project.id, user_account_id=act.author, kind="project_manager")
+            Contributor(
+                project_id=project.id,
+                user_account_id=act.author,
+                kind="project_manager",
+                **stamp,
+            )
         )
     session.flush()
     session.add(
@@ -633,22 +650,34 @@ def _create(
     )
     session.flush()
     _inscribe_creation(session, project, act)
+    if taken is not None and when_taken is not None:
+        when_taken()
     return project
 
 
-def create_project(session: Session, draft: ProjectDraft, act: Act, viewer: Viewer) -> ProjectView:
+def create_project(
+    session: Session,
+    draft: ProjectDraft,
+    act: Act,
+    viewer: Viewer,
+    *,
+    when_taken: Callable[[], None] | None = None,
+) -> ProjectView:
     """Create a project, and what is born with it (``createProject``).
 
     Refused while the minimal reference misses a prerequisite, each named (409
     ``REFERENCE_INCOMPLETE``), and if the code is borne by another project (409
     ``ALREADY_EXISTS``). The creator is inscribed project manager; the default work package and
     order item bear the label of the project; the project is born ``created``, its transition
-    written from no state; the creation is inscribed in the journal (WF-SEC-0030).
+    written from no state; the creation is inscribed in the journal (WF-SEC-0030). Its partitions
+    are a set of the reserve when one is free, ``when_taken`` called once the project is written
+    (#4801).
 
     The minimal reference is read under the shared lock of the reference, held to the commit: no
     deactivation can empty it between the reading and the commit (#2154).
     """
-    return _views(session, [_create(session, draft, act, None)], viewer)[0]
+    created = _create(session, draft, act, None, when_taken)
+    return _views(session, [created], viewer)[0]
 
 
 def load_project(session: Session, load: ProjectLoad, act: Act) -> None:
@@ -661,7 +690,43 @@ def load_project(session: Session, load: ProjectLoad, act: Act) -> None:
     here, after the reference and the accounts the witness writes first, they met an autovacuum
     those writes held up, and gave up (#2937).
     """
-    _create(session, load.draft, act, load.project_id, partitioned=True)
+    _create(session, load.draft, act, load.project_id)
+
+
+def compared_code(code: str) -> str:
+    """Give a code as the WBS element of a line of cost is compared to it: without its blanks.
+
+    The element of a file is read without the blanks at its ends; a code is compared to it, and to
+    the other codes of its project, so too, so that a code that bears some is reached by the
+    element written without them, and two codes that differ by them alone never name one element
+    (WF-CRE-0020, WF-PRJ-0050; #3966). The code stored is the one sent.
+    """
+    return code.strip()
+
+
+def code_of_project_refused() -> UnprocessableError:
+    """Give the refusal of a subproject and its project that would share a code (422, ``/code``).
+
+    Without a parameter, whichever of the two is written: the WBS element of a line of cost is
+    compared whole to both, without their blanks at the ends, and would name the two (WF-PRJ-0050,
+    WF-CRE-0020; #3966).
+    """
+    return UnprocessableError(
+        VALIDATION_FAILED, fields=(FieldError("/code", SUBPROJECT_CODE_INVALID),)
+    )
+
+
+def _refuse_code_of_subproject(session: Session, project_id: UUID, code: str | None) -> None:
+    """Refuse to a project the code one of its subprojects bears, compared whole (422).
+
+    Without their blanks at the ends (``compared_code``); read under the lock of the project, which
+    every write of a subproject holds.
+    """
+    if code is None:
+        return
+    held = session.scalars(select(Subproject.code).where(Subproject.project_id == project_id))
+    if compared_code(code) in {compared_code(each) for each in held}:
+        raise code_of_project_refused()
 
 
 def _written_code(changed: Mapping[str, object]) -> str | None:
@@ -705,8 +770,9 @@ def update_project(
     lock: refused if unknown (404), if the writer is no project manager of it any more (403, 404;
     ``require_project_manager``), at another version (412), if the probability is sent to a
     project that has reached In progress (409, ``project_before_in_progress``, which its command
-    says first), if it is terminal (409, ``project_not_terminal``), or if its new code is borne by
-    another project (409). A change that changes nothing writes nothing. On a terminal project the
+    says first), if it is terminal (409, ``project_not_terminal``), if its new code is that of one
+    of its subprojects (422 ``SUBPROJECT_CODE_INVALID``, #3966), or if it is borne by another
+    project (409). A change that changes nothing writes nothing. On a terminal project the
     probability is refused for ``project_before_in_progress``, not ``project_not_terminal``: a
     terminal project has reached In progress, and the condition of the probability is the one its
     own command names, where a terminal project lists no command at all. A code entered calls
@@ -741,6 +807,7 @@ def update_project(
     if project.state in TERMINAL:
         raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_NOT_TERMINAL})
     changed = {name: value for name, value in values.items() if getattr(project, name) != value}
+    _refuse_code_of_subproject(session, project.id, _written_code(changed))
     if changed:
         with _unique_code(session, project.id, _written_code(changed)):
             for name, value in changed.items():

@@ -16,9 +16,9 @@ import { EndCards } from "./end-cards";
 import { POLL_INTERVAL } from "./task-entry";
 import { TaskPanel, TasksButton, TaskTracker, useTrackTask } from "./task-tracker";
 
-// The cards of the ends of the tasks, in the corner of the window (US-2170, decided by the author on
-// 2026-11-14); the rest of the tracker is in `task-tracker.dom.test.tsx`. The server of Next, as far
-// as the tracker needs it, and its router.
+// The cards of the ends of the tasks, in the corner of the window (US-2170, decided by the author
+// on 2026-11-14); the rest of the tracker is in `task-tracker.dom.test.tsx`. The server of Next, as
+// far as the tracker needs it, and its router.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));

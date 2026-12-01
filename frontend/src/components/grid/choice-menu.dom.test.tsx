@@ -39,8 +39,8 @@ import { example, held, type Problem } from "@/test/fixtures";
 
 // The submenu « Chronologies » of the menu of a cell (US-0480), through the grid of the planning.
 // The fake back keeps nothing: what a write sends is read from its calls, what it answers from the
-// row it replaces. Some tests render a variant of a row of `nodes_planning`, passed to the grid as a
-// prop and never served as an answer (guide, « Tests »), each saying what it changes.
+// row it replaces. Some tests render a variant of a row of `nodes_planning`, passed to the grid as
+// a prop and never served as an answer (guide, « Tests »), each saying what it changes.
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -330,8 +330,8 @@ describe("the submenu « Chronologies » of a task", () => {
     expect(sent(client, TRACKING)).toHaveLength(2);
     // The first row answered stands in its column; the third was never written.
     expect(cellAt(REVIEW, "timelines")).toHaveTextContent("Revue client");
-    // The row at the index 5 names the inscriptions, so that it was left unwritten by the refusal, not
-    // by the rule that sets a row aside.
+    // The row at the index 5 names the inscriptions, so that it was left unwritten by the refusal,
+    // not by the rule that sets a row aside.
     expect(planning.items[5]?.editable_fields).toContain("task.tracking");
     expect(cellAt(5, "timelines")).toHaveTextContent(/^$/);
     expect(router.refresh).not.toHaveBeenCalled();

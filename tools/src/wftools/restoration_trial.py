@@ -49,9 +49,31 @@ PATIENCE = 600.0
 PAUSE = 2.0
 WATCH = 0.5
 """The pause, in seconds, between two looks for the maintenance, short enough not to miss it."""
+GRACE = 10.0
+"""How long, in seconds, the probe may stay without saying the maintenance once the task is refused.
+
+The restoration puts the platform in maintenance before it closes the sessions: a task refused
+(401) or unavailable (503) while the probe says ``ok`` is a maintenance already past, or not yet
+said by the probe; beyond this, it was missed, and the trial says so without the whole patience.
+"""
 MARKER = "Essai de restauration : fait après la sauvegarde"
 """The label of the role made after the backup, which its restoration takes away."""
-API_CALL = """
+API_REACHED = (
+    "import os, ssl; "
+    "TLS = bool(os.environ.get('WATERFALL_TLS_CERTIFICATE')); "
+    "PORT = os.environ.get('WATERFALL_PORT') or '8000'; "
+    "API = ('https://localhost:' if TLS else 'http://127.0.0.1:') + PORT; "
+    "TRUSTED = ssl.create_default_context(cafile=os.environ['WATERFALL_TLS_AUTHORITY']) "
+    "if TLS else None; "
+)
+"""Where a command run in the container of the API reaches it, and what it trusts there.
+
+In TLS, at the name its certificate carries for the loopback, checked against the root of the
+platform, when the container serves it so (the production Compose, US-2840); else in HTTP.
+"""
+API_CALL = (
+    API_REACHED
+    + """
 import json, sys, urllib.error, urllib.request
 asked = json.load(sys.stdin)
 body = None if asked["body"] is None else json.dumps(asked["body"]).encode()
@@ -59,15 +81,16 @@ headers = {"Authorization": "Bearer " + asked["token"], "Accept": "application/j
 if body is not None:
     headers["Content-Type"] = "application/json"
 request = urllib.request.Request(
-    "http://127.0.0.1:8000/api/v1" + asked["path"], body, headers, method=asked["method"]
+    API + "/api/v1" + asked["path"], body, headers, method=asked["method"]
 )
 try:
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=30, context=TRUSTED) as response:
         status, text = response.status, response.read().decode()
 except urllib.error.HTTPError as error:
     status, text = error.code, error.read().decode()
 print(json.dumps({"status": status, "body": text}))
 """
+)
 """What the container of the API runs to ask it one operation, read on its standard input."""
 
 Ask = Callable[[list[str], str], tuple[int, str]]
@@ -120,12 +143,14 @@ class Api:
 
     compose: list[str]
     ask: Ask
+    target: tuple[str, ...] = ("exec", "-T", "api")
+    """What follows ``compose`` to reach the container of the API: a pod, by kubectl, names it."""
 
     def call(
         self, method: str, path: str, token: str, body: Mapping[str, Any] | None = None
     ) -> tuple[int, Any]:
         """Ask one operation; give its status and its body, read as JSON when it is."""
-        command = [*self.compose, "exec", "-T", "api", "python", "-c", API_CALL]
+        command = [*self.compose, *self.target, "python", "-c", API_CALL]
         asked = json.dumps({"method": method, "path": path, "token": token, "body": body})
         code, output = self.ask(command, asked)
         if code != 0:
@@ -197,6 +222,8 @@ class Administrator:
     send: Post
     address: str
     client_secret: str
+    unreached: tuple[type[Exception], ...]
+    """The errors of a sign-in that cannot be had: the realm or the front is down, or refuses."""
 
     def token(self) -> str:
         """Sign in in a new browser, and take a token from the session it opens."""
@@ -316,24 +343,66 @@ class RestorationTrial:
             raise TrialError(message)
         return backup
 
+    def signed_again(self, token: str, task_id: str) -> tuple[str, int, Exception | None]:
+        """Sign in again and read the task again; keep the refusal, and why, if it cannot be."""
+        try:
+            fresh = self.administrator.token()
+        except self.administrator.unreached as error:
+            return token, UNAUTHORIZED, error
+        return fresh, self.not_begun(fresh, task_id), None
+
     def restored(self, token: str, task_id: str) -> str:
         """Follow a restoration to its end, through the maintenance; give a token taken after it.
 
         The probe must say the maintenance, in which the API answers 503; until it does, the
         restoration has not begun, and its task is read with the token that asked for it: one that
         has failed fails the trial with its problem, one that has succeeded without the maintenance
-        seen fails it too. The restoration closes every session before it lifts the maintenance:
-        the administrator signs in again at the first ``ok`` after it, and again, after a pause, if
-        the token is refused (401). It has ended when its task has succeeded.
+        seen fails it too. That task is read apart from the looks at the probe, once per ``PAUSE``
+        (each read is a ``compose exec``), so the gap between two looks stays ``WATCH`` but for one
+        in four, which carries the read. A first refusal (401) may be a token that has expired
+        since it was taken, before the backup: the administrator signs in again and the task is
+        read again, unless that sign-in fails (the realm closing), which leaves the refusal. A
+        refusal (401 or 503) arms ``GRACE``, and a read that answers 200 again disarms it (a 503
+        of an API restarting). Beyond ``GRACE`` armed
+        without the maintenance said, the trial fails. The restoration closes every session before
+        it lifts the maintenance: the administrator signs in again at the first ``ok`` after it,
+        and again, after a pause, if the token is refused (401). It has ended when its task has
+        succeeded.
         """
         seen = False
         after: str | None = None
+        read: float | None = None
+        refused: float | None = None
+        renewed = False
+        lost: Exception | None = None
         deadline = self.clock.now() + PATIENCE
         while self.clock.now() < deadline:
             if self.probe() == "maintenance":
                 seen = True
             elif not seen:
-                self.not_begun(token, task_id)
+                # The task is read apart from the looks at the probe (each read is a ``compose
+                # exec``), every ``PAUSE``: the gap between two looks stays near ``WATCH``.
+                now = self.clock.now()
+                if read is None or now - read >= PAUSE:
+                    read = now
+                    status = self.not_begun(token, task_id)
+                    if status == UNAUTHORIZED and not renewed:
+                        # The sessions close just before the maintenance: the realm may be
+                        # down, and the refusal then stands, without a fresh token.
+                        renewed = True
+                        token, status, lost = self.signed_again(token, task_id)
+                    if status == OK:
+                        refused = None
+                    elif refused is None:
+                        refused = now
+                if refused is not None and now - refused >= GRACE:
+                    message = (
+                        f"the liveness probe did not say the maintenance in {GRACE:.0f} s "
+                        "after the task of the restoration was refused"
+                    )
+                    if lost is not None:
+                        message += f" (the sign-in again failed: {lost})"
+                    raise TrialError(message) from lost
                 self.clock.pause(WATCH)
                 continue
             else:
@@ -353,10 +422,11 @@ class RestorationTrial:
         message = f"the restoration did not end in {PATIENCE:.0f} s"
         raise TrialError(message)
 
-    def not_begun(self, token: str, task_id: str) -> None:
+    def not_begun(self, token: str, task_id: str) -> int:
         """Read the task of a restoration not seen in maintenance; fail if it has already ended.
 
-        A session closed (401) or the API in maintenance (503) says the restoration under way.
+        Give the status read: 200 for a task not yet ended; a session closed (401) or the API in
+        maintenance (503) says the restoration under way.
         """
         status, task = self.api.call("GET", f"/tasks/{task_id}", token)
         if status == OK and self.finished(as_object(task)):
@@ -365,6 +435,7 @@ class RestorationTrial:
         if status not in {OK, UNAUTHORIZED, UNAVAILABLE}:
             message = f"the task of the restoration does not read ({status}): {task!r}"
             raise TrialError(message)
+        return status
 
 
 def probe_of(read: Read, command: list[str]) -> Callable[[], str]:

@@ -34,6 +34,8 @@ The amounts are calculated by the server, never entered: a labour line is worth 
 
 The header of the column “Re-estimated amount” names, in its tooltip, the reference year of the revision and the inflation rate of the project. The column “Subproject” is hidden as long as you do not show it through **Columns**.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover. A bolt after the label of a line says it came of the occurrence of a risk; its tooltip says so.
+
 ## Keyboard gestures
 
 - The grid is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.

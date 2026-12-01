@@ -662,16 +662,16 @@ describe("the columns and their widths, a display preference of the account", ()
     const handle = screen.getByRole("separator", {
       name: "Largeur de la colonne Montant (année de réf.)",
     });
-    expect(handle).toHaveAttribute("aria-valuenow", "128");
+    expect(handle).toHaveAttribute("aria-valuenow", "160");
     handle.focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowLeft}{Home}");
-    expect(handle).toHaveAttribute("aria-valuenow", "144");
-    expect(container.querySelectorAll("col")[10]).toHaveStyle({ width: "144px" });
+    expect(handle).toHaveAttribute("aria-valuenow", "176");
+    expect(container.querySelectorAll("col")[10]).toHaveStyle({ width: "176px" });
     await waitFor(() => {
       expect(recorded(client)).toEqual([
         {
           grids: {
-            estimate: { hidden_columns: [], column_widths: { base_amount: 144 } },
+            estimate: { hidden_columns: [], column_widths: { base_amount: 176 } },
           },
         },
       ]);

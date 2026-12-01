@@ -14,8 +14,8 @@
  *   state on a switch, its roles in a list of several choices, the link of a local account and its
  *   anonymisation on commands (`user-cells.tsx`) — none deletes an account —, the state, the roles
  *   and the anonymisation as the account lists their commands (`available_commands`): the
- *   deactivation of the last administrator unavailable (WF-ADM-0120); the anonymisation offered to a
- *   deactivated account only, and the reactivation and the anonymisation of an anonymised one
+ *   deactivation of the last administrator unavailable (WF-ADM-0120); the anonymisation offered to
+ *   a deactivated account only, and the reactivation and the anonymisation of an anonymised one
  *   unavailable (WF-ADM-0060). An anonymised account has neither name nor address: it shows the
  *   neutral label in place of its last name, nothing for the rest, and its names are not entered.
  * - The access roles: each predefined or composed, with how many accounts hold it (WF-ADM-0010,
@@ -187,7 +187,10 @@ function setupLinkColumn(): GridColumn<User, UserSort, UserPage> {
   };
 }
 
-/** The column of the email of the link of a local account, for a session that may modify the accounts. */
+/**
+ * The column of the email of the link of a local account, for a session that may modify the
+ * accounts.
+ */
 function resendColumn(): GridColumn<User, UserSort, UserPage> {
   return {
     key: "resend_invitation",
@@ -215,9 +218,14 @@ function anonymizeColumn(): GridColumn<User, UserSort, UserPage> {
 
 /** What the grid of the accounts writes with, for a session that may modify them. */
 export interface UserEntry {
-  /** The roles of the installation an account may be given, read by the cell alone (défaut n° 14). */
+  /**
+   * The roles of the installation an account may be given, read by the cell alone (défaut n° 14).
+   */
   readonly roles: () => readonly RoleChoice[];
-  /** The active nodes of the organisation chart an account may be attached to, in the order of the tree. */
+  /**
+   * The active nodes of the organisation chart an account may be attached to, in the order of the
+   * tree.
+   */
   readonly nodes: readonly NodeChoice[];
   /** The writing of a name entered within the writes of its row (`UserWrites.queue`). */
   readonly rename: Renaming | undefined;
@@ -229,10 +237,10 @@ export interface UserEntry {
  * label —, in the order of #379: the names, the address, the origin, the node, the roles and the
  * state; then its audit columns, the creation and the last modification, each its instant and its
  * author (`auditColumns`, #936). For a session that may modify the accounts, it is its own entry
- * (`entry`): the names of a local account in their cells, the node in a drop-down list of the active
- * nodes, the state on a switch, the roles in a list of several choices, and the link of a local
- * account and the anonymisation of a deactivated one on their commands — none deletes an account
- * (WF-ADM-0060).
+ * (`entry`): the names of a local account in their cells, the node in a drop-down list of the
+ * active nodes, the state on a switch, the roles in a list of several choices, and the link of a
+ * local account and the anonymisation of a deactivated one on their commands — none deletes an
+ * account (WF-ADM-0060).
  */
 export function userGrid(entry?: UserEntry): GridConfig<User, UserSort, UserPage> {
   return {
@@ -379,7 +387,8 @@ function renaming(answers: RoleAnswered | undefined): CellEntry<AccessRole, null
       }
       // The entry may have been validated while a write of the role is under way: sending now would
       // go from the version that write is about to leave, and be refused as stale (#2261). It waits
-      // for the role to be free, then goes once, from the version answered, with no message (#2897).
+      // for the role to be free, then goes once, from the version answered, with no message
+      // (#2897).
       while (answers?.isWriting(shown.access_role_id) === true) {
         await answers.idle(shown.access_role_id);
       }

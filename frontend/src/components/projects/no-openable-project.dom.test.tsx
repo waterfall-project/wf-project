@@ -34,8 +34,8 @@ describe("the home of an account that opens no project, in its family (#3268)", 
     inLanguage(<NoOpenableProject permissions={[]} hasRole readiness={COMPLETE} />, "fr");
     expect(screen.getByRole("main")).toHaveClass(...SCREEN.airy.split(" "));
     const title = screen.getByRole("heading", { level: 1, name: "Aucun projet à ouvrir" });
-    expect(title.parentElement).toHaveClass("text-2xl");
-    expect(title.parentElement).not.toHaveClass("text-lg");
+    expect(title.parentElement).toHaveClass("text-xl");
+    expect(title.parentElement).not.toHaveClass("text-2xl");
   });
 });
 

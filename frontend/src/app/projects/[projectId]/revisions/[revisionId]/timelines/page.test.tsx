@@ -168,7 +168,8 @@ describe("the screen of the timelines", () => {
     const placed = restack(page);
     expect(placed).toContain("<button");
     expect(placed).not.toContain('aria-disabled="true"');
-    // The commissioning kept in a lane below the studies, apart from the automatic stacking (#1406).
+    // The commissioning kept in a lane below the studies, apart from the automatic stacking
+    // (#1406).
     expect(page).toContain(COMMISSIONING.replace("LANE", "2"));
   });
 

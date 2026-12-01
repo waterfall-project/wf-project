@@ -21,7 +21,8 @@ The check fails, naming the leaf or the route:
 - on a route of the table that no page of ``frontend/src/app`` answers — the page that catches
   every other address, ``[...path]``, says « not found », and answers none;
 - on a leaf with a screen of its own that the page of its function does not name by
-  ``leafOf("FBS-…")``, the one way the front finds a leaf it links to, and so cannot lead to.
+  ``leafOf("FBS-…")``, the one way the front finds a leaf it links to, and so cannot lead to —
+  but for the leaves of ``LED_BY_THE_MENU``, whose one path is the menu (US-3790).
 
 A function may be accepted before the specification draws it: ``PENDING_IN_THE_SPECIFICATION``,
 as FBS-1.6 (#3197, US-2120) and FBS-4.4.5 (#3643, US-2050) were until the specification 1.0.7 drew
@@ -61,6 +62,10 @@ PENDING_IN_THE_SPECIFICATION: dict[str, str] = {}
 and realised ahead of the revision of the specification that draws it. The revision adds it to the
 tree and removes it from this table, and the check fails until then to say so. None today: FBS-1.6
 (#3197) and FBS-4.4.5 (#3643) are in the tree since the specification 1.0.7."""
+
+LED_BY_THE_MENU: frozenset[str] = frozenset({"FBS-4.3.1", "FBS-4.3.4", "FBS-4.3.5"})
+"""The leaves with a screen of their own that the page of their function does not link to: the
+menu, which shows each under its function, is their one path (US-3790, #3544)."""
 
 _PAGE = "page.tsx"
 # A segment in brackets names a group of routes, which adds nothing to the address.
@@ -162,8 +167,13 @@ def confront(
         for route in routes(table)
         if route not in app
     )
+    findings.extend(_led_by_the_menu(table, leaves, app))
     for address in addresses(table):
-        if address.kind == "leaf" and address.function is not None:
+        if (
+            address.kind == "leaf"
+            and address.function is not None
+            and address.code not in LED_BY_THE_MENU
+        ):
             findings.extend(_led_to(address, table, app))
     return findings
 
@@ -185,6 +195,27 @@ def _address(
             f"{address.code}: a {address.kind} of {address.function} in the table,"
             " but not a leaf under it in the FBS"
         )
+
+
+def _led_by_the_menu(
+    table: dict[str, object], leaves: dict[str, Function], app: dict[str, str]
+) -> Iterator[str]:
+    """Yield what is wrong with the leaves declared led by the menu alone."""
+    placed = {a.code: a for a in addresses(table) if a.kind == "leaf"}
+    for code in sorted(LED_BY_THE_MENU):
+        address = placed.get(code)
+        if code not in leaves:
+            yield f"{code}: declared led by the menu, but not a leaf of the FBS"
+        if address is None:
+            yield f"{code}: declared led by the menu, but not a leaf of the table"
+            continue
+        function = next((o for o in addresses(table) if o.code == address.function), None)
+        source = app.get(function.route) if function is not None else None
+        if source is not None and f'leafOf("{code}")' in source:
+            yield (
+                f"{code}: led by the menu, but the page of {address.function} links to it:"
+                " drop it from LED_BY_THE_MENU"
+            )
 
 
 def _led_to(address: Address, table: dict[str, object], app: dict[str, str]) -> Iterator[str]:

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -132,11 +132,13 @@ function renderGrid(grid: "estimate" | "planning", locale: Locale = "fr", nodes?
 function cellsOf(label: string): HTMLElement[] {
   const row = screen
     .getAllByRole("row")
-    .find((candidate) => candidate.querySelectorAll("td")[1]?.textContent === label);
+    .find((candidate) =>
+      [...candidate.querySelectorAll("td")].slice(1, 3).some((cell) => cell.textContent === label),
+    );
   return [...(row?.querySelectorAll("td") ?? [])];
 }
 
-/** A cell of the row of a label, by its position: number, label, then the columns. */
+/** A cell of the row of a label, by its position: the number, then the columns of the grid. */
 function cell(label: string, position: number): HTMLElement {
   const found = cellsOf(label)[position];
   if (found === undefined) {
@@ -188,13 +190,13 @@ const HOURS = 5;
 const DISBURSEMENT = 6;
 const SUBPROJECT = 7;
 const REFERENCE = 10;
-// Number, label, description, mode, duration, start, finish, progress, physical progress, float,
-// predecessors, Gantt.
-const DURATION = 4;
-const START = 5;
-const FINISH = 6;
-const PROGRESS = 7;
-const FLOAT = 9;
+// Number, mode, label, duration, start, finish, predecessors, description, progress, physical
+// progress, float, started on, completed on, attachment, Gantt (US-3720).
+const DURATION = 3;
+const START = 4;
+const FINISH = 5;
+const PROGRESS = 8;
+const FLOAT = 10;
 
 describe("a value of a grid the server computes", () => {
   it("is not entered in a line of labour, does not look like its effort in hours, and is refused naming what it depends on [WF-IHM-0030-A]", async () => {
@@ -435,7 +437,8 @@ describe("a value of a grid the server computes", () => {
   });
 
   it("marks the category of a line of labour, the one of its role, and names the role it depends on [WF-DEV-0020-A]", async () => {
-    // La catégorie d'une ligne de main-d'œuvre est celle de son rôle, calculée ; celle d'un débours se saisit.
+    // La catégorie d'une ligne de main-d'œuvre est celle de son rôle, calculée ; celle d'un débours
+    // se saisit.
     const client = serve({ [DEPENDENCIES]: "dependencies_labour_category" });
     renderGrid("estimate");
     const labour = cell("Raccordement des borniers", CATEGORY);
@@ -567,5 +570,21 @@ describe("a value of a grid the server computes", () => {
       "A summary task takes its dates, its duration and its progress from its subtasks.",
       "It depends on:",
     ]);
+  });
+});
+
+describe("the value of a computed cell, cut to its box", () => {
+  it("bears its whole text as a tooltip on the pointer, without the browser of the end-to-end path [US-3780]", () => {
+    renderGrid("estimate");
+    const amount = cell("Raccordement des borniers", REFERENCE);
+    const value = amount.querySelector<HTMLElement>(".truncate");
+    if (value === null) {
+      throw new Error("The cell has no value box");
+    }
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(80);
+    fireEvent.mouseEnter(value);
+    expect(value.getAttribute("title")).toBe(value.textContent);
+    expect(value.getAttribute("title")).toMatch(/1\s000,00/);
   });
 });

@@ -8,8 +8,8 @@
  * object (`object_kind`, `object_id`) — the history of one object —, and the correlation of the
  * request that produced the inscriptions (`correlation_id`, WF-OBS-0020); with the search of the
  * grid on the label of the object (`search`) and its sort (`sort_by`, `sort_order`). The page reads
- * them and asks the API with them; a filter chosen only changes the address, back to the first page.
- * The server filters and sorts, never the front (WF-ARC-0020).
+ * them and asks the API with them; a filter chosen only changes the address, back to the first
+ * page. The server filters and sorts, never the front (WF-ARC-0020).
  *
  * Pure, and neither server nor client: the page reads, the filters write.
  */
@@ -83,6 +83,9 @@ const EVERY_ACTION: Readonly<Record<AuditAction, null>> = {
   structure_abandon: null,
   risk_occurrence: null,
   project_exit: null,
+  project_manager_add: null,
+  project_manager_remove: null,
+  project_manager_change: null,
   cost_line_exclude: null,
   cost_line_reinstate: null,
   import_apply: null,
@@ -105,6 +108,7 @@ const EVERY_OBJECT_KIND: Readonly<Record<AuditObjectKind, null>> = {
   revision: null,
   cost_structure: null,
   risk: null,
+  contributor: null,
   cost_line: null,
   import: null,
   user: null,
@@ -252,7 +256,9 @@ export function auditHref(
   return text === "" ? pathname : `${pathname}?${text}`;
 }
 
-/** Every filter of the journal, and its search: what the history of an object or a request lifts. */
+/**
+ * Every filter of the journal, and its search: what the history of an object or a request lifts.
+ */
 const EVERY_FILTER = [
   FROM,
   TO,

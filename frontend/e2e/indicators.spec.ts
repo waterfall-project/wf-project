@@ -36,7 +36,7 @@ test.use({ colorScheme: "light" });
 // A chart is drawn by ECharts from an effect, once the page is hydrated: each visit opens the
 // screen hydrated (`openHydrated`), and its drawings are awaited from there.
 
-test("draws the evolution of an index in SVG, an image described in a sentence, its values in a table @shared [WF-IHM-0100-A]", async ({
+test("draws the evolution of an index in SVG, an image described in a sentence, its values in a table @browsers @shared [WF-IHM-0100-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, SCREEN);
@@ -69,7 +69,7 @@ test("paints its series with the tokens of the charter, drawn again when the acc
   await expect(cost.locator(`path[stroke="${SERIES_LIGHT}"]`)).toHaveCount(0);
 });
 
-test("names each curve at its end, two names ending close together drawn apart, their letters never overlapping @shared", async ({
+test("names each curve at its end, two names ending close together drawn apart, their letters never overlapping @browsers @shared [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, SCREEN);
@@ -116,7 +116,7 @@ test("exports a curve, at the keyboard, as a PNG image drawn on a canvas, named 
   await expect(page.locator("canvas")).toHaveCount(0);
 });
 
-test("draws the cumulative costs, and shifts them by the payment delays at the server's @shared", async ({
+test("draws the cumulative costs, and shifts them by the payment delays at the server's @browsers @shared [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, SCREEN);
@@ -234,8 +234,8 @@ test("opens the screen hydrated, though the shell has written its cookie before 
 
 // The paths below hold the screen to the answers of the service for PRJ-001 (US-1730,
 // WF-ARC-0070-A): each reads the operations the screen reads, by the API under the token of the
-// account of the run, for the revision, the date and the scope of the address, and compares what the
-// screen shows to the answer. The fake back serves one example whatever it is asked: nothing to
+// account of the run, for the revision, the date and the scope of the address, and compares what
+// the screen shows to the answer. The fake back serves one example whatever it is asked: nothing to
 // compare there.
 const ONLY_IN_SERVICE = "the fake back serves one example whatever the address asks";
 const OFFER = "01926f3a-7c00-7000-8000-000000000100";
@@ -269,7 +269,9 @@ const SCOPES = [
   },
 ] as const;
 
-/** The two curve figures of the screen — the cost curve, the earned value — held to their answers. */
+/**
+ * The two curve figures of the screen — the cost curve, the earned value — held to their answers.
+ */
 async function expectCurves(
   main: Locator,
   reader: Reader,
@@ -416,7 +418,8 @@ test("reads the indicators at a date as the service answers, the revision of the
   await openHydrated(page, screenOf(REVISION, `as_of=${asOf}`));
   const main = page.getByRole("main");
   await expectCards(main, indicators, reader);
-  // The curves are those of the date, the evolution of the indices that of the project, whatever the date.
+  // The curves are those of the date, the evolution of the indices that of the project, whatever
+  // the date.
   await expectCurves(main, reader, { as_of: asOf });
   const history = await ok<IndexHistory>(reader, HISTORY);
   await expectIndexPoints(

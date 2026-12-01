@@ -147,7 +147,8 @@ test("opens the reason Undo waits for by Enter, leaves it by Tab, closes it by E
   await page.keyboard.press("Tab");
   await expect(whole).toHaveCount(0);
   await expect(reason).not.toBeFocused();
-  // Opened again, Escape closes it, the focus on its button, the ring of the charter drawn around it.
+  // Opened again, Escape closes it, the focus on its button, the ring of the charter drawn around
+  // it.
   await reason.focus();
   await page.keyboard.press("Enter");
   await expect(whole).toBeVisible();

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The first step of an import once the file is chosen (WF-ARC-0100), which the form of the screen of
- * the imports and exports (`ImportCommands`) and the drop zone of the start of a project
- * (`FileDrop`) share: the file is deposited and its analysis opened by a server action, the task that
- * analyses it goes to the tracker of the shell (WF-ARC-0090), and the report of the import is shown by
- * the address — only if the screen is still the one the file was sent from.
+ * The first step of an import once the file is chosen (WF-ARC-0100), which the form of the screen
+ * of the imports and exports (`ImportCommands`) and the drop zone of the start of a project
+ * (`FileDrop`) share: the file is deposited and its analysis opened by a server action, the task
+ * that analyses it goes to the tracker of the shell (WF-ARC-0090), and the report of the import is
+ * shown by the address — only if the screen is still the one the file was sent from.
  */
 "use client";
 
@@ -28,8 +28,8 @@ export function analysisAim(projectId: string): string {
 }
 
 /**
- * The function that sends a file as an import of the project: its outcome, the report shown where the
- * screen started (`start`, its context kept) once the import is opened.
+ * The function that sends a file as an import of the project: its outcome, the report shown where
+ * the screen started (`start`, its context kept) once the import is opened.
  */
 export function useOpenImport(
   projectId: string,
@@ -44,7 +44,7 @@ export function useOpenImport(
     const result = await held(openFileImport(projectId, asked, form));
     if (result.kind === "done") {
       const opened = result.data;
-      if (opened.task !== undefined) {
+      if (opened.task !== undefined && opened.task !== null) {
         track(opened.task, { subject: opened.filename, aim: analysisAim(projectId) });
       }
       // The report is shown only if the screen is still the one the file was sent from.

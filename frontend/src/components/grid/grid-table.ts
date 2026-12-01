@@ -61,14 +61,14 @@ export type GridTable<Row extends RowData> = ReactTable<GridFeatures, Row>;
 export type GridHeader<Row extends RowData> = Header<GridFeatures, Row>;
 
 /** The width of the column of row numbers. */
-const ROW_NUMBER_WIDTH = 48;
+export const ROW_NUMBER_WIDTH = 48;
 
 /** The width of the column of the marks of a difference. */
 const DIFF_MARK_WIDTH = 32;
 
 /**
- * The columns of the table, from those of the configuration: the marks of a difference first, if the
- * grid reads any, then the row numbers, if any.
+ * The columns of the table, from those of the configuration: the marks of a difference first, if
+ * the grid reads any, then the row numbers, if any.
  */
 function tableColumns<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
@@ -169,7 +169,7 @@ export interface GridTableOptions<Row extends RowData, Sort extends string, Tota
    * (`useFrameRoom`); none before it is measured.
    */
   readonly room?: number | undefined;
-  readonly onSettings: (settings: GridSettings) => void;
+  readonly onSettings: (change: (settings: GridSettings) => GridSettings) => void;
 }
 
 /** The column of the configuration a column of the table shows, by its key. */
@@ -238,24 +238,30 @@ export function useGridTable<Row extends RowData, Sort extends string, Totals>({
       onSort(by === undefined ? undefined : { column: by, order: next?.desc ? "desc" : "asc" });
     },
     onColumnVisibilityChange: (updater) => {
-      onSettings({ ...settings, visibility: resolve(updater, { ...settings.visibility }) });
+      onSettings((current) => ({
+        ...current,
+        visibility: resolve(updater, { ...current.visibility }),
+      }));
     },
     onColumnSizingChange: (updater) => {
       // Each width changed within the bounds of its column, as the table shows it: a column dragged
       // past them widens back from where it stops. One left as it was keeps what the account kept,
       // wider than a narrow window lets it show.
-      const sizing = Object.entries(resolve(updater, { ...settings.sizing })).map(([key, width]) =>
-        width === settings.sizing[key]
-          ? ([key, width] as const)
-          : ([
-              key,
-              Math.min(
-                configColumn(config, key)?.pinned === "end" ? endMax : MAX_WIDTH,
-                Math.max(MIN_WIDTH, width),
-              ),
-            ] as const),
-      );
-      onSettings({ ...settings, sizing: Object.fromEntries(sizing) });
+      onSettings((current) => {
+        const sizing = Object.entries(resolve(updater, { ...current.sizing })).map(
+          ([key, width]) =>
+            width === current.sizing[key]
+              ? ([key, width] as const)
+              : ([
+                  key,
+                  Math.min(
+                    configColumn(config, key)?.pinned === "end" ? endMax : MAX_WIDTH,
+                    Math.max(MIN_WIDTH, width),
+                  ),
+                ] as const),
+        );
+        return { ...current, sizing: Object.fromEntries(sizing) };
+      });
     },
   });
 }

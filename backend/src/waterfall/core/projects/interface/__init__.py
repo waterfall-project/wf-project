@@ -68,6 +68,9 @@ from waterfall.core.projects.interface.estimate_facts import (
     register_estimate_facts,
 )
 
+# ``inventory`` (US-2930/L1): how many projects a backup counts, which its test compares.
+from waterfall.core.projects.interface.inventory import count_projects
+
 # ``lifecycle`` (US-0980): the cycle of life of a project.
 from waterfall.core.projects.interface.lifecycle import (
     DesignationFacts,
@@ -88,6 +91,14 @@ from waterfall.core.projects.interface.lifecycle import (
     read_next_state,
     set_reference_revision,
     stored_lock_version,
+)
+
+# ``partition_reserve`` (US-2830/L4, #4801): the sets of partitions the worker makes in advance,
+# which a creation takes.
+from waterfall.core.projects.interface.partition_reserve import (
+    fill_partition_reserve,
+    partition_reserve_short,
+    take_partitions,
 )
 
 # ``portfolio`` (US-2670/L1; US-2670/L3): what the portfolio reads of several projects at once.
@@ -115,6 +126,7 @@ from waterfall.core.projects.interface.projects import (
     ProjectState,
     ProjectView,
     Viewer,
+    compared_code,
     create_project,
     first_project,
     list_projects,
@@ -167,6 +179,7 @@ from waterfall.core.projects.interface.subprojects import (
     subproject_has_actual_costs,
     subproject_ids,
     subproject_labels,
+    subprojects_by_code,
     subprojects_coded,
     subprojects_named,
     subprojects_present,
@@ -195,6 +208,10 @@ from waterfall.core.projects.interface.work_breakdown import (
     work_breakdown_present,
 )
 
+# ``tables`` (US-3270/L2, BPR-09): the bound of the code of a subproject, which the API reads here
+# rather than in the private tables.
+from waterfall.core.projects.tables import SUBPROJECT_CODE_LENGTH
+
 __all__ = [
     "ACTIVE_PROVISION_CATEGORY",
     "AT_LEAST_ONE_TASK",
@@ -205,6 +222,7 @@ __all__ = [
     "PROJECT_BEFORE_IN_PROGRESS",
     "PROJECT_NOT_TERMINAL",
     "RISK_ENTRIES",
+    "SUBPROJECT_CODE_LENGTH",
     "TERMINAL",
     "Attachments",
     "ClosedOffer",
@@ -265,14 +283,17 @@ __all__ = [
     "WorkPackageView",
     "advance",
     "code_faults",
+    "compared_code",
     "contributor_kind",
     "contributors_present",
+    "count_projects",
     "create_project",
     "create_subproject",
     "current_day",
     "delete_subproject",
     "detach_item",
     "exit_project",
+    "fill_partition_reserve",
     "first_project",
     "hold_items",
     "item_cited",
@@ -294,6 +315,7 @@ __all__ = [
     "offers_closed_between",
     "openable",
     "opening_main_with_tasks",
+    "partition_reserve_short",
     "project_code",
     "project_commands",
     "project_exists",
@@ -321,10 +343,12 @@ __all__ = [
     "subproject_has_actual_costs",
     "subproject_ids",
     "subproject_labels",
+    "subprojects_by_code",
     "subprojects_coded",
     "subprojects_named",
     "subprojects_present",
     "subprojects_with_actual_costs",
+    "take_partitions",
     "update_project",
     "update_subproject",
     "work_breakdown_items",

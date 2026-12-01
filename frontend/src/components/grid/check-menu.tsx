@@ -40,7 +40,10 @@ const SEARCH_DELAY = 300;
 /** The line of a value in the list. */
 const ROW = "flex items-center gap-2 rounded-sm px-1 py-1 text-sm hover:bg-accent";
 
-/** Move the focus among the radios of a menu, the arrows only moving it: a choice is made by Space, Enter or a click. */
+/**
+ * Move the focus among the radios of a menu, the arrows only moving it: a choice is made by Space,
+ * Enter or a click.
+ */
 function moveFocus(event: KeyboardEvent<HTMLElement>) {
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
   if (step === undefined) {
@@ -136,8 +139,8 @@ const FIELD: Look = {
 };
 
 /**
- * A menu in the bar of a grid: the height of the buttons of the bar, a floor under which it does not
- * go (the chevron and a few characters), and a width it gives up before the bar scrolls.
+ * A menu in the bar of a grid: the height of the buttons of the bar, a floor under which it does
+ * not go (the chevron and a few characters), and a width it gives up before the bar scrolls.
  */
 const BAR: Look = {
   menu: "min-w-24 shrink basis-56",
@@ -362,7 +365,10 @@ export function CheckMenu({
    * filter goes on from the address last asked, not from the values shown.
    */
   readonly onChange: Change;
-  /** What a text typed in the search asks of the server, once the typing pauses; none, a search of the list alone. */
+  /**
+   * What a text typed in the search asks of the server, once the typing pauses; none, a search of
+   * the list alone.
+   */
   readonly onQuery?: ((text: string) => void) | undefined;
   /** What stands under the list: the outcome of a search of the server. */
   readonly footer?: ReactNode;

@@ -4,8 +4,8 @@
  * The detail of the workload by role and by task (WF-DEV-0090, US-2040), in its card under the
  * chart: the grid of the plan the chart reads, on the same basis and under the same node of
  * organisation, with no choice of its own. A task leads, for a session that reads the planning, to
- * the planning grid of the revision the basis reads (`context.revision_id`) — the revision under way,
- * the reference, the marked revision chosen —, in the context of the screen, the task named
+ * the planning grid of the revision the basis reads (`context.revision_id`) — the revision under
+ * way, the reference, the marked revision chosen —, in the context of the screen, the task named
  * (`onTask`), which the grid shows and aims at. A server component: it hands the grid data only.
  */
 import { Rows3 } from "lucide-react";

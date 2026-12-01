@@ -8,11 +8,11 @@
  * naming none, the account (`GridPreferences.filters`) — says the deactivated ones alone, or every
  * object (`EVERY_STATE`), as the states of the list of the projects are (#1747). The screen has no
  * switch of its own: `include_inactive` in its address is no longer read (#3076). The deactivated
- * ones are asked only of a session that may modify that part of the reference — the contract refuses
- * `include_inactive` and `is_active=false` without the permission of modification (`*.write`, 403,
- * C-01) —, which reads the active ones alone, the filter not offered. And what a list shows of a page
- * whose bounds the API refused (`shownPage`); and what a page asks of the API for a list, as the
- * address asks it (`stateQuery`, `given`).
+ * ones are asked only of a session that may modify that part of the reference — the contract
+ * refuses `include_inactive` and `is_active=false` without the permission of modification
+ * (`*.write`, 403, C-01) —, which reads the active ones alone, the filter not offered. And what a
+ * list shows of a page whose bounds the API refused (`shownPage`); and what a page asks of the API
+ * for a list, as the address asks it (`stateQuery`, `given`).
  *
  * Pure, and neither server nor client: the page reads, the filters write.
  */
@@ -26,7 +26,9 @@ import type { Account, Permission } from "@/session/request";
 /** The parameter of the contract that filters a list of the reference data on the state. */
 export const IS_ACTIVE = "is_active";
 
-/** The text of the state by default of a list, as the address writes it: the active objects alone. */
+/**
+ * The text of the state by default of a list, as the address writes it: the active objects alone.
+ */
 export const ACTIVE_STATE = "true";
 
 /** The text of the state of a list that the address writes for its deactivated objects alone. */
@@ -44,7 +46,8 @@ export const EVERY_STATE = "all";
  * (`true`), the deactivated ones alone (`false`), or every object (none). The address says it; one
  * that names none, what the account kept for the grid (`kept`, as the address writes it); else the
  * active objects alone, the state by default (WF-REF-0150). A session without the permission of
- * modification reads the active ones alone and is offered no filter: none, nothing said of the state.
+ * modification reads the active ones alone and is offered no filter: none, nothing said of the
+ * state.
  */
 export function stateOf(
   search: SearchParameters,
@@ -64,9 +67,10 @@ export function stateOf(
 }
 
 /**
- * What a list asks of the state of its objects, under the names of the contract: `is_active` for the
- * active or the deactivated ones alone, `include_inactive` for every one; nothing for a session that
- * may not read the deactivated ones (`editable` false), the contract then listing the active alone.
+ * What a list asks of the state of its objects, under the names of the contract: `is_active` for
+ * the active or the deactivated ones alone, `include_inactive` for every one; nothing for a session
+ * that may not read the deactivated ones (`editable` false), the contract then listing the active
+ * alone.
  */
 export function stateQuery(
   state: boolean | undefined,
@@ -80,8 +84,8 @@ export function stateQuery(
 
 /**
  * What a grid of the reference data keeps of its filters with its settings (WF-IHM-0060), for a
- * session offered the filter of its state: that state alone, recorded once it differs from the state
- * by default — the search is not kept (`GridConfig.filters`, `kept-filters.ts`).
+ * session offered the filter of its state: that state alone, recorded once it differs from the
+ * state by default — the search is not kept (`GridConfig.filters`, `kept-filters.ts`).
  */
 export function keptState(name: string): {
   readonly filters: readonly string[];

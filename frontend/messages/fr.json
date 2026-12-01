@@ -2,7 +2,8 @@
   "app": {
     "name": "Waterfall",
     "title": "{screen} — Waterfall",
-    "projectTitle": "{screen} · {project} — Waterfall"
+    "projectTitle": "{screen} · {project} — Waterfall",
+    "projectScreen": "Projet"
   },
   "languageSelector": {
     "label": "Langue"
@@ -34,12 +35,8 @@
   },
   "breadcrumbs": {
     "label": "Fil d’Ariane",
-    "revision": "Révision"
-  },
-  "search": {
-    "label": "Rechercher",
-    "placeholder": "Rechercher une fonction, un projet…",
-    "comingSoon": "La recherche est à venir : elle arrive avec les écrans qui listent les fonctions et les projets."
+    "revision": "Révision",
+    "project": "{code} — {label}"
   },
   "accountMenu": {
     "label": "Compte de {name}, {initials}",
@@ -232,7 +229,6 @@
       "deltaStartedOn": "Écart du démarrage",
       "deltaCompletedOn": "Écart de l’achèvement",
       "deltaDuration": "Écart de la durée",
-      "deltaTotalFloat": "Écart de la marge",
       "deltaUnitDisbursement": "Écart du débours unit.",
       "deltaBudgetedAmount": "Écart du budgété",
       "deltaReferenceAmount": "Écart du montant de réf.",
@@ -298,6 +294,24 @@
       "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant."
     },
     "resize": "Largeur de la colonne {column}",
+    "details": {
+      "open": "Détails",
+      "help": "Ouvre ou ferme le volet sous la grille, où s’écrit la description de la tâche active.",
+      "title": "Détails",
+      "titleOf": "Détails — {label}",
+      "resize": "Hauteur du volet « Détails »",
+      "none": "Activez une tâche dans la grille pour lire ou écrire sa description.",
+      "field": "Description de la tâche",
+      "invite": "Décrivez le contexte de cette tâche : objectif, hypothèses, interlocuteurs…",
+      "empty": "Cette tâche n’a pas de description.",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "notSaved": "La description n’est pas enregistrée ; votre texte est gardé dans l’éditeur.",
+      "notSavedOf": "La description de « {label} » n’est pas enregistrée ; revenez sur la tâche, votre texte y est gardé.",
+      "reread": "Relire la tâche",
+      "note": "Description de la tâche"
+    },
+    "resizeGantt": "Largeur du Gantt",
     "empty": "Aucune ligne ne répond à la demande.",
     "search": {
       "label": "Rechercher un libellé",
@@ -359,6 +373,7 @@
       "insertBelow": "Insérer au-dessous",
       "insertChild": "Insérer une sous-tâche",
       "insertLine": "Insérer une ligne",
+      "taskStructure": "Structure des tâches",
       "indent": "Indenter",
       "outdent": "Désindenter",
       "milestoneChild": "Un jalon (tâche de durée nulle) ne porte pas de sous-tâches.",
@@ -396,19 +411,21 @@
       "subprojectSet": "{others, plural, =0 {Sous-projet de « {label} » mis à jour.} one {Sous-projet de « {label} » et d’une autre ligne mis à jour.} other {Sous-projet de « {label} » et de # autres lignes mis à jour.}}",
       "underHint": "{under}. {hint}",
       "labelField": "Libellé",
-      "entryField": "Rôle ou catégorie",
-      "rolesGroup": "Rôles (main-d’œuvre)",
-      "expensesGroup": "Catégories de débours",
+      "insert": "Insérer",
+      "insertAnother": "Insérer, puis une autre",
+      "lineWaiting": "Écriture de la ligne en cours : une saisie validée maintenant est ignorée, la ligne suivante attend la réponse.",
+      "entryRequired": "Choisissez un rôle ou une catégorie.",
       "quantityField": "Quantité",
       "taskHint": "Nommez la tâche. Elle est créée feuille, en mode automatique, d'un jour, sans prédécesseur.",
-      "lineHint": "Choisissez le rôle ou la catégorie de débours, et la quantité de la ligne. Les autres champs se saisissent dans la grille.",
+      "lineHint": "Choisissez la nature, puis le rôle ou la catégorie en tapant quelques lettres, et la quantité de la ligne. Les autres champs se saisissent dans la grille.",
       "composedLabel": "Facultatif : à défaut, le libellé de la tâche qui porte la ligne, suivi de celui de son rôle.",
       "busy": "Attend la fin de l’écriture en cours."
     },
     "columnsMenu": {
       "open": "Colonnes",
       "openIn": "Colonnes de « {grid} »",
-      "title": "Colonnes affichées"
+      "title": "Colonnes affichées",
+      "defaults": "Colonnes par défaut"
     },
     "filtering": {
       "barHelp": "Filtre la grille sur : {label}. Choix : {value}.",
@@ -511,7 +528,7 @@
     "trackingSeparator": ", ",
     "notComputableReason": " — {reason}",
     "skeletonGenerated": "Squelette de planning engendré : {tasks, plural, one {# tâche} other {# tâches}} dans la grille.",
-    "conflict": "Liaison en conflit : {predecessor}{code}{successor, select, unknown {} other { vers la ligne {successor}}}",
+    "conflict": "Liaison en conflit : {predecessor}{code}{successor, select, unknown {} other { vers la ligne {successor}}}{manual, select, unknown {} other { — tâche manuelle à la ligne {manual}}}",
     "planningStart": {
       "shown": "<label>Date de début de planning</label> : <time>{date}</time>",
       "label": "Date de début de planning",
@@ -629,9 +646,10 @@
     },
     "matrix": {
       "title": "Matrice des risques",
-      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée ; chaque risque identifié est une bulle à ses valeurs exactes, aussi grande que sa gravité en montant, de la couleur et de la forme de sa zone, sur les seize zones de la matrice.",
+      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée ; chaque risque identifié est une bulle à ses valeurs exactes, ronde, de la couleur de sa zone, d’un diamètre proportionnel à sa gravité en montant, rapportée à la plus forte du graphique, sur les seize zones de la matrice, chacune nommée dans sa case.",
       "axisSeverity": "Gravité (% de l’assiette du projet)",
       "counts": "Décompte des risques identifiés par case de la matrice",
+      "bubble": "{label}, zone {zone}",
       "none": "Aucun risque identifié à tracer.",
       "unplotted": "{count, plural, one {# risque n’est pas tracé : sa gravité ne peut pas être rapportée à l’assiette du projet — {reason}} other {# risques ne sont pas tracés : leur gravité ne peut pas être rapportée à l’assiette du projet — {reason}}}",
       "file": "matrice-des-risques",
@@ -842,7 +860,10 @@
       "orgNode": "Nœud d’organisation",
       "amount": "Montant",
       "share": "Part",
-      "unnamed": "Sans nom"
+      "unnamed": "Sans nom",
+      "partial": "Partiel",
+      "partialBecause": "Partiel — {reason}",
+      "missingRate": "Taux horaire manquant : {category} — {year}"
     },
     "risks": {
       "provisions": "Provisions des risques",
@@ -991,6 +1012,7 @@
     "busy": "Attend la fin du geste en cours."
   },
   "contextBanner": {
+    "revisionDescription": "Description de la révision",
     "label": "Contexte de lecture",
     "project": "Projet",
     "revision": "Révision",
@@ -1040,8 +1062,8 @@
     "above": "> {share}"
   },
   "chart": {
+    "marks": "Risques du graphique",
     "values": "Valeurs du graphique",
-    "toggle": "Graphique",
     "exportPng": "Exporter en PNG",
     "exportTitle": "{title} — {project}",
     "exportSubtitle": "Révision : {revision} · Calculé le {date}",
@@ -1177,7 +1199,7 @@
     "orgNode": "Nœud d’organisation et ses descendants",
     "allOrgNodes": "Tous les nœuds",
     "unknownOrgNode": "nœud inconnu",
-    "show": "Afficher",
+    "chooseMarkedRevision": "Choisir une révision marquée",
     "reading": "Base : {basis} — révision « {revision} »",
     "role": "Rôle",
     "month": "Mois",
@@ -1231,7 +1253,7 @@
       "help": "Rétablit la dernière saisie annulée."
     },
     "columns": {
-      "help": "Choisit les colonnes que la grille montre."
+      "help": "Choisit les colonnes que la grille montre, ou rétablit celles qu’elle montre par défaut, avec leurs largeurs."
     },
     "outline": {
       "help": "Plie ou déplie l’arbre entier, ou le plie jusqu’à un niveau."
@@ -1312,17 +1334,11 @@
     "startedOnly": {
       "help": "Montre ou masque les tâches qui n’ont pas démarré."
     },
-    "timelines": {
-      "help": "Ouvre les chronologies du projet, en frise."
-    },
     "exportRequest": {
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
     "exchanges": {
       "help": "Ouvre les imports et exports de la révision."
-    },
-    "taskTree": {
-      "help": "Ouvre l’arbre des tâches de la révision."
     },
     "workload": {
       "help": "Ouvre le plan de charge de la révision, par rôle."
@@ -2017,7 +2033,7 @@
         "help": "Montant signé de la ligne, tel que l’extraction le donne."
       },
       "subproject": {
-        "help": "Sous-projet auquel la ligne est imputée, d’après son élément d’OTP ; « Hors sous-projet » pour une ligne imputée au seul projet, suivi du code lu quand l’élément en porte un que le projet n’a pas."
+        "help": "Sous-projet auquel la ligne est imputée, d’après son élément d’OTP ; « Hors sous-projet » pour une ligne imputée au seul projet."
       },
       "trackedScope": {
         "help": "Si la ligne entre dans le périmètre suivi ; une ligne exclue reste consultable et n’entre dans aucun indicateur."
@@ -2074,6 +2090,33 @@
     "pending": "L’aide de cette page est à venir.",
     "sections": "Les parties de l’écran",
     "computed": "(valeur calculée par le serveur)"
+  },
+  "markdownEditor": {
+    "toolbar": "Mise en forme",
+    "heading1": "Titre de niveau 1",
+    "heading2": "Titre de niveau 2",
+    "heading3": "Titre de niveau 3",
+    "bold": "Gras",
+    "italic": "Italique",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "loading": "Chargement de l’éditeur…",
+    "link": "Lien",
+    "linkAddress": "Adresse du lien",
+    "linkRefused": "Seule une adresse complète en http, https ou mailto est acceptée.",
+    "linkApply": "Appliquer le lien",
+    "linkRemove": "Retirer le lien",
+    "linkCancel": "Annuler",
+    "help": {
+      "heading1": "Fait du paragraphe un titre de premier niveau, ou le rend au texte.",
+      "heading2": "Fait du paragraphe un titre de deuxième niveau, ou le rend au texte.",
+      "heading3": "Fait du paragraphe un titre de troisième niveau, ou le rend au texte.",
+      "bold": "Met la sélection en gras, ou l’en retire.",
+      "italic": "Met la sélection en italique, ou l’en retire.",
+      "bulletList": "Fait des paragraphes une liste à puces, ou les en sort.",
+      "orderedList": "Fait des paragraphes une liste numérotée, ou les en sort.",
+      "link": "Fait de la sélection un lien vers une adresse en http, https ou mailto, ou le modifie."
+    }
   },
   "outcome": {
     "unreachable": "Le service est injoignable ; réessayez dans un instant.",
@@ -2224,6 +2267,10 @@
   },
   "revisionCommands": {
     "create": "Ouvrir une révision en cours",
+    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Vous pouvez en écrire la description : le marquage la reprend, sauf si vous la réécrivez.",
+    "createDescription": "Description de la révision (facultative)",
+    "createSubmit": "Ouvrir la révision",
+    "createDone": "La révision en cours est ouverte.",
     "amendment": {
       "label": "Préparer un avenant",
       "statement": "Un différentiel de la structure principale est créé sous le libellé donné, et s’ouvre dans la grille de planning, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",
@@ -2348,7 +2395,7 @@
   "projectForm": {
     "card": "Projet",
     "create": "Créer un projet",
-    "createHint": "Le projet naît à l’état Créé, et vous en êtes chef de projet. Le code projet peut attendre la commande.",
+    "createHint": "Le projet naît à l’état Créé, et vous en êtes chef de projet. Le code projet peut attendre la commande ; il se compare en entier, sans ses blancs en bout, à l’élément d’OTP des lignes de coût.",
     "modifyTitle": "Modifier « {name} »",
     "modifyHint": "Le taux d’inflation ne touche aucune révision marquée.",
     "label": "Libellé",
@@ -2373,7 +2420,7 @@
       "withoutActualCosts": "Sans coût réel imputé",
       "create": "Nouveau sous-projet",
       "createTitle": "Nouveau sous-projet",
-      "formHint": "Un sous-projet se désigne par le code que lui donne l’ERP, unique dans le projet.",
+      "formHint": "Un sous-projet se désigne par le code que lui donne l’ERP, tel que l’élément d’OTP de ses lignes le porte : unique dans le projet, jamais celui du projet, comparé en entier sans ses blancs en bout.",
       "modify": "Modifier",
       "modifyNamed": "Modifier « {code} »",
       "delete": "Supprimer",
@@ -2419,6 +2466,8 @@
       "noOrderItem": "Aucun poste",
       "element": "{kind, select, order_item {le poste} work_package {le lot} other {le livrable}} « {label} »",
       "createWorkPackage": "Nouveau lot",
+      "addNone": "Ajouter un élément",
+      "selectRow": "Sélectionnez d’abord une ligne du lotissement.",
       "add": "{kind, select, work_package {Ajouter un poste} other {Ajouter un livrable}}",
       "addUnder": "{kind, select, work_package {Ajouter un poste au lot} other {Ajouter un livrable au poste}} « {label} »",
       "rename": "Renommer",
@@ -2434,7 +2483,22 @@
       "renamed": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} renommé « {label} ».",
       "deleted": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » supprimé.",
       "refusedFor": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » : {problem}",
-      "gone": "{kind, select, order_item {Le poste} work_package {Le lot} other {Le livrable}} « {label} » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page."
+      "gone": "{kind, select, order_item {Le poste} work_package {Le lot} other {Le livrable}} « {label} » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "firstAlready": "Il est déjà le premier de ses frères.",
+      "lastAlready": "Il est déjà le dernier de ses frères.",
+      "oneRowOnly": "Sélectionnez une seule ligne : le lotissement déplace un élément à la fois.",
+      "moved": {
+        "up": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » monté d’un rang.",
+        "down": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » descendu d’un rang.",
+        "beside": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » déplacé.",
+        "under": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » placé sous « {target} »."
+      },
+      "underTitle": "Placer {element} sous « {target} » ?",
+      "underHint": "Le poste et ses livrables passent sous le lot. La tâche qui porte le poste ne garde son rattachement que si elle est dans le sous-arbre de la tâche du nouveau lot ; sinon son rattachement est retiré, la tâche restant.",
+      "underConfirm": "Placer sous",
+      "refusedAt": "Refus pour {element} :"
     },
     "transitions": {
       "title": "Historique des états",
@@ -2560,6 +2624,22 @@
     "title": "Référentiel incomplet",
     "explanation": "Aucun projet ne peut être créé tant que le référentiel commun n’a pas :"
   },
+  "combobox": {
+    "noMatch": "Aucun résultat."
+  },
+  "entryPicker": {
+    "nature": "Nature",
+    "role": "Rôle",
+    "category": "Catégorie",
+    "roleSearch": "Code, libellé ou nœud",
+    "categorySearch": "Code ou libellé",
+    "categories": "Catégories",
+    "employed": "Déjà employés dans cette révision",
+    "node": "Nœud",
+    "nodeShort": "Nœud…",
+    "everyNode": "Tous les nœuds",
+    "subnodes": "Sous-nœuds"
+  },
   "reference": {
     "currency": "Montants exprimés en {currency}, devise unique de l’installation.",
     "state": {
@@ -2616,6 +2696,25 @@
       "sameKindFor": "Seules les natures du même type sont proposées. {unmet}",
       "ownOnly": "Le type de la nature désactivée n’est pas lisible : seule elle est proposée.",
       "ownOnlyFor": "Le type de la nature désactivée n’est pas lisible : seule elle est proposée. {unmet}"
+    },
+    "orgMoves": {
+      "under": "Déplacer sous…",
+      "root": "Placer à la racine",
+      "help": {
+        "under": "Place le nœud, avec ses descendants, sous un nœud actif de l’arbre.",
+        "root": "Place le nœud, avec ses descendants, à la racine de l’arbre."
+      },
+      "noParent": "Aucun nœud actif ne peut le recevoir.",
+      "alreadyRoot": "Le nœud est déjà à la racine.",
+      "title": "Déplacer sous un nœud",
+      "hint": "{others, plural, =0 {« {label} » et ses descendants} one {« {label} », un autre nœud, avec leurs descendants,} other {« {label} » et # autres nœuds, avec leurs descendants,}} prennent place sous le nœud choisi.",
+      "parent": "Nœud d’arrivée",
+      "choose": "Choisir un nœud",
+      "confirm": "Déplacer",
+      "moving": "Déplacement…",
+      "moved": "{others, plural, =0 {« {label} » déplacé sous « {parent} ».} one {« {label} » et un autre nœud déplacés sous « {parent} ».} other {« {label} » et # autres nœuds déplacés sous « {parent} ».}}",
+      "movedRoot": "{others, plural, =0 {« {label} » placé à la racine.} one {« {label} » et un autre nœud placés à la racine.} other {« {label} » et # autres nœuds placés à la racine.}}",
+      "refusedAt": "Déplacement refusé à « {label} » :"
     },
     "orgNodeForm": {
       "create": "Nouveau nœud d’organisation",
@@ -3144,7 +3243,7 @@
     "administration": "Administration",
     "portfolio": "Portefeuille",
     "applicationSettings": "Paramètres applicatifs",
-    "projects": "Projets"
+    "projectList": "Liste des projets"
   },
   "installation": {
     "title": "Installation",
@@ -3265,11 +3364,11 @@
     "PROJECT_HORIZON_EXCEEDED": "La durée du projet dépasserait quinze ans.",
     "FIELD_NOT_ACCEPTED": "Ce champ ne se saisit pas sur cette ligne.",
     "SUBPROJECT_HAS_ACTUAL_COSTS": "Cette ligne ne peut pas quitter ce sous-projet : sa tâche est démarrée, et le sous-projet a reçu des coûts réels.",
-    "SUBPROJECT_CODE_INVALID": "Ce code ne peut pas nommer l’onglet du sous-projet dans le fichier de reste à engager.",
-    "PROJECT_CODE_INVALID": "Le code du projet ne peut pas contenir de barre oblique.",
+    "SUBPROJECT_CODE_INVALID": "Ce code est celui du projet ou de l’un de ses sous-projets : un sous-projet ne porte jamais le code de son projet.",
     "DUPLICATE_COLUMN_LABEL": "Cet intitulé de colonne figure déjà dans la correspondance, sans égard à la casse, aux accents ni aux espaces en bout : chacun ne désigne qu’une colonne.",
     "DUPLICATE_COST_LINE": "Cette ligne partage sa pièce et son poste, poste vide compris, avec d’autres lignes du fichier : toutes sont rejetées, aucune n’est préférée. Corrigez ou retirez les doublons dans le fichier.",
     "DUPLICATE_LINEAGE": "Cette ligne porte un identifiant de ligne (« ID ligne ») que d’autres lignes du fichier portent aussi : toutes sont rejetées, aucune n’est préférée, et la ligne de la révision est laissée telle quelle. Retirez ou corrigez les copies dans le fichier.",
+    "AMOUNT_ROUNDED": "Le montant de cette ligne est arrondi : l’import écrit le débours unitaire au centime, et le montant écrit diffère de celui du fichier.",
     "COMPONENT_UNAVAILABLE": "Un composant du service est indisponible.",
     "INTERNAL_ERROR": "Erreur inattendue du service.",
     "ACCOUNT_DEACTIVATED": "Ce compte est désactivé ; contactez un administrateur.",
@@ -3281,8 +3380,7 @@
     "BACKUP_FROM_NEWER_VERSION": "Cette sauvegarde vient d’une version plus récente que celle installée : elle ne se restaure pas.",
     "TASK_INTERRUPTED_BY_RESTORE": "La restauration a interrompu cette tâche, en cours au moment de la sauvegarde restaurée : elle ne reprend pas.",
     "PASTE_TARGET_REMOVED": "La cible du collage a disparu entre-temps : rien n’a été collé.",
-    "WBS_ELEMENT_INVALID": "L’élément d’OTP de la ligne n’a pas la forme attendue : un code projet, une barre oblique, puis un code de sous-projet.",
-    "WBS_ELEMENT_OUTSIDE_PROJECT": "L’élément d’OTP de la ligne appartient à un autre projet.",
+    "WBS_ELEMENT_OUTSIDE_PROJECT": "L’élément d’OTP de la ligne n’est ni le code du projet ni celui de l’un de ses sous-projets.",
     "AMBIGUOUS_TASK_LABEL": "Ce libellé est porté par plusieurs tâches : le compte rendu ne dit pas laquelle il vise.",
     "TASK_TREE_IMAGE_TOO_LARGE": "L’image de l’arborescence de tâches dépasserait cent millions de pixels : rien n’a été dessiné. Choisissez un niveau moins profond."
   },
@@ -3302,11 +3400,10 @@
     "projects_listed": "{count, number} projets en cause, listés ci-dessous.",
     "codedName": "{label} ({code})",
     "projectState": "État du projet : {state}.",
-    "forbidden_characters": "Caractères interdits dans le code : {characters}.",
-    "reserved_name": "« {name} » est un nom réservé, que le code ne peut pas porter.",
     "max_columns": "La grille accepte au plus {max_columns, plural, one {# colonne} other {# colonnes}} à partir de cette cellule.",
     "minimum": "Valeur minimale : {minimum}.",
     "maximum": "Valeur maximale : {maximum}.",
+    "pendingUploadsMaximum": "Nombre maximal d’imports en attente : {maximum}.",
     "component": "Composant indisponible : {component}.",
     "expected_format": "Format attendu : {format}.",
     "expected_version": "Version attendue : {version}.",
@@ -3314,6 +3411,7 @@
     "missing_columns": "{count, plural, one {Colonne exigée absente du fichier} other {Colonnes exigées absentes du fichier}} : {columns}.",
     "missingColumn": "{column} ({count, plural, one {intitulé déclaré} other {intitulés déclarés}} : {labels})",
     "declaredLabel": "« {label} »",
+    "missingHeader": "« {header} » (onglet « {sheet} »)",
     "work_package_task": "Tâche du lot : {task}.",
     "order_item_tasks": "{count, plural, one {Tâche du poste en cause} other {Tâches des postes en cause}} : {tasks}.",
     "subproject": "Sous-projet qui a reçu des coûts réels, que la ligne ne quitte pas : « {label} ».",
@@ -3326,9 +3424,9 @@
     "horizon_task_row": "Tâche en cause : {task}, ligne {row} du bloc collé.",
     "taskName": "« {label} »",
     "unknown_value": "Valeur lue dans le fichier : « {value} ».",
+    "unknown_subproject_code": "Code lu en tête de l’onglet « {sheet} » : « {code} », qu’aucun sous-projet du projet ne porte.",
     "ambiguous_label": "Libellé lu : « {label} », porté par les tâches {tasks}.",
     "wbs_element": "Élément d’OTP lu : « {element} ».",
-    "project_code": "Code projet lu : « {code} ».",
     "duplicate_rows": "{count, plural, one {Autre ligne} other {Autres lignes}} du fichier de même pièce et de même poste : {rows}.",
     "project_terminal": "Le projet est clos : il ne se modifie plus.",
     "revision_marked": "La révision est marquée : elle ne se modifie plus.",
@@ -3339,6 +3437,7 @@
     "missingRateYear": "une catégorie en {year}",
     "risks": "{count, plural, one {Risque concerné} other {Risques concernés}} : {risks}.",
     "riskName": "« {label} »",
+    "amount_rounded": "Montant du fichier : {typed} ; montant écrit : {written}.",
     "conflicting_object": "Objet repris depuis : « {label} »."
   },
   "permissions": {
@@ -3456,7 +3555,8 @@
       "cache": "Cache",
       "object_storage": "Stockage des fichiers",
       "identity_provider": "Fournisseur d’identité",
-      "metrics": "Métriques"
+      "metrics": "Métriques",
+      "front": "Interface web"
     },
     "AlertZone": {
       "nominal": "Nominal",
@@ -3598,6 +3698,9 @@
       "structure_abandon": "Abandon d’un avenant",
       "risk_occurrence": "Survenance d’un risque",
       "project_exit": "Sortie du cycle de vie",
+      "project_manager_add": "Ajout d’un chef de projet",
+      "project_manager_remove": "Retrait d’un chef de projet",
+      "project_manager_change": "Changement de la qualité de chef de projet",
       "cost_line_exclude": "Exclusion d’une ligne de coût",
       "cost_line_reinstate": "Réintégration d’une ligne de coût",
       "import_apply": "Application d’un import",
@@ -3623,6 +3726,7 @@
       "revision": "Révision",
       "cost_structure": "Structure de coûts",
       "risk": "Risque",
+      "contributor": "Contributeur",
       "cost_line": "Ligne de coût",
       "import": "Import",
       "user": "Compte",
@@ -3743,6 +3847,8 @@
       "import_file_accepted": "fichier accepté par le compte rendu",
       "import_not_applied": "import non appliqué",
       "import_calendar_gap": "écart de calendrier au compte rendu",
+      "import_structure_unchanged": "structure inchangée depuis l’analyse",
+      "pending_uploads_below_limit": "moins de vingt imports en attente pour le compte",
       "is_local_account": "compte créé dans Waterfall",
       "is_active_account": "compte actif",
       "is_deactivated_account": "compte désactivé",
@@ -4195,7 +4301,8 @@
     "ImportSignal": {
       "code": {
         "NON_WORKING_DAY": "Jour non travaillé",
-        "SUMMARY_TASK_DERIVED": "Tâche récapitulative dérivée de ses tâches"
+        "SUMMARY_TASK_DERIVED": "Tâche récapitulative dérivée de ses tâches",
+        "AMOUNT_ROUNDED": "Montant arrondi"
       }
     },
     "ActualCostSourceColumn": {
@@ -4214,8 +4321,7 @@
     },
     "ImportReport": {
       "requires_confirmation_reasons": {
-        "lines_outside_project": "Lignes hors du projet",
-        "unknown_subproject": "Sous-projet inconnu"
+        "lines_outside_project": "Lignes hors du projet"
       }
     },
     "Import": {
@@ -4324,6 +4430,14 @@
       "rejected": "{count, plural, =0 {Aucune ligne rejetée} one {# ligne rejetée} other {# lignes rejetées}}",
       "refusals": "{count, plural, one {# motif rejette le fichier entier : rien ne s’applique} other {# motifs rejettent le fichier entier : rien ne s’applique}}",
       "rejectedTable": "Lignes rejetées",
+      "rowsLeft": "{count, plural, one {# rangée de plus n’est pas affichée.} other {# rangées de plus ne sont pas affichées.}}",
+      "showAll": "Tout afficher",
+      "allShown": "{count, plural, one {La rangée est affichée.} other {Les # rangées sont affichées.}}",
+      "unknownElements": "{count, plural, one {# élément d’OTP n’est ni le code du projet ni celui d’un sous-projet : ses lignes sont rejetées ; déclarez le sous-projet, puis réimportez} other {# éléments d’OTP ne sont ni le code du projet ni celui d’un sous-projet : leurs lignes sont rejetées ; déclarez les sous-projets, puis réimportez}}",
+      "unknownElementsTable": "Éléments d’OTP inconnus du projet",
+      "wbsElement": "Élément d’OTP",
+      "lineCount": "Lignes",
+      "withoutElement": "Sans élément d’OTP",
       "row": "Ligne",
       "motive": "Motif",
       "sheet": "Onglet",
@@ -4402,6 +4516,8 @@
       }
     },
     "list": {
+      "purged": "L’import que l’adresse nomme n’existe plus : il a été supprimé à l’échéance de sa conservation ou à son abandon.",
+      "purgedListed": "L’import que l’adresse nomme n’existe plus : il a été supprimé à l’échéance de sa conservation ou à son abandon. Les imports du projet sont listés ci-dessous.",
       "title": "Imports du projet",
       "none": "Aucun import n’a encore été ouvert sur ce projet.",
       "file": "Fichier",
@@ -4422,6 +4538,8 @@
     "title": "Restauration de la plateforme en cours",
     "pending": "La restauration est en attente : la plateforme va passer en maintenance, et tous les utilisateurs seront alors déconnectés jusqu’à ce qu’elle soit terminée.",
     "maintenance": "La plateforme est en maintenance le temps de sa restauration : tous les utilisateurs ont été déconnectés, et pourront se reconnecter une fois la restauration terminée.",
+    "abandonedTitle": "Restauration abandonnée : la plateforme reste en maintenance",
+    "abandoned": "La restauration a été abandonnée après avoir commencé à remplacer les bases. La plateforme reste en maintenance et ne la quittera pas d’elle-même : l’exploitant doit relancer la restauration, ou lever la maintenance après vérification des bases. Voir la documentation d’exploitation, section « Restaurer ».",
     "signedOutTitle": "Session terminée",
     "signedOut": "Votre session a pris fin avant que l’issue de la restauration soit connue. Reconnectez-vous : le journal d’audit la dit.",
     "doneTitle": "Restauration terminée",

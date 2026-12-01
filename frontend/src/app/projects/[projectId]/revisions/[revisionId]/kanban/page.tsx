@@ -45,7 +45,9 @@ export async function generateMetadata({
   return screenMetadata("functions.kanban", projectId);
 }
 
-/** What the board is given: the cards, the structure the gestures write in, the grid they lead to. */
+/**
+ * What the board is given: the cards, the structure the gestures write in, the grid they lead to.
+ */
 interface Board {
   readonly columns: KanbanColumns;
   readonly structure: KanbanStructure;
@@ -66,7 +68,6 @@ function KanbanScreen({
       <PageHeader
         title={t("functions.kanban")}
         icon={LEAF_ICONS["FBS-4.5.3"]}
-        density={LEAF_DENSITY["FBS-4.5.3"]}
         subtitle={t("kanban.summary")}
       />
       {board === undefined ? (

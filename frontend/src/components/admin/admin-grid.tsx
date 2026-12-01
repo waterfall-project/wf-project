@@ -6,8 +6,9 @@
  * rows by functions, which never cross from a server component to a client one. The page hands each
  * data only: the rows of the answer, what the address asked, the settings the session read — and,
  * for the accounts, where the page stands, and the roles of the installation —, and whether the
- * session may modify them: the accounts are entered in their table, the accounts the server answered
- * shown in place of those read while they are newer (`UserCommands`); the roles, their label.
+ * session may modify them: the accounts are entered in their table, the accounts the server
+ * answered shown in place of those read while they are newer (`UserCommands`); the roles, their
+ * label.
  *
  * The totals row says how many the list holds — for the accounts, as the server counts those it
  * retained (`meta.total`), never a count of the page; for the roles, the rows of the answer —,

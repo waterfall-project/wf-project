@@ -13,10 +13,10 @@ import { SEEDED, seedPlanning } from "./planning-seed";
 // of §4.6.2, its core first (#376). The journeys read it by marks the generator writes, which
 // `test_the_marks_the_journeys_read` (tools/tests/test_mockstructure.py) holds: row 1, the studies,
 // « Études », a summary whose subordinates are the tasks of rows 2, 4, 5, 6 and 7; row 10, a line
-// of labour, « Raccordement des borniers », 12,5 hours. What a computed value depends on, the refusal asks the server
-// (`getComputedValueDependencies`), whose first example the fake back serves whatever the value
-// tried: the finish date of row 1, its subordinates named from the same structure. What another
-// value depends on is proven on its own example by the tests of the cell
+// of labour, « Raccordement des borniers », 12,5 hours. What a computed value depends on, the
+// refusal asks the server (`getComputedValueDependencies`), whose first example the fake back
+// serves whatever the value tried: the finish date of row 1, its subordinates named from the same
+// structure. What another value depends on is proven on its own example by the tests of the cell
 // (`computed-cell.dom.test.tsx`).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -182,7 +182,8 @@ test("recalculates the amount of a summary task at each write of a line and refu
   const amount = cellOf(summary, at.reference);
   await expect(amount).toHaveText(/1\s000,00\s€/);
 
-  // The quantity of the line entered: the amount of the summary follows, as the service recalculates it.
+  // The quantity of the line entered: the amount of the summary follows, as the service
+  // recalculates it.
   const quantity = cellOf(grid.getByRole("row", { name: /^3 / }), at.quantity);
   await quantity.click();
   await page.keyboard.press("F2");
@@ -191,7 +192,8 @@ test("recalculates the amount of a summary task at each write of a line and refu
   await expect(amount).toHaveText(/3\s000,00\s€/, { timeout: WORKING });
   await idle(grid);
 
-  // The amount of the summary is not entered: the refusal names what the service says it depends on.
+  // The amount of the summary is not entered: the refusal names what the service says it depends
+  // on.
   await amount.click();
   await page.keyboard.press("7");
   await expect(refusal(page)).toContainText("Montant (année de réf.) ne se saisit pas");
@@ -201,7 +203,8 @@ test("recalculates the amount of a summary task at each write of a line and refu
   await page.keyboard.press("Escape");
   await expect(refusal(page)).toHaveCount(0);
 
-  // Neither the duration nor the predecessors of a task are entered in the estimate: they are the planning's.
+  // Neither the duration nor the predecessors of a task are entered in the estimate: they are the
+  // planning's.
   await expect(grid.getByRole("columnheader", { name: "Durée" })).toHaveCount(0);
   await expect(grid.getByRole("columnheader", { name: "Prédécesseurs" })).toHaveCount(0);
   await expect(grid.getByRole("row", { name: new RegExp(TASK) }).first()).toBeVisible();

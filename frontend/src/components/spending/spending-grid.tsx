@@ -4,9 +4,9 @@
  * The grid of the spending projection (WF-DEV-0100, US-2050), under its chart: the dense grid, read
  * only, a tree from the cost type to the category that folds, a column for each month
  * (`spending-columns.tsx`), the total of each row after its label and the totals of the months at
- * the foot. It has no setting of its own: it reads the projection the chart reads, on the basis, the
- * date and the sub-project the screen chose — the server computes and orders, the grid sums nothing
- * (WF-ARC-0020). The page hands it data only.
+ * the foot. It has no setting of its own: it reads the projection the chart reads, on the basis,
+ * the date and the sub-project the screen chose — the server computes and orders, the grid sums
+ * nothing (WF-ARC-0020). The page hands it data only.
  */
 "use client";
 

@@ -38,6 +38,11 @@
  * measure, depending on all of them, would otherwise drag every one into each part —; `measure`,
  * the measure alone, a runner to itself. Unset, the whole harness: the paths, then the measure.
  *
+ * `browsers` plays the paths tagged `@browsers` — the grids, the Gantt, the curves — on `chrome`,
+ * `msedge`, `firefox` and `webkit`, at 1366 points, and those tagged `@mobile` — the indicators,
+ * read and never written — at 360 points in `mobile` (`make e2e-compat`, US-0290, WF-CMP-0010-A):
+ * the other parts leave these projects out, and need Chromium alone to be installed.
+ *
  * `service` plays the paths of `e2e/service/` alone (US-0340), which the others leave out:
  * against the real service, through the proxy of the contract that `WATERFALL_API_ADDRESS` names
  * (`make e2e-service`), with the real authentication — no fixed token —, and the front listening
@@ -49,14 +54,32 @@
  * which reads the log of the proxy of the contract from the start of the run. The sixth, `shared`,
  * beside the paths, after the installation and before the realm, plays against the service the
  * paths of any file of `e2e/` tagged `@shared`, which `chromium` plays against the fake back: they
- * import `test` from `e2e/mode.ts` (EP-05, US-0810/L1). The seventh, `shared-serial`, plays those of
- * them that also carry `@serial`, one worker, after `shared` and before the realm (US-1330).
+ * import `test` from `e2e/mode.ts` (EP-05, US-0810/L1). The seventh, `shared-serial`, plays those
+ * of them that also carry `@serial`, one worker, after `shared` and before the realm (US-1330).
  *
- * `E2E_SERVICE_SERIAL=1` plays the last part of the paths against the service, which the chain plays
- * on a platform of its own (`make e2e-service SHARD=i/N`, US-1910): `shared-serial`, the realm and
- * the restoration, after the installation, without `service` and `shared`, which the other parts
- * play on theirs and which they then no longer wait for. Those parts play a test list of `service`
- * and `shared` alone (`wftools.e2eparts`).
+ * `E2E_SERVICE_SERIAL=1` plays the last part of the paths against the service, which the chain
+ * plays on a platform of its own (`make e2e-service SHARD=i/N`, US-1910): `shared-serial`, the
+ * realm and the restoration, after the installation, without `service` and `shared`, which the
+ * other parts play on theirs and which they then no longer wait for. Those parts play a test list
+ * of `service` and `shared` alone (`wftools.e2eparts`).
+ *
+ * `reference` plays the paths of `e2e/reference/` alone (`make e2e-reference`, US-2950/L3), which
+ * the other parts leave out: against the service platform that holds the reference set, restored by
+ * `make service-reference-restore` and neither installed nor loaded again, through the same proxy
+ * of the contract and the same front as `service`. Its project `reference-administrator` gives the
+ * administrator of the installation the password of the paths first, which no path of a restored
+ * set has set; the paths then sign in as the manager of their worker, as the shared ones do. They
+ * affirm of the set what holds whatever its values: no example of the contract stands in them.
+ *
+ * `release` plays the seven flows and the three paths of the actors — every path that cites
+ * WF-QUA-0050-A, `e2e/service/`'s and the shared ones of `e2e/` — on the Compose of production of
+ * the images of a version, the reference set restored on it (`make e2e-release`, US-2990): no
+ * server is started, the platform is up already. The paths go through its door, Caddy, as a user
+ * does — the `baseURL` —, at `waterfall.localhost`, which the browser resolves at the loopback and
+ * whose certificate, of the authority of Caddy, it accepts by its key alone; the preparation and
+ * the guard of the contract use the accesses `compose.paths.yaml` adds (`e2e/service/realm.ts`).
+ * The administrator of the restored set is given the password of the paths first, as for
+ * `reference`.
  *
  * `measure-service` plays the measure of the journey of the grids against the service alone
  * (`make measure`, US-2210), in its project of the same name, which no other part and no goal of
@@ -66,7 +89,8 @@
  * interface, as against the service, and holds its connections to the API as the users' front does.
  * `measure-version` plays the report of a version so, under the load of fifty users (`make
  * measure-version`, US-2300), in its project of the same name: its file alone,
- * `e2e/measure/version.measure.ts`.
+ * `e2e/measure/version.measure.ts`. `measure-scale` plays the reading of the same revisions on two
+ * platforms (`make measure-scale`, US-2970), its file alone, `e2e/measure/scale.measure.ts`.
  */
 import { randomBytes } from "node:crypto";
 import { availableParallelism } from "node:os";
@@ -103,7 +127,9 @@ function switchedOn(variable: string): boolean {
   return true;
 }
 
-/** The processors of the run: the share named by `WATERFALL_PROCESSORS`, or all of the machine's. */
+/**
+ * The processors of the run: the share named by `WATERFALL_PROCESSORS`, or all of the machine's.
+ */
 function processors(): number {
   const named = process.env.WATERFALL_PROCESSORS;
   if (named === undefined || named === "") {
@@ -118,17 +144,17 @@ function processors(): number {
   return chosen;
 }
 
-// The fronts of the paths are one for each worker, on the ports from the first on: a slot owns forty
-// of them in its block of a hundred (`20000 + 100·i`, offsets 40 to 79), and a forty-first would take
-// a port of the next slot's block in silence (#1902).
+// The fronts of the paths are one for each worker, on the ports from the first on: a slot owns
+// forty of them in its block of a hundred (`20000 + 100·i`, offsets 40 to 79), and a forty-first
+// would take a port of the next slot's block in silence (#1902).
 const MAX_WORKERS = 40;
 
 /**
  * The workers the environment names (`E2E_WORKERS`), or Playwright's own: half the processors — of
  * the share `make` gave the run (`WATERFALL_PROCESSORS`, US-1090), the workstation's when none is
  * given. A share that is not a whole number of 1 or more is refused. Workers named above the forty
- * fronts of a slot's block are refused; Playwright's own share is held to forty rather than refused,
- * on a machine of more than eighty processors (#1902).
+ * fronts of a slot's block are refused; Playwright's own share is held to forty rather than
+ * refused, on a machine of more than eighty processors (#1902).
  */
 function workers(): number {
   const named = process.env.E2E_WORKERS;
@@ -191,7 +217,17 @@ const FRONT_ENV = {
 // What the front of the measure against the service is told: the users' front, whose connections
 // to the API are kept alive, as in production — no proxy closes them there (US-2210).
 const USERS_FRONT_ENV = { WATERFALL_API_ADDRESS: API, ...AUTHENTICATION };
-const PARTS = ["paths", "measure", "service", "measure-service", "measure-version"] as const;
+const PARTS = [
+  "paths",
+  "measure",
+  "service",
+  "reference",
+  "release",
+  "measure-service",
+  "measure-version",
+  "measure-scale",
+  "browsers",
+] as const;
 type Part = (typeof PARTS)[number];
 
 /** The part of the harness the environment names, or the whole of it; anything else refused. */
@@ -209,20 +245,30 @@ function part(): Part | undefined {
 
 const PART = part();
 const PLAYS_SERVICE = PART === "service";
+// The paths of the reference set (`make e2e-reference`, US-2950/L3): the platform of the service,
+// restored from the set and not installed again, the front and the proxy as for the service.
+const PLAYS_REFERENCE = PART === "reference";
+// The flows and the paths of a version on the Compose of production of its images (`make
+// e2e-release`, US-2990): the platform up already, reached through its door.
+const PLAYS_RELEASE = PART === "release";
 // The measure of the journey of the grids against the service (`make measure`, US-2210), and the
 // report of a version under the load of fifty users (`make measure-version`, US-2300): the same
 // harness, each its file.
-const MEASURES_SERVICE = PART === "measure-service" || PART === "measure-version";
+const MEASURES_SERVICE =
+  PART === "measure-service" || PART === "measure-version" || PART === "measure-scale";
 if (MEASURES_SERVICE && NAMED_API === undefined) {
   throw new Error(`E2E_PART=${PART} measures against the API WATERFALL_API_ADDRESS names`);
 }
 const PLAYS_PATHS = PART === undefined || PART === "paths";
+// The paths tagged for the browsers of the specification, and the indicators at 360 points (`make
+// e2e-compat`, US-0290): the fake back and the front built for production, as the paths have them.
+const PLAYS_BROWSERS = PART === "browsers";
 // The measure never plays against the development server: the whole harness asked of it leaves the
 // measure out, and the measure asked alone plays against the built front.
 const DEVELOPMENT = DEVELOPMENT_ASKED && PART !== "measure" && !MEASURES_SERVICE;
 const PLAYS_MEASURE = (PART === undefined && !DEVELOPMENT) || PART === "measure";
-if (PLAYS_SERVICE && NAMED_API === undefined) {
-  throw new Error("E2E_PART=service plays against the service WATERFALL_API_ADDRESS names");
+if ((PLAYS_SERVICE || PLAYS_REFERENCE || PLAYS_RELEASE) && NAMED_API === undefined) {
+  throw new Error(`E2E_PART=${PART} plays against the service WATERFALL_API_ADDRESS names`);
 }
 // The paths against the service that play one at a time, alone on a platform of their own.
 const SERIAL_ALONE = switchedOn("E2E_SERVICE_SERIAL");
@@ -237,37 +283,75 @@ if (SERIAL_ALONE && !PLAYS_SERVICE) {
 // plays against the front of its place among the workers (`TEST_PARALLEL_INDEX`, which Playwright
 // gives the process of each worker, where it reads this file again). One front alone for the
 // service, whose realm knows the address of one, for the measure, played on one worker, and for the
-// development server, of which two would share `.next/dev`. As many as the workers even for one file
-// or a part: how many workers a run takes is not known as this file is read, and a file played test
-// by test (`mode: "parallel"`) takes them all; each answers in about a second.
-const FRONTS = PLAYS_PATHS && !PLAYS_SERVICE && !DEVELOPMENT ? WORKERS : 1;
+// development server, of which two would share `.next/dev`. As many as the workers even for one
+// file or a part: how many workers a run takes is not known as this file is read, and a file played
+// test by test (`mode: "parallel"`) takes them all; each answers in about a second.
+const FRONTS = (PLAYS_PATHS || PLAYS_BROWSERS) && !PLAYS_SERVICE && !DEVELOPMENT ? WORKERS : 1;
 const frontAt = (index: number) => `http://127.0.0.1:${String(FRONT_PORT + index)}`;
 const FRONT = frontAt(Number(process.env.TEST_PARALLEL_INDEX ?? "0") % FRONTS);
+
+/** A setting of the part `release`, which `make e2e-release` gives; none, the run refused. */
+function released(variable: string): string {
+  const named = process.env[variable];
+  if (named === undefined || named === "") {
+    throw new Error(`E2E_PART=release needs ${variable}: run make e2e-release`);
+  }
+  return named;
+}
+
+/**
+ * The door of the platform of a version and how the browser reaches it, for the part `release`:
+ * its address, the `baseURL`; its local name resolved at the loopback, where the door listens —
+ * the workstation may resolve it at `::1` —; its certificate accepted by the key it serves, and by
+ * nothing else of an authority the browser does not know.
+ */
+const DOOR = PLAYS_RELEASE
+  ? {
+      address: released("E2E_RELEASE_BASE_URL"),
+      args: [
+        `--host-resolver-rules=MAP ${released("E2E_RELEASE_DOMAIN")} ${released("E2E_RELEASE_RESOLVE")}`,
+        `--ignore-certificate-errors-spki-list=${released("E2E_RELEASE_DOOR_SPKI")}`,
+      ],
+    }
+  : undefined;
 // From the root of the repository, where `make -C ..` runs; ignored by git.
 const MOCK_SPEC = "frontend/.e2e/waterfall.mock.json";
 const MEASURES = /(opening|departure)\.spec\.ts$/;
-// The measure against the service and the unit tests of its arithmetic, which no path project plays.
+// The measure against the service and the unit tests of its arithmetic, which no path project
+// plays.
 const SERVICE_MEASURE = /e2e\/measure\//;
 // The paths against the real service, which need its platform: `make e2e-service` alone plays them.
 const SERVICE_PATHS = /e2e\/service\/.+\.spec\.ts$/;
+// The paths of the reference set, which need the platform that holds it: `make e2e-reference` alone
+// plays them, the setup of its administrator with them.
+const REFERENCE_PATHS = /e2e\/reference\//;
+// The tests of the unit chain that sit beside the paths (`*.dom.test.ts(x)`) are Vitest's: never
+// played.
+const UNIT_TESTS = /\.dom\.test\.tsx?$/;
 // The paths that change a setting of the realm for the time they run — a lifetime —, which every
 // account of the realm reads: tagged, played alone.
 const REALM_WIDE = /@realm-wide/;
 // The paths shared by the fake back and the service, in any file of `e2e/`: tagged, played against
 // both (`e2e/mode.ts`).
 const SHARED = /@shared/;
-// Those among them that write an object of which the installation holds one — the units of duration,
-// the settings, the correspondence of the actual costs —: tagged too, played alone, after the others
-// (US-1330).
+// Those among them that write an object of which the installation holds one — the units of
+// duration, the settings, the correspondence of the actual costs —: tagged too, played alone, after
+// the others (US-1330).
 const SERIAL = /@serial/;
-// The paths that replace the whole platform — a restoration —, which closes every session: tagged,
-// played alone, after all the others.
+// The paths that replace the whole platform — a restoration —, which closes every session, or
+// stop a component of it — Redis, the directory — for the time they run (degraded mode,
+// US-2860): tagged, played alone, after all the others.
 const PLATFORM_WIDE = /@platform-wide/;
+// The paths of the grids, the Gantt and the curves that the part `browsers` plays on the four
+// browsers of the specification, at 1366 points; and those of the indicators at 360 points, in the
+// project `mobile`, which `chromium` leaves out, for it plays at the width of its own (US-0290).
+const BROWSERS = /@browsers/;
+const MOBILE = /@mobile/;
 // The moment the run started, which the workers inherit: the guard of the run reads the log of the
 // proxy from it (`e2e/service/contract.ts`). The last line the proxy wrote before the run, on the
 // clock of Docker that stamps its log, never the workstation's (`e2e/service/proxy-log.ts`). Kept
 // by a worker, which loads this file again.
-if (PLAYS_SERVICE) {
+if (PLAYS_SERVICE || PLAYS_REFERENCE || PLAYS_RELEASE) {
   process.env.E2E_SERVICE_STARTED ??= lastLogged();
 }
 
@@ -302,8 +386,45 @@ function pathProjects(): Project[] {
   return [
     {
       name: "chromium",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
+      grepInvert: MOBILE,
       use: { ...devices["Desktop Chrome"], locale: "fr-FR" },
+    },
+  ];
+}
+
+/**
+ * The paths tagged `@browsers` on Chrome and Edge — the channels of Chromium —, Firefox and WebKit,
+ * which stands for Safari, in the 1366 × 768 window of the specification (WF-CMP-0010-A); and the
+ * paths tagged `@mobile` at 360 points, in Chromium's engine as a phone's. Only when the part
+ * `browsers` is played: the other parts install and need Chromium alone.
+ */
+function browserProjects(): Project[] {
+  if (!PLAYS_BROWSERS) {
+    return [];
+  }
+  const viewport = { width: 1366, height: 768 };
+  const desktop = (name: string, device: keyof typeof devices, channel?: string): Project => ({
+    name,
+    testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
+    grep: BROWSERS,
+    use: {
+      ...devices[device],
+      ...(channel === undefined ? {} : { channel }),
+      viewport,
+      locale: "fr-FR",
+    },
+  });
+  return [
+    desktop("chrome", "Desktop Chrome", "chrome"),
+    desktop("msedge", "Desktop Edge", "msedge"),
+    desktop("firefox", "Desktop Firefox"),
+    desktop("webkit", "Desktop Safari"),
+    {
+      name: "mobile",
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
+      grep: MOBILE,
+      use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 }, locale: "fr-FR" },
     },
   ];
 }
@@ -342,7 +463,7 @@ function serviceProjects(): Project[] {
       // (`e2e/mode.ts`): chosen by their tag in any file, the measure's and `e2e/service/`'s
       // left out (`service` plays those), beside the paths.
       name: "shared",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
       grep: SHARED,
       grepInvert: [SERIAL],
       dependencies: ["installation"],
@@ -352,7 +473,7 @@ function serviceProjects(): Project[] {
       // The shared paths that write an object unique to the installation: one at a time, once the
       // others are done, so that no worker reads it as it changes (US-1330).
       name: "shared-serial",
-      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE],
+      testIgnore: [MEASURES, SERVICE_PATHS, SERVICE_MEASURE, REFERENCE_PATHS, UNIT_TESTS],
       grep: SERIAL,
       // Waits for `shared` alone, not for `service`: the graph the full part has always drawn.
       dependencies: ["installation", ...beside("shared")],
@@ -370,7 +491,9 @@ function serviceProjects(): Project[] {
       use,
     },
     {
-      // A restoration replaces the whole platform and closes every session: it plays last, alone.
+      // A restoration replaces the whole platform and closes every session, and a path of the
+      // degraded mode stops Redis or the directory for the time it runs, which every other path
+      // would feel: the `@platform-wide` paths of both play last, alone.
       name: "restoration",
       testMatch: SERVICE_PATHS,
       grep: PLATFORM_WIDE,
@@ -387,6 +510,108 @@ function serviceProjects(): Project[] {
   return projects.filter(
     ({ name }) => !SERIAL_ALONE || !playedByTheOtherParts.includes(name ?? ""),
   );
+}
+
+/**
+ * The paths against the platform that holds the reference set, in a French browser — when they are
+ * the part played: the administrator of the installation is given the password of the paths first,
+ * then the paths of `e2e/reference/` play on several workers, each as the manager of its worker
+ * (`e2e/mode.ts`), and the guard of the run closes them (US-2950/L3).
+ */
+function referenceProjects(): Project[] {
+  if (!PLAYS_REFERENCE) {
+    return [];
+  }
+  const use = { ...devices["Desktop Chrome"], locale: "fr-FR", ignoreHTTPSErrors: true };
+  return [
+    {
+      name: "reference-administrator",
+      testMatch: /e2e\/reference\/administrator\.setup\.ts$/,
+      teardown: "contract",
+      use,
+    },
+    {
+      name: "reference",
+      testMatch: /e2e\/reference\/.+\.spec\.ts$/,
+      dependencies: ["reference-administrator"],
+      use,
+    },
+    {
+      name: "contract",
+      testMatch: /e2e\/service\/contract\.teardown\.ts$/,
+      use,
+    },
+  ];
+}
+
+// The paths that carry WF-QUA-0050-A, a flow or the path of an actor each; the witness read against
+// the fake back alone, whose identifiers no restored set holds, left out.
+const VERSION_PATHS = /\[WF-QUA-0050-A\]/;
+const FAKE_BACK_ALONE = /e2e\/witness\.spec\.ts$/;
+// The path that takes a backup of the whole platform (FBS-1.4): on the reference set restored, some
+// 200 MB that the one worker of the platform dumps for about fifteen seconds, its tasks queued
+// behind it — the analysis of an import the paths beside wait for a bounded time (`WORKING`) among
+// them (#4122). Played once the others are done, it delays none of them.
+const BACKS_UP_THE_PLATFORM = /e2e\/service\/administrator-path\.spec\.ts$/;
+
+/**
+ * The flows and the paths of a version on the Compose of production, in a French browser — when
+ * they are the part played (US-2990): the administrator of the restored set given the password of
+ * the paths first (`e2e/reference/administrator.setup.ts`), then every path that cites
+ * WF-QUA-0050-A on several workers, the shared ones as the manager of their worker (`e2e/mode.ts`),
+ * the one that backs the platform up after them, and the guard of the run last. The browser reaches
+ * the door alone, by its name.
+ */
+function releaseProjects(): Project[] {
+  if (DOOR === undefined) {
+    return [];
+  }
+  const use = {
+    ...devices["Desktop Chrome"],
+    locale: "fr-FR",
+    baseURL: DOOR.address,
+    launchOptions: { args: DOOR.args },
+  };
+  return [
+    {
+      name: "release-administrator",
+      testMatch: /e2e\/reference\/administrator\.setup\.ts$/,
+      teardown: "contract",
+      use,
+    },
+    {
+      // On several workers, side by side: a path that changes the realm, the whole platform or an
+      // object unique to the installation would reach the paths beside it, as against the service
+      // (`serviceProjects`). None of them carries WF-QUA-0050-A; the harness fails on the first
+      // that would (`src/test/harness.test.ts`), rather than leave it out unseen.
+      name: "release",
+      testIgnore: [
+        MEASURES,
+        SERVICE_MEASURE,
+        REFERENCE_PATHS,
+        FAKE_BACK_ALONE,
+        BACKS_UP_THE_PLATFORM,
+      ],
+      grep: VERSION_PATHS,
+      grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],
+      dependencies: ["release-administrator"],
+      use,
+    },
+    {
+      // The backup of the whole platform, once the paths beside are done (`BACKS_UP_THE_PLATFORM`).
+      name: "release-backup",
+      testMatch: BACKS_UP_THE_PLATFORM,
+      grep: VERSION_PATHS,
+      grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],
+      dependencies: ["release-administrator", "release"],
+      use,
+    },
+    {
+      name: "contract",
+      testMatch: /e2e\/service\/contract\.teardown\.ts$/,
+      use,
+    },
+  ];
 }
 
 /** The measure, against the front built for production — unless the paths are played alone. */
@@ -420,13 +645,22 @@ function fronts(): WebServer[] {
   return Array.from({ length: FRONTS }, (_, index) => {
     // Against the service, on every interface: Keycloak posts to the back channel of the front
     // from its container, through the address of the workstation (`host.docker.internal`).
-    const listening = `--hostname ${PLAYS_SERVICE || MEASURES_SERVICE ? "0.0.0.0" : "127.0.0.1"} --port ${String(FRONT_PORT + index)}`;
+    const listening = `--hostname ${PLAYS_SERVICE || PLAYS_REFERENCE || MEASURES_SERVICE ? "0.0.0.0" : "127.0.0.1"} --port ${String(FRONT_PORT + index)}`;
     // Built as `make build-front` builds it: with no API to reach, which the address of the API
     // given to the server is not while it builds (#131). The build writes `.next`, the development
     // server `.next/dev`: the two live side by side.
-    const build = BUILT || index > 0 ? "" : `WATERFALL_API_ADDRESS=${NOWHERE} pnpm build && `;
+    // Against the service, its output joins the log of the server, searched in the same way.
+    const kept = PLAYS_SERVICE || PLAYS_REFERENCE ? " >> .e2e/front.log 2>&1" : "";
+    const keeping = PLAYS_SERVICE || PLAYS_REFERENCE ? "mkdir -p .e2e && " : "";
+    const build =
+      BUILT || index > 0 ? "" : `${keeping}WATERFALL_API_ADDRESS=${NOWHERE} pnpm build${kept} && `;
+    // Against the service, the output of the server is kept in `.e2e/front.log`, which Compose does
+    // not hold: `make e2e-service` searches it, after the paths, for the secrets and the tokens the
+    // platform knows (WF-OBS-0020, US-2900).
     return {
-      command: DEVELOPMENT ? `pnpm dev ${listening}` : `${build}pnpm start ${listening}`,
+      command: DEVELOPMENT
+        ? `${keeping}pnpm dev ${listening}${kept}`
+        : `${build}${keeping}pnpm start ${listening}${kept}`,
       url: frontAt(index),
       env: MEASURES_SERVICE ? USERS_FRONT_ENV : FRONT_ENV,
       reuseExistingServer: false,
@@ -435,6 +669,16 @@ function fronts(): WebServer[] {
       gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
     };
   });
+}
+
+/** The file of the measure against the service the part names. */
+function serviceMeasureFile(): RegExp {
+  if (PART === "measure-version") {
+    return /e2e\/measure\/version\.measure\.ts$/;
+  }
+  return PART === "measure-scale"
+    ? /e2e\/measure\/scale\.measure\.ts$/
+    : /e2e\/measure\/grids\.measure\.ts$/;
 }
 
 /**
@@ -449,10 +693,7 @@ function serviceMeasureProjects(): Project[] {
   return [
     {
       name: PART,
-      testMatch:
-        PART === "measure-version"
-          ? /e2e\/measure\/version\.measure\.ts$/
-          : /e2e\/measure\/grids\.measure\.ts$/,
+      testMatch: serviceMeasureFile(),
       workers: 1,
       use: {
         ...devices["Desktop Chrome"],
@@ -487,9 +728,13 @@ export default defineConfig({
   // another language sets its own (`test.use({ locale })`).
   projects: [
     ...pathProjects(),
+    ...browserProjects(),
     ...serviceProjects(),
+    ...referenceProjects(),
+    ...releaseProjects(),
     ...measureProjects(),
     ...serviceMeasureProjects(),
   ],
-  webServer: [...fakeBack(), ...fronts()],
+  // The platform of a version serves its own front, behind its door: nothing to start.
+  webServer: PLAYS_RELEASE ? [] : [...fakeBack(), ...fronts()],
 });

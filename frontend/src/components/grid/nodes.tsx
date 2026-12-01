@@ -64,9 +64,9 @@ export type StructurePath = Omit<
 >;
 
 /**
- * What a reading of the nodes asks besides the fields it renders and its sort: the kinds it renders,
- * the search, the filters. A reading that asks any of them has totals of its own, which those of the
- * structure a write answers are not (`NodesWritten.totals`).
+ * What a reading of the nodes asks besides the fields it renders and its sort: the kinds it
+ * renders, the search, the filters. A reading that asks any of them has totals of its own, which
+ * those of the structure a write answers are not (`NodesWritten.totals`).
  */
 export type NodeFilters = Omit<
   NonNullable<operations["listNodes"]["parameters"]["query"]>,
@@ -178,11 +178,16 @@ export const SPARSE_NODE_FIELDS = ["origin_risk_id"] as const;
 /** A field of a node a projection leaves out when it says nothing. */
 type SparseNodeField = (typeof SPARSE_NODE_FIELDS)[number];
 
-/** Some fields of a node, those that may say nothing made optional, as `SparseLine` does for a line. */
+/**
+ * Some fields of a node, those that may say nothing made optional, as `SparseLine` does for a line.
+ */
 type SparseNode<F extends keyof Node> = Omit<Pick<Node, F>, SparseNodeField> &
   Partial<Pick<Node, F & SparseNodeField>>;
 
-/** What a node of a comparison says besides the node: the values its base carried, their differences. */
+/**
+ * What a node of a comparison says besides the node: the values its base carried, their
+ * differences.
+ */
 interface Compared {
   /** The values the base carried, of the fields that differ and the read returns (`base`). */
   readonly base?: components["schemas"]["ComparedNodeBase"] | null;
@@ -250,8 +255,8 @@ type NodesAnswer = NodeList &
   >;
 
 /**
- * What an answer says of the base: all of it or nothing — an answer that gives some and not the rest
- * is one the contract rules out, and fails rather than show a comparison half given.
+ * What an answer says of the base: all of it or nothing — an answer that gives some and not the
+ * rest is one the contract rules out, and fails rather than show a comparison half given.
  */
 function comparisonOf(list: NodesAnswer): NodesComparison | undefined {
   const { base_totals: base, totals_delta: delta, amount_deltas: amounts } = list;
@@ -444,8 +449,8 @@ function composed<Row>(parts: readonly RowPart<Row>[]): RowPart<Row>[] {
 /**
  * What a write of a grid answered, as the grid reads it (#218): the nodes written, each ancestor
  * recalculated whole, each task rescheduled by the part of its schedule the grid reads — none for
- * a grid that reads no date —, each line or task moved in time by the part of its amounts the grid reads —
- * none for a grid that reads none —, the totals of the structure when the grid reads it
+ * a grid that reads no date —, each line or task moved in time by the part of its amounts the grid
+ * reads — none for a grid that reads none —, the totals of the structure when the grid reads it
  * whole — a filtered grid reads its own anew (`GridConfig.retotal`) —, in the order of the version
  * the structure moved on to, which each write moves on.
  */

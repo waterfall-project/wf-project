@@ -1,20 +1,18 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Entry point of the worker, and of the command that schedules a task.
+"""Entry point of the worker, and of the command that schedules its tasks.
 
-``waterfall-worker`` runs the tasks of the queue until it is stopped (WF-ARC-0090);
-``waterfall-worker enqueue <kind>`` deposits a task the platform schedules, unless one of that kind
-is pending (PBS-5.3); ``waterfall-worker purge`` purges what expired — imports, deposits, exports,
-history — under a lock of its own (EP-06, "La purge"). Each stops at start, naming the variable that
-lacks, rather than starting without its settings (WF-SEC-0010).
+``waterfall-worker`` runs the tasks of the queue until it is stopped (WF-ARC-0090), and serves its
+metrics meanwhile (WF-OBS-0010); ``waterfall-worker schedule`` is the one command the planners
+call: it deposits the tasks the platform schedules that are due — the reading of the accounts, the
+purge — unless one of their kind is pending (PBS-5.3), and runs none (EP-13, "Une commande planifiée
+unique"). Each stops at start, naming the variable that lacks, rather than starting without its
+settings (WF-SEC-0010).
 """
 
 import signal
 import sys
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
-
-from sqlalchemy import func, select
 
 from waterfall import __version__, schema
 from waterfall.core.costs import interface as costs_interface
@@ -25,36 +23,42 @@ from waterfall.core.indicators import interface as indicators_interface
 from waterfall.core.planning import interface as planning_interface
 from waterfall.core.portfolio import interface as portfolio_interface
 from waterfall.core.risks import interface as risks_interface
+from waterfall.platform.components import database_accepted
 from waterfall.platform.correlation import correlation_id_from
-from waterfall.platform.database import Database, create_database_engine, utc_now
-from waterfall.platform.errors import UnavailableError
+from waterfall.platform.database import Database, create_database_engine
 from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.logs import PLATFORM, configure_logging, get_logger, logging_context
+from waterfall.platform.maintenance import guard_writes
+from waterfall.platform.metrics import Announced, MetricsRegistry, WorkerMetrics
 from waterfall.platform.queue import DEPOSIT_TIMEOUT, WORKER_TIMEOUT, TaskQueue
 from waterfall.platform.settings import (
-    PurgeSettings,
+    ENV_PREFIX,
+    ScheduleSettings,
     Settings,
     SettingsError,
     WorkerSettings,
-    load_purge_settings,
-    load_settings,
+    load_schedule_settings,
     load_worker_settings,
 )
-from waterfall.platform.storage import Bucket
-from waterfall.platform.tasks import TaskHandler, TaskKind, pending_task, submit
 from waterfall.worker import exchanges
 from waterfall.worker.backup import BackupTask
+from waterfall.worker.backup_copy import CopyTask
 from waterfall.worker.identity_sync import IdentitySync
 from waterfall.worker.marking import mark
 from waterfall.worker.merge import merge
 from waterfall.worker.occurrence import occur
-from waterfall.worker.runner import Worker
+from waterfall.worker.partition_reserve import ReserveTask
+from waterfall.worker.purge import PurgeTask
+from waterfall.worker.runner import Timing, Worker
+from waterfall.worker.schedule import deposit_due, planned
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from waterfall.platform.tasks import TaskHandler
+
 NAME = "waterfall-worker"
-USAGE = f"usage: {NAME} [--version | enqueue <kind> | purge]\n"
+USAGE = f"usage: {NAME} [--version | schedule]\n"
 # The modules that fill the registries of the others at the import of their interface (#2180):
 # imported here, so that no revision the worker marks or creates, no import it applies, lacks
 # their part — the estimate keeps its images and its rates at the marking (US-1500/L2); the actual
@@ -76,38 +80,40 @@ EXTENDING = (
 )
 
 
-def handlers(settings: WorkerSettings) -> dict[str, TaskHandler]:
-    """Give what the worker runs, by kind of task: a backup, the reading of the accounts, a marking.
+def handlers(
+    settings: WorkerSettings, metrics: WorkerMetrics | None = None
+) -> dict[str, TaskHandler]:
+    """Give what the worker runs, by kind of task: a backup, its copy, the reading of the accounts.
 
     The marking is the first task of the trade (US-0970); the merge of a differential (US-2560/L2)
     and the occurrence of a risk (US-2620/L2) are EP-08's; the analysis and the application of an
-    import and an export are the exchanges' (EP-06).
+    import and an export are the exchanges' (EP-06). The reading of the accounts counts in
+    ``metrics`` the directories it could not read (#917). The purge is the task of what expired,
+    which the schedule deposits (EP-13, "Une commande planifiée unique"); the copy of a backup, the
+    task a scheduled backup deposits once verified (US-2910/L3); the filling of the reserve of
+    partitions, which a creation of a project and the schedule deposit (US-2830/L4).
     """
     imports = exchanges.ImportTasks.of(settings)
     return {
         "backup": BackupTask.of(settings),
-        "identity_sync": IdentitySync.of(settings),
+        "backup_copy": CopyTask.of(settings),
+        "identity_sync": IdentitySync.of(settings, metrics),
         "revision_mark": mark,
         "structure_merge": merge,
         "risk_occurrence": occur,
         "import_analysis": imports.analyse,
         "import_apply": imports.apply,
         "export": exchanges.ExportTask.of(settings),
+        "purge": PurgeTask.of(settings),
+        "partition_reserve": ReserveTask.of(settings),
     }
 
-
-# The kinds the platform schedules (PBS-5.3); the scheduled backup comes with EP-13.
-SCHEDULED: tuple[TaskKind, ...] = ("identity_sync",)
-# The key of the advisory lock under which a schedule looks for a pending task, then deposits.
-SCHEDULE_LOCK = 3_700_010
-# The key of the advisory lock of a purge: two purges never run together.
-PURGE_LOCK = 3_700_020
 
 logger = get_logger(__name__)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the worker, or schedule a task, or say why not; a wrong argument returns 2."""
+    """Run the worker, or deposit the tasks due, or say why not; a wrong argument returns 2."""
     schema.declared()
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments == ["--version"]:
@@ -115,16 +121,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if not arguments:
         return _started(load_worker_settings, _work)
-    match arguments:
-        case ["enqueue", kind] if kind in SCHEDULED:
-            return _started(load_settings, lambda settings: _enqueue(settings, kind))
-        case ["purge"]:
-            return _started(load_purge_settings, _purge)
-        case ["enqueue", kind]:
-            fault = f"not a kind the platform schedules: {kind}"
-        case _:
-            fault = f"unexpected arguments: {' '.join(arguments)}"
-    sys.stderr.write(f"{USAGE}{NAME}: {fault}\n")
+    if arguments == ["schedule"]:
+        return _started(load_schedule_settings, _schedule)
+    sys.stderr.write(f"{USAGE}{NAME}: unexpected arguments: {' '.join(arguments)}\n")
     return 2
 
 
@@ -158,94 +157,62 @@ def serve(worker: Worker) -> int:
 
 def _work(settings: WorkerSettings) -> int:
     logger.info("worker.starting", version=__version__)
-    database = Database(create_database_engine(settings.database_url.get_secret_value()))
-    TIME_ZONE.read_from(stored_in(database))
-    queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=WORKER_TIMEOUT)
+    registry = MetricsRegistry()
+    metrics = WorkerMetrics(registry)
+    # Its version, which the status screen presents beside the API's (WF-EXP-0030).
+    registry.read_at_collection.append(Announced("worker", __version__))
+    # The worker listens to nothing but its metrics, on a port of their own (WF-OBS-0010); a port
+    # that cannot be taken is said, as a setting is, before anything is opened.
     try:
-        return serve(Worker(database, queue, handlers(settings)))
+        stop_metrics = registry.serve(settings.host, settings.metrics_port)
+    except OSError as error:
+        sys.stderr.write(
+            f"{NAME}: {ENV_PREFIX}METRICS_PORT: cannot listen on "
+            f"{settings.host}:{settings.metrics_port}: {error.strerror or error}\n"
+        )
+        return 2
+    try:
+        return _run(settings, metrics)
     finally:
-        queue.close()
+        stop_metrics()
+
+
+def _run(settings: WorkerSettings, metrics: WorkerMetrics) -> int:
+    database = Database(create_database_engine(settings.database_url.get_secret_value()))
+    # Each write takes the lock of the drain, which a restoration waits for (#2229).
+    guard_writes(database.engine)
+    try:
+        if not database_accepted(database, NAME):
+            return 1
+        TIME_ZONE.read_from(stored_in(database))
+        queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=WORKER_TIMEOUT)
+        try:
+            timing = Timing(unknown_kind_wait=settings.unknown_kind_wait_seconds)
+            worker = Worker(database, queue, handlers(settings, metrics), timing=timing)
+            return serve(worker.count_in(metrics))
+        finally:
+            queue.close()
+    finally:
         database.dispose()
 
 
-def _enqueue(settings: Settings, kind: TaskKind) -> int:
-    """Deposit a task of ``kind`` for the platform, under a correlation of its own."""
+def _schedule(settings: ScheduleSettings) -> int:
+    """Deposit what is due for the platform, under a correlation of its own.
+
+    An error it does not expect ends it (1), said in the structured logs, as the worker's does.
+    """
     database = Database(create_database_engine(settings.database_url.get_secret_value()))
     queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=DEPOSIT_TIMEOUT)
     try:
         with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
-            return _schedule(database, queue, kind)
-    finally:
-        queue.close()
-        database.dispose()
-
-
-def _schedule(database: Database, queue: TaskQueue, kind: TaskKind) -> int:
-    """Deposit a task of ``kind``, unless one is pending; the lock keeps two schedules apart.
-
-    An error it does not expect ends it (1), said in the structured logs, as the worker's does.
-    """
-    try:
-        with database.transaction() as session:
-            session.execute(select(func.pg_advisory_xact_lock(SCHEDULE_LOCK)))
-            pending = pending_task(session, kind)
-            deposited = submit(session, queue, kind, None) if pending is None else None
-    except Exception:
-        logger.exception("task.enqueue_failed", kind=kind)
-        return 1
-    event = "task.already_pending" if deposited is None else "task.enqueued"
-    logger.info(event, kind=kind, task_id=str(pending or deposited))
-    return 0
-
-
-def _stored(database: Database, bucket: Bucket, now: datetime) -> exchanges_interface.Stored:
-    """List the old objects of the prefixes the purge sweeps; a storage out of reach lists none.
-
-    Those a row names are left out of the listing, read in a transaction of its own, without a
-    lock (#2533). The rows are purged all the same: what the storage keeps, the next pass sweeps.
-    """
-    try:
-        # This transaction stays open during the whole pagination of the storage. That is harmless:
-        # it only reads, takes no lock, and the rows are read again under the lock in the purge.
-        # It would matter if the listing began to write or to lock, or if a pagination took longer
-        # than the idle-transaction timeout of the database: the listing would then be cut in
-        # pages, one transaction each.
-        with database.transaction() as session:
-            return exchanges_interface.stored_before(bucket, now, session)
-    except UnavailableError:
-        logger.warning("purge.storage_unlisted")
-        return exchanges_interface.Stored()
-
-
-def _purge(settings: PurgeSettings) -> int:
-    """Purge what expired, under a correlation of its own; an unexpected error ends it (1).
-
-    The rows are purged in one transaction, under the advisory lock of the purge; the storage
-    loses what they designated once it is validated, never before: an object is not deleted for a
-    row a failed transaction keeps. The old objects of the storage are listed before the lock.
-    """
-    database = Database(create_database_engine(settings.database_url.get_secret_value()))
-    bucket = Bucket.of_backups(settings)
-    try:
-        with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
-            now = utc_now()
-            stored = _stored(database, bucket, now)
             try:
-                with database.transaction() as session:
-                    session.execute(select(func.pg_advisory_xact_lock(PURGE_LOCK)))
-                    purged = exchanges_interface.purge(session, now, stored)
-                    history_interface.purge(
-                        session,
-                        before=now - timedelta(hours=settings.undo_retention_hours),
-                        now=now,
-                    )
+                deposit_due(database, queue, planned(settings))
             except Exception:
-                logger.exception("purge.failed")
+                logger.exception("schedule.failed")
                 return 1
-            exchanges_interface.remove_purged(bucket, purged)
-            logger.info("purge.done", objects=len(purged.objects), deposits=len(purged.deposits))
             return 0
     finally:
+        queue.close()
         database.dispose()
 
 

@@ -10,19 +10,21 @@ service; an object that is missing is said apart.
 """
 
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 from waterfall.platform.errors import UnavailableError
+from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Generator, Iterator, Sequence
+    from collections.abc import Callable, Collection, Generator, Sequence
     from datetime import datetime
     from pathlib import Path
 
+    from botocore.response import StreamingBody
     from mypy_boto3_s3.client import S3Client
     from mypy_boto3_s3.type_defs import CompletedPartTypeDef
 
@@ -36,6 +38,8 @@ CHUNK = 1 << 20
 MISSING = {"NoSuchKey", "NoSuchUpload", "404"}
 # How many parts S3 lists at a time.
 PARTS_PAGE = 1000
+
+logger = get_logger(__name__)
 
 
 class MissingObjectError(Exception):
@@ -60,12 +64,77 @@ def reached() -> Generator[None]:
         raise unavailable() from error
 
 
+class ObjectStream:
+    """An object read as a stream of chunks, which closes the body it reads (#897).
+
+    A storage that stops answering once the stream has begun is the same refusal as before it
+    (503, ``object_storage``), journaled with the key, and the body is closed: the connection it
+    holds goes back at once, whether the stream ends, fails or is abandoned by its reader
+    (``close``, which may be called again). ``length`` is the size the storage gives the object.
+    """
+
+    def __init__(self, body: StreamingBody, length: int | None, key: str = "") -> None:
+        self.body = body
+        self.length = length
+        self.key = key
+        self._chunks = body.iter_chunks(CHUNK)
+
+    def __iter__(self) -> Self:
+        return self
+
+    def __next__(self) -> bytes:
+        """Read the next chunk; stop, closed, at the end of the object."""
+        try:
+            with reached():
+                chunk = next(self._chunks, None)
+        except MissingObjectError, UnavailableError:
+            logger.exception("storage.stream_interrupted", key=self.key)
+            self.close()
+            raise
+        if chunk is None:
+            self.close()
+            raise StopIteration
+        return chunk
+
+    def close(self) -> None:
+        """Close the body of the object, held open until then."""
+        self.body.close()
+
+
 def _left[T](listed: list[T], kept: Callable[[Sequence[T]], Collection[T]] | None) -> list[T]:
     """Give what a page of a listing holds, but what ``kept`` leaves out of it."""
     if kept is None or not listed:
         return listed
     out = set(kept(listed))
     return [each for each in listed if each not in out]
+
+
+def _client(
+    address: str, region: str, access_key: str, secret_key: str, *, verify: bool | str
+) -> S3Client:
+    """Make the client of the storage at an address, signing with a key and its secret.
+
+    The addresses are by path, which every storage serves; a checksum is sent and checked only
+    where S3 requires one, as every storage accepts. ``verify`` is the file of the roots the
+    certificate of the storage is checked against, or ``True`` for the usual ones.
+    """
+    config = Config(
+        s3={"addressing_style": "path"},
+        connect_timeout=5,
+        read_timeout=60,
+        retries={"mode": "standard", "max_attempts": 3},
+        request_checksum_calculation="when_required",
+        response_checksum_validation="when_required",
+    )
+    return boto3.client(
+        "s3",
+        endpoint_url=address,
+        region_name=region,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        config=config,
+        verify=verify,
+    )
 
 
 class Bucket:
@@ -81,26 +150,9 @@ class Bucket:
     ) -> Bucket:
         """Open a bucket of the storage at an address, signing with a key and its secret.
 
-        The addresses are by path, which every storage serves; a checksum is sent and checked only
-        where S3 requires one, as every storage accepts.
+        Its certificate, in HTTPS, is checked against the usual roots.
         """
-        config = Config(
-            s3={"addressing_style": "path"},
-            connect_timeout=5,
-            read_timeout=60,
-            retries={"mode": "standard", "max_attempts": 3},
-            request_checksum_calculation="when_required",
-            response_checksum_validation="when_required",
-        )
-        client: S3Client = boto3.client(
-            "s3",
-            endpoint_url=address,
-            region_name=region,
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            config=config,
-        )
-        return cls(client, name)
+        return cls(_client(address, region, access_key, secret_key, verify=True), name)
 
     @classmethod
     def of_backups(cls, settings: StorageSettings) -> Bucket:
@@ -108,15 +160,33 @@ class Bucket:
 
         One bucket carries the three prefixes (EP-06, "Ce que le cadrage décide"): the backups, the
         files in transit under ``uploads/`` and the exports under ``exports/``; the purge of the
-        last two opens it by this name too.
+        last two opens it by this name too. The certificate of the storage is checked against the
+        roots of the platform when the settings give them (``tls_authority``, US-2840).
         """
-        return cls.connect(
-            settings.backups_bucket,
+        client = _client(
             settings.storage_address,
             settings.storage_region,
             settings.storage_access_key,
             settings.storage_secret.get_secret_value(),
+            verify=True if settings.tls_authority is None else settings.tls_authority,
         )
+        return cls(client, settings.backups_bucket)
+
+    def reach(self) -> None:
+        """Ask the storage whether the bucket is there; refuse as unavailable if it does not say."""
+        with reached():
+            self.client.head_bucket(Bucket=self.name)
+
+    def used_bytes(self) -> int:
+        """Give the sum of the sizes of the objects of the bucket, under every prefix.
+
+        The parts of a deposit not completed are not objects, and are not counted.
+        """
+        used = 0
+        with reached():
+            for page in self.client.get_paginator("list_objects_v2").paginate(Bucket=self.name):
+                used += sum(listed.get("Size", 0) for listed in page.get("Contents", []))
+        return used
 
     def upload(self, key: str, path: Path) -> None:
         """Write a file under a key, in parts if it is large; an object there is replaced."""
@@ -209,14 +279,15 @@ class Bucket:
         with reached():
             self.client.download_file(self.name, key, str(path))
 
-    def stream(self, key: str) -> Iterator[bytes]:
+    def stream(self, key: str) -> ObjectStream:
         """Open the object of a key, to be read as a stream of chunks.
 
-        Refused before the first chunk if the object is missing or the storage does not answer.
+        Refused before the first chunk if the object is missing or the storage does not answer;
+        the reader closes the stream it abandons (``ObjectStream``).
         """
         with reached():
-            body = self.client.get_object(Bucket=self.name, Key=key)["Body"]
-        return body.iter_chunks(CHUNK)
+            found = self.client.get_object(Bucket=self.name, Key=key)
+        return ObjectStream(found["Body"], found.get("ContentLength"), key)
 
     def open_parts(self, key: str) -> str:
         """Open the deposit in parts of an object under a key; give the identifier S3 gives it."""

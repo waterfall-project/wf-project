@@ -40,11 +40,11 @@ test("reads the portfolio of three hundred projects: its value, its perimeter, t
   // The sort, given the time to hydrate and to read the grid anew, then the filter: more than the
   // thirty seconds of a test.
   test.slow();
-  // The list of the portfolio is a screen of consultation, airy (EP-25, « Deux familles d'écrans »):
-  // its margins and its gaps (`py-8`, `gap-7`) are taller than those of a screen of work (`py-3`,
-  // `gap-3`), and the grid at its floor no longer fits the 720 points of the default window, the
-  // page scrolling then. The totals are read in view in a window of 800 points: a margin over
-  // what the screen needs, not a floor measured (#3273).
+  // The list of the portfolio is a screen of consultation, airy (EP-25, « Deux familles
+  // d'écrans »): its margins and its gaps (`py-8`, `gap-7`) are taller than those of a screen of
+  // work (`py-3`, `gap-3`), and the grid at its floor no longer fits the 720 points of the default
+  // window, the page scrolling then. The totals are read in view in a window of 800 points: a
+  // margin over what the screen needs, not a floor measured (#3273).
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PROJECTS);
   await expect(page).toHaveTitle("Portefeuille de projets — Waterfall");
@@ -216,9 +216,9 @@ test("draws the aggregated workload in stacked bars with the dashed capacity of 
   // itself in its label.
   const drawing = figure.getByRole("img", { name: /^Barres empilées de la charge/ });
   await expect(drawing.locator("text", { hasText: /^Capacité : .* h par mois$/ })).toBeVisible();
-  // The plot is the span of the light dashed horizontal lines of its grid, one per value of the axis;
-  // the capacity is the one dashed horizontal line across it, wider than half the drawing, drawn in
-  // the colour of its label, and it lies within the plot.
+  // The plot is the span of the light dashed horizontal lines of its grid, one per value of the
+  // axis; the capacity is the one dashed horizontal line across it, wider than half the drawing,
+  // drawn in the colour of its label, and it lies within the plot.
   const { capacity, plot } = await drawing.evaluate((element) => {
     const width = element.getBoundingClientRect().width;
     const label = [...element.querySelectorAll("text")].find((text) =>
@@ -263,12 +263,12 @@ test("draws the risk matrix of the portfolio as a bubble chart in place of the t
   const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
   await expect(drawing.locator("svg")).toBeVisible({ timeout: WORKING });
   // One bubble for each risk identified the server rendered, over the sixteen zones: 429 of the
-  // fake back's; the six of the witness's slice at least against the service, the paths of the other
-  // workers marking revisions of their own projects beside them. The count cannot be exact there: the
-  // perimeter of the risks is drawn by states, period and node of organisation alone, none of which
-  // isolates the projects of the slice (no filter by project, WF-PTF-0020-A), and the other workers
-  // add risks of their own as they run. The chart has no legend of states, so that no marker is
-  // added to the bubbles.
+  // fake back's; the six of the witness's slice at least against the service, the paths of the
+  // other workers marking revisions of their own projects beside them. The count cannot be exact
+  // there: the perimeter of the risks is drawn by states, period and node of organisation alone,
+  // none of which isolates the projects of the slice (no filter by project, WF-PTF-0020-A), and the
+  // other workers add risks of their own as they run. The chart has no legend of states, so that no
+  // marker is added to the bubbles.
   const bubbles = drawing.locator("path[fill-opacity='0.85']");
   if (inService) {
     await expect.poll(() => bubbles.count()).toBeGreaterThanOrEqual(6);

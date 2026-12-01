@@ -5,10 +5,10 @@
  * grid (`query.ts`): the filters of the list (WF-IHM-0130, EP-02/L42f), under the names of the
  * contract — the kind of the roles, `is_predefined`, `true` for the predefined ones and `false` for
  * those composed since, and the bounds of the number of their holders, `holder_count_min` and
- * `holder_count_max`, both included, whole numbers from nought (`filters.ts`) —, and the periods and
- * the authors of the audit columns (`audit-address.ts`). A filter chosen only changes the address,
- * and the page reads anew: the server filters, never the front. The list is not paged: no page needs
- * to tell whether two addresses read the same list.
+ * `holder_count_max`, both included, whole numbers from nought (`filters.ts`) —, and the periods
+ * and the authors of the audit columns (`audit-address.ts`). A filter chosen only changes the
+ * address, and the page reads anew: the server filters, never the front. The list is not paged: no
+ * page needs to tell whether two addresses read the same list.
  *
  * Pure, and neither server nor client: the page reads, the filters write.
  */
@@ -45,15 +45,17 @@ export const ROLE_FILTERS: readonly string[] = [
  */
 export const ROLE_KEPT = keptReading(CONTRACT_ADDRESS, ROLE_FILTERS);
 
-/** What the list of the roles reads of the address, which a refusal is told on (`Reactivations`). */
+/**
+ * What the list of the roles reads of the address, which a refusal is told on (`Reactivations`).
+ */
 export const ROLE_READS = listReads(CONTRACT_ADDRESS, ...ROLE_FILTERS);
 
 /** What the page asks `listAccessRoles`: the query of the contract. */
 type RolesQuery = NonNullable<operations["listAccessRoles"]["parameters"]["query"]>;
 
 /**
- * The query of the list of the roles, as the address asks it: its search, its sort, its kind and the
- * bounds of its holders, a count of the contract written as a number.
+ * The query of the list of the roles, as the address asks it: its search, its sort, its kind and
+ * the bounds of its holders, a count of the contract written as a number.
  */
 export function rolesQuery<Sort extends NonNullable<RolesQuery["sort_by"]>>(filters: {
   readonly query: GridQuery<Sort>;

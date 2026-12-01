@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The grid of the own estimate of a risk, in the page of the planning or of the estimate (US-3140):
- * mounted anew for the structure it reads, under what recomposes and updates it (`own-estimate-entry.tsx`);
- * any other structure — the main one, a differential, an own estimate consumed by its risk — leaves
- * its grid as it is. The structure says what is to do, by the commands it lists (`recompose`) and by
- * those it lists unavailable for the sole reason that it is out of date (`GridScreen.gated`): the front
- * deduces nothing.
+ * mounted anew for the structure it reads, under what recomposes and updates it
+ * (`own-estimate-entry.tsx`); any other structure — the main one, a differential, an own estimate
+ * consumed by its risk — leaves its grid as it is. The structure says what is to do, by the
+ * commands it lists (`recompose`) and by those it lists unavailable for the sole reason that it is
+ * out of date (`GridScreen.gated`): the front deduces nothing.
  *
  * A server component: it reads nothing, and hands the client component its data.
  */

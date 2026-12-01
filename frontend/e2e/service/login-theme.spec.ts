@@ -21,7 +21,10 @@ const CHARTER = {
   dark: { background: "rgb(11, 17, 27)", primary: "rgb(214, 224, 238)" },
 } as const;
 
-/** The least contrast of a border of a control that must be seen, and of a text (WCAG 1.4.11, 1.4.3). */
+/**
+ * The least contrast of a border of a control that must be seen, and of a text (WCAG 1.4.11,
+ * 1.4.3).
+ */
 const BORDER = 3;
 const TEXT = 4.5;
 
@@ -47,7 +50,10 @@ function contrast(one: string, other: string): number {
   return (high + 0.05) / (low + 0.05);
 }
 
-/** The borders asked 3:1, by selector, on the card: the fields, the language, the secondary and external buttons. */
+/**
+ * The borders asked 3:1, by selector, on the card: the fields, the language, the secondary and
+ * external buttons.
+ */
 const BORDERED = [
   ".pf-v5-c-form-control",
   ".pf-v5-c-login__main-header-utilities .pf-v5-c-form-control",

@@ -36,7 +36,9 @@ const MARK = "Lignes propres ouvertes";
 const PROGRESS =
   "PUT /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/progress" as const;
 
-/** The columns of the example of the Kanban that lists the summary task, as the service answers it. */
+/**
+ * The columns of the example of the Kanban that lists the summary task, as the service answers it.
+ */
 function awaiting(): KanbanColumns {
   const all = columnsOf(example("startable_tasks_awaiting_own_lines") as StartableTasks);
   // The summary task and the first cards of each column: enough to try it, few enough to be fast.

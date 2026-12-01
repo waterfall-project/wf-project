@@ -26,7 +26,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 
-import { Unreachable } from "@/api/client";
+import { ComponentUnreachable, Unreachable } from "@/api/client";
 import { SESSION_LOST_DIGEST } from "@/components/system/failure";
 
 import { identityProvider, RealmUnreachable, REFRESH_TIMEOUT, type Tokens } from "./provider";
@@ -161,7 +161,9 @@ function fresh(session: FrontSession): boolean {
   return session.expiresAt - Date.now() > REFRESH_MARGIN;
 }
 
-/** Refresh a session under its lock, held by `holder`: the session as it is then, its access token. */
+/**
+ * Refresh a session under its lock, held by `holder`: the session as it is then, its access token.
+ */
 async function renew(id: string, holder: string): Promise<string | undefined> {
   try {
     // Read again under the lock: the refresh of another may have ended just before.
@@ -229,8 +231,8 @@ async function requestSessionId(): Promise<string | undefined> {
 /**
  * The identifier of the session a request to a route of the front holds in its cookie, if any, read
  * from its header as `cookies()` reads it — by the class of Next behind it, the cookie given twice
- * taken at its last, its value decoded —, so that `/login` finds the identifier the ticket was armed
- * for (`armRequestSignOut`). The request Next hands a route is of its own class, which a
+ * taken at its last, its value decoded —, so that `/login` finds the identifier the ticket was
+ * armed for (`armRequestSignOut`). The request Next hands a route is of its own class, which a
  * `NextRequest` made of it does not take: one is made of its address and its headers alone, whose
  * cookies Next reads by that same class.
  */
@@ -244,8 +246,8 @@ export function sessionIdOf(request: Request): string | undefined {
 /**
  * Arm the sign-out of the session the request lost (#689), bound to the identifier its cookie
  * holds: `/login` takes the ticket only from the browser that holds this cookie, never from one a
- * link of another site brings, the ticket armed by a third party for a cookie of its own. The cookie
- * stays as it is (#724). Without it, there is no ticket: the request had no session to lose.
+ * link of another site brings, the ticket armed by a third party for a cookie of its own. The
+ * cookie stays as it is (#724). Without it, there is no ticket: the request had no session to lose.
  */
 export async function armRequestSignOut(): Promise<string | undefined> {
   const id = await requestSessionId();
@@ -258,10 +260,11 @@ export async function armRequestSignOut(): Promise<string | undefined> {
  * (a request without a token) without its cookie when the read is `optional` (the reads of the
  * shell, `serverClient`), or just after a sign-in the realm refused. Redis out of reach is a
  * component of the platform out of reach, as Keycloak is (WF-EXP-0040): the request is
- * `Unreachable`, which every screen says as the service out of reach, never as an unexpected error
- * (#861), and the log of the server as Redis out of reach. Only the network fails so: a variable
- * missing, an address badly written, a password or a database Redis refuses, a certificate of
- * Redis the front refuses, is a defect, thrown as it is.
+ * `Unreachable`, never an unexpected error (#861), and its digest names the cache, which the
+ * screen of failure says (tableau 12, WF-EXP-0040-A); an action it stops is refused naming it
+ * (`COMPONENT_UNAVAILABLE`, `decodeOrLost`), and the log of the server says Redis out of reach.
+ * Only the network fails so: a variable missing, an address badly written, a password or a
+ * database Redis refuses, a certificate of Redis the front refuses, is a defect, thrown as it is.
  */
 export async function requestBearer(optional = false): Promise<string | undefined> {
   const id = await requestSessionId();
@@ -278,7 +281,9 @@ export async function requestBearer(optional = false): Promise<string | undefine
   try {
     token = await bearerOf(id);
   } catch (error) {
-    throw error instanceof StoreUnreachable ? new Unreachable(error, error.message) : error;
+    throw error instanceof StoreUnreachable
+      ? new ComponentUnreachable("cache", error, error.message)
+      : error;
   }
   if (token === undefined) {
     throw new SessionLost();

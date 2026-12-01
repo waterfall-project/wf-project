@@ -2,15 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """What the tests of the service share: the secrets of a test platform, the logs, the contract."""
 
+import inspect
 import io
 import json
 import logging
+import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 from urllib.parse import parse_qs, urljoin, urlsplit
 from uuid import uuid4
 from weakref import WeakKeyDictionary
@@ -38,6 +40,7 @@ from waterfall.platform.keycloak_admin import (
 )
 from waterfall.platform.logs import configure_logging
 from waterfall.platform.queue import DEPOSIT_TIMEOUT, TaskQueue
+from waterfall.platform.settings import ENV_PREFIX, ServiceSettings
 from waterfall.platform.storage import Bucket
 
 if TYPE_CHECKING:
@@ -47,7 +50,6 @@ if TYPE_CHECKING:
     from httpx2 import Response
 
     from waterfall.platform.keycloak import Keycloak
-    from waterfall.platform.settings import ServiceSettings
 
 CONTRACT = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.yaml"
 # The description of the witness, the examples of the contract the fake back serves (EP-05).
@@ -101,6 +103,22 @@ SECRETS = [
 ]
 
 
+def service_settings(**variables: str) -> ServiceSettings:
+    """Read the settings of a service of the test platform, the variables given in their place.
+
+    From the environment a service of the test platform starts with — its secrets and its
+    addresses, those ``conftest.py`` gives the process —, read by their names as the service reads
+    them, and not from the environment of the process. A setting the service comes to require is
+    given there, where every test that starts a service needs it: the settings of the API served
+    on the Keycloak of the platform, derived from these, read it too, and are no longer written by
+    hand (#891).
+    """
+    environment = {**PLATFORM_SECRETS, **PLATFORM_ADDRESSES, **variables}
+    return ServiceSettings.model_validate(
+        {name.removeprefix(ENV_PREFIX).lower(): value for name, value in environment.items()}
+    )
+
+
 def nowhere() -> tuple[TaskQueue, Bucket]:
     """Give a queue and a bucket of the backups that a test which deposits nothing never reaches."""
     queue = TaskQueue.connect(PLATFORM_SECRETS["WATERFALL_REDIS_URL"], timeout=DEPOSIT_TIMEOUT)
@@ -112,6 +130,17 @@ def nowhere() -> tuple[TaskQueue, Bucket]:
         STORAGE_CREDENTIAL,
     )
     return queue, bucket
+
+
+class Emptied(Protocol):
+    """What a test asks of the client of Redis of a queue it empties: ``FLUSHDB``."""
+
+    def flushdb(self) -> bool: ...
+
+
+def emptied(queue: TaskQueue) -> None:
+    """Empty the database of Redis of a queue, as ``FLUSHDB`` does."""
+    cast("Emptied", queue.client).flushdb()
 
 
 def service_role(database: URL) -> str:
@@ -719,3 +748,44 @@ class Watching(KeycloakAdmin):
         """Note, then give an account of the realm its language."""
         self._note("set_locale")
         super().set_locale(subject, locale)
+
+
+class RefusalClock:
+    """A clock of one second a reading, and no pause, for the migration files that retry a lock.
+
+    Only the files named see it (``time.monotonic`` and ``time.sleep`` are the module's, which a
+    migration loaded by Alembic cannot be patched through): the others read the real time. The
+    retry that follows the ``stop_after``-th refusal waits on ``gate`` until the test sets it, so
+    that a test holds the lock for exactly that many refusals, whatever the machine's speed.
+    """
+
+    def __init__(
+        self, monkeypatch: pytest.MonkeyPatch, files: tuple[str, ...], *, stop_after: int
+    ) -> None:
+        self.seconds = 0.0
+        self.pauses = 0
+        self.reached = threading.Event()
+        self.gate = threading.Event()
+        real_monotonic, real_sleep = time.monotonic, time.sleep
+
+        def ours() -> bool:
+            caller = inspect.stack(0)[2]
+            return caller.filename.endswith(files)
+
+        def monotonic() -> float:
+            if not ours():
+                return real_monotonic()
+            self.seconds += 1.0
+            return self.seconds
+
+        def sleep(duration: float) -> None:
+            if not ours():
+                real_sleep(duration)
+                return
+            self.pauses += 1
+            if self.pauses == stop_after:
+                self.reached.set()
+                self.gate.wait(60)
+
+        monkeypatch.setattr(time, "monotonic", monotonic)
+        monkeypatch.setattr(time, "sleep", sleep)

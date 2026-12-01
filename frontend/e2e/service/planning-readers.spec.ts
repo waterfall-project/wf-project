@@ -9,8 +9,8 @@
  *
  * The first account makes the project and its tasks as a user does; the other is inscribed by the
  * API under the token of the first (the screen of the contributors proposes the accounts of the
- * estimate alone). Both hold the roles « Manager » and « Chef de projet », made by the administrator
- * of the installation.
+ * estimate alone). Both hold the roles « Manager » and « Chef de projet », made by the
+ * administrator of the installation.
  */
 import { randomUUID } from "node:crypto";
 
@@ -117,8 +117,8 @@ test("an account that reads every project and is no contributor reads the planni
     expect(problem.code, operation).toBe("NOT_CONTRIBUTOR");
   }
 
-  // Ni par la grille: the reader opens the grid of the planning, her cells are not enterable, and the
-  // validation of a cell she tries sends no write.
+  // Ni par la grille: the reader opens the grid of the planning, her cells are not enterable, and
+  // the validation of a cell she tries sends no write.
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   try {
     const screen = await context.newPage();
@@ -227,8 +227,8 @@ test("an account that reads the planning without reading the revisions opens the
       await context.close();
     }
   } finally {
-    // The role withdrawn, then deleted: a cleanup that fails is told, never thrown, so as not to hide
-    // the error of the path.
+    // The role withdrawn, then deleted: a cleanup that fails is told, never thrown, so as not to
+    // hide the error of the path.
     try {
       withdrawRoles(planner.email);
       await administrator.remove(PLANNING_ONLY);

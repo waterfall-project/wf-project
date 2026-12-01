@@ -1635,6 +1635,8 @@ mes réglages à chaque connexion.
   ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : le panneau repliable des
   filtres vient après la livraison (#2916 ; spécification 1.0.5, #2921) ; EP-24 le vérifie
   (US-1850).
+- écart : `WF-IHM-0060-A` — « Une table plate pour laquelle l’utilisateur n’a pas choisi de nombre de lignes par page s’ouvre sur 10 lignes par page. » :
+  ajouté par la spécification 1.0.11 (#4942) ; EP-37 le réalise (US-3770).
 
 **Notes de réalisation.** La langue choisie est aussi celle du compte chez le fournisseur
 d'identité, qui envoie dans cette langue les courriels de mot de passe (WF-ARC-0110,

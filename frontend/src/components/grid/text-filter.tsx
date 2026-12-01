@@ -31,7 +31,9 @@ interface TextFilterProps {
   readonly value: string | undefined;
   /** The longest text the contract takes. */
   readonly length: number;
-  /** The parameter of the page of a list the server pages, which the filter takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which the filter takes back to its first.
+   */
   readonly page?: string;
   /**
    * The form of a text the contract takes (`pattern` of the field): another is not sent, and the

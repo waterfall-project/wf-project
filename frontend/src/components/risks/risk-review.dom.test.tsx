@@ -187,7 +187,8 @@ describe("« Modifier » a risk after its own estimate was written [US-2640]", (
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     await userEvent.click(await within(form).findByRole("button", { name: "Recharger" }));
     expect(router.refresh).toHaveBeenCalledOnce();
-    // The page read anew brings the risk at the version the server holds; the offer closed the form.
+    // The page read anew brings the risk at the version the server holds; the offer closed the
+    // form.
     rerender(detail(UPDATED));
     await userEvent.click(modify());
     const again = screen.getByRole("dialog");

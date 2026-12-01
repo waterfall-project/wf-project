@@ -13,7 +13,9 @@
 import type { KanbanFilters } from "./address";
 import type { KanbanCard, KanbanColumns } from "./kanban-cards";
 
-/** A text folded for a search: small letters, without accents nor marks, « œ » and « æ » spelt out. */
+/**
+ * A text folded for a search: small letters, without accents nor marks, « œ » and « æ » spelt out.
+ */
 export function folded(text: string): string {
   return text
     .normalize("NFD")

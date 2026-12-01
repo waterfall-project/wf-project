@@ -41,7 +41,10 @@ export function AuditSection({
   forced = false,
 }: {
   readonly children: ReactNode;
-  /** Whether the section is open whatever the user did: a filter of it refused by the server, to be said. */
+  /**
+   * Whether the section is open whatever the user did: a filter of it refused by the server, to be
+   * said.
+   */
   readonly forced?: boolean;
 }) {
   const t = useTranslations("grid.filtering");

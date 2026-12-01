@@ -344,8 +344,8 @@ describe("the modification of the contributors of a project", () => {
   });
 
   it("says at its row each account the server refuses, a deactivated one and one the installation does not have, naming them", async () => {
-    // Alix Moreau, deactivated, passed project manager at the second row, and a fifth row the server
-    // does not know — here the account inscribed from the proposal (EP-14/L42i).
+    // Alix Moreau, deactivated, passed project manager at the second row, and a fifth row the
+    // server does not know — here the account inscribed from the proposal (EP-14/L42i).
     const client = serve({
       [SET]: { problem: example("contributors_accounts_refused") as Problem & { status: 422 } },
     });

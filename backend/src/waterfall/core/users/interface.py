@@ -14,9 +14,13 @@ WF-IHM-0090); a local account created, and the identity of an account changed (`
 account deactivated or reactivated, and an account locked at the version read for a write of the
 roles it holds, which notes the change (``states``); a deactivated account anonymised, for good
 (``states``, WF-ADM-0060), and anonymised again after a restoration that named it again (#988);
+every account of a copy of the production anonymised at once, before it is opened, its
+administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
 deactivation —, which refuses a token whose sign-in comes before it (#668, #835); what its holder
-sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); and the
+sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of
+the readings of the accounts, read and written whole, and when a reading is due (``sync_schedule``,
+WF-ADM-0070, US-3040); and the
 administrator the bootstrap created (WF-EXP-0020). An anonymised account has no name nor address:
 what names it is ``None``, which the front shows as the neutral label of its catalogue.
 """
@@ -54,6 +58,7 @@ from waterfall.core.users.identity import (
     display_name,
     identity_faults,
     inscribed_actor,
+    inscribed_names,
     is_address,
     planned_change,
     refuse,
@@ -76,6 +81,7 @@ from waterfall.core.users.personal import (
     image_type,
     put_avatar,
     read_avatar,
+    shown_preferences,
     withdraw_avatar,
 )
 from waterfall.core.users.provider import (
@@ -91,6 +97,8 @@ from waterfall.core.users.provider import (
     SkippedPerson,
     SyncReport,
     admit,
+    admit_all,
+    deactivate_all_unheld,
     deactivate_unheld,
     follow,
     identity_to_restore,
@@ -101,10 +109,22 @@ from waterfall.core.users.provider import (
     unheld_accounts,
 )
 from waterfall.core.users.states import (
+    CopyAnonymized,
+    KeptAdministrator,
     anonymize,
     anonymize_again,
+    anonymize_every_account,
     check_anonymization,
     set_state,
+)
+from waterfall.core.users.sync_schedule import (
+    SyncSchedule,
+    SyncScheduleView,
+    SyncScheduleWriting,
+    judged_sync_schedule,
+    read_sync_schedule,
+    sync_is_due,
+    write_sync_schedule,
 )
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.errors import NOT_FOUND, ConflictError, NotFoundError
@@ -136,10 +156,12 @@ __all__ = [
     "Author",
     "Avatar",
     "CommandAvailability",
+    "CopyAnonymized",
     "Followed",
     "HeldAccount",
     "Identity",
     "IdentityChange",
+    "KeptAdministrator",
     "NodeCriterion",
     "NodeKey",
     "NotAdmitted",
@@ -150,14 +172,19 @@ __all__ = [
     "SkippedAddressHeld",
     "SkippedPerson",
     "SyncReport",
+    "SyncSchedule",
+    "SyncScheduleView",
+    "SyncScheduleWriting",
     "account_commands",
     "active_accounts",
     "active_accounts_in_nodes",
     "add_account_of_provider",
     "address_holder",
     "address_taken",
+    "admit_all",
     "anonymize_account",
     "anonymize_again",
+    "anonymize_every_account",
     "attachment_faults",
     "author_order",
     "change_account",
@@ -165,6 +192,7 @@ __all__ = [
     "check_account_anonymization",
     "check_account_change",
     "create_local_account",
+    "deactivate_all_unheld",
     "deactivate_unheld",
     "display_name",
     "follow",
@@ -173,7 +201,9 @@ __all__ = [
     "image_type",
     "inscribe_password_link",
     "inscribed_actor",
+    "inscribed_names",
     "is_address",
+    "judged_sync_schedule",
     "known_subjects",
     "latest_report",
     "list_accounts",
@@ -192,11 +222,15 @@ __all__ = [
     "read_authors",
     "read_avatar",
     "read_installation_administrator",
+    "read_sync_schedule",
     "record_report",
     "refuse",
     "set_account_activation",
+    "shown_preferences",
+    "sync_is_due",
     "unheld_accounts",
     "withdraw_avatar",
+    "write_sync_schedule",
 ]
 
 

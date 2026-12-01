@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The server actions of the reference data — a cell of the grid of the hourly rates entered
- * (`setHourlyRate`); a node of the organisation, a resource role, a calendar, a nature or a category
- * of cost created, modified, deactivated or reactivated (`createReferenceObject`,
+ * (`setHourlyRate`); a node of the organisation, a resource role, a calendar, a nature or a
+ * category of cost created, modified, deactivated or reactivated (`createReferenceObject`,
  * `updateReferenceObject`, `setActivation`); a calendar designated by default
- * (`designateDefaultCalendar`); the constants the units of duration convert by (`setDurationUnits`);
- * the risk matrix, or the thresholds of the indices and the delay
- * between two reviews, or the name of the company, written (`updateReferenceSettings`); the
- * correspondence of the extraction of the actual costs replaced whole (`setActualCostMapping`) —: the screen asks the server of Next, which calls the API (§4.3.1),
- * and gets back the outcome the one decoder makes of its answer (`src/api/problem.ts`). Nothing is
- * deleted (WF-REF-0010).
+ * (`designateDefaultCalendar`); the constants the units of duration convert by
+ * (`setDurationUnits`); the risk matrix, or the thresholds of the indices and the delay between two
+ * reviews, or the name of the company, written (`updateReferenceSettings`); the correspondence of
+ * the extraction of the actual costs replaced whole (`setActualCostMapping`) —: the screen asks the
+ * server of Next, which calls the API (§4.3.1), and gets back the outcome the one decoder makes of
+ * its answer (`src/api/problem.ts`). Nothing is deleted (WF-REF-0010).
  */
 "use server";
 
@@ -28,12 +28,12 @@ type HourlyRate = Schemas["HourlyRate"];
 /**
  * Write the hourly rate of a category for a year (WF-REF-0050): the first one of the year without
  * a version, a correction with the version of the rate read — a correction affects no marked
- * revision (WF-REF-0130). The API answers the rate as it now is, or refuses it. A first rate answered
- * reads the page anew: a category that bears rates is no longer attached to a nature of another type
- * (`cost_category_unrated`, #577), a command of the list of the categories its answer does not carry;
- * a first rate refused as a second one for its year (409 `ALREADY_EXISTS`, WF-REF-0050) reads it
- * anew too, for the cell to show the rate the year holds, with its version. A correction changes no
- * command, and the page is not read for it.
+ * revision (WF-REF-0130). The API answers the rate as it now is, or refuses it. A first rate
+ * answered reads the page anew: a category that bears rates is no longer attached to a nature of
+ * another type (`cost_category_unrated`, #577), a command of the list of the categories its answer
+ * does not carry; a first rate refused as a second one for its year (409 `ALREADY_EXISTS`,
+ * WF-REF-0050) reads it anew too, for the cell to show the rate the year holds, with its version. A
+ * correction changes no command, and the page is not read for it.
  */
 export async function setHourlyRate(
   costCategoryId: string,
@@ -66,7 +66,9 @@ export type ReferenceObject =
   | Schemas["CostType"]
   | Schemas["CostCategory"];
 
-/** The kind of an object of the reference data that is deactivated and reactivated (WF-REF-0010). */
+/**
+ * The kind of an object of the reference data that is deactivated and reactivated (WF-REF-0010).
+ */
 export type ReferenceKind =
   "org_node" | "resource_role" | "calendar" | "cost_type" | "cost_category";
 
@@ -80,7 +82,10 @@ export interface ActivationTarget {
   readonly lockVersion: number;
 }
 
-/** Ask the API to activate or deactivate an object, by the operation of its kind, from the version read. */
+/**
+ * Ask the API to activate or deactivate an object, by the operation of its kind, from the version
+ * read.
+ */
 async function activation(
   target: ActivationTarget,
   active: boolean,
@@ -235,9 +240,9 @@ function modification(id: string, write: ReferenceUpdate) {
 
 /**
  * Create an object of the reference data — a node (WF-REF-0070), a role (WF-REF-0090), a calendar
- * (WF-REF-0110), a nature (WF-REF-0030), a category (WF-REF-0040). Once the API has done it, the page
- * is read anew — the object among its lists where a list retains it: the screen adds nothing to a
- * list itself. The API answers the object created, or refuses it.
+ * (WF-REF-0110), a nature (WF-REF-0030), a category (WF-REF-0040). Once the API has done it, the
+ * page is read anew — the object among its lists where a list retains it: the screen adds nothing
+ * to a list itself. The API answers the object created, or refuses it.
  */
 export async function createReferenceObject(
   write: ReferenceCreation,
@@ -247,8 +252,8 @@ export async function createReferenceObject(
 
 /**
  * Modify an object of the reference data from the version read — a modification affects no marked
- * revision (WF-REF-0130): the API answers the object as it now is, which takes the place of its row,
- * and the page is read anew.
+ * revision (WF-REF-0130): the API answers the object as it now is, which takes the place of its
+ * row, and the page is read anew.
  */
 export async function updateReferenceObject(
   id: string,
@@ -259,8 +264,8 @@ export async function updateReferenceObject(
 
 /**
  * Designate a calendar by default (WF-REF-0120), from the version read: the server withdraws the
- * designation from the one before, and changes the commands of both, which its answer carries for one
- * alone — the page is read anew.
+ * designation from the one before, and changes the commands of both, which its answer carries for
+ * one alone — the page is read anew.
  */
 export async function designateDefaultCalendar(
   calendarId: string,
@@ -277,8 +282,8 @@ export async function designateDefaultCalendar(
 }
 
 /**
- * What the screen of the risk settings writes: the matrix alone, from the version read — never a field
- * of the other screen, which the type refuses.
+ * What the screen of the risk settings writes: the matrix alone, from the version read — never a
+ * field of the other screen, which the type refuses.
  */
 export type RiskMatrixWrite = Pick<
   Required<Schemas["ReferenceSettingsWrite"]>,
@@ -290,8 +295,8 @@ export type RiskMatrixWrite = Pick<
 };
 
 /**
- * What the screen of the indicator settings writes: the thresholds and the delay between two reviews
- * alone, from the version read — never the matrix, which the type refuses.
+ * What the screen of the indicator settings writes: the thresholds and the delay between two
+ * reviews alone, from the version read — never the matrix, which the type refuses.
  */
 export type IndicatorWrite = Pick<
   Required<Schemas["ReferenceSettingsWrite"]>,
@@ -311,8 +316,8 @@ export type CompanyWrite = Pick<
  * Write the settings of one screen of the reference data from the version read — the risk matrix
  * (WF-REF-0160), or the thresholds of the indices and the delay between two reviews (WF-REF-0170,
  * WF-REF-0180) —, never the fields of the other screen, which another permission guards
- * (WF-ADM-0100): the API answers every setting with its next version, and the page is read anew. The
- * currency (WF-REF-0140) and the default language of the installation are not written here.
+ * (WF-ADM-0100): the API answers every setting with its next version, and the page is read anew.
+ * The currency (WF-REF-0140) and the default language of the installation are not written here.
  */
 export async function updateReferenceSettings(
   write: RiskMatrixWrite | IndicatorWrite | CompanyWrite,
@@ -335,11 +340,11 @@ export async function setDurationUnits(
 }
 
 /**
- * Replace the correspondence of the extraction of the actual costs whole (WF-REF-0190): the labels of
- * each of the five columns read and the labels of the columns kept, from the version read. The API
- * answers it at its next version, with what it computes (`is_complete`, `missing_columns`), or
- * refuses it — a label that doubles another, at its pointer (422 `DUPLICATE_COLUMN_LABEL`); the page
- * is read anew. A modification changes no line already imported.
+ * Replace the correspondence of the extraction of the actual costs whole (WF-REF-0190): the labels
+ * of each of the five columns read and the labels of the columns kept, from the version read. The
+ * API answers it at its next version, with what it computes (`is_complete`, `missing_columns`), or
+ * refuses it — a label that doubles another, at its pointer (422 `DUPLICATE_COLUMN_LABEL`); the
+ * page is read anew. A modification changes no line already imported.
  */
 export async function setActualCostMapping(
   write: Schemas["ActualCostMappingWrite"],

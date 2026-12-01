@@ -28,8 +28,11 @@ import { ESTIMATE_GRID } from "./estimate";
 import { PLANNING_GRID } from "./planning";
 import { REMAINING_GRID } from "./remaining";
 import {
+  boundedHeight,
+  defaultSettings,
   gridShape,
   initialSettings,
+  keptDetailsOf,
   keptPageSize,
   KNOWN_BOUND,
   recordedPreferences,
@@ -40,15 +43,63 @@ const ACCESS_SCHEMAS = join(
   "../../../../docs/api/components/schemas/access.yaml",
 );
 
+// The columns of the planning that start hidden (US-3720): all but the mode, the name, the
+// duration, the dates, the predecessors and the Gantt.
+const PLANNING_HIDDEN = {
+  description: false,
+  progress: false,
+  physical_progress: false,
+  total_float: false,
+  started_on: false,
+  completed_on: false,
+  work_breakdown: false,
+  timelines: false,
+};
+
+describe("the default columns of a grid", () => {
+  // `WF-IHM-0060-A` : « Les colonnes masquées et les largeurs choisies sont retrouvées à la
+  // réouverture » — aucune migration : un compte qui connaissait déjà une colonne garde l'état
+  // qu'il lui a vu (US-3720).
+  it("leave an account its own state of a column it knew, and give the new defaults to one that never opened the grid [WF-IHM-0060-A]", () => {
+    const known = PLANNING_GRID.columns.map((column) => column.key);
+    // An account that knew every column of the planning, showed them all and hid none: it keeps
+    // them.
+    expect(
+      initialSettings({ hidden_columns: [], known_columns: known }, PLANNING_GRID.columns)
+        .visibility,
+    ).toEqual({});
+    // One that had hidden the float alone keeps the description, the progress… shown.
+    expect(
+      initialSettings(
+        { hidden_columns: ["total_float"], known_columns: known },
+        PLANNING_GRID.columns,
+      ).visibility,
+    ).toEqual({ total_float: false });
+    // One that never opened the planning has the new defaults.
+    expect(initialSettings(undefined, PLANNING_GRID.columns).visibility).toEqual(PLANNING_HIDDEN);
+  });
+
+  it("are the columns the grid hides and no width, whatever the settings were [WF-IHM-0060-A]", () => {
+    expect(defaultSettings(PLANNING_GRID.columns)).toEqual({
+      visibility: PLANNING_HIDDEN,
+      sizing: {},
+    });
+    expect(defaultSettings(ESTIMATE_GRID.columns)).toEqual({
+      visibility: { subproject: false },
+      sizing: {},
+    });
+  });
+});
+
 describe("the settings a grid starts from", () => {
   it("are the columns the grid hides, and no width, without preferences", () => {
     expect(initialSettings(undefined, PLANNING_GRID.columns)).toEqual({
-      visibility: { timelines: false },
+      visibility: PLANNING_HIDDEN,
       sizing: {},
     });
-    expect(initialSettings({ column_widths: {} }, PLANNING_GRID.columns).visibility).toEqual({
-      timelines: false,
-    });
+    expect(initialSettings({ column_widths: {} }, PLANNING_GRID.columns).visibility).toEqual(
+      PLANNING_HIDDEN,
+    );
     expect(initialSettings(undefined, ESTIMATE_GRID.columns)).toEqual({
       visibility: { subproject: false },
       sizing: {},
@@ -89,9 +140,9 @@ describe("the settings a grid starts from", () => {
     // The contract reads the list absent as empty (`docs/api/DECISIONS.md`): the account had shown
     // the timelines, the sub-project, which it hid no more; both are hidden again, once — shown
     // anew, the grid records them as known.
-    expect(initialSettings({ hidden_columns: [] }, PLANNING_GRID.columns).visibility).toEqual({
-      timelines: false,
-    });
+    expect(initialSettings({ hidden_columns: [] }, PLANNING_GRID.columns).visibility).toEqual(
+      PLANNING_HIDDEN,
+    );
     expect(
       initialSettings({ hidden_columns: ["hours"] }, ESTIMATE_GRID.columns).visibility,
     ).toEqual({ hours: false, subproject: false });
@@ -273,7 +324,8 @@ describe("the columns a grid records as known", () => {
     expect(Object.keys(recorded.column_widths ?? {})).toEqual(
       columns.slice(0, KNOWN_BOUND).map((c) => c.key),
     );
-    // What the user finds on the next visit: the settings beyond the bound are gone, the others kept.
+    // What the user finds on the next visit: the settings beyond the bound are gone, the others
+    // kept.
     const back = initialSettings(recorded, columns);
     expect(Object.keys(back.visibility)).toHaveLength(KNOWN_BOUND);
     expect(back.visibility.c_261).toBeUndefined();
@@ -357,5 +409,34 @@ describe("whether the panel of the filters is open, kept with the settings of th
       filters_open: true,
     });
     expect(recordedPreferences(undefined, settings, undefined)).not.toHaveProperty("filters_open");
+  });
+});
+
+describe("the state of the pane « Détails », kept with the settings of the grid", () => {
+  const settings = { visibility: {}, sizing: {} };
+
+  it("is recorded as set, and goes back as the account kept it when the grid sets none [US-3740]", () => {
+    expect(
+      recordedPreferences(undefined, settings, undefined, undefined, undefined, undefined, {
+        details: { open: true, height: 300 },
+      }),
+    ).toMatchObject({ details_panel: { open: true, height: 300 } });
+    const kept = { details_panel: { open: false, height: 400 } };
+    expect(recordedPreferences(kept, settings, undefined).details_panel).toEqual(
+      kept.details_panel,
+    );
+    expect(recordedPreferences(undefined, settings, undefined)).not.toHaveProperty("details_panel");
+    expect(keptDetailsOf(kept)).toEqual(kept.details_panel);
+    expect(keptDetailsOf(undefined)).toBeUndefined();
+  });
+
+  it.each([
+    [10, 120],
+    [120, 120],
+    [260.4, 260],
+    [800, 800],
+    [5000, 800],
+  ])("bounds a height of %d to %d, the bounds of the contract [US-3740]", (height, bounded) => {
+    expect(boundedHeight(height)).toBe(bounded);
   });
 });

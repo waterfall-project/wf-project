@@ -79,7 +79,9 @@ type ComponentHealth = components["schemas"]["ComponentHealth"];
 type OperationOutcome = components["schemas"]["OperationOutcome"];
 type Alert = components["schemas"]["Alert"];
 
-/** Whether something holds — a component available, an operation succeeded —, by a mark and a word. */
+/**
+ * Whether something holds — a component available, an operation succeeded —, by a mark and a word.
+ */
 function Outcome({
   ok,
   yes,
@@ -152,9 +154,9 @@ export function StorageFacts({ storage }: { readonly storage: SystemStatus["stor
 }
 
 /**
- * The operating parameters in force (§4.5.1, WF-ADM-0130): set by the operator at the deployment and
- * written by no operation, each as the API gives it — a duration in seconds or days, a size in bytes
- * said in its unit, a rate as a percentage —, the front computing none.
+ * The operating parameters in force (§4.5.1, WF-ADM-0130): set by the operator at the deployment
+ * and written by no operation, each as the API gives it — a duration in seconds or days, a size in
+ * bytes said in its unit, a rate as a percentage —, the front computing none.
  */
 export function OperatingParametersFacts({
   parameters,
@@ -323,7 +325,9 @@ export function AlertList({ alerts }: { readonly alerts: readonly Alert[] }) {
   );
 }
 
-/** A page of the backups, as the contract gives it; or the envelope of the filters the API refused. */
+/**
+ * A page of the backups, as the contract gives it; or the envelope of the filters the API refused.
+ */
 export type BackupsRead =
   | { readonly kind: "read"; readonly items: readonly Backup[]; readonly page: ListPage }
   | { readonly kind: "refused"; readonly problem: Problem };
@@ -331,8 +335,8 @@ export type BackupsRead =
 /**
  * The filters of the backups (WF-IHM-0130): the period they were taken in, two local days drawn as
  * instants; their origins and their verifications, a button for each value of the contract; their
- * marking, one choice; the bounds of their size in bytes. Each only changes the address, back to the
- * first page. A bound the API refused (422) — an end before the start, a size at most below the
+ * marking, one choice; the bounds of their size in bytes. Each only changes the address, back to
+ * the first page. A bound the API refused (422) — an end before the start, a size at most below the
  * least — is said at its field.
  */
 function BackupFilterBar({
@@ -405,9 +409,9 @@ function BackupFilterBar({
 
 /**
  * What stands under the head of the list of the backups: the grid with its filters in its bar, or,
- * the list unread because the API refused a filter (422), the filters above the sentence that stands
- * for the grid — that of the period when it refused the period, that of the bounds otherwise —, or
- * that the list holds none at all, nothing narrowing it.
+ * the list unread because the API refused a filter (422), the filters above the sentence that
+ * stands for the grid — that of the period when it refused the period, that of the bounds
+ * otherwise —, or that the list holds none at all, nothing narrowing it.
  */
 function BackupBody({
   read,

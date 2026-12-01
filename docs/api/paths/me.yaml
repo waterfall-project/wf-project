@@ -88,11 +88,13 @@
       (`charts`, EP-15/US-0550) and the patterns of the series of every chart
       (`chart_series_patterns`, WF-IHM-0070). The front writes with a grid the columns it offered
       (`GridPreferences.known_columns`), so that a column received since takes what the
-      grid gives it by default (EP-16/US-0650). It also writes there whether the filter panel of the grid is open
-      (`GridPreferences.filters_open`, WF-IHM-0060, #2916). The choice of states of the project list of
-      the home page, different from the screen's default — Created, Pricing and In progress —,
-      is kept in the grid of that list, `projects`, like any filter of a grid: `filters.states`,
-      the chosen states as the address writes them (`GridPreferences.filters`; #1401, #1747).
+      grid gives it by default (EP-16/US-0650). It also writes there whether the filter panel
+      of the grid is open (`GridPreferences.filters_open`, WF-IHM-0060, #2916), and the state
+      and height of its "Details" panel (`GridPreferences.details_panel`, EP-37/US-3740). The
+      choice of states of the project list of the home page, different from the screen's
+      default — Created, Pricing and In progress —, is kept in the grid of that list,
+      `projects`, like any filter of a grid: `filters.states`, the chosen states as the address
+      writes them (`GridPreferences.filters`; #1401, #1747).
     requestBody:
       required: true
       content:
@@ -112,6 +114,7 @@
               timeline_lanes: { $ref: ../../../fixtures/api/preferences_timeline_lanes.json }
               risk_matrix_unfolded: { $ref: ../../../fixtures/api/preferences_risk_matrix_unfolded.json }
               chart_series_patterns: { $ref: ../../../fixtures/api/preferences_chart_series_patterns.json }
+              details_panel: { $ref: ../../../fixtures/api/preferences_details_panel.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '422':
@@ -122,7 +125,10 @@
           `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a
           write (WF-IHM-0060). A negative timeline lane (`TimelinePreferences`):
           `/timelines/<timeline>/lanes/<task>` by `VALUE_OUT_OF_RANGE`,
-          `fields[].params.minimum` at `0`. A number of rows per page other than 10, 25, 50 or
+          `fields[].params.minimum` at `0`. A height of the "Details" panel of a grid out of 120
+          to 800 pixels (`GridPreferences`, EP-37/US-3740): `/grids/<grid>/details_panel/height`
+          by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `120` or
+          `fields[].params.maximum` at `800`. A number of rows per page other than 10, 25, 50 or
           100 (`GridPreferences`, C-351): `/grids/<grid>/page_size` by `VALUE_OUT_OF_RANGE`,
           without a parameter. A preference larger than its bounds — more than a hundred grids,
           a hundred timelines or a hundred charts, a name of a grid, column, filter, timeline,
@@ -143,6 +149,7 @@
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               column_width_out_of_range: { $ref: ../../../fixtures/api/preferences_column_width_out_of_range.json }
+              details_panel_out_of_range: { $ref: ../../../fixtures/api/preferences_details_panel_out_of_range.json }
               lane_out_of_range: { $ref: ../../../fixtures/api/preferences_lane_out_of_range.json }
               page_size_out_of_range: { $ref: ../../../fixtures/api/preferences_page_size_out_of_range.json }
               too_many_grids: { $ref: ../../../fixtures/api/preferences_too_many_grids.json }

@@ -245,7 +245,9 @@ describe("the screen of the actual costs", () => {
   it("offers the sub-projects of the project to filter on, the one the address names chosen", async () => {
     const page = await costsAt({ subproject_id: COMMAND });
     expect(page).toMatch(
-      new RegExp(`<option value="${COMMAND}" selected="">SP-CMD — Poste de commande</option>`),
+      new RegExp(
+        `<option value="${COMMAND}" selected="">PRJ-001/SP-CMD — Poste de commande</option>`,
+      ),
     );
     expect(page).toContain('<option value="unassigned">No subproject</option>');
   });
@@ -415,8 +417,11 @@ describe("the screen of the actual costs", () => {
 });
 
 describe("the actual costs, the size of the pages", () => {
+  // The fake back answers its example, whose `meta.limit` is 50 whatever is asked: only this
+  // reading proves the opening on ten rows without a preference, which the shared e2e cannot
+  // (#5312).
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await costsAt(search);
@@ -430,7 +435,7 @@ describe("the actual costs, the size of the pages", () => {
 describe("the journal of the imports, the size of the pages", () => {
   it.each([
     ["no limit in the address", {}, "25"],
-    ["a limit in the address, which wins over the preference", { imports_limit: "10" }, "10"],
+    ["a limit in the address, which wins over the preference", { imports_limit: "100" }, "100"],
   ])("reads it with the page size kept, %s [WF-IHM-0060-A]", async (_name, search, limit) => {
     kept.grids = { cost_imports: { page_size: 25 } };
     await costsAt(search);

@@ -14,8 +14,8 @@ import { scrollPageToGrid, withinBox } from "./scroll";
 // risks — the register of three risks, one in each state, its matrix, the risk of rewiring and the
 // history of its reviews —, whatever the risk asked: the component and page tests prove what the
 // screen asks of each. The path of the cycle of a risk writes PRJ-001, of which the account of the
-// run is not a contributor (#2193): it stays with the fake back, and its twins play the service on a
-// project of the run (`risks-service.spec.ts`: identify, review, declare occurred).
+// run is not a contributor (#2193): it stays with the fake back, and its twins play the service on
+// a project of the run (`risks-service.spec.ts`: identify, review, declare occurred).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const RISKS = `/projects/${PROJECT}/revisions/${REVISION}/risks`;
@@ -53,8 +53,8 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   ]) {
     await expect(grid.getByRole("columnheader", { name })).toBeVisible();
   }
-  // The grid holds in the window, under the matrix folded: its totals, the general total the
-  // server gives, are in view.
+  // The matrix is always drawn above the grid: the page scrolls to the grid, its totals, the
+  // general total the server gives, in view (US-3810).
   await scrollPageToGrid(grid);
   const total = grid.getByRole("row").last();
   await expect(total).toHaveText(/^Total général\s*1\s100\s060,00\s€$/);
@@ -100,7 +100,7 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   await expect(menuButton(page, "Filtrer par état")).toContainText("Survenu");
 });
 
-test("draws the matrix over the whole width between the cards and the grid, the count of each cell in a table under it @shared [WF-IHM-0070-A]", async ({
+test("draws the matrix at once over the whole width between the cards and the grid, the count of each cell in a table under it, the page scrolling to the foot of the grid at 768 high @shared [WF-IHM-0070-A] [US-3810]", async ({
   page,
 }) => {
   await openHydrated(page, RISKS);
@@ -108,33 +108,31 @@ test("draws the matrix over the whole width between the cards and the grid, the 
   // The matrix, a bubble chart over the whole width between the cards and the grid; the count of
   // each cell stays in a table under it, each named by its signal, never by its colour alone.
   const figure = page.getByRole("figure", { name: "Matrice des risques" });
-  // The matrix starts folded, so that the grid keeps its totals in a window 768 high (#1252); a
-  // command unfolds it, and folds it again.
+  // The matrix is always drawn, with no command to fold it (US-3810, against #1252).
   const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
-  await expect(drawing).toHaveCount(0);
-  const toggle = figure.getByRole("button", { name: "Graphique", exact: true });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(drawing).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  // Unfolded, the figure lies between the cards and the grid, over the whole width.
-  const unfolded = await boxOf(figure);
+  await expect(drawing.locator("svg")).toBeVisible();
+  await expect(figure.getByRole("button", { name: "Graphique", exact: true })).toHaveCount(0);
+  // Between the cards and the grid, over the whole width.
+  const shown = await boxOf(figure);
   const cardsBox = await boxOf(page.getByRole("region", { name: "Couverture des risques" }));
   const registerBox = await boxOf(grid);
-  expect(unfolded.y).toBeGreaterThan(cardsBox.y + cardsBox.height - 1);
-  expect(unfolded.y + unfolded.height).toBeLessThan(registerBox.y + 1);
+  expect(shown.y).toBeGreaterThan(cardsBox.y + cardsBox.height - 1);
+  expect(shown.y + shown.height).toBeLessThan(registerBox.y + 1);
   // The drawing fills the card, within its padding (20 points each side, and its border): it is
   // as wide as the register less that.
   expect((await boxOf(drawing)).width).toBeGreaterThan(registerBox.width - CARD_FRAME - 1);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(drawing).toHaveCount(0);
-  const frame = await boxOf(figure);
-  const cards = await boxOf(page.getByRole("region", { name: "Couverture des risques" }));
-  const register = await boxOf(grid);
-  expect(frame.y).toBeGreaterThan(cards.y + cards.height - 1);
-  expect(frame.y).toBeLessThan(register.y);
-  expect(frame.width).toBeGreaterThan(register.width - CARD_FRAME - 1);
+  // At 768 high the page scrolls to reach the bottom of the grid: its total row is in view then.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // The page really scrolls at that height: its content is taller than the window.
+  expect(
+    await page.evaluate(() => {
+      const root = document.scrollingElement;
+      return root !== null && root.scrollHeight > root.clientHeight;
+    }),
+  ).toBe(true);
+  await scrollPageToGrid(grid);
+  const total = grid.getByRole("row").last();
+  expect(await withinBox(grid, total)).toBe(true);
   await figure.getByText("Valeurs du graphique").click();
   const matrix = figure.getByRole("table", {
     name: "Décompte des risques identifiés par case de la matrice",
@@ -193,7 +191,6 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
   await page.setViewportSize({ width: 1366, height: 900 });
   await openHydrated(page, RISKS);
   const figure = page.getByRole("figure", { name: "Matrice des risques" });
-  await figure.getByRole("button", { name: "Graphique", exact: true }).click();
   const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
   await expect(drawing.locator("svg")).toBeVisible();
   // The zones are named in their areas, not told by their colour alone: the twelve zones that have
@@ -210,19 +207,20 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
       await expect(name).toBeVisible();
     }
   }
-  // The chart draws the identified risks alone, by the shape of their zone: no state is named.
+  // The chart draws the identified risks alone, round, in the colour of their zone: no state is
+  // named.
   for (const state of ["Identifié", "Survenu", "Écarté"]) {
     await expect(drawing.locator("text", { hasText: new RegExp(`^${state}$`) })).toHaveCount(0);
   }
-  // The heaviest risk identified (1 250 000,00) is the largest bubble; the risk dismissed (12 000 000,00) is not drawn.
-  const bubbles = await drawing.locator("path[fill-opacity='0.85']").evaluateAll((paths) =>
-    paths.map((path) => {
-      const box = path.getBoundingClientRect();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2, size: box.width };
-    }),
-  );
-  const heaviest = bubbles.reduce((most, each) => (each.size > most.size ? each : most));
-  expect(heaviest.size).toBeGreaterThan(30);
+  // Each bubble bears a name, its risk and its zone, which the screen gives and the drawing's
+  // attributes do not (#4633). The heaviest risk identified (1 250 000,00) is the largest bubble:
+  // 40 points across, the risk dismissed (12 000 000,00) is not drawn.
+  const bubble = figure.getByRole("img", { name: "Risque de reprise du câblage, zone Vigilance" });
+  await expect(bubble).toHaveCount(1);
+  const where = await boxOf(bubble);
+  expect(where.width).toBeCloseTo(40, 0);
+  expect(where.height).toBeCloseTo(where.width, 0);
+  const heaviest = { x: where.x + where.width / 2, y: where.y + where.height / 2 };
   await page.mouse.move(heaviest.x, heaviest.y);
   await expect(drawing).toContainText("Risque de reprise du câblage");
   await expect(drawing).toContainText("Gravité : 1 250 000,00 € (1,78 %)");

@@ -13,14 +13,16 @@ Waterfall, which also mails it as the invitation of the account: never by ``exec
 whose links would escape its nonce (#651, WF-ADM-0140). The bootstrap finds the account of an
 address and, as the client of the bootstrap, gives the realm the language of the installation (#873)
 and asks the extension for the link of the installation, valid until it is used and only for an
-account without a password (WF-EXP-0020, #652, #884). The token of the client is kept until shortly
-before it expires.
+account without a password (WF-EXP-0020, #652, #884). The probe of the API reads the version of
+Keycloak from the extension, which gives it to the service account alone (WF-CMP-0020, #4641). The
+token of the client is kept until shortly before it expires.
 
 Only Keycloak itself answers this API: what is here is tried against the Keycloak of the service
 platform, whose tests measure it (``make test-keycloak``); the measure of the back, which runs no
 Keycloak, leaves this module out by its path.
 """
 
+import math
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -212,6 +214,7 @@ class KeycloakAdmin:
         self._admin = f"/admin/realms/{realm}"
         # The entry point of the extension, under the realm (deploy/keycloak/extension/).
         self._extension = f"/realms/{realm}/password-setup-link"
+        self._version = f"/realms/{realm}/server-version"
         self._client, self._secret = client or (SERVICE_CLIENT, settings.service_client_secret)
         self._clock = clock
         self._token: tuple[str, float] | None = None
@@ -288,11 +291,13 @@ class KeycloakAdmin:
         expect(written, HTTPStatus.NO_CONTENT)
         return True
 
-    def synchronize_directories(self) -> None:
+    def synchronize_directories(self) -> int:
         """Have the realm read again, whole, each directory it federates and has enabled.
 
-        A person the directory no longer holds is then no longer an account of the realm.
+        A person the directory no longer holds is then no longer an account of the realm. Give how
+        many entries the realm says it failed to synchronise, over every directory (#917).
         """
+        failed = 0
         listed = self._as_service("GET", f"{self._admin}/components", params={"type": USER_STORAGE})
         for component in cast("list[Mapping[str, Any]]", expect(listed, HTTPStatus.OK).json()):
             config = cast("Mapping[str, list[str]]", component.get("config") or {})
@@ -307,6 +312,9 @@ class KeycloakAdmin:
                 updated=outcome.get("updated"),
                 failed=outcome.get("failed"),
             )
+            count = outcome.get("failed")
+            failed += count if isinstance(count, int) else 0
+        return failed
 
     def list_accounts(self) -> list[RealmAccount]:
         """Read every account of the realm, by pages; the service accounts of its clients aside."""
@@ -396,6 +404,19 @@ class KeycloakAdmin:
             message = f"POST {response.request.url.path} answered no link"
             raise IdentityProviderError(message)
         return PasswordLink(url, moment)
+
+    def server_version(self) -> str:
+        """Read the version of Keycloak, which the extension gives the service account (#4641).
+
+        The administration API gives it only to an administrator of the realm ``master``, which the
+        service account is not: the status screen presents it (WF-CMP-0020).
+        """
+        response = expect(self._as_service("GET", self._version), HTTPStatus.OK)
+        version = _document(response).get("version")
+        if not isinstance(version, str) or not version:
+            message = f"GET {response.request.url.path} answered no version"
+            raise IdentityProviderError(message)
+        return version
 
     def find_account(self, email: str) -> str | None:
         """Give the subject of the account of the realm that holds ``email``, or ``None``."""
@@ -536,10 +557,18 @@ class KeycloakAdmin:
                     "client_secret": self._secret.get_secret_value(),
                 },
             )
-            granted = cast("Mapping[str, Any]", expect(response, HTTPStatus.OK).json())
-            token = cast("str", granted["access_token"])
-            lifetime = float(granted["expires_in"])
-            self._token = (token, asked_at + lifetime - TOKEN_MARGIN_SECONDS)
+            granted = _document(expect(response, HTTPStatus.OK))
+            token, lifetime = granted.get("access_token"), granted.get("expires_in")
+            if (
+                not isinstance(token, str)
+                or not token
+                or isinstance(lifetime, bool)
+                or not isinstance(lifetime, int | float)
+                or not math.isfinite(lifetime)
+            ):
+                message = f"POST {response.request.url.path} answered no usable token"
+                raise IdentityProviderError(message)
+            self._token = (token, asked_at + float(lifetime) - TOKEN_MARGIN_SECONDS)
             return token
 
     def _as_service(self, method: str, path: str, **options: Any) -> httpx2.Response:
