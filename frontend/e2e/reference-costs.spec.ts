@@ -743,7 +743,7 @@ test("shows the deactivated natures and categories by the filter of the state of
       // active nature searched, the deactivated ones alone — has a row of its own, which says no
       // line answers: seen, the table is the one read under the filter (#5372).
       await expect(
-        natures.getByRole("cell", { name: "Aucune ligne ne répond à la demande." }),
+        natures.getByRole("gridcell", { name: "Aucune ligne ne répond à la demande." }),
       ).toBeVisible({
         timeout: WORKING,
       });
