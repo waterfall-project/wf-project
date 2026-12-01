@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The panel of the online help (WF-IHM-0140, US-0580): the button « Aide » of the header of a
- * screen, or F1 anywhere on it, opens beside the screen the page of the help of its code of the FBS
- * — the code of the route the address follows (`helpCodeAt`) —, read on the server when the panel
- * opens (`readHelp`). A screen whose address the table of the functions does not know — the
+ * screen, or F1 anywhere on it, opens beside the screen the page of the help of its code of the
+ * FBS — the code of the route the address follows (`helpCodeAt`) —, read on the server when the
+ * panel opens (`readHelp`). A screen whose address the table of the functions does not know — the
  * account, a page of the system — offers no help.
  *
  * The page is Markdown (`help-markdown.tsx`, loaded when the panel first shows a page): no raw

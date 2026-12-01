@@ -161,8 +161,8 @@ function addressDate(value: string, locale: Locale): string {
 }
 
 /**
- * The name of the sub-project a filter retains: its code and its label, « outside any sub-project
- * », or, for a sub-project the project does not have, the identifier the address gives.
+ * The name of the sub-project a filter retains: its code and its label, « outside any
+ * sub-project », or, for a sub-project the project does not have, the identifier the address gives.
  */
 export function useSubprojectName(): (value: string, subproject: Subproject | undefined) => string {
   const t = useTranslations();

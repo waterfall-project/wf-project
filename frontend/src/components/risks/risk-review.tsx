@@ -4,8 +4,8 @@
  * « Réexaminer », in the detail of a risk (US-0520, WF-RIS-0010, WF-RIS-0020): the act by which the
  * user confirms or modifies the probability and the state of a risk, dated of the day it is made.
  * The command follows `review` as the risk lists it — absent, nothing; unavailable, described by
- * the conditions it lacks, `risk_not_occurred` for a risk occurred, from which no transition goes
- * —; its form is opened like the others of the risk (`risk-dialog.tsx`).
+ * the conditions it lacks, `risk_not_occurred` for a risk occurred, from which no transition
+ * goes —; its form is opened like the others of the risk (`risk-dialog.tsx`).
  *
  * The form starts from the probability and the state the risk holds, so that pressing the button
  * with no change is a confirmation, which the API dates and adds to the history of the reviews. The

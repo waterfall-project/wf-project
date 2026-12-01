@@ -72,8 +72,8 @@ const EVERY_ORIGIN: Readonly<Record<UserOrigin, number>> = {
 export const USER_ORIGINS = Object.keys(EVERY_ORIGIN) as readonly UserOrigin[];
 
 /**
- * The state the address restricts the accounts to: `is_active` as it names it; none, every account
- * — `include_inactive`, which an address of before wrote, is not read (#3076).
+ * The state the address restricts the accounts to: `is_active` as it names it; none, every
+ * account — `include_inactive`, which an address of before wrote, is not read (#3076).
  */
 export function readAccountState(search: SearchParameters): boolean | undefined {
   const value = search.get(IS_ACTIVE);

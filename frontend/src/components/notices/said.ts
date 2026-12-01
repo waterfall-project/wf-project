@@ -6,9 +6,9 @@
  * it is, which keys it, for the region to read out the same text said again. The one point every
  * such status goes through: each text said is noted in the history of the messages
  * (`message-history.ts`, #1043), a success, with the object it is about when the screen gives it.
- * Two are not (`noted: false`): what an unavailable command pressed lacks, said in the same region
- * — nothing was sent, no command had an outcome —, and a task handed over, which the tracker notes
- * itself.
+ * Two are not (`noted: false`): what an unavailable command pressed lacks, said in the same
+ * region — nothing was sent, no command had an outcome —, and a task handed over, which the tracker
+ * notes itself.
  */
 "use client";
 

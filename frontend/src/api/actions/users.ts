@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The server actions of the accounts (FBS-1.1, US-0360): a local account created, an account
- * modified — the names of a local one —, deactivated or reactivated — never deleted (WF-ADM-0060)
- * —, anonymised once deactivated, its access roles attributed, each decoded into an outcome
- * (`src/api/problem.ts`); and the link by which the holder of a local account sets its password,
- * handed to who asked it (WF-ADM-0140). Every write answered reads the page anew: the accounts as
- * the server retains them, and the permissions of the session, which an attribution of its own
- * roles may have changed (WF-ADM-0110). The link reads nothing anew: it changes nothing the page
- * shows, nor does the search of an author (`findAccounts`). Nor does `readUser`, the reading of one
- * account after a 412: it does not call `refresh()` — the screen replaces that one row with the
- * answer. Nor does the reading of the accounts of the identity provider, asked of the worker
+ * modified — the names of a local one —, deactivated or reactivated — never deleted
+ * (WF-ADM-0060) —, anonymised once deactivated, its access roles attributed, each decoded into an
+ * outcome (`src/api/problem.ts`); and the link by which the holder of a local account sets its
+ * password, handed to who asked it (WF-ADM-0140). Every write answered reads the page anew: the
+ * accounts as the server retains them, and the permissions of the session, which an attribution of
+ * its own roles may have changed (WF-ADM-0110). The link reads nothing anew: it changes nothing the
+ * page shows, nor does the search of an author (`findAccounts`). Nor does `readUser`, the reading
+ * of one account after a 412: it does not call `refresh()` — the screen replaces that one row with
+ * the answer. Nor does the reading of the accounts of the identity provider, asked of the worker
  * (WF-ADM-0070, WF-ARC-0090): it gives a background task back at once, which the tracker of the
  * shell follows to its end.
  */

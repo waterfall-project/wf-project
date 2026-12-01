@@ -5,9 +5,10 @@
  * WF-ADM-0070): the report of the last reading that ended (`getLatestIdentitySync`), asked by an
  * administrator or by the platform at its interval — the accounts created, updated, deactivated,
  * those whose identity it gave back to the provider, the local accounts it removes from it, and
- * what it left as it was, each with its motive, a sentence of the catalogue of the codes of error
- * —; and, for a session that may modify the accounts (`users.write`), the command that asks a new
- * one; and the periodicity of the reading (`getIdentitySyncSchedule`), which the same session sets.
+ * what it left as it was, each with its motive, a sentence of the catalogue of the codes of
+ * error —; and, for a session that may modify the accounts (`users.write`), the command that asks a
+ * new one; and the periodicity of the reading (`getIdentitySyncSchedule`), which the same session
+ * sets.
  *
  * A card under the table of the accounts (`SectionCard`): the command at the right of its title,
  * outlined, its state in its body; the refusal of the command is told at the head of the body.

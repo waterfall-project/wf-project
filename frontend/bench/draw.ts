@@ -6,11 +6,11 @@
  * nothing of k6 here, which Node does not have.
  *
  * A user pauses between five and fifteen seconds before each gesture, ten on average — the
- * fifty users active of §4.6.2, never fifty requests at once (decision of the author, 2026-11-14)
- * —, and makes nine readings for one entry: each run of ten gestures holds one entry, at a place of
- * the run drawn anew, so that the proportion is exact over every ten gestures and the entries of
- * the users do not fall together. The draw is reproducible: the same seed and the same user give
- * the same gestures, run after run; two users, different ones.
+ * fifty users active of §4.6.2, never fifty requests at once (decision of the author,
+ * 2026-11-14) —, and makes nine readings for one entry: each run of ten gestures holds one entry,
+ * at a place of the run drawn anew, so that the proportion is exact over every ten gestures and the
+ * entries of the users do not fall together. The draw is reproducible: the same seed and the same
+ * user give the same gestures, run after run; two users, different ones.
  */
 
 /** The shortest and the longest pause before a gesture, in seconds. */

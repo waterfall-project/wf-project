@@ -17,12 +17,12 @@ import { API, frontToken, type LocalPerson } from "./service/realm";
 //
 // Against the fake back, as far as a fake back that keeps no state lets a journey go. It serves the
 // project of the witness, its revision in progress with its thousand tasks, whatever the address
-// but one: there the encart cannot be reached, and the journeys that need a service that remembers
-// — create, work breakdown, generate, planning; create, drop a file, report, planning — wait for it
-// (#1350). The project created today is served at its own address, with no revision: its encart is
-// reached, and its generation played to the planning. The rest is proved on the examples of the
-// contract by the tests of the components (`project-start.dom.test.tsx`) and of the pages
-// (`page.test.tsx`, `screens.test.tsx`).
+// but one: there the encart cannot be reached, and the journeys that need a service that
+// remembers — create, work breakdown, generate, planning; create, drop a file, report, planning —
+// wait for it (#1350). The project created today is served at its own address, with no revision:
+// its encart is reached, and its generation played to the planning. The rest is proved on the
+// examples of the contract by the tests of the components (`project-start.dom.test.tsx`) and of the
+// pages (`page.test.tsx`, `screens.test.tsx`).
 type Schemas = components["schemas"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";

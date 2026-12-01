@@ -40,9 +40,9 @@ test("reads the portfolio of three hundred projects: its value, its perimeter, t
   // The sort, given the time to hydrate and to read the grid anew, then the filter: more than the
   // thirty seconds of a test.
   test.slow();
-  // The list of the portfolio is a screen of consultation, airy (EP-25, « Deux familles d'écrans
-  // »): its margins and its gaps (`py-8`, `gap-7`) are taller than those of a screen of work
-  // (`py-3`, `gap-3`), and the grid at its floor no longer fits the 720 points of the default
+  // The list of the portfolio is a screen of consultation, airy (EP-25, « Deux familles
+  // d'écrans »): its margins and its gaps (`py-8`, `gap-7`) are taller than those of a screen of
+  // work (`py-3`, `gap-3`), and the grid at its floor no longer fits the 720 points of the default
   // window, the page scrolling then. The totals are read in view in a window of 800 points: a
   // margin over what the screen needs, not a floor measured (#3273).
   await page.setViewportSize({ width: 1280, height: 800 });

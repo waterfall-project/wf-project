@@ -231,9 +231,9 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
    */
   readonly foldScope?: string | undefined;
   /**
-   * What the reading asked of the server besides its fields and its sort — the search, the filters
-   * —, as it was sent: a reading so narrowed unfolds the rows above those it retains. None, or
-   * nothing in it, for a reading not narrowed.
+   * What the reading asked of the server besides its fields and its sort — the search, the
+   * filters —, as it was sent: a reading so narrowed unfolds the rows above those it retains. None,
+   * or nothing in it, for a reading not narrowed.
    */
   readonly narrowing?: Readonly<Record<string, unknown>> | undefined;
   /**

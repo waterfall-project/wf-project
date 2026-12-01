@@ -38,9 +38,9 @@ export const HOME_LIST: PagedList = pagedList(
 type ProjectsQuery = NonNullable<operations["listProjects"]["parameters"]["query"]>;
 
 /**
- * The query of the list of the projects, as the address asks it: no state named, every state asked
- * — the home lists every project the user may open, where the contract, without `states`, would
- * list the projects in progress alone (WF-PTF-0010).
+ * The query of the list of the projects, as the address asks it: no state named, every state
+ * asked — the home lists every project the user may open, where the contract, without `states`,
+ * would list the projects in progress alone (WF-PTF-0010).
  */
 export function homeQuery<Sort extends NonNullable<ProjectsQuery["sort_by"]>>(asked: {
   readonly filtered: boolean;

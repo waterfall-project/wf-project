@@ -4,8 +4,8 @@
  * The update of an amendment in arrears (US-2640, US-3050, #4034), from the grid of its
  * differential: the main structure has received writes since the base of the differential, and the
  * merge is not offered before the differential carries them. The command opens a confirmation in
- * the page, which first reads the report of the update (`getStructureRebaseReport`) and presents it
- * — what the main structure received and the update carries into the differential, `added`,
+ * the page, which first reads the report of the update (`getStructureRebaseReport`) and presents
+ * it — what the main structure received and the update carries into the differential, `added`,
  * `updated`, `removed`; what the differential keeps, `kept`, with the fields it keeps; the motives
  * that refuse it, with which the update cannot be confirmed —, then confirms with the two counters
  * the report read (`rebaseCostStructure`); the page is read anew, the grid with it. A report gone

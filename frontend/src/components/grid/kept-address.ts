@@ -3,12 +3,12 @@
 /**
  * The search and the filters of a grid kept with its settings (WF-IHM-0060, US-0380), as the
  * address writes them (`GridConfig.filters`), and the address that says nothing of the grid. The
- * address is the truth of the screen: the filters kept serve only when it says nothing of the grid
- * — neither sort, nor search, nor filter —, which the page then replaces, on the server, by the
- * address of the filters kept (`restoredAddress`), as the sort kept serves when the address says no
- * sort (`readGridQuery`). A reading lifted within the screen is said by the address itself: a
- * change that would leave it saying nothing of the grid writes the search, empty (`spokenHref`), as
- * a sort lifted writes `sort_by` empty.
+ * address is the truth of the screen: the filters kept serve only when it says nothing of the
+ * grid — neither sort, nor search, nor filter —, which the page then replaces, on the server, by
+ * the address of the filters kept (`restoredAddress`), as the sort kept serves when the address
+ * says no sort (`readGridQuery`). A reading lifted within the screen is said by the address itself:
+ * a change that would leave it saying nothing of the grid writes the search, empty (`spokenHref`),
+ * as a sort lifted writes `sort_by` empty.
  *
  * Pure, and neither server nor client: the page restores, the screen writes, the grid records
  * (`kept-filters.ts`).

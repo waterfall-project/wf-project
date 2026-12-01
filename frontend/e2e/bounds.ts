@@ -59,12 +59,12 @@ export const WORKING = 15_000;
  * of the current revision of PRJ-001 to its reference): the address of the remaining to commit
  * compared 0.11 s after the click, its grid shown 3.5 s after it. In the queue, at one process of
  * the API under three workers, the same wait overran `WORKING` twice (runs 44769093797,
- * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de l'écran
- * »: a read slowed by the load, not an error: the quiet measure is under a quarter of `WORKING`,
- * and the queue took it past it. The read is not accelerated, nothing in the measure asks it. Forty
- * seconds, eleven times the quiet measure, and less than what `test.slow` leaves of the budget of
- * the path when the first wait comes: a read really degraded fails on this wait, which names the
- * grid, and not on the « Test timeout » of the whole path.
+ * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de
+ * l'écran »: a read slowed by the load, not an error: the quiet measure is under a quarter of
+ * `WORKING`, and the queue took it past it. The read is not accelerated, nothing in the measure
+ * asks it. Forty seconds, eleven times the quiet measure, and less than what `test.slow` leaves of
+ * the budget of the path when the first wait comes: a read really degraded fails on this wait,
+ * which names the grid, and not on the « Test timeout » of the whole path.
  */
 export const LOADED = 40_000;
 

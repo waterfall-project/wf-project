@@ -3,11 +3,11 @@
 /**
  * The settings of the resources (FBS-3.2, US-0250), each list a dense grid under its title (#301,
  * #511), in the order the server gave it, each column filtered by the server — the figures between
- * bounds (#533, #545, WF-IHM-0130): the nodes of the organisation, as a tree that folds, read whole
- * — each by its label set in by its depth under the node it is attached to, its code and its depth,
- * in the order of the tree the server gives (WF-REF-0070) —, filtered by code, depth and state, the
- * ancestors of the nodes retained shown; the resource roles, by their label and their code, with
- * their node, their category and their calendar, and their single capacity (WF-REF-0090,
+ * bounds (#533, #545, WF-IHM-0130): the nodes of the organisation, as a tree that folds, read
+ * whole — each by its label set in by its depth under the node it is attached to, its code and its
+ * depth, in the order of the tree the server gives (WF-REF-0070) —, filtered by code, depth and
+ * state, the ancestors of the nodes retained shown; the resource roles, by their label and their
+ * code, with their node, their category and their calendar, and their single capacity (WF-REF-0090,
  * WF-REF-0100), filtered by code, node, category, calendar and state, and bounded on its monthly
  * hours and its headcount, a page of the list the server pages; the calendars, seven values of
  * hours, the default one marked (WF-REF-0110, WF-REF-0120), searched and filtered by state, a page

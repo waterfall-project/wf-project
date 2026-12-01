@@ -306,8 +306,8 @@ export interface GridFoldOptions<Row> {
   /** What the grid keeps its folds for besides itself: the revision it reads. */
   readonly scope: string | undefined;
   /**
-   * What the reading asked of the server besides its fields and its sort — the search, the filters
-   * —, as it was sent; none, or nothing in it, for a reading not narrowed.
+   * What the reading asked of the server besides its fields and its sort — the search, the
+   * filters —, as it was sent; none, or nothing in it, for a reading not narrowed.
    */
   readonly narrowing: Readonly<Record<string, unknown>> | undefined;
   /**

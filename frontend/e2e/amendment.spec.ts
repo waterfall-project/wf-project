@@ -7,10 +7,10 @@ import { openHydrated } from "./hydration";
 
 // The journey of an amendment (US-0510), against the fake back, which keeps nothing: it serves the
 // first example of each operation whatever was sent. The amendment is prepared from the current
-// revision (`create_structure`), whose answer — the example `amendment_created`, the structure 213
-// — leads the screen to the grid of the planning on it; the fake back lists the amendment 2 of the
-// current revision at the structure 203 (`structures`), which the journeys that follow open at its
-// address: a task added in its grid, then the amendment contractualised, its report read
+// revision (`create_structure`), whose answer — the example `amendment_created`, the structure
+// 213 — leads the screen to the grid of the planning on it; the fake back lists the amendment 2 of
+// the current revision at the structure 203 (`structures`), which the journeys that follow open at
+// its address: a task added in its grid, then the amendment contractualised, its report read
 // (`structure_merge_report`), the version name asked and the merge followed in « Tâches de fond »;
 // its end and the new reference are read in `amendment.dom.test.tsx`, the fake back reading every
 // task by its first example. What the front sends is proven by `amendment.dom.test.tsx`.

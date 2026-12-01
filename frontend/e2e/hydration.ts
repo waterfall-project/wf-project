@@ -21,8 +21,8 @@ const WITNESS = "wf_last_project";
  * by the paths alone. The elements are those the walk by the keyboard may reach (`REACHABLE`,
  * #784): the walk needs them hydrated. The tools of the development server of Next live in a shadow
  * root of their own, out of reach of the search; the guards of the focus that Radix puts at the
- * edges of the document while a modal is open — the panel of the tasks, opened on a refused result
- * — are written by Radix itself, never by React, and left aside.
+ * edges of the document while a modal is open — the panel of the tasks, opened on a refused
+ * result — are written by Radix itself, never by React, and left aside.
  */
 function reachableHydrated(selector: string): boolean {
   const reachable = [

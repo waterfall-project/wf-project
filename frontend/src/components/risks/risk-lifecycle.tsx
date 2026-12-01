@@ -5,9 +5,9 @@
  * WF-RIS-0020, WF-RIS-0060, WF-IHM-0110): « Supprimer le risque » and « Déclarer survenu ». Each
  * follows the command as the risk lists it — absent, nothing; unavailable, described by the
  * conditions it lacks: `risk_not_cited` for a risk a marked revision cites, which is dismissed
- * rather than deleted, `risk_not_occurred` and `risk_identified` for a risk occurred or dismissed
- * —; the server judges it all the same, and its refusal (`risk_delete_cited`) is told under the
- * confirmation.
+ * rather than deleted, `risk_not_occurred` and `risk_identified` for a risk occurred or
+ * dismissed —; the server judges it all the same, and its refusal (`risk_delete_cited`) is told
+ * under the confirmation.
  *
  * A risk deleted is gone: the screen leaves its detail for the address without it, the page not
  * being read anew for a risk it can no longer find. A risk declared occurred is handed to the

@@ -25,16 +25,16 @@ import { isServerAction } from "./server-action";
 
 // Every path is tagged `@shared` (EP-09, US-1640): it plays against the fake back, and against the
 // service when the service serves what it reads. The paths below that read the witness's own
-// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`, EP-13)
-// — stay guarded by `inService`; a short path, not guarded, reads the cards of the indicators and
-// the link to the workload on a project the run creates; the paths that write play against the
-// service on a project the run creates (`seedPlanning`, `bringInProgress`, #2193), the last of the
-// file. The fake back serves the first example of each read, whatever it asks: the structure of the
-// volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks, where the service
-// renders the lines of the tasks started alone; the page tests prove what the screen asks —, the
-// indicators of the remaining to commit of the witness, and its Kanban on 3 June 2026. The journey
-// reads the structure by marks the generator writes (`test_the_marks_the_journeys_read`): row 3, a
-// task completed; row 22, started.
+// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`,
+// EP-13) — stay guarded by `inService`; a short path, not guarded, reads the cards of the
+// indicators and the link to the workload on a project the run creates; the paths that write play
+// against the service on a project the run creates (`seedPlanning`, `bringInProgress`, #2193), the
+// last of the file. The fake back serves the first example of each read, whatever it asks: the
+// structure of the volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks,
+// where the service renders the lines of the tasks started alone; the page tests prove what the
+// screen asks —, the indicators of the remaining to commit of the witness, and its Kanban on 3 June
+// 2026. The journey reads the structure by marks the generator writes
+// (`test_the_marks_the_journeys_read`): row 3, a task completed; row 22, started.
 const NO_VOLUME_IN_SERVICE =
   "the structure of volumes of §4.6.2, its risk coverage and its Kanban count exist only in the fake back (EP-13)";
 const FAKE_BACK_KEEPS_NOTHING =

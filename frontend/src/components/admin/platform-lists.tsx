@@ -410,8 +410,8 @@ function BackupFilterBar({
 /**
  * What stands under the head of the list of the backups: the grid with its filters in its bar, or,
  * the list unread because the API refused a filter (422), the filters above the sentence that
- * stands for the grid — that of the period when it refused the period, that of the bounds otherwise
- * —, or that the list holds none at all, nothing narrowing it.
+ * stands for the grid — that of the period when it refused the period, that of the bounds
+ * otherwise —, or that the list holds none at all, nothing narrowing it.
  */
 function BackupBody({
   read,

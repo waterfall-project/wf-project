@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The commands of the amendment a grid reads (US-0510, US-2640), each as the structure — or, for
- * the merge, the revision — lists it, and none on any other structure: « Contractualiser l’avenant
- * », « Mettre à jour l’avenant » and « Abandonner l’avenant ». A differential in arrears
+ * the merge, the revision — lists it, and none on any other structure: « Contractualiser
+ * l’avenant », « Mettre à jour l’avenant » and « Abandonner l’avenant ». A differential in arrears
  * (`is_up_to_date` false) says so, offers its update, and does not offer the merge, which the
  * service refuses (409) before the update (#4034): the front deduces none of it but the word of the
  * structure.

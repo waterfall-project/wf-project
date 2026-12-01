@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The configuration of the grid of the detail of the workload (WF-DEV-0090, US-2040): a tree from
- * the role to the task, read only, in the order of the API — no header sorts, nothing is searched
- * —; the label of each row under the icon of its nature, a task's leading to its row in the
- * planning grid; the number of the task in the plan, its start, its finish and its hours; then one
- * column for each month of the plan, headed by the month, the totals of the months at the foot as
- * the API sums them. Each column with its definition, which the grid and the help of its screen
+ * the role to the task, read only, in the order of the API — no header sorts, nothing is
+ * searched —; the label of each row under the icon of its nature, a task's leading to its row in
+ * the planning grid; the number of the task in the plan, its start, its finish and its hours; then
+ * one column for each month of the plan, headed by the month, the totals of the months at the foot
+ * as the API sums them. Each column with its definition, which the grid and the help of its screen
  * both read.
  *
  * Neither server nor client: the grid renders it in the browser; `help/read.ts` reads its columns

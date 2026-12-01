@@ -9,11 +9,11 @@
  * (`structure-rules.ts`), and by the rows the handles of the grid drag (`RowDrag`); the bar of the
  * grid, kept to one line, offers only the first task of a grid with no row to act on. The same
  * writes from the planning, the estimate and the remaining to commit (`createNode`, `deleteNode`):
- * which grid offers them is the command of the structure it reads, never a phase the front deduces
- * — the screen hands the gestures what the structure lists available (`tasks`, `lines`). This is
- * the adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
- * US-3700), which offers them, sends their writes and tells their answers as it does for every
- * grid.
+ * which grid offers them is the command of the structure it reads, never a phase the front
+ * deduces — the screen hands the gestures what the structure lists available (`tasks`, `lines`).
+ * This is the adapter of the nodes of a structure for the engine of the gestures
+ * (`gesture-engine.tsx`, US-3700), which offers them, sends their writes and tells their answers as
+ * it does for every grid.
  *
  * An indentation moves the tasks under the one that precedes the first, in the last place, an
  * outdentation after their parent, under the parent of that one, as MS Project does; up and down

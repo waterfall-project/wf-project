@@ -46,16 +46,16 @@ import { rejectedWrite } from "./rejection";
  * of that action (`requestTransitionLane`, the `currentEntangledLane` of `react-dom`), which
  * commits only once it settles — a write awaited in `startTransition(async …)`, a modal dialog's
  * (#1484). The screen left stays shown meanwhile, and what would tell a refusal goes with it,
- * unsaid: a write refused while its screen is left that way — made before the traversal or after it
- * — is told by the bar whatever `told` says (`away`). A command in the page holds its gesture by a
- * local state, no transition (#1484): its screen goes at once, and its write, released still under
- * way, is told by the bar once refused. Brought back to its path by « Suivant » or « Précédent »
- * before the refusal, the screen tells it itself, the bar nothing; brought back after it, before
- * the router showed the entry traversed to, the screen, never gone, tells it, and the bar takes
- * back what it told meanwhile (`broughtBack`, #1476). Until its write answers, the screen left that
- * way, shown still, holds its clicks: its writes are released only as it goes. This holds as long
- * as the router keeps that order, a behaviour of Next that may change — possibly a defect of it, a
- * traversal waiting for an action it does not depend on.
+ * unsaid: a write refused while its screen is left that way — made before the traversal or after
+ * it — is told by the bar whatever `told` says (`away`). A command in the page holds its gesture by
+ * a local state, no transition (#1484): its screen goes at once, and its write, released still
+ * under way, is told by the bar once refused. Brought back to its path by « Suivant » or «
+ * Précédent » before the refusal, the screen tells it itself, the bar nothing; brought back after
+ * it, before the router showed the entry traversed to, the screen, never gone, tells it, and the
+ * bar takes back what it told meanwhile (`broughtBack`, #1476). Until its write answers, the screen
+ * left that way, shown still, holds its clicks: its writes are released only as it goes. This holds
+ * as long as the router keeps that order, a behaviour of Next that may change — possibly a defect
+ * of it, a traversal waiting for an action it does not depend on.
  */
 export function useHeldWrites(
   scope?: string,

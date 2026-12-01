@@ -189,9 +189,9 @@ export interface RecordedExtra {
  * showed (`kept-filters.ts`), or, for a grid whose screen keeps none, those the account kept, as
  * they came —, the size of its pages, the one chosen last, and what the account kept of it besides,
  * as it came: the grid is replaced whole. Each width is bounded as the reading bounds it — the room
- * of a window for a column pinned at the end (`GridShape.ended`), the widest column for the others
- * —, and the columns the grid offers are recorded as those it knows (`known_columns`); no shape
- * given, those the account kept go back as they came.
+ * of a window for a column pinned at the end (`GridShape.ended`), the widest column for the
+ * others —, and the columns the grid offers are recorded as those it knows (`known_columns`); no
+ * shape given, those the account kept go back as they came.
  */
 export function recordedPreferences(
   preferences: GridPreferences | undefined,

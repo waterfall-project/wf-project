@@ -4542,7 +4542,9 @@ an edge case. It is in English, like the code.
 
 _Check_: no tool judges what a comment says; the review does. The form of the
 docstrings, commented-out code and the `TODO`s — always `TODO(#12): …`, with the number of
-the issue — are checked: see « Lint, types and format ».
+the issue — are checked: see « Lint, types and format ». In the front, a comment does not
+exceed 100 columns (`@stylistic/max-len`, set on comments only: the code belongs to Prettier,
+strings, templates, regular expressions and addresses excepted).
 
 ## Lint, types and format
 

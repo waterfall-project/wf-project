@@ -38,9 +38,9 @@ const BREAKING: Readonly<Record<string, string>> = {
 };
 
 /**
- * An address typed for a link, as the Markdown writes it: trimmed, a space or a parenthesis encoded
- * — `[text](https://a.b/c d)` would end the link at the space and show the rest as text. The
- * browser reads the encoded address as the typed one.
+ * An address typed for a link, as the Markdown writes it: trimmed, a space or a parenthesis
+ * encoded — `[text](https://a.b/c d)` would end the link at the space and show the rest as text.
+ * The browser reads the encoded address as the typed one.
  */
 export function typedHref(address: string): string {
   return address.trim().replace(/[ ()<>]/g, (character) => BREAKING[character] ?? character);

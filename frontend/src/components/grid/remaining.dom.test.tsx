@@ -329,9 +329,9 @@ describe("the grid of the remaining to commit", () => {
   });
 
   it("asks the date when the entry completes the task, and replays it with the date given [WF-RAE-0040-A]", async () => {
-    // La saisie d'un reste à engager nul sur toutes les lignes d'une tâche non démarrée la termine
-    // : the service refuses it without the date (`COMPLETION_DATE_REQUIRED`), nothing written; the
-    // grid asks the date and replays the entry from the same version.
+    // La saisie d'un reste à engager nul sur toutes les lignes d'une tâche non démarrée la
+    // termine : the service refuses it without the date (`COMPLETION_DATE_REQUIRED`), nothing
+    // written; the grid asks the date and replays the entry from the same version.
     const problem = example("remaining_completion_date_required") as Problem & {
       readonly status: 422;
     };
