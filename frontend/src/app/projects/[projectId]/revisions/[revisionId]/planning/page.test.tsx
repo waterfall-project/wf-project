@@ -188,6 +188,7 @@ describe("the screen of the planning", () => {
       "GET /reference/duration-units": { problem: { code: "NOT_FOUND", status: 404 } },
     };
     await planning();
+    expect(grid.given.at(-1)?.gantt).toBeDefined();
     expect(grid.given.at(-1)?.gantt?.hoursPerDay).toBeUndefined();
   });
 

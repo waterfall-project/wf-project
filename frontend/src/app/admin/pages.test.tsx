@@ -242,8 +242,11 @@ describe("the accounts", () => {
     // The reading of the nodes is under `resource_settings.read`: a role composed without it still
     // opens the accounts. Masking the attachment is US-3510.
     server.behind = { route: "GET /reference/org-nodes", problem: NOT_FOUND.problem };
-    const page = await UsersPage(searched());
-    expect(text(rendered(page))).not.toContain("Not found");
+    const page = text(rendered(await UsersPage(searched())));
+    expect(page).toContain("Comptes utilisateurs");
+    expect(page).toContain("dominique.bernard@example.com");
+    expect(page).not.toContain("Not found");
+    expect(page).not.toContain("DT · Direction technique");
   });
 
   it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A]", async () => {

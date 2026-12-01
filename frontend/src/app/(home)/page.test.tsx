@@ -225,6 +225,11 @@ describe("the home of an account that cannot read any project [WF-IHM-0120] #291
     const reading = await home();
     expect(askedList()).toBe(true);
     expect(text(reading)).not.toContain("Incomplete reference data");
+    // The refusal says nothing against the creation: it stays offered, not disabled.
+    expect(reading).toMatch(
+      /<button(?![^>]*aria-disabled="true")[^>]*>(?:(?!<\/button>).)*Create a project<\/button>/,
+    );
+    expect(reading).not.toContain('aria-disabled="true"');
   });
 
   it("does not say a role is missing to an account that holds functions of a project only, nor one that holds a command [WF-IHM-0120-A]", async () => {
