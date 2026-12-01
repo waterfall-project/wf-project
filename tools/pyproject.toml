@@ -14,9 +14,9 @@ dev = [
     "pyright[nodejs]>=1.1.414",
     "pytest>=9.2.0",
     "pytest-xdist>=3.8",
-    "pyyaml>=6.0",
+    "pyyaml>=6.0.4",
     "reuse>=6.3.0",
-    "ruff>=0.17.5",
+    "ruff>=0.17.6",
     "shellcheck-py>=0.11.0.1",
     "tzdata>=2026.6",
 ]
