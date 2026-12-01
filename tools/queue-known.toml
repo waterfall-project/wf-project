@@ -491,6 +491,21 @@ runs = [46177172625]
 frequency = "1 passage : le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183, `keycloak-image` : la couche `[extension 4/6]` démarre à 18:42:23 et se tait jusqu'au délai du job, 19:02:01)"
 cause = "hypothèse : la même que l'entrée précédente, d'avant la borne d'US-2800/L11 : aucune ligne de la couche ne dit pourquoi elle s'est tue"
 
+# Le même préchauffage, rejoué par `make images` dans les jobs du chart (`make check-chart`), quand
+# Maven Central refuse l'artefact au lieu de se taire : chaque essai échoue en une ou deux secondes,
+# « Could not find artifact …:jar:3.11.0 in central », et le dernier écrit « … at attempt N », sans
+# « within ». L'entrée de #4790 reconnaît ce message, mais pas ces jobs ; celle-ci les ajoute, et
+# suit la cause de #5240 : la file d'une branche dont la couche n'est pas dans `main` la rejoue.
+[[known]]
+class = "infrastructure"
+family = "Maven Central, greffons de build-keycloak"
+issue = "#5240"
+job = '^chart / check \((?:kind|k3s)\)$'
+step = 'Run make check-chart'
+message = '''Maven Central did not give the dependencies at attempt \d'''
+frequency = "1 passage : le 2026-12-01 (46587771018, chain n° 3893, job 142438081328, `chart / check (k3s)`, étape `Run make check-chart`, file d'`epic/EP-13`, pr-5419 : `make images`, couche `[extension 4/6]` de 06:07:58 à 06:09:03, « Could not find artifact org.apache.maven.plugins:maven-dependency-plugin:jar:3.11.0 in central » aux essais 1, 2 et 3, à 1,5, 33,0 et 64,5 s, puis `failed to solve` ; `chart / check (kind)` et `keycloak-image` du même passage réussis, l'artefact servi par Central à la relecture)"
+cause = "hypothèse : Maven Central, ou son CDN, répond 404 trois fois en une minute à un artefact qu'il sert par ailleurs ; la couche n'est rejouée que parce que la file d'`epic/EP-13` ne lit pas le cache gha où elle est construite (#5240, établie)"
+
 # Maven Central, à la résolution des dépendances de `make build-keycloak` (#4790). Depuis la
 # construction unique, le job `keycloak-image` de ci.yml la porte ; `service / paths` est gardé pour
 # classer les passages d'avant. Pas de `runs` : il limiterait l'entrée aux passages nommés, et elle
