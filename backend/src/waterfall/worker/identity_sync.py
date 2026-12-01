@@ -9,9 +9,12 @@ directory (#707); the accounts the provider holds follow its name, first name an
 no longer holds are deactivated, each under the guard of the last administrator, who is kept active
 and reported (WF-ADM-0120). A local account is never changed in Waterfall, which is its authority:
 the provider is given back the identity Waterfall holds of it, if it holds another (WF-ADM-0050,
-#919). The local accounts of the provider that Waterfall does not know and that never had a
-password — left by a creation Waterfall did not complete (#811) — are removed from the provider,
-once old enough that no creation is still under way. Every write of Waterfall is the platform's
+#919), and whether the provider holds it disabled is never read. Another account the provider holds
+disabled — a person her directory deactivated — is not held: it is deactivated as one gone, and a
+reading never reactivates an account (#3986). The local accounts of the provider that Waterfall
+does not know and that never had a password — left by a creation Waterfall did not complete
+(#811) — are removed from the provider, once old enough that no creation is still under way. Every
+write of Waterfall is the platform's
 (WF-DAT-0070), and the report is kept; it names an account of Waterfall by its identifier alone, a
 person of the provider as it holds her — but for one whose address an account bears, named by her
 subject and that account (#918, #920). A local account the provider holds of a directory is never
@@ -124,11 +127,15 @@ class IdentitySync:
             elif person:
                 orphans.append(account)
         removable = self.removable(orphans)
-        held = {account.subject for account in listed}
+        # A person the realm holds disabled — by her directory, through its federation — is not
+        # held (#3986): her account is deactivated, as one the realm no longer holds. Read again,
+        # one enabled or created since is held still; ``unheld_accounts`` gives no local account,
+        # whose ``enabled`` is never read.
+        held = {account.subject for account in listed if account.is_enabled}
         unheld = [
             account
             for account in unheld_accounts(session, held)
-            if self.admin.read_account(account.subject) is None
+            if not self.held_still(account.subject)
         ]
         written = write_accounts(session, people, unheld, utc_now())
         counts = written.counts
@@ -171,11 +178,17 @@ class IdentitySync:
                 account.email,
                 is_federated=account.is_federated,
                 is_relayed=False,
+                is_enabled=account.is_enabled,
             )
         read = self.admin.read_account(account.subject)
         if read is None:
             return False
         return read if read.is_relayed else True
+
+    def held_still(self, subject: str) -> bool:
+        """Tell whether the realm holds an account, enabled, as it is read again."""
+        read = self.admin.read_account(subject)
+        return read is not None and read.is_enabled
 
     def removable(self, orphans: list[RealmAccount]) -> list[RealmAccount]:
         """Give the local accounts of the realm unknown to Waterfall, without a password (#811).
