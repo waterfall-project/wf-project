@@ -30,12 +30,13 @@ from waterfall.core.users.interface import (
     NotFollowed,
     SkippedAccount,
     SyncReport,
+    admit,
     admit_all,
     follow,
     latest_report,
 )
 from waterfall.core.users.tables import UserAccount
-from waterfall.platform.keycloak_admin import RealmAccount
+from waterfall.platform.keycloak_admin import ProviderAccount, RealmAccount
 from waterfall.worker.identity_sync import IdentitySync
 from waterfall.worker.runner import Worker
 
@@ -186,6 +187,24 @@ def test_an_account_the_directory_enables_again_is_not_reactivated_by_the_readin
 
 
 @pytest.mark.story("US-3570")
+def test_an_account_listed_disabled_and_read_enabled_again_stays_active(
+    database: Database, queue: TaskQueue, provider: Provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Read again before it is deactivated (``held_still``): enabled since the listing, it is held.
+    row = written(database)
+    provider.directory = {row["idp_subject"]: listed(row, is_enabled=False)}
+    enabled = of_provider(row, is_enabled=True)
+
+    def read_enabled(_subject: str) -> ProviderAccount:
+        return enabled
+
+    monkeypatch.setattr(provider, "read_account", read_enabled)
+    report = read(database, queue, provider, None)
+    assert (report.deactivated, report.skipped) == (0, [])
+    assert stored(database, row).state == "active"
+
+
+@pytest.mark.story("US-3570")
 def test_the_enabled_of_a_local_account_is_never_read(
     database: Database, queue: TaskQueue, provider: Provider
 ) -> None:
@@ -242,4 +261,18 @@ def test_an_account_the_provider_holds_disabled_is_not_followed(session: Session
     assert follow(session, disabled, NOON) == NotFollowed(NotAdmitted.DISABLED, row["id"])
     kept = session.get_one(UserAccount, row["id"])
     assert (kept.last_name, kept.lock_version) == ("Martin", 0)
+    assert journal(session) == []
+
+
+@pytest.mark.story("US-3570")
+def test_a_person_the_provider_holds_disabled_is_not_attached_to_the_account_bearing_her_address(
+    session: Session,
+) -> None:
+    # The refusal comes before the attachment: the active account that holds her address keeps its
+    # subject.
+    row = held(session, idp_subject=f"kc-{uuid4()}")
+    person = of_provider(row, subject=f"kc-{uuid4()}", is_enabled=False)
+    assert admit(session, person, NOON) == NotAdmitted.DISABLED
+    kept = session.get_one(UserAccount, row["id"])
+    assert (kept.idp_subject, kept.state, kept.lock_version) == (row["idp_subject"], "active", 0)
     assert journal(session) == []

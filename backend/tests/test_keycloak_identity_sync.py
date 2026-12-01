@@ -47,6 +47,7 @@ from test_keycloak_platform import (
     PASSWORD,
     Account,
     administering,
+    directory_unsynced,
     set_password,
 )
 
@@ -346,28 +347,6 @@ def test_an_anonymized_account_whose_person_is_still_in_the_directory_stays_anon
         assert kept.anonymized_at is not None
         named = select(UserAccount.id).where(UserAccount.first_name == "Dominique")
         assert session.scalars(named).all() == []
-
-
-@contextmanager
-def directory_unsynced() -> Generator[None]:
-    """Have the realm keep what is changed of the persons of the directory, then as it was.
-
-    ``UNSYNCED``: what the administration API changes of a person the realm keeps, and does not
-    write to the directory.
-    """
-    component = directory()
-
-    def edit(mode: list[str]) -> None:
-        config = {**component["config"], "editMode": mode}
-        with administering() as realm:
-            done = realm.put(f"/components/{component['id']}", json={**component, "config": config})
-        assert done.status_code == 204, done.text
-
-    edit(["UNSYNCED"])
-    try:
-        yield
-    finally:
-        edit(component["config"]["editMode"])
 
 
 def enable(subject: str, *, enabled: bool) -> httpx2.Response:
