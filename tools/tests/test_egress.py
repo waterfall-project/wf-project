@@ -434,7 +434,7 @@ def start_keycloak(network: Network, *, image_settings: bool) -> str:
 def test_the_image_of_keycloak_turns_the_analytics_of_liquibase_off() -> None:
     # Read by Liquibase from the environment (WF-CMP-0030): config.liquibase.com is never asked.
     image, variables = keycloak_stage()
-    assert image.split("@")[0].endswith("keycloak/keycloak:26.8.2-2")
+    assert image.split("@")[0].endswith("keycloak/keycloak:26.8.2-3")
     assert variables == {"LIQUIBASE_ANALYTICS_ENABLED": "false"}
 
 
