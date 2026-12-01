@@ -40,7 +40,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { ApiClient } from "@/api/client";
-import { readOrFail, readOrRefused } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readOrRefused, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { FilterFields } from "@/components/grid/filter-fields";
 import { PendingAddress } from "@/components/grid/pending-address";
@@ -139,6 +139,22 @@ function ProjectsCard({
   );
 }
 
+/**
+ * The readiness of the reference data, or nothing for a session the service refuses it (404,
+ * US-3500): one that holds neither `project_create` nor a consultation of the reference data has
+ * no note of an incomplete reference to read, and the home shows none.
+ */
+function readReadiness(client: ApiClient) {
+  return readUnlessRefused("getReferenceReadiness", OPTIONAL_READ_REFUSALS, () =>
+    client.GET("/reference/readiness"),
+  );
+}
+
+/** Whether the creation of a project may be offered: nothing says the reference is incomplete. */
+function isReady(readiness: Awaited<ReturnType<typeof readReadiness>>): boolean {
+  return readiness === undefined || readiness.is_complete;
+}
+
 /** Read the page of the projects the address asks; or the refusal of its period (422). */
 function readProjects(client: ApiClient, query: Parameters<typeof homeQuery>[0]) {
   return readOrRefused("listProjects", PERIOD_REFUSED, () =>
@@ -224,9 +240,7 @@ export default async function HomePage({
   // answer 404), and the home says so and leads to what the account holds (WF-IHM-0120, #2915).
   // Decided on the permission, never on the name of a role.
   if (session !== undefined && !permissions.includes("project_settings.read")) {
-    const readiness = await readOrFail("getReferenceReadiness", () =>
-      client.GET("/reference/readiness"),
-    );
+    const readiness = await readReadiness(client);
     return (
       <NoOpenableProject
         permissions={permissions}
@@ -256,7 +270,7 @@ export default async function HomePage({
   };
   const [projects, readiness] = await Promise.all([
     readProjects(client, asked),
-    readOrFail("getReferenceReadiness", () => client.GET("/reference/readiness")),
+    readReadiness(client),
   ]);
   return (
     // The filters, the grid and its pages compose the changes they make to the address.
@@ -266,7 +280,7 @@ export default async function HomePage({
         <ReferenceIncomplete readiness={readiness} permissions={permissions} />
         <ProjectsCard
           creates={creates}
-          ready={readiness.is_complete}
+          ready={isReady(readiness)}
           configures={permissions.includes("project_settings.read")}
           mayLift={mayLift}
         >

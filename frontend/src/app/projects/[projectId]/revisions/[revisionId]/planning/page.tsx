@@ -37,7 +37,7 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 
-import { readOrFail, readUnlessRefused } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
@@ -125,14 +125,15 @@ function PlanningWithGantt({
   readonly grid: Omit<PlanningGridProps, "gantt">;
   readonly reading: ProjectReading;
   readonly scheduledAt: string;
-  readonly hoursPerDay: string;
+  /** Nothing when the units of duration are not read (US-3500): no level of the hours. */
+  readonly hoursPerDay: string | undefined;
 }) {
   const t = useTranslations("contextBanner");
   return (
     <PlanningGrid
       {...grid}
       gantt={{
-        hoursPerDay: hoursOfDay(hoursPerDay),
+        hoursPerDay: hoursPerDay === undefined ? undefined : hoursOfDay(hoursPerDay),
         exported: { provenance: provenanceOf(reading, t("currentRevision")), scheduledAt },
       }}
     />
@@ -163,7 +164,10 @@ export default async function PlanningPage({
       chooses: true,
     }),
     readTimelines(revision.projectId),
-    readOrFail("getDurationUnits", () => serverClient().GET("/reference/duration-units")),
+    // Read under `resource_settings.read` (US-3500): refused, the Gantt has no level of hours.
+    readUnlessRefused("getDurationUnits", OPTIONAL_READ_REFUSALS, () =>
+      serverClient().GET("/reference/duration-units"),
+    ),
   ]);
   const editable = screen.commands.has("edit_planning");
   const skeleton =
@@ -198,7 +202,7 @@ export default async function PlanningPage({
             key={screen.structure.structure_id}
             reading={screen.reading}
             scheduledAt={screen.scheduledAt}
-            hoursPerDay={units.hours_per_day}
+            hoursPerDay={units?.hours_per_day}
             grid={{
               nodes: screen.nodes,
               structure: screen.structure,

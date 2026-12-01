@@ -182,6 +182,15 @@ describe("the screen of the planning", () => {
     });
   });
 
+  it("gives the Gantt no hours of a day when the service refuses the units of duration (404, no resource_settings.read): no error, no level of the hours [US-3500] [WF-ADM-0020-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/duration-units": { problem: { code: "NOT_FOUND", status: 404 } },
+    };
+    await planning();
+    expect(grid.given.at(-1)?.gantt?.hoursPerDay).toBeUndefined();
+  });
+
   it("hands the grid the tasks alone of an answer that mixes tasks and lines, the server rendering more than the kinds it was asked [WF-PLA-0080-A]", async () => {
     // The fake back renders its example whole whatever `kinds` asks (#1397): the witness mixes.
     server.answers = { ...server.answers, [NODES]: "nodes" };

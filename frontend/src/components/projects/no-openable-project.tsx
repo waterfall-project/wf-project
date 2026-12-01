@@ -28,7 +28,8 @@ export interface NoOpenableProjectProps {
   readonly permissions: readonly PermissionCode[];
   /** Whether the account carries at least one access role. */
   readonly hasRole: boolean;
-  readonly readiness: components["schemas"]["ReferenceReadiness"];
+  /** Nothing when the service refuses the readiness to the session (US-3500). */
+  readonly readiness: components["schemas"]["ReferenceReadiness"] | undefined;
 }
 
 /** The groups of functions outside any project that the permissions read, empty groups left out. */
