@@ -33,6 +33,7 @@ from waterfall.core.access_roles.tables import (
 )
 from waterfall.core.users.interface import (
     LAST_ADMINISTRATOR_CONDITION,
+    active_accounts,
     active_signed_in_accounts,
 )
 from waterfall.platform.database import bound_lock_waits
@@ -72,8 +73,13 @@ def bound_administration_waits(session: Session) -> None:
     bound_lock_waits(session, ADMINISTRATION_WAIT)
 
 
-def administrators(session: Session) -> frozenset[UUID]:
-    """Give the active accounts, already signed in, that hold the four permissions of it."""
+def administrators(session: Session, *, signed_in_only: bool = True) -> frozenset[UUID]:
+    """Give the active accounts, already signed in, that hold the four permissions of it.
+
+    ``signed_in_only=False`` drops the condition of the first sign-in: the anonymisation of a copy
+    keeps every active account that holds the administration, signed in or not — it is not the
+    guard of WF-ADM-0120.
+    """
     holders = session.scalars(
         select(UserAccessRole.user_account_id)
         .join(AccessRole, AccessRole.id == UserAccessRole.access_role_id)
@@ -83,6 +89,8 @@ def administrators(session: Session) -> frozenset[UUID]:
         .group_by(UserAccessRole.user_account_id)
         .having(func.count(distinct(Permission.code)) == len(ADMINISTRATION))
     ).all()
+    if not signed_in_only:
+        return active_accounts(session, holders)
     return active_signed_in_accounts(session, holders)
 
 
