@@ -41,6 +41,14 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 READINESS = "/api/v1/reference/readiness"
+# Those one at least of which the minimal reference is read under (US-3500).
+READERS = (
+    "cost_settings.read",
+    "resource_settings.read",
+    "risk_settings.read",
+    "indicator_settings.read",
+    "project_create",
+)
 
 
 def example(name: str) -> dict[str, Any]:
@@ -58,8 +66,8 @@ def installed(owner: Engine, database: Database) -> Database:
 
 @pytest.fixture
 def headers(installed: Database, realm: TestRealm) -> dict[str, str]:
-    """Give a session that holds no permission: the minimal reference asks for none."""
-    return holding(installed, realm)
+    """Give a session that may create a project, one of those that read the minimal reference."""
+    return holding(installed, realm, "project_create")
 
 
 def labour_category(session: Session) -> UUID:
@@ -180,3 +188,37 @@ def test_a_deactivated_role_counts_for_nothing(
         active_role(session, labour_category(session))
         session.execute(update(ResourceRole).values(is_active=False))
     assert read(api, headers)["missing"] == ["active_resource_role"]
+
+
+@pytest.mark.story("US-3500")
+@pytest.mark.parametrize("permission", READERS)
+def test_the_minimal_reference_is_read_with_any_one_of_its_five_permissions(
+    api: ContractClient, installed: Database, realm: TestRealm, permission: str
+) -> None:
+    # « `getReferenceReadiness` se lit par qui porte `project_create` ou l'une des quatre
+    # permissions de consulter le référentiel » : each alone is enough.
+    assert read(api, holding(installed, realm, permission)) == example(
+        "reference_readiness_incomplete"
+    )
+
+
+@pytest.mark.requirement("WF-ADM-0020-A")
+@pytest.mark.parametrize(
+    "permissions",
+    [
+        (),
+        ("users.read", "users.write", "installation.read", "planning.read", "cost_settings.write"),
+    ],
+)
+def test_the_minimal_reference_does_not_exist_for_a_session_without_any_of_them(
+    api: ContractClient, installed: Database, realm: TestRealm, permissions: tuple[str, ...]
+) -> None:
+    # « un compte sans rôle reçoit 404 sur […] `getReferenceReadiness` », and a role composed
+    # without any of the five as well (« et répond 404 aux autres »), naming nothing.
+    response = api.get(READINESS, headers=holding(installed, realm, *permissions))
+    assert response.status_code == 404
+    body = response.json()
+    body.pop("correlation_id")
+    expected = example("reference_readiness_not_readable")
+    expected.pop("correlation_id")
+    assert body == expected

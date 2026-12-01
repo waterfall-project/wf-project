@@ -31,6 +31,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from datetime import datetime
 
     from sqlalchemy.orm import Session
@@ -50,6 +51,17 @@ FIELD_PERMISSIONS: dict[str, str] = {
     "risk_matrix": "risk_settings.write",
     "index_thresholds": "indicator_settings.write",
     "max_weeks_between_reviews": "indicator_settings.write",
+}
+# The permissions one at least of which a reading of the settings asks for to give each field,
+# under the function it belongs to, as ``FIELD_PERMISSIONS`` writes it (WF-ADM-0020, WF-ADM-0110;
+# EP-29, US-3500): who set them under any of the three. The currency, the default language and the
+# counter are given to any open session, and are not named (author's decision of 2026-11-21).
+FIELD_READ_PERMISSIONS: dict[str, tuple[str, ...]] = {
+    "company_name": ("installation.read",),
+    "risk_matrix": ("risk_settings.read",),
+    "index_thresholds": ("indicator_settings.read",),
+    "max_weeks_between_reviews": ("indicator_settings.read",),
+    "audit": ("risk_settings.read", "indicator_settings.read", "installation.read"),
 }
 NOT_BLANK = re.compile(r"\S")
 
@@ -80,6 +92,18 @@ class IndexThresholds:
 def plain_decimal(value: Decimal) -> str:
     """Write a decimal as the contract's examples do, without a useless zero: ``0.1``."""
     return format(value.normalize(), "f")
+
+
+def fields_consulted(permissions: Collection[str]) -> frozenset[str]:
+    """Give the fields of the settings that ask for a permission and that ``permissions`` open.
+
+    A field is consulted with one at least of its permissions (``FIELD_READ_PERMISSIONS``).
+    """
+    return frozenset(
+        name
+        for name, asked in FIELD_READ_PERMISSIONS.items()
+        if any(permission in permissions for permission in asked)
+    )
 
 
 def thresholds_document(thresholds: IndexThresholds) -> dict[str, str]:

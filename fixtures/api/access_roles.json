@@ -15,6 +15,7 @@
         "audit_log.read",
         "installation.read",
         "installation.write",
+        "resource_settings.read",
         "platform_restore"
       ],
       "is_predefined": true,
