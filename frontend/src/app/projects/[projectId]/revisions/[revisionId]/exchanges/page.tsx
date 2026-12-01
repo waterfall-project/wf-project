@@ -119,7 +119,6 @@ function ExchangesHeader() {
     <PageHeader
       title={t("functions.exchanges")}
       icon={LEAF_ICONS["FBS-4.3.4"]}
-      density={LEAF_DENSITY["FBS-4.3.4"]}
       subtitle={t("exchanges.subtitle")}
     />
   );

@@ -117,13 +117,7 @@ const BOUNDS_REFUSED = [{ status: 422, code: "VALIDATION_FAILED" }] as const;
 /** The title of the screen. */
 function ResourcesHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("resourceSettings")}
-      icon={FUNCTION_ICONS.resource_settings}
-      density={FUNCTION_DENSITY.resource_settings}
-    />
-  );
+  return <PageHeader title={t("resourceSettings")} icon={FUNCTION_ICONS.resource_settings} />;
 }
 
 /** The bounds of a column of the address, under the names of the contract for that column. */

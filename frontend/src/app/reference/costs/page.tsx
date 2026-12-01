@@ -278,7 +278,6 @@ function CostsHeader({ settings }: { readonly settings: ReferenceSettings }) {
     <PageHeader
       title={t("functions.costSettings")}
       icon={FUNCTION_ICONS.cost_settings}
-      density={FUNCTION_DENSITY.cost_settings}
       subtitle={t("reference.currency", { currency: settings.currency_code })}
       actions={
         <div className="flex flex-wrap items-center gap-2">

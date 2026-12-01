@@ -69,13 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The title of the screen. */
 function AccessRolesHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("accessRoles")}
-      icon={FUNCTION_ICONS.access_roles}
-      density={FUNCTION_DENSITY.access_roles}
-    />
-  );
+  return <PageHeader title={t("accessRoles")} icon={FUNCTION_ICONS.access_roles} />;
 }
 
 /** The refusal of bounds or of a period the server cannot apply (`listAccessRoles`, 422). */

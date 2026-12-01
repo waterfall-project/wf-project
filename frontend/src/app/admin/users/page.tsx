@@ -74,9 +74,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The title of the screen. */
 function UsersHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader title={t("users")} icon={FUNCTION_ICONS.users} density={FUNCTION_DENSITY.users} />
-  );
+  return <PageHeader title={t("users")} icon={FUNCTION_ICONS.users} />;
 }
 
 /**

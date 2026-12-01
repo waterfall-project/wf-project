@@ -98,11 +98,51 @@ describe("the tooltip that tells a cut box in a button [US-3780]", () => {
     expect(toldByItsTooltip(boxOf("First"))).toBe(false);
   });
 
-  it("does not count a tooltip that is closed, though it is still in the document and described", () => {
-    document.body.innerHTML = `<button aria-describedby="a"><span class="truncate">${LABEL}</span></button><div data-slot="tooltip-content" data-state="closed"><span role="tooltip" id="a">${LABEL}</span></div>`;
-    const box = document.querySelector(".truncate");
-    expect(box === null ? undefined : toldByItsTooltip(box)).toBe(false);
-  });
+  it.each([
+    [
+      "the pointer leaving the control",
+      async () => {
+        await userEvent.unhover(screen.getByRole("button"));
+        // Out of the grace area of the tooltip, which Radix keeps while the pointer may reach it.
+        await userEvent.pointer({ target: document.body, coords: { clientX: 900, clientY: 900 } });
+      },
+    ],
+    ["the Escape key", () => userEvent.keyboard("{Escape}")],
+  ])(
+    "does not count a tooltip that is closing, though its node is still in the document: %s",
+    async (_, close) => {
+      inFrench(command(LABEL, LABEL, "First"));
+      // The exit of the real tooltip is an animation, which Radix waits for before it removes the
+      // node: jsdom plays none, so `animationName: "exit"` is named for a closed tooltip. Only the
+      // Presence of Radix reads it, to keep the node mounted (the guard, `toldByItsTooltip`, reads
+      // `data-state` alone); the node stays in the document until `vi.restoreAllMocks`.
+      const style = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+        const computed = style(el, pseudo);
+        return el.getAttribute("data-slot") === "tooltip-content"
+          ? new Proxy(computed, {
+              get: (target, key) =>
+                key === "animationName"
+                  ? el.getAttribute("data-state") === "closed"
+                    ? "exit"
+                    : "none"
+                  : (Reflect.get(target, key, target) as unknown),
+            })
+          : computed;
+      });
+      await userEvent.hover(screen.getByRole("button"));
+      const tooltip = await screen.findByRole("tooltip");
+      const content = tooltip.closest('[data-slot="tooltip-content"]');
+      expect(toldByItsTooltip(boxOf("First"))).toBe(true);
+      await close();
+      await waitFor(() => {
+        expect(content?.getAttribute("data-state")).toBe("closed");
+      });
+      // The node is still in the document, closed: the guard does not count it.
+      expect(content?.isConnected).toBe(true);
+      expect(toldByItsTooltip(boxOf("First"))).toBe(false);
+    },
+  );
 
   it("reads a box of the page by its own title", () => {
     document.body.innerHTML = '<span class="truncate" title="Whole">Whole</span>';

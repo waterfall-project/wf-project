@@ -295,7 +295,6 @@ function RisksHeader({ count, actions }: { readonly count: number; readonly acti
     <PageHeader
       title={t("functions.risks")}
       icon={FUNCTION_ICONS.risks}
-      density={FUNCTION_DENSITY.risks}
       subtitle={t("risks.summary", { risks: count })}
       actions={actions}
     />

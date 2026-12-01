@@ -67,13 +67,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The title of the screen. */
 function BackupsHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("backups")}
-      icon={FUNCTION_ICONS.backups}
-      density={FUNCTION_DENSITY.backups}
-    />
-  );
+  return <PageHeader title={t("backups")} icon={FUNCTION_ICONS.backups} />;
 }
 
 /** Read the page of the backups the address asks; or the refusal of its filters (422). */

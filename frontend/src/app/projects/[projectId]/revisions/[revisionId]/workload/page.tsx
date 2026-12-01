@@ -178,11 +178,7 @@ function WorkloadScreen({
   const { project } = reading;
   return (
     <Screen density={LEAF_DENSITY["FBS-4.4.4"]}>
-      <PageHeader
-        title={t("functions.workload")}
-        icon={LEAF_ICONS["FBS-4.4.4"]}
-        density={LEAF_DENSITY["FBS-4.4.4"]}
-      />
+      <PageHeader title={t("functions.workload")} icon={LEAF_ICONS["FBS-4.4.4"]} />
       <WorkloadSection
         workload={read.workload}
         asked={asked}

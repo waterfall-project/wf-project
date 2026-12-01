@@ -666,7 +666,8 @@ test("shows the deactivated natures and categories by the filter of the state of
   // Kept (the guide, « Un parcours lent »): measured by `make e2e-service` of this file, alone on a
   // quiet slot, 12.8 s; at six workers 15.8 to 28.9 s, and in the conditions of the failures of the
   // queue (the split of #5334) about 42 to 47 s — past the 30 s of the default bound, under the
-  // 90 s of `test.slow`.
+  // 90 s of `test.slow`. In the queue, run 46505821504 (pr-5376, `epic/EP-37`, 2026-11-30, job
+  // `service / paths`): 41.3 s, 49 s under the 90 s (#5370).
   test.slow();
   const own = deactivable("A");
   const api = inService ? costsApi(browser, request, manager) : undefined;
@@ -736,6 +737,16 @@ test("shows the deactivated natures and categories by the filter of the state of
       await pick(page, "État des objets de « Natures de coût »", "Désactivés", "radio");
       await expect(page).toHaveURL(/type_is_active=false/, { timeout: WORKING });
       await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible();
+      // The grid read under the filter before its absence is counted: the filter does not go through
+      // the transition of the grid (`aria-busy` may never rise), and the row of the nature, there
+      // before, would leave a zero that proves nothing. The answer to the contradictory reading — the
+      // active nature searched, the deactivated ones alone — has a row of its own, which says no
+      // line answers: seen, the table is the one read under the filter (#5372).
+      await expect(
+        natures.getByRole("gridcell", { name: "Aucune ligne ne répond à la demande." }),
+      ).toBeVisible({
+        timeout: WORKING,
+      });
       await expect(active).toHaveCount(0, { timeout: WORKING });
     }
     // Every category, the chip of their state lifted: the one under the nature, deactivated with it,
@@ -791,10 +802,10 @@ test("reactivates a deactivated nature and its category from their rows, the nat
 }) => {
   // The fake back has no example of a reactivation, and keeps no nature reactivated to propose.
   test.skip(!inService, "the service alone keeps a reactivation");
-  // Kept (the guide, « Un parcours lent »): measured by `make e2e-service` of this file, alone on a
-  // quiet slot, 8.6 s; at six workers 5.7 to 9.4 s, and in the conditions of the failures of the
-  // queue about 31 to 40 s — just past the 30 s of the default bound, with no margin under it.
-  test.slow();
+  // No `test.slow()` (#5370): measured by `make e2e-service` of this file, alone on a quiet slot,
+  // 8.6 s; at six workers 5.7 to 9.4 s; and in the queue, run 46505821504 (pr-5376, `epic/EP-37`,
+  // 2026-11-30, job `service / paths`), 15.2 s — half of the 30 s of the default bound, which the
+  // 31 to 40 s of the conditions of the failures of the queue, before the split, no longer reach.
   const own = deactivable("B");
   const api = costsApi(browser, request, manager);
   const {

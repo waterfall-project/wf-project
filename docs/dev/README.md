@@ -710,7 +710,7 @@ without a revision, incomplete reference data — is shown on a named example of
 The home page, `/`, is the list of projects (`frontend/src/app/(home)/`, a route group so that it
 has its skeleton without giving one to every page): filtered by default on the projects of which
 the user is a contributor, by the filter of the contract (`is_contributor`): a filter, never a
-restriction of reading (WF-PRJ-0060). The screen is airy (`PageHeader` in `airy` density) and its
+restriction of reading (WF-PRJ-0060). The screen is airy (`Screen` in `airy` density) and its
 table sits in a card, `SectionCard` « Liste des projets », of which « Create a project » is the
 principal command, filled, at the right of the title — for a session that carries the permission to
 create a project, no other is offered it. The filter is an « My projects (by default) » chip under
@@ -993,16 +993,16 @@ keyboard, and it is said: the risks grid, on the same screen (project), gives th
 to the same data, through the link of the label of each row, and in the portfolio the table of the
 heaviest and `/portfolio/projects` suffice for it (#1253). The axes stay linear, at the exact
 values (WF-IHM-0100), even if the band from 0 to 1 % of severity measures only some fifteen points
-there: a piecewise scale would distort the reading of the positions. A figure that receives `exported` offers
-the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an off-screen instance, in
-canvas rendering, at the size of an image, its title and its provenance (`useProvenance`) —
-project, revision of the calculation, what the figure is otherwise calculated on (`detail`: the
-basis and the filtered organisation node of the workload plan), calculation date, written in the
-time of the workstation at the moment of the export — at the head, wrapped to the width of the
-image (`wrapLines`), the figure moved down by the height of their lines, on the background of the
-visual identity, then releases the instance. A choice that changes what a curve reads — the
-payment terms, the basis and the organisation node of the workload plan — is a parameter of the
-address, which the server sends to the API: the front neither filters nor shifts anything.
+there: a piecewise scale would distort the reading of the positions. A figure that receives
+`exported` offers the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an
+off-screen instance, in canvas rendering, at the size of an image, its title and its provenance
+(`useProvenance`) — project, revision of the calculation, what the figure is otherwise calculated on
+(`detail`: the basis and the filtered organisation node of the workload plan), calculation date,
+written in the time of the workstation at the moment of the export — at the head, wrapped to the
+width of the image (`wrapLines`), the figure moved down by the height of their lines, on the
+background of the visual identity, then releases the instance. A choice that changes what a curve
+reads — the payment terms, the basis and the organisation node of the workload plan — is a parameter
+of the address, which the server sends to the API: the front neither filters nor shifts anything.
 
 **The common presentation** (US-2160, #3097): plain colours; slim bars (`bars`: half the room of
 the month, 28 points at most), each part rounded and parted from its neighbours by a thread of the
@@ -1088,9 +1088,9 @@ risks, the estimate, the remaining to commit, the actual costs and the two views
 performance and risks on one hand, value on the other; the banner of the reading context, an
 information band, is not one. On a filled screen (`Screen fill`), the totals row of the grid stays
 in the window under the cards, at 1366 and at 911 wide by 768 high: `e2e/grid-frame.spec.ts` checks
-it, risks included: the chart of their matrix, always drawn between the cards and the grid (US-3810), makes the page
-scroll to the grid, and the totals stay in the window once it is reached (#1252). _Check_: review;
-`src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
+it, risks included: the chart of their matrix, always drawn between the cards and the grid
+(US-3810), makes the page scroll to the grid, and the totals stay in the window once it is reached
+(#1252). _Check_: review; `src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
 
 ### Grids
 

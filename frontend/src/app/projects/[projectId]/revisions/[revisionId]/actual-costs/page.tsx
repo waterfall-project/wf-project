@@ -189,7 +189,6 @@ function CostsHeader({ exchanges }: { readonly exchanges: string | undefined }) 
     <PageHeader
       title={t("functions.actualCosts")}
       icon={FUNCTION_ICONS.actual_costs}
-      density={FUNCTION_DENSITY.actual_costs}
       actions={
         exchanges === undefined ? undefined : (
           <CommandTooltip label={t(EXCHANGES.label)} help={t("commands.exchanges.help")}>

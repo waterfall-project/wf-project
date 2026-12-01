@@ -86,13 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 function AuditHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("auditLog")}
-      icon={FUNCTION_ICONS.audit_log}
-      density={FUNCTION_DENSITY.audit_log}
-    />
-  );
+  return <PageHeader title={t("auditLog")} icon={FUNCTION_ICONS.audit_log} />;
 }
 
 /**
