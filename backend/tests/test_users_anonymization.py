@@ -30,6 +30,7 @@ from waterfall.core.users.interface import (
     anonymize_account,
     inscribe_password_link,
     lock_account_for_change,
+    no_judge,
 )
 from waterfall.platform.audit import Act, AuditActor, AuditObject, Inscription, record
 from waterfall.platform.database import Database, utc_now
@@ -202,7 +203,7 @@ def test_a_write_in_flight_while_its_author_is_anonymized_waits_and_inscribes_no
 
     def inscribe_link() -> None:
         with logging_context(correlation_id="req-paul"), database.transaction() as session:
-            inscribe_password_link(session, jeanne, Act(paul, utc_now()))
+            inscribe_password_link(session, jeanne, Act(paul, utc_now()), no_judge)
 
     with logging_context(correlation_id="req-camille"), Session(database.engine) as anonymizing:
         anonymize_account(anonymizing, paul, 0, Act(CALLER, utc_now()))
@@ -228,7 +229,7 @@ def test_an_anonymization_waits_for_a_write_in_flight_of_its_account_and_forgets
             anonymize_account(session, paul, 0, Act(CALLER, utc_now()))
 
     with logging_context(correlation_id="req-paul"), Session(database.engine) as writing:
-        inscribe_password_link(writing, jeanne, Act(paul, utc_now()))
+        inscribe_password_link(writing, jeanne, Act(paul, utc_now()), no_judge)
         anonymizing = threading.Thread(target=anonymize_paul)
         anonymizing.start()
         wait_for_a_lock(database)

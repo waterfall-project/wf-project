@@ -54,10 +54,12 @@ from waterfall.core.users.commands import (
     account_commands,
 )
 from waterfall.core.users.identity import (
+    LOCAL,
     Identity,
     IdentityChange,
     attachment_faults,
     change,
+    changed_identity,
     create_local,
     display_name,
     identity_faults,
@@ -78,7 +80,12 @@ from waterfall.core.users.listing import (
     author_order,
     find_accounts,
 )
-from waterfall.core.users.password_link import inscribe_link, lock_link_holder, not_local
+from waterfall.core.users.password_link import (
+    inscribe_link,
+    lock_link_holder,
+    no_judge,
+    not_local,
+)
 from waterfall.core.users.personal import (
     Avatar,
     change_preferences,
@@ -134,7 +141,7 @@ from waterfall.core.users.tables import UserAccount
 from waterfall.platform.errors import NOT_FOUND, ConflictError, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
     from datetime import datetime
     from uuid import UUID
 
@@ -194,6 +201,7 @@ __all__ = [
     "author_order",
     "change_account",
     "change_preferences",
+    "changes_local_address",
     "check_account_anonymization",
     "check_account_change",
     "create_local_account",
@@ -213,6 +221,7 @@ __all__ = [
     "latest_report",
     "list_accounts",
     "lock_account_for_change",
+    "no_judge",
     "note_account_change",
     "note_first_sign_in",
     "note_sessions_closed",
@@ -476,6 +485,21 @@ def change_account(
     return _account(session, change(session, user_id, sent, lock_version, act))
 
 
+def changes_local_address(session: Session, user_id: UUID, sent: IdentityChange) -> bool:
+    """Tell whether a change gives a local account another address, or refuse it if unknown (404).
+
+    The change that gives the account away: the provider mails the new address the link of a
+    forgotten password (US-3560, #3342); the names do not. The address compared as the change
+    compares it, by the same function (``changed_identity``): one sent unchanged changes nothing.
+    """
+    if sent.email is None:
+        return False
+    account = find_account(session, user_id)
+    if account is None:
+        raise NotFoundError(NOT_FOUND)
+    return account.origin == LOCAL and "email" in changed_identity(account, sent)
+
+
 def check_account_change(
     session: Session, user_id: UUID, sent: IdentityChange, lock_version: int
 ) -> tuple[Account, Mapping[str, str]]:
@@ -616,12 +640,13 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
     ]
 
 
-def password_link_holder(session: Session, user_id: UUID) -> Account:
+def password_link_holder(session: Session, user_id: UUID, judge: Callable[[], object]) -> Account:
     """Read the account a link to set its password is asked for, or refuse (404, 409).
 
-    Only a local and active account has one (WF-ADM-0140, WF-ADM-0060).
+    Only a local and active account has one (WF-ADM-0140, WF-ADM-0060). ``judge`` refuses, once
+    the account is known and before its state, what the caller may not obtain of it (US-3560).
     """
-    return _account(session, lock_link_holder(session, user_id))
+    return _account(session, lock_link_holder(session, user_id, judge))
 
 
 def password_link_not_local() -> ConflictError:
@@ -629,9 +654,13 @@ def password_link_not_local() -> ConflictError:
     return not_local()
 
 
-def inscribe_password_link(session: Session, user_id: UUID, act: Act) -> None:
+def inscribe_password_link(
+    session: Session, user_id: UUID, act: Act, judge: Callable[[], object]
+) -> None:
     """Inscribe that a link was made for an account, refused if it may no longer have one (409).
 
-    Without the token of the link, which never reaches the base (WF-SEC-0030).
+    Without the token of the link, which never reaches the base (WF-SEC-0030). ``judge`` is run
+    again under the lock of the account, before its state: a refusal it raises now is the request's
+    (US-3560).
     """
-    inscribe_link(session, user_id, act)
+    inscribe_link(session, user_id, act, judge)
