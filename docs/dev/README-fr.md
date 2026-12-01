@@ -992,16 +992,15 @@ donne au clavier l'accès aux mêmes données, par le lien du libellé de chaque
 portefeuille le tableau des plus lourds et `/portfolio/projects` y suffisent (#1253). Les axes
 restent linéaires, aux valeurs exactes (WF-IHM-0100), même si la bande de 0 à 1 % de gravité n'y
 mesure qu'une quinzaine de points : une échelle par morceaux fausserait la lecture des positions.
-Une figure qui reçoit
-`exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng` la redessine dans une
-instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa provenance
-(`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par ailleurs
-(`detail` : la base et le nœud d'organisation filtré du plan de charge), date de calcul, écrite dans
-l'heure du poste au moment de l'export — en tête, repliés à la largeur de l'image (`wrapLines`), la
-figure descendue de la hauteur de leurs lignes, sur le fond de la charte, puis libère l'instance. Un
-choix qui change ce qu'une courbe lit — les délais de paiement, la base et le nœud d'organisation du
-plan de charge — est un paramètre de l'adresse, que le serveur envoie à l'API : le front ne filtre
-ni ne décale rien.
+Une figure qui reçoit `exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng`
+la redessine dans une instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa
+provenance (`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par
+ailleurs (`detail` : la base et le nœud d'organisation filtré du plan de charge), date de calcul,
+écrite dans l'heure du poste au moment de l'export — en tête, repliés à la largeur de l'image
+(`wrapLines`), la figure descendue de la hauteur de leurs lignes, sur le fond de la charte, puis
+libère l'instance. Un choix qui change ce qu'une courbe lit — les délais de paiement, la base et le
+nœud d'organisation du plan de charge — est un paramètre de l'adresse, que le serveur envoie à
+l'API : le front ne filtre ni ne décale rien.
 
 **La présentation commune** (US-2160, #3097) : couleurs pleines ; barres minces (`bars` : la moitié
 de la place du mois, 28 points au plus), chaque part arrondie et séparée des voisines par un filet
@@ -1089,8 +1088,8 @@ rempli (`Screen fill`), la ligne des totaux de la grille reste dans la fenêtre 
 1366 et à 911 de large sur 768 de haut : `e2e/grid-frame.spec.ts` le vérifie, risques compris : le
 graphique de leur matrice, toujours dessiné entre les cartes et la grille (US-3810), fait défiler
 la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois celle-ci atteinte
-(#1252). _Contrôle_ : la revue ;
-`src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
+(#1252). _Contrôle_ : la revue ; `src/components/figures-card.dom.test.tsx`,
+`e2e/accessibility.spec.ts`.
 
 ### Les grilles
 
