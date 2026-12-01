@@ -96,7 +96,7 @@ RUN mvn --batch-mode --quiet --offline package
 
 # keycloak-config-cli, in the build nearest to this version of Keycloak it publishes (26.5.5, the last);
 # only its jar is taken.
-FROM ${WATERFALL_MIRROR}adorsys/keycloak-config-cli:6.5.1-26.5.5@sha256:0955d98c8a341898b7aa177477edf8a1e90569ae50bbe7598141c1270b773274 AS realm-applier
+FROM ${WATERFALL_MIRROR}adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2 AS realm-applier
 
 # Keycloak runs as its own unprivileged user, 1000, that of its image, said again at the end of the
 # stage: the image never runs as root, whatever its base sets.

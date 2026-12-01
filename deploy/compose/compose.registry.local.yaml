@@ -12,7 +12,7 @@ name: waterfall-production-registry
 
 services:
   registry:
-    image: ${WATERFALL_MIRROR:-}registry:3.1.0@sha256:8a7c1aae9db5028cbc1cfe83e5969d270a50e8bc0b72eef3cc5657542ec383c9
+    image: ${WATERFALL_MIRROR:-}registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
     ports:
       - "127.0.0.1::5000"
     healthcheck:
