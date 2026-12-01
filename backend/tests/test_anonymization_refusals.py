@@ -268,9 +268,10 @@ def test_an_installation_administrator_never_signed_in_is_kept_and_the_copy_not_
     assert anonymize_copy(monkeypatch, database_url, provider) == 0
     assert "installation administrator is not" not in capsys.readouterr().err
     with Session(owner) as session:
-        assert session.scalar(
-            select(UserAccount.state).where(UserAccount.id == installer.user_id)
-        ) == "active"
+        assert (
+            session.scalar(select(UserAccount.state).where(UserAccount.id == installer.user_id))
+            == "active"
+        )
 
 
 @pytest.mark.story("US-2960")
