@@ -178,7 +178,7 @@ Risk:
         — its state, its citation by a marked revision — and, for the occurrence, the revision
         that the occurrence would create; the conditions of the project and of the revision are
         on their commands (`ProjectCommand.declare_risk_occurrence`,
-        `RevisionCommand.edit_risks`). The risk of a terminal project lists none
+        `RevisionCommand.edit_risks`). The risk of a terminal project lists no command
         (US-0702/L3). A call sent despite the list is refused with its error code.
       items: { $ref: '#/RiskCommandAvailability' }
     audit: { $ref: ../common.yaml#/Audit }

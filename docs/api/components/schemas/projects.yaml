@@ -14,7 +14,9 @@ Project:
     project; its attributes of settings — description, client, inflation rate, win probability,
     order date — only with the permission to consult the project settings
     (`project_settings.read`, FBS-4.2), and are absent without it, never null, null saying "not
-    entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974).
+    entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974). This holds for every response that
+    carries a project — `createProject`, `updateProject`, `exitProject`, the designation of the
+    reference revision, as well as `listProjects` and `getProject`.
   type: object
   required:
     - project_id
@@ -148,7 +150,7 @@ CommandCondition:
     more (WF-CYC-0100, WF-CYC-0080): only the 409 `STATE_FORBIDS_OPERATION` of a direct call
     names it, in the order the operation states (US-0702/L3). No `missing_conditions` ever
     contains it — neither that of a listed command, nor that of an entry (`EntryAvailability`)
-    —, a terminal project and its objects listing no command that would modify them
+    —, a terminal project listing no command but `manage_contributors`, and its objects none
     (`Project.available_commands`); it remains in this enumeration because
     `params.missing_condition` is one of its values (#1675); `revision_draft` for every command
     that would modify a marked revision, which no longer changes (WF-DAT-0020) — every revision
@@ -265,7 +267,8 @@ CommandCondition:
     "The declaration of a risk on a main structure without a task is refused, naming the missing
     condition" (WF-RIS-0010) — the provision line would have no task in which to be placed;
     `createRisk` names it in its 409, after the state conditions of the entry of the risks,
-    `project_not_terminal` — named by the 409 alone, a terminal project listing no command —
+    `project_not_terminal` — named by the 409 alone, a terminal project listing no other command
+    than `manage_contributors` —
     then `no_background_task_running`, and before `active_provision_category`. The
     `declare_risk` command of the revision, or of the project without a current revision, states
     in advance, in this order on a non-terminal state, `no_background_task_running`,
@@ -554,14 +557,14 @@ ProjectCommand:
     create one, delete one (`createTimeline`, `deleteTimeline`): `manage_timelines`, guarded by
     `planning.write`, the permission of the planning of which they are a view (FBS-4.3.1,
     WF-PLA-0140), without being reserved to project managers, and absent from a terminal project
-    like every command (WF-CYC-0100) —; open a revision; the three exits from the lifecycle
+    like every command but `manage_contributors` (WF-CYC-0100) —; open a revision; the three exits from the lifecycle
     (`exitProject`, WF-CYC-0060), each listed as long as it can become available and absent as soon
     as it never will — "an exit that will never become available — Declare lost from In progress —
     does not appear" (Vérif of WF-CYC-0060): `complete` listed in every non-terminal state,
     unavailable before In progress, `project_in_progress` missing; `lose` listed in the Created
     state, unavailable, `project_in_pricing` missing, and in Pricing, absent from In progress
     onwards, from where no return leads to Pricing (WF-CYC-0080); `abandon` listed in every
-    non-terminal state. A terminal project lists none: no transition leaves it (WF-CYC-0080). Each
+    non-terminal state. A terminal project lists none of them: no transition leaves it (WF-CYC-0080). Each
     then names `no_background_task_running` during a background task that writes to the current
     revision or freezes it, like `update_work_breakdown`; declare an occurred risk (WF-RIS-0060) —
     guarded by `risk_occurrence` alone: the occurrence carries with it the merge it triggers and
@@ -589,8 +592,8 @@ ProjectCommand:
     `RiskCommand.update`; H-02, #1782). As soon as a revision is in progress, the command is no
     longer listed on the project, but on it. `declare_risk` follows it, as on the revision
     (`RevisionCommand.declare_risk`), and names its conditions in the same order: those of the state
-    first, `project_not_terminal` — which only the 409 names, a terminal project listing no command
-    — then `no_background_task_running`, then `at_least_one_task` and `active_provision_category`,
+    first, `project_not_terminal` — which only the 409 names, a terminal project listing no other
+    command than `manage_contributors` — then `no_background_task_running`, then `at_least_one_task` and `active_provision_category`,
     then `may_create_revision`. The revision that the declaration would create copies the last
     marked revision, and has no task if the project has no marked revision, `at_least_one_task` then
     missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s). `generate_skeleton` states in advance, as long

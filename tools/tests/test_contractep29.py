@@ -208,6 +208,9 @@ def test_the_list_of_a_terminal_project_accepts_participants_added_alone() -> No
     assert "`project_not_terminal`" in _answer("setContributors", "409")
     commands = _flat(_schema("projects.yaml", "ProjectCommand")["description"])
     assert "on a terminal project, the only command listed" in commands
+    assert "absent from a terminal project like every command (" not in commands
+    assert "A terminal project lists none:" not in commands
+    assert "absent from a terminal project\n" not in commands
 
 
 @pytest.mark.story("US-3590")
@@ -239,6 +242,8 @@ def test_the_avatar_is_served_for_the_private_cache_alone() -> None:
     answer = _operations()["getUserAvatar"]["responses"]["200"]
     header = answer["headers"]["Cache-Control"]
     assert header["schema"] == {"$ref": "../components/schemas/access.yaml#/AvatarCacheControl"}
+    # Not required yet: US-3620 makes it so (docs/api/DECISIONS.md).
+    assert header.get("required", False) is False
     named = _schema("access.yaml", "AvatarCacheControl")
     assert (named["type"], named["enum"]) == ("string", ["private"])
     assert "512 pixels" in _said("putMyAvatar")

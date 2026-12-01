@@ -538,6 +538,31 @@ def test_a_designation_that_is_not_refused_stops_the_command(
     assert counts(witness)["project"] == 0
 
 
+@pytest.mark.story("US-3630")
+@pytest.mark.requirement("WF-QUA-0040-A")
+def test_a_project_described_without_its_settings_stops_the_command(
+    tmp_path: Path,
+    witness: Database,
+    owner: Engine,
+    service_database_url: str,
+) -> None:
+    # The contract leaves the settings out of a reading without ``project_settings.read`` (#3974):
+    # the witness is read whole, and a description that lacks them cannot configure the project.
+    directory = copied_description(tmp_path)
+    path = directory / "project.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    del document["value"]["inflation_rate"]
+    path.write_text(json.dumps(document), encoding="utf-8")
+    wipe(owner)
+    install(owner)
+    before = counts(witness)
+    with captured_logs() as logs:
+        assert load(service_database_url, directory) == 1
+    (failed,) = logs.named("witness.failed")
+    assert "project.json describes the project without its settings" in failed["exception"]
+    assert counts(witness) == before
+
+
 @pytest.mark.heavy
 @pytest.mark.requirement("WF-QUA-0040-A")
 def test_a_refusal_elsewhere_than_at_the_designation_stops_the_command(

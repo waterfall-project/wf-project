@@ -13561,7 +13561,10 @@ révisions, commandes, `audit`, `lock_version` — : `description`, `client`, `o
 même règle pour ses colonnes, et son tri et sa recherche n'en lisent aucun. Exemple
 `project_planning_only`, variante contrefactuelle déclarée : Inès Roux, si son rôle ne portait que
 `planning.read` et `planning.write`, lit le projet témoin, son identité et les deux commandes que
-le planning garde. Chaque fonction du projet exige toujours sa propre permission de consulter.
+le planning garde. La règle est dite une fois, sur le schéma `Project`, et vaut pour toute réponse
+qui le porte — `createProject`, `updateProject`, `exitProject`, la désignation de la révision de
+référence, comme `listProjects` et `getProject`. Chaque fonction du projet exige toujours sa propre
+permission de consulter.
 Écarté : le projet entier, `project_settings.read` ne gardant plus que trois écrans, contre
 « chaque fonction du projet exige sa propre permission de consulter » (WF-ADM-0110).
 
