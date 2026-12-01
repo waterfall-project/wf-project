@@ -228,8 +228,10 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
     client: project.client ?? "",
     description: project.description ?? "",
     order_received_on: project.order_received_on ?? "",
-    inflation_rate: editablePercent(project.inflation_rate, locale),
-    win_probability: editablePercent(project.win_probability, locale),
+    inflation_rate:
+      project.inflation_rate === undefined ? "" : editablePercent(project.inflation_rate, locale),
+    win_probability:
+      project.win_probability === undefined ? "" : editablePercent(project.win_probability, locale),
   };
 }
 

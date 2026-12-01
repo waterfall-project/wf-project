@@ -111,7 +111,7 @@ describe("the card of the installation", () => {
       "data-does",
       "modify",
     );
-    expect(within(card).getByText(settings.company_name)).toBeVisible();
+    expect(within(card).getByText(settings.company_name ?? "")).toBeVisible();
     expect(within(card).getByText("Europe/Paris")).toBeVisible();
     expect(within(card).getAllByRole("button")).toHaveLength(1);
     expectCommandRule(container);
@@ -123,7 +123,7 @@ describe("the card of the installation", () => {
       inFrench(<InstallationCard settings={settings} installation={installation} />),
     );
     const card = screen.getByRole("region", { name: "Installation" });
-    expect(within(card).getByText(settings.company_name)).toBeVisible();
+    expect(within(card).getByText(settings.company_name ?? "")).toBeVisible();
     expect(within(card).getByText("Français")).toBeVisible();
     expect(within(card).queryByRole("button")).toBeNull();
     expectCommandRule(container);

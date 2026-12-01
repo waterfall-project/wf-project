@@ -37,8 +37,12 @@ export default async function IndicatorSettingsPage() {
       ) : (
         <>
           <SettingsHeader screen="indicator_settings" />
-          <IndexThresholdTable thresholds={settings.index_thresholds} />
-          <ReviewDelay weeks={settings.max_weeks_between_reviews} />
+          {settings.index_thresholds !== undefined && (
+            <IndexThresholdTable thresholds={settings.index_thresholds} />
+          )}
+          {settings.max_weeks_between_reviews !== undefined && (
+            <ReviewDelay weeks={settings.max_weeks_between_reviews} />
+          )}
         </>
       )}
     </Screen>

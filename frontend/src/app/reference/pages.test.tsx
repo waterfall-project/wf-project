@@ -579,7 +579,9 @@ describe("the settings of the risks and of the indicators", () => {
     // The matrix of the example is symmetric: one zone changed, at the rank of the lowest
     // probability and the highest severity, tells the order from its transposition.
     const settings = example("reference_settings") as components["schemas"]["ReferenceSettings"];
-    const matrix = { ...settings.risk_matrix, zones: settings.risk_matrix.zones.with(3, "alert") };
+    const read = settings.risk_matrix;
+    if (read === undefined) throw new Error("the example has a risk matrix");
+    const matrix = { ...read, zones: read.zones.with(3, "alert") };
     const page = rendered(<RiskZonesTable matrix={matrix} />);
     const [, highest, , , lowest] = rows(page, "Zones de la matrice de risques");
     expect(lowest).toBe("Probabilité, niveau 1 Nominal Nominal Nominal Alerte");

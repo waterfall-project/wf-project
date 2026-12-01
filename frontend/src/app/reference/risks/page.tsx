@@ -36,8 +36,12 @@ export default async function RiskSettingsPage() {
       ) : (
         <>
           <SettingsHeader screen="risk_settings" />
-          <RiskBoundsTable matrix={settings.risk_matrix} />
-          <RiskZonesTable matrix={settings.risk_matrix} />
+          {settings.risk_matrix !== undefined && (
+            <>
+              <RiskBoundsTable matrix={settings.risk_matrix} />
+              <RiskZonesTable matrix={settings.risk_matrix} />
+            </>
+          )}
         </>
       )}
     </Screen>

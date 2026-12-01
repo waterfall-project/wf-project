@@ -165,7 +165,7 @@ describe("the form of the risk matrix", () => {
           risk_matrix: {
             probability_bounds: ["0.1", "0.25", "0.5"],
             severity_bounds: ["0.02", "0.05", "0.1"],
-            zones: witness.risk_matrix.zones.with(3, "alert"),
+            zones: witness.risk_matrix?.zones.with(3, "alert"),
           },
           lock_version: 2,
         },

@@ -84,7 +84,12 @@ describe("the answers of fakeClient", () => {
 
   it("serve a body other than JSON as itself, never as a fixture", () => {
     expectTypeOf<{
-      "GET /users/{user_id}/avatar": { body: Blob; type: "image/png"; status: 200 };
+      "GET /users/{user_id}/avatar": {
+        body: Blob;
+        type: "image/png";
+        status: 200;
+        headers: { "Cache-Control": string };
+      };
     }>().toExtend<FakeAnswers>();
     expectTypeOf<{
       "GET /metrics": { body: string; type: "text/plain"; status: 200 };
@@ -180,7 +185,12 @@ describe("fakeClient", () => {
   it("serves a body other than JSON with its media type", async () => {
     const image = new Blob(["png"], { type: "image/png" });
     const client = fakeClient({
-      "GET /users/{user_id}/avatar": { body: image, type: "image/png", status: 200 },
+      "GET /users/{user_id}/avatar": {
+        body: image,
+        type: "image/png",
+        status: 200,
+        headers: { "Cache-Control": "private" },
+      },
       "GET /metrics": { body: "waterfall_up 1", type: "text/plain", status: 200 },
     });
     const params = { path: { user_id: USER } };
