@@ -254,7 +254,9 @@ describe("the home, the list of projects", () => {
   it("hands the grid the projects in the order of the server, each with its code, its state and when it was modified", async () => {
     const html = await home();
     expect(html.startsWith(`<main class="${SCREEN.airy}">`)).toBe(true);
-    expect(html).toMatch(/<h1[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Projects<\/h1>/);
+    expect(html).toMatch(
+      /<h1[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>List of projects<\/h1>/,
+    );
     expect(html).toMatch(/role="grid"[^>]*aria-label="List of projects"/);
     const [grid] = grids.props;
     // The order of the server, unsorted: the projects modified most recently first.
@@ -305,8 +307,8 @@ describe("the home, the list of projects", () => {
 
   it("says the filter by default while it applies, with Created, Pricing and In progress pressed, and lifts it by « Every state » [WF-IHM-0130]", async () => {
     const html = await home();
-    // The menu of the states, closed, says how many it retains (`CheckMenu`, #2916); the chip of the
-    // filter by default says which, and that they are the default.
+    // The menu of the states, closed, says how many it retains (`CheckMenu`, #2916); the chip of
+    // the filter by default says which, and that they are the default.
     expect(text(html)).toContain("Filter by state 3 selected");
     expect(text(html)).toContain("State: Created, Pricing, In progress (by default)");
   });
@@ -503,7 +505,7 @@ describe("the home, the list of projects", () => {
   });
 
   it("titles the tab with the list of projects", async () => {
-    expect((await generateMetadata()).title).toBe("Projects — Waterfall");
+    expect((await generateMetadata()).title).toBe("List of projects — Waterfall");
   });
 });
 
@@ -524,7 +526,7 @@ describe("the empty states of the home", () => {
     };
     const html = await home({ states: "all" });
     expect(text(html)).toMatch(
-      /^Projects Help List of projects Projects you contribute to Filter by state Every state .* You contribute to no project\.$/,
+      /^List of projects Help List of projects Projects you contribute to Filter by state Every state .* You contribute to no project\.$/,
     );
     expect(html).not.toContain('role="grid"');
   });
@@ -561,7 +563,7 @@ describe("the empty states of the home", () => {
     server.answers = { ...server.answers, "GET /projects": "projects_empty" };
     const html = await home({ is_contributor: "false", states: "all" });
     expect(text(html)).toMatch(
-      /^Projects Help List of projects Create a project Projects My projects All those you may open Filter by state Every state .* No project\.$/,
+      /^List of projects Help List of projects Create a project Projects My projects All those you may open Filter by state Every state .* No project\.$/,
     );
   });
 
@@ -588,7 +590,7 @@ describe("the empty states of the home", () => {
       const html = await home({ states: "all" });
       expect(text(html)).toMatch(
         new RegExp(
-          `^Projects Help Incomplete reference data No project can be created until the common reference data has: ${missing} List of projects Create a project The minimum reference data is incomplete\\. Filters`,
+          `^List of projects Help Incomplete reference data No project can be created until the common reference data has: ${missing} List of projects Create a project The minimum reference data is incomplete\\. Filters`,
         ),
       );
       expect(links(html).slice(0, provided.length)).toEqual(provided);
@@ -623,7 +625,7 @@ describe("the empty states of the home", () => {
     );
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(text(html)).toBe(
-      "Projects Help " +
+      "List of projects Help " +
         `Incomplete reference data No project can be created until the common reference data has: ` +
         "an active labour category an active resource role " +
         "List of projects Create a project The minimum reference data is incomplete. " +
@@ -645,7 +647,7 @@ describe("the empty states of the home", () => {
 
 describe("the home, the size of the pages of the list of projects", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await home(search);
@@ -655,12 +657,15 @@ describe("the home, the size of the pages of the list of projects", () => {
     expect(Object.fromEntries(call?.query ?? []).limit).toBe(limit);
   });
 
-  it("reads the page size kept by the account when the address asks none [WF-IHM-0060-A]", async () => {
-    kept.grids = { projects: { page_size: 25 } };
-    await home({});
-    const call = server.clients
-      .flatMap((client) => client.calls)
-      .find((each) => each.route === "GET /projects");
-    expect(Object.fromEntries(call?.query ?? []).limit).toBe("25");
-  });
+  it.each([25, 50])(
+    "reads the page size kept by the account, %i, when the address asks none [WF-IHM-0060-A]",
+    async (size) => {
+      kept.grids = { projects: { page_size: size } };
+      await home({});
+      const call = server.clients
+        .flatMap((client) => client.calls)
+        .find((each) => each.route === "GET /projects");
+      expect(Object.fromEntries(call?.query ?? []).limit).toBe(String(size));
+    },
+  );
 });

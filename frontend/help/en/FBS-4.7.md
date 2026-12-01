@@ -23,6 +23,8 @@ From top to bottom:
 
 Every figure is the server’s: the totals bear on all the lines the filters keep, never on the page alone, and the **General total** is always the sum of the **Tracked scope** and the **Excluded from the tracked scope**. The **Last import** is the project’s, whatever the filters; with no import, the date is missing. **No subproject** keeps the lines charged to the project alone. The kept columns are those of the lines retained, in the order of the imports then of the file, the same from one page to the next; their values are the file’s, sorted as text, the lines that have none coming after. The lines are ordered by default from the most recent documents to the oldest. A line is designated by its document and its item, two items of the same document making two lines. Each column the [mapping of the extraction](FBS-3.1.3.md) declares kept is one more column, under the name the file gives it; it is sorted, but enters no calculation.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
 ## Keyboard gestures
 
 - The grid is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.

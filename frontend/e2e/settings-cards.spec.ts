@@ -3,11 +3,11 @@
 /**
  * The settings of the risks and of the indicators and the correspondence of the actual costs in the
  * layout of EP-25 (US-2110/L2), measured at the two widths of the
- * harness — 1366 points, then 911, what a zoom of 150 % leaves of it: « Modifier … » outlined at the
- * right of the title of the screen, on its line; the two cards of the correspondence, its fields
- * bounded to a reading width, its save filled below them. That
- * these screens are walked entirely by the keyboard, their contrast measured in both modes and
- * nothing lost at 911 points is proven by `accessibility.spec.ts`.
+ * harness — 1366 points, then 911, what a zoom of 150 % leaves of it: « Modifier … » outlined at
+ * the right of the title of the screen, on its line; the two cards of the correspondence, its
+ * fields bounded to a reading width, its save filled below them. That these screens are walked
+ * entirely by the keyboard, their contrast measured in both modes and nothing lost at 911 points is
+ * proven by `accessibility.spec.ts`.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 

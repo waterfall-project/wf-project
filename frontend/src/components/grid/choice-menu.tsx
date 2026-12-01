@@ -5,8 +5,8 @@
  * WF-PRJ-0050), and what writes them: two instances of one submenu, a box to check for each
  * timeline of the project — and « Suivi temps/temps » for a milestone —, a radio button for each
  * sub-project — and « Aucun sous-projet ». Each applies to the rows the menu acts on, the selection
- * the row stands in or the row alone, one write per row with the version of that row; a row that does
- * not name the field it writes among those it accepts is left aside.
+ * the row stands in or the row alone, one write per row with the version of that row; a row that
+ * does not name the field it writes among those it accepts is left aside.
  *
  * A project without a timeline offers to create one, named in a dialog, to which the rows are
  * inscribed once it exists.
@@ -86,7 +86,9 @@ function Trigger({
   );
 }
 
-/** The submenu of the timelines of a task: a box for each, the time/time tracking of a milestone. */
+/**
+ * The submenu of the timelines of a task: a box for each, the time/time tracking of a milestone.
+ */
 function TimelinesMenu<Row extends GridNode>({
   choices,
   row,
@@ -279,9 +281,9 @@ export interface ChangeWritten<Row> {
 }
 
 /**
- * Write a change on each row in turn, one write per row with the version of that row (`lock_version`),
- * each answer told as it comes. The writes stop at the first refusal, which is told for its row: those
- * made stay made, and the rows after it are not written.
+ * Write a change on each row in turn, one write per row with the version of that row
+ * (`lock_version`), each answer told as it comes. The writes stop at the first refusal, which is
+ * told for its row: those made stay made, and the rows after it are not written.
  */
 export async function writeChange<Row extends GridNode>(
   structure: StructurePath,

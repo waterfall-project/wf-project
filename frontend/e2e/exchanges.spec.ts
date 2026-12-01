@@ -44,7 +44,8 @@ function beginning(text: string, rest = ""): RegExp {
 }
 
 const tracker = catalogue.tasks;
-// The button of the tracker, once a task is followed: its name goes on with a no-break space and a colon.
+// The button of the tracker, once a task is followed: its name goes on with a no-break space and a
+// colon.
 const FOLLOWING = beginning(tracker.toggle, String.raw`\s:`);
 const REPORT = beginning(catalogue.exchanges.report.title);
 // Any report, not the import's alone: the reports of the update, the merge and the occurrence open
@@ -59,7 +60,8 @@ const confirm = catalogue.exchanges.report.confirm;
 // import of an estimate in two steps (US-1550) — exported in Excel, downloaded, imported back, its
 // report read, its application confirmed —, a file that is no estimate refused before it. The
 // others keep to the fake back, which serves the examples of the operations without keeping any
-// state: the first, the lines rejected by the report of an import in two steps, and its abandonment.
+// state: the first, the lines rejected by the report of an import in two steps, and its
+// abandonment.
 //
 // The fake back serves the first example of each operation: the file deposited, its import
 // opened, its analysis under way; the report the address then names, the estimate analysed this
@@ -80,8 +82,8 @@ type Schemas = components["schemas"];
  * Ask for the export chosen, and take its file, which downloads by itself once made while the
  * screen that asked for it still shows (#3103) — by a hidden frame, the screen never left —: the
  * download, and the address of the result the frame asked for. The
- * card of its end stays in the corner of the window, its sentence and its cross, and offers the file
- * no more: served once (WF-DAT-0120).
+ * card of its end stays in the corner of the window, its sentence and its cross, and offers the
+ * file no more: served once (WF-DAT-0120).
  */
 async function exportDownloaded(
   page: Page,
@@ -153,11 +155,17 @@ test("imports a file in two steps: the report lists the lines rejected with thei
     }
     await route.fallback();
   });
-  // The screen reached by a click, compiled first; the head of the planning leads to it, the
-  // context kept.
+  // The screen reached by a click, compiled first; the menu leads to it, under the planning, the
+  // context kept (US-3790: the head of the planning carries no button for it).
   await compile(page.request, START);
   await openHydrated(page, PLANNING);
-  await page.getByRole("main").getByRole("link", { name: "Imports et exports" }).click();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Imports et exports" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Fonctions" })
+    .getByRole("link", { name: "Imports et exports", exact: true })
+    .click();
   await expect(page).toHaveURL(START);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imports et exports");
   const imports = page.getByRole("region", { name: "Importer un fichier" });
@@ -170,7 +178,8 @@ test("imports a file in two steps: the report lists the lines rejected with thei
   });
   await form.getByRole("button", { name: "Analyser le fichier" }).click();
 
-  // The report of the import the analysis opened, its lines rejected each with its tab and its motive.
+  // The report of the import the analysis opened, its lines rejected each with its tab and its
+  // motive.
   await expect(page).toHaveURL(`${START}&import=${IMPORT}`);
   const report = page.getByRole("region", {
     name: "Compte rendu de l’import « devis-avenant-2-reprise-des-essais.xlsx »",
@@ -277,12 +286,12 @@ test("exports the planning as MS Project XML, downloads it once, and imports it 
   request,
   manager,
 }) => {
-  // WF-INTF-0010-A (FLX-01): the account of the run, holding « Chef de projet » beside « Manager », exports
-  // the planning and imports the MS Project file back, to the report, on a project it created.
-  // The project manager account reaches the exchange screen; an export downloaded to the end is no
-  // longer available (WF-DAT-0120-A); the report of the analysis of the planning imported back shows no
-  // difference of dates or durations; the import confirmed is applied, its task followed in the shell.
-  // The full round trip is proved by the back's `test_msproject_export.py`.
+  // WF-INTF-0010-A (FLX-01): the account of the run, holding « Chef de projet » beside « Manager »,
+  // exports the planning and imports the MS Project file back, to the report, on a project it
+  // created. The project manager account reaches the exchange screen; an export downloaded to the
+  // end is no longer available (WF-DAT-0120-A); the report of the analysis of the planning imported
+  // back shows no difference of dates or durations; the import confirmed is applied, its task
+  // followed in the shell. The full round trip is proved by the back's `test_msproject_export.py`.
   test.skip(
     !inService,
     "the service keeps the file made and the import applied, the fake back not",
@@ -349,7 +358,8 @@ test("exports the planning as MS Project XML, downloads it once, and imports it 
   await expect(
     report.getByRole("table", { name: "Tâches datées autrement par le fichier" }),
   ).toHaveCount(0);
-  // Exported and imported by the same installation, the file bears its constants: nothing to signal.
+  // Exported and imported by the same installation, the file bears its constants: nothing to
+  // signal.
   await expect(
     report.getByText(catalogue.exchanges.report.unitConstants.split("{", 1).join("").trim()),
   ).toHaveCount(0);
@@ -702,13 +712,13 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
   // Confirmed, the application is a task; the user leaves the screen of the exchanges at once. The
   // read of the application's task by the shell (a server action carrying the sole identifier of
   // the task) waits for the test to let it, in the browser: the application is then still followed
-  // when the screen is left, however small the file, and the service itself is left to its own pace.
-  // The read held is the application's alone, the one task the confirmation starts, and the screen
-  // is left once it has been sent (#3066). Next runs the server actions of a page one at a time: a
-  // read of the analysis held before the confirmation kept the confirmation from being sent at all
-  // (#3003); and a read of the application sent after the click — the first comes two seconds after
-  // the confirmation — joined the navigation, which was then never shown (n° 15 and 16 of the
-  // defects already met, `docs/dev/typescript.md`).
+  // when the screen is left, however small the file, and the service itself is left to its own
+  // pace. The read held is the application's alone, the one task the confirmation starts, and the
+  // screen is left once it has been sent (#3066). Next runs the server actions of a page one at a
+  // time: a read of the analysis held before the confirmation kept the confirmation from being sent
+  // at all (#3003); and a read of the application sent after the click — the first comes two
+  // seconds after the confirmation — joined the navigation, which was then never shown (n° 15 and
+  // 16 of the defects already met, `docs/dev/typescript.md`).
   let release!: () => void;
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -736,7 +746,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
   await held;
   await page
     .getByRole("navigation", { name: "Fonctions" })
-    .getByRole("link", { name: "Projets", exact: true })
+    .getByRole("link", { name: "Liste des projets", exact: true })
     .click();
   await expect(page).not.toHaveURL(/\/exchanges/);
   await expect(report).toHaveCount(0);

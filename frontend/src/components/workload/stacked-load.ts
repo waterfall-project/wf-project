@@ -24,8 +24,8 @@ export interface LoadRole {
 }
 
 /**
- * A load of the API aligned for the stack: the contract names its values `hours`, or `amount`, where
- * the stack reads a `value` — the same strings, only renamed (WF-ARC-0020).
+ * A load of the API aligned for the stack: the contract names its values `hours`, or `amount`,
+ * where the stack reads a `value` — the same strings, only renamed (WF-ARC-0020).
  */
 export function alignedLoad<K extends string>(
   series: readonly {
@@ -102,7 +102,9 @@ export function monthTotals(
   };
 }
 
-/** The `[instant, value]` a point of a series holds, as ECharts hands it back; nothing otherwise. */
+/**
+ * The `[instant, value]` a point of a series holds, as ECharts hands it back; nothing otherwise.
+ */
 function pointOf(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [];
 }

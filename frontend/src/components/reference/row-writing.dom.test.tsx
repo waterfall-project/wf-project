@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The commands of a row of the reference data while a write of the row is under way (US-2180, #2260):
- * apart from `resource-commands.dom.test.tsx`, which the bound of a source file leaves no room for.
+ * The commands of a row of the reference data while a write of the row is under way (US-2180,
+ * #2260): apart from `resource-commands.dom.test.tsx`, which the bound of a source file leaves no
+ * room for.
  */
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";

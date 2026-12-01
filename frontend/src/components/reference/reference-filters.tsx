@@ -4,12 +4,12 @@
  * What the screens of the reference data filter their lists by, besides the search of each grid
  * (WF-IHM-0130): the state of each list (WF-REF-0150, `is_active` after the prefix of its grid,
  * the active objects by default); an object chosen — the node of
- * organisation, the category or the calendar of the roles, the nature of the categories, the node of
- * the accounts (`OrgNodeFilter`, `ChoiceFilter`) —; the code (`TextFilter` of the grid) and the depth
- * of the nodes. Each only changes the address, under the name of the contract after the prefix of its
- * grid, back to the first page of a list the server pages, and the server answers anew; the front
- * filters nothing. A change goes on from the address last asked (`usePendingAddress`): a sort or a
- * search under way is kept.
+ * organisation, the category or the calendar of the roles, the nature of the categories, the node
+ * of the accounts (`OrgNodeFilter`, `ChoiceFilter`) —; the code (`TextFilter` of the grid) and the
+ * depth of the nodes. Each only changes the address, under the name of the contract after the
+ * prefix of its grid, back to the first page of a list the server pages, and the server answers
+ * anew; the front filters nothing. A change goes on from the address last asked
+ * (`usePendingAddress`): a sort or a search under way is kept.
  *
  * Every prop is data — the texts are given translated —, never a function: a server component
  * hands it over (défaut n° 12 de `typescript.md`).
@@ -38,7 +38,8 @@ export interface NodeChoice {
 
 /**
  * The filter of a list by node of organisation — the roles, the accounts, the labour of the
- * portfolio —, the nodes offered in the order of the tree the server gives, each set in by its depth.
+ * portfolio —, the nodes offered in the order of the tree the server gives, each set in by its
+ * depth.
  */
 export function OrgNodeFilter({
   name,
@@ -52,9 +53,14 @@ export function OrgNodeFilter({
   readonly name: string;
   readonly nodes: readonly NodeChoice[];
   readonly chosen: string | undefined;
-  /** The parameter of the page of a list the server pages, which a node chosen takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a node chosen takes back to its
+   * first.
+   */
   readonly page?: string | undefined;
-  /** What the filter filters on, and the choice that lifts it; those of a list of roles by default. */
+  /**
+   * What the filter filters on, and the choice that lifts it; those of a list of roles by default.
+   */
   readonly label?: string;
   readonly every?: string;
 }) {
@@ -76,12 +82,12 @@ export function OrgNodeFilter({
 }
 
 /**
- * The filter of a list on the state of its objects (`is_active`, WF-REF-0150): the active ones alone —
- * the state by default —, the deactivated ones alone, or every state, which the address writes
- * (`EVERY_STATE`) so that neither the account nor the default takes its place; a button for each,
- * pressed as last asked until the server answers, then as the address shows it. Offered only to a
- * session that may read the deactivated objects: for another, the list holds the active ones alone,
- * and the filter would change nothing.
+ * The filter of a list on the state of its objects (`is_active`, WF-REF-0150): the active ones
+ * alone — the state by default —, the deactivated ones alone, or every state, which the address
+ * writes (`EVERY_STATE`) so that neither the account nor the default takes its place; a button for
+ * each, pressed as last asked until the server answers, then as the address shows it. Offered only
+ * to a session that may read the deactivated objects: for another, the list holds the active ones
+ * alone, and the filter would change nothing.
  */
 export function StateFilter({
   name,
@@ -95,7 +101,9 @@ export function StateFilter({
   readonly label: string;
   /** The state the list shows; none, every state. */
   readonly chosen: boolean | undefined;
-  /** The parameter of the page of a list the server pages, which a filter takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a filter takes back to its first.
+   */
   readonly page?: string | undefined;
 }) {
   const t = useTranslations("reference.stateFilter");

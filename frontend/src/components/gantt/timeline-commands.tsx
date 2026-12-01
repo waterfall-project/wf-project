@@ -3,25 +3,25 @@
 /**
  * The named timelines of a project, each a link to it, and their commands (FBS-4.3.1, WF-PLA-0140,
  * EP-14/L44c): a timeline created by its name, in a dialog — the form of the reference data
- * (`ReferenceForm`), the name required, no longer than the contract takes, a refusal of its field said
- * at it —; the timeline shown deleted once confirmed, its inscriptions with it, the tasks keeping
- * their dates — nothing refuses it but a terminal project (WF-DAT-0080). They follow the command
- * `manage_timelines` the project lists: absent, nothing is offered; unavailable, presented
+ * (`ReferenceForm`), the name required, no longer than the contract takes, a refusal of its field
+ * said at it —; the timeline shown deleted once confirmed, its inscriptions with it, the tasks
+ * keeping their dates — nothing refuses it but a terminal project (WF-DAT-0080). They follow the
+ * command `manage_timelines` the project lists: absent, nothing is offered; unavailable, presented
  * `aria-disabled`, the conditions it lacks read in its tooltip and, pressed, in the region of the
  * refusals, never written under it, as every command (`Command`, WF-IHM-0090-A, #3290). The choice
  * of the timeline is a row of tabs (`Tabs`), the one shown underlined; the creation, which creates,
  * is the one filled button beside it (EP-25, US-2140/L2).
  *
- * What a write did is said in a region of its own; a refusal answered once its dialog is gone, and a
- * refusal of a deletion, above the timelines (`Reactivations`). A creation adds no link: the page read
- * anew lists the timeline where the server keeps it. A deletion answered takes its link away, for as
- * long as the screen stays; when the timeline shown is the one deleted, the screen shows the first one
- * the project keeps, as the page does when its address names none it has; an answer that arrives once
- * the screen is left, or another timeline shown, moves nothing (défaut n° 1 de `typescript.md`). The
- * body of the screen, which the server draws for the timeline shown, gives way with it
- * (`TimelineBody`): to nothing while the first one left is read, to the saying that the project has
- * none once the last is deleted. Neither writes from a version: no command waits for an answer, and
- * an answer closes only the dialog it was sent from (#660, #672).
+ * What a write did is said in a region of its own; a refusal answered once its dialog is gone, and
+ * a refusal of a deletion, above the timelines (`Reactivations`). A creation adds no link: the page
+ * read anew lists the timeline where the server keeps it. A deletion answered takes its link away,
+ * for as long as the screen stays; when the timeline shown is the one deleted, the screen shows the
+ * first one the project keeps, as the page does when its address names none it has; an answer that
+ * arrives once the screen is left, or another timeline shown, moves nothing (défaut n° 1 de
+ * `typescript.md`). The body of the screen, which the server draws for the timeline shown, gives
+ * way with it (`TimelineBody`): to nothing while the first one left is read, to the saying that the
+ * project has none once the last is deleted. Neither writes from a version: no command waits for an
+ * answer, and an answer closes only the dialog it was sent from (#660, #672).
  */
 "use client";
 
@@ -115,8 +115,8 @@ export function TimelineDeletions({ children }: { readonly children: ReactNode }
 
 /**
  * Render the body of the screen the server drew for the timeline shown (`children`), as long as it
- * stands: nothing once it is deleted, while the page leads to the first one left; the saying that the
- * project has none once none is left — or none ever was.
+ * stands: nothing once it is deleted, while the page leads to the first one left; the saying that
+ * the project has none once none is left — or none ever was.
  */
 export function TimelineBody({
   timelines,
@@ -148,7 +148,10 @@ export interface TimelineChoiceProps {
   readonly hrefs: Readonly<Record<string, string>>;
 }
 
-/** Render the timelines of a project, each a link, and their commands; within the region of refusals. */
+/**
+ * Render the timelines of a project, each a link, and their commands; within the region of
+ * refusals.
+ */
 export function TimelineChoice(props: TimelineChoiceProps) {
   return (
     <Reactivations reads={[]}>
@@ -244,7 +247,8 @@ function Choice({ project, offer, timelines, shown, hrefs }: TimelineChoiceProps
   // How many times a dialog was opened: what tells an opening from the next.
   const openings = useRef(0);
   const [pending, startTransition] = useTransition();
-  // A write of the list lost once sent: the list is read anew, and this waits until it is back (US-2240).
+  // A write of the list lost once sent: the list is read anew, and this waits until it is back
+  // (US-2240).
   const reading = useListReading();
   const listed = useMemo(
     () => timelines.filter((timeline) => !deleted.has(timeline.timeline_id)),

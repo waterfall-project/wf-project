@@ -411,7 +411,8 @@ describe("the tracker of background tasks", () => {
   it("reads a task again after a read refused by 503, and tells its success without interrupting the follow-up [WF-IHM-0080-A]", async () => {
     const client = serve({
       [TASK]: [
-        // The contract has no 503 example for getBackgroundTask: borrow this one, only the status is read.
+        // The contract has no 503 example for getBackgroundTask: borrow this one, only the status
+        // is read.
         { problem: example("invitation_provider_unavailable") as Problem & { status: 503 } },
         "task_running",
         "task_succeeded",
@@ -491,7 +492,8 @@ describe("the tracker of background tasks", () => {
     expect(within(tasksRegion()).getByRole("alert")).toHaveTextContent("Cet élément existe déjà.");
     expect(within(entries()).getByText("Échouée")).toBeVisible();
     expect(relaunchButton(name)).toBeVisible();
-    // Noted once, about the task, by the follow-up: the panel opened again, its entry notes nothing.
+    // Noted once, about the task, by the follow-up: the panel opened again, its entry notes
+    // nothing.
     closeTasks();
     tasksRegion();
     const noted = readMessages().messages.filter(({ sentence }) => sentence.startsWith("Cet élé"));

@@ -141,9 +141,9 @@ function text(markup: string): string {
 
 /**
  * The comments React writes into the markup it streams, and only those: the separator of two texts
- * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`, `<!--/$-->`)
- * and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain strings, with
- * no pattern: they remove no other text.
+ * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`,
+ * `<!--/$-->`) and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain
+ * strings, with no pattern: they remove no other text.
  */
 const REACT_MARKERS = [
   "<!-- -->",
@@ -233,7 +233,7 @@ describe("the screen of the risks", () => {
   it("reads the risks and their matrix in the revision of its route, which fixes their own estimate [WF-RIS-0040-A]", async () => {
     const page = await risksAt();
     expect(page.startsWith(BANNER)).toBe(true);
-    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
     expect(queryOf(MATRIX)).toEqual({ revision_id: REVISION });
     // No risk named, no detail read.
     expect(callsTo(RISK)).toEqual([]);
@@ -313,13 +313,14 @@ describe("the screen of the risks", () => {
     );
   });
 
-  it("starts the matrix as the account kept it, folded when it kept nothing", async () => {
+  it("hands the matrix no state to fold: the chart is always drawn, whatever the account kept [US-3810]", async () => {
     await risksAt();
-    expect(matrices.props.map(({ folded }) => folded)).toEqual([true]);
-    matrices.props = [];
     server.answers = { ...server.answers, "GET /me": "me_grid_settings" };
     await risksAt();
-    expect(matrices.props.map(({ folded }) => folded)).toEqual([false]);
+    expect(matrices.props.map((props) => Object.keys(props).sort())).toEqual([
+      ["computedAt", "matrix", "provenance"],
+      ["computedAt", "matrix", "provenance"],
+    ]);
   });
 
   it("hands the grid the risks in the order of the answer, of each the fields it reads alone", async () => {
@@ -355,7 +356,7 @@ describe("the screen of the risks", () => {
     });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
-      limit: "50",
+      limit: "10",
       states: "occurred,dismissed",
       search: "armoires",
       sort_by: "provision_amount",
@@ -364,7 +365,7 @@ describe("the screen of the risks", () => {
     expect(grids.risks[0]?.query).toEqual({
       sort: { column: "provision_amount", order: "desc" },
       search: "armoires",
-      size: 50,
+      size: 10,
     });
   });
 
@@ -380,7 +381,7 @@ describe("the screen of the risks", () => {
     });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
-      limit: "50",
+      limit: "10",
       zones: "watch",
       probability_min: "0.1",
       provision_amount_min: "100000",
@@ -435,7 +436,7 @@ describe("the screen of the risks", () => {
     // A size the contract does not take is not asked: the default stands.
     server.clients = [];
     await risksAt({ limit: "7", offset: "abc" });
-    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
   });
 
   it("asks the size of the pages the account kept when the address names none, found again at the reopening [WF-IHM-0060-A]", async () => {
@@ -443,6 +444,17 @@ describe("the screen of the risks", () => {
     await risksAt();
     expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "25" });
     expect(grids.risks[0]?.query.size).toBe(25);
+  });
+
+  it("opens on 10 rows when the account chose none, and keeps a choice of 50 [WF-IHM-0060-A]", async () => {
+    await risksAt();
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
+    expect(grids.risks.at(-1)?.query.size).toBe(10);
+    server.clients = [];
+    kept.grids = { risks: { page_size: 50 } };
+    await risksAt();
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(grids.risks.at(-1)?.query.size).toBe(50);
   });
 
   it("counts the risks the answer retains, not those of its page [WF-IHM-0060-A]", async () => {
@@ -463,14 +475,14 @@ describe("the screen of the risks", () => {
 
   it("asks no sort by a column the server does not sort the risks by", async () => {
     await risksAt({ sort_by: "zone" });
-    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "50" });
+    expect(queryOf(LIST)).toEqual({ revision_id: REVISION, limit: "10" });
   });
 
   it("asks the server to sort the risks by the reestimated amount of the occurred risks, and leaves the place of its null values to it [WF-RIS-0050-A]", async () => {
     await risksAt({ sort_by: "occurred_reestimated_amount", sort_order: "desc" });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
-      limit: "50",
+      limit: "10",
       sort_by: "occurred_reestimated_amount",
       sort_order: "desc",
     });
@@ -519,8 +531,9 @@ describe("the screen of the risks", () => {
     expect(text(page)).toContain(
       "Risk reserve 850,060.00 Remaining provisions 500,000.00 Cost of the occurred risks 200.00 reestimated Reestimated cost of the occurred risks (information) 200.00 Coverage variance 349,860.00",
     );
-    // The reestimated stands in regard of the cost, in its entry, not as a term of the variance: four
-    // terms, and the entry of the cost holds both amounts, the reestimated named in full to a reader.
+    // The reestimated stands in regard of the cost, in its entry, not as a term of the variance:
+    // four terms, and the entry of the cost holds both amounts, the reestimated named in full to a
+    // reader.
     const region = regionOf(page, "Risk coverage");
     const coverage = region.slice(0, region.indexOf("</dl>"));
     expect(coverage.match(/<dt/g)).toHaveLength(4);
@@ -529,7 +542,8 @@ describe("the screen of the risks", () => {
     );
     const entry = cost.slice(0, cost.indexOf("</dd></div>"));
     expect(entry.match(/aria-label="Computed"/g)).toHaveLength(2);
-    // The bullet is a hidden element of its own, drawn by the style, not a part of the translated word.
+    // The bullet is a hidden element of its own, drawn by the style, not a part of the translated
+    // word.
     expect(entry).toMatch(/<span[^>]*aria-hidden="true"[^>]*before:content-\[[^>]*><\/span>/);
     expect(entry).toMatch(/<span aria-hidden="true">reestimated<\/span>/);
     expect(entry).toMatch(
@@ -549,7 +563,8 @@ describe("the screen of the risks", () => {
       "Probability Severity, as a share of the base of the project " +
         "0% to under 1% 1% to under 5% 5% to under 10% 10% and over",
     );
-    // The highest probability at the top, its cells as the server classes them, counting only the identified risks (#1395).
+    // The highest probability at the top, its cells as the server classes them, counting only the
+    // identified risks (#1395).
     const rows = [...matrix.matchAll(/<tr>(.*?)<\/tr>/g)].slice(2).map((row) => row[1] ?? "");
     expect(rows.map((row) => text(row))).toEqual([
       "60% and over 0 0 0 0",
@@ -598,10 +613,10 @@ describe("the screen of the risks", () => {
       page.indexOf("<dl", page.indexOf("Risque de reprise du câblage</h2>")),
     );
     expect(facts).toMatch(
-      /Severity<\/dt><dd[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Severity<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
     );
     expect(facts).toMatch(
-      /Provision<\/dt><dd[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Provision<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
     );
     // Nothing of the detail is entered.
     expect(facts).not.toContain("<input");
@@ -646,7 +661,7 @@ describe("the screen of the risks", () => {
       "State Occurred Probability 30% Severity 200.00 Reference provision 60.00 Cost at occurrence 200.00 Last review",
     );
     expect(page).toMatch(
-      /Cost at occurrence<\/dt><dd[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Cost at occurrence<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
     );
   });
 

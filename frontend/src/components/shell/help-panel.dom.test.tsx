@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The panel of the online help (US-0580): opened from the header of a screen by its button or by F1,
- * it shows the page of the code of the screen, in the language of the interface (US-0670b), read from the files of the help by the server action
- * as it reads them in production; a link shows another page in the panel, a search finds the pages
- * by their titles; Escape closes it and gives the focus back. The action is spied, so that a page
- * with raw HTML, a failure and a late answer can be served.
+ * The panel of the online help (US-0580): opened from the header of a screen by its button or by
+ * F1, it shows the page of the code of the screen, in the language of the interface (US-0670b),
+ * read from the files of the help by the server action as it reads them in production; a link shows
+ * another page in the panel, a search finds the pages by their titles; Escape closes it and gives
+ * the focus back. The action is spied, so that a page with raw HTML, a failure and a late answer
+ * can be served.
  *
  * The renderer of the Markdown, which the panel loads lazily, is loaded with this file, before any
  * test: its first loading compiles `react-markdown` and its plugins, which took more than the

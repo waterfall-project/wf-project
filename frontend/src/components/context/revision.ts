@@ -8,13 +8,13 @@
  * calculation kept (WF-IHM-0010): in the path for a function of a revision, as the parameter
  * `revision_id` for a function of the project itself. The base of a comparison is kept too, unless
  * the revision chosen is the base itself, which lifts the comparison (decision of the author of
- * 2026-11-15). Nothing else of the address is kept: a sort, a search, a structure, a risk shown name
- * what the revision left holds, which the one chosen may not.
+ * 2026-11-15). Nothing else of the address is kept: a sort, a search, a structure, a risk shown
+ * name what the revision left holds, which the one chosen may not.
  *
- * On the three grids that compare, read on the main structure, the banner offers for base the marked
- * revisions of the project but the one read (`baseOptions`, #3176): the revision the one read is a
- * copy of first, then the reference, then the others in the order the server lists them, the most
- * recent first (decision of the author of 2026-11-14, #3178).
+ * On the three grids that compare, read on the main structure, the banner offers for base the
+ * marked revisions of the project but the one read (`baseOptions`, #3176): the revision the one
+ * read is a copy of first, then the reference, then the others in the order the server lists them,
+ * the most recent first (decision of the author of 2026-11-14, #3178).
  *
  * Pure, and neither server nor client: the page reads the revisions, the choice writes the address.
  */
@@ -73,8 +73,8 @@ export function revisionHref(pathname: string, query: URLSearchParams, revisionI
   if (!context.revisionInPath || context.revisionId === undefined) {
     return pathname + contextQuery(chosen, true);
   }
-  // A function of a revision, as `readContext` reads it: `/projects/{project}/revisions/{revision}`,
-  // then the screen if any, which is kept.
+  // A function of a revision, as `readContext` reads it:
+  // `/projects/{project}/revisions/{revision}`, then the screen if any, which is kept.
   const revisionPath = (id: string) => `/projects/${context.projectId}/revisions/${id}`;
   const screen = pathname.slice(revisionPath(context.revisionId).length);
   return revisionPath(revisionId) + screen + contextQuery(chosen, false, false, true);
@@ -93,8 +93,8 @@ export function baseHref(
 }
 
 /**
- * The bases the banner offers to the revision read, among the revisions of the project as the server
- * lists them: the marked ones but the revision read — the revision it is a copy of
+ * The bases the banner offers to the revision read, among the revisions of the project as the
+ * server lists them: the marked ones but the revision read — the revision it is a copy of
  * (`source_revision_id`) first, then the reference, then the others in the order of the server.
  */
 export function baseOptions(

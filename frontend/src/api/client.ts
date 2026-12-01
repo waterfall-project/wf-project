@@ -90,12 +90,22 @@ export type ListNodesAnswer =
 /** A client of the API: what the rest of the front knows of openapi-fetch. */
 export type ApiClient = Client<ClientPaths>;
 
+/**
+ * What sends a request: `fetch`, given with the request the signal that ends the exchange — its
+ * delay run out, or its caller gone (US-3840) —, which it is to abort the request on, its answer
+ * read or not.
+ */
+export type Send = (
+  request: Request,
+  exchange: { readonly signal: AbortSignal },
+) => Promise<Response>;
+
 /** What a client needs to know: where the API is, and how to reach it. */
 export interface ApiClientOptions {
   /** The address of the API, without its prefix: `http://localhost:4010`. */
   readonly address: string;
   /** The function that sends requests; the platform's by default. */
-  readonly fetch?: (request: Request) => Promise<Response>;
+  readonly fetch?: Send;
   /**
    * The bearer token a request carries (`Authorization: Bearer …`), asked for at each request —
    * the session may have been refreshed or closed in the meantime; none when it gives none, or
@@ -170,11 +180,11 @@ export class ComponentUnreachable extends Unreachable {
 /**
  * A write whose connection the API may have lost once it had left: no answer came, and `fetch` did
  * not say the request never left — the socket closed by the other side, reset, or silent past the
- * delay undici gives an answer, or a rejection it names no better. The API may have done it before
- * the connection was lost, or be doing it still: the screen says so, and reads anew what it shows
- * before offering to do it again (US-2240). A request known not to have left — the connection
- * refused, the name of the API unknown, the connection not opened in time (`NOT_SENT`) — is the API
- * out of reach (`Unreachable`), and nothing was done.
+ * delay of a write (`WRITE_TIMEOUT_MS`, US-3840) or undici's, or a rejection it names no better.
+ * The API may have done it before the connection was lost, or be doing it still: the screen says
+ * so, and reads anew what it shows before offering to do it again (US-2240). A request known not to
+ * have left — the connection refused, the name of the API unknown, the connection not opened in
+ * time (`NOT_SENT`) — is the API out of reach (`Unreachable`), and nothing was done.
  *
  * Its digest is that of the API out of reach: a write thrown to the screen of failure, rather than
  * decoded into an outcome (`decode`, `src/api/problem.ts`), is told as before.
@@ -189,6 +199,21 @@ export class Dropped extends Unreachable {
 
 /** The methods of a read: asked again, it changes nothing on the API. */
 const READS = new Set(["GET", "HEAD"]);
+
+/**
+ * How long a read waits for the API to answer — both its sendings —, and how long its answer may
+ * stay silent once begun, before it is the API out of reach (`Unreachable`, US-3840): long past
+ * the slowest read of a screen, short of the five minutes undici would wait for an answer that
+ * does not come.
+ */
+export const READ_TIMEOUT_MS = 30_000;
+
+/**
+ * How long a write waits for the API to answer, its request sent whole within it, and how long its
+ * answer may stay silent once begun, before it is a write that may have been done (`Dropped`,
+ * US-2240, US-3840): twice a read's, a write doing more on the API.
+ */
+export const WRITE_TIMEOUT_MS = 60_000;
 
 /**
  * What the rejection of `fetch` carries when the API closed the connection before answering:
@@ -250,6 +275,123 @@ function marked(error: unknown, read: boolean): unknown {
 }
 
 /**
+ * The delay of an exchange (US-3840). Armed when the request leaves, it bounds the wait for its
+ * answer — its status and headers —, both sendings of a read. Once they have come, it is armed
+ * again only while a part of the body is awaited, and starts over at each part that comes: it
+ * bounds a body that stays silent, never one that flows — a backup or the result of a task
+ * relayed to the browser takes the time it takes. Run out, it aborts the exchange with a reason
+ * made by hand, identical to the one `AbortSignal.timeout` gives (a `DOMException` named
+ * `TimeoutError`, the same message).
+ */
+class Deadline {
+  private readonly controller = new AbortController();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private readonly delay: number) {
+    this.arm();
+  }
+
+  /** The signal the delay run out aborts. */
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+
+  /** Whether the delay ran out. */
+  get expired(): boolean {
+    return this.controller.signal.aborted;
+  }
+
+  /** Count the delay anew from now, unless it has run out. */
+  arm(): void {
+    this.stop();
+    if (!this.expired) {
+      this.timer = setTimeout(() => {
+        this.controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
+      }, this.delay);
+    }
+  }
+
+  /** Stop counting: nothing is awaited of the API. */
+  stop(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+}
+
+/**
+ * What an exchange with the API failed with, marked. An exchange its caller aborted gives the
+ * caller's reason, whatever it is — a `TypeError` included —: nothing failed, the caller left.
+ * Otherwise, the API out of reach for a read whose delay ran out (`READ_TIMEOUT_MS`), a write that
+ * may have been done for a write whose delay ran out (`WRITE_TIMEOUT_MS`) — it had left, and the
+ * API may be doing it still —, and the rejection of `fetch` as `marked` says otherwise.
+ */
+function failure(error: unknown, read: boolean, caller: AbortSignal, deadline: Deadline): unknown {
+  if (caller.aborted) {
+    return caller.reason;
+  }
+  if (deadline.expired) {
+    return read ? new Unreachable(error) : new Dropped(error);
+  }
+  return marked(error, read);
+}
+
+/** The statuses whose answer has no body, which a `Response` refuses to be made with one. */
+const NULL_BODY: ReadonlySet<number> = new Set([101, 103, 204, 205, 304]);
+
+/**
+ * The answer of the API, its body bounded by the delay of the exchange as a silence (`Deadline`),
+ * and failing as `failure` marks it: a body cut short is the API out of reach — or a write that
+ * may have been done —, never an `AbortError` the decoder would take for a defect.
+ *
+ * The answer is a copy, its body read through the one given: it keeps the status, its text, the
+ * headers, and the `url`, `redirected` and `type` of the answer, set on the copy itself — a
+ * `Response` made anew has none of its own, and a clone of the copy has them no more.
+ */
+function boundedAnswer(
+  response: Response,
+  read: boolean,
+  caller: AbortSignal,
+  deadline: Deadline,
+): Response {
+  deadline.stop();
+  const source = response.body;
+  if (source === null || NULL_BODY.has(response.status)) {
+    return response;
+  }
+  const reader = source.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      // Armed while a part is awaited alone: a reader that takes its time is not the API silent.
+      deadline.arm();
+      try {
+        const chunk = await reader.read();
+        if (chunk.done) {
+          controller.close();
+        } else {
+          controller.enqueue(chunk.value);
+        }
+      } catch (error) {
+        controller.error(failure(error, read, caller, deadline));
+      } finally {
+        deadline.stop();
+      }
+    },
+    cancel(reason) {
+      deadline.stop();
+      return reader.cancel(reason);
+    },
+  });
+  const { status, statusText, headers, url, redirected, type } = response;
+  const copy = new Response(body, { status, statusText, headers });
+  Object.defineProperties(copy, {
+    url: { value: url },
+    redirected: { value: redirected },
+    type: { value: type },
+  });
+  return copy;
+}
+
+/**
  * Send a request, the rejection of `fetch` marked as `Unreachable`. A read the API dropped the
  * connection of before answering is sent once more: a connection kept alive and closed by the API
  * at the very moment it is reused — the API closes an idle one after a delay of its own, which the
@@ -258,28 +400,41 @@ function marked(error: unknown, read: boolean): unknown {
  * marked `Dropped`, told apart from a write that did not leave. The read dropped a second time is
  * the API out of reach, and the first drop is written to the log of the server — its method and
  * path, never its query —, never passed over in silence.
+ *
+ * Each exchange is bounded by a delay (`Deadline`) — `READ_TIMEOUT_MS` for a read, both its
+ * sendings, `WRITE_TIMEOUT_MS` for a write —, joined to the signal its caller gave, if any: the
+ * wait for its answer, then each silence of its body. Past it, a read is the API out of reach, a
+ * write one that may have been done (US-3840).
  */
-function transport(send: (request: Request) => Promise<Response>, connections: Connections) {
+function transport(send: Send, connections: Connections) {
   return async (request: Request): Promise<Response> => {
     if (connections === "closed") {
       request.headers.set("Connection", "close");
     }
     const read = READS.has(request.method);
+    const caller = request.signal;
+    const deadline = new Deadline(read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+    // Given to `fetch` itself, rather than followed by a request made anew.
+    const exchange = { signal: AbortSignal.any([caller, deadline.signal]) };
     try {
       // A read keeps its request whole, to be sent again.
-      return await send(read ? request.clone() : request);
+      const response = await send(read ? request.clone() : request, exchange);
+      return boundedAnswer(response, read, caller, deadline);
     } catch (error) {
-      if (!read || !failedWith(error, DROPPED)) {
-        throw marked(error, read);
+      if (!read || caller.aborted || deadline.expired || !failedWith(error, DROPPED)) {
+        deadline.stop();
+        throw failure(error, read, caller, deadline);
       }
       // The path alone: the query may carry what the log of the server has no need of.
       const { pathname } = new URL(request.url);
       console.warn(`The API dropped the connection of ${request.method} ${pathname}`, error);
     }
+    // The delay runs on, not anew: the read sent again has what is left of it.
     try {
-      return await send(request);
+      return boundedAnswer(await send(request, exchange), read, caller, deadline);
     } catch (error) {
-      throw marked(error, read);
+      deadline.stop();
+      throw failure(error, read, caller, deadline);
     }
   };
 }
@@ -294,7 +449,7 @@ const QUERY = { array: { style: "form", explode: false } } as const;
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const baseUrl = new URL(API_PREFIX, options.address).toString();
   // The platform's fetch is looked up at each call: Next may have replaced it in the meantime.
-  const send = options.fetch ?? ((request: Request) => fetch(request));
+  const send: Send = options.fetch ?? ((request, exchange) => fetch(request, exchange));
   const fetching = transport(send, options.connections ?? "kept");
   const client = createClient<ClientPaths>({ baseUrl, fetch: fetching, querySerializer: QUERY });
   const { bearer } = options;

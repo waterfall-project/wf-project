@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A command in a cell of a dense grid — modify, deactivate, reactivate, designate by default, mark a
- * backup, restore from it —: a small button, its icon and its word, in the light border of the
+ * A command in a cell of a dense grid — modify, deactivate, reactivate, designate by default, mark
+ * a backup, restore from it —: a small button, its icon and its word, in the light border of the
  * tables and a label of normal weight (`row`, #3079), out of the order of tabulation, the grid
- * being one stop, which Enter on its cell presses (`CELL_COMMAND`). And the same command
- * when the server lists it unavailable (`UnavailableCellCommand`): marked `aria-disabled`, described
- * by the conditions it lacks, and, pressed, saying them where the list tells what it could not do
- * rather than running — the one presentation of every unavailable command of a grid (WF-IHM-0090).
+ * being one stop, which Enter on its cell presses (`CELL_COMMAND`). And the same command when the
+ * server lists it unavailable (`UnavailableCellCommand`): marked `aria-disabled`, described by the
+ * conditions it lacks, and, pressed, saying them where the list tells what it could not do rather
+ * than running — the one presentation of every unavailable command of a grid (WF-IHM-0090).
  */
 "use client";
 
@@ -24,7 +24,10 @@ import { useListReading } from "./list-reading";
 
 /** What a command of a cell says of itself, in its tooltip (`CommandTooltip`). */
 export interface CellCommandSays {
-  /** The accessible name of the command, which names the object it is about: the tooltip opens on it. */
+  /**
+   * The accessible name of the command, which names the object it is about: the tooltip opens on
+   * it.
+   */
   readonly label: string;
   /** What the command does, translated (`commands.<command>.help`). */
   readonly help: string;

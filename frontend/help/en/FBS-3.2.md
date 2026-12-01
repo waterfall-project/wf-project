@@ -26,6 +26,8 @@ A modification of the reference data touches no marked revision, which keeps the
 
 Nothing is computed here: each table shows the objects as the server holds them, and its footer says how many it keeps. The definitions of the columns of the three tables follow.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
 ## Keyboard gestures
 
 - Each table is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.

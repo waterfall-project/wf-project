@@ -348,7 +348,8 @@ describe("a block pasted from a spreadsheet", () => {
   it("applies a paste once the cell written before it answered, with the version that write reached, and keeps what the later paste answered (#421, #1224)", async () => {
     const line = held();
     const apply = held();
-    // The cell written answers the structure at the version its example gives, the paste after it at its own.
+    // The cell written answers the structure at the version its example gives, the paste after it
+    // at its own.
     const written = reached("estimate_line_entered");
     const pasted = reached("paste_applied");
     // The two versions differ: else the order of the bodies below would not tell them apart.

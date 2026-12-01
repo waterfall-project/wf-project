@@ -23,7 +23,8 @@ export const BODY_ROW = "group/row";
 
 /**
  * The background of a cell of the body: that of the card the tables are set on (#3277), never the
- * grey of the page. It is opaque, so that the rows scrolled under a pinned column do not show through.
+ * grey of the page. It is opaque, so that the rows scrolled under a pinned column do not show
+ * through.
  */
 export const CELL_BACKGROUND = "bg-card";
 

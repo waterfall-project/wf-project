@@ -159,7 +159,9 @@ function ratesAnew(...rates: readonly HourlyRate[]): RateRow[] {
 /** The place of each answer among the writes, as the grid of the rates counts them. */
 let answers = 0;
 
-/** The rate answered for a cell of the mechanical engineering, as the grid of the rates takes it. */
+/**
+ * The rate answered for a cell of the mechanical engineering, as the grid of the rates takes it.
+ */
 function rate(answered: HourlyRate) {
   return (from: RateRow) => {
     answers += 1;

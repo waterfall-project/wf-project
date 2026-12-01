@@ -3,8 +3,8 @@
 /**
  * The return of the sign-in (US-0350): Keycloak sends the browser back here with the code of the
  * authorization and the state of the request `/login` made. Only the browser that asked for it may
- * come back: it holds the cookie `/login` bound to the state (`signInCookie`), or the sign-in starts
- * again, the request untouched (RFC 9700, §4.7) — a return brought to another browser, the
+ * come back: it holds the cookie `/login` bound to the state (`signInCookie`), or the sign-in
+ * starts again, the request untouched (RFC 9700, §4.7) — a return brought to another browser, the
  * attacker's own, opens no session there. The state is then taken once from Redis — unknown,
  * already used or older than fifteen minutes, the sign-in starts again —, the code is exchanged
  * with its PKCE verifier, the ID token checked against its nonce, and the session of the front
@@ -122,8 +122,8 @@ async function returned(search: string, state: string, signIn: SignIn): Promise<
     return redirect(signIn.target, spent);
   }
   if (signedIn === undefined) {
-    // Refused: home, which offers the sign-in — or, signing out, the sign-in, nothing left to close.
-    // A short cookie says so, for home not to lead to the sign-in by itself (#2914).
+    // Refused: home, which offers the sign-in — or, signing out, the sign-in, nothing left to
+    // close. A short cookie says so, for home not to lead to the sign-in by itself (#2914).
     return signIn.signOut
       ? redirect(LOGIN_ROUTE, forgottenSessionCookie(), spent)
       : redirect(HOME, forgottenSessionCookie(), signInRefusedCookie(), spent);

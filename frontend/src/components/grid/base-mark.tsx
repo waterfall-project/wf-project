@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The mark of a cell whose value differs from the base of a comparison (WF-IHM-0150, US-2340): the
- * same for the three grids, a sign at the start of the cell — never the colour alone (WF-IHM-0070) —
- * and the value of the base, given on demand: in a tooltip while the pointer is over the cell or the
- * cell has the focus of the keyboard, and, for a reader of the screen, in the content of the cell
- * itself, after its value — the sign and that text carry the class that excludes them from a
- * selection (`select-none`), so that the browser's copy of a cell leaves them out. The grid compares
- * nothing: it marks the cell the server names (`ComparedNodeRead.base`) and shows the value the
- * server gives (WF-ARC-0020).
+ * same for the three grids, a sign at the start of the cell — never the colour alone
+ * (WF-IHM-0070) — and the value of the base, given on demand: in a tooltip while the pointer is
+ * over the cell or the cell has the focus of the keyboard, and, for a reader of the screen, in the
+ * content of the cell itself, after its value — the sign and that text carry the class that
+ * excludes them from a selection (`select-none`), so that the browser's copy of a cell leaves them
+ * out. The grid compares nothing: it marks the cell the server names (`ComparedNodeRead.base`) and
+ * shows the value the server gives (WF-ARC-0020).
  *
  * The cell is the target of the pointer and of the keyboard, not the mark: the mark follows the
  * cell it is in, by its events. Its tooltip, a Radix root, mounts while it is shown alone: a
@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 /** The sign of a cell that differs: the Greek capital of a difference. */
 const SIGN = "Δ";
@@ -79,7 +80,8 @@ export function BaseMark({
 }) {
   const t = useTranslations("grid.compared");
   const mark = useRef<HTMLSpanElement>(null);
-  // The tooltip shown is dismissed by Escape (WCAG 1.4.13) until the cell is left and reached again.
+  // The tooltip shown is dismissed by Escape (WCAG 1.4.13) until the cell is left and reached
+  // again.
   const [open, setOpen] = useCellShown(mark);
   const sign = (
     <span aria-hidden="true" className="shrink-0 font-bold text-foreground select-none">
@@ -105,7 +107,7 @@ export function BaseMark({
           sign
         )}
       </span>
-      <span className="min-w-0 truncate">{children}</span>
+      <TruncatedLabel className="min-w-0">{children}</TruncatedLabel>
       <span className="sr-only select-none">
         {t("base")} {base}
       </span>

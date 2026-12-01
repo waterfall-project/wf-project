@@ -7,8 +7,9 @@
  * task that analyses it goes to the tracker of the shell (WF-ARC-0090), and the screen shows the
  * report of the import — its analysis under way, until the tracker offers to read the screen anew.
  * Nothing is judged of the content of the file here: its format and its version are the
- * analysis' to check (WF-INTF-0070), and a refusal is told under the form (`OutcomeNotice`); its
- * size only, past the largest an import takes (§4.6.2), is refused at once. An extraction of
+ * analysis' to check (WF-INTF-0070), and a refusal is told under the form (`OutcomeNotice`) —
+ * or, the form cancelled while the file was sent, under the commands (#4902); its size only, past
+ * the largest an import takes (§4.6.2), is refused at once. An extraction of
  * actual costs declares the period it covers, if the user gives it.
  */
 "use client";
@@ -58,6 +59,11 @@ interface FileFormProps extends Omit<ImportCommandsProps, "offers" | "gap"> {
   readonly onClose: () => void;
   /** Tells whether the file is being sent, from the press to the answer, whether open or not. */
   readonly onSending: (sending: boolean) => void;
+  /**
+   * Tells the refusal of a file sent by a form cancelled meanwhile, which has no place left to tell
+   * it under: the screen of the exchanges says it, outside the form (#4902).
+   */
+  readonly onAbandoned: (outcome: Outcome<unknown>) => void;
 }
 
 /** The extraction of actual costs declares the period it covers (WF-INTF-0140, WF-CRE-0050). */
@@ -106,7 +112,7 @@ function PeriodFields({
 type FileProblem = "missing" | "tooLarge";
 
 /** Ask the file to import, deposit it, open its analysis, and show the report of the import. */
-function FileForm({ id, kind, projectId, start, onClose, onSending }: FileFormProps) {
+function FileForm({ id, kind, projectId, start, onClose, onSending, onAbandoned }: FileFormProps) {
   const t = useTranslations("exchanges.import");
   const open = useOpenImport(projectId, start);
   const field = useId();
@@ -121,8 +127,15 @@ function FileForm({ id, kind, projectId, start, onClose, onSending }: FileFormPr
   // An import lost once sent: the form waits until the screen has been read anew (US-2240).
   const reading = useReadAnew(outcome);
   const waiting = busy || reading;
+  // Whether the form is still on the screen when the answer comes: cancelled, it is unmounted and
+  // a state set here would fall into the void.
+  const mounted = useRef(false);
   useEffect(() => {
+    mounted.current = true;
     input.current?.focus();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   // The form is checked here, not by the browser: a file missing, or larger than an import
@@ -146,8 +159,14 @@ function FileForm({ id, kind, projectId, start, onClose, onSending }: FileFormPr
     setBusy(true);
     onSending(true);
     void open(asked, file).then((result) => {
-      setBusy(false);
       onSending(false);
+      if (!mounted.current) {
+        if (result.kind !== "done") {
+          onAbandoned(result);
+        }
+        return;
+      }
+      setBusy(false);
       if (result.kind === "done") {
         onClose();
       } else {
@@ -248,6 +267,9 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
   // A file is being sent: no command opens another form until the answer, as the commands of a form
   // of the risks wait for its write (`OpensForm`, #4429).
   const [sending, setSending] = useState(false);
+  // The refusal of a file whose form was cancelled while it was sent, told here, outside the form.
+  const [abandoned, setAbandoned] = useState<Outcome<unknown>>();
+  const reading = useReadAnew(abandoned);
   const buttons = useRef<Partial<Record<ExchangeKind, HTMLButtonElement | null>>>({});
   // How many times a form was opened, and which opening is open — set as it opens and closes, never
   // in an effect, which a late answer would pass before.
@@ -255,7 +277,8 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
   const current = useRef<number>(undefined);
   const closeOpening = (opened: Opened) => {
     // The answer of a file closes the form that sent it, if it is still the one open: a form
-    // cancelled meanwhile leaves nothing to close, and the focus is not taken from where the user is.
+    // cancelled meanwhile leaves nothing to close, and the focus is not taken from where the user
+    // is.
     if (current.current !== opened.opening) {
       return;
     }
@@ -268,6 +291,7 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
       closeOpening(open);
       return;
     }
+    setAbandoned(undefined);
     openings.current += 1;
     current.current = openings.current;
     setOpen({ kind, opening: openings.current });
@@ -282,7 +306,7 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
             label={t(kind)}
             help={helps(`project.${IMPORT_COMMAND[kind]}.help`)}
             icon={commandIcon(PROJECT_COMMAND_ICONS[IMPORT_COMMAND[kind]])}
-            writing={sending}
+            writing={sending || reading}
             disclosure={{
               expanded: open?.kind === kind,
               controls: form,
@@ -310,8 +334,16 @@ export function ImportCommands({ projectId, offers, start, gap }: ImportCommands
             closeOpening(open);
           }}
           onSending={setSending}
+          onAbandoned={setAbandoned}
         />
       )}
+      <OutcomeNotice
+        outcome={abandoned}
+        reading={reading}
+        onClear={() => {
+          setAbandoned(undefined);
+        }}
+      />
     </div>
   );
 }

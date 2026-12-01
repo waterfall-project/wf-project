@@ -89,7 +89,9 @@ function grid(config: Config, preferences?: GridPreferences, caption = "3 lignes
   );
 }
 
-/** Render a grid in a frame the test sizes, so that its rows are rendered, and what it reads of it. */
+/**
+ * Render a grid in a frame the test sizes, so that its rows are rendered, and what it reads of it.
+ */
 function renderGrid(config: Config, preferences?: GridPreferences, caption?: string) {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
   const { container } = render(grid(config, preferences, caption));
@@ -306,7 +308,8 @@ describe("the lines and the tint of the rows of a grid (#3075)", () => {
 
 describe("the caption of the totals (#3072)", () => {
   it("spans the columns after it with no figure, stuck over the pinned columns alone, its words at the start of its column [WF-IHM-0060-A]", () => {
-    // The label pinned, then a category, a role and a quantity, which have no total, then the hours.
+    // The label pinned, then a category, a role and a quantity, which have no total, then the
+    // hours.
     const { totals } = renderGrid(ESTIMATE_GRID);
     const caption = totals.find((cell) => cell.textContent === "3 lignes");
     expect(caption).toHaveAttribute("colspan", "4");

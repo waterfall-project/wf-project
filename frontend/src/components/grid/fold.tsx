@@ -23,7 +23,8 @@
  *
  * While a comparison is read, « Écarts seulement » folds away the rows without difference
  * (WF-IHM-0170, US-2360): a state kept with the folds, under the same key — nothing asked of the
- * server, nothing in the address —, on and the rows of the runs unfolded since (`difference-fold.ts`).
+ * server, nothing in the address —, on and the rows of the runs unfolded since
+ * (`difference-fold.ts`).
  */
 "use client";
 
@@ -102,8 +103,8 @@ const read = new Map<string, { readonly raw: string | null; readonly state: Fold
 const listeners = new Set<() => void>();
 
 /**
- * What a grid keeps under a key, if anything: in memory first — what the storage refused, newer than
- * what it held before —, in the storage of the tab otherwise.
+ * What a grid keeps under a key, if anything: in memory first — what the storage refused, newer
+ * than what it held before —, in the storage of the tab otherwise.
  */
 function rawOf(key: string): string | null {
   const kept = memory.get(key);
@@ -243,7 +244,9 @@ export function treeIndex<Row>(
   };
 }
 
-/** The rows that stay once some are folded: those under no row folded, in the order of the answer. */
+/**
+ * The rows that stay once some are folded: those under no row folded, in the order of the answer.
+ */
 export function unfoldedRows<Row>(
   rows: readonly Row[],
   rowKey: (row: Row) => string,
@@ -303,8 +306,8 @@ export interface GridFoldOptions<Row> {
   /** What the grid keeps its folds for besides itself: the revision it reads. */
   readonly scope: string | undefined;
   /**
-   * What the reading asked of the server besides its fields and its sort — the search, the filters —,
-   * as it was sent; none, or nothing in it, for a reading not narrowed.
+   * What the reading asked of the server besides its fields and its sort — the search, the
+   * filters —, as it was sent; none, or nothing in it, for a reading not narrowed.
    */
   readonly narrowing: Readonly<Record<string, unknown>> | undefined;
   /**
@@ -329,7 +332,9 @@ export interface GridFold<Row> {
   readonly collapsed: ReadonlySet<string>;
   /** The folding of the rows without difference, while a comparison is read; none otherwise. */
   readonly differences: DifferenceFold | undefined;
-  /** The rows that would stay, folded otherwise — the rows without difference as they are, unsaid. */
+  /**
+   * The rows that would stay, folded otherwise — the rows without difference as they are, unsaid.
+   */
   readonly shownWith: (
     collapsed: ReadonlySet<string>,
     differences?: DifferenceFold,
@@ -342,8 +347,8 @@ export interface GridFold<Row> {
    */
   readonly keepShown: (keys: readonly string[]) => void;
   /**
-   * Unfold the rows above a row, from what the session keeps now, and keep it: the rows folded then;
-   * none for a row the answer does not hold.
+   * Unfold the rows above a row, from what the session keeps now, and keep it: the rows folded
+   * then; none for a row the answer does not hold.
    */
   readonly reveal: (key: string) => ReadonlySet<string> | undefined;
 }
@@ -356,7 +361,9 @@ function narrowingKey(narrowing: Readonly<Record<string, unknown>> | undefined):
   return said.length === 0 ? "" : JSON.stringify(said);
 }
 
-/** Whether a reading is narrowed: it asked a search or a filter, and may leave rows of the plan out. */
+/**
+ * Whether a reading is narrowed: it asked a search or a filter, and may leave rows of the plan out.
+ */
 export function isNarrowed(narrowing: Readonly<Record<string, unknown>> | undefined): boolean {
   return narrowingKey(narrowing) !== "";
 }
@@ -545,8 +552,8 @@ function readLayout(): void {
  * typed, and, when it is none of the folding, the one the key bears in the layout the browser tells
  * (`getLayoutMap`) — Option on a Mac types another character than the key bears. Never by the place
  * alone, which bears another character on another layout. The numeric keypad types the same
- * characters whatever the layout. Without the layout — Safari, Firefox on a Mac —, Option with a key
- * types another character, which nothing reads: the menu of the cells folds there (`CellMenu`).
+ * characters whatever the layout. Without the layout — Safari, Firefox on a Mac —, Option with a
+ * key types another character, which nothing reads: the menu of the cells folds there (`CellMenu`).
  */
 export function foldShortcut(
   event: {
@@ -631,14 +638,16 @@ export interface FoldCommandsOptions<Row> {
   /** The label of a row, which the menu names the row it folds by. */
   readonly labelOf: (row: Row) => string;
   /**
-   * The row the address targets (`planning-target.ts`): once the page is hydrated, the rows above it
-   * unfold and the active cell goes to it, the focus with it — once for each target the grid is
+   * The row the address targets (`planning-target.ts`): once the page is hydrated, the rows above
+   * it unfold and the active cell goes to it, the focus with it — once for each target the grid is
    * mounted with. None, and nothing is aimed at.
    */
   readonly target?: string | undefined;
 }
 
-/** How a grid folds its tree: what its cells read, its keys, its bar; nothing for a grid no tree. */
+/**
+ * How a grid folds its tree: what its cells read, its keys, its bar; nothing for a grid no tree.
+ */
 export interface FoldCommands {
   /** The role of the grid: a tree grid, when its tree folds. */
   readonly role: "grid" | "treegrid";
@@ -652,7 +661,8 @@ export interface FoldCommands {
 
 /**
  * The folding the menu of a cell offers (`CellMenu`), which works in every browser, where the keys
- * of the folding do not (`foldShortcut`): fold or unfold the row of the cell, unfold the whole tree.
+ * of the folding do not (`foldShortcut`): fold or unfold the row of the cell, unfold the whole
+ * tree.
  */
 export interface CellFolding {
   /**

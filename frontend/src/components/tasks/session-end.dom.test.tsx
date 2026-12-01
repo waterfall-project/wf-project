@@ -110,8 +110,8 @@ describe("what a session leaves in the tab for the next (#1180)", () => {
       ),
     );
     expect(screen.getByRole("link", { name: "Se connecter" })).toBeVisible();
-    // Only the sentence that tells the session over stays; what the session wrote, and whose it was,
-    // are gone from the tab, for whoever signs in next.
+    // Only the sentence that tells the session over stays; what the session wrote, and whose it
+    // was, are gone from the tab, for whoever signs in next.
     expect(told()).not.toContain(LEFT);
     expect(window.sessionStorage.getItem(MESSAGES_KEY)).not.toContain(LEFT);
     expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();

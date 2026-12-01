@@ -318,7 +318,8 @@ describe("the selection of rows by their handles", () => {
 describe("the moves of a selection", () => {
   it("indents the group of tasks selected under the task above the first one, from the keys [WF-PLA-0080-A]", async () => {
     // L'indentation d'un groupe de tâches déplace le groupe entier sous la tâche précédente : the
-    // selection of « Pupitres opérateurs » and « Revue de conception » goes under « Études de détail ».
+    // selection of « Pupitres opérateurs » and « Revue de conception » goes under « Études de
+    // détail ».
     const client = serve();
     render(planningGrid());
     fireEvent.click(handleAt(DESKS));
@@ -426,7 +427,10 @@ describe("the moves through the reading anew they ask", () => {
     await focus(cellAt(REVIEW, "label"));
     await userEvent.keyboard(UP);
     await screen.findByText("« Revue de conception » montée d’un rang.");
-    await userEvent.keyboard(DOWN);
+    // The key is said refused (US-3700), which renders while the reading suspends: it is awaited.
+    await act(async () => {
+      await userEvent.keyboard(DOWN);
+    });
     expect(moved(client)).toHaveLength(1);
     // The key is taken, and the active cell stays where it was; the grid says it is busy.
     expect(cellAt(REVIEW, "label")).toHaveFocus();
@@ -514,8 +518,9 @@ describe("the moves through the reading anew they ask", () => {
   });
 
   it("leaves AltGr, Shift and an arrow to the grid, which moves the active cell and nothing else [WF-IHM-0100-A]", async () => {
-    // Chaque écran se parcourt entièrement au clavier et le focus reste visible : AltGr and an arrow
-    // go on through the grid, as the arrows do. AltGr is Ctrl and Alt together, which the document of the tests says held as a browser does.
+    // Chaque écran se parcourt entièrement au clavier et le focus reste visible : AltGr and an
+    // arrow go on through the grid, as the arrows do. AltGr is Ctrl and Alt together, which the
+    // document of the tests says held as a browser does.
     const client = serve();
     render(planningGrid());
     await focus(cellAt(DESKS, "label"));
@@ -525,8 +530,8 @@ describe("the moves through the reading anew they ask", () => {
   });
 
   it("gives the focus back to the row moved only within the grid: a field that took it as the reading came keeps it [WF-IHM-0100-A]", async () => {
-    // Chaque écran se parcourt entièrement au clavier et le focus reste visible : the focus gone out
-    // of the grid is not taken back from where the user went.
+    // Chaque écran se parcourt entièrement au clavier et le focus reste visible : the focus gone
+    // out of the grid is not taken back from where the user went.
     holdReading(router.refresh);
     serve();
     const field = (shown: boolean) => (shown ? <input aria-label="Champ" autoFocus /> : null);

@@ -23,6 +23,8 @@ Read as cash-out, the curve becomes **Cumulative cash-out of the portfolio**: ea
 
 Each point is the sum of the points of the projects, as the server calculates it; nothing is summed nor shifted in the browser. The curve of the actual cost rises by steps, at the date of each document. A value the server cannot calculate leaves a gap in its curve, and its row of the table says why. The curves are told apart without their colour: each is named at its end.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover.
+
 ## Keyboard gestures
 
 - `Tab` goes through the filters and the commands of the charts; the table of the values, wider than the window, scrolls with the keyboard.

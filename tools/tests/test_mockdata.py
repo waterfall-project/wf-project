@@ -164,6 +164,7 @@ def test_every_volume_is_an_example_of_the_contract(volumes: dict[str, Any]) -> 
         "hourly_rates.json",
         "nodes_thousand.json",
         "portfolio_cost_structure.json",
+        "portfolio_cost_structure_hourly_rate_missing.json",
         "portfolio_performance.json",
         "portfolio_projects.json",
         "portfolio_projects_filtered.json",
@@ -446,6 +447,49 @@ def test_the_parts_of_the_cost_structure_sum_to_their_totals(volumes: dict[str, 
     assert total(part["amount"] for part in structure["labor_by_org_node"]) == Decimal(
         labor["amount"]
     )
+
+
+@pytest.mark.requirement("WF-DEV-0010-A")
+@pytest.mark.requirement("WF-PTF-0080-A")
+def test_the_cost_structure_without_the_witness_rate_names_the_missing_rate(
+    volumes: dict[str, Any],
+) -> None:
+    structure = volumes["portfolio_cost_structure_hourly_rate_missing.json"]["value"]
+    complete = volumes["portfolio_cost_structure.json"]["value"]
+    cabling = next(
+        role["org_node_id"]
+        for role in mockwitness.fixture("resource_roles")["items"]
+        if role["resource_role_id"] == mockwitness.CABLE_FITTER
+    )
+    carriers = {mockstructure.LABOR, cabling}
+    absent = [
+        {
+            "cost_category_id": mockwitness.ELECTRICAL_ENGINEERING,
+            "label": "Ingénierie électrique",
+            "year": 2026,
+        }
+    ]
+    for name in ("budget_by_cost_type", "remaining_by_cost_type", "labor_by_org_node"):
+        for part in structure[name]:
+            share = part["share"]
+            assert share["is_computable"] is False
+            assert share["value"] is None
+            assert share["reason"] == "hourly_rate_missing"
+            if part["key"] in carriers:
+                assert share["params"] == {"missing_rates": absent}
+            else:
+                assert "params" not in share
+    labour = structure["budget_by_cost_type"][0]
+    assert labour["label"] == "Main-d'œuvre"
+    assert Decimal(labour["amount"]) < Decimal(complete["budget_by_cost_type"][0]["amount"])
+    by_node = {part["key"]: Decimal(part["amount"]) for part in structure["labor_by_org_node"]}
+    assert by_node[cabling] == Decimal("0.00")
+    assert sum(by_node.values()) == Decimal(labour["amount"])
+
+
+def test_the_cost_structure_without_the_witness_rate_needs_the_witness() -> None:
+    with pytest.raises(ValueError, match="witness"):
+        mockportfolio.portfolio_cost_structure_missing_rate([])
 
 
 def test_the_heaviest_risks_are_those_of_projects_of_the_list(volumes: dict[str, Any]) -> None:

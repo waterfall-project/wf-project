@@ -94,8 +94,8 @@ export interface OutcomeNoticeProps {
    */
   readonly onDismissed?: (() => void) | undefined;
   /**
-   * The identifier of its sentence, for what it describes besides — the cell of a grid whose write it
-   * refused —; one of its own otherwise.
+   * The identifier of its sentence, for what it describes besides — the cell of a grid whose write
+   * it refused —; one of its own otherwise.
    */
   readonly id?: string | undefined;
   /**
@@ -104,13 +104,13 @@ export interface OutcomeNoticeProps {
    */
   readonly subject?: string | undefined;
   /**
-   * What a stale object (412) is read again by, in place of the reload of the screen: a command whose
-   * confirmation carries what it read — the report of a merge — reads it anew, and says so.
+   * What a stale object (412) is read again by, in place of the reload of the screen: a command
+   * whose confirmation carries what it read — the report of a merge — reads it anew, and says so.
    */
   readonly reread?: Reread | undefined;
   /**
-   * What the refusal is said to, told before its sentence inside the alert — the row of a grid it was
-   * refused at —, so that the alert is read whole.
+   * What the refusal is said to, told before its sentence inside the alert — the row of a grid it
+   * was refused at —, so that the alert is read whole.
    */
   readonly lead?: string | undefined;
   /**
@@ -168,7 +168,8 @@ export function SignIn({
   readonly returnTo?: string;
 }) {
   const t = useTranslations("outcome");
-  // A sign-in is offered where the session is found ended: nothing of it stays for the next (#1180).
+  // A sign-in is offered where the session is found ended: nothing of it stays for the next
+  // (#1180).
   useEndedSession();
   return (
     <a
@@ -208,9 +209,9 @@ function Reload({ onClear }: { readonly onClear: () => void }) {
  *
  * Once per outcome, for as long as the component that calls it stays: the same outcome rendered
  * again, or its effect run twice in development, reads nothing more. A component mounted anew with
- * the same outcome — a notice in a form closed and opened again — reads anew once more: a read, which
- * changes nothing on the API, and the outcome the notice tells is the one the command has just had.
- * A command calls it itself, where it stays mounted, rather than leave it to its notice.
+ * the same outcome — a notice in a form closed and opened again — reads anew once more: a read,
+ * which changes nothing on the API, and the outcome the notice tells is the one the command has
+ * just had. A command calls it itself, where it stays mounted, rather than leave it to its notice.
  */
 export function useReadAnew(outcome: Outcome<unknown> | undefined): boolean {
   const router = useRouter();
@@ -233,9 +234,9 @@ export function useReadAnew(outcome: Outcome<unknown> | undefined): boolean {
 }
 
 /**
- * What a notice says while the screen is read anew, out of its alert — announced once, politely, and
- * not again with the alert —: a region present while the outcome is told, so that what it says is
- * announced.
+ * What a notice says while the screen is read anew, out of its alert — announced once, politely,
+ * and not again with the alert —: a region present while the outcome is told, so that what it says
+ * is announced.
  */
 function Reading({ reading }: { readonly reading: boolean }) {
   const t = useTranslations("outcome");
@@ -246,7 +247,9 @@ function Reading({ reading }: { readonly reading: boolean }) {
   );
 }
 
-/** The screen read anew by the notice itself, its caller holding no command that would do it again. */
+/**
+ * The screen read anew by the notice itself, its caller holding no command that would do it again.
+ */
 function ReadAnew({ lost }: { readonly lost: Outcome<unknown> }) {
   return <Reading reading={useReadAnew(lost)} />;
 }
@@ -276,8 +279,8 @@ function RereadOffer({
 }
 
 /**
- * The offer to dismiss a notice, which forgets the outcome it tells — described by the sentence of its
- * notice, so that among several a reader hears which one it dismisses.
+ * The offer to dismiss a notice, which forgets the outcome it tells — described by the sentence of
+ * its notice, so that among several a reader hears which one it dismisses.
  */
 function Dismiss({ onClear, told }: { readonly onClear: () => void; readonly told: string }) {
   const t = useTranslations("outcome");
@@ -458,10 +461,10 @@ export interface NotedRefusal {
 }
 
 /**
- * Note in the history of the messages a refusal the screen tells otherwise than by a notice — at the
- * fields of a form, by the bar of the shell —, in the sentence a notice would tell it in, once, what
- * its fields refuse in a second sentence, each reason once: the same outcome told by a notice after
- * it notes nothing more. Nothing for an outcome done.
+ * Note in the history of the messages a refusal the screen tells otherwise than by a notice — at
+ * the fields of a form, by the bar of the shell —, in the sentence a notice would tell it in, once,
+ * what its fields refuse in a second sentence, each reason once: the same outcome told by a notice
+ * after it notes nothing more. Nothing for an outcome done.
  */
 export function useNoteRefusal(): (outcome: Outcome<unknown>, noted?: NotedRefusal) => void {
   const say = useSay(NO_NAMES);
@@ -483,8 +486,8 @@ export function useNoteRefusal(): (outcome: Outcome<unknown>, noted?: NotedRefus
 }
 
 /**
- * Tell of the outcome of an action; nothing on success. A refusal told is noted in the history of the
- * messages, and announced by this notice alone: the history says nothing aloud.
+ * Tell of the outcome of an action; nothing on success. A refusal told is noted in the history of
+ * the messages, and announced by this notice alone: the history says nothing aloud.
  */
 export function OutcomeNotice({
   outcome,
@@ -553,7 +556,8 @@ export function OutcomeNotice({
         )}
         {follow}
         {kind === "signed_out" ? <SignIn reauthenticate={asksIdentifiers(problem.code)} /> : null}
-        {/* Reloading forgets the outcome as dismissing it does, the focus given back the same way. */}
+        {/* Reloading forgets the outcome as dismissing it does, the focus given back the same
+           way. */}
         {kind === "stale" ? (
           reread === undefined ? (
             <Reload onClear={dismissed} />

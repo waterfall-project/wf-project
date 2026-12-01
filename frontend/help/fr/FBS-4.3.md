@@ -38,6 +38,8 @@ Le service conserve ce que vous saisissez : chaque cellule, chaque liaison, chaq
 
 Une colonne dont l’en-tête porte Σ est calculée par le serveur ; une cellule calculée est grisée et marquée Σ. Les dates d’une tâche en mode automatique, la durée et l’avancement d’une récapitulative, la marge totale sont calculés. La colonne « Chronologies » est masquée tant que vous ne l’affichez pas par **Colonnes**.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol. L’éclair de la colonne « Mode de planification » désigne le mode automatique (le crayon, le mode manuel) ; un éclair après le libellé d’une ligne dit qu’elle est issue de la survenance d’un risque. Chaque icône a son infobulle.
+
 ## Les gestes au clavier
 
 - La grille est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne, `Page préc.` et `Page suiv.` d’un écran.

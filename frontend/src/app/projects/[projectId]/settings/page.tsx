@@ -100,7 +100,6 @@ function SettingsHeader({ project }: { readonly project: Project }) {
     <PageHeader
       title={t("functions.projectSettings")}
       icon={FUNCTION_ICONS.project_settings}
-      density={FUNCTION_DENSITY.project_settings}
       subtitle={
         <span className="inline-flex items-center gap-2">
           {t("projectFacts.state")}
@@ -156,8 +155,8 @@ async function readWritable(
 
 /**
  * What the work breakdown is written from, to a session the project lets write it: the reading the
- * grid shows when it is whole, the one read whole besides when it is filtered — without a counter to
- * write from —; nothing to any other session.
+ * grid shows when it is whole, the one read whole besides when it is filtered — without a counter
+ * to write from —; nothing to any other session.
  */
 async function readWholeBreakdown(
   client: ReturnType<typeof serverClient>,

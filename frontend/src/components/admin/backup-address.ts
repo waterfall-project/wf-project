@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * What the list of the backups reads of its address (WF-IHM-0130, EP-14/L42h), under the names of
- * the contract: the sort of its grid (`sort_by`, `sort_order`, `query.ts`), its page (`offset`), and
- * its filters — the period the backups were taken in, `from` included and `to` excluded, two
+ * the contract: the sort of its grid (`sort_by`, `sort_order`, `query.ts`), its page (`offset`),
+ * and its filters — the period the backups were taken in, `from` included and `to` excluded, two
  * instants drawn from the local days of the reader (`period.ts`, `day`); their origins, `origins`,
  * and the outcomes of their verification, `verifications`, each a list of values of the contract
  * separated by commas; their marking, `is_retained`; and the bounds of their size in bytes, both
@@ -71,7 +71,9 @@ export const VERIFICATIONS = "verifications";
 /** The parameter of the address the marking filtered on goes by, as the contract names it. */
 export const IS_RETAINED = "is_retained";
 
-/** The column of the size, whose bounds the address carries (`size_bytes_min`, `size_bytes_max`). */
+/**
+ * The column of the size, whose bounds the address carries (`size_bytes_min`, `size_bytes_max`).
+ */
 export const SIZE_BYTES = "size_bytes";
 
 /**
@@ -83,7 +85,9 @@ const EVERY_ORIGIN: Readonly<Record<BackupOrigin, number>> = { manual: 0, schedu
 /** The origins a backup may have, in the order of the contract. */
 export const BACKUP_ORIGINS = Object.keys(EVERY_ORIGIN) as readonly BackupOrigin[];
 
-/** Every outcome of a verification, in the order of the contract: one added fails the type check. */
+/**
+ * Every outcome of a verification, in the order of the contract: one added fails the type check.
+ */
 const EVERY_VERIFICATION: Readonly<Record<BackupVerification, number>> = {
   pending: 0,
   passed: 1,
@@ -98,7 +102,9 @@ export const BACKUP_VERIFICATIONS = Object.keys(
 /** The sort the server gives unasked: the most recent backups first (`listBackups`). */
 export const NEWEST_FIRST: GridSort<BackupSort> = { column: "taken_at", order: "desc" };
 
-/** The list of the backups: its sort, its filters and its page — no search, the contract has none. */
+/**
+ * The list of the backups: its sort, its filters and its page — no search, the contract has none.
+ */
 export const BACKUPS_LIST: PagedList = {
   page: OFFSET_PARAMETER,
   size: LIMIT,

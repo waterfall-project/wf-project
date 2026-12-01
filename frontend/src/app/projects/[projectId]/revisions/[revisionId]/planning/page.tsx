@@ -9,9 +9,9 @@
  * the fields it shows alone (`grid-screen.ts`). The rows come in the order of the answer, with the
  * totals of the answer: a header clicked or a search entered changes the address, and this page
  * reads anew (`grid-screen.ts`). The Gantt is the last column of the grid, row for row (FBS-4.3.3).
- * Its head leads to the leaves of the planning with a screen of their own — the timelines
- * (FBS-4.3.1), the imports and exports of the project (FBS-4.3.4), the task tree (FBS-4.3.5) —, in
- * the same context.
+ * The leaves of the planning with a screen of their own — the timelines (FBS-4.3.1), the imports
+ * and exports of the project (FBS-4.3.4), the task tree (FBS-4.3.5) — are reached by the menu
+ * alone, under the planning, in the same context (US-3790): its head carries no button for them.
  *
  * On a differential, « Écarts seulement » (`DifferencesOnly`, US-0700) is written in the address,
  * said in the banner, and the server retains the nodes whose difference is added, removed or
@@ -35,12 +35,10 @@
  * conflicts — and writes it back, with no note of the mock-up.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { readOrFail, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
@@ -60,11 +58,9 @@ import { PlanningGrid, type PlanningGridProps } from "@/components/grid/planning
 import { targetTask } from "@/components/grid/planning-target";
 import type { ChoiceOption } from "@/components/grid/row-choices";
 import { AmendmentCommands } from "@/components/revisions/amendment-commands";
-import { FUNCTION_DENSITY, FUNCTION_ICONS, LEAF_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import type { PageSearchParams, ProjectContext } from "@/navigation/context";
-import { functionHref, leafOf } from "@/navigation/functions";
+import type { PageSearchParams } from "@/navigation/context";
 
 import { screenMetadata } from "../../../../../title";
 import { gridAddress, provenanceOf, readGridScreen } from "../grid-screen";
@@ -82,54 +78,21 @@ export async function generateMetadata({
 }
 
 /**
- * The leaves of the planning with a screen of their own, in the order of the FBS, each named by
- * `leafOf`, by which `make screens` knows the page leads to it.
- */
-const LEAVES = [
-  { leaf: leafOf("FBS-4.3.1"), Icon: LEAF_ICONS["FBS-4.3.1"], help: "timelines" },
-  { leaf: leafOf("FBS-4.3.4"), Icon: LEAF_ICONS["FBS-4.3.4"], help: "exchanges" },
-  { leaf: leafOf("FBS-4.3.5"), Icon: LEAF_ICONS["FBS-4.3.5"], help: "taskTree" },
-] as const;
-
-/**
- * The title of the grid, and what it holds: the structure, and its tasks retained; and the links to
- * the leaves of the planning, in the same context.
+ * The title of the grid, and what it holds: the structure, and its tasks retained.
  */
 function PlanningHeader({
   label,
   totals,
-  context,
 }: {
   readonly label: string;
   readonly totals: NodeTotals;
-  readonly context: ProjectContext;
 }) {
   const t = useTranslations();
   return (
     <PageHeader
       title={t("functions.planning")}
       icon={FUNCTION_ICONS.planning}
-      density={FUNCTION_DENSITY.planning}
       subtitle={t("planningGrid.summary", { structure: label, tasks: totals.task_count })}
-      actions={
-        <div className="flex flex-wrap gap-2">
-          {LEAVES.map(({ leaf, Icon, help }) => {
-            const href = functionHref(leaf, context);
-            return href === undefined ? null : (
-              <CommandTooltip
-                key={leaf.code}
-                label={t(leaf.label)}
-                help={t(`commands.${help}.help`)}
-              >
-                <Link href={href} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  <Icon aria-hidden="true" />
-                  {t(leaf.label)}
-                </Link>
-              </CommandTooltip>
-            );
-          })}
-        </div>
-      }
     />
   );
 }
@@ -149,8 +112,9 @@ async function readTimelines(projectId: string): Promise<readonly ChoiceOption[]
 }
 
 /**
- * The grid of the planning and its Gantt, which zooms down to the hours of a day of the installation
- * and names the project, the revision and the date of calculation in its exported image.
+ * The grid of the planning and its Gantt, which zooms down to the hours of a day of the
+ * installation and names the project, the revision and the date of calculation in its exported
+ * image.
  */
 function PlanningWithGantt({
   grid,
@@ -206,8 +170,8 @@ export default async function PlanningPage({
     screen.kind === "main"
       ? findOffer(screen.reading.revision?.available_commands ?? [], "generate_skeleton")
       : undefined;
-  // One address asked for the whole screen: the structure chosen in the banner and a sort or a filter
-  // of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
+  // One address asked for the whole screen: the structure chosen in the banner and a sort or a
+  // filter of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
   return (
     <PendingAddress>
       <ContextBanner
@@ -218,7 +182,7 @@ export default async function PlanningPage({
         difference={screen.difference}
       />
       <Screen density={FUNCTION_DENSITY.planning} fill>
-        <PlanningHeader label={screen.label} totals={screen.nodes.totals} context={at.context} />
+        <PlanningHeader label={screen.label} totals={screen.nodes.totals} />
         <AmendmentCommands
           structure={screen.structures?.read}
           version={screen.structureVersion}

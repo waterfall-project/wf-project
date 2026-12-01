@@ -5,7 +5,7 @@
  * a position written in the journey (#400): a column added to a grid moves the others, and a
  * journey that counted them would land on the wrong cell.
  */
-import type { Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * The position of each column among the cells of a row, by its heading — its accessible name, a
@@ -30,4 +30,22 @@ export async function columnsOf<K extends string>(
   );
   // Each key of the headings, given its position.
   return Object.fromEntries(entries) as Record<K, number>;
+}
+
+/**
+ * Show columns a grid hides by default — the planning hides all but the columns of use (US-3720) —
+ * by the menu « Colonnes », each by the label it has there; a column already shown stays. The menu
+ * is closed after.
+ */
+export async function showColumns(page: Page, labels: readonly string[]): Promise<void> {
+  await page.getByRole("button", { name: /^Colonnes/ }).click();
+  for (const name of labels) {
+    const item = page.getByRole("menuitemcheckbox", { name, exact: true });
+    if ((await item.getAttribute("aria-checked")) === "false") {
+      await item.click();
+    }
+    await expect(item).toHaveAttribute("aria-checked", "true");
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
 }

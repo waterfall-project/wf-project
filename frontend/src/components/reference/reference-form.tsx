@@ -2,43 +2,42 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The form that creates or modifies an object of the reference data, in a dialog over its list
- * (EP-02/L43) — or a project, its identity and its facts (EP-02/L44a), or a sub-project of a project
- * (EP-02/L44b), the settings of the risks or of the indicators (EP-14/L43e), the schedule of the
- * backups (EP-14/L43d), or a timeline of a project (EP-14/L44c) —: the fields of its kind, each by the pointer of the contract it writes
- * (`code`, `capacity/monthly_hours`), a text, a number, a whole number, a date of planning, a time of
- * day or a choice — or a value the object lists no command to change, shown fixed, read-only, and
- * sent as it is (EP-02/L42g). A field may say a note under it, which describes it: why it is fixed,
- * or why its choices are fewer — or what its value means, the note following what is typed (the
- * local time a universal one stands for). Fields that go together — the three bounds of an axis, the
- * zones of a level of probability — are set side by side under the legend of their group (`group`).
- * What goes with the fields without being one — the test of a location — follows them (`after`),
- * from what the form holds.
+ * (EP-02/L43) — or a project, its identity and its facts (EP-02/L44a), or a sub-project of a
+ * project (EP-02/L44b), the settings of the risks or of the indicators (EP-14/L43e), the schedule
+ * of the backups (EP-14/L43d), or a timeline of a project (EP-14/L44c) —: the fields of its kind,
+ * each by the pointer of the contract it writes (`code`, `capacity/monthly_hours`), a text, a
+ * number, a whole number, a date of planning, a time of day or a choice — or a value the object
+ * lists no command to change, shown fixed, read-only, and sent as it is (EP-02/L42g). A field may
+ * say a note under it, which describes it: why it is fixed, or why its choices are fewer — or what
+ * its value means, the note following what is typed (the local time a universal one stands for).
+ * Fields that go together — the three bounds of an axis, the zones of a level of probability — are
+ * set side by side under the legend of their group (`group`). What goes with the fields without
+ * being one — the test of a location — follows them (`after`), from what the form holds.
  *
  * The form is checked here before anything is asked: a field required left empty, a number that is
- * not one in the language of the reader (`parseDecimal`), a date that is none (`isPlanningDate`), is
- * said at the field, which takes the focus; and the rules that bind fields to one another (`rules`) —
- * bounds in their order, an alert below its watch, a count of copies below the retention —, judged
- * in the same sending on the fields that passed, each broken one said at the field that breaks it,
- * as the server would point at it. The rest is the
- * server's to judge: a refusal by field (422, `fields[]`, convention #293) is said at each field it
- * points at, by the sentence of its code and its parameters
- * (`problemMessage`), the first field refused taking the focus — a value already held (409
- * `ALREADY_EXISTS`, `fields[]`) too, which names the object that holds it as the list shows it
- * (`names`), by the label the refusal gives it when the list does not show it
- * (`conflicting_object_label`, EP-14/L42i), or generically without either (WF-REF-0030,
- * WF-REF-0040); any other refusal — a state that forbids the write (409) with the condition it lacks,
- * the version stale (412) with the offer to read the page anew, the API out of reach, a field the form
- * does not show — is told under the form (`OutcomeNotice`), which stays open to be corrected, without
- * what is said at the fields already.
+ * not one in the language of the reader (`parseDecimal`), a date that is none (`isPlanningDate`),
+ * is said at the field, which takes the focus; and the rules that bind fields to one another
+ * (`rules`) — bounds in their order, an alert below its watch, a count of copies below the
+ * retention —, judged in the same sending on the fields that passed, each broken one said at the
+ * field that breaks it, as the server would point at it. The rest is the server's to judge: a
+ * refusal by field (422, `fields[]`, convention #293) is said at each field it points at, by the
+ * sentence of its code and its parameters (`problemMessage`), the first field refused taking the
+ * focus — a value already held (409 `ALREADY_EXISTS`, `fields[]`) too, which names the object that
+ * holds it as the list shows it (`names`), by the label the refusal gives it when the list does not
+ * show it (`conflicting_object_label`, EP-14/L42i), or generically without either (WF-REF-0030,
+ * WF-REF-0040); any other refusal — a state that forbids the write (409) with the condition it
+ * lacks, the version stale (412) with the offer to read the page anew, the API out of reach, a
+ * field the form does not show — is told under the form (`OutcomeNotice`), which stays open to be
+ * corrected, without what is said at the fields already.
  *
  * The button that sends says the write under way. The dialog may be closed meanwhile: the answer of
  * the server is handed back all the same (`onDone`), and a refusal is told above the list, on the
- * reading the form was sent from (`useListReport`), or by the bar of the shell once the list is read
- * otherwise (#863) — what the server did is never left unsaid. The list, which tells it, holds the
- * navigations of the page while the write answers: a link pressed once the dialog is closed waits
- * for it, and is not followed when it is refused (#688). A form that writes from the version it
- * opened on tells its write under way (`onWriting`), for the command that opens it to wait for the
- * answer rather than open it anew on the version the answer replaces.
+ * reading the form was sent from (`useListReport`), or by the bar of the shell once the list is
+ * read otherwise (#863) — what the server did is never left unsaid. The list, which tells it, holds
+ * the navigations of the page while the write answers: a link pressed once the dialog is closed
+ * waits for it, and is not followed when it is refused (#688). A form that writes from the version
+ * it opened on tells its write under way (`onWriting`), for the command that opens it to wait for
+ * the answer rather than open it anew on the version the answer replaces.
  */
 "use client";
 
@@ -77,7 +76,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { isPlanningDate, parseDecimal } from "@/i18n/format";
+import { isPlanningDate, parseDecimal, typePadDecimal } from "@/i18n/format";
 import { problemMessage } from "@/i18n/problem";
 
 import type { ListForm } from "./commands";
@@ -97,9 +96,9 @@ export interface FormField {
   readonly name: string;
   readonly label: string;
   /**
-   * A text, a text of several lines, a number, a whole number — a count, sent as its digits, a sign kept: its bounds are the
-   * server's (#678) —, a date of planning, a time of day — `HH:MM` —, a choice, or a value shown
-   * fixed — read-only, by the text of its choice.
+   * A text, a text of several lines, a number, a whole number — a count, sent as its digits, a sign
+   * kept: its bounds are the server's (#678) —, a date of planning, a time of day — `HH:MM` —, a
+   * choice, or a value shown fixed — read-only, by the text of its choice.
    */
   readonly control:
     "text" | "multiline" | "number" | "whole" | "date" | "time" | "choice" | "fixed";
@@ -110,7 +109,9 @@ export interface FormField {
   readonly required?: boolean | ((draft: Draft) => boolean);
   /** The longest text the contract takes. */
   readonly maxLength?: number;
-  /** The values a choice offers, each with its text, in their order; a fixed value shown by its own. */
+  /**
+   * The values a choice offers, each with its text, in their order; a fixed value shown by its own.
+   */
   readonly choices?: readonly (readonly [string, string])[];
   /**
    * What is said under the field, which describes it: why it is fixed, or offers fewer choices; or
@@ -167,14 +168,17 @@ export interface ReferenceFormProps<T = ReferenceObject> extends Pick<
   readonly creating: boolean;
   /** What the button that sends says when it is neither « Créer » nor « Enregistrer »: a review. */
   readonly submit?: string | undefined;
-  /** The icon before it, drawn hidden from a screen reader; the one of « Créer » or « Enregistrer » when none. */
+  /**
+   * The icon before it, drawn hidden from a screen reader; the one of « Créer » or « Enregistrer »
+   * when none.
+   */
   readonly icon?: ReactElement | undefined;
   readonly fields: readonly FormField[];
   /** What the form starts from: the object modified, or nothing typed. */
   readonly initial: Draft;
   /**
-   * The names of the objects the list shows, by identifier: what names the object that holds a value
-   * already taken (409 `ALREADY_EXISTS`); none, and it is said generically.
+   * The names of the objects the list shows, by identifier: what names the object that holds a
+   * value already taken (409 `ALREADY_EXISTS`); none, and it is said generically.
    */
   readonly names?: ObjectNames | undefined;
   /**
@@ -183,12 +187,14 @@ export interface ReferenceFormProps<T = ReferenceObject> extends Pick<
    */
   readonly ask: (values: Draft) => Promise<Outcome<T>>;
   /**
-   * The rules that bind fields to one another, judged with every field checked, on the values as the
-   * contract writes them — a field refused has none, which a rule leaves unjudged —: a refusal at each
-   * field that breaks one, the field's own refusal prevailing; none, and the form asks.
+   * The rules that bind fields to one another, judged with every field checked, on the values as
+   * the contract writes them — a field refused has none, which a rule leaves unjudged —: a refusal
+   * at each field that breaks one, the field's own refusal prevailing; none, and the form asks.
    */
   readonly rules?: ((values: Draft) => ReadonlyMap<string, FieldProblem>) | undefined;
-  /** What follows the fields without being one, from what the form holds: the test of a location. */
+  /**
+   * What follows the fields without being one, from what the form holds: the test of a location.
+   */
   readonly after?: ((draft: Draft) => ReactNode) | undefined;
   /** The answer of the server as the form takes it (`ListForm.answering`). */
   readonly answering: (answer: Outcome<T>) => Outcome<T>;
@@ -360,8 +366,8 @@ function describedBy(
 }
 
 /**
- * The control of a field: a choice, its choice of none first; a value shown fixed, read-only, by the
- * text of its choice; a text, a number, a whole number or a date.
+ * The control of a field: a choice, its choice of none first; a value shown fixed, read-only, by
+ * the text of its choice; a text, a number, a whole number or a date.
  */
 function FieldControl({
   control,
@@ -375,6 +381,7 @@ function FieldControl({
   readonly choices: FormField["choices"] | undefined;
   readonly none: string;
 }) {
+  const locale = useLocale();
   if (control === "choice") {
     return (
       <NativeSelect {...props}>
@@ -400,6 +407,11 @@ function FieldControl({
       maxLength={maxLength}
       type={control === "date" || control === "time" ? control : undefined}
       inputMode={control === "number" ? "decimal" : control === "whole" ? "numeric" : undefined}
+      onKeyDown={(event) => {
+        if (control === "number") {
+          typePadDecimal(event, locale);
+        }
+      }}
     />
   );
 }
@@ -410,7 +422,10 @@ const CASES = {
   save: { icon: <Save aria-hidden="true" />, label: "save" },
 } as const;
 
-/** Render the dialog that creates or modifies an object of the reference data, a project or a sub-project. */
+/**
+ * Render the dialog that creates or modifies an object of the reference data, a project or a
+ * sub-project.
+ */
 export function ReferenceForm<T = ReferenceObject>({
   title,
   hint,
@@ -454,8 +469,8 @@ export function ReferenceForm<T = ReferenceObject>({
   const noteRefusal = useNoteRefusal();
   const controls = useRef<Partial<Record<string, ControlElement | null>>>({});
   const open = useRef(true);
-  // The field refused first, which takes the focus — a new one each time, the same field refused again
-  // taking it again.
+  // The field refused first, which takes the focus — a new one each time, the same field refused
+  // again taking it again.
   const [focused, setFocused] = useState<{ readonly name: string }>();
   useEffect(() => {
     open.current = true;
@@ -463,7 +478,8 @@ export function ReferenceForm<T = ReferenceObject>({
       open.current = false;
     };
   }, []);
-  // After the commit that says the refusal at the field: focused, the field is heard with it (#1484).
+  // After the commit that says the refusal at the field: focused, the field is heard with it
+  // (#1484).
   useEffect(() => {
     if (focused !== undefined) {
       controls.current[focused.name]?.focus();
@@ -491,8 +507,8 @@ export function ReferenceForm<T = ReferenceObject>({
       locale,
       (name) => controls.current[name]?.validity.badInput === true,
     );
-    // The rules between fields are judged in the same sending, on the fields that passed: everything
-    // refused is said at once, a field's own refusal before that of a rule.
+    // The rules between fields are judged in the same sending, on the fields that passed:
+    // everything refused is said at once, a field's own refusal before that of a rule.
     const broken = new Map([...(rules?.(values) ?? []), ...refused]);
     refuse(broken);
     if (broken.size > 0) {
@@ -530,10 +546,10 @@ export function ReferenceForm<T = ReferenceObject>({
   };
 
   /**
-   * What holds the value a field refused as already held (`ALREADY_EXISTS`): the object, by its name
-   * in the list, or by the label the refusal gives it (`conflicting_object_label`) when the list does
-   * not show it — a project, a sub-project (EP-14/L42i) —, or generically; nothing for any other
-   * refusal.
+   * What holds the value a field refused as already held (`ALREADY_EXISTS`): the object, by its
+   * name in the list, or by the label the refusal gives it (`conflicting_object_label`) when the
+   * list does not show it — a project, a sub-project (EP-14/L42i) —, or generically; nothing for
+   * any other refusal.
    */
   const holderOf = (problem: FieldProblem | undefined) => {
     if (problem?.code !== "ALREADY_EXISTS") {
@@ -547,8 +563,8 @@ export function ReferenceForm<T = ReferenceObject>({
   };
 
   /**
-   * A field: its label, its control, its note, and its refusal said under it — named after the legend
-   * of its group first, when it has one.
+   * A field: its label, its control, its note, and its refusal said under it — named after the
+   * legend of its group first, when it has one.
    */
   const field = (
     { name, label, control, required, maxLength, choices, none, note: said, invalid }: FormField,

@@ -26,6 +26,8 @@ Le graphique :
 
 Un indice du portefeuille est un rapport de sommes — la valeur acquise de tous les projets rapportée à leur coût réel, ou à leur valeur planifiée —, jamais la moyenne des indices des projets. Une valeur que le serveur ne peut pas calculer le dit, avec sa raison, et ne vaut jamais zéro ; dans le graphique, elle laisse un trou dans sa courbe. Les zones se lisent par leur signal, jamais par la seule couleur.
 
+Σ marque une valeur calculée par le serveur, en en-tête d’une colonne calculée et dans ses cellules ; une infobulle le dit au survol.
+
 ## Les gestes au clavier
 
 - `Tab` parcourt les filtres, les tables et les commandes du graphique.

@@ -408,13 +408,12 @@ exports, FBS-4.3.4, and the task tree, FBS-4.3.5, under the planning
 workload plan of the project, FBS-4.4.4, under the estimate (`…/workload`), and the Kanban,
 FBS-4.5.3, under the remaining to commit (`…/kanban`). The navigation shows it, indented under its
 function, in a list nested in the element of that function, with the guard of the leaf and in the
-same context; the screen of its function leads to it too. The platform menu renders the leaves of
-its functions the same way, the current leaf marked `aria-current`. The current link,
-`aria-current="page"`, is that of the leaf; its function, which is the path, carries
-`aria-current="true"`. Folded to icons, the bar shows only the function, marked so when the page is
-one of its leaves. `readContext` reads it as its function, and the breadcrumb places it after it,
-including a leaf of scope `platform`, in its FBS block. A leaf
-that the screen of its function shows itself, where the ergonomics put it, is a section
+same context; the screen of its function leads to it too, but for the three leaves of the planning.
+The platform menu renders the leaves of its functions the same way, the current leaf marked
+`aria-current`. The current link, `aria-current="page"`, is that of the leaf; its function, which
+is the path, carries `aria-current="true"`. Folded to icons, the bar shows only the function,
+marked so when the page is one of its leaves. `readContext` reads it as its function, and the
+breadcrumb places it after it, including a leaf of scope `platform`, in its FBS block. A leaf that the screen of its function shows itself, where the ergonomics put it, is a section
 (`sections`) of its function, addressed by the route of that function: its `code`, the role of what
 shows it (`role`: `region`, `grid`, `treegrid`, `columnheader` or `heading`) and the key of its name
 (`name`) — the work breakdown, FBS-4.2.1, is the « Work breakdown » region of the project
@@ -433,14 +432,20 @@ leaf or the route, on a leaf without a route in the table, on a code of the tabl
 function of the FBS or a leaf filed under another function than its own, on a route to which no
 page answers — the page of `[...path]`, which says « not found », answers none —, and on a leaf
 with its own screen that the page of its function does not name by `leafOf("FBS-…")`, and so
-cannot lead to. A leaf that has no screen yet would be declared, with its reason and the issue
-that follows it, in `WITHOUT_SCREEN` of `tools/src/wftools/screens.py`, empty today; the
-declaration fails as soon as the table addresses the leaf. The path `frontend/e2e/screens.spec.ts`
+cannot lead to — but for `LED_BY_THE_MENU`, the three leaves of the planning (timelines,
+imports and exports, task tree), which the menu alone leads to (US-3790, #3544). That list is
+checked against the tree of the FBS, the table and the page: it fails on a code that is neither a
+leaf of the FBS nor a leaf with its own screen in the table, and on a leaf that the page of its
+function names by `leafOf`, which must then be dropped from it; a test compares it with that of
+`frontend/e2e/screens.spec.ts`. A leaf that has no screen yet would be declared, with its reason
+and the issue that follows it, in `WITHOUT_SCREEN` of `tools/src/wftools/screens.py`, empty today;
+the declaration fails as soon as the table addresses the leaf. The path `frontend/e2e/screens.spec.ts`
 (`make e2e`, full tier) proves the links in a browser, one path per route, drawn from the table: a
 function is reached by a click on a link of the navigation — from the screen of another function
 of its block, or of a revision for a function of a project —, a leaf with its own screen by a click
-on a link of the screen of its function; the link must be visible, the route is compiled in
-advance (`compile`), and a starting project screen opens hydrated (`openHydrated`). Each screen
+on a link of the screen of its function, but for those the menu alone leads to; the link must be
+visible, the route is compiled in advance (`compile`), and a starting project screen opens hydrated
+(`openHydrated`). Each screen
 reached names its function and shows its sections. A route added to the table therefore has its
 path.
 Three scopes: outside a project; `project`, the functions of the project itself — revisions,
@@ -488,7 +493,7 @@ The shell is composed thus (`shell.tsx`, layout of the visual identity): on the 
 groups — the platform, by foldable FBS block; the project, with the list of projects and the « Back
 to the project »; the revision read —, the button that folds it at the foot; above the page, the bar
 (`top-bar.tsx`): the button that folds the sidebar, the breadcrumb
-(`frontend/src/navigation/breadcrumbs.ts`), the search — in place, without a function yet —, the
+(`frontend/src/navigation/breadcrumbs.ts`), the
 button of the panel of tasks and messages and the account menu. The folded sidebar keeps its state
 in a cookie of the front, `wf_sidebar_state`, which the root layout reads to render it so
 server-side. The layout, rendered once, does not know the address: the label of the project comes
@@ -705,7 +710,7 @@ without a revision, incomplete reference data — is shown on a named example of
 The home page, `/`, is the list of projects (`frontend/src/app/(home)/`, a route group so that it
 has its skeleton without giving one to every page): filtered by default on the projects of which
 the user is a contributor, by the filter of the contract (`is_contributor`): a filter, never a
-restriction of reading (WF-PRJ-0060). The screen is airy (`PageHeader` in `airy` density) and its
+restriction of reading (WF-PRJ-0060). The screen is airy (`Screen` in `airy` density) and its
 table sits in a card, `SectionCard` « Liste des projets », of which « Create a project » is the
 principal command, filled, at the right of the title — for a session that carries the permission to
 create a project, no other is offered it. The filter is an « My projects (by default) » chip under
@@ -760,7 +765,20 @@ the menu of a cell on its row or from the bar on the row of the active cell (`Ro
 the grid reads it filtered, the added element without an identifier; a deletion is confirmed, that
 of a work package or a work item saying that the tasks that carry it remain and lose their
 attachment (WF-PLA-0170); a refusal by field that targets the element of the dialog is said at its
-field, one that targets another names it; the subprojects, searched by the server on their code
+field, one that targets another names it; it is also reorganised in its grid (US-3700,
+WF-PLA-0170-A; `breakdown-gestures.tsx`, the adapter of the work breakdown for the engine of the
+gestures of `grid/`, and `breakdown-moves.ts`, the places): an element goes up or down by a rank
+among its siblings, from the menu of a cell and by Alt+Shift+↑/↓ — the rank is counted among the
+siblings the grid shows, those it hides, filtered, keeping their place in the tree sent —, and the
+handle of its row drags it before or after a sibling of its parent, or under an element of the
+level above (a work item under another work package, a deliverable under another work item);
+changing the parent is reserved to the handle, and no gesture changes the level of an element;
+each gesture sends the whole work breakdown with its identifiers — the tasks attached keep their
+attachment — and the counter read, waits for the writes of the commands and makes them wait for
+it (a single account, `StructureAccount`); a work item dragged under another work package is
+confirmed first, the dialog saying that the attachment of its task is removed outside the sub-tree
+of the task of the new work package, and a refusal of the server is told at the row it targeted;
+the subprojects, searched by the server on their code
 and their label (`subproject_search`), sorted by it on each column (`subproject_sort_by`) and
 filtered on their actual costs (`subproject_has_actual_costs`); the contributors, searched by the
 server on the name of the account (`contributor_search`), sorted by it on each column
@@ -975,18 +993,16 @@ keyboard, and it is said: the risks grid, on the same screen (project), gives th
 to the same data, through the link of the label of each row, and in the portfolio the table of the
 heaviest and `/portfolio/projects` suffice for it (#1253). The axes stay linear, at the exact
 values (WF-IHM-0100), even if the band from 0 to 1 % of severity measures only some fifteen points
-there: a piecewise scale would distort the reading of the positions. `folded` of `Chart` holds
-only for the initial state of the drawing — a button shows it and folds it thereafter —, and a
-later change of the prop neither folds nor unfolds it. A figure that receives `exported` offers
-the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an off-screen instance, in
-canvas rendering, at the size of an image, its title and its provenance (`useProvenance`) —
-project, revision of the calculation, what the figure is otherwise calculated on (`detail`: the
-basis and the filtered organisation node of the workload plan), calculation date, written in the
-time of the workstation at the moment of the export — at the head, wrapped to the width of the
-image (`wrapLines`), the figure moved down by the height of their lines, on the background of the
-visual identity, then releases the instance. A choice that changes what a curve reads — the
-payment terms, the basis and the organisation node of the workload plan — is a parameter of the
-address, which the server sends to the API: the front neither filters nor shifts anything.
+there: a piecewise scale would distort the reading of the positions. A figure that receives
+`exported` offers the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an
+off-screen instance, in canvas rendering, at the size of an image, its title and its provenance
+(`useProvenance`) — project, revision of the calculation, what the figure is otherwise calculated on
+(`detail`: the basis and the filtered organisation node of the workload plan), calculation date,
+written in the time of the workstation at the moment of the export — at the head, wrapped to the
+width of the image (`wrapLines`), the figure moved down by the height of their lines, on the
+background of the visual identity, then releases the instance. A choice that changes what a curve
+reads — the payment terms, the basis and the organisation node of the workload plan — is a parameter
+of the address, which the server sends to the API: the front neither filters nor shifts anything.
 
 **The common presentation** (US-2160, #3097): plain colours; slim bars (`bars`: half the room of
 the month, 28 points at most), each part rounded and parted from its neighbours by a thread of the
@@ -1072,12 +1088,13 @@ risks, the estimate, the remaining to commit, the actual costs and the two views
 performance and risks on one hand, value on the other; the banner of the reading context, an
 information band, is not one. On a filled screen (`Screen fill`), the totals row of the grid stays
 in the window under the cards, at 1366 and at 911 wide by 768 high: `e2e/grid-frame.spec.ts` checks
-it, risks included: the chart of their matrix, between the cards and the grid, starts folded
-(`folded` of `Chart`), a button shows it and folds it, because unfolded its height (288 points,
-`h-72`) does not leave the totals in the window at 768 high (#1252). _Check_: review;
-`src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
+it, risks included: the chart of their matrix, always drawn between the cards and the grid
+(US-3810), makes the page scroll to the grid, and the totals stay in the window once it is reached
+(#1252). _Check_: review; `src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
 
 ### Grids
+
+The tree of the organisation has a « N° » column for an account that modifies it: the number of a node is its place among the nodes shown, which the screen supplies by `rowNumber` since the API numbers none; it is the handle of the drag and drop (US-3710).
 
 A grid is the dense grid of `frontend/src/components/grid/` (US-0110), configured per screen: a
 `GridConfig` (`columns.ts`) names the key of its preferences, stable, its columns — key, label of
@@ -1161,7 +1178,15 @@ them, and the grid renders the rows in the order received, the totals of the res
 footer — TanStack Table records no sorted, filtered or grouped model there. On the keyboard, the
 grid is a single tab stop, its active cell, which the arrows move, header included — its buttons
 and its handles out of the tabbing —: Enter or Space on a header sorts its column, Shift and the
-arrows widen or narrow it (ARIA `grid` pattern, #182). A write refusal stays said until the user
+arrows widen or narrow it (ARIA `grid` pattern, #182). The separator between the table and the
+Gantt (`tabIndex={0}`, WF-IHM-0100-A), outside the grid, is one more tab stop, right after it: the
+arrows move it, Enter does nothing there. The planning grid has a second one, horizontal, the handle
+of the pane « Details » under it (US-3740, `details-pane.tsx`): on the pane's top edge, so that it
+covers nothing of the frame, drawn like the first, `tabIndex={0}`, one more tab stop right after
+the grid and the first separator — ArrowUp makes the pane taller, ArrowDown shorter, Enter does
+nothing there, a double click gives back its 260 points, within 120 to 800 (`details_panel` of the
+preferences of the grid, with whether the pane is open). Shift and F2 on the grid take the focus to
+the pane, opening it, Escape in the pane gives it back to the grid. A write refusal stays said until the user
 closes its notice (`OutcomeNotice`, `dismissible`), whatever succeeds after it. Only the visible
 rows are rendered (`row-window.ts`, on `@tanstack/virtual-core`): the virtualiser is read as a
 store whose snapshot is a datum, which changes only when the window moves. The React Compiler is
@@ -1441,6 +1466,18 @@ tests. The depth the task tree path asks the service for is the screen's (`DEFAU
 levels the structure has, from the first to that of its deepest summary task, which the server says
 whatever the filters (`meta.summary_depth`, #494), and shows the level asked for, or the deepest
 when asked for one beyond it (`depthShown`).
+
+The description of a task is written in the pane « Details » under the grid and its Gantt (US-3740,
+WF-PLA-0130): `details-panel.tsx`, in the pane `DenseGrid` holds (`details`, `details-pane.tsx`), which
+a button of the bar opens — its state and its height are a preference of the grid. It follows the
+task of the active row and holds the editor of Markdown (`components/markdown/`), loaded when the
+pane opens, never with the page, under a `key` of the task. The description is saved by
+`updateTaskFacet`, with the version read, when the writer leaves the field or changes row — the saves
+of a task one after the other, each from the version the one before answered —, the pane saying
+« Saved »; a refusal, a stale version (412) with the offer to read the task again, is said in the pane
+and the text typed stays. A task that bears a description shows a note icon after its name
+(`note-mark.tsx`): hovered, it previews the description formatted; clicked, it opens the pane on the
+task.
 
 The planning is wired to the service (EP-06, US-1470): the page no longer carries the note of the
 mock-up (`MockupNotice`), each cell is written by `updateTaskFacet`, the predecessors by
@@ -2563,7 +2600,19 @@ structure of an In progress project the estimate is read-only, the remaining to 
 line », « Indent », « Outdent », « Move up », « Move down », « Delete » — are in the context menu of
 the cells and on the keys Insert, Alt+Insert, Ctrl+Insert, Alt+Shift+→, Alt+Shift+←, Alt+Shift+↑,
 Alt+Shift+↓ and Ctrl+Delete (`structure-gestures.tsx`, pure rules in `structure-rules.ts`); the
-bar, held on one line, only offers the first task of a grid without a row. A creation goes through
+bar, held on one line, only offers the first task of a grid without a row. These gestures are the
+adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
+US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
+engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
+drops the rows the handles of `DenseGrid` drag. The tree of the organisation has its own adapter
+(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710): « Move under… » — which asks the
+node of arrival in a dialog — and « Place at the root », in the menu and on Alt+Shift+M and
+Alt+Shift+R, and the nodes dropped under a row by the handles of its grid, numbered by their place
+among the nodes shown — the API gives them in the order of the tree, so none is left without a number,
+whatever the filters; never before or after a sibling, and never under a deactivated node, the node
+itself or one of its descendants. Each node of a selection is written by `updateOrgNode`, one after
+the other, the first refusal stopping the others; the grid is read anew as soon as one has been
+written. A creation goes through
 a dialog that names it, and names the row under which it acts (label; for a line, category and
 quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
 `src/api/actions/nodes.ts`. A creation designates its place by the node it follows among its
@@ -3073,7 +3122,15 @@ this list does not name, or none — makes it `Dropped`, which the decoder makes
 `unreachable` with `sent`: `OutcomeNotice` says that the operation may have gone through, and reads
 the screen anew (`router.refresh`), the command unavailable until the reading is back (US-2240). The
 list is that of the codes saying nothing left: telling to do again a write that may be done is the
-error avoided.
+error avoided. Every exchange is bounded by a delay (`Deadline`), joined to the signal its caller
+gives, if any, and given to `fetch` itself: `READ_TIMEOUT_MS`, 30 seconds, for a read — both its
+sendings, the second having only what is left —, `WRITE_TIMEOUT_MS`, 60 seconds, for a write, its
+sending included. It bounds the wait for the answer, up to its headers; the body is bounded only as
+a silence: cut if it stays silent for the same delay, which starts over at each part received — a
+backup or the result of a task relayed to the browser takes the time it takes. A read past its
+delay is the API out of reach (`Unreachable`), a write past its delay is `Dropped`, as above: it had
+left (US-3840). A caller that abandons the exchange gets its own reason, whatever it is. Without
+them, undici's delays, five minutes, bounded the wait alone.
 `WATERFALL_API_CONNECTIONS` says how the server holds its connections: `kept`, or nothing,
 in production as in development; `closed`, one connection per request, closed once answered
 (`Connection: close`), which only the harness sets (« An end-to-end path »), and which the server,
@@ -4485,7 +4542,9 @@ an edge case. It is in English, like the code.
 
 _Check_: no tool judges what a comment says; the review does. The form of the
 docstrings, commented-out code and the `TODO`s — always `TODO(#12): …`, with the number of
-the issue — are checked: see « Lint, types and format ».
+the issue — are checked: see « Lint, types and format ». In the front, a comment does not
+exceed 100 columns (`@stylistic/max-len`, set on comments only: the code belongs to Prettier,
+strings, templates, regular expressions and addresses excepted).
 
 ## Lint, types and format
 
@@ -5699,8 +5758,8 @@ US-0200 in the file of EP-14 says it too):
 - the texts axe does not measure: laid on the drawing of a curve, of the Gantt or of a timeline —
   images for axe —, partly outside the box that scrolls them, under another; the test counts them in
   an annotation, reason by reason, but that count is compared to nothing: a text that becomes
-  unmeasurable changes no verdict (#784). The placeholder texts of the fields (`placeholder`, the
-  search of the top bar and that of a grid) are not judged by axe: only the pair of tokens
+  unmeasurable changes no verdict (#784). The placeholder texts of the fields (`placeholder`, that
+  of the search of a grid) are not judged by axe: only the pair of tokens
   `muted-foreground`/`background` of `contrast.test.ts` covers them;
 - the contrast of the focus indicator (WCAG 1.4.11), measured only by the tokens of
   `contrast.test.ts`, not on the screens.
@@ -5792,7 +5851,9 @@ its parameters, never a sentence.
   or whose `code` is missing from the catalogue — a service more recent than the front —, counts as
   `INTERNAL_ERROR`, « unexpected error », at the status received, with the `correlation_id` of the
   envelope when it has the form of the contract, which the notice presents as the reference
-  (WF-OBS-0020, #2264): the screen never displays a raw key. The component says it through `OutcomeNotice`
+  (WF-OBS-0020, #2264): the screen never displays a raw key. The code of a refusal by field
+  (`fields[].code`) the catalogue does not know counts likewise as `VALIDATION_FAILED`, without its
+  parameters, its pointer kept (US-3840). The component says it through `OutcomeNotice`
   (`frontend/src/components/commands/`), as an alert: the sentence of `problemMessage`, which also names the objects the refusal gives only by
   their identifiers when the screen has read them (`names`); the lines or the projects named beyond
   the sentence, outside the alert and described by its sentence (#765); on 412, the offer to reload
@@ -5994,6 +6055,13 @@ language is chosen.
   `useTranslations` — client component, or server component without `await` — or through
   `createTranslator` and `requestLanguage()` in an asynchronous server component. A value added to
   an enumeration of the contract adds its key in the same change.
+- **A client component receives only the namespaces it reads.** The shell hands the
+  `NextIntlClientProvider` only the namespaces — the first-level keys of the catalogue — of
+  `CLIENT_NAMESPACES` (`frontend/src/i18n/client-namespaces.ts`, US-3850): the whole catalogue,
+  serialized into each document and each reading anew, weighed over 50 KB compressed. The server
+  components still read the whole catalogue. A client component that reads a new namespace adds it
+  to the list; a key it does not read in full — carried by a value — states the type that bounds it,
+  `t(fn.label satisfies NavigationFunction["label"])`, whose namespaces the census reads.
 - **What the user has typed is not translated**: a task label, a project name
   are displayed as they are (WF-INTF-0170).
 - **The formats** are those of `frontend/src/i18n/format.ts`, by language: an amount, a decimal,
@@ -6030,7 +6098,11 @@ and each permission of the contract has its own, and no key under `enums`, `erro
 `permissions` survives the value the contract has removed; a text uses the same
 ICU arguments as that of the French catalogue, a key is written only once per file, and
 no enumeration is written inline, apart from `sort_by` and the probes. It requires at least
-two catalogues, and names each key that is missing and the catalogue that carries it.
+two catalogues, and names each key that is missing and the catalogue that carries it; `make
+test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
+TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
+import), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
+not that census.
 
 ## Visual identity
 
@@ -6107,7 +6179,7 @@ that of the logo.
   its name and shows it in a tooltip; inside it, the tokens its entries name (`muted-foreground`,
   `primary`, `ring`…) take the values of the bar (`[data-sidebar="sidebar"]` of `globals.css`), and
   the pale tile of the project switcher carries its midnight blue icon there. The top bar, without a
-  background of its own, lies on the grey of the page; it carries the breadcrumb, the search, the
+  background of its own, lies on the grey of the page; it carries the breadcrumb, the
   button of the tasks and messages panel and, on the right, the avatar button that drops down the
   account menu (DropdownMenu). A screen is built on the template of
   `frontend/src/components/shell/page-header.tsx`: `Screen`, its `<main>`, and `PageHeader`, the

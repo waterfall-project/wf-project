@@ -3,14 +3,14 @@
 /*
  * The periodicity of the reading of the accounts, set from the screen of the accounts, against the
  * service (US-3040): a local account of the path, that reads and modifies the accounts,
- * finds the periodicity the platform ships — on, daily, at 01:30 UTC — without anyone having entered
- * it; sets it weekly, on a Wednesday, at 03:15 UTC, and finds it so once the page is read anew; and
- * a write made from a version of it another write has outdated is refused (412), what the form says
- * without losing the schedule. The service keeps the schedule in its database: the path puts back
- * the one it shipped, whatever happened, so that no other path meets a reading at a strange hour.
- * The path carries the criterion of the story alone; the Vérif of WF-ADM-0070 is covered elsewhere.
- * No write of the schedule asks a reading: the reading on demand is the business of
- * `identity-sync.spec.ts`.
+ * finds the periodicity the platform ships — on, daily, at 01:30 UTC — without anyone having
+ * entered it; sets it weekly, on a Wednesday, at 03:15 UTC, and finds it so once the page is read
+ * anew; and a write made from a version of it another write has outdated is refused (412), what the
+ * form says without losing the schedule. The service keeps the schedule in its database: the path
+ * puts back the one it shipped, whatever happened, so that no other path meets a reading at a
+ * strange hour. The path carries the criterion of the story alone; the Vérif of WF-ADM-0070 is
+ * covered elsewhere. No write of the schedule asks a reading: the reading on demand is the business
+ * of `identity-sync.spec.ts`.
  */
 import { expect, test } from "@playwright/test";
 
@@ -77,7 +77,8 @@ test("the periodicity shipped is read without having been entered, set weekly fr
     const section = page.getByRole("region", { name: "Périodicité de la lecture", exact: true });
     await expect(section).toBeVisible();
     await untilHydrated(page);
-    // What the platform ships, read before anything was entered: every path puts it back at its end.
+    // What the platform ships, read before anything was entered: every path puts it back at its
+    // end.
     expect(shipped).toMatchObject({
       is_enabled: true,
       frequency: "daily",

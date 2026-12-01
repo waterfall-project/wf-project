@@ -74,8 +74,8 @@ function serve(timing?: FakeTiming, answers: FakeAnswers = {}): FakeClient {
 const addressOf = (timeline: string) => `${SCREEN}?timeline=${timeline}`;
 
 /**
- * The timelines given — those of the witness by default —, in French, the one shown with the body the
- * server draws for it — a table named after it —, as the project lists the command.
+ * The timelines given — those of the witness by default —, in French, the one shown with the body
+ * the server draws for it — a table named after it —, as the project lists the command.
  */
 function choice(
   offer: CommandOffer | undefined,
@@ -115,7 +115,9 @@ function offered(): string[] {
     .map((link) => link.textContent);
 }
 
-/** Open the deletion of the timeline shown — the steering committee by default —, and confirm it. */
+/**
+ * Open the deletion of the timeline shown — the steering committee by default —, and confirm it.
+ */
 async function deleteShown(label = "Comité de pilotage"): Promise<void> {
   await userEvent.click(
     screen.getByRole("button", { name: `Supprimer la chronologie ${quoted(label)}` }),

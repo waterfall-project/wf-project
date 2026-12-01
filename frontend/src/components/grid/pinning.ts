@@ -4,8 +4,8 @@
  * The columns of a dense grid that stay where they are as it scrolls sideways: the identifying
  * ones at its start (WF-IHM-0060), and, in a grid that asks for it, one at its end — the Gantt of
  * the planning (US-0530) —, which slides over the columns before it as it widens, as in Microsoft
- * Project. Those it covers stay within reach of the scroll: the grid scrolls them out from under it,
- * between the columns pinned at each edge (`scroll-padding`).
+ * Project. Those it covers stay within reach of the scroll: the grid scrolls them out from under
+ * it, between the columns pinned at each edge (`scroll-padding`).
  *
  * The column pinned at the end widens up to the room the frame of the grid has at its widest
  * (`useFrameRoom`), less the columns pinned at the start, which it never covers, and less the

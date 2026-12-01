@@ -57,7 +57,7 @@ export interface Examples {
     200: "portfolio_cost_curve" | "portfolio_cost_curve_credit" | "portfolio_cost_curve_payment_delays";
   };
   "GET /portfolio/cost-structure": {
-    200: "volume/portfolio_cost_structure";
+    200: "volume/portfolio_cost_structure" | "volume/portfolio_cost_structure_hourly_rate_missing";
   };
   "GET /portfolio/performance": {
     200: "volume/portfolio_performance";
@@ -252,7 +252,7 @@ export interface Examples {
     200: "backup_released" | "backup_retained";
   };
   "PATCH /me/preferences": {
-    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
+    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_details_panel" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
   };
   "PATCH /projects/{project_id}": {
     200: "project_updated";

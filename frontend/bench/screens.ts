@@ -13,7 +13,8 @@
  * revisions marked. The requests the server of Next makes beside them for every screen — the
  * session, the project, the navigation — are not replayed: they are small, and the browser of the
  * measure makes them. The fields are written here, k6 not knowing the modules of the front;
- * `screens.test.ts` holds them to those the pages ask (`nodeFieldNames`), so that they do not drift.
+ * `screens.test.ts` holds them to those the pages ask (`nodeFieldNames`), so that they do not
+ * drift.
  */
 
 /** Where the load reads and writes: the project, its revision, its main structure, a lot. */
@@ -144,13 +145,16 @@ export const REMAINING: Fields = {
     "uses_inactive_object",
     "subproject_id",
     "subproject_label",
+    "cost_category_id",
   ],
 };
 
 /** The tasks the grid of the planning reads (`PLANNING_KINDS`). */
 export const PLANNING_KINDS = ["task"] as const;
 
-/** The progress the remaining to commit shows unless its address says otherwise (`readProgress`). */
+/**
+ * The progress the remaining to commit shows unless its address says otherwise (`readProgress`).
+ */
 export const REMAINING_PROGRESS = ["started"] as const;
 
 /**
@@ -260,9 +264,10 @@ const STATE_REFUSAL_STATUS = 409;
 const STATE_REFUSAL_CODE = "STATE_FORBIDS_OPERATION";
 
 /**
- * Whether an answer is the refusal a state makes — an entry on a revision marked (`revision_draft`),
- * the workload of the current revision of a project that has none (`current_remaining`) —, which
- * the marking of the measure causes: a 409 whose code is that of a state, not any 409.
+ * Whether an answer is the refusal a state makes — an entry on a revision marked
+ * (`revision_draft`), the workload of the current revision of a project that has none
+ * (`current_remaining`) —, which the marking of the measure causes: a 409 whose code is that of a
+ * state, not any 409.
  */
 export function refusedByState(status: number, body: unknown): boolean {
   return (

@@ -4,10 +4,11 @@
  * The template of a screen (charter, guide « Charte graphique »): its `<main>`, in one of the two
  * families of screens (EP-25, « Deux familles d'écrans, dites par Screen ») — a screen of work,
  * dense, the window filled; a screen of settings or of consultation, an airy column centred and
- * bounded —; and its header, the title with the icon of the function and the button of the help of
- * the screen beside it (`HelpPanel`, US-0580), a line under it, and its commands at the right, each
- * with its icon, outlined: the filled button is for the principal command of a card alone
- * (`SectionCard`).
+ * bounded —, which differ by the width and the spacing of their body alone; and its header, one
+ * for both (US-3800): the same top margin, the same body of the title, the line under it and the
+ * commands at the same place. The title bears the icon of the function and the button of the help
+ * of the screen beside it (`HelpPanel`, US-0580); the commands are at the right, each with its
+ * icon, outlined: the filled button is for the principal command of a card alone (`SectionCard`).
  */
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -32,13 +33,15 @@ export type Density = "dense" | "airy";
  */
 export const SCREEN: Readonly<Record<Density, string>> = {
   dense: "flex min-w-0 flex-1 flex-col gap-3 px-5 py-3",
-  airy: "mx-auto flex w-full max-w-column min-w-0 flex-1 flex-col gap-7 px-5 py-8 lg:px-10",
+  airy: "mx-auto flex w-full max-w-column min-w-0 flex-1 flex-col gap-7 px-5 pt-3 pb-8 lg:px-10",
 };
 
-const TITLE: Readonly<Record<Density, string>> = {
-  dense: "text-lg",
-  airy: "text-2xl",
-};
+/**
+ * The body of the title, the same on every screen (US-3800, #3545): the title does not move from
+ * one screen to the next, whatever the density. Nor does the top margin of `SCREEN` — `pt-3` on
+ * both —: the densities differ by the width of the body and the space inside it.
+ */
+const TITLE = "text-xl";
 
 /**
  * The main content of a screen, at its density. A screen that fills the window — a grid —
@@ -85,7 +88,6 @@ export interface PageHeaderProps {
   readonly subtitle?: ReactNode;
   /** The commands of the screen, at the right of its title, outlined (`expectCommandRule`). */
   readonly actions?: ReactNode;
-  readonly density?: Density;
   /**
    * Whether the header offers the help of the screen at the address; not on a screen that stands
    * in for another — not found, a session refused —, whose address names a screen it does not show.
@@ -105,7 +107,6 @@ export function PageHeader({
   icon: Icon,
   subtitle,
   actions,
-  density = "dense",
   helped = true,
   commandsKeepWidth = false,
 }: PageHeaderProps) {
@@ -128,7 +129,7 @@ export function PageHeader({
             title on two lines (the remaining to commit on 1280 × 720) — either would make the
             header taller and push the totals of a grid out of a low window. It goes to a line of
             its own only where the last line of the title is full. */}
-        <div className={cn("font-semibold", TITLE[density])}>
+        <div className={cn("font-semibold", TITLE)}>
           <h1 className="inline">
             {Icon === undefined ? null : (
               <Icon

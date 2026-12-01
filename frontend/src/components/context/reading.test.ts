@@ -121,7 +121,8 @@ describe("what a screen of a project reads in", () => {
 
   it("holds the filters the screen reads alone, and reads no sub-project for a screen that reads none [WF-IHM-0020-A]", async () => {
     // Un filtre actif est visible sans avoir à ouvrir le panneau de filtres — on an address whose
-    // parameters the screen reads; a workload or a lifecycle reads neither, and shows no chip (#302).
+    // parameters the screen reads; a workload or a lifecycle reads neither, and shows no chip
+    // (#302).
     const address = `${LIFECYCLE}?as_of=2026-05-31&subproject_id=${SUBPROJECT}`;
     expect(await read(address, [])).toMatchObject({ filters: [] });
     expect(fake.calls.map((call) => call.route)).toEqual(["GET /projects/{project_id}"]);

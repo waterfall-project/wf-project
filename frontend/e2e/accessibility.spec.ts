@@ -5,10 +5,10 @@
  * the table of the functions, drawn from `functions.json` as the links of `screens.spec.ts` are,
  * and those no table names (`routes.ts`), which `src/app/screens.test.ts` holds to the pages of
  * the application, and the grids of the planning and of the estimate on a differential, whose marks
- * tint their rows (US-0500). Each screen is opened by its address in a window of 1366 points, then narrowed
- * to 911 — what a zoom of 150 % leaves of 1366 points, the page reflowed as the browser reflows it
- * when its user zooms; a device scale factor would change the pixels, not the layout. At each
- * width:
+ * tint their rows (US-0500). Each screen is opened by its address in a window of 1366 points, then
+ * narrowed to 911 — what a zoom of 150 % leaves of 1366 points, the page reflowed as the browser
+ * reflows it when its user zooms; a device scale factor would change the pixels, not the layout. At
+ * each width:
  *
  * - axe's rules for WCAG A and AA hold — the contrast of every text among them, a text axe leaves
  *   « incomplete » with a measure that fails counted —, in the mode of a workstation set light and
@@ -26,7 +26,7 @@
  *   F2; a dialog walked by Tab within itself, the focus seen entering a menu or an editor; the page
  *   audited by axe with it open; Escape closing it, the focus back on the trigger or the cell.
  *
- * The matrix of the risks, unfolded behind its command, is audited too, in both modes, and the
+ * The matrix of the risks, always drawn, is audited too, in both modes, and the
  * estimate of the amendment with the tooltip of Undo open, its keys and its condition shown
  * (US-0580), and the planning with the panel of its help open by F1 — in French, and in English
  * (US-0670b).
@@ -235,8 +235,8 @@ for (const screen of WALKED_SCREENS) {
         }) => {
           await open(page, screen);
           await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
-          // The tooltip of Undo opens on its focus, with its keys in `<kbd>`, and no condition now that
-          // the service keeps the history of the entries (US-1560): the contrast is measured.
+          // The tooltip of Undo opens on its focus, with its keys in `<kbd>`, and no condition now
+          // that the service keeps the history of the entries (US-1560): the contrast is measured.
           const undo = page.getByRole("button", { name: "Annuler", exact: true });
           await undo.focus();
           const tooltip = page.locator("[data-slot=tooltip-content]");
@@ -257,22 +257,64 @@ for (const screen of WALKED_SCREENS) {
     }
   }
 
-  if (screen.route === "/projects/[projectId]/revisions/[revisionId]/risks") {
+  // The row of the active cell bears the shade of the active row (`bg-accent`) instead of the tint
+  // of its difference (US-3690): the mark, coloured, is read on that shade (#5258).
+  if (screen.code === "estimate-differential") {
     for (const mode of ["light", "dark"] as const) {
-      test.describe(`a workstation in ${mode} mode, the matrix unfolded`, () => {
+      test.describe(`a workstation in ${mode} mode, the active row a difference`, () => {
         test.use({ colorScheme: mode });
 
-        test(`${screen.code} ${screen.route}, in ${mode} mode, the matrix of the risks unfolded: no contrast measured below AA, nor any other breach of axe's rules for WCAG A and AA, at 1366 and at 911 points [WF-IHM-0100-A]`, async ({
+        for (const word of ["Ajouté", "Retiré", "Modifié"]) {
+          test(`${screen.code} ${screen.route}, in ${mode} mode, the active row marked « ${word} »: its mark measured on the shade of the active row, no contrast below AA nor any other breach of axe's rules for WCAG A and AA [WF-IHM-0100-A]`, async ({
+            page,
+          }) => {
+            await open(page, screen);
+            await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
+            // The row is found by the word its mark column bears, not by a word of another cell.
+            const row = page
+              .getByRole("row")
+              .filter({
+                has: page.locator('[data-column="diff_mark"]', { hasText: word }),
+              })
+              .first();
+            await row.locator('[data-column="diff_mark"]').click();
+            // Out of the grid, so that no row is under the pointer.
+            await page.mouse.move(0, 0);
+            await expect(row).toHaveAttribute("data-active-row", "true");
+            // The shade painted is the one of the active row, not the tint of the difference.
+            await expect
+              .poll(() =>
+                row.locator('[data-column="diff_mark"]').evaluate((cell) => {
+                  const probe = document.createElement("div");
+                  probe.className = "bg-accent";
+                  document.body.append(probe);
+                  const shade = getComputedStyle(probe).backgroundColor;
+                  probe.remove();
+                  return getComputedStyle(cell).backgroundColor === shade;
+                }),
+              )
+              .toBe(true);
+            const { breaches } = await axeAudit(page);
+            expect.soft(breaches, "axe's rules for WCAG A and AA").toEqual([]);
+          });
+        }
+      });
+    }
+  }
+
+  if (screen.route === "/projects/[projectId]/revisions/[revisionId]/risks") {
+    for (const mode of ["light", "dark"] as const) {
+      test.describe(`a workstation in ${mode} mode, the matrix drawn`, () => {
+        test.use({ colorScheme: mode });
+
+        test(`${screen.code} ${screen.route}, in ${mode} mode, the matrix of the risks drawn: no contrast measured below AA, nor any other breach of axe's rules for WCAG A and AA, at 1366 and at 911 points [WF-IHM-0100-A]`, async ({
           page,
         }) => {
           await open(page, screen);
           await expect(page.locator("html")).not.toHaveAttribute("data-theme");
           await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
-          // The matrix starts folded behind its command, which says so.
-          const toggle = page.getByRole("button", { name: "Graphique", exact: true });
-          await expect(toggle).toHaveAttribute("aria-expanded", "false");
-          await toggle.click();
-          await expect(toggle).toHaveAttribute("aria-expanded", "true");
+          // The matrix is always drawn, with no command to fold it (US-3810).
+          await expect(page.getByRole("button", { name: "Graphique", exact: true })).toHaveCount(0);
           await expect(
             page.getByRole("img", { name: /^Nuage de bulles des risques/ }).locator("svg"),
           ).toBeVisible();

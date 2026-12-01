@@ -7,8 +7,8 @@
  * #329): its answer is applied to the task as a read of its progress is — a refusal is told by the
  * notice of its entry, and noted in the history of the messages —, and only a task that still gives
  * a result lets the download leave. What the route refuses afterwards — the result expired or not
- * ready between the read and the download (409) — sends the browser back to the screen it left from,
- * where the tracker tells it (#416).
+ * ready between the read and the download (409) — sends the browser back to the screen it left
+ * from, where the tracker tells it (#416).
  *
  * The download is offered by the entry of the task in the panel and by the card of its end; and it
  * leaves by itself once the task has succeeded, when the screen that asked for the export still
@@ -21,8 +21,8 @@
  * in memory —; or, refused, a page with nothing in it, loaded in the frame without its scripts
  * (`sandbox`), whose address says the refusal (`readRefusal`), told by the card of the end — and,
  * the session having ended, the sign-in page, which says that. Not by
- * `fetch`, which the network guard keeps to the client of the API (WF-ARC-0020), and which would hold
- * the whole file in memory before saving it.
+ * `fetch`, which the network guard keeps to the client of the API (WF-ARC-0020), and which would
+ * hold the whole file in memory before saving it.
  */
 "use client";
 
@@ -93,9 +93,9 @@ export interface DownloadResultProps extends Omit<
 }
 
 /**
- * The offer to download the file a task made. The link leaves once the server has said the result is
- * still there, and only if the offer still shows. It has no `download`: a refusal of the route brings
- * the browser back to the screen, which a download would save as a file.
+ * The offer to download the file a task made. The link leaves once the server has said the result
+ * is still there, and only if the offer still shows. It has no `download`: a refusal of the route
+ * brings the browser back to the screen, which a download would save as a file.
  */
 export function DownloadResult({
   taskKey,

@@ -345,13 +345,14 @@ cause = "hypothèse : le test n'attend ni son `rerender` ni son `act` ; US-1920/
 
 [[known]]
 class = "known flakiness"
-family = "C. lecture lourde de PRJ-001"
-issue = "#5016"
+family = "paramètres du projet : la borne du parcours"
+issue = "#5378"
+runs = [46501787494]
 job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/revisions\.spec\.ts:204\b'
-message = "toHaveURL"
-frequency = "1 passage : 45765660534 (2026-11-26, pr-4994, file d'`epic/EP-13`)"
-cause = "hypothèse : l'adresse de « Comparer » sur le devis de PRJ-001 n'arrive pas dans le délai de `WORKING` sous la charge de la file, comme la lecture lourde de PRJ-001 (#2942) et les comparaisons d'EP-30 (#4911)"
+test = 'e2e/projects\.spec\.ts:403\b'
+message = "Test timeout of 30000ms exceeded"
+frequency = "1 passage : 46501787494 (2026-11-30, pr-5375, file d'`epic/EP-37`), 32,4 s ; le voisin `projects.spec.ts:456` passé en 29,9 s"
+cause = "hypothèse : la borne de 30 s du parcours, qui enchaîne trois grilles des paramètres du projet, est trop juste sous la charge de la file"
 
 [[known]]
 class = "known flakiness"
@@ -392,6 +393,17 @@ test = 'tests/test_worker_process\.py:185\b'
 message = 'assert backups_bucket\.size\(key\) is None'
 frequency = "1 passage du 2026-11-05 au 2026-11-12 (42597453085, le 2026-11-09)"
 cause = "établie : le test attendait la seule disparition de la ligne, puis affirmait celle de l'objet, que la purge retire dans une autre étape ; corrigé le 2026-11-10 (aacf6928, #2566), le test attend les deux"
+
+[[known]]
+class = "known flakiness"
+family = "classeur au flux deflate altéré"
+issue = "#5319"
+job = "^back / tests"
+test = 'test_workbook_damages.*deflate-altered'
+message = 'DID NOT RAISE UnprocessableError'
+runs = [46364377188]
+frequency = "1 passage (46364377188, le 2026-11-30)"
+cause = "hypothèse : l'écrasement de quatre octets au milieu du flux deflate tombe parfois sur un endroit décodable, selon le contenu engendré du classeur"
 
 # L'infrastructure : un miroir, un registre ou un téléchargement tiers. US-1900.
 
@@ -475,10 +487,10 @@ cause = "hypothèse : la construction d'une image tire apt faute de cache de cou
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
 issue = "#5240"
-job = '^(?:keycloak-image|production / trial)$'
-step = 'build-keycloak|Run make check-production'
+job = '^(?:keycloak-image|production / trial|chart / check \(kind\))$'
+step = 'build-keycloak|Run make check-production|Run make check-chart'
 message = '''Maven Central did not give the dependencies within \d+ s at attempt \d'''
-frequency = "1 passage avec la borne d'US-2800/L11 : le 2026-11-30 (46413787750, job 141831679272, `production / trial`, étape `Run make check-production`, file d'`epic/EP-13`, pr-5330 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
+frequency = "2 passages avec la borne d'US-2800/L11 : le 2026-11-30 (46530120000, job 142242011804, `chart / check (kind)`, étape `Run make check-chart`, file d'`epic/EP-37`, pr-5413 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) et le 2026-11-30 (46413787750, job 141831679272, `production / trial`, étape `Run make check-production`, file d'`epic/EP-13`, pr-5330 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
 cause = "hypothèse : Maven Central refuse ou ne répond pas, et Maven reprend sans rien écrire. Vu dans la file : trois échecs en 2,3 s sur un message de préfixe qui ne dit pas la réponse de Central (45937626405), une couche muette vingt minutes dont le journal ne dit pas pourquoi (46177172625). Reproduit localement, contre un faux dépôt : un 429 repris six fois en 210 s sans une ligne (ou plus, si la réponse porte un Retry-After), un dépôt muet qui échoue la requête au bout de 60 s, un 404 du greffon nommé par son préfixe qui donne le même message de préfixe et reste en cache dans le dépôt local. Ce que Central a répondu dans ces deux passages reste inconnu (`--quiet`, préfixe). US-2800/L11 borne chaque essai et le dit, nomme le greffon par ses coordonnées et redemande par `-U` : le prochain refus nommera son artefact et son statut"
 
 [[known]]
@@ -722,15 +734,14 @@ runs = [46060334276]
 frequency = "1 passage, le 2026-11-27 (46060334276, file d'`epic/EP-13`, pr-5171)"
 cause = "hypothèse : la base du service ne répond pas dans le délai de connexion (`psycopg.errors.ConnectionTimeout` dans le journal de l'API), et le parcours attend jusqu'à son délai de 90 s"
 
-# L'export Excel du devis des échanges, la lecture du jeu coupée par ECONNRESET (#5220).
+# La grille du devis sans cellule active en 10 s, au départ de `tabIntoGrid` (#5346).
 [[known]]
 class = "known flakiness"
-family = "exchanges, l'export Excel du devis, la préparation du jeu coupée par ECONNRESET"
-issue = "#5220"
+family = "la grille du devis sans cellule active au départ du parcours au clavier"
+issue = "#5346"
 job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/exchanges\.spec\.ts:'
-lines = [375, 375]
-message = 'socket hang up \(ECONNRESET\)'
-runs = [46174850720]
-frequency = "1 passage, le 2026-11-28 (46174850720, file d'`epic/EP-13`, pr-5184)"
-cause = "hypothèse : l'API ferme une connexion gardée vivante pendant la préparation du jeu, et `estimate-seed.ts` (ligne 179) ne reprend pas une lecture sur ECONNRESET"
+test = 'e2e/keyboard\.spec\.ts:187\b'
+message = 'expect\(locator\)\.toHaveCount\(expected\) failed'
+runs = [46424964724]
+frequency = "1 passage, le 2026-11-30 (46424964724, file d'`epic/EP-37`, pr-5344)"
+cause = "hypothèse : sous la charge de la file, la base répondant mal, la grille du devis ouverte hydratée n'a pas encore sa cellule active dans les 10 s"

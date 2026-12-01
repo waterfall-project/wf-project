@@ -49,7 +49,9 @@ const MERGE_REPORT =
 
 type Problem = components["schemas"]["Problem"];
 
-/** The refusal of a write sent with a counter gone stale, as an example of the contract gives it. */
+/**
+ * The refusal of a write sent with a counter gone stale, as an example of the contract gives it.
+ */
 function stale(name: string) {
   return { problem: { ...(example(name) as Problem), status: 412 as const } };
 }

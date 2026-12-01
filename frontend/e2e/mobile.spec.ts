@@ -112,7 +112,10 @@ test("knows the commands of writing from the catalogue @mobile [WF-CMP-0010-A]",
   expect(VERBS).toEqual(expect.arrayContaining(["Enregistrer", "Supprimer", "Créer"]));
 });
 
-/** The fields of the page that are no filter of reading: a search, a date, a choice, a bound « du » or « au ». */
+/**
+ * The fields of the page that are no filter of reading: a search, a date, a choice, a bound « du »
+ * or « au ».
+ */
 async function fieldsOfWriting(page: Page): Promise<string[]> {
   return page
     .locator("input, textarea, select, [contenteditable]:not([contenteditable=false])")
@@ -186,7 +189,8 @@ for (const view of VIEWS) {
     expect(await fieldsOfWriting(page)).toEqual([]);
     expect(await commandsOfWriting(page)).toEqual([]);
     if (view.grid) {
-      // Keys typed in a cell of a grid — focused, for the pinned label covers the others at 360 points — open no field.
+      // Keys typed in a cell of a grid — focused, for the pinned label covers the others at 360
+      // points — open no field.
       const cells = page.getByRole("gridcell");
       await expect(cells.nth(1)).toBeVisible({ timeout: WORKING });
       await cells.nth(1).focus();

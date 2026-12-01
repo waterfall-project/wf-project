@@ -4,10 +4,11 @@
  * The settings of the resources in cards (EP-25, US-2110/L1), measured rather than compared to an
  * image: at the two widths of the harness — 1366 points, then 911, what a zoom of 150 % leaves of
  * it — « Nouveau nœud », « Nouveau rôle » and « Nouveau calendrier » are filled at the right of the
- * title of their card, on its line; « Modifier les unités de durée » is outlined at the right of the
- * title of its card; the bar of the tree orders « Filtres », « Colonnes », « Arbre ». That the
- * screen is walked entirely by the keyboard, its contrast measured in both modes and nothing lost at
- * 911 points is proven by `accessibility.spec.ts`; the width of the tables, by `grid-frame.spec.ts`.
+ * title of their card, on its line; « Modifier les unités de durée » is outlined at the right of
+ * the title of its card; the bar of the tree orders « Filtres », « Colonnes », « Arbre ». That the
+ * screen is walked entirely by the keyboard, its contrast measured in both modes and nothing lost
+ * at 911 points is proven by `accessibility.spec.ts`; the width of the tables, by
+ * `grid-frame.spec.ts`.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 

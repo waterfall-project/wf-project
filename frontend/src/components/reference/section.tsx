@@ -24,8 +24,8 @@ import { Reactivations } from "./reactivation";
  * command that creates in it at the right of the title — filled, the one filled command of the
  * card (`SectionCard`) —, offered on an empty list too, and its body (`ListBody` says an empty
  * list). The screen gives the creation as a function of the variant the card draws it at, never
- * the variant itself. A section with nothing to list says it in one sentence (`empty`) in place of its
- * body, as a section of the state of the platform does when it has no alert (#3446).
+ * the variant itself. A section with nothing to list says it in one sentence (`empty`) in place of
+ * its body, as a section of the state of the platform does when it has no alert (#3446).
  */
 export function ReferenceCard({
   title,
@@ -36,7 +36,10 @@ export function ReferenceCard({
 }: {
   readonly title: string;
   readonly icon: LucideIcon;
-  /** What the section says when it has nothing to list, in place of its body; `undefined` when it has. */
+  /**
+   * What the section says when it has nothing to list, in place of its body; `undefined` when it
+   * has.
+   */
   readonly empty?: string | undefined;
   /** The command that creates an object of the list; none for a session that does not write. */
   readonly creation?: Principal["command"] | undefined;
@@ -116,11 +119,11 @@ export function BoundsRefused() {
 }
 
 /**
- * The body of a list: its filters, its grid and its pages — or, empty with nothing narrowing it, what
- * says so; its bounds refused, what stands for its grid, its filters kept —, the grid within the
- * region that tells the refusals of its commands, where its form opens too (`dialog`), on an empty
- * list as well. A list whose filters are folded into the bar of its grid (`folded`) shows them
- * above only when the bounds were refused.
+ * The body of a list: its filters, its grid and its pages — or, empty with nothing narrowing it,
+ * what says so; its bounds refused, what stands for its grid, its filters kept —, the grid within
+ * the region that tells the refusals of its commands, where its form opens too (`dialog`), on an
+ * empty list as well. A list whose filters are folded into the bar of its grid (`folded`) shows
+ * them above only when the bounds were refused.
  */
 export function ListBody({
   empty,

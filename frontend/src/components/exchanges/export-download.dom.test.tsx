@@ -89,7 +89,9 @@ function record(event: Event) {
 /** The address of the result of the export, leaving from the screen of the exchanges. */
 const RESULT = `/tasks/${EXPORTED}/result?from=${encodeURIComponent(EXCHANGES)}`;
 
-/** How long a frame that downloads is kept (`FRAME_KEPT` of `result-download.tsx`): five minutes. */
+/**
+ * How long a frame that downloads is kept (`FRAME_KEPT` of `result-download.tsx`): five minutes.
+ */
 const FRAME_KEPT = 5 * 60_000;
 
 /** The hidden frames the result downloads by itself through. */

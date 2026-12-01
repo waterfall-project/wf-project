@@ -128,6 +128,13 @@ Reportées au cadrage d'EP-37, le 2026-11-28 (décision de l'auteur) :
 - #5182 — contrat : la description d'une révision en cours ne se modifie qu'au marquage, aucune
   opération ne la change entre-temps
 
+Reportés de la revue d'US-3710 (EP-37), le 2026-11-30 :
+
+- #5351 — front : la règle de dépôt d'un nœud d'organisation est écrite deux fois, dans `mayTake` et
+  dans `parentsFor` (`frontend/src/components/reference/org-moves.ts`)
+- #5352 — front : le message `reference.orgMoves.hint` à un autre nœud (branche `one`) n'est pas
+  éprouvé
+
 ## Conception
 
 À écrire au cadrage.

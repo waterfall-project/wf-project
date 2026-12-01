@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useSyncExternalStore } from "react";
 
 import { LocalTime } from "@/components/local-time";
-import { crumbsOf } from "@/navigation/breadcrumbs";
+import { type CrumbLabel, crumbsOf } from "@/navigation/breadcrumbs";
 import { readContext } from "@/navigation/context";
 
 import {
@@ -56,7 +56,7 @@ export function useScreenName(): (screen: MessageScreen) => string {
     if (last.kind === "project") {
       return project ?? t("projectSwitcher.unnamed");
     }
-    const name = t(last.label);
+    const name = t(last.label satisfies CrumbLabel);
     return project === undefined ? name : t("messages.screenInProject", { screen: name, project });
   };
 }

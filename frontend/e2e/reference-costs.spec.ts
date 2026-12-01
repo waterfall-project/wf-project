@@ -24,13 +24,13 @@
  * its commands of a row were pressed again each second until the row answered, and the server
  * action answering past that second, a click pressed again then waited for the command its answer
  * had just taken away — or pressed the other one —, the state shared with no other path. Its
- * commands are now pressed until the request of their action is sent, and never after, by `pressOnce`
- * (#3252); it shows the deactivated ones by the filter of the state of each table, which replaced the
- * switch of the screen (US-2090, #3076, #3191). The path of
- * the deactivation of a nature failed for a cause of its own (#3190): it awaited the reactivation of
- * a row the page read anew had taken out of a list without the deactivated; in service it now reads
- * its nature alone, the deactivated shown. Neither failure was a state another path left, nor the
- * load of the API, which answered their writes within about a second (US-2060).
+ * commands are now pressed until the request of their action is sent, and never after, by
+ * `pressOnce` (#3252); it shows the deactivated ones by the filter of the state of each table,
+ * which replaced the switch of the screen (US-2090, #3076, #3191). The path of the deactivation of
+ * a nature failed for a cause of its own (#3190): it awaited the reactivation of a row the page
+ * read anew had taken out of a list without the deactivated; in service it now reads its nature
+ * alone, the deactivated shown. Neither failure was a state another path left, nor the load of the
+ * API, which answered their writes within about a second (US-2060).
  */
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
@@ -46,11 +46,19 @@ import {
   isServerAction,
   pressOnce,
 } from "./server-action";
+import {
+  costsApi,
+  costTables,
+  deactivable,
+  liftState,
+  openDialog,
+  stateChip,
+} from "./deactivated-costs";
 
 /**
- * A command of a row pressed once (`pressOnce`), its action answered (`answerOf`), and no command of
- * the page busy any more (`aria-busy`) before the state of the row is affirmed: the answer puts the
- * opposite command in the place of the one pressed, and a state affirmed while the first still
+ * A command of a row pressed once (`pressOnce`), its action answered (`answerOf`), and no command
+ * of the page busy any more (`aria-busy`) before the state of the row is affirmed: the answer puts
+ * the opposite command in the place of the one pressed, and a state affirmed while the first still
  * waits is read at the wrong moment (#3448).
  */
 async function pressSettled(
@@ -71,9 +79,10 @@ const ENTERED = inService ? "85,00 €" : "85,48 €";
 /**
  * The categories of labour the grid of the rates holds in the answer it reads: the fake back
  * serves the hundred and fifty at once, whatever the size asked, and the service pages them by
- * fifty (the totals row, which counts all of them, says a hundred and fifty in both).
+ * ten, the size of a table whose account chose none (WF-IHM-0060-A; the totals row, which counts
+ * all of them, says a hundred and fifty in both).
  */
-const ROWS_READ = inService ? 50 : 150;
+const ROWS_READ = inService ? 10 : 150;
 /** The rows of the grid then: those read, its header and its totals row. */
 const ROW_COUNT = String(ROWS_READ + 2);
 /**
@@ -82,7 +91,10 @@ const ROW_COUNT = String(ROWS_READ + 2);
  * the service takes 2014 (index 5), which no other path writes.
  */
 const RATE_CELL = inService ? 5 : 6;
-/** The address that reads the grid of the rates by code, as the fake back serves it: the service has no other order. */
+/**
+ * The address that reads the grid of the rates by code, as the fake back serves it: the service has
+ * no other order.
+ */
 const BY_CODE = "/reference/costs?sort_by=code&sort_order=asc";
 
 test("reads the settings of the costs outside any project with no mock-up notice, and enters a rate on the dense grid of the hourly rates, the service keeping it (US-0250) @shared [WF-REF-0050-A]", async ({
@@ -95,7 +107,8 @@ test("reads the settings of the costs outside any project with no mock-up notice
   // The service keeps what is written: the screen no longer says the opposite.
   await expect(page.getByRole("note")).toHaveCount(0);
 
-  // The grid of the rates: a row for each category of labour over fifteen years, its totals row at the foot.
+  // The grid of the rates: a row for each category of labour over fifteen years, its totals row at
+  // the foot.
   const grid = page.getByRole("grid", { name: "Grille des taux horaires" });
   await expect(grid).toHaveAttribute("aria-rowcount", ROW_COUNT);
   await expect(grid.getByRole("columnheader", { name: "2012", exact: true })).toBeVisible();
@@ -118,7 +131,8 @@ test("reads the settings of the costs outside any project with no mock-up notice
     await expect(rate).toBeFocused({ timeout: 1_000 });
   }).toPass({ timeout: WORKING });
   if (!inService) {
-    // The fake back keeps nothing: the cell is empty. The service may hold the rate of a run before.
+    // The fake back keeps nothing: the cell is empty. The service may hold the rate of a run
+    // before.
     await expect(rate).toHaveText("");
   }
   // What is typed differs from what the fake back answers: the cell shows the answer, which the
@@ -214,7 +228,8 @@ for (const { width, height } of WINDOWS) {
     for (const box of [first, second, third]) {
       expect(box.height).toBeLessThanOrEqual(height);
     }
-    // The rates, a hundred and fifty rows, fill the window at most: their totals are one scroll away.
+    // The rates, a hundred and fifty rows, fill the window at most: their totals are one scroll
+    // away.
     await scroller(rates).evaluate((element) => {
       element.scrollIntoView({ block: "end" });
     });
@@ -506,10 +521,11 @@ test("creates a category and enters a rate beside it, the page read anew droppin
 
   // A rate entered on the grid, in a cell the witness leaves empty (MO-003 holds none for 2015, the
   // cell of the example of `setHourlyRate`, which is where the fake back answers), so that no rate
-  // of the witness is overwritten; in the fake back the first path enters the same rate in it. Answered by the
-  // service — by that example at the fake back. The page the creation read anew may arrive before the rate leaves, between its leaving and its answer, or
-  // after it: the same address read anew drops neither the cell pending nor its answer (défaut
-  // n° 22 de `typescript.md`), and the path does not depend on the order.
+  // of the witness is overwritten; in the fake back the first path enters the same rate in it.
+  // Answered by the service — by that example at the fake back. The page the creation read anew may
+  // arrive before the rate leaves, between its leaving and its answer, or after it: the same
+  // address read anew drops neither the cell pending nor its answer (défaut n° 22 de
+  // `typescript.md`), and the path does not depend on the order.
   const grid = page.getByRole("grid", { name: "Grille des taux horaires" });
   const mechanical = rowAt(grid, 3);
   // The code, the label, the state, then 2012 to 2015.
@@ -535,8 +551,9 @@ test("deactivates a nature from its row, the row showing what the service or the
   // In service the path reads its nature alone (`type_search`), every state shown (`all`): on the
   // list of the active ones alone the row of the nature deactivated left the grid as soon as the
   // page was read anew (`readAnew`), at once when Next applied the answer of the action with that
-  // reading, and the reactivation it offers was then never seen — the failures of the queue of 2026-11-14, one
-  // deactivation answered 200 and the grid read anew in less than two seconds (#3190).
+  // reading, and the reactivation it offers was then never seen — the failures of the queue of
+  // 2026-11-14, one deactivation answered 200 and the grid read anew in less than two seconds
+  // (#3190).
   const suffix = String(Date.now() % 1_000_000);
   const code = `NE-${suffix}`;
   await page.goto(
@@ -600,12 +617,12 @@ test("presents fixed the type of a nature whose category is employed, with its c
   await expect(deactivation).not.toHaveAttribute("aria-disabled", "true");
 
   // The type of the labour, whose categories the estimate employs, bear rates and serve roles, is
-  // fixed with its conditions (EP-14/L42r). The service plays two of the three with certainty, those
-  // of the rates and of the roles; the one of the estimates may be present or absent there, the
-  // journeys of EP-07 writing labour lines into the shared installation in an order not fixed. The
-  // fake back and the unit tests carry it.
-  // Une commande momentanément impossible est présentée indisponible, avec la condition qui manque.
-  // Its modification is opened from its row, pressed again until React opens it.
+  // fixed with its conditions (EP-14/L42r). The service plays two of the three with certainty,
+  // those of the rates and of the roles; the one of the estimates may be present or absent there,
+  // the journeys of EP-07 writing labour lines into the shared installation in an order not fixed.
+  // The fake back and the unit tests carry it. Une commande momentanément impossible est présentée
+  // indisponible, avec la condition qui manque. Its modification is opened from its row, pressed
+  // again until React opens it.
   const form = page.getByRole("dialog", { name: "Modifier « Main-d'œuvre »" });
   await expect(async () => {
     if (!(await form.isVisible())) {
@@ -632,45 +649,50 @@ test("presents fixed the type of a nature whose category is employed, with its c
 });
 
 /**
- * What a command to delete is called: the settings of the costs offer none (WF-REF-0010-A). « Effacer
- * les filtres », which the chips of the filters of a table bring, lifts filters and deletes nothing.
+ * What a command to delete is called: the settings of the costs offer none (WF-REF-0010-A). «
+ * Effacer les filtres », which the chips of the filters of a table bring, lifts filters and deletes
+ * nothing.
  */
 const DELETION = /supprim|effac(?!er les filtres)|delete/i;
 
-test("shows the deactivated natures and categories by the filter of the state of each table and reactivates them, offers no deletion, proposes only the active natures to a category, and the nature again once reactivated, the category too, proposed to the form of a role (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
+/*
+ * The deactivated natures and categories, in two paths (#5334). They were one, which made its
+ * nature and its category by the screen, deactivated them, showed them, reactivated them and
+ * proposed them to the form of a role, and read the page seven times: in the queue, under three
+ * workers, it took 55 s to 1.4 min against the 90 s `test.slow` gives it (runs 46374449366 to
+ * 46393049622), and overran them twice (46397335513, 46461269854), each read of `/reference/costs`
+ * taking 5 to 10 s there. Each path now makes what it does not prove by the API, under the token of
+ * its account — a nature of labour and a category under it, deactivated for the second —, and
+ * leaves its nature deactivated by the API, as the other paths leave theirs, whatever its end.
+ */
+
+test("shows the deactivated natures and categories by the filter of the state of each table, offers no deletion, proposes only the active natures to a category, and keeps the state of a table for the account (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
   page,
+  browser,
+  request,
+  manager,
 }) => {
+  // Kept (the guide, « Un parcours lent »): measured by `make e2e-service` of this file, alone on a
+  // quiet slot, 12.8 s; at six workers 15.8 to 28.9 s, and in the conditions of the failures of the
+  // queue (the split of #5334) about 42 to 47 s — past the 30 s of the default bound, under the
+  // 90 s of `test.slow`. In the queue, run 46505821504 (pr-5376, `epic/EP-37`, 2026-11-30, job
+  // `service / paths`): 41.3 s, 49 s under the 90 s (#5370).
   test.slow();
-  const suffix = String(Date.now() % 1_000_000);
-  const natureCode = `ND-${suffix}`;
-  const categoryCode = `CD-${suffix}`;
-  // The service keeps what is written: the path makes a nature and a category of its own, whose
-  // codes no run before holds, and the grids of its account start from their defaults (`mode.ts`).
-  // The fake back keeps nothing and ignores the state asked: it answers its example whatever the
-  // address says, so what a read leaves out is asserted in service alone, and the commands against
-  // the fake back are answered by its examples.
-  const natureLabel = inService ? `Nature désactivable ${suffix}` : "Débours";
-  const categoryLabel = `Catégorie désactivable ${suffix}`;
-  const choice = inService ? `${natureCode} · ${natureLabel}` : "DEB · Débours";
-  const naturesRegion = page.getByRole("region", { name: "Natures de coût" });
-  const categoriesRegion = page.getByRole("region", { name: "Catégories de coût" });
-  const natures = page.getByRole("grid", { name: "Natures de coût" });
-  const categories = page.getByRole("grid", { name: "Catégories de coût" });
-  const category = categories.getByRole("row", { name: new RegExp(categoryCode) });
-  const nature = natures.getByRole("row", { name: new RegExp(natureLabel) });
-  const form = page.getByRole("dialog", { name: "Nouvelle catégorie de coût" });
-  const reactivation = natures.getByRole("button", {
-    name: `Réactiver «\u00a0${natureLabel}\u00a0»`,
-  });
-  const deactivation = natures.getByRole("button", {
-    name: `Désactiver «\u00a0${natureLabel}\u00a0»`,
-  });
-  const categoryReactivation = categories.getByRole("button", {
-    name: `Réactiver «\u00a0${categoryLabel}\u00a0»`,
-  });
-  const categoryDeactivation = categories.getByRole("button", {
-    name: `Désactiver «\u00a0${categoryLabel}\u00a0»`,
-  });
+  const own = deactivable("A");
+  const api = inService ? costsApi(browser, request, manager) : undefined;
+  const {
+    natures,
+    naturesRegion,
+    categoriesRegion,
+    nature,
+    category,
+    reactivation,
+    deactivation,
+    categoryReactivation,
+    form,
+    natureChoice,
+    open,
+  } = costTables(page, own);
   // The nature deactivated on its list of the active ones alone: its row offers the reactivation
   // until the page read anew leaves it out, at once or nearly (`readAnew`), and the region of the
   // list says the deactivation — what stays once the row is gone.
@@ -678,55 +700,17 @@ test("shows the deactivated natures and categories by the filter of the state of
     .or(
       naturesRegion
         .getByRole("status")
-        .filter({ hasText: `«\u00a0${natureLabel}\u00a0» désactivée.` }),
+        .filter({ hasText: `«\u00a0${own.natureLabel}\u00a0» désactivée.` }),
     )
     .first();
-  /** The chip of the state of a table, as its filter says it. */
-  const stateChip = (region: Locator, state: string) =>
-    region.getByRole("listitem").filter({ hasText: new RegExp(`^État : ${state}`) });
-  /** The command that lifts the chip of the state of a table. */
-  const liftState = (region: Locator, state: string) =>
-    region.getByRole("button", { name: `Retirer le filtre État : ${state}` });
-  const natureChoice = form
-    .getByRole("combobox", { name: "Nature" })
-    .getByRole("option", { name: choice });
-  /** A dialog opened by its command, pressed again until React opens it, and never once it is open. */
-  const open = async (dialog: Locator, region: string, command: string) => {
-    await expect(async () => {
-      if (!(await dialog.isVisible())) {
-        await page
-          .getByRole("region", { name: region })
-          .getByRole("button", { name: command })
-          .click();
-      }
-      await expect(dialog).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: WORKING });
-  };
-
-  await page.goto(`/reference/costs?category_search=${categoryCode}`);
-  await expect(natures).toBeVisible({ timeout: WORKING });
-  await expect(categories).toBeVisible();
-  if (inService) {
-    const creation = page.getByRole("dialog", { name: "Nouvelle nature de coût" });
-    await open(creation, "Natures de coût", "Nouvelle nature");
-    await creation.getByRole("textbox", { name: "Code", exact: true }).fill(natureCode);
-    await creation.getByRole("textbox", { name: "Libellé" }).fill(natureLabel);
-    await creation.getByRole("combobox", { name: "Type" }).selectOption({ label: "Main-d’œuvre" });
-    await creation.getByRole("button", { name: "Créer" }).click();
-    await expect(creation).toBeHidden({ timeout: WORKING });
-    await expect(nature).toHaveCount(1, { timeout: WORKING });
-
-    await open(form, "Catégories de coût", "Nouvelle catégorie");
-    await form.getByRole("textbox", { name: "Code", exact: true }).fill(categoryCode);
-    await form.getByRole("textbox", { name: "Libellé" }).fill(categoryLabel);
-    await form.getByRole("combobox", { name: "Nature" }).selectOption({ label: choice });
-    await form.getByRole("textbox", { name: "Code comptable" }).fill(`607${suffix}`);
-    await form.getByRole("button", { name: "Créer" }).click();
-    await expect(form).toBeHidden({ timeout: WORKING });
-    await expect(category).toHaveCount(1, { timeout: WORKING });
-  }
 
   try {
+    await api?.make(own);
+    await open(`&type_search=${own.natureCode}`);
+    if (inService) {
+      await expect(nature).toHaveCount(1, { timeout: WORKING });
+      await expect(category).toHaveCount(1, { timeout: WORKING });
+    }
     // Each table opens on its active objects alone, which the chip of its state says (#3076).
     await expect(stateChip(naturesRegion, "Actifs \\(par défaut\\)")).toBeVisible();
     await expect(stateChip(categoriesRegion, "Actifs \\(par défaut\\)")).toBeVisible();
@@ -738,9 +722,7 @@ test("shows the deactivated natures and categories by the filter of the state of
     await expect(deactivated).toBeVisible({ timeout: WORKING });
     if (inService) {
       // A page read anew, the active ones alone, leaves both out.
-      await page.goto(`/reference/costs?category_search=${categoryCode}`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
+      await open(`&type_search=${own.natureCode}`);
       await expect(nature).toHaveCount(0);
       await expect(category).toHaveCount(0);
     }
@@ -754,15 +736,35 @@ test("shows the deactivated natures and categories by the filter of the state of
     if (inService) {
       await expect(nature).toContainText("Désactivé", { timeout: WORKING });
       await expect(reactivation).toBeVisible();
-      await expect(natures.getByRole("row", { name: /Main-d'œuvre/ })).toHaveCount(0);
+      // An active nature is not among the deactivated. Searched under every state, its row shows —
+      // which proves the search finds it and the table is filled; the filter of the deactivated,
+      // picked from there, then takes it away (an absence read at once proved nothing).
+      const active = natures.getByRole("row", { name: /Main-d'œuvre/ });
+      await open(`&type_search=${encodeURIComponent("Main-d'œuvre")}&type_is_active=all`);
+      await expect(active).toHaveCount(1, { timeout: WORKING });
+      await openFilters(page, naturesRegion);
+      await pick(page, "État des objets de « Natures de coût »", "Désactivés", "radio");
+      await expect(page).toHaveURL(/type_is_active=false/, { timeout: WORKING });
+      await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible();
+      // The grid read under the filter before its absence is counted: the filter does not go
+      // through the transition of the grid (`aria-busy` may never rise), and the row of the nature,
+      // there before, would leave a zero that proves nothing. The answer to the contradictory
+      // reading — the active nature searched, the deactivated ones alone — has a row of its own,
+      // which says no line answers: seen, the table is the one read under the filter (#5372).
+      await expect(
+        natures.getByRole("gridcell", { name: "Aucune ligne ne répond à la demande." }),
+      ).toBeVisible({
+        timeout: WORKING,
+      });
+      await expect(active).toHaveCount(0, { timeout: WORKING });
     }
-    // Every category, the chip of their state lifted: the one under the nature, deactivated with it,
-    // names the nature it is employed under.
+    // Every category, the chip of their state lifted: the one under the nature, deactivated with
+    // it, names the nature it is employed under.
     await liftState(categoriesRegion, "Actifs (par défaut)").click();
     await expect(page).toHaveURL(/category_is_active=all/, { timeout: WORKING });
     await expect(stateChip(categoriesRegion, "")).toHaveCount(0);
     if (inService) {
-      await expect(category).toContainText(natureLabel, { timeout: WORKING });
+      await expect(category).toContainText(own.natureLabel, { timeout: WORKING });
       await expect(category).toContainText("Désactivé");
       await expect(categoryReactivation).toBeVisible();
     }
@@ -774,7 +776,7 @@ test("shows the deactivated natures and categories by the filter of the state of
 
     if (inService) {
       // A deactivated nature is not among the choices of a category, whatever its table shows.
-      await open(form, "Catégories de coût", "Nouvelle catégorie");
+      await openDialog(page, form, "Catégories de coût", "Nouvelle catégorie");
       await expect(natureChoice).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(form).toBeHidden();
@@ -784,64 +786,93 @@ test("shows the deactivated natures and categories by the filter of the state of
       // the address, after a pause: their request, told by the state it keeps, is awaited answered
       // before the page is left.
       const keeping = page.waitForRequest(
-        (request) =>
-          isServerAction(request) && (request.postData() ?? "").includes('"type_is_active":"all"'),
+        (asked) =>
+          isServerAction(asked) && (asked.postData() ?? "").includes('"type_is_active":"all"'),
       );
       await liftState(naturesRegion, "Désactivés").click();
       await expect(page).toHaveURL(/type_is_active=all/, { timeout: WORKING });
       expect((await answerOf(await keeping)).ok()).toBe(true);
-      await page.goto(`/reference/costs?category_search=${categoryCode}`);
+      await page.goto(
+        `/reference/costs?category_search=${own.categoryCode}&type_search=${own.natureCode}`,
+      );
       await expect(reactivation).toBeVisible({ timeout: WORKING });
       await expect(stateChip(naturesRegion, "")).toHaveCount(0);
-
-      // Reactivated by its row: the row shows what the server answers, active again. The fake back
-      // has no example of a reactivation: the service alone.
-      await pressSettled(page, reactivation, isReactivation);
-      await expect(deactivation).toBeVisible({ timeout: WORKING });
-      await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-      // The category stays deactivated with the nature reactivated: its row is reactivated in turn
-      // (WF-REF-0150-A), and the row shows it active again.
-      await pressSettled(page, categoryReactivation, isReactivation);
-      await expect(categoryDeactivation).toBeVisible({ timeout: WORKING });
-      await expect(category).not.toContainText("Désactivé");
-      await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-      // Proposed again: the page read anew, the nature is among the choices.
-      await page.goto(`/reference/costs?category_search=${categoryCode}`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
-      await open(form, "Catégories de coût", "Nouvelle catégorie");
-      await expect(natureChoice).toHaveCount(1);
-      await page.keyboard.press("Escape");
-      await expect(form).toBeHidden();
-      // The nature being of labour, the category is proposed to the form of a role.
-      // The form offers the categories the page read with its lists: the form opens once that
-      // reading is over, the grid of the roles shown — opened before, under the load of the
-      // queue, it found no category reactivated (#3266).
-      await page.goto("/reference/resources");
-      await expect(page.getByRole("grid", { name: "Rôles de ressources" })).toBeVisible({
-        timeout: WORKING,
-      });
-      const roleForm = page.getByRole("dialog", { name: "Nouveau rôle de ressource" });
-      await open(roleForm, "Rôles de ressources", "Nouveau rôle");
-      await expect(
-        roleForm
-          .getByRole("combobox", { name: "Catégorie de coût" })
-          .getByRole("option", { name: `${categoryCode} · ${categoryLabel}` }),
-      ).toHaveCount(1);
-      await page.keyboard.press("Escape");
-      await expect(roleForm).toBeHidden();
     }
   } finally {
-    if (inService) {
-      // The nature is left deactivated, as the other paths leave theirs, even on a failure: every
-      // nature asked, whatever state the account keeps.
-      await page.goto(`/reference/costs?category_search=${categoryCode}&type_is_active=all`);
-      await expect(natures).toBeVisible({ timeout: WORKING });
-      await expect(categories).toBeVisible();
-      if (await deactivation.isVisible()) {
-        await pressSettled(page, deactivation, isDeactivation);
-        await expect(reactivation).toBeVisible({ timeout: WORKING });
-      }
-    }
+    await api?.leave(own);
+  }
+});
+
+test("reactivates a deactivated nature and its category from their rows, the nature then proposed to a category again, and the category to the form of a role (US-0880, US-2090) @shared [WF-REF-0010-A] [WF-REF-0150-A]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  // The fake back has no example of a reactivation, and keeps no nature reactivated to propose.
+  test.skip(!inService, "the service alone keeps a reactivation");
+  // No `test.slow()` (#5370): measured by `make e2e-service` of this file, alone on a quiet slot,
+  // 8.6 s; at six workers 5.7 to 9.4 s; and in the queue, run 46505821504 (pr-5376, `epic/EP-37`,
+  // 2026-11-30, job `service / paths`), 15.2 s — half of the 30 s of the default bound, which the
+  // 31 to 40 s of the conditions of the failures of the queue, before the split, no longer reach.
+  const own = deactivable("B");
+  const api = costsApi(browser, request, manager);
+  const {
+    category,
+    reactivation,
+    deactivation,
+    categoryReactivation,
+    categoryDeactivation,
+    form,
+    natureChoice,
+    open,
+  } = costTables(page, own);
+
+  try {
+    // The nature and its category made and deactivated by the API: the path above proves the
+    // deactivation from the row and the filter that shows them. Made inside the `try`, the nature
+    // is left deactivated even where the category, or the deactivation, fails after it.
+    await api.make(own);
+    await api.deactivate(own);
+    // Both tables showing every object, the deactivated ones offering their reactivation.
+    await open(`&type_search=${own.natureCode}&type_is_active=all&category_is_active=all`);
+    await expect(reactivation).toBeVisible({ timeout: WORKING });
+    await expect(category).toContainText("Désactivé", { timeout: WORKING });
+
+    // Reactivated by its row: the row shows what the server answers, active again.
+    await pressSettled(page, reactivation, isReactivation);
+    await expect(deactivation).toBeVisible({ timeout: WORKING });
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    // The category stays deactivated with the nature reactivated: its row is reactivated in turn
+    // (WF-REF-0150-A), and the row shows it active again.
+    await pressSettled(page, categoryReactivation, isReactivation);
+    await expect(categoryDeactivation).toBeVisible({ timeout: WORKING });
+    await expect(category).not.toContainText("Désactivé");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    // Proposed again: the page read anew, the nature is among the choices.
+    await open(`&type_search=${own.natureCode}`);
+    await openDialog(page, form, "Catégories de coût", "Nouvelle catégorie");
+    await expect(natureChoice).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(form).toBeHidden();
+    // The nature being of labour, the category is proposed to the form of a role.
+    // The form offers the categories the page read with its lists: the form opens once that
+    // reading is over, the grid of the roles shown — opened before, under the load of the
+    // queue, it found no category reactivated (#3266).
+    await page.goto("/reference/resources");
+    await expect(page.getByRole("grid", { name: "Rôles de ressources" })).toBeVisible({
+      timeout: WORKING,
+    });
+    const roleForm = page.getByRole("dialog", { name: "Nouveau rôle de ressource" });
+    await openDialog(page, roleForm, "Rôles de ressources", "Nouveau rôle");
+    await expect(
+      roleForm
+        .getByRole("combobox", { name: "Catégorie de coût" })
+        .getByRole("option", { name: `${own.categoryCode} · ${own.categoryLabel}` }),
+    ).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(roleForm).toBeHidden();
+  } finally {
+    await api.leave(own);
   }
 });

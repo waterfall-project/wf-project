@@ -2,7 +2,8 @@
   "app": {
     "name": "Waterfall",
     "title": "{screen} — Waterfall",
-    "projectTitle": "{screen} · {project} — Waterfall"
+    "projectTitle": "{screen} · {project} — Waterfall",
+    "projectScreen": "Projet"
   },
   "languageSelector": {
     "label": "Langue"
@@ -34,12 +35,8 @@
   },
   "breadcrumbs": {
     "label": "Fil d’Ariane",
-    "revision": "Révision"
-  },
-  "search": {
-    "label": "Rechercher",
-    "placeholder": "Rechercher une fonction, un projet…",
-    "comingSoon": "La recherche est à venir : elle arrive avec les écrans qui listent les fonctions et les projets."
+    "revision": "Révision",
+    "project": "{code} — {label}"
   },
   "accountMenu": {
     "label": "Compte de {name}, {initials}",
@@ -297,6 +294,24 @@
       "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant."
     },
     "resize": "Largeur de la colonne {column}",
+    "details": {
+      "open": "Détails",
+      "help": "Ouvre ou ferme le volet sous la grille, où s’écrit la description de la tâche active.",
+      "title": "Détails",
+      "titleOf": "Détails — {label}",
+      "resize": "Hauteur du volet « Détails »",
+      "none": "Activez une tâche dans la grille pour lire ou écrire sa description.",
+      "field": "Description de la tâche",
+      "invite": "Décrivez le contexte de cette tâche : objectif, hypothèses, interlocuteurs…",
+      "empty": "Cette tâche n’a pas de description.",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "notSaved": "La description n’est pas enregistrée ; votre texte est gardé dans l’éditeur.",
+      "notSavedOf": "La description de « {label} » n’est pas enregistrée ; revenez sur la tâche, votre texte y est gardé.",
+      "reread": "Relire la tâche",
+      "note": "Description de la tâche"
+    },
+    "resizeGantt": "Largeur du Gantt",
     "empty": "Aucune ligne ne répond à la demande.",
     "search": {
       "label": "Rechercher un libellé",
@@ -358,6 +373,7 @@
       "insertBelow": "Insérer au-dessous",
       "insertChild": "Insérer une sous-tâche",
       "insertLine": "Insérer une ligne",
+      "taskStructure": "Structure des tâches",
       "indent": "Indenter",
       "outdent": "Désindenter",
       "milestoneChild": "Un jalon (tâche de durée nulle) ne porte pas de sous-tâches.",
@@ -395,19 +411,21 @@
       "subprojectSet": "{others, plural, =0 {Sous-projet de « {label} » mis à jour.} one {Sous-projet de « {label} » et d’une autre ligne mis à jour.} other {Sous-projet de « {label} » et de # autres lignes mis à jour.}}",
       "underHint": "{under}. {hint}",
       "labelField": "Libellé",
-      "entryField": "Rôle ou catégorie",
-      "rolesGroup": "Rôles (main-d’œuvre)",
-      "expensesGroup": "Catégories de débours",
+      "insert": "Insérer",
+      "insertAnother": "Insérer, puis une autre",
+      "lineWaiting": "Écriture de la ligne en cours : une saisie validée maintenant est ignorée, la ligne suivante attend la réponse.",
+      "entryRequired": "Choisissez un rôle ou une catégorie.",
       "quantityField": "Quantité",
       "taskHint": "Nommez la tâche. Elle est créée feuille, en mode automatique, d'un jour, sans prédécesseur.",
-      "lineHint": "Choisissez le rôle ou la catégorie de débours, et la quantité de la ligne. Les autres champs se saisissent dans la grille.",
+      "lineHint": "Choisissez la nature, puis le rôle ou la catégorie en tapant quelques lettres, et la quantité de la ligne. Les autres champs se saisissent dans la grille.",
       "composedLabel": "Facultatif : à défaut, le libellé de la tâche qui porte la ligne, suivi de celui de son rôle.",
       "busy": "Attend la fin de l’écriture en cours."
     },
     "columnsMenu": {
       "open": "Colonnes",
       "openIn": "Colonnes de « {grid} »",
-      "title": "Colonnes affichées"
+      "title": "Colonnes affichées",
+      "defaults": "Colonnes par défaut"
     },
     "filtering": {
       "barHelp": "Filtre la grille sur : {label}. Choix : {value}.",
@@ -628,9 +646,10 @@
     },
     "matrix": {
       "title": "Matrice des risques",
-      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée ; chaque risque identifié est une bulle à ses valeurs exactes, aussi grande que sa gravité en montant, de la couleur et de la forme de sa zone, sur les seize zones de la matrice.",
+      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée ; chaque risque identifié est une bulle à ses valeurs exactes, ronde, de la couleur de sa zone, d’un diamètre proportionnel à sa gravité en montant, rapportée à la plus forte du graphique, sur les seize zones de la matrice, chacune nommée dans sa case.",
       "axisSeverity": "Gravité (% de l’assiette du projet)",
       "counts": "Décompte des risques identifiés par case de la matrice",
+      "bubble": "{label}, zone {zone}",
       "none": "Aucun risque identifié à tracer.",
       "unplotted": "{count, plural, one {# risque n’est pas tracé : sa gravité ne peut pas être rapportée à l’assiette du projet — {reason}} other {# risques ne sont pas tracés : leur gravité ne peut pas être rapportée à l’assiette du projet — {reason}}}",
       "file": "matrice-des-risques",
@@ -840,7 +859,10 @@
       "orgNode": "Nœud d’organisation",
       "amount": "Montant",
       "share": "Part",
-      "unnamed": "Sans nom"
+      "unnamed": "Sans nom",
+      "partial": "Partiel",
+      "partialBecause": "Partiel — {reason}",
+      "missingRate": "Taux horaire manquant : {category} — {year}"
     },
     "risks": {
       "provisions": "Provisions des risques",
@@ -989,6 +1011,7 @@
     "busy": "Attend la fin du geste en cours."
   },
   "contextBanner": {
+    "revisionDescription": "Description de la révision",
     "label": "Contexte de lecture",
     "project": "Projet",
     "revision": "Révision",
@@ -1038,8 +1061,8 @@
     "above": "> {share}"
   },
   "chart": {
+    "marks": "Risques du graphique",
     "values": "Valeurs du graphique",
-    "toggle": "Graphique",
     "exportPng": "Exporter en PNG",
     "exportTitle": "{title} — {project}",
     "exportSubtitle": "Révision : {revision} · Calculé le {date}",
@@ -1175,7 +1198,7 @@
     "orgNode": "Nœud d’organisation et ses descendants",
     "allOrgNodes": "Tous les nœuds",
     "unknownOrgNode": "nœud inconnu",
-    "show": "Afficher",
+    "chooseMarkedRevision": "Choisir une révision marquée",
     "reading": "Base : {basis} — révision « {revision} »",
     "role": "Rôle",
     "month": "Mois",
@@ -1229,7 +1252,7 @@
       "help": "Rétablit la dernière saisie annulée."
     },
     "columns": {
-      "help": "Choisit les colonnes que la grille montre."
+      "help": "Choisit les colonnes que la grille montre, ou rétablit celles qu’elle montre par défaut, avec leurs largeurs."
     },
     "outline": {
       "help": "Plie ou déplie l’arbre entier, ou le plie jusqu’à un niveau."
@@ -1310,17 +1333,11 @@
     "startedOnly": {
       "help": "Montre ou masque les tâches qui n’ont pas démarré."
     },
-    "timelines": {
-      "help": "Ouvre les chronologies du projet, en frise."
-    },
     "exportRequest": {
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
     "exchanges": {
       "help": "Ouvre les imports et exports de la révision."
-    },
-    "taskTree": {
-      "help": "Ouvre l’arbre des tâches de la révision."
     },
     "workload": {
       "help": "Ouvre le plan de charge de la révision, par rôle."
@@ -2070,6 +2087,33 @@
     "sections": "Les parties de l’écran",
     "computed": "(valeur calculée par le serveur)"
   },
+  "markdownEditor": {
+    "toolbar": "Mise en forme",
+    "heading1": "Titre de niveau 1",
+    "heading2": "Titre de niveau 2",
+    "heading3": "Titre de niveau 3",
+    "bold": "Gras",
+    "italic": "Italique",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "loading": "Chargement de l’éditeur…",
+    "link": "Lien",
+    "linkAddress": "Adresse du lien",
+    "linkRefused": "Seule une adresse complète en http, https ou mailto est acceptée.",
+    "linkApply": "Appliquer le lien",
+    "linkRemove": "Retirer le lien",
+    "linkCancel": "Annuler",
+    "help": {
+      "heading1": "Fait du paragraphe un titre de premier niveau, ou le rend au texte.",
+      "heading2": "Fait du paragraphe un titre de deuxième niveau, ou le rend au texte.",
+      "heading3": "Fait du paragraphe un titre de troisième niveau, ou le rend au texte.",
+      "bold": "Met la sélection en gras, ou l’en retire.",
+      "italic": "Met la sélection en italique, ou l’en retire.",
+      "bulletList": "Fait des paragraphes une liste à puces, ou les en sort.",
+      "orderedList": "Fait des paragraphes une liste numérotée, ou les en sort.",
+      "link": "Fait de la sélection un lien vers une adresse en http, https ou mailto, ou le modifie."
+    }
+  },
   "outcome": {
     "unreachable": "Le service est injoignable ; réessayez dans un instant.",
     "dropped": "La connexion au service a été perdue une fois la demande partie : l’opération a pu aboutir. L’écran est relu ; vérifiez-le avant de recommencer.",
@@ -2177,6 +2221,10 @@
   },
   "revisionCommands": {
     "create": "Ouvrir une révision en cours",
+    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Vous pouvez en écrire la description : le marquage la reprend, sauf si vous la réécrivez.",
+    "createDescription": "Description de la révision (facultative)",
+    "createSubmit": "Ouvrir la révision",
+    "createDone": "La révision en cours est ouverte.",
     "amendment": {
       "label": "Préparer un avenant",
       "statement": "Un différentiel de la structure principale est créé sous le libellé donné, et s’ouvre dans la grille de planning, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",
@@ -2364,6 +2412,8 @@
       "noOrderItem": "Aucun poste",
       "element": "{kind, select, order_item {le poste} work_package {le lot} other {le livrable}} « {label} »",
       "createWorkPackage": "Nouveau lot",
+      "addNone": "Ajouter un élément",
+      "selectRow": "Sélectionnez d’abord une ligne du lotissement.",
       "add": "{kind, select, work_package {Ajouter un poste} other {Ajouter un livrable}}",
       "addUnder": "{kind, select, work_package {Ajouter un poste au lot} other {Ajouter un livrable au poste}} « {label} »",
       "rename": "Renommer",
@@ -2379,7 +2429,22 @@
       "renamed": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} renommé « {label} ».",
       "deleted": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » supprimé.",
       "refusedFor": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » : {problem}",
-      "gone": "{kind, select, order_item {Le poste} work_package {Le lot} other {Le livrable}} « {label} » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page."
+      "gone": "{kind, select, order_item {Le poste} work_package {Le lot} other {Le livrable}} « {label} » n’est plus dans le lotissement lu : rien n’a été envoyé. Rechargez la page.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "firstAlready": "Il est déjà le premier de ses frères.",
+      "lastAlready": "Il est déjà le dernier de ses frères.",
+      "oneRowOnly": "Sélectionnez une seule ligne : le lotissement déplace un élément à la fois.",
+      "moved": {
+        "up": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » monté d’un rang.",
+        "down": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » descendu d’un rang.",
+        "beside": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » déplacé.",
+        "under": "{kind, select, order_item {Poste} work_package {Lot} other {Livrable}} « {label} » placé sous « {target} »."
+      },
+      "underTitle": "Placer {element} sous « {target} » ?",
+      "underHint": "Le poste et ses livrables passent sous le lot. La tâche qui porte le poste ne garde son rattachement que si elle est dans le sous-arbre de la tâche du nouveau lot ; sinon son rattachement est retiré, la tâche restant.",
+      "underConfirm": "Placer sous",
+      "refusedAt": "Refus pour {element} :"
     },
     "transitions": {
       "title": "Historique des états",
@@ -2505,6 +2570,22 @@
     "title": "Référentiel incomplet",
     "explanation": "Aucun projet ne peut être créé tant que le référentiel commun n’a pas :"
   },
+  "combobox": {
+    "noMatch": "Aucun résultat."
+  },
+  "entryPicker": {
+    "nature": "Nature",
+    "role": "Rôle",
+    "category": "Catégorie",
+    "roleSearch": "Code, libellé ou nœud",
+    "categorySearch": "Code ou libellé",
+    "categories": "Catégories",
+    "employed": "Déjà employés dans cette révision",
+    "node": "Nœud",
+    "nodeShort": "Nœud…",
+    "everyNode": "Tous les nœuds",
+    "subnodes": "Sous-nœuds"
+  },
   "reference": {
     "currency": "Montants exprimés en {currency}, devise unique de l’installation.",
     "state": {
@@ -2561,6 +2642,25 @@
       "sameKindFor": "Seules les natures du même type sont proposées. {unmet}",
       "ownOnly": "Le type de la nature désactivée n’est pas lisible : seule elle est proposée.",
       "ownOnlyFor": "Le type de la nature désactivée n’est pas lisible : seule elle est proposée. {unmet}"
+    },
+    "orgMoves": {
+      "under": "Déplacer sous…",
+      "root": "Placer à la racine",
+      "help": {
+        "under": "Place le nœud, avec ses descendants, sous un nœud actif de l’arbre.",
+        "root": "Place le nœud, avec ses descendants, à la racine de l’arbre."
+      },
+      "noParent": "Aucun nœud actif ne peut le recevoir.",
+      "alreadyRoot": "Le nœud est déjà à la racine.",
+      "title": "Déplacer sous un nœud",
+      "hint": "{others, plural, =0 {« {label} » et ses descendants} one {« {label} », un autre nœud, avec leurs descendants,} other {« {label} » et # autres nœuds, avec leurs descendants,}} prennent place sous le nœud choisi.",
+      "parent": "Nœud d’arrivée",
+      "choose": "Choisir un nœud",
+      "confirm": "Déplacer",
+      "moving": "Déplacement…",
+      "moved": "{others, plural, =0 {« {label} » déplacé sous « {parent} ».} one {« {label} » et un autre nœud déplacés sous « {parent} ».} other {« {label} » et # autres nœuds déplacés sous « {parent} ».}}",
+      "movedRoot": "{others, plural, =0 {« {label} » placé à la racine.} one {« {label} » et un autre nœud placés à la racine.} other {« {label} » et # autres nœuds placés à la racine.}}",
+      "refusedAt": "Déplacement refusé à « {label} » :"
     },
     "orgNodeForm": {
       "create": "Nouveau nœud d’organisation",
@@ -3089,7 +3189,7 @@
     "administration": "Administration",
     "portfolio": "Portefeuille",
     "applicationSettings": "Paramètres applicatifs",
-    "projects": "Projets"
+    "projectList": "Liste des projets"
   },
   "installation": {
     "title": "Installation",

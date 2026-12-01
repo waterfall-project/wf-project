@@ -38,6 +38,8 @@ The service keeps what you enter: each cell, each link, each creation, indentati
 
 A column whose header bears Σ is computed by the server; a computed cell is greyed and marked Σ. The dates of a task in automatic mode, the duration and the progress of a summary task, the total float are computed. The column “Timelines” is hidden as long as you do not show it through **Columns**.
 
+Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover. The bolt of the column “Scheduling mode” stands for the automatic mode (the pencil, the manual mode); a bolt after the label of a line says it came of the occurrence of a risk. Every icon has its tooltip.
+
 ## Keyboard gestures
 
 - The grid is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row, `Page Up` and `Page Down` by a screen.

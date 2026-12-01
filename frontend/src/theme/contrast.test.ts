@@ -153,6 +153,8 @@ const TEXTS: readonly [string, string][] = [
   // The mark of a difference, and the text of the row it tints: the label, the muted number.
   ...DIFFERENCES.flatMap((tint): [string, string][] => [
     [`${tint}-mark`, tint],
+    // The same mark on the shade of the active row, which replaces the tint there (US-3690).
+    [`${tint}-mark`, "accent"],
     ["foreground", tint],
     ["muted-foreground", tint],
   ]),
@@ -319,7 +321,8 @@ describe("the colours of the charter of EP-25", () => {
     expect(colour("background", "light")).toBe("#f3f5f8");
     expect(colour("card", "light")).toBe("#ffffff");
     expect(colour("primary", "light")).toBe("#14233b");
-    // The rings of the focus, on the page and on the bar, are the blues of the logos, and nothing else.
+    // The rings of the focus, on the page and on the bar, are the blues of the logos, and nothing
+    // else.
     for (const name of [...TOKENS.keys()].filter((token) => !token.endsWith("ring"))) {
       expect(colour(name, "light"), name).not.toMatch(/^#(027dc6|1195e1|0270b3)$/);
     }
@@ -471,8 +474,8 @@ describe("the tokens of the states of a project", () => {
   it.each(MODES)(
     "exist for each state of the contract, its fill and its text, in %s mode",
     (mode) => {
-      // Les six jetons existent dans les deux thèmes (#523): each a light and a dark value, which the
-      // first test of the charter requires of every colour, and each given to Tailwind.
+      // Les six jetons existent dans les deux thèmes (#523): each a light and a dark value, which
+      // the first test of the charter requires of every colour, and each given to Tailwind.
       for (const token of Object.values(STATES)) {
         for (const name of [token, `${token}-foreground`]) {
           expect(TOKENS.get(name), name).toMatch(/^light-dark\(/);

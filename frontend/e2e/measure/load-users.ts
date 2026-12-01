@@ -9,14 +9,14 @@
  * code flow of the front (`frontTokens`) — the sign-in is never in the load —, and a task of the
  * planning of its own to write: a task in automatic mode, not started, neither a summary nor a
  * milestone, chosen evenly over the second half of the planning, away from the task the browser of
- * the measure writes, which `targets` finds from the twentieth row on. It writes them, with where the
- * load reads and the seed of its draw, in the file the service mounts (`frontend/.e2e/load/`, ignored
- * by git, readable by its owner alone: it holds tokens), which the measure deletes once the load is
- * stopped.
+ * the measure writes, which `targets` finds from the twentieth row on. It writes them, with where
+ * the load reads and the seed of its draw, in the file the service mounts (`frontend/.e2e/load/`,
+ * ignored by git, readable by its owner alone: it holds tokens), which the measure deletes once the
+ * load is stopped.
  *
  * k6 runs in a container of its own, named after the platform of the slot, which the measure stops:
- * k6 ends its users and writes its summary beside the file (`summary.json`), which the report of the
- * version carries.
+ * k6 ends its users and writes its summary beside the file (`summary.json`), which the report of
+ * the version carries.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

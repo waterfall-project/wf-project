@@ -26,9 +26,9 @@
  * its payment delay, each written alone by `updateEstimateLine`, where the node names the field
  * among those it accepts (`editable_fields`, #219) and not among those it computes — a line of
  * labour takes no unit disbursement, another no role nor effort, a provision none of them
- * (WF-DEV-0020), which the grid never deduces from the nature of the category —; the label of a task
- * by `updateTaskFacet` (`estimateGrid`). Its sub-project is chosen in the menu of its cell, not
- * entered in its column: hidden until shown, the column only reads it (US-0480).
+ * (WF-DEV-0020), which the grid never deduces from the nature of the category —; the label of a
+ * task by `updateTaskFacet` (`estimateGrid`). Its sub-project is chosen in the menu of its cell,
+ * not entered in its column: hidden until shown, the column only reads it (US-0480).
  */
 import { ToggleLeft } from "lucide-react";
 
@@ -39,6 +39,7 @@ import {
   type CellValue,
   type Choice,
   type EntryKind,
+  type EntryPick,
   type GridColumn,
   type GridConfig,
   type GridPaste,
@@ -47,6 +48,7 @@ import {
 } from "./columns";
 import { computedAmount, computedWhereNamed } from "./computed-nodes";
 import { InactiveObjectCell } from "./estimate-cells";
+import type { EntryReference } from "./structure-rules";
 import {
   type AnyNodeFields,
   type GridNode,
@@ -177,7 +179,7 @@ export const ESTIMATE_GRID: GridConfig<EstimateNode, NodeSortColumn, NodeTotals>
       label: "paymentDelay",
       help: "estimate.paymentDelay",
       format: "decimal",
-      width: 88,
+      width: 128,
       contract: "payment_delay_days",
       value: (node) => paymentDelay(node),
     },
@@ -203,7 +205,7 @@ export const ESTIMATE_GRID: GridConfig<EstimateNode, NodeSortColumn, NodeTotals>
       label: "referenceAmount",
       help: "estimate.referenceAmount",
       format: "money",
-      width: 128,
+      width: 160,
       computed: computedAmount("base_amount"),
       contract: "base_amount",
       value: (node) => node.task?.base_amount ?? node.estimate_line?.base_amount,
@@ -297,6 +299,8 @@ export interface EstimateReference {
   readonly categories: readonly Choice[] | undefined;
   readonly roles: readonly Choice[] | undefined;
   readonly subprojects: readonly Choice[] | undefined;
+  /** What a line is created from, whole, for the dialog « Insérer une ligne » (US-3650). */
+  readonly entry: EntryReference | undefined;
 }
 
 /** A field of a facet a node may accept, as the contract names it. */
@@ -325,10 +329,11 @@ function listEntered(
   nullable: boolean,
   read: (node: EstimateNode) => CellValue,
   change: (value: string | null) => LineChange,
+  picker?: EntryPick,
 ): Entered & { readonly known: (node: EstimateNode) => boolean } {
   const ids = new Set(choices.map((choice) => choice.id));
   return {
-    kind: { type: "choice", choices: () => choices, nullable },
+    kind: { type: "choice", choices: () => choices, nullable, picker },
     field: () => field,
     change,
     read,
@@ -345,8 +350,12 @@ function listEntered(
  */
 function enteredColumns(
   reference: EstimateReference,
+  employed: () => readonly string[],
 ): Readonly<Record<string, Entered & { readonly known?: (node: EstimateNode) => boolean }>> {
-  const { categories, roles } = reference;
+  const { categories, roles, entry } = reference;
+  // The search of the picker where the reference data are whole; a native list otherwise.
+  const pick = (kind: EntryPick["kind"]): EntryPick | undefined =>
+    entry === undefined ? undefined : { kind, entry, employed };
   return {
     // The contract takes a label of 1 to 300 characters: a task's, or a line's.
     label: {
@@ -363,6 +372,7 @@ function enteredColumns(
             false,
             (node) => node.estimate_line?.cost_category_id,
             (value) => (value === null ? {} : { cost_category_id: value }),
+            pick("category"),
           ),
         }),
     ...(roles === undefined
@@ -371,9 +381,11 @@ function enteredColumns(
           resource_role: listEntered(
             roles,
             "estimate_line.resource_role_id",
+            // Nullable for the native list alone, whose « Aucun » is the one way to write no role.
             true,
             (node) => node.estimate_line?.resource_role_id,
             (value) => ({ resource_role_id: value }),
+            pick("role"),
           ),
         }),
     quantity: {
@@ -444,7 +456,8 @@ function entered(
 
 /**
  * What the amount re-estimated, inflation included, is corrected by, as its header names it
- * (WF-IHM-0140): the year of reference of the revision and the rate of inflation it keeps, formatted.
+ * (WF-IHM-0140): the year of reference of the revision and the rate of inflation it keeps,
+ * formatted.
  */
 export interface EstimateInflation {
   readonly year: string;
@@ -477,8 +490,9 @@ export function estimateGrid(
   reference: EstimateReference,
   writes?: EstimateWrites,
   inflation?: EstimateInflation,
+  employed: () => readonly string[] = () => [],
 ): GridConfig<EstimateNode, NodeSortColumn, NodeTotals> {
-  const specs = enteredColumns(reference);
+  const specs = enteredColumns(reference, employed);
   return {
     ...ESTIMATE_GRID,
     paste: writes?.paste,

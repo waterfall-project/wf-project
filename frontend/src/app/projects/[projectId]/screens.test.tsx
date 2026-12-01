@@ -109,7 +109,9 @@ function rows(markup: string, name: string): string[] {
   );
 }
 
-/** The headings of the columns a grid sorts — those whose header holds a button —, of all its grids. */
+/**
+ * The headings of the columns a grid sorts — those whose header holds a button —, of all its grids.
+ */
 function sortable(markup: string, name?: string): string[] {
   const head = /<thead[^>]*>(.*?)<\/thead>/.exec(name === undefined ? markup : table(markup, name));
   return [...(head?.[1] ?? "").matchAll(/<th[^>]*>(.*?)<\/th>/g)]
@@ -312,11 +314,12 @@ describe("the settings of a project", () => {
     expect(region).toMatch(
       /<h2[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Work breakdown<\/h2>/,
     );
+    // The project lists the command: the rows have handles (US-3700), numbered by their place.
     expect(rows(region ?? "", "Work breakdown")).toEqual([
-      "Label Kind",
-      "Lot 1 Work package",
-      "Poste 1.1 Order item",
-      "Procès-verbal de réception usine des armoires Deliverable",
+      "No. Label Kind",
+      "1 Lot 1 Work package",
+      "2 Poste 1.1 Order item",
+      "3 Procès-verbal de réception usine des armoires Deliverable",
       "1 work package, 1 order item and 1 deliverable",
     ]);
     expect(region).toMatch(/<table[^>]*role="treegrid"[^>]*aria-label="Work breakdown"/);
@@ -353,8 +356,8 @@ describe("the settings of a project", () => {
     // for the context alone: the totals count the order item the filter retains, and no work
     // package — le front affiche le total des seuls retenus.
     expect(rows(page, "Work breakdown").slice(1)).toEqual([
-      "Lot 1 Work package",
-      "Poste 1.1 Order item",
+      "1 Lot 1 Work package",
+      "2 Poste 1.1 Order item",
       "1 order item",
     ]);
     expect(text(page)).toContain(
@@ -411,8 +414,8 @@ describe("the settings of a project", () => {
     };
     const page = html(await SettingsPage(at({}, project.project_id)));
     expect(rows(page, "Work breakdown").slice(1)).toEqual([
-      `${project.label} Work package`,
-      `${project.label} Order item`,
+      `1 ${project.label} Work package`,
+      `2 ${project.label} Order item`,
       "1 work package and 1 order item",
     ]);
   });

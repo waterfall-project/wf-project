@@ -41,7 +41,9 @@ function html(page: ReactNode): string {
   );
 }
 
-/** The text of some markup: its tags removed until none is left, a tag split by another included. */
+/**
+ * The text of some markup: its tags removed until none is left, a tag split by another included.
+ */
 function textOf(markup: string): string {
   let text = markup;
   for (let before = ""; before !== text;) {
@@ -85,6 +87,8 @@ beforeEach(() => {
     "GET /projects/{project_id}/estimate-indicators/missing-rates": "missing_rates_none",
     "GET /reference/cost-categories": "volume/cost_categories",
     "GET /reference/resource-roles": "resource_roles",
+    "GET /reference/cost-types": "cost_types",
+    "GET /reference/org-nodes": "org_nodes",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/risks": "risks",
@@ -94,14 +98,14 @@ beforeEach(() => {
 });
 
 describe("the leaves with a screen of their own", () => {
-  it("are led to from the head of the planning, each by its name, in the same context: the timelines, the imports and exports, the task tree", async () => {
+  it("are not linked from the head of the planning, whose menu alone leads to them: the timelines, the imports and exports, the task tree [US-3790]", async () => {
     server.answers = { ...server.answers, [NODES]: "nodes_planning" };
     const found = links(html(await PlanningPage({ params: PARAMS, searchParams: SEARCH })));
     expect([
       found[nameOf("FBS-4.3.1")],
       found[nameOf("FBS-4.3.4")],
       found[nameOf("FBS-4.3.5")],
-    ]).toEqual([leafHref("timelines"), leafHref("exchanges"), leafHref("task-tree")]);
+    ]).toEqual([undefined, undefined, undefined]);
   });
 
   it("is led to from the head of the estimate, by its name, in the same context: the workload and the spending projection of the project [WF-DEV-0100-A]", async () => {

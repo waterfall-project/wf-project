@@ -210,6 +210,53 @@ Repris d'EP-30 au cadrage (décision de l'auteur du 2026-11-28) :
   couleur, même dessin au portefeuille — → US-3810 ; la tendance reste dans US-3160 ;
 - #4633 — `risks.spec.ts` trouve les bulles par un détail du rendu d'ECharts → US-3810.
 
+Constats des livreurs tranchés par l'auteur le 2026-11-30 (huit lots ajoutés, aucun report) :
+
+- US-3840b #5300 — #5220, instabilité ECONNRESET de la préparation du devis (`estimate-seed.ts`),
+  vue dans la file d'EP-13 puis dans celle d'EP-37 : les parcours sont ceux d'EPIC fusionnés, le
+  lot qui en établit la cause va dans la branche où elle a été vue la seconde fois ; avant les
+  autres lots prêts ;
+- US-3780b #5301 — #5249, #5253 (points 1, 2 et 4), #5288 (point 1) : les gardes de lisibilité ;
+  #5253 point 3 et #5288 point 2 acceptés tels quels ;
+- US-3800b #5302 — #5290, #5281, #5253 (points 5 et 6), le repli de #5284 : l'en-tête et le fil
+  d'Ariane, un seul seuil de 1440 points ; #5281 gardé ici plutôt qu'à EP-36 ;
+- US-3690b #5303 — #5257, #5258 : la ligne active sur une ligne en différence ;
+- US-3660b #5304 — #5286, #5250 : la saisie au clavier, gardée ici plutôt que reportée vers EP-30 ;
+- US-3820b #5305 — #5267 (option 2), #5278 ;
+- US-3810b #5306 — #5268, #5270 : le pliage mort de `Chart` retiré ; `risk_matrix` reste au
+  contrat ;
+- US-3880b #5307 — #5279 : la prop `density` de `PageHeader` retirée, après les autres lots ;
+- #5284, sa ligne de 157 colonnes → US-3880 ;
+- #5289 — US-3670 : les choix du lot gardés, le critère amendé (Ctrl+Inser pour la tâche
+  dessous ; « Insérer une ligne » sur une ligne active) ;
+- #5291 — US-3860 : le critère et la conception amendés, le diagnostic de #4903 étant faux ;
+- #5282 — FSO-10 : le poids du catalogue client (≈ 50 Ko compressés) accepté au-delà du seuil ;
+- #5272 — la borne de poids de la projection du reste à engager à 0,71, acceptée ;
+- #5273 — fermé sans suite (un doublon de `make screens`, non faux).
+
+Constats tranchés par l'auteur le 2026-11-30 au soir (un lot ajouté) :
+
+- US-3740/L3b #5338 — #5328, la relecture du volet « Détails » : un test, l'état « en lecture »
+  tenu dans le registre pour survivre à la fermeture du volet, et seul le refus de la tâche relue
+  effacé ; plutôt qu'un rattachement à US-3880b, retrait mécanique de fin d'EPIC ;
+- US-3740/L3b #5338 — #5321, la borne du séparateur du Gantt dérivée des colonnes du planning dans
+  son test ; plutôt qu'US-3800b, en vol sur l'en-tête.
+- US-3700/L2b #5364 — #5354 et #5356, mineurs des revues d'US-3700/L2 : un seul compteur du compte
+  d'écriture, « Nouveau lot » après un geste éprouvé, le dépôt au pied du dernier frère montré
+  éprouvé au livrable ; #5358 : une touche de geste refusée pendant une écriture ou sa relecture
+  est dite, non rejouée. Gardés dans EP-37, plutôt que dans US-3880b ou dans EP-30.
+
+Constats tranchés par l'auteur le 2026-11-30, tard le soir (un lot ajouté) :
+
+- US-3750b #5379 — #5016, `revisions.spec.ts:204` : l'adresse de la comparaison sur le devis
+  n'arrive pas sous la borne `WORKING` dans la file. Vue une fois dans la file d'EP-13, puis deux
+  fois dans celle d'EP-37 (pr-5323, pr-5375). Le parcours est celui d'US-0210, fusionné : le lot va
+  dans la branche où il a été vu la seconde fois. Il mesure, puis corrige, avant les autres lots ;
+- US-3880b #5307 — #5370 et #5372, les parcours des désactivés de `reference-costs.spec.ts` : les
+  durées relevées dans la file après US-3770b, l'état chargé de la grille avant de compter zéro ;
+  #5373, le commentaire de `UNIT_TESTS` et la fermeture réelle de l'infobulle ;
+- #5378 — `projects.spec.ts:403`, vu une fois : en observation.
+
 ## Conception
 
 Écrite le 2026-11-28, après la validation des US par l'auteur le même jour, contre `main`
@@ -334,7 +381,9 @@ suivantes la réemploient sans la redéfinir.
   (`folded`, `onFold`) ; `bubbleSize` passe au diamètre proportionnel à la gravité, rapportée à la
   plus forte du graphique, avec un minimum ; chaque bulle porte un nom accessible que le parcours lit.
 - **Imports** (US-3860) : le refus d'un envoi annulé remonte par un rappel de l'écran des échanges,
-  qui le dit dans sa région d'avis ; `useSentImport` ne garde que `free()`.
+  qui le dit dans sa région d'avis ; les branches de `useSentImport` qui libèrent passent par une
+  même sortie, `release()` — l'état du hook, puis `free()` (#5291, décision de l'auteur du
+  2026-11-30 : `free()` seul ne suffit pas, l'état du hook est distinct de celui de `FileDrop`).
 - **Structure des coûts** (US-3870) : la vue du portefeuille lit `share.is_computable`, sa raison et
   ses taux manquants, sans calcul.
 - **La garde des 100 colonnes** (US-3880) : la règle `@stylistic/max-len` de
@@ -432,7 +481,7 @@ Une remarque de règle ou de calcul va à l'EPIC qui touche son code.
 
 ## US-3650 — « Insérer une ligne » : la nature d'abord, un sélecteur avec recherche, les rôles par nœud
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `createNode`, `listCostTypes`, `listCostCategories`, `listResourceRoles`,
   `listOrgNodes`, `listNodes`
@@ -483,7 +532,7 @@ aucune réponse n'est écrite à la main.
 
 ## US-3660 — Les cellules Rôle et Catégorie prennent le même sélecteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0040-A`
 - **opérations** : `updateEstimateLine`, `listCostCategories`, `listResourceRoles`, `listOrgNodes`
 - **issue** : #5189
@@ -513,7 +562,7 @@ faire défiler tout le référentiel (#4951).
 
 ## US-3670 — Dans le devis et le reste à engager, « Insérer une ligne » d'abord
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — ordre des gestes d'une grille, que la spécification ne fixe pas
 - **opérations** : `createNode`, `moveNodes`, `deleteNode`
 - **issue** : #5190
@@ -529,9 +578,10 @@ des tâches (#4952).
   d'abord « Insérer une ligne » — en fin de tâche sur une tâche, juste après la ligne sur une
   ligne —, puis monter, descendre et supprimer la ligne, puis, après un séparateur, un sous-menu
   « Structure des tâches » : tâche dessous, sous-tâche, indenter, désindenter ;
-- propre à l'US : dans ces deux grilles, la touche Inser insère une ligne ; les gestes de tâche
-  gardent leurs combinaisons, affichées dans le menu ; le bouton principal de la barre est
-  « Insérer une ligne » (décision de l'auteur du 2026-11-25) ;
+- propre à l'US : dans ces deux grilles, la touche Inser insère une ligne ; la tâche dessous
+  prend Ctrl+Inser, les autres gestes de tâche gardent leurs combinaisons, affichées dans le menu ;
+  sur une ligne active, le bouton principal de la barre est « Insérer une ligne » (décision de
+  l'auteur du 2026-11-25, précisée le 2026-11-30, #5289) ;
 - propre à l'US : le planning garde son ordre actuel ;
 - propre à l'US : un parcours ouvre le menu d'une cellule du devis et lit « Insérer une ligne » en
   première entrée, puis les gestes de tâche dans « Structure des tâches » ; le même parcours sur le
@@ -541,7 +591,7 @@ des tâches (#4952).
 
 ## US-3680 — La touche décimale du pavé numérique écrit le séparateur de la langue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-INTF-0180 est tenue telle qu'elle est : la saisie reste au format de
   la langue
 - **opérations** : celles des écritures numériques existantes, sans changement
@@ -570,7 +620,7 @@ WF-INTF-0180.
 
 ## US-3690 — La ligne active d'une grille est marquée, hors du focus
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — repère commun des grilles
 - **opérations** : `getWorkBreakdown`, `setWorkBreakdown`
 - **issue** : #5192
@@ -594,7 +644,7 @@ commandes de la barre, **afin de** ne pas supprimer ou créer au mauvais endroit
 
 ## US-3700 — Le lotissement se réorganise dans sa grille
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0170-A`
 - **opérations** : `getWorkBreakdown`, `setWorkBreakdown`
 - **issue** : #5193
@@ -629,7 +679,7 @@ ni recréer, ce qui perd le rattachement des tâches (#4944).
 
 ## US-3710 — Un nœud d'organisation se déplace sous un autre depuis la grille
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REF-0070-A`
 - **opérations** : `listOrgNodes`, `updateOrgNode`
 - **issue** : #5196
@@ -663,7 +713,7 @@ de chaque nœud (#4947).
 
 ## US-3720 — Les colonnes du planning dans l'ordre de MS Project, et les colonnes par défaut rétablies
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`, `WF-PLA-0130-A`
 - **opérations** : `listNodes`, `getMe`, `updateMyPreferences`
 - **issue** : #5197
@@ -704,13 +754,22 @@ soit pas chargée avant la première tâche (#4954).
 - propre à l'US : les parcours qui lisent les colonnes du planning dans l'ancien ordre, ou saisissent
   dans une colonne désormais masquée, sont repris.
 
-**Notes de réalisation.** Attend #5181 dans la spécification de `main`.
+**Notes de réalisation.** Attend #5181 dans la spécification de `main`. Le nom reste la colonne de
+l'arbre (`GridConfig.labelKey`, `labelColumn`) bien que le mode le précède : le curseur, les touches
+de pli, la légende des totaux et le collage la lisent par là et non plus par `columns[0]`. Le mode et
+le nom sont figés (`pinned: true`), le mode ne se masque donc pas. « Colonnes par défaut » passe par
+`onSettings`, qui reçoit désormais une fonction des réglages courants, pour que la visibilité et les
+largeurs, changées l'une après l'autre, se composent ; les colonnes de différence à une base, que la
+grille masque aussi par défaut, sont écrites avec les autres dans `hidden_columns`. Un compte qui a des
+préférences de planning sans `known_columns` (enregistrées avant l'existence de cette liste) reçoit
+aussi les nouveaux défauts, conformément à `initialSettings` et à `docs/api/DECISIONS.md` : ce n'est
+pas une migration.
 
 ---
 
 ## US-3730 — Le séparateur de la table et du Gantt se voit sur toute la hauteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`
 - **opérations** : `updateMyPreferences`
 - **issue** : #5198
@@ -741,7 +800,7 @@ sur toute la hauteur de la grille, **afin de** savoir qu'elle se déplace et l'a
 
 ## US-3740 — Un éditeur Markdown commun, et le volet « Détails » du planning
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0130-A`
 - **opérations** : `updateTaskFacet`, `listNodes`, `getMe`, `updateMyPreferences`
 - **issue** : #5199
@@ -790,7 +849,7 @@ d'une révision (US-3750).
 
 ## US-3750 — La description d'une révision s'écrit et se lit mise en forme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0090-A`
 - **opérations** : `createRevision`, `markRevision`, `listRevisions`, `getRevision`
 - **issue** : #5203
@@ -822,7 +881,7 @@ est reportée → EP-38 (#5182, décision de l'auteur du 2026-11-28).
 
 ## US-3760 — Un projet créé mène à son paramétrage
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — l'écran d'arrivée n'est pas fixé par la spécification
 - **opérations** : `createProject`, `getProject`
 - **issue** : #5204
@@ -843,7 +902,7 @@ lotissement, les sous-projets et les contributeurs (#4940).
 
 ## US-3770 — Une table plate montre dix lignes par page par défaut
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `getMe`, `updateMyPreferences`, et les listes paginées des tables plates
 - **issue** : #5205
@@ -872,7 +931,7 @@ voir sa pagination et ses totaux sans faire défiler l'écran (#4942).
 
 ## US-3780 — Aucun libellé tronqué sans infobulle, aucun sigle sans légende
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — lisibilité des écrans
 - **opérations** : aucune
 - **issue** : #5206
@@ -893,7 +952,7 @@ j'ai sous les yeux (#3541, #3542).
 
 ## US-3790 — Le projet ouvert se nomme, et chaque destination a un seul chemin
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0010-A`
 - **opérations** : `getProject`, `getRevision`
 - **issue** : #5207
@@ -920,7 +979,7 @@ perdre entre les écrans d'un projet (#3543, #3544).
 
 ## US-3800 — Un même en-tête pour tous les écrans, et des boutons à la règle d'EP-25
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation commune des écrans
 - **opérations** : aucune
 - **issue** : #5208
@@ -945,7 +1004,7 @@ une création toujours au même aspect, et des actions qui disent quand elles n'
 
 ## US-3810 — Le graphique des risques : des bulles rondes, toujours dessinées, lisibles sans couleur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getProjectRiskMatrix`, `getPortfolioRisks`, `updateMyPreferences`
 - **issue** : #5209
@@ -999,7 +1058,7 @@ tendance, sa colonne et ce que l'aide en dit.
 
 ## US-3820 — Les écrans de projet suivent l'adresse : une révision perdue, un identifiant mal formé, le retour arrière
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse des écrans (revue du 2026-11-14)
 - **opérations** : `getProject`, `getRevision`, `getProjectWorkload`
 - **issue** : #5210
@@ -1021,7 +1080,7 @@ tomber sur « introuvable » pour un projet qui existe (#4458, #4160).
 
 ## US-3830 — Les commandes de sortie et de marquage sont retenues et gardées pendant l'écriture
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse des commandes (revue du 2026-11-14)
 - **opérations** : `exitProject`, `markRevision`
 - **issue** : #5211
@@ -1045,7 +1104,7 @@ révision ne puissent ni partir deux fois ni être abandonnés par un lien penda
 
 ## US-3840 — Le client d'API du front borne son attente et ne montre jamais une clé brute
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse du client (revue du 2026-11-14)
 - **opérations** : toutes celles que le serveur de Next appelle, sans changement
 - **issue** : #5212
@@ -1066,7 +1125,7 @@ cinq minutes ni lire un chemin de clé (#4460).
 
 ## US-3850 — La coquille sans recherche inerte, et le poids du catalogue mesuré
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — coquille du front (revue du 2026-11-14)
 - **opérations** : aucune
 - **issue** : #5213
@@ -1082,11 +1141,17 @@ qui ne fait rien, **afin de** ne pas chercher en vain (#4461).
   compressé comme le sert Caddy ; il n'est corrigé que s'il dépasse le seuil que la conception
   fixe, et sinon FSO-10 est fermé avec la mesure.
 
+**Notes de réalisation.** La coupe des espaces de noms faite, le catalogue client reste à ≈ 50 Ko
+compressés dans le document de l'écran du planning, le double du seuil : 67 espaces sur 79 sont lus
+côté client, et une navigation cliente ne le renvoie pas. L'auteur accepte ce poids et garde la
+coupe et son recensement ; FSO-10 est fermé avec la mesure (#5282, décision de l'auteur du
+2026-11-30).
+
 ---
 
 ## US-3860 — Les imports : le refus d'un envoi annulé est dit, l'envoi libéré une fois
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — avis de l'écran des échanges
 - **opérations** : `openImport`, `uploadFile`, `getImport`
 - **issue** : #5214
@@ -1098,14 +1163,15 @@ pendant qu'il partait, **afin de** savoir pourquoi le fichier n'a pas été reç
 
 - propre à l'US : le refus d'un envoi annulé en cours de route remonte en avis de l'écran des
   échanges, hors du formulaire, qui se ferme à l'annulation (décision de l'auteur du 2026-11-28) ;
-- propre à l'US : la zone de dépôt ne libère qu'une fois l'envoi d'un import terminé : `free()`
-  seul, dans les trois branches de `useSentImport`.
+- propre à l'US : la zone de dépôt ne libère qu'une fois l'envoi d'un import terminé : les
+  branches de `useSentImport` qui libèrent passent par une même sortie (décision de l'auteur du
+  2026-11-30, #5291).
 
 ---
 
 ## US-3870 — La structure des coûts du portefeuille dit partiel le montant d'une nature non calculée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — l'écran suit le contrat d'EP-11
 - **opérations** : `getPortfolioCostStructure`
 - **issue** : #5215
@@ -1123,7 +1189,7 @@ une part n'est pas calculable, **afin de** ne pas lire un total faux sans signal
 
 ## US-3880 — Les commentaires du front tiennent dans 100 colonnes, et une règle le garde
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outillage du front
 - **opérations** : aucune
 - **issue** : #5216

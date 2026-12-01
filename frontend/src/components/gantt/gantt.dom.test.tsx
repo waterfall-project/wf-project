@@ -9,12 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { NodeList, NodeSortColumn } from "@/components/grid/nodes";
+import { PLANNING_GRID } from "@/components/grid/planning";
 import { PlanningGrid } from "@/components/grid/planning-grid";
 import type { GridQuery } from "@/components/grid/query";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import { allShown } from "@/test/grid-preferences";
 
 import { WRITE_DELAY } from "@/components/grid/settings";
 
@@ -42,6 +44,9 @@ const STRUCTURE = {
 };
 // The studies of the witness, without their lines (`nodes_planning`).
 const planning = example("nodes_planning") as NodeList;
+// The columns the planning hides by default shown but the timelines, as the grid of an account that
+// chose them has them (US-3720): the columns the Gantt covers when it widens.
+const SHOWN_NOW = { ...allShown(PLANNING_GRID.columns), hidden_columns: ["timelines"] };
 
 /** Render the grid of the planning, its Gantt last, in a language. */
 function renderPlanning(locale: Locale = "fr", nodes: NodeList = planning) {
@@ -53,7 +58,7 @@ function renderPlanning(locale: Locale = "fr", nodes: NodeList = planning) {
         structureVersion={1}
         filters={{}}
         query={NO_QUERY}
-        preferences={undefined}
+        preferences={SHOWN_NOW}
         undoable
       />
     </NextIntlClientProvider>,
@@ -73,7 +78,10 @@ function ZoomIn() {
   );
 }
 
-/** The bar of a row, its place in the drawing as a length of pixels: where it starts, how long it is. */
+/**
+ * The bar of a row, its place in the drawing as a length of pixels: where it starts, how long it
+ * is.
+ */
 function barSpan(cell: HTMLElement, drawn: number): { from: number; to: number } {
   const rect = cell.querySelector("rect[rx]");
   const share = (name: string) =>
@@ -86,7 +94,9 @@ function barSpan(cell: HTMLElement, drawn: number): { from: number; to: number }
 function ganttOf(label: string): HTMLElement {
   const row = screen
     .getAllByRole("row")
-    .find((candidate) => candidate.querySelectorAll("td")[1]?.textContent === label);
+    .find((candidate) =>
+      [...candidate.querySelectorAll("td")].slice(1, 3).some((cell) => cell.textContent === label),
+    );
   const cell = row?.querySelector<HTMLElement>('td[data-column="gantt"]');
   if (cell === undefined || cell === null) {
     throw new Error(`no Gantt in the row of ${label}`);
@@ -96,7 +106,7 @@ function ganttOf(label: string): HTMLElement {
 
 /** The handle on the left edge of the Gantt, which splits the table from it. */
 function splitHandle(): HTMLElement {
-  return screen.getByRole("separator", { name: "Largeur de la colonne Gantt" });
+  return screen.getByRole("separator", { name: "Largeur du Gantt" });
 }
 
 /** The widths of the columns of the planning the grid recorded, in the order it recorded them. */
@@ -149,8 +159,8 @@ describe("the Gantt of the planning", () => {
   });
 
   it("names the link in conflict in the bar of the manual task and in that of its predecessor [WF-PLA-0020-A]", () => {
-    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans le Gantt,
-    // avec ce prédécesseur.
+    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans le
+    // Gantt, avec ce prédécesseur.
     const [review, desks] = ["Revue de conception", "Pupitres opérateurs"].map((label) =>
       planning.items.find((node) => node.task?.label === label),
     );
@@ -363,7 +373,8 @@ describe("the Gantt of the planning", () => {
         </GanttRows>
       </NextIntlClientProvider>
     );
-    // Before the measure (the first render, no effect run): the legend holds its place, no band yet.
+    // Before the measure (the first render, no effect run): the legend holds its place, no band
+    // yet.
     const first = document.createElement("div");
     first.innerHTML = renderToString(drawing(400));
     expect(first.querySelector("[role=group]")).not.toBeNull();
@@ -407,7 +418,8 @@ describe("the Gantt of the planning", () => {
     );
     const view = render(drawing(undefined));
     // The mount is over with no axis in it: the legend has gone. An axis rendered next is not
-    // waited for: its measure alone decides, the legend back for a wide frame, gone for a narrow one.
+    // waited for: its measure alone decides, the legend back for a wide frame, gone for a narrow
+    // one.
     expect(screen.queryByRole("group", { name: "Légende du Gantt" })).toBeNull();
     view.rerender(drawing(4000));
     expect(screen.getByRole("group", { name: "Légende du Gantt" })).toBeInTheDocument();
@@ -542,9 +554,8 @@ describe("the Gantt of the planning", () => {
     expect(description).not.toHaveClass("sticky");
     const frame = screen.getByRole("treegrid", { name: "Grille de planning" }).parentElement;
     expect(frame).toHaveStyle({ scrollPaddingInlineEnd: "400px" });
-    // Its handle is on its left edge, where it meets the table.
-    expect(header).toContainElement(splitHandle());
-    expect(splitHandle()).toHaveClass("left-0");
+    // Its separator is no longer in its header: it lies over the whole frame (US-3730).
+    expect(header).not.toContainElement(splitHandle());
   });
 
   // aucune exigence : propre à l'US (US-0530, la colonne du Gantt épinglée et sa poignée).
@@ -552,14 +563,14 @@ describe("the Gantt of the planning", () => {
     renderPlanning();
     const handle = splitHandle();
     // 1 200 points of room — the holder of the frame, less its borders and its scroll bar —, less
-    // the row numbers (48) and the label (240), and the widest column between, where the active
-    // cell shows (160).
-    expect(handle).toHaveAttribute("aria-valuemax", "752");
+    // the row numbers (48), the mode (44) and the label (240), and the widest column between, where
+    // the active cell shows (160).
+    expect(handle).toHaveAttribute("aria-valuemax", "708");
     fireEvent.pointerDown(handle, { button: 0, clientX: 500, pointerId: 1 });
     fireEvent.pointerMove(handle, { clientX: 300, pointerId: 1 });
     expect(handle).toHaveAttribute("aria-valuenow", "600");
     fireEvent.pointerMove(handle, { clientX: -2000, pointerId: 1 });
-    expect(handle).toHaveAttribute("aria-valuenow", "752");
+    expect(handle).toHaveAttribute("aria-valuenow", "708");
     fireEvent.pointerMove(handle, { clientX: 5000, pointerId: 1 });
     expect(handle).toHaveAttribute("aria-valuenow", "40");
     fireEvent.pointerUp(handle, { pointerId: 1 });

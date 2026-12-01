@@ -60,7 +60,9 @@ const CHIFFREUR = "01926f3a-7c00-7000-8000-000000000705";
 const DIRECTION = "01926f3a-7c00-7000-8000-000000000701";
 const AUDITEUR = "01926f3a-7c00-7000-8000-000000000707";
 
-/** Serve the fake back, which keeps the settings of the grid, and give it back to read its calls. */
+/**
+ * Serve the fake back, which keeps the settings of the grid, and give it back to read its calls.
+ */
 function serve(answers: FakeAnswers, timing: FakeTiming = {}): FakeClient {
   const client = fakeClient({ "PATCH /me/preferences": "preferences", ...answers }, timing);
   server.client = client;

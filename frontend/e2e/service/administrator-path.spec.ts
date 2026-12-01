@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
  * The path of the administrator against the service (US-2890/L2, WF-INTF-0030-A): the holder of the
- * predefined role « Administrateur » creates a local account and gives it a role (FBS-1.1, FBS-1.2),
- * opens the state of the system (FBS-1.3), opens the journal of audit and filters it (FBS-1.5), and
- * starts a backup, which the tracker follows to its end (FBS-1.4). Each screen is reached from the
- * navigation of the administration. The state is asserted on what it holds whatever the platform
- * measures: its sections, not their values.
+ * predefined role « Administrateur » creates a local account and gives it a role (FBS-1.1,
+ * FBS-1.2), opens the state of the system (FBS-1.3), opens the journal of audit and filters it
+ * (FBS-1.5), and starts a backup, which the tracker follows to its end (FBS-1.4). Each screen is
+ * reached from the navigation of the administration. The state is asserted on what it holds
+ * whatever the platform measures: its sections, not their values.
  */
 import { randomBytes } from "node:crypto";
 
@@ -31,7 +31,9 @@ test.beforeEach(async ({ request }) => {
   await compileAnswered(request, "/auth/callback", ACCOUNT, USERS, SYSTEM, JOURNAL, BACKUPS);
 });
 
-/** Follow a link of the block « Administration » of the navigation; the screen names its function. */
+/**
+ * Follow a link of the block « Administration » of the navigation; the screen names its function.
+ */
 async function open(page: Page, name: string): Promise<void> {
   const nav = page.getByRole("navigation", { name: "Fonctions" });
   await setExpanded(nav.getByRole("button", { name: "Administration", exact: true }), true);
@@ -92,7 +94,8 @@ test("an administrator creates an account and gives it a role, reads the state o
     await expect(
       journal.getByRole("row").filter({ hasText: "Attribution des rôles d’un compte" }).first(),
     ).toBeVisible({ timeout: WORKING });
-    // The filter filters: no row of data names another action (the foot, « N inscriptions », apart).
+    // The filter filters: no row of data names another action (the foot, « N inscriptions »,
+    // apart).
     const rows = journal.getByRole("row");
     await expect(rows.last()).toHaveText(/inscriptions?$/);
     const others = rows

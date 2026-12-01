@@ -16,7 +16,7 @@
 export const SCREENS_TO_COME: Readonly<Record<string, string>> = {};
 
 /**
- * The notions still to write, by the lot that writes them, which the pages may link to already: none
- * since US-0670/L3 (#1451) wrote the last five.
+ * The notions still to write, by the lot that writes them, which the pages may link to already:
+ * none since US-0670/L3 (#1451) wrote the last five.
  */
 export const NOTIONS_TO_COME: Readonly<Record<string, string>> = {};

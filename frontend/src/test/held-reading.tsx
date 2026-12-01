@@ -47,7 +47,9 @@ export function Reading({ children }: { readonly children: ReactNode }) {
   return arrival !== undefined && arrival.over === children ? arrival.shown : children;
 }
 
-/** Make the next calls of a router double's `refresh` readings that last until `releaseReading()`. */
+/**
+ * Make the next calls of a router double's `refresh` readings that last until `releaseReading()`.
+ */
 export function holdReading(refresh: Mock): void {
   refresh.mockImplementation(() => {
     reading.suspend?.(

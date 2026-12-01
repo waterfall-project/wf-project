@@ -31,13 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The title of the screen. */
 function MappingHeader() {
   const t = useTranslations("functions");
-  return (
-    <PageHeader
-      title={t("actualCostMapping")}
-      icon={LEAF_ICONS["FBS-3.1.3"]}
-      density={LEAF_DENSITY["FBS-3.1.3"]}
-    />
-  );
+  return <PageHeader title={t("actualCostMapping")} icon={LEAF_ICONS["FBS-3.1.3"]} />;
 }
 
 /** Render the correspondence of the extraction of the actual costs. */

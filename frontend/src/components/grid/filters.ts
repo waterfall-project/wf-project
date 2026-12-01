@@ -80,7 +80,9 @@ export interface ValuesAddress<Value extends string> {
   readonly name: string;
   /** The values of the contract, in its order. */
   readonly values: readonly Value[];
-  /** The parameter of the page of a list the server pages, which a filter takes back to its first. */
+  /**
+   * The parameter of the page of a list the server pages, which a filter takes back to its first.
+   */
   readonly page?: string | undefined;
   /**
    * Whether every row holds one of the values, every one chosen then retaining every row: the
@@ -132,11 +134,14 @@ export function valuesHref<Value extends string>(
 /**
  * A figure of the contract a bound takes: an exact decimal, an amount of two decimals at most, a
  * depth of a tree, a whole number from 1, a count, a whole number from 0 — the holders of a role —,
- * or a size in bytes, a whole number from 0 of more digits than a count — a backup weighs gigabytes.
+ * or a size in bytes, a whole number from 0 of more digits than a count — a backup weighs
+ * gigabytes.
  */
 export type FigureKind = "decimal" | "money" | "level" | "count" | "bytes";
 
-/** The pattern of the contract of each kind of bound: `Decimal`, `Money`, a depth, a count, a size. */
+/**
+ * The pattern of the contract of each kind of bound: `Decimal`, `Money`, a depth, a count, a size.
+ */
 export const FIGURES: Readonly<Record<FigureKind, RegExp>> = {
   decimal: /^-?\d+(\.\d+)?$/,
   money: /^-?\d+(\.\d{1,2})?$/,

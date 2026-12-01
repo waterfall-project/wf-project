@@ -12,6 +12,7 @@ import type { components } from "../src/api/generated/schema";
 import { today } from "../src/components/remaining/address";
 import { WORKING } from "./bounds";
 import { columnsOf } from "./columns";
+import { pickEntry } from "./entry-picker";
 import { compile } from "./compile";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -24,16 +25,16 @@ import { isServerAction } from "./server-action";
 
 // Every path is tagged `@shared` (EP-09, US-1640): it plays against the fake back, and against the
 // service when the service serves what it reads. The paths below that read the witness's own
-// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`, EP-13) —
-// stay guarded by `inService`; a short path, not guarded, reads the cards of the indicators and the
-// link to the workload on a project the run creates; the paths that write play against the
-// service on a project the run creates (`seedPlanning`, `bringInProgress`, #2193), the last of the
-// file. The fake back serves the first example of each read, whatever it asks: the structure of
-// the volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks, where the service
-// renders the lines of the tasks started alone; the page tests prove what the screen asks —, the
-// indicators of the remaining to commit of the witness, and its Kanban on 3 June 2026. The journey
-// reads the structure by marks the generator writes (`test_the_marks_the_journeys_read`): row 3, a
-// task completed; row 22, started.
+// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`,
+// EP-13) — stay guarded by `inService`; a short path, not guarded, reads the cards of the
+// indicators and the link to the workload on a project the run creates; the paths that write play
+// against the service on a project the run creates (`seedPlanning`, `bringInProgress`, #2193), the
+// last of the file. The fake back serves the first example of each read, whatever it asks: the
+// structure of the volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks,
+// where the service renders the lines of the tasks started alone; the page tests prove what the
+// screen asks —, the indicators of the remaining to commit of the witness, and its Kanban on 3 June
+// 2026. The journey reads the structure by marks the generator writes
+// (`test_the_marks_the_journeys_read`): row 3, a task completed; row 22, started.
 const NO_VOLUME_IN_SERVICE =
   "the structure of volumes of §4.6.2, its risk coverage and its Kanban count exist only in the fake back (EP-13)";
 const FAKE_BACK_KEEPS_NOTHING =
@@ -411,9 +412,10 @@ test("reads the cards of the remaining to commit as the service answers, the rem
   await expect(balances).toBeVisible();
   await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(0);
   await page.getByRole("main").getByRole("link", { name: "Plan de charge" }).click();
-  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("current_remaining", {
+  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("", {
     timeout: WORKING,
   });
+  // The revision under way is the entry of the list that lifts the filter (value ""), US-3820.
   expect(new URL(page.url()).searchParams.get("basis")).toBe("current_remaining");
 });
 
@@ -438,7 +440,7 @@ test("leads from the remaining to commit to the workload of the project, on the 
     `${IN_REVISION}/workload?subproject_id=${SUBPROJECT}&basis=current_remaining`,
     { timeout: WORKING },
   );
-  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("current_remaining", {
+  await expect(page.getByLabel("Base", { exact: true })).toHaveValue("", {
     timeout: WORKING,
   });
 });
@@ -448,11 +450,11 @@ test("carries a line to a sub-project from the menu of its cell, and takes it ou
 }) => {
   test.skip(inService, FAKE_BACK_KEEPS_NOTHING);
   // Le passage à un autre sous-projet d'une ligne d'une tâche non démarrée aboutit. The fake back
-  // keeps nothing, and serves the first example of `updateEstimateLine` whatever was sent, the entry
-  // of a figure of another line: what the grid sends, and the line answered shown in the column,
-  // are proven by `choice-menu.dom.test.tsx`; the journey proves the column, the menu and the
-  // sentence the screen says, in a browser. Row 24 of the example is a line of a task not started,
-  // « Mise en service sur site », which names its sub-project among the fields it accepts.
+  // keeps nothing, and serves the first example of `updateEstimateLine` whatever was sent, the
+  // entry of a figure of another line: what the grid sends, and the line answered shown in the
+  // column, are proven by `choice-menu.dom.test.tsx`; the journey proves the column, the menu and
+  // the sentence the screen says, in a browser. Row 24 of the example is a line of a task not
+  // started, « Mise en service sur site », which names its sub-project among the fields it accepts.
   test.slow();
   await openHydrated(page, `${IN_REVISION}/remaining`);
   const grid = page.getByRole("treegrid", { name: "Grille de reste à engager" });
@@ -642,12 +644,12 @@ async function referenceOf(page: Page, seeded: Seeded) {
 
 /**
  * The figures the service serves for the project in progress (`getProjectIndicators`, WF-IND-0010),
- * read by the API under the token of its creator: the reference budget, and the planned value of the
- * current day, with the day the service computed it (`context.computed_at`, taken in the time zone of
- * the installation, the one the service counts its calendar days in: US-2200). `as_of` pins neither:
- * the project has no revision marked In progress (the one it has was marked before the passage, and
- * kept no indicator: 409), and a reading kept at the marking would be immune to the gesture, so it
- * could not see a drift the gesture caused.
+ * read by the API under the token of its creator: the reference budget, and the planned value of
+ * the current day, with the day the service computed it (`context.computed_at`, taken in the time
+ * zone of the installation, the one the service counts its calendar days in: US-2200). `as_of` pins
+ * neither: the project has no revision marked In progress (the one it has was marked before the
+ * passage, and kept no indicator: 409), and a reading kept at the marking would be immune to the
+ * gesture, so it could not see a drift the gesture caused.
  */
 async function figuresOf(calls: APIRequestContext, seeded: Seeded) {
   const read = await calls.get(`${API}/projects/${seeded.ids.project}/indicators`, {
@@ -679,9 +681,9 @@ async function figuresBefore(calls: APIRequestContext, seeded: Seeded) {
 }
 
 /**
- * The figures read again after the gesture are those of before (WF-RAE-0040-A): the reference budget
- * always, the planned value when the two readings were computed the same day (a run over midnight
- * moves it, and says nothing of the gesture).
+ * The figures read again after the gesture are those of before (WF-RAE-0040-A): the reference
+ * budget always, the planned value when the two readings were computed the same day (a run over
+ * midnight moves it, and says nothing of the gesture).
  */
 async function expectFiguresKept(
   calls: APIRequestContext,
@@ -750,7 +752,7 @@ test("adds a task from the remaining to commit of a project in progress the run 
       "Reste ajouté",
     );
     const before = await figuresBefore(calls, seeded);
-    await page.keyboard.press("Insert");
+    await page.keyboard.press("Control+Insert");
     const dialog = page.getByRole("dialog", { name: "Insérer au-dessous" });
     await dialog.getByRole("textbox", { name: "Libellé" }).fill("Reprise des borniers");
     await dialog.getByRole("button", { name: "Créer" }).click();
@@ -817,13 +819,11 @@ test("inserts a line in the remaining to commit of a project in progress the run
       .getByRole("menuitem", { name: "Insérer une ligne" })
       .click();
     const dialog = page.getByRole("dialog", { name: "Insérer une ligne" });
-    // A category of expense of the reference (`non_labor`), by its label: the roles come first in
-    // the list, and the witness holds the active role of the service (`wiringService`).
-    const entry = dialog.getByRole("combobox", { name: "Rôle ou catégorie" });
-    await entry.selectOption({ label: EXPENSE });
+    // A category of expense of the reference (`non_labor`), by its label, found by typing it.
+    await pickEntry(page, dialog, "category", EXPENSE);
     await dialog.getByRole("textbox", { name: "Libellé" }).fill("Consommables d’essais");
     await dialog.getByRole("textbox", { name: "Quantité" }).fill("2,5");
-    await dialog.getByRole("button", { name: "Créer" }).click();
+    await dialog.getByRole("button", { name: "Insérer", exact: true }).click();
     await expect(page.getByText("« Consommables d’essais » créée.")).toBeVisible({
       timeout: WORKING,
     });
@@ -839,6 +839,53 @@ test("inserts a line in the remaining to commit of a project in progress the run
     // The line is added to the revision in progress, which the reference ignores: the reference
     // budget does not move (WF-RAE-0040-A).
     await expectFiguresKept(calls, seeded, before);
+  } finally {
+    await calls.dispose();
+  }
+});
+
+test("inserts three lines in a row by « Insérer, puis une autre » in the remaining to commit of a project in progress the run creates: the grid reads them in the order entered under their task, the focus on the last @shared [US-3650]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  // The twin against the service of `insert-line.spec.ts`, which reads only the bodies the dialog
+  // sends: here the service keeps the lines, and the order the grid reads them in is the order the
+  // chain placed them in, each after the one just created.
+  test.skip(!inService, "the fake back keeps nothing: `insert-line.spec.ts` reads the bodies sent");
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { grid, cell } = await openOwnRemaining(page, browser, calls, manager, "Reste chaîné");
+    await cell.click({ button: "right" });
+    await page
+      .getByRole("menu", { name: "Menu de la cellule" })
+      .getByRole("menuitem", { name: "Insérer une ligne" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Insérer une ligne" });
+    const labels = ["Chaîne un", "Chaîne deux", "Chaîne trois"] as const;
+    for (const [at, label] of labels.entries()) {
+      await pickEntry(page, dialog, "category", EXPENSE);
+      await dialog.getByRole("textbox", { name: "Libellé" }).fill(label);
+      const last = at === labels.length - 1;
+      await dialog
+        .getByRole("button", { name: last ? "Insérer" : "Insérer, puis une autre", exact: true })
+        .click();
+      await expect(page.getByText(`« ${label} » créée.`)).toBeVisible({ timeout: WORKING });
+    }
+    await expect(dialog).toHaveCount(0);
+    // The grid read anew shows the three lines side by side, in the order they were entered.
+    const rows = grid.getByRole("row", { name: /Chaîne (un|deux|trois)/ });
+    await expect(rows).toHaveCount(3, { timeout: WORKING });
+    const at = await columnsOf(grid, { label: "Libellé" });
+    for (const [index, label] of labels.entries()) {
+      await expect(rows.nth(index).getByRole("gridcell").nth(at.label)).toContainText(label);
+    }
+    // The focus is on the last line created, which the reading anew brings.
+    await expect(rows.last().getByRole("gridcell").nth(at.label)).toBeFocused({
+      timeout: WORKING,
+    });
   } finally {
     await calls.dispose();
   }

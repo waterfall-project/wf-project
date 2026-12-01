@@ -331,7 +331,9 @@ export async function forgetAccount(subject: string): Promise<void> {
   );
 }
 
-/** Take the lock of the refresh of a session for a while, in milliseconds, unless another holds it. */
+/**
+ * Take the lock of the refresh of a session for a while, in milliseconds, unless another holds it.
+ */
 export async function holdRefresh(id: string, holder: string, lifetime: number): Promise<boolean> {
   const taken = await reaching((client) =>
     client.set(`${REFRESH}${id}`, holder, {

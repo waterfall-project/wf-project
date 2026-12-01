@@ -5,10 +5,10 @@
  * or folded into a rail of icons whose entries keep their names — a tooltip shows each on hover
  * and on the focus —; on a narrow screen, a sheet over the page, which closes once a link of it
  * is followed — to another page, to the same page with another query, to the page shown — and
- * once the address changes. Its state is kept as shadcn/ui keeps it, in a cookie (`sidebar-state.ts`),
- * and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded, it gives the focus
- * of what the rail hides — a function of a block, the logo — to what stays: the block, or the
- * button that folds it.
+ * once the address changes. Its state is kept as shadcn/ui keeps it, in a cookie
+ * (`sidebar-state.ts`), and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded,
+ * it gives the focus of what the rail hides — a function of a block, the logo — to what stays: the
+ * block, or the button that folds it.
  *
  * Adapted to the rules of the repository: its widths are tokens of the charter, not variables
  * set in a `style`; its texts come from the catalogue; its colours are the `sidebar-*` tokens,
@@ -27,6 +27,7 @@ import {
   type ComponentProps,
   createContext,
   type MouseEvent,
+  type PointerEvent,
   useCallback,
   useContext,
   useEffect,
@@ -404,11 +405,11 @@ export function SidebarMenuItem({ className, ...props }: ComponentProps<"li">) {
 
 /** The classes of the control of an entry, by size: the page shown marked `aria-current`. */
 export const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground aria-[current=true]:bg-sidebar-accent aria-[current=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground aria-[current=true]:bg-sidebar-accent aria-[current=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent [&>span:last-child]:min-w-0 [&>span:last-child]:break-words [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       size: {
-        default: "h-8",
+        default: "min-h-8",
         lg: "h-12 group-data-[collapsible=icon]:p-0!",
       },
     },
@@ -423,6 +424,11 @@ export type SidebarMenuButtonProps = ComponentProps<"button"> &
     readonly asChild?: boolean;
     /** The name the tooltip shows once the bar is a rail. */
     readonly tooltip: string;
+    /**
+     * Whether the tooltip also opens, unfolded on a wide screen, when a text of the entry is cut
+     * to its room: it says the whole of what the entry cuts (US-3780, #5249), never a `title`.
+     */
+    readonly tipWhenCut?: boolean;
   };
 
 /**
@@ -434,15 +440,36 @@ export function SidebarMenuButton({
   asChild = false,
   size,
   tooltip,
+  tipWhenCut = false,
   className,
+  onPointerEnter,
+  onPointerLeave,
   ...props
 }: SidebarMenuButtonProps) {
   const Comp = asChild ? Slot.Root : "button";
   const { isMobile, state } = useSidebar();
   const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
   const button = (
     <Comp
       data-slot="sidebar-menu-button"
+      onPointerEnter={(event: PointerEvent<HTMLButtonElement>) => {
+        // Measured as the pointer enters: a text read whole opens no tooltip unfolded. The
+        // handler of the caller runs too (#5326).
+        onPointerEnter?.(event);
+        setCut(
+          tipWhenCut &&
+            Array.from(event.currentTarget.querySelectorAll<HTMLElement>(".truncate")).some(
+              (box) => box.scrollWidth > box.clientWidth + 1,
+            ),
+        );
+      }}
+      onPointerLeave={(event: PointerEvent<HTMLButtonElement>) => {
+        // What was measured holds while the pointer is over the entry only: a focus that comes
+        // later measures nothing, and must not open a tooltip for a text no longer known cut.
+        onPointerLeave?.(event);
+        setCut(false);
+      }}
       data-sidebar="menu-button"
       data-size={size ?? "default"}
       className={cn(sidebarMenuButtonVariants({ size }), className)}
@@ -453,7 +480,7 @@ export function SidebarMenuButton({
     // At once: a rail is read at a glance.
     <Tooltip
       delayDuration={0}
-      open={open && state === "collapsed" && !isMobile}
+      open={open && (state === "collapsed" || cut) && !isMobile}
       onOpenChange={setOpen}
     >
       <TooltipTrigger asChild>{button}</TooltipTrigger>
@@ -500,7 +527,7 @@ export function SidebarMenuSubButton({ className, ...props }: ComponentProps<typ
       data-slot="sidebar-menu-sub-button"
       data-sidebar="menu-sub-button"
       className={cn(
-        "flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+        "flex min-h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 py-0.5 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&>span:last-child]:min-w-0 [&>span:last-child]:break-words [&>svg]:size-4 [&>svg]:shrink-0",
         className,
       )}
       {...props}

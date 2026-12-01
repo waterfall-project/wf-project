@@ -63,11 +63,11 @@ async function codes(page: Page): Promise<string[]> {
 }
 
 /**
- * Whether the order of the characters, which `sort` follows, is the order the server gives for these
- * codes. The collation of PostgreSQL may weigh the dash and the case apart, but it orders alike the
- * codes of three capital letters, a dash and digits, where each prefix keeps one width of digits
- * (`PRJ-001`, `REF-0001`): the letters decide before the dash, and the digits of one width compare
- * as numbers.
+ * Whether the order of the characters, which `sort` follows, is the order the server gives for
+ * these codes. The collation of PostgreSQL may weigh the dash and the case apart, but it orders
+ * alike the codes of three capital letters, a dash and digits, where each prefix keeps one width of
+ * digits (`PRJ-001`, `REF-0001`): the letters decide before the dash, and the digits of one width
+ * compare as numbers.
  */
 function collationSafe(read: string[]): boolean {
   const widths = new Map<string, Set<number>>();
@@ -133,7 +133,8 @@ test("turns the pages of the three hundred projects, each page the next rows of 
   const pages = page.getByRole("navigation", { name: "Pages des projets" });
   const first = await codes(page);
   // The page is as long as the server cut it, and shorter than the list: there are pages to turn.
-  // The codes read are those in view (the grid renders no more), the rows the grid holds are counted.
+  // The codes read are those in view (the grid renders no more), the rows the grid holds are
+  // counted.
   expect(size).toBeLessThan(total);
   await pageRows(page, size);
   await expect(pages.getByRole("link", { name: /^Précédent/ })).toHaveAttribute(
@@ -212,8 +213,8 @@ test("filters the three hundred projects by the server: a state added widens the
     sum += alone;
   }
   expect(sum).toBe(total);
-  // The projects of which an index is nominal: a part of the perimeter, and every row the page shows
-  // carries that zone, whatever the projects of the set are.
+  // The projects of which an index is nominal: a part of the perimeter, and every row the page
+  // shows carries that zone, whatever the projects of the set are.
   await page.goto(`${PROJECTS}?zones=nominal`);
   const nominal = await retained(page);
   expect(nominal).toBeLessThanOrEqual(perimeter);

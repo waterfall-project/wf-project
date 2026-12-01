@@ -13,9 +13,9 @@
  * outline; a summary is a bracket, a milestone a diamond, so that the three sorts of task read
  * apart (WF-PLA-0080). Each bar is an image named by its dates, as the API gives them.
  *
- * The days off of a task — the days at 0 hours of its calendar (`days-off.ts`) — are tinted across its
- * row, in a hatching as well as a colour, so that the colour does not carry them alone (WCAG 1.4.1);
- * a legend under the grid names the tint. Not where a day takes under a pixel.
+ * The days off of a task — the days at 0 hours of its calendar (`days-off.ts`) — are tinted across
+ * its row, in a hatching as well as a colour, so that the colour does not carry them alone (WCAG
+ * 1.4.1); a legend under the grid names the tint. Not where a day takes under a pixel.
  *
  * It presents the tree of the grid, folded as the grid is — its rows are the grid's —, and folds it
  * as the grid does (WF-PLA-0090): the bracket of a summary has the button that folds it before it,
@@ -23,12 +23,13 @@
  * modifies no task.
  *
  * Its axis has two rows, in the language of the interface, at one of the levels of its scale
- * (`scale.ts`, US-0530). It opens fitted to the project, and zooms in and out by the commands in the
- * corner of its header (`GanttZoom`) and in the menu of a cell (`GanttZoomItems`), by Ctrl and plus or minus in the grid, and by Ctrl and the wheel on
- * the Gantt; zoomed, its drawing scrolls in its own frame — the axis with the bars, by the scroll bar
- * of its header or the wheel —, the date at its centre kept. Neither zooming nor scrolling modifies a
- * task (WF-PLA-0090). Its finest level, the worked hours, divides each day into the hours of a day
- * of work of the installation, numbered from the first.
+ * (`scale.ts`, US-0530). It opens fitted to the project, and zooms in and out by the commands in
+ * the corner of its header (`GanttZoom`) and in the menu of a cell (`GanttZoomItems`), by Ctrl and
+ * plus or minus in the grid, and by Ctrl and the wheel on the Gantt; zoomed, its drawing scrolls in
+ * its own frame — the axis with the bars, by the scroll bar of its header or the wheel —, the date
+ * at its centre kept. Neither zooming nor scrolling modifies a task (WF-PLA-0090). Its finest
+ * level, the worked hours, divides each day into the hours of a day of work of the installation,
+ * numbered from the first.
  *
  * Where its grid names where it comes from, it is exported as a PNG image (`gantt-image.ts`) by a
  * command beside the zoom and in the menu of a cell: its whole extent at the level shown, its days
@@ -157,7 +158,9 @@ export interface GanttExporting {
   readonly refuse: (overflow: GanttOverflow | undefined) => void;
 }
 
-/** The bound the last export passed, and how many times one was told: the same one is heard again. */
+/**
+ * The bound the last export passed, and how many times one was told: the same one is heard again.
+ */
 export interface GanttRefusal {
   readonly overflow: GanttOverflow;
   readonly count: number;
@@ -166,7 +169,9 @@ export interface GanttRefusal {
 /** The Gantt of the grid around, if any. */
 const GanttContext = createContext<GanttView | undefined>(undefined);
 
-/** The Gantt around — its layout, its level, its scroll —, for a drawing on its axis: the timeline. */
+/**
+ * The Gantt around — its layout, its level, its scroll —, for a drawing on its axis: the timeline.
+ */
 export function useGanttView(): GanttView | undefined {
   return use(GanttContext);
 }
@@ -252,11 +257,11 @@ function zoomByKey(event: KeyboardEvent, zoomTo: (step: 1 | -1) => void) {
  * It is held for the commit of the mount alone: an axis mounted after it holds nothing back, the
  * legend following its measure (the axes of the screens are in the first render).
  * Given the hours of a day, its finest level is the worked hours; given
- * where it comes from, it is exported as an image. The view it hands is memoized, and the cells draw
- * the axis within the stretch the frame shows alone (`visibleSpan`), so that a row holds a count of
- * graduations that the width of the frame bounds, not the length of the project (US-3350). Where the
- * active row of the grid changes and the drawing is zoomed, the bar of that row is scrolled into the
- * frame, which writes nothing.
+ * where it comes from, it is exported as an image. The view it hands is memoized, and the cells
+ * draw the axis within the stretch the frame shows alone (`visibleSpan`), so that a row holds a
+ * count of graduations that the width of the frame bounds, not the length of the project (US-3350).
+ * Where the active row of the grid changes and the drawing is zoomed, the bar of that row is
+ * scrolled into the frame, which writes nothing.
  */
 export function GanttRows({
   rows,
@@ -267,7 +272,10 @@ export function GanttRows({
   children,
 }: {
   readonly rows: readonly GanttRow[];
-  /** The row of the active cell of the grid: zoomed, its bar is brought into the frame (WF-IHM-0100). */
+  /**
+   * The row of the active cell of the grid: zoomed, its bar is brought into the frame
+   * (WF-IHM-0100).
+   */
   readonly active?: GanttRow | undefined;
   readonly scope?: string | undefined;
   /** The graduations of hours of a day (`hoursOfDay`); none, the scale stops at days. */
@@ -280,8 +288,8 @@ export function GanttRows({
   const [zoom, setZoom] = useKeptZoom(scope, levels);
   const [frame, setFrame] = useState(0);
   // Whether the legend of the days off may go: not before the axis has told the width of its frame
-  // (`framed`) — or, the commit of the mount over, no axis in it to tell it (#1421). A signal, not a
-  // duration: a tick would release it before an axis rendered a moment later had measured.
+  // (`framed`) — or, the commit of the mount over, no axis in it to tell it (#1421). A signal, not
+  // a duration: a tick would release it before an axis rendered a moment later had measured.
   const [settled, setSettled] = useState(false);
   const axisSeen = useRef(false);
   const tell = useCallback((width: number) => {
@@ -301,7 +309,8 @@ export function GanttRows({
     scroller.current = element;
   }, []);
   const held = useRef<HTMLDivElement>(null);
-  // The date at the centre when a zoom was asked, a share of the axis, until the drawing is redrawn.
+  // The date at the centre when a zoom was asked, a share of the axis, until the drawing is
+  // redrawn.
   const centre = useRef<number | undefined>(undefined);
   const first = layout.ticks[0] ?? 0;
   const last = layout.ticks.at(-1) ?? first;
@@ -324,7 +333,8 @@ export function GanttRows({
     () => rows.some(({ task }) => hasDaysOff(task?.calendar_hours)),
     [rows],
   );
-  // The stretch of the axis a row draws: the frame widened by half a frame each side, the whole axis when fitted.
+  // The stretch of the axis a row draws: the frame widened by half a frame each side, the whole
+  // axis when fitted.
   const visible = useMemo(
     () => visibleSpan({ first, last }, width, frame, offset),
     [first, last, width, frame, offset],
@@ -517,8 +527,8 @@ const ZOOM_KEYS = {
 } as const;
 
 /**
- * The commands of the zoom of the Gantt, their icon, their step, whether each goes anywhere, and the
- * keys that ask it.
+ * The commands of the zoom of the Gantt, their icon, their step, whether each goes anywhere, and
+ * the keys that ask it.
  */
 export function zoomCommands(view: GanttView) {
   return [
@@ -550,8 +560,8 @@ export function zoomCommands(view: GanttView) {
  * The commands of the zoom of the Gantt, icons in the upper right corner of its header, over the
  * end of the axis and away from the handle on its left edge: seen at every width, the column being
  * pinned at the end. Out of the order of tabulation, as the button and the handle of a header — the
- * grid is one stop (WF-IHM-0100) —, the keyboard zooming by Ctrl and plus or minus in the grid, or by
- * the menu of a cell (`GanttZoomItems`). After them, its export, where it is offered.
+ * grid is one stop (WF-IHM-0100) —, the keyboard zooming by Ctrl and plus or minus in the grid, or
+ * by the menu of a cell (`GanttZoomItems`). After them, its export, where it is offered.
  */
 export function GanttZoom() {
   const t = useTranslations("gantt");
@@ -637,7 +647,9 @@ export function GanttZoomItems({ separated }: { readonly separated: boolean }) {
   );
 }
 
-/** The boundaries of the lower row of the axis, vertical lines across the row, under its drawing. */
+/**
+ * The boundaries of the lower row of the axis, vertical lines across the row, under its drawing.
+ */
 function Months({
   layout,
   ticks,
@@ -676,7 +688,10 @@ function DayOffPattern({ id }: { readonly id: string }) {
   );
 }
 
-/** The days off of a task, bands across its row under the months, the width of a day told by the view. */
+/**
+ * The days off of a task, bands across its row under the months, the width of a day told by the
+ * view.
+ */
 function DaysOff({
   view,
   calendar,
@@ -818,7 +833,9 @@ function togglePlace(bar: GanttBar | undefined, view: GanttView): string {
   return `max(0px, calc(${place} - 1.125rem))`;
 }
 
-/** How the drawing of a row sits in its cell: its width zoomed, scrolled by the offset of the frame. */
+/**
+ * How the drawing of a row sits in its cell: its width zoomed, scrolled by the offset of the frame.
+ */
 function drawingStyle(view: GanttView): CSSProperties | undefined {
   return view.width === undefined
     ? undefined
@@ -914,8 +931,8 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
 /**
  * Render the axis of the Gantt, in its header: two rows — the upper unit of its level over the
  * lower, written in the language of the interface, in UTC —, as many labels as its width holds;
- * zoomed, the frame that scrolls the drawing, its scroll bar under the labels. A drawing: the header
- * is named by its heading, which a reader of the screen reads.
+ * zoomed, the frame that scrolls the drawing, its scroll bar under the labels. A drawing: the
+ * header is named by its heading, which a reader of the screen reads.
  */
 export function GanttAxis({ width }: { readonly width: number }) {
   const t = useTranslations("gantt");

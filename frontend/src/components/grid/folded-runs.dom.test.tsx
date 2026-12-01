@@ -52,8 +52,8 @@ const STRUCTURE = {
   structure_id: "01926f3a-7c00-7000-8000-000000000201",
 };
 
-// The planning of the witness, compared to a base: the summary « Études » carries a difference, which
-// « Dossier de conception » bears; the four tasks between them bear none.
+// The planning of the witness, compared to a base: the summary « Études » carries a difference,
+// which « Dossier de conception » bears; the four tasks between them bear none.
 const planning = example("nodes_planning") as NodeList;
 const SUMMARY = "Études";
 const DESIGN = "Dossier de conception";
@@ -273,7 +273,8 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
 
   it("draws the stretch in the first of two runs only, when the link crosses that one alone [WF-PLA-0090-A]", async () => {
     // « Pupitres opérateurs » follows « Études », « Études de détail » folded between them; then
-    // « Revue de conception » and « Réception des études » are folded before « Dossier de conception ».
+    // « Revue de conception » and « Réception des études » are folded before « Dossier de
+    // conception ».
     render(
       planningGrid(
         compared(
@@ -579,7 +580,9 @@ describe("the row of a run, its keys and its places", () => {
     expect(window.sessionStorage.getItem(key)).toBe(stored);
   });
 
-  /** The planning of the witness read anew, the design file marked as `mark` says, renamed or not. */
+  /**
+   * The planning of the witness read anew, the design file marked as `mark` says, renamed or not.
+   */
   function readAnew(mark: "modified" | "unchanged", label = DESIGN) {
     const read = compared(mark === "modified" ? MARKED : { [SUMMARY]: "modified" });
     return {

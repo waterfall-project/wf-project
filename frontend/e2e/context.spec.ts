@@ -12,9 +12,9 @@ import { rowAt } from "./scroll";
 
 // The reading context of the screens of a project, against the fake back and, tagged `@shared`,
 // against the service. The service plays the banner on the screens it serves: those of a project
-// created, its settings, its revisions, its planning (EP-06, US-1470), its estimate (EP-07, US-1560),
-// its remaining to commit (EP-09), its indicators (EP-10, US-1730), its risks and its differential
-// structures (EP-08, US-2640).
+// created, its settings, its revisions, its planning (EP-06, US-1470), its estimate (EP-07,
+// US-1560), its remaining to commit (EP-09), its indicators (EP-10, US-1730), its risks and its
+// differential structures (EP-08, US-2640).
 
 // The fake back serves the first example of each operation: the project in progress, its
 // current revision — a draft, without a version name —, its structures — the main one, the
@@ -32,8 +32,8 @@ function banner(page: Page) {
 }
 
 // The screens of the data of a project, one test for each: the reads of PRJ-001 are heavy, and in
-// the queue, under the load of three workers, all the screens in one test overran the thirty seconds
-// of a test (#4911). Each screen keeps its assertions and its bound.
+// the queue, under the load of three workers, all the screens in one test overran the thirty
+// seconds of a test (#4911). Each screen keeps its assertions and its bound.
 test("the remaining to commit of a project names the project and the revision shown, and the choice of a base @shared [WF-IHM-0020-A]", async ({
   page,
 }) => {
@@ -109,8 +109,8 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
   page,
 }) => {
   // Une grille ouverte sur une structure différentielle nomme cette structure. The fake back serves
-  // the nodes of the amendment at its address (`nodes_amendment`, #1219): what the page asks of each
-  // structure is proven by `planning/page.test.tsx`.
+  // the nodes of the amendment at its address (`nodes_amendment`, #1219): what the page asks of
+  // each structure is proven by `planning/page.test.tsx`.
   const amendment = "01926f3a-7c00-7000-8000-000000000203";
   const named = (structure: string) =>
     banner(page).getByRole("button", {
@@ -130,8 +130,8 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
   await expect(facts.filter({ hasText: /^Avenant 2 — reprise des essais$/ })).toBeVisible();
   await expect(facts.filter({ hasText: /^Avenant$/ })).toBeVisible();
   // The grid reads the nodes of the amendment, each marked by the difference the server renders
-  // (US-0500). The planning asks for tasks alone (`kinds`): the lines of the amendment are not among
-  // its rows. The fake back marks its first five tasks, in this order, as
+  // (US-0500). The planning asks for tasks alone (`kinds`): the lines of the amendment are not
+  // among its rows. The fake back marks its first five tasks, in this order, as
   // `test_the_ranks_among_the_tasks_the_planning_journeys_read` holds (tools/tests/
   // test_mockstructure.py): a task modified, a task added, a task modified again. The service marks
   // the tasks the amendment 2 touches among the thousand of the witness: modified from the seventh
@@ -173,8 +173,8 @@ test("from the same grid, another revision of the project opens without going th
   page,
 }) => {
   // Depuis la même grille, il ouvre une autre révision du projet sans passer par l'historique. The
-  // fake back lists the revisions of the witness (`revisions`), and answers any of them by its first
-  // example: the address says the revision opened, the same screen with the same sub-project.
+  // fake back lists the revisions of the witness (`revisions`), and answers any of them by its
+  // first example: the address says the revision opened, the same screen with the same sub-project.
   const reference = "01926f3a-7c00-7000-8000-000000000101";
   await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
   await banner(page)
@@ -287,6 +287,37 @@ test("from the estimate of the revision under way, a marked revision is chosen f
   await expect(banner(page).getByRole("button", { name: CHOOSE_BASE })).toBeVisible();
 });
 
+test("at 360 points the fact of the revision, wrapped, keeps a vertical gap between its lines [US-3790]", async ({
+  page,
+}) => {
+  await compile(page.request, `${IN_REVISION}/planning`);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openHydrated(page, `${IN_REVISION}/planning`);
+  // The container of the fact is the parent of its term.
+  const fact = banner(page)
+    .getByRole("term")
+    .filter({ hasText: /^Révision$/ })
+    .locator("xpath=..");
+  const lines = await fact.evaluate((element) => {
+    const rows = [...element.children].map((child) => child.getBoundingClientRect());
+    const style = getComputedStyle(element);
+    return {
+      gap: Number.parseFloat(style.rowGap),
+      // The distance from the bottom of a line to the top of the next, over the lines the fact has.
+      between: rows
+        .slice(1)
+        .map((box, index) => box.top - (rows[index]?.bottom ?? 0))
+        .filter((distance) => distance > 0),
+      lines: new Set(rows.map((box) => Math.round(box.top))).size,
+    };
+  });
+  expect(lines.gap, "the vertical gap of the fact of the revision").toBeGreaterThanOrEqual(4);
+  expect(lines.lines, "the fact of the revision wraps at 360 points").toBeGreaterThan(1);
+  for (const distance of lines.between) {
+    expect(distance, "the gap between two lines of the fact").toBeGreaterThanOrEqual(3.5);
+  }
+});
+
 test("a comparison active on the planning is still active on the estimate, then on the remaining to commit, with the same base [WF-IHM-0010-A]", async ({
   page,
 }) => {
@@ -307,8 +338,8 @@ test("a comparison active on the planning is still active on the estimate, then 
   });
 });
 
-// The windows and the modes of the harness of the screens (`accessibility.spec.ts`): 1366 points and
-// 911, what a zoom of 150 % leaves of it, in light and in dark mode.
+// The windows and the modes of the harness of the screens (`accessibility.spec.ts`): 1366 points
+// and 911, what a zoom of 150 % leaves of it, in light and in dark mode.
 const WINDOWS = [
   { width: 1366, height: 768 },
   { width: 911, height: 512 },
@@ -325,9 +356,10 @@ function testChoices(): void {
   test(`the two choices of the banner, the revision read and the base, open their menus at the keyboard, the focus in each, and pass axe's rules for WCAG A and AA at 1366 and at 911 points (#3759) [WF-IHM-0020-A]`, async ({
     page,
   }) => {
-    // Les deux choix se font au clavier comme au pointeur, et la révision lue comme la base se disent
-    // à un lecteur d'écran (US-2330). The banner is outside `main`: the harness of the screens plays
-    // its triggers on the screen of reference alone, which names no revision (`opened.ts`).
+    // Les deux choix se font au clavier comme au pointeur, et la révision lue comme la base se
+    // disent à un lecteur d'écran (US-2330). The banner is outside `main`: the harness of the
+    // screens plays its triggers on the screen of reference alone, which names no revision
+    // (`opened.ts`).
     const address = `${IN_REVISION}/planning?${COMPARED}`;
     for (const size of WINDOWS) {
       const width = `${String(size.width)} points`;

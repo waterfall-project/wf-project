@@ -45,8 +45,8 @@ type Predecessor = components["schemas"]["Predecessor"];
  * The facets of the base of a node and of its differences, as the contract gives them
  * (`ComparedNodeRead.base`, `deltas`): a column reads its field by a key of these types, and its
  * value by the type the contract gives it, down to the access — for the base as for the differences
- * (`deltas`): a field renamed or retyped in the contract is a failure of the type, never a cell left
- * without its mark, unsaid (#3781, #3795).
+ * (`deltas`): a field renamed or retyped in the contract is a failure of the type, never a cell
+ * left without its mark, unsaid (#3781, #3795).
  */
 type TaskBase = components["schemas"]["ComparedTaskFacet"];
 type LineBase = components["schemas"]["ComparedEstimateLineFacet"];
@@ -255,6 +255,7 @@ function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
  */
 function BaseValue({ held, format }: { readonly held: BaseHeld; readonly format: CellFormat }) {
   const t = useTranslations();
+  const enums = useTranslations("enums");
   const locale = useLocale();
   const currency = useCurrency();
   switch (held.shown) {
@@ -265,16 +266,16 @@ function BaseValue({ held, format }: { readonly held: BaseHeld; readonly format:
     case "duration":
       return t("planningGrid.duration", {
         value: formatDecimal(held.value.value, locale),
-        unit: named(t, "enums.DurationUnit", held.value.unit, DURATION_UNITS),
+        unit: named(enums, "DurationUnit", held.value.unit, DURATION_UNITS),
       });
     case "share":
       return isComputable(held.value)
         ? formatShare(computedShare(held.value), locale, (key, values) => t(`share.${key}`, values))
         : t("indicator.notComputable");
     case "mode":
-      return named(t, "enums.SchedulingMode", held.value, SCHEDULING_MODES);
+      return named(enums, "SchedulingMode", held.value, SCHEDULING_MODES);
     case "progress":
-      return named(t, "enums.TaskProgress", held.value, TASK_PROGRESS);
+      return named(enums, "TaskProgress", held.value, TASK_PROGRESS);
     case "predecessors":
       return <PredecessorLinks links={held.value} />;
     case "plain":
@@ -282,8 +283,8 @@ function BaseValue({ held, format }: { readonly held: BaseHeld; readonly format:
   }
 }
 
-/** The translator the grid reads its labels with. */
-type Translator = ReturnType<typeof useTranslations>;
+/** The translator of the names of the enumerated values of the contract. */
+type EnumTranslator = ReturnType<typeof useTranslations<"enums">>;
 
 /**
  * The values of the enumerations of the contract a base or a difference names, each with its place
@@ -312,10 +313,10 @@ const DURATION_UNITS: Readonly<Record<Duration["unit"], true>> = {
 
 /**
  * The name of an enumerated value of the base, which the contract lists (`known`) and the catalogue
- * must know: else it fails.
+ * must know under `enums`, in the list `scope`: else it fails.
  */
 function named(
-  t: Translator,
+  enums: EnumTranslator,
   scope: string,
   value: unknown,
   known: Readonly<Record<string, true>>,
@@ -323,12 +324,12 @@ function named(
   // The key is built from a value the contract types but the base may not hold: only `has` is asked
   // by a free key, which is the point, and the key it has just found in the catalogue is the one
   // `t` reads — the typed union of every key of the catalogue is too large to build from a string.
-  const catalogue = t as unknown as { has(key: string): boolean };
+  const catalogue = enums as unknown as { has(key: string): boolean };
   const key = `${scope}.${String(value)}`;
   if (typeof value !== "string" || !Object.hasOwn(known, value) || !catalogue.has(key)) {
-    throw new RangeError(`Not a value of ${scope}: ${JSON.stringify(value)}`);
+    throw new RangeError(`Not a value of enums.${scope}: ${JSON.stringify(value)}`);
   }
-  return t(key as never);
+  return enums(key as never);
 }
 
 /** Whether a share is computable, as the contract says it: a boolean, else it fails. */
@@ -350,7 +351,8 @@ function plainText(value: Plain): string {
 /**
  * The value of a share the server says computable, which the contract then gives. A `Computable`
  * computable with a null value fails — an API defect, the contract saying « null when not
- * computable » —, rather than read « not computable »: the choice is to say the defect, not hide it.
+ * computable » —, rather than read « not computable »: the choice is to say the defect, not hide
+ * it.
  */
 function computedShare({ value }: Computable): string {
   if (value === null) {
@@ -370,7 +372,9 @@ function baseOf(spec: BaseField, format: CellFormat): (row: GridNode) => ReactNo
   };
 }
 
-/** What the differences of a node held of a field, as the contract types it, and how it is shown. */
+/**
+ * What the differences of a node held of a field, as the contract types it, and how it is shown.
+ */
 type DeltaHeld =
   | { readonly kind: "days"; readonly value: number }
   | { readonly kind: "duration"; readonly value: Duration }
@@ -418,12 +422,13 @@ function deltaOf(row: GridNode, delta: Delta): DeltaHeld | undefined {
 
 /**
  * The cell of a difference: a number of days, a duration in its unit, an amount; blank for none. A
- * difference is read as the contract types it: one malformed fails here — days that are no number, a
- * duration without its quantity or in a unit the catalogue does not name, an amount that is no text
- * —, never shown as no difference (#3795).
+ * difference is read as the contract types it: one malformed fails here — days that are no number,
+ * a duration without its quantity or in a unit the catalogue does not name, an amount that is no
+ * text —, never shown as no difference (#3795).
  */
 function DeltaCell({ held }: { readonly held: DeltaHeld | undefined }) {
   const t = useTranslations();
+  const enums = useTranslations("enums");
   const locale = useLocale();
   const currency = useCurrency();
   switch (held?.kind) {
@@ -443,7 +448,7 @@ function DeltaCell({ held }: { readonly held: DeltaHeld | undefined }) {
       }
       return t("planningGrid.duration", {
         value: signed(value, formatDecimal(value, locale)),
-        unit: named(t, "enums.DurationUnit", unit, DURATION_UNITS),
+        unit: named(enums, "DurationUnit", unit, DURATION_UNITS),
       });
     }
     case "money":
@@ -455,8 +460,9 @@ function DeltaCell({ held }: { readonly held: DeltaHeld | undefined }) {
 }
 
 /**
- * The column of the difference to the base of a column: hidden until chosen, shown while a comparison
- * is read, the difference as the server gives it (`deltas`) and nothing where there is none.
+ * The column of the difference to the base of a column: hidden until chosen, shown while a
+ * comparison is read, the difference as the server gives it (`deltas`) and nothing where there is
+ * none.
  */
 function deltaColumn<Row extends GridNode, Sort extends string, Totals>(
   source: GridColumn<Row, Sort, Totals>,

@@ -4,9 +4,9 @@
  * The task a link leads to in the planning grid (WF-DEV-0090, US-2040/L3): the parameter `task` of
  * the address of the planning names a node of the structure read by its identifier (`node_id`),
  * and the grid, once hydrated, unfolds the rows above it and sets its active cell on it, the focus
- * with it (`useFoldCommands`). A parameter of the screen, as `structure`, `timeline` or `depth` are,
- * never sent to the API: the planning reads the whole tree, and the grid finds the row in it. An
- * identifier that is not one is ignored, as is a task the reading does not hold — a search or a
+ * with it (`useFoldCommands`). A parameter of the screen, as `structure`, `timeline` or `depth`
+ * are, never sent to the API: the planning reads the whole tree, and the grid finds the row in it.
+ * An identifier that is not one is ignored, as is a task the reading does not hold — a search or a
  * filter left it out —: the grid opens as it would without it.
  *
  * Neither server nor client: the page of the workload writes the link, the page of the planning

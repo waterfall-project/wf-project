@@ -3,11 +3,12 @@
 /**
  * What a screen says in a status of its own once a command it sent is done — an object of the
  * reference data saved, a sub-project deleted, an account created —: the text, and the how-many-th
- * it is, which keys it, for the region to read out the same text said again. The one point every such
- * status goes through: each text said is noted in the history of the messages (`message-history.ts`,
- * #1043), a success, with the object it is about when the screen gives it. Two are not
- * (`noted: false`): what an unavailable command pressed lacks, said in the same region — nothing was
- * sent, no command had an outcome —, and a task handed over, which the tracker notes itself.
+ * it is, which keys it, for the region to read out the same text said again. The one point every
+ * such status goes through: each text said is noted in the history of the messages
+ * (`message-history.ts`, #1043), a success, with the object it is about when the screen gives it.
+ * Two are not (`noted: false`): what an unavailable command pressed lacks, said in the same
+ * region — nothing was sent, no command had an outcome —, and a task handed over, which the tracker
+ * notes itself.
  */
 "use client";
 
@@ -24,13 +25,15 @@ export interface Said<Lead = never> {
   readonly lead?: Lead | undefined;
 }
 
-/** How a text is said: the object it is about, what it leads to, and whether the history notes it. */
+/**
+ * How a text is said: the object it is about, what it leads to, and whether the history notes it.
+ */
 export interface Saying<Lead = never> {
   readonly object?: string | undefined;
   readonly lead?: Lead | undefined;
   /**
-   * Whether the history notes it: not for the conditions an unavailable command lacks, nothing having
-   * been sent, nor for a task handed over, which the tracker notes.
+   * Whether the history notes it: not for the conditions an unavailable command lacks, nothing
+   * having been sent, nor for a task handed over, which the tracker notes.
    */
   readonly noted?: boolean | undefined;
 }

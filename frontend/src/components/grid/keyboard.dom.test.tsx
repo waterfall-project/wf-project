@@ -9,6 +9,7 @@ import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import { pressPadDecimal } from "@/test/numpad";
 import { estimateReference } from "@/test/reference";
 
 import { ROW_REM } from "./grid-floor";
@@ -308,10 +309,10 @@ describe("the keyboard of a grid", () => {
     serve();
     renderGrid();
     const handle = within(header(/année de réf/)).getByRole("separator");
-    expect(handle).toHaveAttribute("aria-valuenow", "128");
+    expect(handle).toHaveAttribute("aria-valuenow", "160");
     header(/année de réf/).focus();
     await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{ArrowLeft}{/Shift}");
-    expect(handle).toHaveAttribute("aria-valuenow", "144");
+    expect(handle).toHaveAttribute("aria-valuenow", "176");
     expect(header(/année de réf/)).toHaveFocus();
     // Down goes back to the rows, in the same column.
     await userEvent.keyboard("{ArrowDown}");
@@ -505,6 +506,17 @@ describe("the keyboard of a grid of a thousand rows", () => {
     await vi.waitFor(() => {
       expect(queryCell(DISBURSEMENT, "label")).toHaveFocus();
     });
+  });
+
+  it("opens a decimal cell on the decimal key of the pad with the separator of the language, and goes on typing [US-3680]", async () => {
+    serve();
+    renderGrid();
+    cell(LABOUR, "hours").focus();
+    pressPadDecimal(cell(LABOUR, "hours"));
+    await userEvent.keyboard("5");
+    expect(within(cell(LABOUR, "hours")).getByRole("textbox", { name: "Charge (h)" })).toHaveValue(
+      ",5",
+    );
   });
 
   it("keeps the row entered rendered, the active cell with it, when a reading anew sends it out of view", async () => {

@@ -15,7 +15,9 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-/** The bar of a grid under the search its address holds, each search entered given to `onSearch`. */
+/**
+ * The bar of a grid under the search its address holds, each search entered given to `onSearch`.
+ */
 function toolbar(search: string | undefined, onSearch: (search: string) => void) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">

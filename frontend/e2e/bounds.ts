@@ -49,18 +49,22 @@ export const WORKING = 15_000;
  * How long a slow read is waited for, in milliseconds: the measure waits so for a grid, a page
  * settled, an answer, under the load of eight users at once, where the estimate took past fifteen
  * seconds to show (`measure/steps.ts`); and a path of the service waits so for the remaining to
- * commit compared, the heaviest read of PRJ-001 (#4326).
+ * commit compared, the heaviest read of PRJ-001 (#4326), and for the address of any comparison of
+ * PRJ-001, which the browser shows only with the payload of the screen compared (#5016: the address
+ * overran `WORKING` in runs 45765660534, 46383753405 and 46501787494; the whole paths of the
+ * comparison took 19.2 to 49.4 s in the eight passages of the queue of 2026-11-30, runs 46463194829
+ * to 46509212817, no passage measuring the address alone).
  *
  * Measured on 2026-11-21 by `make e2e-service` on a quiet slot (`revisions.spec.ts`, the comparison
  * of the current revision of PRJ-001 to its reference): the address of the remaining to commit
  * compared 0.11 s after the click, its grid shown 3.5 s after it. In the queue, at one process of
  * the API under three workers, the same wait overran `WORKING` twice (runs 44769093797,
- * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de l'écran »:
- * a read slowed by the load, not an error: the quiet measure is under a quarter of `WORKING`, and the
- * queue took it past it. The read is not accelerated, nothing in the measure asks it. Forty
- * seconds, eleven times the quiet measure, and less than what `test.slow` leaves of the budget of
- * the path when the wait comes: a read really degraded fails on this wait, which names the grid,
- * and not on the « Test timeout » of the whole path.
+ * 44773195266 and 44872667894, `service / paths (2/4)`), the screen still « Chargement de
+ * l'écran »: a read slowed by the load, not an error: the quiet measure is under a quarter of
+ * `WORKING`, and the queue took it past it. The read is not accelerated, nothing in the measure
+ * asks it. Forty seconds, eleven times the quiet measure, and less than what `test.slow` leaves of
+ * the budget of the path when the first wait comes: a read really degraded fails on this wait,
+ * which names the grid, and not on the « Test timeout » of the whole path.
  */
 export const LOADED = 40_000;
 
@@ -75,6 +79,23 @@ export const LOADED = 40_000;
  * of the marking itself.
  */
 export const MARKING = 60_000;
+
+/**
+ * How long a tooltip is given to show after the pointer enters a cut box, in milliseconds
+ * (`legibility.spec.ts`): a `title` set by a render that follows the `mouseenter`
+ * (`TruncatedLabel`), or the tooltip of a command, which opens after its rest of 300 ms
+ * (`HOVER_DELAY_MS` of `command-tooltip.tsx`) and a render. Not measured on its own: more than six
+ * times that rest, and a tenth of `WORKING`, which a screen of grid under load is given to show.
+ */
+export const TOOLTIP_SHOWN = 2_000;
+
+/**
+ * How long the pointer is given to reach a cut box, in milliseconds (`legibility.spec.ts`): the
+ * action of `hover()` waits for the box to be visible, stable and not covered, and one that a
+ * tooltip left open covers would wait the thirty seconds of the test. Not measured: a third of
+ * `WORKING`, for an answer that names the box that could not be reached.
+ */
+export const POINTER_REACHES = 5_000;
 
 /*
  * The budgets of the paths themselves, below: what a whole test is given, or a wait that is not the
@@ -93,7 +114,8 @@ export const TABBING = 30_000;
  * How long a path that opens the planning of a thousand tasks is given, whole, in milliseconds:
  * `opening.spec.ts` opens each grid of it several times and counts what it sends, and
  * `departure.spec.ts` slows the processor four times (US-0800) to leave it for another screen. Each
- * opening is bounded by its own wait, this is the sum of those a path makes; twelve times `WORKING`.
+ * opening is bounded by its own wait, this is the sum of those a path makes; twelve times
+ * `WORKING`.
  */
 export const OPENING_PATH = 180_000;
 

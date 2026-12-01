@@ -11,11 +11,11 @@
  * screen, to be applied or abandoned; a refusal is told under the zone (`OutcomeNotice`). The zone
  * says that it is sending, says a file dropped meanwhile is not taken, and takes no other once one
  * is sent — unless the task that analyses it fails, which frees the zone for another file —, nor
- * while the analysis of a file of the project it finds, mounted anew, runs (#3404). Once the address
- * has named the import sent and names it no more — abandoned, or another shown —, or once the screen
- * reads it refused or failed (`ended`), whose report stays on the page with no way to apply or abandon
- * it, the zone takes a new file and no longer says the last one is sent (WF-INTF-0080, #4429). The API
- * judges the content.
+ * while the analysis of a file of the project it finds, mounted anew, runs (#3404). Once the
+ * address has named the import sent and names it no more — abandoned, or another shown —, or once
+ * the screen reads it refused or failed (`ended`), whose report stays on the page with no way to
+ * apply or abandon it, the zone takes a new file and no longer says the last one is sent
+ * (WF-INTF-0080, #4429). The API judges the content.
  *
  * The zone is lit while a file is dragged over it, over its children too: the entries and the exits
  * of the drag are counted, as `relatedTarget` of a leave is null in Firefox.
@@ -63,14 +63,19 @@ function fileProblem(file: File): FileProblem | undefined {
 function useSentImport(free: () => void, ended: string | undefined) {
   const [sent, setSent] = useState<{ readonly id: string; readonly named: boolean }>();
   const addressed = useSearchParams().get(IMPORT_PARAMETER);
-  if (sent !== undefined && ended === sent.id) {
+  // The one way out of the wait, the same in both branches that end it: this hook forgets the
+  // import and the zone is freed, once (#4903) — an import left remembered would free again, at
+  // every render.
+  const release = () => {
     setSent(undefined);
     free();
+  };
+  if (sent !== undefined && ended === sent.id) {
+    release();
   } else if (sent !== undefined && !sent.named && addressed === sent.id) {
     setSent({ id: sent.id, named: true });
   } else if (sent?.named === true && addressed !== sent.id) {
-    setSent(undefined);
-    free();
+    release();
   }
   // Stable between renders where nothing changes, for the callbacks that hold it.
   return useMemo(

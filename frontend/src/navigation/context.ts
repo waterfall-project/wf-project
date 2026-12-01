@@ -32,7 +32,9 @@ const STRUCTURE = "structure";
  */
 const STRUCTURE_SCREENS: ReadonlySet<string> = new Set(["planning", "estimate"]);
 
-/** Whether the screen a route leads to reads a structure the address names: planning or estimate. */
+/**
+ * Whether the screen a route leads to reads a structure the address names: planning or estimate.
+ */
 export function readsStructure(route: string): boolean {
   return STRUCTURE_SCREENS.has(route.slice(route.lastIndexOf("/") + 1));
 }
@@ -57,15 +59,8 @@ export const LAST_CONTEXT_COOKIE = "wf_last_project";
 // A year: the context of a project outlives a session, as a bookmark would.
 const COOKIE_AGE = 60 * 60 * 24 * 365;
 
-// An identifier in a path, as the contract makes them: never `.`, `..`, empty, nor encoded.
-const IDENTIFIER = /^[\w-]+$/;
-
-/** Whether a value can stand for an identifier in a path: never `.`, `..`, empty, nor encoded. */
-export function isIdentifier(value: string): boolean {
-  return IDENTIFIER.test(value);
-}
-
-// An identifier as the contract writes it (`Uuid`): the API refuses any other.
+// An identifier as the contract writes it (`Uuid`): the API refuses any other, and never `.`, `..`,
+// an empty value nor an encoded one is one.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Whether a value of the address can stand for an identifier the API takes (`Uuid`). */
@@ -112,7 +107,8 @@ export interface ProjectContext {
   /**
    * The base of a comparison the address names, on a screen that compares (`readsBase`): the links
    * to the two others carry it, those to any other screen do not, and the cookie does not keep it.
-   * Any value, as the address gives it: the API says whether it is a marked revision of the project.
+   * Any value, as the address gives it: the API says whether it is a marked revision of the
+   * project.
    */
   readonly base?: string | undefined;
 }
@@ -137,7 +133,7 @@ function followProject(
   if (second === undefined) {
     return PROJECT_SCREENS.has(first) ? { revisionId: undefined, screen: undefined } : undefined;
   }
-  if (first !== "revisions" || !IDENTIFIER.test(second) || more.length > 0) {
+  if (first !== "revisions" || !isUuid(second) || more.length > 0) {
     return undefined;
   }
   return third === undefined || REVISION_SCREENS.has(third)
@@ -181,8 +177,7 @@ export function readContext(
   search: SearchParameters,
 ): ProjectContext | undefined {
   const [root, projectId = "", ...tail] = pathname.split("/").slice(1);
-  const followed =
-    root === "projects" && IDENTIFIER.test(projectId) ? followProject(tail) : undefined;
+  const followed = root === "projects" && isUuid(projectId) ? followProject(tail) : undefined;
   if (followed === undefined) {
     return undefined;
   }
@@ -197,8 +192,7 @@ export function readContext(
   return {
     projectId,
     revisionId:
-      followed.revisionId ??
-      (carried !== undefined && IDENTIFIER.test(carried) ? carried : undefined),
+      followed.revisionId ?? (carried !== undefined && isUuid(carried) ? carried : undefined),
     revisionInPath: followed.revisionId !== undefined,
     parameters,
     ...screenParameters(followed.screen, search),
@@ -258,7 +252,9 @@ export function pageSearch(search: PageSearchParams): SearchParameters {
   };
 }
 
-/** The search parameters of a page as a query, the first value of each: what a link keeps of them. */
+/**
+ * The search parameters of a page as a query, the first value of each: what a link keeps of them.
+ */
 export function searchQuery(search: PageSearchParams): URLSearchParams {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(search)) {

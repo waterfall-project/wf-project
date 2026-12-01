@@ -10,7 +10,7 @@
 import type { components } from "@/api/generated/schema";
 import { readOrRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { isIdentifier, type SearchParameters } from "@/navigation/context";
+import { isUuid, type SearchParameters } from "@/navigation/context";
 
 import { IMPORT_PARAMETER } from "./offers";
 
@@ -53,7 +53,7 @@ export async function readShownImport(
   address: SearchParameters,
 ): Promise<ShownImport> {
   const importId = address.get(IMPORT_PARAMETER) ?? "";
-  if (!isIdentifier(importId)) {
+  if (!isUuid(importId)) {
     return { kind: "none" };
   }
   const read = await readOrRefused("getImport", [{ status: 404 }], () =>

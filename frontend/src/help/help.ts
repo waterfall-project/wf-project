@@ -3,10 +3,10 @@
 /**
  * The online help (WF-IHM-0140, US-0580): a page of Markdown for each code of the FBS that has a
  * screen — a function, a leaf with a screen of its own, a section its function's screen shows, the
- * list of the projects —, and a page for each notion of the method, under `frontend/help/<language>/`
- * (`<code>.md`, `notions/<notion>.md`), in each language of the interface (US-0670b): the same files,
- * by the same names, in French and in English. The table of the functions is its key: the code of the
- * screen shown is that of the route the address follows.
+ * list of the projects —, and a page for each notion of the method, under
+ * `frontend/help/<language>/` (`<code>.md`, `notions/<notion>.md`), in each language of the
+ * interface (US-0670b): the same files, by the same names, in French and in English. The table of
+ * the functions is its key: the code of the screen shown is that of the route the address follows.
  *
  * Neither server nor client: what the panel of the help and the reading of its files share — what a
  * page is, which codes have one, where a link between pages leads, what a search finds. The files
@@ -14,14 +14,16 @@
  */
 import type { ColumnHelp, ColumnLabel } from "@/components/grid/columns";
 import type { Locale } from "@/i18n/locale";
-import { isIdentifier } from "@/navigation/context";
+import { isUuid } from "@/navigation/context";
 import { FUNCTION_GROUPS, findScreen } from "@/navigation/functions";
 import { HOME } from "@/navigation/home";
 
 /** The first segment of the address of a project's page and of its functions. */
 const PROJECTS = "projects";
 
-/** A page of the help: that of a screen, by its code of the FBS, or that of a notion of the method. */
+/**
+ * A page of the help: that of a screen, by its code of the FBS, or that of a notion of the method.
+ */
 export type HelpTarget =
   | { readonly kind: "screen"; readonly code: string }
   | { readonly kind: "notion"; readonly name: string };
@@ -142,7 +144,7 @@ export function helpCodeAt(pathname: string): string | undefined {
   }
   const segments = pathname.split("/").slice(1);
   const [first, project, ...rest] = segments;
-  if (first === PROJECTS && project !== undefined && isIdentifier(project) && rest.length === 0) {
+  if (first === PROJECTS && project !== undefined && isUuid(project) && rest.length === 0) {
     return FUNCTION_GROUPS.find((each) => each.route === HOME)?.code;
   }
   return findScreen(segments)?.fn.code;
@@ -168,7 +170,9 @@ export function sameTarget(one: HelpTarget, other: HelpTarget): boolean {
   return fileOf(one) === fileOf(other);
 }
 
-/** A base of the URL the links of a page are resolved against, with no host nor scheme of its own. */
+/**
+ * A base of the URL the links of a page are resolved against, with no host nor scheme of its own.
+ */
 const BASE = "help:/";
 
 /**
@@ -200,7 +204,9 @@ export function linkTarget(from: HelpTarget, href: string): HelpTarget | undefin
   return undefined;
 }
 
-/** A text folded for a search: small letters, without accents nor marks, « œ » and « æ » spelt out. */
+/**
+ * A text folded for a search: small letters, without accents nor marks, « œ » and « æ » spelt out.
+ */
 function folded(text: string): string {
   return text
     .normalize("NFD")

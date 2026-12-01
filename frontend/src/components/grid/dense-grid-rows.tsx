@@ -29,6 +29,7 @@ import {
   DIFF_MARK_KEY,
   type GridColumn,
   type GridConfig,
+  labelColumn,
   ROW_NUMBER_KEY,
 } from "./columns";
 import { ComputedCell } from "./computed-cell";
@@ -39,7 +40,7 @@ import { useTreeRow } from "./fold";
 import type { CellPosition } from "./grid-keyboard";
 import { configColumn, type GridFeatures, type GridTable } from "./grid-table";
 import { pinningOf } from "./pinning";
-import { HandleCell, selectedRow } from "./row-selection";
+import { HandleCell, ROW_SHADE, selectedRow } from "./row-selection";
 import { alignClass } from "./totals-row";
 
 /**
@@ -124,7 +125,7 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
         state,
         column?.entry?.in(row) === true,
         computed,
-        cellKeys(cells.menu, { folds, keys: cells.foldKeys }, position.column, config.columns[0]),
+        cellKeys(cells.menu, { folds, keys: cells.foldKeys }, position.column, labelColumn(config)),
       )}
       style={{ left: pinning.left, right: pinning.right }}
       className={cn(
@@ -143,8 +144,9 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
 }
 
 /**
- * A row of the answer, its visible cells, at its index among the rows shown — and at its place among
- * the rows the grid renders, which the runs of rows folded away are among too (`folded-runs.tsx`).
+ * A row of the answer, its visible cells, at its index among the rows shown — and at its place
+ * among the rows the grid renders, which the runs of rows folded away are among too
+ * (`folded-runs.tsx`).
  */
 export function BodyRow<Row extends RowData, Sort extends string, Totals>({
   row,
@@ -169,9 +171,13 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
     selection.selected(index),
     selection.dropAt(index),
   );
+  // The row of the active cell is marked outside of `:focus-visible`, which the browser decides and
+  // which a focus gone to the bar or a moved pointer loses (US-3690, #4943).
+  const active = shared.cells.cursor.row === index;
   return (
     <TableRow
       aria-rowindex={place + 2}
+      data-active-row={active ? "true" : undefined}
       aria-level={tree?.level}
       aria-posinset={tree?.position}
       aria-setsize={tree?.siblings}
@@ -182,6 +188,8 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
         "h-7",
         className,
         differenceTint(shared.config.difference?.(row.original)),
+        // After the tint of a difference, which the same variant would otherwise mask.
+        active ? ROW_SHADE : null,
       )}
     >
       {row

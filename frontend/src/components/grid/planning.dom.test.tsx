@@ -10,6 +10,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { expectAccessible } from "@/test/axe";
 import { example, fakeClient } from "@/test/fixtures";
+import { allShown, SHOWN } from "@/test/grid-preferences";
 import { estimateReference } from "@/test/reference";
 import { formatPercent } from "@/i18n/format";
 
@@ -21,6 +22,7 @@ import { pasteSpan } from "./nodes";
 import { PLANNING_GRID, PLANNING_SORT_COLUMNS } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
+import type { GridPreferences } from "./settings";
 
 // The server of Next, as far as the grid needs it, as for the grid of the estimate.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -49,6 +51,9 @@ const STRUCTURE = {
 };
 const NBSP = "\u00A0";
 const planning = example("nodes_planning") as NodeList;
+// The columns of the planning shown but the timelines, hidden by default as the others are: those
+// a user who chose to show them sees, the columns the tests below read.
+const SHOWN_NOW = { ...allShown(PLANNING_GRID.columns), hidden_columns: ["timelines"] };
 // The float of the design file, which has no successor: to the end of the whole structure, as
 // the example says it (#400) — the core incrusted in the thousand tasks, it follows them (#376).
 const FILE_FLOAT =
@@ -61,7 +66,11 @@ function at(key: string): number {
 }
 
 /** Render the grid of the planning on an answer, in a language. */
-function renderPlanning(nodes: NodeList = planning, locale: Locale = "fr") {
+function renderPlanning(
+  nodes: NodeList = planning,
+  locale: Locale = "fr",
+  preferences: GridPreferences | "default" = SHOWN_NOW,
+) {
   return render(
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
       <PlanningGrid
@@ -70,7 +79,7 @@ function renderPlanning(nodes: NodeList = planning, locale: Locale = "fr") {
         structureVersion={1}
         filters={{}}
         query={NO_QUERY}
-        preferences={undefined}
+        preferences={preferences === "default" ? undefined : preferences}
       />
     </NextIntlClientProvider>,
   );
@@ -97,7 +106,7 @@ function texts(row: HTMLElement | undefined): string[] {
 
 /** The cells of the row of a label. */
 function cellsOf(label: string): HTMLElement[] {
-  const row = bodyRows().find((candidate) => texts(candidate)[1] === label);
+  const row = bodyRows().find((candidate) => texts(candidate)[at("label")] === label);
   return [...(row?.querySelectorAll("td") ?? [])];
 }
 
@@ -161,30 +170,31 @@ describe("the grids of the planning and of the estimate", () => {
     expect(screen.getAllByRole("search")).toHaveLength(2);
     const planningGrid = screen.getByRole("treegrid", { name: "Grille de planning" });
     expect(within(planningGrid).queryByRole("columnheader", { name: /Budgété/ })).toBeNull();
-    expect(
-      within(planningGrid).getByRole("columnheader", { name: "Calculé Marge" }),
-    ).toBeInTheDocument();
+    // The total float starts hidden, with the other columns that are not those of use: the choice
+    // of the columns shows it.
+    expect(within(planningGrid).queryByRole("columnheader", { name: "Calculé Marge" })).toBeNull();
   });
 });
 
 describe("the grid of the planning", () => {
-  it("shows each task of the answer, in its order: its number, label, description, duration, dates, physical progress, float and predecessors", () => {
+  it("shows each task of the answer, in the order of Microsoft Project: its number, mode, label, duration, dates and predecessors, then the columns shown on request", () => {
     renderPlanning();
     const days = (count: string) => `${count}${NBSP}j`;
     const full = formatPercent("1", "fr");
     // The numbers are those of the whole structure: the line of row 3, which the planning does
     // not render, keeps its own. A lag keeps its unit: a week is not written in days.
-    // The description, which no task of the witness bears; the physical progress of the summary
-    // alone; the Gantt last, a drawing.
+    // The description, which no task of the witness bears, comes after the predecessors; the
+    // physical progress of the summary alone; the Gantt last, a drawing.
     expect(bodyRows().map(texts)).toEqual([
       [
         "1",
+        "",
         "Études",
-        "",
-        "",
         days("40"),
         "02/03/2026",
         "24/04/2026",
+        "",
+        "",
         "",
         full,
         days("0"),
@@ -192,16 +202,16 @@ describe("the grid of the planning", () => {
         "",
         "",
         "",
-        "",
       ],
       [
         "2",
+        "",
         "Études de détail",
-        "",
-        "",
         days("30"),
         "02/03/2026",
         "10/04/2026",
+        "",
+        "",
         "",
         "",
         days("0"),
@@ -209,78 +219,77 @@ describe("the grid of the planning", () => {
         "10/04/2026",
         "",
         "",
-        "",
       ],
       [
         "4",
+        "",
         "Pupitres opérateurs",
-        "",
-        "",
         days("40"),
         "02/03/2026",
         "24/04/2026",
         "",
         "",
         "",
-        "02/03/2026",
         "",
+        "",
+        "02/03/2026",
         "",
         "",
         "",
       ],
       [
         "5",
+        "",
         "Revue de conception",
-        "",
-        "",
         days("10"),
-        "13/04/2026",
-        "24/04/2026",
-        "",
-        "",
-        days("0"),
         "13/04/2026",
         "24/04/2026",
         "2",
         "",
         "",
+        "",
+        days("0"),
+        "13/04/2026",
+        "24/04/2026",
+        "",
+        "",
       ],
       [
         "6",
+        "",
         "Réception des études",
-        "",
-        "",
-        days("0"),
-        "24/04/2026",
-        "24/04/2026",
-        "",
-        "",
         days("0"),
         "24/04/2026",
         "24/04/2026",
         `5;4DD+1${NBSP}sem`,
         "",
         "",
+        "",
+        days("0"),
+        "24/04/2026",
+        "24/04/2026",
+        "",
+        "",
       ],
       [
         "7",
+        "",
         "Dossier de conception",
-        "",
-        "",
         days("5"),
-        "09/04/2026",
-        "15/04/2026",
-        "",
-        "",
-        days(FILE_FLOAT.replace(".", ",")),
         "09/04/2026",
         "15/04/2026",
         `2FD-${days("2")}`,
         "",
         "",
+        "",
+        days(FILE_FLOAT.replace(".", ",")),
+        "09/04/2026",
+        "15/04/2026",
+        "",
+        "",
       ],
     ]);
-    expect(texts(screen.getAllByRole("row").at(-1))[1]).toBe("Total — 6 tâches");
+    expect(texts(screen.getAllByRole("row").at(-1))[at("label")]).toBe("Total — 6 tâches");
   });
 
   it("marks the three sorts of task, the scheduling mode and the progress by icons named for them", () => {
@@ -332,13 +341,11 @@ describe("the grid of the planning", () => {
 
   it("offers the sort of no column, its headers neither buttons nor sorted, and asks none by the keyboard [WF-IHM-0060-A]", async () => {
     // Dans la grille de planning, aucun en-tête de colonne ne propose de tri.
-    renderPlanning();
+    renderPlanning(planning, "fr", SHOWN);
     const grid = screen.getByRole("treegrid", { name: "Grille de planning" });
     const headers = within(grid).getAllByRole("columnheader");
-    // The column of the timelines starts hidden, and the handle of the rows is the one more.
-    expect(headers.length).toBe(
-      PLANNING_GRID.columns.filter((column) => column.hidden !== true).length + 1,
-    );
+    // Every column shown, and the handle of the rows is the one more.
+    expect(headers.length).toBe(PLANNING_GRID.columns.length + 1);
     for (const header of headers) {
       // No button sorts it: the header of the Gantt holds those of its zoom alone.
       expect(
@@ -355,6 +362,55 @@ describe("the grid of the planning", () => {
     await userEvent.keyboard("{Enter} ");
     expect(router.push).not.toHaveBeenCalled();
     expect(PLANNING_SORT_COLUMNS).toEqual([]);
+  });
+
+  // WF-PLA-0130-A, « visible par défaut ou réaffichable par le choix des colonnes » : les colonnes
+  // d'usage seules, dans l'ordre de MS Project.
+  it("opens on the columns of use alone, in the order of Microsoft Project, the Gantt last [WF-PLA-0130-A]", () => {
+    renderPlanning(planning, "fr", "default");
+    const grid = screen.getByRole("treegrid", { name: "Grille de planning" });
+    const headings = within(grid)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+    // The Gantt last: its header holds the axis and the zoom.
+    expect(headings.slice(0, -1)).toEqual([
+      "N°",
+      "",
+      "Libellé",
+      "Durée",
+      "Début",
+      "Fin",
+      "Prédécesseurs",
+    ]);
+    expect(headings.at(-1)).toMatch(/^Gantt/);
+    // The others are hidden by default, and the choice of the columns offers them.
+    expect(
+      PLANNING_GRID.columns.filter((column) => column.hidden === true).map((column) => column.key),
+    ).toEqual([
+      "description",
+      "progress",
+      "physical_progress",
+      "total_float",
+      "started_on",
+      "completed_on",
+      "work_breakdown",
+      "timelines",
+    ]);
+    expect(
+      PLANNING_GRID.columns.filter((column) => column.pinned === true).map((column) => column.key),
+    ).toEqual(["scheduling_mode", "label"]);
+  });
+
+  it("pins the number, the mode and the name at the start, over the columns that scroll [WF-IHM-0060-A]", () => {
+    renderPlanning(planning, "fr", "default");
+    const grid = screen.getByRole("treegrid", { name: "Grille de planning" });
+    const headers = within(grid).getAllByRole("columnheader");
+    expect(headers.slice(0, 3).map((header) => header.style.left)).toEqual(["0px", "48px", "92px"]);
+    expect(headers[3]?.style.left).toBe("");
+    // The name carries the tree though the mode comes before it.
+    const row = bodyRows()[1];
+    expect(row?.querySelectorAll("td")[2]?.textContent).toContain("Études de détail");
+    expect(row?.querySelectorAll("td")[2]?.querySelector("[aria-label]")).not.toBeNull();
   });
 
   it("shows in each column but the progress, the timelines and the Gantt the column of the contract of the same name, whose value it reads", () => {
@@ -378,12 +434,12 @@ describe("the grid of the planning", () => {
       (column) => !["predecessors", "timelines", "gantt"].includes(column.key),
     );
     expect(milestone === undefined ? [] : columns.map((c) => c.value(milestone))).toEqual([
-      "Réception des études",
-      undefined,
       "automatic",
+      "Réception des études",
       "0",
       "2026-04-24",
       "2026-04-24",
+      undefined,
       "completed",
       undefined,
       "0",
@@ -405,7 +461,6 @@ describe("the grid of the planning", () => {
       "total_float",
       "started_on",
       "completed_on",
-      "predecessors",
       "work_breakdown",
       "timelines",
       "gantt",
@@ -446,8 +501,8 @@ describe("the grid of the planning", () => {
   });
 
   it("names the link in conflict on the manual task and on its predecessor, never by a colour alone [WF-PLA-0020-A]", () => {
-    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans la grille,
-    // avec ce prédécesseur.
+    // Une tâche manuelle datée avant la fin calculée de son prédécesseur est signalée dans la
+    // grille, avec ce prédécesseur.
     const [review, desks] = ["Revue de conception", "Pupitres opérateurs"].map((label) =>
       planning.items.find((node) => node.task?.label === label),
     );
@@ -486,7 +541,8 @@ describe("the grid of the planning", () => {
     const { unmount } = renderPlanning(conflicting);
     const marked = (label: string) =>
       iconNames(cellsOf(label)[at("predecessors")]).filter((name) => name?.startsWith("Liaison"));
-    // The task is named by its predecessor, and its own row; the predecessor by the row of the successor.
+    // The task is named by its predecessor, and its own row; the predecessor by the row of the
+    // successor.
     expect(marked("Pupitres opérateurs")).toEqual([
       `Liaison en conflit${NBSP}: 5FD vers la ligne 4`,
     ]);
@@ -509,8 +565,8 @@ describe("the grid of the planning", () => {
   });
 
   it("names the manual task of a link to a summary task, on the predecessor and on that manual task [WF-PLA-0020-A]", () => {
-    // A (automatique) précède fin à début la récapitulative S, dont la subordonnée M est manuelle et
-    // datée avant la fin de A : A et M sont signalés par la liaison A → S, avec la ligne de M.
+    // A (automatique) précède fin à début la récapitulative S, dont la subordonnée M est manuelle
+    // et datée avant la fin de A : A et M sont signalés par la liaison A → S, avec la ligne de M.
     const [review, studies, desks] = ["Revue de conception", "Études", "Pupitres opérateurs"].map(
       (label) => planning.items.find((node) => node.task?.label === label),
     );
@@ -564,7 +620,8 @@ describe("the grid of the planning", () => {
       `Link in conflict: 5FS to row ${String(studies.row_number)} — manual task on row ${String(desks.row_number)}`,
     ]);
     unmount();
-    // A search that leaves the manual task out: no row names it, so the sentence stops at the successor.
+    // A search that leaves the manual task out: no row names it, so the sentence stops at the
+    // successor.
     renderPlanning({ ...planning, items: items.filter((node) => node.node_id !== desks.node_id) });
     expect(
       iconNames(cellsOf("Revue de conception")[at("predecessors")]).filter((name) =>
@@ -597,7 +654,10 @@ describe("the grid of the planning", () => {
     expect(cell?.textContent).toBe(
       "Non calculable — Aucun montant budgété dans le sous-arbre de la tâche.",
     );
-    expect(cell?.querySelector("[title]")).toBeNull();
+    // No tooltip repeats the text; the one that stays is the name of the mark Σ (US-3780).
+    expect(
+      Array.from(cell?.querySelectorAll("[title]") ?? []).map((box) => box.getAttribute("title")),
+    ).toEqual(["Calculé"]);
   });
 
   it("names a predecessor the answer does not hold by the number the API gives it", () => {
@@ -607,7 +667,9 @@ describe("the grid of the planning", () => {
       items: planning.items.filter((node) => node.task?.label !== "Études de détail"),
     });
     expect(
-      texts(bodyRows().find((row) => texts(row)[1] === "Revue de conception"))[at("predecessors")],
+      texts(bodyRows().find((row) => texts(row)[at("label")] === "Revue de conception"))[
+        at("predecessors")
+      ],
     ).toBe("2");
   });
 
@@ -637,7 +699,7 @@ describe("the grid of the planning", () => {
     };
     const { unmount } = renderPlanning(linked);
     const dossier = () =>
-      texts(bodyRows().find((row) => texts(row)[1] === "Dossier de conception"));
+      texts(bodyRows().find((row) => texts(row)[at("label")] === "Dossier de conception"));
     expect(dossier()[at("predecessors")]).toBe(`2DD+2${NBSP}m;5DD-1${NBSP}sem`);
     unmount();
     renderPlanning(linked, "en");
@@ -648,35 +710,35 @@ describe("the grid of the planning", () => {
     renderPlanning(planning, "en");
     expect(texts(bodyRows()[4])).toEqual([
       "6",
+      "",
       "Réception des études",
-      "",
-      "",
-      `0${NBSP}d`,
-      "24/04/2026",
-      "24/04/2026",
-      "",
-      "",
       `0${NBSP}d`,
       "24/04/2026",
       "24/04/2026",
       `5;4SS+1${NBSP}wk`,
       "",
       "",
+      "",
+      `0${NBSP}d`,
+      "24/04/2026",
+      "24/04/2026",
+      "",
+      "",
     ]);
     expect(texts(bodyRows()[5])).toEqual([
       "7",
+      "",
       "Dossier de conception",
-      "",
-      "",
       `5${NBSP}d`,
       "09/04/2026",
       "15/04/2026",
+      `2FS-2${NBSP}d`,
+      "",
       "",
       "",
       `${FILE_FLOAT}${NBSP}d`,
       "09/04/2026",
       "15/04/2026",
-      `2FS-2${NBSP}d`,
       "",
       "",
     ]);

@@ -8,7 +8,10 @@ import { example } from "@/test/fixtures";
 import type { Backup } from "./backup-address";
 import { BACKUP_SORTS, backupGrid, listedCommands, NONE_LISTED } from "./backup-columns";
 
-/** The backups of the witness, as a session that may modify them and restore the platform reads them. */
+/**
+ * The backups of the witness, as a session that may modify them and restore the platform reads
+ * them.
+ */
 const BACKUPS = (example("backups") as { items: Backup[] }).items;
 
 /** The same, read by a session that may neither modify them nor restore the platform. */

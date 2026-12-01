@@ -114,7 +114,7 @@ describe("the navigation", () => {
     // No project is open: its functions wait for one, and there is none to go back to.
     expect(within(nav).queryByRole("link", { name: "Planification" })).toBeNull();
     expect(within(nav).queryByRole("link", { name: "Retour au projet" })).toBeNull();
-    expect(href("Projets")).toBe("/");
+    expect(href("Liste des projets")).toBe("/");
     await expectAccessible(container);
   });
 
@@ -151,7 +151,7 @@ describe("the navigation", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Projets"]);
+    ).toEqual(["Liste des projets"]);
     await openBlocks();
     expect(within(nav).getAllByRole("link")).toHaveLength(
       6 + 7 + (SETTINGS_FUNCTIONS + COST_LEAVES) + 1,
@@ -340,7 +340,8 @@ describe("the navigation", () => {
   it("guards a leaf as its function: without its permission it is gone with it, and without a revision it waits for one", () => {
     visit(`/projects/${PROJECT}`);
     render(navigation());
-    // A project without a revision offers the functions of the project itself, no leaf of a revision.
+    // A project without a revision offers the functions of the project itself, no leaf of a
+    // revision.
     expect(screen.queryByRole("link", { name: "Plan de charge" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Kanban — démarrage des tâches" })).toBeNull();
   });
@@ -387,7 +388,9 @@ describe("the navigation", () => {
     visit("/system");
     render(navigation("me", `${IN_PROJECT}/risks${CONTEXT}`));
     expect(href("Retour au projet")).toBe(`${IN_PROJECT}/risks${CONTEXT}`);
-    expect(screen.getByRole("link", { name: "Projets" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Liste des projets" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   it("offers the functions of the project itself to a project without a revision", async () => {
@@ -418,9 +421,12 @@ describe("the navigation", () => {
     );
   });
 
-  it("marks the list of projects, the home, as the page shown", () => {
+  it("marks the list of projects, the home, as the page shown [US-3790]", () => {
     visit("/");
     render(navigation());
-    expect(screen.getByRole("link", { name: "Projets" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Liste des projets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });

@@ -7,13 +7,13 @@ import { openHydrated } from "./hydration";
 
 // The journey of an amendment (US-0510), against the fake back, which keeps nothing: it serves the
 // first example of each operation whatever was sent. The amendment is prepared from the current
-// revision (`create_structure`), whose answer — the example `amendment_created`, the structure 213 —
-// leads the screen to the grid of the planning on it; the fake back lists the amendment 2 of the
-// current revision at the structure 203 (`structures`), which the journeys that follow open at its
-// address: a task added in its grid, then the amendment contractualised, its report read
-// (`structure_merge_report`), the version name asked and the merge followed in « Tâches de fond »; its
-// end and the new reference are read in `amendment.dom.test.tsx`, the fake back reading every task
-// by its first example. What the front sends is proven by `amendment.dom.test.tsx`.
+// revision (`create_structure`), whose answer — the example `amendment_created`, the structure
+// 213 — leads the screen to the grid of the planning on it; the fake back lists the amendment 2 of
+// the current revision at the structure 203 (`structures`), which the journeys that follow open at
+// its address: a task added in its grid, then the amendment contractualised, its report read
+// (`structure_merge_report`), the version name asked and the merge followed in « Tâches de fond »;
+// its end and the new reference are read in `amendment.dom.test.tsx`, the fake back reading every
+// task by its first example. What the front sends is proven by `amendment.dom.test.tsx`.
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const IN_REVISION = `/projects/${PROJECT}/revisions/${REVISION}`;
@@ -102,10 +102,11 @@ test("abandons at the report: nothing is merged and the command stays offered [W
   await expect(page.getByRole("button", { name: "Contractualiser l’avenant" })).toBeFocused();
 });
 
-// « Écarts seulement » (US-0700): written in the address, said in the banner, the grid read anew. The
-// fake back keeps no filter — it serves the same example whatever the address names — so what the
-// server retains is proven by `planning/page.test.tsx` and `estimate/page.test.tsx`, on the example
-// `nodes_amendment_differences`; this journey proves the gesture, the address, the chip and the lift.
+// « Écarts seulement » (US-0700): written in the address, said in the banner, the grid read anew.
+// The fake back keeps no filter — it serves the same example whatever the address names — so what
+// the server retains is proven by `planning/page.test.tsx` and `estimate/page.test.tsx`, on the
+// example `nodes_amendment_differences`; this journey proves the gesture, the address, the chip and
+// the lift.
 const DIFFERENCES = "added%2Cremoved%2Cmodified";
 
 for (const [segment, name] of [

@@ -12,14 +12,14 @@
  * says itself what the value depends on — a risk, its severity and its provision — has its rules
  * named at once, and nothing asked.
  *
- * The cell is one of the grid, which the keyboard reaches as any other (`useGridKeyboard`): an entry
- * tried on it from the keyboard, or a click, opens its refusal, which the grid holds. Its popover
- * mounts on the first try only: a root of Radix in each computed cell would cost the hydration of
- * the first screen as many contexts, and the second of §4.6.2 counts it. The server is asked while
- * the refusal is open only, once for each question — the reading of the page, the row, the
- * field —: a page read anew asks nothing of a closed refusal, and asks afresh once it opens again,
- * the rows the answer named may have moved; a failure is asked again at the next opening. The
- * refusal reads out, in one live region, that it is reading, then what the server said.
+ * The cell is one of the grid, which the keyboard reaches as any other (`useGridKeyboard`): an
+ * entry tried on it from the keyboard, or a click, opens its refusal, which the grid holds. Its
+ * popover mounts on the first try only: a root of Radix in each computed cell would cost the
+ * hydration of the first screen as many contexts, and the second of §4.6.2 counts it. The server is
+ * asked while the refusal is open only, once for each question — the reading of the page, the row,
+ * the field —: a page read anew asks nothing of a closed refusal, and asks afresh once it opens
+ * again, the rows the answer named may have moved; a failure is asked again at the next opening.
+ * The refusal reads out, in one live region, that it is reading, then what the server said.
  */
 "use client";
 
@@ -29,9 +29,11 @@ import { useTranslations } from "next-intl";
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import type { Outcome } from "@/api/problem";
+import { ComputedMark } from "@/components/computed-mark";
 import { rejectedRead } from "@/components/commands/rejection";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import {
   type ComputedCells,
@@ -147,7 +149,7 @@ function Dependencies({ dependencies }: { readonly dependencies: ComputedDepende
                 <span className="w-8 shrink-0 text-right text-muted-foreground tabular-nums">
                   {row.row_number}
                 </span>
-                <span className="truncate">{row.label}</span>
+                <TruncatedLabel>{row.label}</TruncatedLabel>
               </li>
             ))}
           </ul>
@@ -248,7 +250,6 @@ export function ComputedCell<Row extends RowData, Sort extends string, Totals>({
   onDismiss,
   children,
 }: ComputedCellProps<Row, Sort, Totals>) {
-  const t = useTranslations("grid");
   // Engaged at the first try, and for as long as the row is rendered: what the server said is
   // kept from one opening to the next.
   const [engaged, setEngaged] = useState(open);
@@ -260,8 +261,8 @@ export function ComputedCell<Row extends RowData, Sort extends string, Totals>({
   const anchor = useRef<HTMLSpanElement>(null);
   const content = (
     <span ref={anchor} className={MARKED}>
-      <Sigma role="img" aria-label={t("computed")} className="size-3 shrink-0" />
-      <span className="min-w-0 truncate">{children}</span>
+      <ComputedMark />
+      <TruncatedLabel className="min-w-0">{children}</TruncatedLabel>
     </span>
   );
   if (!engaged) {

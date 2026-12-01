@@ -48,7 +48,8 @@ vi.mock("next/navigation", async (original) => ({
 // A whole document loaded: the sign-in page, which the test only records.
 vi.mock("@/navigation/document", () => ({ loadDocument: vi.fn() }));
 
-// The probe that says the maintenance of a restoration: the platform serves, unless a test says not.
+// The probe that says the maintenance of a restoration: the platform serves, unless a test says
+// not.
 const readLiveness = vi.hoisted(() =>
   vi.fn<() => Promise<"ok" | "maintenance" | "maintenance_abandoned" | "unreachable">>(() =>
     Promise.resolve("ok"),
@@ -100,7 +101,7 @@ describe("the screen of failure", () => {
   it("is set in the airy column, its title at the size of the airy ones, « Réessayer » an outlined command of the screen (US-2130)", () => {
     inLanguage(<SystemFailure error={forwarded(UNREACHABLE_DIGEST)} retry={vi.fn()} />);
     expect(screen.getByRole("main")).toHaveClass(...SCREEN.airy.split(" "));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("text-2xl");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("text-xl");
     const retry = screen.getByRole("button", { name: "Réessayer" });
     expect(retry).toHaveClass(...buttonVariants({ variant: "outline", size: "sm" }).split(" "));
     expect(retry).not.toHaveClass("bg-primary");

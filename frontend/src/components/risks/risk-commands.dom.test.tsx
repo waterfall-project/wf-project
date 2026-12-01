@@ -26,8 +26,8 @@ import type { ProvisionOptions } from "./provision-choices";
 import { IdentifyRisk, RiskCommands } from "./risk-commands";
 import { type Risk, RiskDetail } from "./risk-detail";
 
-// The server of Next, as far as the commands need it: the fake back, the page read anew once a write
-// is answered, the address it reads and the router it leads by.
+// The server of Next, as far as the commands need it: the fake back, the page read anew once a
+// write is answered, the address it reads and the router it leads by.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -99,8 +99,8 @@ const ONLY_ONE: ProvisionOptions = { ...OPTIONS, categories: ONE };
 const CREATED = example("risk_created") as Risk;
 const UPDATED = example("risk_updated") as Risk;
 const MOVED = example("risk_provision_moved") as Risk;
-// The risk dismissed of the contract: `update` available, `update_provision` unavailable (the risk is no
-// longer identified), and no task for its provision.
+// The risk dismissed of the contract: `update` available, `update_provision` unavailable (the risk
+// is no longer identified), and no task for its provision.
 const FROZEN: Risk = (() => {
   const found = (example("risks") as { items: Risk[] }).items.find(
     ({ state }) => state === "dismissed",
@@ -923,7 +923,8 @@ describe("« Modifier » a risk", () => {
     await vi.waitFor(() => {
       expect(command()).not.toHaveAttribute("aria-disabled");
     });
-    // The page has not been read anew: the risk is still the one read, the write goes from the answer.
+    // The page has not been read anew: the risk is still the one read, the write goes from the
+    // answer.
     await userEvent.click(command());
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Enregistrer" }),
@@ -934,8 +935,8 @@ describe("« Modifier » a risk", () => {
     expect(client.calls[1]?.body).toMatchObject({ lock_version: UPDATED.lock_version });
   });
 
-  // The refusal is kept by risk, in the detail: told again on return to the risk it is about (#1377);
-  // a success is not (the page read anew shows the modification). No Vérif says it.
+  // The refusal is kept by risk, in the detail: told again on return to the risk it is about
+  // (#1377); a success is not (the page read anew shows the modification). No Vérif says it.
   it.each([
     ["success", /modifié\./, false],
     ["rejected", /Le service est injoignable/, true],

@@ -172,7 +172,8 @@ describe("the journal of audit", () => {
     expect(page).not.toContain('data-slot="section-card"');
     expect(page).not.toContain('data-slot="card-header"');
     expect(page).not.toContain('data-slot="card-title"');
-    // The grid is in the card, with its pages; the count stands once, in the totals row of the grid.
+    // The grid is in the card, with its pages; the count stands once, in the totals row of the
+    // grid.
     const card = /<div data-slot="grid-card"[^>]*>(.*)$/s.exec(page)?.[1] ?? "";
     expect(card).toContain('role="grid"');
     expect(card).toContain("sur 43");
@@ -380,8 +381,8 @@ describe("the journal of audit", () => {
         .find((line) => text(line).includes(action));
       expect(row).toBeDefined();
       expect(text(row ?? "")).toContain(`${action} Contributeur ${account}`);
-      // The contributor is an account: no page of its own. Beyond the filters of the journal, the row
-      // leads only to its project, by the Project column.
+      // The contributor is an account: no page of its own. Beyond the filters of the journal, the
+      // row leads only to its project, by the Project column.
       const links = [...(row ?? "").matchAll(/<a [^>]*href="([^"]*)"/g)].map((m) => m[1] ?? "");
       const elsewhere = links.filter((link) => !link.startsWith("/admin/audit-log?"));
       expect(elsewhere).toEqual([`/projects/${PROJECT}`]);
@@ -576,7 +577,7 @@ describe("the audit log, the author chosen", () => {
 
 describe("the audit log, the size of the pages", () => {
   it.each([
-    ["no preference", {}, "50"],
+    ["no preference", {}, "10"],
     ["a page size of 25", { limit: "25" }, "25"],
   ])("sends %s as the limit of its reading [WF-IHM-0060-A]", async (_name, search, limit) => {
     await journal(search);

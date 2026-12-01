@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useMessages } from "next-intl";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +18,9 @@ import { dismissLeftRefusals, type WriteAnswer } from "@/navigation/held-writes"
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { tasksRegion } from "@/test/task-panel";
+import { CLIENT_NAMESPACES, clientCatalogue } from "@/i18n/client-namespaces";
+import { CATALOGUES } from "@/i18n/catalogues";
+import fr from "../../../messages/fr.json";
 
 import { Shell, type ShellProps } from "./shell";
 import { ShowProject } from "./shown-project";
@@ -110,17 +114,16 @@ afterEach(() => {
 
 describe("the shell", () => {
   it.each([
-    ["fr", "Replier la barre latérale", "Rechercher", "Compte de Camille Martin, CM"],
-    ["en", "Collapse the side bar", "Search", "Account of Camille Martin, CM"],
+    ["fr", "Replier la barre latérale", "Compte de Camille Martin, CM"],
+    ["en", "Collapse the side bar", "Account of Camille Martin, CM"],
   ] as const)(
-    "sets the side bar beside the bar of the page, which folds it, shows where the page sits, searches, follows the tasks and opens the account, in %s",
-    async (locale, fold, search, account) => {
+    "sets the side bar beside the bar of the page, which folds it, shows where the page sits, follows the tasks and opens the account, in %s",
+    async (locale, fold, account) => {
       const { container } = shell({ locale });
       expect(bar().getByRole("button", { name: fold })).toHaveAttribute("aria-expanded", "true");
       expect(bar().getByRole("navigation")).toHaveTextContent(
-        locale === "fr" ? "Projets" : "Projects",
+        locale === "fr" ? "Liste des projets" : "List of projects",
       );
-      expect(bar().getByRole("searchbox", { name: search })).toBeInTheDocument();
       expect(
         bar().getByRole("button", { name: /^(Tâches et messages|Tasks and messages)$/ }),
       ).toHaveAttribute("aria-expanded", "false");
@@ -179,11 +182,11 @@ describe("the shell", () => {
     );
     expect(document.cookie).toContain(`${SIDEBAR_COOKIE}=false`);
     const nav = screen.getByRole("navigation", { name: "Fonctions" });
-    const link = within(nav).getByRole("link", { name: "Projets" });
+    const link = within(nav).getByRole("link", { name: "Liste des projets" });
     act(() => {
       link.focus();
     });
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Projets");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Liste des projets");
     await userEvent.keyboard("{Escape}");
 
     // A block of the FBS, pressed in the rail, unfolds the bar on its functions.
@@ -279,6 +282,48 @@ describe("the shell", () => {
     expect(bar().getByRole("link", { name: "Waterfall" })).toHaveAttribute("href", "/");
   });
 
+  it("names a project without a code by its name alone, in the breadcrumb and in the rail [US-3790]", async () => {
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
+    shell(
+      {},
+      <main>
+        <ShowProject project={{ ...project, code: null }} />
+      </main>,
+    );
+    const crumbs = bar().getByRole("navigation", { name: "Fil d’Ariane" });
+    expect(
+      await within(crumbs).findByRole("link", { name: "Modernisation du poste de commande" }),
+    ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}&as_of=2026-05-31`);
+    await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    const choice = screen.getByRole("button", { name: /^Modernisation du poste de commande/ });
+    act(() => {
+      choice.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      /^Modernisation du poste de commande$/,
+    );
+  });
+
+  it("says the code and the name of the project open in the tooltip of the rail [US-3790]", async () => {
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
+    shell(
+      {},
+      <main>
+        <ShowProject project={project} />
+      </main>,
+    );
+    await userEvent.click(bar().getByRole("button", { name: "Replier la barre latérale" }));
+    const choice = await screen.findByRole("button", {
+      name: /^Modernisation du poste de commande/,
+    });
+    act(() => {
+      choice.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "PRJ-001 — Modernisation du poste de commande",
+    );
+  });
+
   it("says no project is open outside any project, and leads to the list of projects", async () => {
     visit("/portfolio/projects");
     shell();
@@ -294,7 +339,7 @@ describe("the shell", () => {
     ).toEqual(["/?is_contributor=false"]);
   });
 
-  it("names the project its screen hands on, in the side bar and in the breadcrumb", async () => {
+  it("names the project its screen hands on, by its code and its name, in the side bar and in the breadcrumb [US-3790]", async () => {
     visit(`/projects/${PROJECT}/revisions/${REVISION}/risks`, "as_of=2026-05-31");
     shell(
       {},
@@ -309,9 +354,12 @@ describe("the shell", () => {
     // classes of its style (#2279).
     expect(within(choice).getByRole("img", { name: "En cours" })).toBeInTheDocument();
     const crumbs = bar().getByRole("navigation", { name: "Fil d’Ariane" });
-    expect(within(crumbs).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/");
+    expect(within(crumbs).getByRole("link", { name: "Liste des projets" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(
-      within(crumbs).getByRole("link", { name: "Modernisation du poste de commande" }),
+      within(crumbs).getByRole("link", { name: "PRJ-001 — Modernisation du poste de commande" }),
     ).toHaveAttribute("href", `/projects/${PROJECT}?revision_id=${REVISION}&as_of=2026-05-31`);
     expect(within(crumbs).getByText("Gestion des risques")).toHaveAttribute("aria-current", "page");
 
@@ -438,8 +486,10 @@ describe("the shell", () => {
     expect(bar().queryByRole("navigation", { name: "Fil d’Ariane" })).toBeNull();
     const header = screen.getByRole("banner");
     expect(header.querySelector("[data-slot=separator]")).toBeNull();
-    // The space the breadcrumb would take stays, before the search.
-    expect(bar().getByRole("search").previousElementSibling).toHaveClass("flex-1");
+    // The space the breadcrumb would take stays, before the tasks button.
+    expect(
+      bar().getByRole("button", { name: "Tâches et messages" }).previousElementSibling,
+    ).toHaveClass("flex-1");
   });
 
   it("closes the sheet of the side bar on a link followed to the page shown, whose address does not change", async () => {
@@ -452,7 +502,7 @@ describe("the shell", () => {
       event.preventDefault();
     };
     document.addEventListener("click", keep, { capture: true });
-    await userEvent.click(within(sheet).getByRole("link", { name: "Projets" }));
+    await userEvent.click(within(sheet).getByRole("link", { name: "Liste des projets" }));
     document.removeEventListener("click", keep, { capture: true });
 
     await waitFor(() => {
@@ -499,11 +549,10 @@ describe("the shell", () => {
     expect(signedOut.calls).toEqual([]);
   });
 
-  it("says the search is to come", () => {
+  it("has no search field in the bar of the page, which would do nothing [US-3850]", () => {
     shell();
-    expect(bar().getByRole("searchbox", { name: "Rechercher" })).toHaveAccessibleDescription(
-      "La recherche est à venir\u00a0: elle arrive avec les écrans qui listent les fonctions et les projets.",
-    );
+    expect(bar().queryByRole("search")).toBeNull();
+    expect(bar().queryByRole("searchbox")).toBeNull();
   });
 
   it("sets the side bar in a landmark named for it", () => {
@@ -607,7 +656,10 @@ function commanding(): {
   return { Screen, answer };
 }
 
-/** « Précédent » or « Suivant » of the browser, towards `path`: the address changes, the screen stays. */
+/**
+ * « Précédent » or « Suivant » of the browser, towards `path`: the address changes, the screen
+ * stays.
+ */
 function traverse(path: string): void {
   window.history.replaceState(null, "", path);
   act(() => {
@@ -641,7 +693,8 @@ describe("the writes refused once their screen is gone (#863)", () => {
 
   it("are signalled to a user who changed screens meanwhile, each noted in the history of the messages in the sentence of its refusal, with the object it names and the screen the write was made on [WF-IHM-0080-A]", async () => {
     // Son aboutissement comme son échec sont signalés même si l'utilisateur a changé d'écran
-    // entre-temps : the screen is left before the write answers, and the refusal arrives on another.
+    // entre-temps : the screen is left before the write answers, and the refusal arrives on
+    // another.
     forgetMessages();
     const made = `/projects/${PROJECT}/settings`;
     window.history.replaceState(null, "", made);
@@ -728,7 +781,8 @@ describe("the writes refused once their screen is gone (#863)", () => {
 
   it("are signalled when made on a screen « Précédent » left already, refused once it is gone, whatever it says it tells [WF-IHM-0080-A]", async () => {
     // Son aboutissement comme son échec sont signalés même si l'utilisateur a changé d'écran
-    // entre-temps : a write made on the screen left, before the router shows the entry traversed to.
+    // entre-temps : a write made on the screen left, before the router shows the entry traversed
+    // to.
     window.history.replaceState(null, "", "/account");
     const { Screen, make } = writer();
     const view = shell({}, <Screen />);
@@ -811,5 +865,35 @@ describe("the writes refused once their screen is gone (#863)", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(bar().queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the catalogue the shell hands to the client components [US-3850]", () => {
+  /** The namespaces of the catalogue a client component sees under the shell. */
+  function seen(): string[] {
+    let namespaces: string[] = [];
+    function Reader() {
+      namespaces = Object.keys(useMessages());
+      return null;
+    }
+    shell({}, <Reader />);
+    return namespaces;
+  }
+
+  it("holds the namespaces the client components read, and none a server component alone reads", () => {
+    const serverOnly = Object.keys(fr).find(
+      (namespace) => !(CLIENT_NAMESPACES as readonly string[]).includes(namespace),
+    );
+    expect(serverOnly).toBeDefined();
+    const namespaces = seen();
+    expect(namespaces).toContain("grid");
+    expect(namespaces).not.toContain(serverOnly);
+    expect(namespaces).toEqual([...CLIENT_NAMESPACES]);
+  });
+
+  it("cuts a catalogue to the listed namespaces, their texts untouched", () => {
+    const cut = clientCatalogue(CATALOGUES.fr);
+    expect(Object.keys(cut)).toEqual([...CLIENT_NAMESPACES]);
+    expect(cut.grid).toBe(CATALOGUES.fr.grid);
   });
 });

@@ -6,11 +6,11 @@
  * (`setContributors`, WF-PRJ-0060). It follows the command `manage_contributors` the project lists:
  * absent, nothing is offered; unavailable, the command is presented `aria-disabled`, described by
  * the conditions it lacks; available, it opens the list in a dialog, where a contributor changes
- * capacity or is withdrawn, and where the accounts the server proposes — those of the services whose
- * roles the lines of the estimate employ (WF-PRJ-0070), each with the node of organisation and the
- * roles it is proposed for (`org_node_label`, `resource_role_labels`, EP-14/L42i) — are inscribed one
- * by one, each confirmed by the project manager, as active as the server says the account is
- * (`is_active`): nothing proposed is applied until the list is saved.
+ * capacity or is withdrawn, and where the accounts the server proposes — those of the services
+ * whose roles the lines of the estimate employ (WF-PRJ-0070), each with the node of organisation
+ * and the roles it is proposed for (`org_node_label`, `resource_role_labels`, EP-14/L42i) — are
+ * inscribed one by one, each confirmed by the project manager, as active as the server says the
+ * account is (`is_active`): nothing proposed is applied until the list is saved.
  *
  * The list is written from a reading of it whole, with its counter: a reading filtered has none,
  * and written back it would withdraw what it omits — the page then reads the list whole besides,
@@ -25,11 +25,12 @@
  * transitory, the page read anew replacing it.
  *
  * The dialog starts from the reading it was opened on — its rows and its counter —, captured at the
- * opening, as `Opened.row` of the sub-projects: a reading newer that arrives while it is open changes
- * neither what it shows nor the counter it sends, which the server then refuses (412, WF-IHM-0110).
- * The command that opens it waits, inactive and saying why, while a write of the dialog closed is
- * under way, for the dialog to open on the counter its answer brings (#661, #734); an answer closes
- * only the dialog it was sent from — a guard the waiting leaves without use (#660, #672).
+ * opening, as `Opened.row` of the sub-projects: a reading newer that arrives while it is open
+ * changes neither what it shows nor the counter it sends, which the server then refuses (412,
+ * WF-IHM-0110). The command that opens it waits, inactive and saying why, while a write of the
+ * dialog closed is under way, for the dialog to open on the counter its answer brings (#661, #734);
+ * an answer closes only the dialog it was sent from — a guard the waiting leaves without use (#660,
+ * #672).
  */
 "use client";
 
@@ -95,7 +96,9 @@ const AT_CONTRIBUTOR = /^\/contributors\/(\d+)(?:\/|$)/;
 /** What the list of the contributors is written from, for the project it is of. */
 export interface ContributorEditing {
   readonly project: string;
-  /** The label of the project, the object the history of the messages notes a list written about. */
+  /**
+   * The label of the project, the object the history of the messages notes a list written about.
+   */
   readonly label: string;
   /** The command `manage_contributors` the project lists: absent, nothing is offered. */
   readonly offer: CommandOffer | undefined;
@@ -106,7 +109,9 @@ export interface ContributorEditing {
   readonly suggestions: readonly Suggestion[];
 }
 
-/** The modification open: the reading whole it starts from, with its counter, and what opened it. */
+/**
+ * The modification open: the reading whole it starts from, with its counter, and what opened it.
+ */
 interface Opened {
   readonly from: readonly Contributor[];
   readonly counter: number;
@@ -125,7 +130,10 @@ interface Commands {
   readonly opened: Opened | undefined;
   /** Whether a write of the list is under way: the command waits for its answer. */
   readonly writing: boolean;
-  /** Whether the screen is read anew after the refusal above the list, a write lost once sent (US-2240). */
+  /**
+   * Whether the screen is read anew after the refusal above the list, a write lost once sent
+   * (US-2240).
+   */
   readonly reading: boolean;
   readonly answer: (list: ContributorReading) => void;
   /** Told that a write of the list leaves, then that it is answered. */
@@ -140,7 +148,9 @@ interface Commands {
 /** The commands of the list of the contributors; none outside it. */
 const ContributorContext = createContext<Commands | undefined>(undefined);
 
-/** The accounts proposed that the rows do not count yet: an account inscribed is proposed no more. */
+/**
+ * The accounts proposed that the rows do not count yet: an account inscribed is proposed no more.
+ */
 function proposedBesides(
   suggestions: readonly Suggestion[],
   rows: readonly Contributor[] | undefined,
@@ -173,7 +183,9 @@ export function useContributorRows(rows: readonly Contributor[]): readonly Contr
   return answered.lock_version !== null && answered.lock_version > counter ? answered.items : rows;
 }
 
-/** The commands of the contributors of a project, for the list they hold; none without `editing`. */
+/**
+ * The commands of the contributors of a project, for the list they hold; none without `editing`.
+ */
 export function ContributorCommands({
   editing,
   children,
@@ -223,8 +235,8 @@ export function ContributorCommands({
 
 /**
  * The command that modifies the list, as the project lists `manage_contributors`: unavailable, with
- * the conditions it lacks; available once the list is read whole, with its counter — the reading the
- * dialog starts from, captured when the command is pressed —; waiting, inactive and saying why,
+ * the conditions it lacks; available once the list is read whole, with its counter — the reading
+ * the dialog starts from, captured when the command is pressed —; waiting, inactive and saying why,
  * while a write is under way, whose answer brings the counter (#661, #734).
  */
 function ModifyContributors({
@@ -291,9 +303,10 @@ function ModifyContributors({
 }
 
 /**
- * The command that modifies the list of the contributors, the principal one of its card, at the right
- * of its title as « Modifier le projet » is (US-2310/L2, #3417): outlined, as what it does is modify
- * (`SectionCard`). It takes the commands of the list from the context of `ContributorCommands`.
+ * The command that modifies the list of the contributors, the principal one of its card, at the
+ * right of its title as « Modifier le projet » is (US-2310/L2, #3417): outlined, as what it does is
+ * modify (`SectionCard`). It takes the commands of the list from the context of
+ * `ContributorCommands`.
  */
 export function ModifyContributorsCommand({ variant }: { readonly variant: PrincipalVariant }) {
   const commands = useContext(ContributorContext);
@@ -387,7 +400,8 @@ function ContributorEditor({
   const [problems, setProblems] = useState<ReadonlyMap<string, FieldProblem>>(() => new Map());
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   const [pending, startTransition] = useTransition();
-  // A write lost once sent, told in the dialog: it waits until the screen has been read anew (US-2240).
+  // A write lost once sent, told in the dialog: it waits until the screen has been read anew
+  // (US-2240).
   const reading = useReadAnew(outcome);
   const holding = reading || commands.reading;
   const first = useRef<HTMLSelectElement>(null);

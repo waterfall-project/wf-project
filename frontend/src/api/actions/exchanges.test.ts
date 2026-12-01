@@ -109,7 +109,8 @@ describe("the server actions of the exchanges", () => {
       "POST /projects/{project_id}/exports": { example: "task_export_queued", status: 202 },
     });
     expect(await abandonFileImport(PROJECT, IMPORT)).toEqual({ kind: "done", data: null });
-    // The revision exported is always named: its command `export_estimate` judges the export (#359).
+    // The revision exported is always named: its command `export_estimate` judges the export
+    // (#359).
     const request = {
       kind: "estimate",
       revision_id: "01926f3a-7c00-7000-8000-000000000102",

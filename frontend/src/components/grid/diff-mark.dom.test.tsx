@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +16,7 @@ import { EstimateGrid } from "./estimate-grid";
 import type { NodeList, NodeSortColumn } from "./nodes";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
+import { ROW_SHADE } from "./row-selection";
 
 // The server of Next, as far as the grid needs it, as for the other tests of the grid.
 vi.mock("next/navigation", async (original) => ({
@@ -118,12 +120,25 @@ describe("the mark of a difference", () => {
 
   it("tints a row only where it writes a mark: the colour never says a difference alone", () => {
     render(estimate(true));
-    const tinted = amendment.items.map((_, row) => {
+    const rows = amendment.items.map((_, row) => {
       const mark = cell(row, "diff_mark");
-      return [mark.closest("tr")?.className.includes("bg-diff-") === true, mark.textContent !== ""];
+      const line = mark.closest("tr");
+      return {
+        active: line?.hasAttribute("data-active-row") === true,
+        shade: line?.className.includes(ROW_SHADE) === true,
+        tint: line?.className.includes("bg-diff-") === true,
+        character: mark.textContent !== "",
+      };
     });
-    expect(tinted.every(([colour, character]) => colour === character)).toBe(true);
-    expect(tinted.filter(([colour]) => colour)).toHaveLength(8);
+    // The row of the active cell — the first, at the render — bears the shade of the active row
+    // instead of the tint of its difference (US-3690): its shade is there and its mark says it;
+    // every other row is tinted exactly where it writes a mark.
+    expect(rows.filter(({ active }) => active)).toEqual([
+      { active: true, shade: true, tint: false, character: true },
+    ]);
+    const others = rows.filter(({ active }) => !active);
+    expect(others.every(({ tint, character }) => tint === character)).toBe(true);
+    expect(others.filter(({ tint }) => tint)).toHaveLength(7);
   });
 
   it("presents as modified a task moved under another summary [WF-REV-0080-A]", () => {
@@ -169,9 +184,9 @@ describe("the mark of a difference", () => {
   });
 
   it("keeps the predecessors of a task a differential removes read only, where those of the others are entered", () => {
-    // The task « Reprise des essais de câblage », added by the amendment, read as the contract renders
-    // a removed node: in place, with no field it accepts (`editable_fields` empty), whence no
-    // `task.predecessors`.
+    // The task « Reprise des essais de câblage », added by the amendment, read as the contract
+    // renders a removed node: in place, with no field it accepts (`editable_fields` empty), whence
+    // no `task.predecessors`.
     const removed: NodeList = {
       ...amendment,
       items: amendment.items
@@ -240,5 +255,33 @@ describe("the tint of a row", () => {
       </NextIntlClientProvider>,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("marks the row of the active cell, over the tint of its difference, and none on the header [US-3690]", async () => {
+    render(estimate(true));
+    const marked = () =>
+      within(screen.getByRole("treegrid"))
+        .getAllByRole("row")
+        .filter((row) => row.hasAttribute("data-active-row"));
+    // The first row is marked at the render, and its difference does not mask it: the shade of the
+    // active row comes after the tint of the difference.
+    const first = cell(0, "label").closest("tr");
+    expect(marked()).toEqual([first]);
+    expect(first).toHaveClass(ROW_SHADE);
+    expect(first).not.toHaveClass("[&>td:not([aria-haspopup=dialog])]:bg-diff-modified");
+    // The mark follows the cell the pointer activates, and only that row's.
+    await userEvent.click(cell(2, "label"));
+    expect(marked()).toEqual([cell(2, "label").closest("tr")]);
+    // A fold of a row keeps one row marked, the one of the cell that holds the cursor.
+    const fold = within(cell(0, "label")).queryByRole("button", { name: "Plier" });
+    if (fold !== null) {
+      await userEvent.click(fold);
+    }
+    expect(marked()).toHaveLength(1);
+    // On the header, no row of the body is marked.
+    await userEvent.click(cell(0, "label"));
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}");
+    expect(screen.getByRole("columnheader", { name: /Libellé/ })).toHaveFocus();
+    expect(marked()).toEqual([]);
   });
 });

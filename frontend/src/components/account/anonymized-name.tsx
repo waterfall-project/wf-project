@@ -21,7 +21,9 @@ export function AnonymizedName() {
   );
 }
 
-/** A name the API kept of an account, or the neutral label when it is null, the account anonymised. */
+/**
+ * A name the API kept of an account, or the neutral label when it is null, the account anonymised.
+ */
 export function KeptName({ name }: { readonly name: string | null }) {
   return name ?? <AnonymizedName />;
 }

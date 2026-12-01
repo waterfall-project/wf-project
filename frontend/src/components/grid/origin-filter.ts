@@ -4,9 +4,10 @@
  * The filter of a grid of the structure on the nodes a risk occurred merged — the planning, the
  * estimate (WF-RIS-0060, WF-IHM-0130) —, as the address carries it, under the names of the
  * contract: `is_from_risk` for the tasks and the lines that came of any risk, `origin_risk_ids` for
- * those that came of one risk occurred, one at a time. The server retains the nodes, their ancestors
- * with them (`listNodes`); the front selects nothing, and passes the parameter on. The risks it is
- * chosen among are those the project lists as occurred (`listRisks`), never a list written here.
+ * those that came of one risk occurred, one at a time. The server retains the nodes, their
+ * ancestors with them (`listNodes`); the front selects nothing, and passes the parameter on. The
+ * risks it is chosen among are those the project lists as occurred (`listRisks`), never a list
+ * written here.
  *
  * Pure, and neither server nor client: the page reads the address, the filter writes it.
  */
@@ -33,8 +34,9 @@ export type OriginFilter =
  * a time, and lifts the other when it writes —: what the grid sends is what its filter shows. A
  * value that is no identifier of the contract (`Uuid`) is not read, as if the address named
  * nothing: the API would refuse it. `is_from_risk=false` is not offered, nor read. Only the shape
- * is judged here: that the risk is one occurred of the project is judged by `retainedOrigin` against
- * the risks listed, or, when the session does not list them, by the server (`UNKNOWN_RISK`).
+ * is judged here: that the risk is one occurred of the project is judged by `retainedOrigin`
+ * against the risks listed, or, when the session does not list them, by the server
+ * (`UNKNOWN_RISK`).
  */
 export function readOriginFilter(search: SearchParameters): OriginFilter | undefined {
   const risk = (search.get(ORIGIN_RISK_PARAMETER) ?? "").split(",").find(isUuid);
@@ -84,7 +86,9 @@ export interface OriginChoices {
   readonly filter: OriginFilter | undefined;
 }
 
-/** The labels of the risks occurred by their identifier, which the mark of a row names its risk by. */
+/**
+ * The labels of the risks occurred by their identifier, which the mark of a row names its risk by.
+ */
 export function originNames(
   choices: OriginChoices | undefined,
 ): Readonly<Record<string, string>> | undefined {

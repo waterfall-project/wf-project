@@ -29,7 +29,6 @@ function Unavailable({ href }: { readonly href: string }) {
         title={t("failure.unreachable.title")}
         icon={CircleAlert}
         subtitle={t("failure.signInUnreachable")}
-        density="airy"
       />
       <a
         href={href}

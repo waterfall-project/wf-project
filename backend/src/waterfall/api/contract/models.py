@@ -820,6 +820,18 @@ class KnownColumn(RootModel[str]):
     root: Annotated[str, Field(max_length=64)]
 
 
+class DetailsPanel(ContractModel):
+    open: Annotated[bool, Field(description="Open (`true`) or closed (`false`).")]
+    height: Annotated[
+        int,
+        Field(
+            description="The height of the panel, in pixels, from 120 to 800, kept while it is closed. Another height is refused with 422, `VALUE_OUT_OF_RANGE` on `/grids/<grid>/details_panel/height`, `fields[].params` naming the one bound crossed, `minimum` at `120` or `maximum` at `800`.",
+            ge=120,
+            le=800,
+        ),
+    ]
+
+
 type ColumnWidthsAdditionalProperty = Annotated[int, Field(ge=20)]
 
 
@@ -835,7 +847,7 @@ class GridPreferences(ContractModel):
     page_size: Annotated[
         PageSize | None,
         Field(
-            description="The number of rows per page of a flat table, chosen among 10, 25, 50 and 100; when absent, 50, the default of `limit` (WF-IHM-0060, C-351). A tree grid does not offer it. Another value is refused with 422, `VALUE_OUT_OF_RANGE` on `/grids/<grid>/page_size`, without a parameter: the admitted values are these."
+            description="The number of rows per page of a flat table, chosen among 10, 25, 50 and 100; when absent, 10 (WF-IHM-0060, C-351), whatever the default of `limit`, which stays 50 for a client that says nothing: a flat table sends its number of rows as `limit` on every reading. A tree grid does not offer it. Another value is refused with 422, `VALUE_OUT_OF_RANGE` on `/grids/<grid>/page_size`, without a parameter: the admitted values are these."
         ),
     ] = None
     hidden_columns: Annotated[
@@ -856,6 +868,12 @@ class GridPreferences(ContractModel):
         bool | None,
         Field(
             description="Whether the filter panel of the grid is open (`true`) or closed (`false`) (WF-IHM-0060, #2916). Optional: when absent — an account that has never written it —, the panel is closed. The server keeps the boolean as written, without knowing the grids; a `null` is refused with 422 on `/grids/<grid>/filters_open`."
+        ),
+    ] = None
+    details_panel: Annotated[
+        DetailsPanel | None,
+        Field(
+            description='The state of the "Details" panel of the grid, under the grid and its Gantt (EP-37/US-3740): whether it is open, and its height. Optional: when absent — an account that has never written it —, the panel is closed, 260 pixels high. The server keeps it as written, without knowing the grids; a `null` is refused with 422 on `/grids/<grid>/details_panel`.'
         ),
     ] = None
     column_widths: Annotated[

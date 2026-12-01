@@ -5,12 +5,13 @@
  * structure of the revision in progress bears no task — or, from the creation of the project, while
  * it has no revision (#1358) —, for whoever may modify the planning: the page reads both from the
  * server (`startOffers`) and renders it only then. Three choices. « Planning
- * automatique depuis le lotissement » leads to the work breakdown of the project, in entry, where the
- * planning is generated (`GeneratePlanning`): the order of WF-PRJ-0030, the work breakdown first,
- * then the skeleton; unavailable, it says what it lacks (WF-IHM-0090). « Importer un fichier MS
- * Project » opens the drop zone (`FileDrop`), which sends the file the way the screen of the imports
- * does. « Plus tard » folds the encart, for the session of the tab (`useFolded`); the button that
- * unfolds it stays on the page, which keeps the encart available as long as the structure is empty.
+ * automatique depuis le lotissement » leads to the work breakdown of the project, in entry, where
+ * the planning is generated (`GeneratePlanning`): the order of WF-PRJ-0030, the work breakdown
+ * first, then the skeleton; unavailable, it says what it lacks (WF-IHM-0090). « Importer un fichier
+ * MS Project » opens the drop zone (`FileDrop`), which sends the file the way the screen of the
+ * imports does. « Plus tard » folds the encart, for the session of the tab (`useFolded`); the
+ * button that unfolds it stays on the page, which keeps the encart available as long as the
+ * structure is empty.
  */
 "use client";
 
@@ -55,8 +56,8 @@ export function ProjectStart({
   const reopen = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  // The focus follows the fold: to the button that unfolds, to the title once unfolded — never at the
-  // first rendering, which is the page's.
+  // The focus follows the fold: to the button that unfolds, to the title once unfolded — never at
+  // the first rendering, which is the page's.
   useEffect(() => {
     if (!moved.current) {
       return;

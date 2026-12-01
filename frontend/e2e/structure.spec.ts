@@ -5,6 +5,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
 import { columnsOf } from "./columns";
+import { type Entry, pickEntry } from "./entry-picker";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { createOwnProject, openRevision } from "./own-project";
@@ -17,8 +18,9 @@ import { ScreenSteps } from "./screen-steps";
 // (`structures`, WF-DEV-0050, WF-RAE-0040); and the first example of `createNode` and `deleteNode`
 // whatever was sent, which keeps nothing — what the grid sends is proven by
 // `structure-gestures.dom.test.tsx`, the answer it takes here, said in the status of the screen.
-// The journeys read the structure by marks the generator writes (`test_the_marks_the_journeys_read`):
-// row 8, the summary « Poste de commande »; row 9 under it, the task « Câblage des armoires ».
+// The journeys read the structure by marks the generator writes
+// (`test_the_marks_the_journeys_read`): row 8, the summary « Poste de commande »; row 9 under it,
+// the task « Câblage des armoires ».
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const IN_REVISION = `/projects/${PROJECT}/revisions/${REVISION}`;
@@ -106,7 +108,8 @@ test("confirms the deletion of a summary of the planning before it is sent, and 
     /^8 .*Poste de commande/,
   );
 
-  // The summary carries its subordinates away: Ctrl+Delete asks first, and abandoned changes nothing.
+  // The summary carries its subordinates away: Ctrl+Delete asks first, and abandoned changes
+  // nothing.
   await page.keyboard.press("Control+Delete");
   const confirm = page.getByRole("dialog", { name: "Supprimer « Poste de commande » ?" });
   await expect(confirm).toContainText("leurs lignes et leurs liaisons");
@@ -136,7 +139,8 @@ test("confirms the deletion of a summary of the planning before it is sent, and 
     "SupprimerCtrl+Suppr",
   ]);
   // Its tooltip opens once the pointer rests on the item, and stays open while the pointer passes
-  // over it, though the modal menu takes the pointer from the rest of the page (US-0580, WCAG 1.4.13).
+  // over it, though the modal menu takes the pointer from the rest of the page (US-0580, WCAG
+  // 1.4.13).
   const remove = menu.getByRole("menuitem", { name: "Supprimer" });
   await remove.hover();
   const tooltip = page.locator("[data-slot=tooltip-content]");
@@ -264,7 +268,7 @@ test("adds a task from the remaining to commit of a project in progress, below a
     "Grille de reste à engager",
     /^9 .*Câblage des armoires/,
   );
-  await page.keyboard.press("Insert");
+  await page.keyboard.press("Control+Insert");
   const dialog = page.getByRole("dialog", { name: "Insérer au-dessous" });
   await dialog.getByRole("textbox", { name: "Libellé" }).fill("Reprise des borniers");
   await dialog.getByRole("button", { name: "Créer" }).click();
@@ -321,13 +325,11 @@ test("inserts a line in the remaining to commit of a project in progress, named,
     .getByRole("menuitem", { name: "Insérer une ligne" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Insérer une ligne" });
-  // The entry is chosen in the one list of the roles and of the categories of expense.
-  const entry = dialog.getByRole("combobox", { name: "Rôle ou catégorie" });
-  await expect(entry.getByRole("option")).not.toHaveCount(0);
-  await entry.selectOption({ index: 0 });
+  // The entry is chosen by its nature, then by what is typed in the search (US-3650).
+  await pickEntry(page, dialog, "category", "Matériel électrique");
   await dialog.getByRole("textbox", { name: "Libellé" }).fill("Consommables d’essais");
   await dialog.getByRole("textbox", { name: "Quantité" }).fill("2,5");
-  await dialog.getByRole("button", { name: "Créer" }).click();
+  await dialog.getByRole("button", { name: "Insérer", exact: true }).click();
   await expect(page.getByText("« Consommables d’essais » créée.")).toBeVisible({
     timeout: WORKING,
   });
@@ -467,7 +469,8 @@ test("deletes a task at once and a summary after its confirmation against the se
 });
 
 // The estimate grid is served (US-1560): the carry-over of #1057 is played from the grid itself, a
-// task created in the estimate and a line under it, read in the planning, the structure being shared.
+// task created in the estimate and a line under it, read in the planning, the structure being
+// shared.
 test("reads in the planning a task created in the estimate grid, automatic, of one day and without predecessor, and the task indented from the grid, the structure being shared @shared [WF-DEV-0050-A] [WF-PLA-0080-A]", async ({
   page,
 }) => {
@@ -498,19 +501,22 @@ test("reads in the planning a task created in the estimate grid, automatic, of o
     .getByRole("menuitem", { name: "Insérer une ligne" })
     .click();
   const line = page.getByRole("dialog", { name: "Insérer une ligne" });
-  await line
-    .getByRole("combobox", { name: "Rôle ou catégorie" })
-    .selectOption({ label: "Matériel électrique" });
+  await pickEntry(page, line, "category", "Matériel électrique");
   await line.getByRole("textbox", { name: "Libellé" }).fill("Câbles");
   await line.getByRole("textbox", { name: "Quantité" }).fill("2");
-  await line.getByRole("button", { name: "Créer" }).click();
+  await line.getByRole("button", { name: "Insérer", exact: true }).click();
   await saidAndRead(page, estimate, "« Câbles » créée.");
   await expect(estimate.getByRole("row", { name: /^2 .*Câbles/ })).toBeVisible();
 
   // A second task, created below the line, indented under the first from the grid.
   await task.click({ button: "right" });
+  // The estimate leads with lines: the gestures of the tasks are in the submenu (US-3670).
   await page
     .getByRole("menu", { name: "Menu de la cellule" })
+    .getByRole("menuitem", { name: "Structure des tâches" })
+    .click();
+  await page
+    .getByRole("menu", { name: "Structure des tâches" })
     .getByRole("menuitem", { name: "Insérer au-dessous" })
     .click();
   const below = page.getByRole("dialog", { name: "Insérer au-dessous" });
@@ -589,8 +595,8 @@ test("reads in the estimate grid a task created in the planning grid and the gro
   await page.keyboard.press("Alt+Shift+ArrowRight");
   await saidAndRead(page, planning, "« Tâche du planning » indentée.");
 
-  // Read in the estimate grid: the same rows, the task created under the one that became its summary,
-  // and the tasks above it unmoved.
+  // Read in the estimate grid: the same rows, the task created under the one that became its
+  // summary, and the tasks above it unmoved.
   await openHydrated(page, `${seeded.revision}/estimate`);
   const estimate = page.getByRole("treegrid", { name: "Grille de devis" });
   const created = estimate.getByRole("row", { name: /^7 .*Tâche du planning/ });
@@ -604,8 +610,9 @@ test("reads in the estimate grid a task created in the planning grid and the gro
   ).toHaveAttribute("aria-level", "1");
 });
 
-// WF-DEV-0020-A: a line of labour is created from a role, its category computed by the server, and a
-// line of expense from a category of expense — the labour and provision categories are not offered.
+// WF-DEV-0020-A: a line of labour is created from a role, its category computed by the server, and
+// a line of expense from a category of expense — the labour and provision categories are not
+// offered.
 test("creates from the estimate grid a line of labour by a role and a line of expense by a category, and reads them in the grid @shared [WF-DEV-0020-A]", async ({
   page,
 }) => {
@@ -629,32 +636,24 @@ test("creates from the estimate grid a line of labour by a role and a line of ex
     .getByRole("gridcell")
     .nth(at.label);
 
-  /** Open the dialog of a line under the task, name the line, and choose its entry in the list. */
-  async function insert(
-    label: string,
-    group: string,
-    entry: { index: number } | { label: string },
-  ) {
+  /** Open the dialog of a line under the task, name the line, and find its entry by its nature. */
+  async function insert(label: string, entry: Entry, found: string) {
     await task.click({ button: "right" });
     await page
       .getByRole("menu", { name: "Menu de la cellule" })
       .getByRole("menuitem", { name: "Insérer une ligne" })
       .click();
     const line = page.getByRole("dialog", { name: "Insérer une ligne" });
-    const list = line.getByRole("combobox", { name: "Rôle ou catégorie" });
-    // A closed list does not expose its groups to the accessibility tree: they are read by their tag.
-    await expect(list.locator("optgroup")).toHaveCount(2);
-    await expect(list.locator(`optgroup[label="${group}"] option`)).not.toHaveCount(0);
-    await list.selectOption(entry);
+    await pickEntry(page, line, entry, found);
     await line.getByRole("textbox", { name: "Libellé" }).fill(label);
     await line.getByRole("textbox", { name: "Quantité" }).fill("2");
-    await line.getByRole("button", { name: "Créer" }).click();
+    await line.getByRole("button", { name: "Insérer", exact: true }).click();
     await saidAndRead(page, estimate, `« ${label} » créée.`);
   }
 
-  // The first role of the list, a line of labour; a category of expense, a line of expense.
-  await insert("Études de main-d’œuvre", "Rôles (main-d’œuvre)", { index: 0 });
-  await insert("Fournitures de débours", "Catégories de débours", { label: "Matériel électrique" });
+  // A role, a line of labour; a category of expense, a line of expense.
+  await insert("Études de main-d’œuvre", "role", "Ingénieur électricien");
+  await insert("Fournitures de débours", "category", "Matériel électrique");
 
   const columns = await columnsOf(estimate, { role: "Rôle", category: "Catégorie" });
   const labour = estimate.getByRole("row", { name: /^\d+ .*Études de main-d’œuvre/ });

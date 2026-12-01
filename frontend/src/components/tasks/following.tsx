@@ -3,9 +3,9 @@
 /**
  * The follow-up of a task a command handed to the worker (WF-ARC-0090, WF-IHM-0080): the command
  * mounts it with the reference the API gave, and the tracker of the shell follows the task. It is
- * mounted by the confirmation alone, so that a screen that offers the command needs the tracker only
- * to follow a task. Once the task has succeeded the screen is told, and read again by the tracker,
- * which reads anew the screen a task concerns (`readsAnew`).
+ * mounted by the confirmation alone, so that a screen that offers the command needs the tracker
+ * only to follow a task. Once the task has succeeded the screen is told, and read again by the
+ * tracker, which reads anew the screen a task concerns (`readsAnew`).
  */
 "use client";
 

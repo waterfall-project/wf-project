@@ -235,7 +235,9 @@ describe("the answers laid over the comparison read anew", () => {
     };
   }
 
-  /** The hook of the writes on the first reading, which reads anew as `reread` says, and a write. */
+  /**
+   * The hook of the writes on the first reading, which reads anew as `reread` says, and a write.
+   */
   function entered(reread: () => void) {
     const rules: CellRules<EstimateNode, NodeTotals> = {
       rowKey: nodeKey,
@@ -266,7 +268,9 @@ describe("the answers laid over the comparison read anew", () => {
     return { ...hook, write };
   }
 
-  /** The later write answering besides the summaries above the line, recalculated at their version. */
+  /**
+   * The later write answering besides the summaries above the line, recalculated at their version.
+   */
   function laterRecalculated(from: EstimateNode): RowsWritten<EstimateNode, NodeTotals> {
     return { ...later(from), changed: redated.changed };
   }
@@ -346,8 +350,8 @@ describe("the answers laid over the comparison read anew", () => {
     async (_, ending) => {
       // A write answered once the reading was asked anew, and before it came back, while another is
       // still under way — so that it asks nothing itself —, and which wrote no row: no counter says
-      // whether the reading holds it. The reading is the grid's authority on a comparison: its totals
-      // are those the grid shows, the totals written giving way to them.
+      // whether the reading holds it. The reading is the grid's authority on a comparison: its
+      // totals are those the grid shows, the totals written giving way to them.
       const reread = vi.fn();
       const { result, rerender, write } = entered(reread);
       await write(
@@ -394,7 +398,8 @@ describe("the answers laid over the comparison read anew", () => {
       // The write answered, no demand of its own: only the first was made.
       expect(reread).toHaveBeenCalledTimes(1);
       expect(result.current.totals).toEqual(written);
-      // The reading anew holds the line at the version the first write gave it, as the second leaves it.
+      // The reading anew holds the line at the version the first write gave it, as the second
+      // leaves it.
       const wiring = result.current.rows[WIRING];
       rerender({
         ...first,
@@ -411,8 +416,9 @@ describe("the answers laid over the comparison read anew", () => {
       expect(result.current.rows[WIRING]?.estimate_line?.hours).toBe(
         rows.items[WIRING]?.estimate_line?.hours,
       );
-      // The answer abandoned is not lost: the write under way ends, answered or refused — the flag of
-      // the write done stays laid until then —, and the screen is read anew, which holds what was dropped.
+      // The answer abandoned is not lost: the write under way ends, answered or refused — the flag
+      // of the write done stays laid until then —, and the screen is read anew, which holds what
+      // was dropped.
       await act(async () => {
         waiting.release();
         await waiting.until;

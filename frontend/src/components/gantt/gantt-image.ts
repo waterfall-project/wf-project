@@ -307,7 +307,9 @@ function axis(
   }
 }
 
-/** The names of the tasks, one a row, indented by their level, cut to the column that holds them. */
+/**
+ * The names of the tasks, one a row, indented by their level, cut to the column that holds them.
+ */
 function names(
   context: CanvasRenderingContext2D,
   rows: readonly GanttRow[],

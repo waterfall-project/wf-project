@@ -4,10 +4,10 @@
  * The server actions of a project — created (`createProject`), its identity and its facts modified
  * (`updateProject`), taken out of its lifecycle (`exitProject`) —, of its sub-projects
  * (`writeSubproject`, `deleteSubproject`), of its contributors (`setContributors`), of its work
- * breakdown (`setWorkBreakdown`) and of its timelines (`createTimeline`, `deleteTimeline`): the browser
- * asks the server of Next, which calls the API (§4.3.1), and gets back the outcome the one decoder
- * makes of its answer (`src/api/problem.ts`). A write answered reads the page anew, which lists what
- * the server now retains.
+ * breakdown (`setWorkBreakdown`) and of its timelines (`createTimeline`, `deleteTimeline`): the
+ * browser asks the server of Next, which calls the API (§4.3.1), and gets back the outcome the one
+ * decoder makes of its answer (`src/api/problem.ts`). A write answered reads the page anew, which
+ * lists what the server now retains.
  */
 "use server";
 
@@ -45,8 +45,8 @@ export async function createProject(
 
 /**
  * Modify the identity and the facts of a project from the version read (WF-PRJ-0080): the API
- * answers the project as it now is, which the screen shows in place of what it read, and the page is
- * read anew — the banner, the commands the project offers.
+ * answers the project as it now is, which the screen shows in place of what it read, and the page
+ * is read anew — the banner, the commands the project offers.
  */
 export async function updateProject(
   projectId: string,
@@ -90,8 +90,8 @@ export async function writeSubproject(
 }
 
 /**
- * Delete a sub-project (WF-PRJ-0050): refused (409) while a marked revision cites it or actual costs
- * are charged to it, or its project is terminal, the first condition it lacks named
+ * Delete a sub-project (WF-PRJ-0050): refused (409) while a marked revision cites it or actual
+ * costs are charged to it, or its project is terminal, the first condition it lacks named
  * (`params.missing_condition`), or when it moved since the counter read (412, WF-IHM-0110).
  */
 export async function deleteSubproject(
@@ -115,8 +115,9 @@ export async function deleteSubproject(
 
 /**
  * Write the whole list of the contributors of a project, each with its capacity, from the counter
- * of the list read whole (WF-PRJ-0060, WF-IHM-0110): the API answers the list with its next counter,
- * or refuses a list without a project manager (409), an account unknown or deactivated (422).
+ * of the list read whole (WF-PRJ-0060, WF-IHM-0110): the API answers the list with its next
+ * counter, or refuses a list without a project manager (409), an account unknown or deactivated
+ * (422).
  */
 export async function setContributors(
   projectId: string,
@@ -134,9 +135,10 @@ export async function setContributors(
 
 /**
  * Write the whole work breakdown of a project from the counter of its reading whole (WF-PRJ-0020,
- * WF-IHM-0110): an element sent without its identifier is new, the server gives it one (WF-DAT-0060);
- * one left out is deleted, the tasks that bore it kept without it (WF-PLA-0170). The API answers the
- * work breakdown read whole with its next counter, or refuses an element by its field (422).
+ * WF-IHM-0110): an element sent without its identifier is new, the server gives it one
+ * (WF-DAT-0060); one left out is deleted, the tasks that bore it kept without it (WF-PLA-0170). The
+ * API answers the work breakdown read whole with its next counter, or refuses an element by its
+ * field (422).
  */
 export async function setWorkBreakdown(
   projectId: string,

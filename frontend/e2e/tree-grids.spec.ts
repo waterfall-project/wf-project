@@ -4,10 +4,10 @@
  * The trees, their filters ranged in the bar (#2916/L6): each keeps its keyboard, its entry, its
  * fold, its undo and its commands of structure. The planning and the estimate replay them in their
  * own files — `keyboard.spec.ts`, `entry.spec.ts`, `paste.spec.ts`, `undo.spec.ts`,
- * `structure.spec.ts`, the fold in `planning.spec.ts` and `grid.spec.ts` —; the remaining to commit,
- * whose fold no path played, here, in one path, against the fake back. It pastes nothing: its grid
- * takes no block (`remaining-grid.tsx`). Row 10 is a line of labour, « Raccordement des borniers »
- * (`test_the_marks_the_journeys_read`, tools/tests/test_mockstructure.py).
+ * `structure.spec.ts`, the fold in `planning.spec.ts` and `grid.spec.ts` —; the remaining to
+ * commit, whose fold no path played, here, in one path, against the fake back. It pastes nothing:
+ * its grid takes no block (`remaining-grid.tsx`). Row 10 is a line of labour, « Raccordement des
+ * borniers » (`test_the_marks_the_journeys_read`, tools/tests/test_mockstructure.py).
  */
 import { expect } from "@playwright/test";
 

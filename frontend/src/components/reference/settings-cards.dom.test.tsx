@@ -4,8 +4,8 @@
  * The settings of the risks and of the indicators, the correspondence of the actual costs and the
  * card of the installation, in the layout of EP-25 (US-2110/L2, US-2120/L2): the command that
  * modifies the risks or the indicators outlined at the right of the title of the screen; the
- * correspondence in a card of the columns read and a card of the columns kept, its fields bounded to
- * a reading width, its save filled at the foot; the name of the company, and its command, in the
+ * correspondence in a card of the columns read and a card of the columns kept, its fields bounded
+ * to a reading width, its save filled at the foot; the name of the company, and its command, in the
  * card of the installation, with the currency, the default language and the time zone read only.
  */
 import { render, screen, within } from "@testing-library/react";

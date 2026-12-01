@@ -66,7 +66,9 @@ export interface AuditNames {
   };
 }
 
-/** How an author and a project are told: as the journal names them, else as the screen read them. */
+/**
+ * How an author and a project are told: as the journal names them, else as the screen read them.
+ */
 function useTold(names: AuditNames | undefined) {
   const t = useTranslations();
   const naming = useAccountNaming();

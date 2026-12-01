@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The rows without difference of a comparison, folded away (WF-IHM-0170, US-2360): « Écarts
- * seulement », while a grid reads a comparison to a base, takes out of the rows it renders each node
- * the server marks unchanged under which no node is marked otherwise, and sets in the place of each
- * run of rows so folded a row that says how many they are, and unfolds them (`folded-runs.tsx`). It
- * is no filter (WF-IHM-0130): the rows are all in the answer, the totals are the answer's, and
- * nothing is asked of the server — the grid folds on the marks of the server alone, comparing no
- * value (`Node.difference`). A row the server marks nothing of is never folded away.
+ * seulement », while a grid reads a comparison to a base, takes out of the rows it renders each
+ * node the server marks unchanged under which no node is marked otherwise, and sets in the place of
+ * each run of rows so folded a row that says how many they are, and unfolds them
+ * (`folded-runs.tsx`). It is no filter (WF-IHM-0130): the rows are all in the answer, the totals
+ * are the answer's, and nothing is asked of the server — the grid folds on the marks of the server
+ * alone, comparing no value (`Node.difference`). A row the server marks nothing of is never folded
+ * away.
  *
  * A run unfolded stays so while the folding is on: its rows, and those under them, are kept among
  * those opened, by their identities, so that a reading anew — after a write — keeps them in view;
@@ -34,7 +35,9 @@ export interface FoldedRun {
   readonly keys: readonly string[];
 }
 
-/** The rows a grid renders once the rows without difference are folded away, and the runs folded. */
+/**
+ * The rows a grid renders once the rows without difference are folded away, and the runs folded.
+ */
 export interface DifferencesFolded<Row> {
   readonly shown: readonly Row[];
   /**

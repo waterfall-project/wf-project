@@ -1,14 +1,15 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The bar of a grid in a tree that holds a thousand tasks, measured (US-2020, #3089): on the planning,
- * the estimate and the remaining to commit of the witness of volume (PRJ-001, which the fake back
- * serves with a thousand tasks), the bar keeps its height — the search, the filter, « Colonnes » and
- * « Arbre » stay in the window and under the pointer — at 1440 × 900 and in a large window; the
- * grid gives way, down to its floor, and stays in the window under the bar. The flat tables, one
- * of them with the panel of its filters, keep their bar too, « Colonnes » and the panel included. The grids of the other paths hold too
- * few rows to show the defect: the bar, which scrolls sideways, lost its least height and gave up
- * all the room the frame of a thousand rows would not.
+ * The bar of a grid in a tree that holds a thousand tasks, measured (US-2020, #3089): on the
+ * planning, the estimate and the remaining to commit of the witness of volume (PRJ-001, which the
+ * fake back serves with a thousand tasks), the bar keeps its height — the search, the filter, «
+ * Colonnes » and « Arbre » stay in the window and under the pointer — at 1440 × 900 and in a large
+ * window; the grid gives way, down to its floor, and stays in the window under the bar. The flat
+ * tables, one of them with the panel of its filters, keep their bar too, « Colonnes » and the panel
+ * included. The grids of the other paths hold too few rows to show the defect: the bar, which
+ * scrolls sideways, lost its least height and gave up all the room the frame of a thousand rows
+ * would not.
  *
  * And the bar of every grid in one order (US-2080, decision of the author of 2026-11-14): the
  * commands of the screen, the search, « Filtres », « Colonnes », « Arbre », then undo and redo, no
@@ -64,7 +65,9 @@ async function open(page: Page, address: string, size: { width: number; height: 
   await untilHydrated(page);
 }
 
-/** The height of the bar of the first grid of the screen, as laid out: its line, even under a panel. */
+/**
+ * The height of the bar of the first grid of the screen, as laid out: its line, even under a panel.
+ */
 async function barHeight(page: Page): Promise<number> {
   const box = await page.locator("main [data-grid-toolbar]").first().boundingBox();
   return box?.height ?? 0;

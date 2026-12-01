@@ -49,12 +49,19 @@ import {
   useState,
 } from "react";
 
+import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import type { EntryMove } from "./cell-editor";
-import { type EntryProblem, parsedEntry, shownEntry, startingText } from "./cell-values";
+import {
+  type EntryProblem,
+  parsedEntry,
+  shownEntry,
+  startingText,
+  takesPadDecimal,
+} from "./cell-values";
 import type { CellWrites } from "./cell-writes";
-import type { CellEntry, EntryKind, GridConfig } from "./columns";
+import { type CellEntry, type EntryKind, type GridConfig, labelColumn } from "./columns";
 import { configColumn } from "./grid-table";
 
 /** The row of the header, before the first row of the answer. */
@@ -106,7 +113,9 @@ export function samePosition(a: CellPosition | undefined, b: CellPosition): bool
   return a?.row === b.row && a.column === b.column;
 }
 
-/** The position a cell of the grid carries, if the element is one — a header or a cell of the body. */
+/**
+ * The position a cell of the grid carries, if the element is one — a header or a cell of the body.
+ */
 export function positionOf(element: EventTarget | null): CellPosition | undefined {
   if (!(element instanceof HTMLElement) || element.dataset.column === undefined) {
     return undefined;
@@ -220,7 +229,7 @@ export function useCursor<Row extends RowData, Sort extends string, Totals>(
 ): Cursor {
   const [cursor, set] = useState<CellPosition>(() => ({
     row: 0,
-    column: config.columns[0]?.key ?? "",
+    column: labelColumn(config)?.key ?? "",
   }));
   const shown = columns.some((column) => column.id === cursor.column);
   return {
@@ -248,8 +257,8 @@ export interface GridKeyboardOptions<Row extends RowData, Sort extends string, T
   readonly inView: (index: number) => boolean;
   readonly writes: CellWrites<Row, Totals>;
   /**
-   * Whether the grid is read anew after a write of a cell lost once sent (US-2240): no entry starts,
-   * and one under way is kept, not sent, until the reading is back.
+   * Whether the grid is read anew after a write of a cell lost once sent (US-2240): no entry
+   * starts, and one under way is kept, not sent, until the reading is back.
    */
   readonly reading?: boolean | undefined;
   readonly locale: Locale;
@@ -426,6 +435,22 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       moveTo({ row: Math.min(at.row + 1, rows.length - 1), column: from });
     }
   };
+  /**
+   * What a key types to open an entry: its character, but for the decimal key of the pad on a
+   * duration or a number, which types the separator of the language (#4941). In a cell of
+   * predecessors it is no start of a link, the separator opens nothing valid: the key types what
+   * it gives, its native character. Once the entry is open it is otherwise (`takesPadDecimal`, in
+   * the editor): there the separator is the lag of a link, and the key types it (#5250).
+   */
+  const typedOn = (event: KeyboardEvent<HTMLElement>, at: CellPosition): string => {
+    const kind = cellAt(at)?.entry?.kind;
+    return isPadDecimal(event) &&
+      kind !== undefined &&
+      kind.type !== "predecessors" &&
+      takesPadDecimal(kind)
+      ? padDecimalPoint(locale)
+      : event.key;
+  };
   /** Enter a cell, or open its refusal if the server computes it: whether anything opened. */
   const start = (at: CellPosition, typed: string | undefined): boolean => {
     if (refuse(at)) {
@@ -549,7 +574,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const bounds = { rows: rows.length, columns, page: page() };
     const target = moved(event.key, event.ctrlKey || event.metaKey, at, bounds);
-    const typed = /^(Enter|F2)$/.test(event.key) ? undefined : event.key;
+    const typed = /^(Enter|F2)$/.test(event.key) ? undefined : typedOn(event, at);
     if (target !== undefined) {
       origin.current = undefined;
       moveTo(target);

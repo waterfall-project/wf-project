@@ -211,7 +211,10 @@ function single(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-/** A new connection for each exchange: neither Prism nor the API is raced on one it closes. */
+/**
+ * A new connection for each exchange: neither Prism nor the API is raced on one it closes. The
+ * legs close theirs once they answer, for the same reason (`leg`).
+ */
 const agent = new Agent({ keepAlive: false });
 
 /**
@@ -277,11 +280,24 @@ function lost(outgoing: ServerResponse, detail: string): void {
   outgoing.end(JSON.stringify({ type: "about:blank", title: "Bad Gateway", status: 502, detail }));
 }
 
-/** A leg as a listener of a server: a failure cuts the connection short, and says why. */
+/**
+ * A leg as a listener of a server: each answer closes its connection, and a failure cuts it short,
+ * saying why.
+ *
+ * Closed once answered (`Connection: close`), as the legs open a new one for each exchange they
+ * send (`agent`): Node's server closes a connection idle for its `keepAliveTimeout` and one second
+ * more (six), and a client that keeps its connections — the request context of Playwright, whose
+ * agent keeps them alive and does not drop them at the `Keep-Alive` the server announces — sent a
+ * request on one at that very moment and was answered by its end, `socket hang up (ECONNRESET)`,
+ * the request lost before Prism (#5220). Told the connection closes, a client opens the next one
+ * itself, whatever the time between two requests; no delay is lengthened, nor any request sent
+ * again.
+ */
 function leg(
   handle: (incoming: IncomingMessage, outgoing: ServerResponse) => Promise<void>,
 ): RequestListener {
   return (incoming, outgoing) => {
+    outgoing.setHeader("connection", "close");
     handle(incoming, outgoing).catch((error: unknown) => {
       complain(String(error));
       outgoing.destroy();

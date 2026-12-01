@@ -417,13 +417,13 @@ et exports, FBS-4.3.4, et l'arborescence de tâches, FBS-4.3.5, sous le planning
 de charge du projet, FBS-4.4.4, sous le devis (`…/workload`), et le Kanban, FBS-4.5.3, sous le
 reste à engager (`…/kanban`). La navigation la montre, en retrait sous sa fonction, dans une liste
 imbriquée dans l'élément de celle-ci, avec la garde de la feuille et dans le même contexte ; l'écran
-de sa fonction y mène aussi. Le menu de plateforme rend de même les feuilles de ses fonctions, la
-feuille courante marquée `aria-current`. Le lien courant, `aria-current="page"`, est celui de la
-feuille ; sa fonction, qui est le chemin, porte `aria-current="true"`. Repliée en icônes, la barre
-ne montre que la fonction, marquée ainsi quand la page est l'une de ses feuilles. `readContext` la
-lit comme sa fonction, et le fil d'Ariane la place après elle, y compris une feuille de portée
-`platform`, dans son bloc de la FBS. Une feuille
-que l'écran de sa fonction montre lui-même, là où l'ergonomie l'a rangée, est une section
+de sa fonction y mène aussi, sauf pour les trois feuilles de la planification.
+Le menu de plateforme rend de même les feuilles de ses fonctions, la feuille courante marquée
+`aria-current`. Le lien courant, `aria-current="page"`, est celui de la feuille ; sa fonction, qui
+est le chemin, porte `aria-current="true"`. Repliée en icônes, la barre ne montre que la fonction,
+marquée ainsi quand la page est l'une de ses feuilles. `readContext` la lit comme sa fonction, et
+le fil d'Ariane la place après elle, y compris une feuille de portée `platform`, dans son bloc de
+la FBS. Une feuille que l'écran de sa fonction montre lui-même, là où l'ergonomie l'a rangée, est une section
 (`sections`) de sa fonction, adressée par la route de celle-ci : son `code`, le rôle de ce qui la
 montre (`role` : `region`, `grid`, `treegrid`, `columnheader` ou `heading`) et la clé de son nom
 (`name`) — le lotissement, FBS-4.2.1, est la région « Lotissement » des paramètres du projet ; le
@@ -442,15 +442,21 @@ en nommant la feuille ou la route, sur une feuille sans route dans la table, sur
 qui n'est pas une fonction de la FBS ou une feuille rangée sous une autre fonction que la sienne,
 sur une route à laquelle aucune page ne répond — la page de `[...path]`, qui dit « introuvable », ne
 répond à aucune —, et sur une feuille à écran propre que la page de sa fonction ne nomme pas par
-`leafOf("FBS-…")`, et ne peut donc pas mener. Une feuille qui n'a pas encore d'écran se déclarerait,
-avec sa raison et l'issue qui la suit, dans `WITHOUT_SCREEN` de `tools/src/wftools/screens.py`, vide
-aujourd'hui ; la déclaration échoue dès que la table adresse la feuille. Le parcours
+`leafOf("FBS-…")`, et ne peut donc pas mener — hors `LED_BY_THE_MENU`, les trois feuilles de la
+planification (chronologies, imports et exports, arborescence de tâches), que le menu atteint seul
+(US-3790, #3544). Cette liste est vérifiée contre l'arbre de la FBS, la table et la page : elle
+échoue sur un code qui n'est pas une feuille de la FBS ni une feuille à écran propre de la table, et
+sur une feuille que la page de sa fonction nomme par `leafOf`, qu'il faut alors en retirer ; un test
+la compare à celle de `frontend/e2e/screens.spec.ts`. Une feuille qui n'a pas encore d'écran se
+déclarerait, avec sa raison et l'issue qui la suit, dans `WITHOUT_SCREEN` de
+`tools/src/wftools/screens.py`, vide aujourd'hui ; la déclaration échoue dès que la table adresse la
+feuille. Le parcours
 `frontend/e2e/screens.spec.ts` (`make e2e`, palier complet) prouve les liens dans un navigateur, un
 parcours par route, tiré de la table : une fonction s'atteint par un clic sur un lien de la
 navigation — depuis l'écran d'une autre fonction de son bloc, ou d'une révision pour une fonction
-d'un projet —, une feuille à écran propre par un clic sur un lien de l'écran de sa fonction ; le
-lien doit être visible, la route est compilée d'avance (`compile`), et un écran de projet de départ
-s'ouvre hydraté (`openHydrated`). Chaque écran atteint nomme sa fonction et montre ses sections. Une
+d'un projet —, une feuille à écran propre par un clic sur un lien de l'écran de sa fonction, hors
+celles que le menu atteint seul ; le lien doit être visible, la route est compilée d'avance
+(`compile`), et un écran de projet de départ s'ouvre hydraté (`openHydrated`). Chaque écran atteint nomme sa fonction et montre ses sections. Une
 route ajoutée à la table a donc son parcours. Trois portées : hors projet ; `project`, les fonctions
 du projet lui-même — révisions, paramètres, cycle de vie —, sous `/projects/[projectId]/…`, qu'un
 projet sans révision offre ; `revision`, les autres, sous
@@ -495,7 +501,7 @@ La coquille se compose ainsi (`shell.tsx`, mise en page de la charte) : à gauch
 plateforme, par bloc de la FBS repliable ; le projet, avec la liste des projets et le « retour au
 projet » ; la révision lue —, le bouton qui la replie au pied ; au-dessus de la page, la barre
 (`top-bar.tsx`) : le bouton qui replie la barre latérale, le fil d'Ariane
-(`frontend/src/navigation/breadcrumbs.ts`), la recherche — en place, sans fonction encore —, le
+(`frontend/src/navigation/breadcrumbs.ts`), le
 bouton du panneau des tâches et des messages et le menu du compte. La barre latérale repliée garde
 son état dans un témoin du front, `wf_sidebar_state`, que le layout racine lit pour la rendre telle
 côté serveur. Le layout, rendu une fois, ne connaît pas l'adresse : le libellé du projet vient de
@@ -705,7 +711,7 @@ référentiel incomplet — se montre sur un exemple nommé du contrat (`empty`,
 L'accueil, `/`, est la liste des projets (`frontend/src/app/(home)/`, un groupe de routes pour qu'il
 ait son squelette sans en donner un à toutes les pages) : filtrée par défaut sur les projets dont
 l'utilisateur est contributeur, par le filtre du contrat (`is_contributor`) : un filtre, jamais une
-restriction de lecture (WF-PRJ-0060). L'écran est aéré (`PageHeader` en densité `airy`) et sa table
+restriction de lecture (WF-PRJ-0060). L'écran est aéré (`Screen` en densité `airy`) et sa table
 tient dans une carte, `SectionCard` « Liste des projets », dont « Créer un projet » est la commande
 principale, pleine, à la droite du titre — pour la session qui porte la permission de créer un
 projet, aucune autre n'en a l'offre. Le filtre est une pastille « Mes projets (par défaut) » sous la
@@ -758,7 +764,20 @@ cellule active (`RowCommands` de `DenseGrid`) — envoie le lotissement entier d
 entière, que la page relit quand la grille le lit filtré, l'élément ajouté sans identifiant ; une
 suppression se confirme, celle d'un lot ou d'un poste en disant que les tâches qui le portent
 restent et perdent leur rattachement (WF-PLA-0170) ; un refus par champ qui vise l'élément du
-dialogue est dit à son champ, celui qui en vise un autre le nomme ; les sous-projets, cherchés par
+dialogue est dit à son champ, celui qui en vise un autre le nomme ; il se réorganise aussi dans
+sa grille (US-3700, WF-PLA-0170-A ; `breakdown-gestures.tsx`, l'adaptateur du lotissement pour
+le moteur des gestes de `grid/`, et `breakdown-moves.ts`, les places) : un élément monte ou
+descend d'un rang parmi ses frères, au menu d'une cellule et par Alt+Maj+↑/↓ — le rang se compte
+parmi les frères que la grille montre, ceux qu'elle cache, filtrée, gardant leur place dans
+l'arbre envoyé —, et la poignée de sa ligne le glisse avant ou après un frère de son parent, ou
+sous un élément du niveau au-dessus (un poste sous un autre lot, un livrable sous un autre
+poste) ; le changement de parent est réservé à la poignée, et aucun geste ne change le niveau
+d'un élément ; chaque geste envoie le lotissement entier avec ses identifiants — les tâches
+rattachées gardent leur rattachement — et le compteur lu, attend les écritures des commandes et
+les leur fait attendre (un seul compte, `StructureAccount`) ; un poste glissé sous un autre lot se
+confirme d'abord, le dialogue disant que le rattachement de sa tâche est retiré hors du
+sous-arbre de la tâche du nouveau lot, et un refus du serveur est dit à la ligne qu'il visait ;
+les sous-projets, cherchés par
 le serveur sur leur code et leur libellé (`subproject_search`), triés par lui sur chaque colonne
 (`subproject_sort_by`) et filtrés sur leurs coûts réels (`subproject_has_actual_costs`) ; les
 contributeurs, cherchés par le serveur sur le nom du compte (`contributor_search`), triés par lui
@@ -973,17 +992,15 @@ donne au clavier l'accès aux mêmes données, par le lien du libellé de chaque
 portefeuille le tableau des plus lourds et `/portfolio/projects` y suffisent (#1253). Les axes
 restent linéaires, aux valeurs exactes (WF-IHM-0100), même si la bande de 0 à 1 % de gravité n'y
 mesure qu'une quinzaine de points : une échelle par morceaux fausserait la lecture des positions.
-`folded` de `Chart` ne vaut que pour l'état initial du dessin — un bouton l'affiche et le replie
-ensuite —, et un changement ultérieur de la prop ne le plie ni ne le déplie. Une figure qui reçoit
-`exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng` la redessine dans une
-instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa provenance
-(`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par ailleurs
-(`detail` : la base et le nœud d'organisation filtré du plan de charge), date de calcul, écrite dans
-l'heure du poste au moment de l'export — en tête, repliés à la largeur de l'image (`wrapLines`), la
-figure descendue de la hauteur de leurs lignes, sur le fond de la charte, puis libère l'instance. Un
-choix qui change ce qu'une courbe lit — les délais de paiement, la base et le nœud d'organisation du
-plan de charge — est un paramètre de l'adresse, que le serveur envoie à l'API : le front ne filtre
-ni ne décale rien.
+Une figure qui reçoit `exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng`
+la redessine dans une instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa
+provenance (`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par
+ailleurs (`detail` : la base et le nœud d'organisation filtré du plan de charge), date de calcul,
+écrite dans l'heure du poste au moment de l'export — en tête, repliés à la largeur de l'image
+(`wrapLines`), la figure descendue de la hauteur de leurs lignes, sur le fond de la charte, puis
+libère l'instance. Un choix qui change ce qu'une courbe lit — les délais de paiement, la base et le
+nœud d'organisation du plan de charge — est un paramètre de l'adresse, que le serveur envoie à
+l'API : le front ne filtre ni ne décale rien.
 
 **La présentation commune** (US-2160, #3097) : couleurs pleines ; barres minces (`bars` : la moitié
 de la place du mois, 28 points au plus), chaque part arrondie et séparée des voisines par un filet
@@ -1069,12 +1086,14 @@ engager, les coûts réels et les deux vues du portefeuille, performance et risq
 de l'autre ; le bandeau du contexte de lecture, une bande d'information, n'en est pas. Sur un écran
 rempli (`Screen fill`), la ligne des totaux de la grille reste dans la fenêtre sous les cartes, à
 1366 et à 911 de large sur 768 de haut : `e2e/grid-frame.spec.ts` le vérifie, risques compris : le
-graphique de leur matrice, entre les cartes et la grille, démarre replié (`folded` de `Chart`), un
-bouton l'affiche et le replie, car dépliée sa hauteur (288 points, `h-72`) ne laisse pas les totaux
-dans la fenêtre à 768 de haut (#1252). _Contrôle_ : la revue ;
-`src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
+graphique de leur matrice, toujours dessiné entre les cartes et la grille (US-3810), fait défiler
+la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois celle-ci atteinte
+(#1252). _Contrôle_ : la revue ; `src/components/figures-card.dom.test.tsx`,
+`e2e/accessibility.spec.ts`.
 
 ### Les grilles
+
+L'arbre de l'organisation a une colonne « N° » pour un compte qui le modifie : le numéro d'un nœud est sa place parmi les nœuds montrés, que l'écran fournit par `rowNumber` puisque l'API n'en numérote aucun ; c'est la poignée du glisser-déposer (US-3710).
 
 Une grille est la grille dense de `frontend/src/components/grid/` (US-0110), configurée par écran :
 une `GridConfig` (`columns.ts`) nomme la clé de ses préférences, stable, ses colonnes — clé, libellé
@@ -1158,7 +1177,16 @@ grille rend les lignes dans l'ordre reçu, les totaux de la réponse en pied —
 enregistre aucun modèle trié, filtré ni groupé. Au clavier, la grille est un seul arrêt de
 tabulation, sa cellule active, que les flèches déplacent, l'en-tête compris — ses boutons et ses
 poignées hors de la tabulation — : Entrée ou Espace sur un en-tête trie sa colonne, Maj et les
-flèches l'élargissent ou la rétrécissent (motif `grid` d'ARIA, #182). Un refus d'écriture reste dit
+flèches l'élargissent ou la rétrécissent (motif `grid` d'ARIA, #182). Le séparateur de la table et
+du Gantt (`tabIndex={0}`, WF-IHM-0100-A), hors de la grille, est un arrêt de tabulation de plus,
+juste après elle : les flèches le déplacent, Entrée n'y fait rien. La grille de planning en a un
+second, horizontal, la poignée du volet « Détails » sous elle (US-3740, `details-pane.tsx`) : sur le
+bord haut du volet, pour ne rien couvrir du cadre, dessiné comme le premier, `tabIndex={0}`, un
+arrêt de tabulation de plus juste après la grille et le premier séparateur — la flèche haut
+agrandit le volet, la flèche bas le rétrécit, Entrée n'y fait rien, un double clic lui rend ses 260
+points, de 120 à 800 (`details_panel` des préférences de la grille, avec l'état ouvert ou fermé du
+volet). Maj et F2 sur la grille portent le focus au volet, qu'ils ouvrent, Échap dans le volet le
+rend à la grille. Un refus d'écriture reste dit
 jusqu'à ce que l'utilisateur ferme son avis (`OutcomeNotice`, `dismissible`), quoi qui réussisse
 après lui. Seules les lignes visibles sont rendues (`row-window.ts`, sur `@tanstack/virtual-core`) :
 le virtualiseur est lu comme un magasin dont l'instantané est une donnée, qui ne change que quand la
@@ -1444,6 +1472,18 @@ L'arborescence offre exactement les niveaux que la structure a, du premier à ce
 profonde récapitulative, que le serveur dit quels que soient les filtres (`meta.summary_depth`,
 #494), et montre le niveau demandé, ou le plus profond quand on lui en demande un au-delà
 (`depthShown`).
+
+La description d'une tâche s'écrit dans le volet « Détails » sous la grille et son Gantt (US-3740,
+WF-PLA-0130) : `details-panel.tsx`, dans le volet que tient `DenseGrid` (`details`, `details-pane.tsx`),
+qu'un bouton de la barre ouvre — son état et sa hauteur sont une préférence de la grille. Il suit la
+tâche de la ligne active et tient l'éditeur de Markdown (`components/markdown/`), chargé à
+l'ouverture du volet, jamais avec la page, sous une `key` de la tâche. La description s'enregistre
+par `updateTaskFacet`, avec la version lue, quand on quitte le champ ou change de ligne — les
+enregistrements d'une tâche l'un après l'autre, chacun de la version que le précédent a répondue —, le
+volet disant « Enregistré » ; un refus, une version périmée (412) avec l'offre de relire la tâche, est
+dit dans le volet et le texte saisi reste. Une tâche qui porte une description montre une icône de
+note après son nom (`note-mark.tsx`) : survolée, elle en montre un aperçu mis en forme ; cliquée, elle
+ouvre le volet sur la tâche.
 
 Le planning est branché sur le service (EP-06, US-1470) : la page ne porte plus la note de la
 maquette (`MockupNotice`), chaque cellule s'écrit par `updateTaskFacet`, les prédécesseurs par
@@ -2569,7 +2609,18 @@ ligne », « Indenter », « Désindenter », « Monter », « Descendre », « 
 contextuel des cellules et aux touches Insert, Alt+Insert, Ctrl+Insert, Alt+Maj+→, Alt+Maj+←,
 Alt+Maj+↑, Alt+Maj+↓ et Ctrl+Suppr (`structure-gestures.tsx`, règles pures dans
 `structure-rules.ts`) ; la barre, tenue sur une ligne, n'offre que la première tâche d'une grille
-sans ligne. Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
+sans ligne. Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
+(`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
+ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
+leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
+L'arbre de l'organisation a son adaptateur (`reference/org-gestures.tsx`, règles dans
+`org-moves.ts`, US-3710) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un dialogue — et
+« Placer à la racine », dans le menu et aux touches Alt+Maj+M et Alt+Maj+R, et les nœuds déposés
+sous une ligne par les poignées de sa grille, numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'ordre de l'arbre, et aucun n'est sans numéro, quels que soient les filtres ; jamais
+avant ou après un frère, ni sous un nœud désactivé, sous le nœud lui-même ou l'un de ses
+descendants. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
+premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
+Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
 (libellé ; pour une ligne, catégorie et quantité, que le contrat exige), `createNode` et
 `deleteNode` sont les actions de `src/api/actions/nodes.ts`. Une création désigne sa place par le
 nœud qu'elle suit parmi ses frères (`after_node_id`), jamais par un rang qu'une grille filtrée ne
@@ -3088,7 +3139,17 @@ injoignable ; réessayez dans un instant. ». Tout autre rejet d'une écriture �
 liste ne nomme pas, ou aucun — la fait `Dropped`, dont le décodeur fait une issue `unreachable` avec
 `sent` : `OutcomeNotice` dit que l'opération a pu aboutir, et relit l'écran (`router.refresh`), la
 commande indisponible jusqu'au retour de la relecture (US-2240). La liste est celle des codes qui
-disent que rien n'est parti : dire de recommencer une écriture peut-être faite est l'erreur évitée. `WATERFALL_API_CONNECTIONS` dit
+disent que rien n'est parti : dire de recommencer une écriture peut-être faite est l'erreur évitée.
+Chaque échange est borné par un délai (`Deadline`), joint au signal que son appelant donne, s'il en
+donne un, et remis à `fetch` lui-même : `READ_TIMEOUT_MS`, 30 secondes, pour une lecture — ses deux
+envois, la seconde n'ayant que le reste —, `WRITE_TIMEOUT_MS`, 60 secondes, pour une écriture, son
+envoi compris. Il borne l'attente de la réponse, jusqu'à ses en-têtes ; le corps, lui, n'est borné
+que comme une inactivité : coupé s'il reste muet pendant le même délai, qui repart à chaque morceau
+reçu — une sauvegarde ou le résultat d'une tâche relayés au navigateur prennent le temps qu'il faut.
+Une lecture qui dépasse son délai est l'API hors d'atteinte (`Unreachable`), une écriture qui dépasse
+le sien est `Dropped`, comme ci-dessus : elle était partie (US-3840). Un appelant qui abandonne
+l'échange reçoit sa propre raison, quelle qu'elle soit. Sans eux, seuls les délais d'undici, cinq
+minutes, bornaient l'attente. `WATERFALL_API_CONNECTIONS` dit
 comment le serveur tient ses connexions : `kept`, ou rien, en production comme en développement ;
 `closed`, une connexion par requête, fermée une fois répondue (`Connection: close`), que seul le
 harnais pose (« Un parcours de bout en bout »), et que le serveur, démarré ainsi hors du harnais du
@@ -4527,7 +4588,9 @@ un cas limite. Il est en anglais, comme le code.
 
 _Contrôle_ : aucun outil ne juge ce qu'un commentaire dit ; la revue le fait. La forme des
 docstrings, le code commenté et les `TODO` — toujours `TODO(#12): …`, avec le numéro de
-l'issue — sont contrôlés : voir « Lint, typage et format ».
+l'issue — sont contrôlés : voir « Lint, typage et format ». Dans le front, un commentaire ne dépasse
+pas 100 colonnes (`@stylistic/max-len`, réglée sur les commentaires seuls : le code est à Prettier,
+chaînes, gabarits, expressions régulières et adresses exceptés).
 
 ## Lint, typage et format
 
@@ -5824,7 +5887,7 @@ d'US-0200 dans le fichier d'EP-14 le dit aussi) :
   — des images pour axe —, en partie hors de la boîte qui les fait défiler, sous un autre ; le test
   les compte en annotation, raison par raison, mais ce compte n'est comparé à rien : un texte qui
   devient non mesurable ne change aucun verdict (#784). Les textes indicatifs des champs
-  (`placeholder`, la recherche de la barre du haut et celle d'une grille) ne sont pas jugés par
+  (`placeholder`, celui de la recherche d'une grille) ne sont pas jugés par
   axe : seule la paire de jetons `muted-foreground`/`background` de `contrast.test.ts` les couvre ;
 - le contraste de l'indicateur du focus (WCAG 1.4.11), mesuré par les seuls jetons de
   `contrast.test.ts`, pas sur les écrans.
@@ -5916,7 +5979,9 @@ ses paramètres, jamais une phrase.
   tombé. Une réponse d'erreur sans enveloppe, ou dont le `code` manque au catalogue — un
   service plus récent que le front —, vaut `INTERNAL_ERROR`, « erreur inattendue », au
   statut reçu, avec le `correlation_id` de l'enveloppe quand il a la forme du contrat, que l'avis
-  présente en référence (WF-OBS-0020, #2264) : l'écran n'affiche jamais une clé brute. Le composant le dit par
+  présente en référence (WF-OBS-0020, #2264) : l'écran n'affiche jamais une clé brute. Le code d'un
+  refus par champ (`fields[].code`) que le catalogue ne connaît pas vaut de même
+  `VALIDATION_FAILED`, sans ses paramètres, son pointeur gardé (US-3840). Le composant le dit par
   `OutcomeNotice` (`frontend/src/components/commands/`), en alerte : la phrase de
   `problemMessage`, qui nomme aussi les objets que le refus ne donne que par leurs identifiants
   quand l'écran les a lus (`names`) ; les lignes ou les projets nommés au-delà de la phrase, hors de
@@ -6122,6 +6187,13 @@ langue se choisit.
   `useTranslations` — composant client, ou serveur sans `await` — ou par `createTranslator`
   et `requestLanguage()` dans un composant serveur asynchrone. Une valeur ajoutée à une
   énumération du contrat ajoute sa clé dans la même modification.
+- **Un composant client ne reçoit que les espaces de noms qu'il lit.** La coquille ne passe au
+  `NextIntlClientProvider` que les espaces de noms — les clés de premier niveau du catalogue — de
+  `CLIENT_NAMESPACES` (`frontend/src/i18n/client-namespaces.ts`, US-3850) : le catalogue entier,
+  sérialisé dans chaque document et chaque relecture, pesait plus de 50 Ko compressés. Les composants
+  serveur lisent toujours le catalogue entier. Un composant client qui lit un espace nouveau l'ajoute
+  à la liste ; une clé qu'il ne lit pas en toutes lettres — portée par une valeur — dit le type qui la
+  borne, `t(fn.label satisfies NavigationFunction["label"])`, dont le recensement lit les espaces.
 - **Ce que l'utilisateur a saisi ne se traduit pas** : un libellé de tâche, un nom de projet
   s'affichent tels quels (WF-INTF-0170).
 - **Les formats** sont ceux de `frontend/src/i18n/format.ts`, par la langue : un montant, un
@@ -6159,7 +6231,11 @@ et chaque permission du contrat a la sienne, et aucune clé sous `enums`, `error
 `permissions` ne survit à la valeur que le contrat a retirée ; un texte emploie les mêmes
 arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois par fichier, et
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
-deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte.
+deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
+`frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
+que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent), échoue
+sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
+recensement.
 
 ## Charte graphique
 
@@ -6239,7 +6315,7 @@ l'anneau du focus ; la police est Geist, celle du logo.
   entrées (`muted-foreground`, `primary`, `ring`…) prennent les valeurs de la barre
   (`[data-sidebar="sidebar"]` de `globals.css`), et la tuile du choix du projet, pâle, y porte son
   icône bleu nuit. La barre du haut, sans fond propre, est posée sur le gris de la page ; elle
-  porte le fil d'Ariane, la recherche, le bouton du panneau des tâches et des messages et, à
+  porte le fil d'Ariane, le bouton du panneau des tâches et des messages et, à
   droite, le bouton de l'avatar qui déroule le menu du compte (DropdownMenu). Un écran se construit
   sur le gabarit de `frontend/src/components/shell/page-header.tsx` : `Screen`, son `<main>`, et
   `PageHeader`, le titre et l'icône de sa fonction, une ligne dessous, ses commandes à droite.

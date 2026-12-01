@@ -195,7 +195,9 @@ const SHARE_PLACES = 2;
 /** The smallest share shown, a hundredth of a percent, by which a smaller one is said: `0.0001`. */
 const SMALLEST_SHARE = shiftPoint("1", -(SHARE_PLACES + 2));
 
-/** The side of zero a share lies on, when rounding would show it as nil: below or above its bound. */
+/**
+ * The side of zero a share lies on, when rounding would show it as nil: below or above its bound.
+ */
 export type ShareSide = "below" | "above";
 
 /**
@@ -276,6 +278,94 @@ export function editableDecimal(value: Decimal, locale: Locale): string {
   return decimal(value).replace(".", separators(locale).point);
 }
 
+/** The key of the numeric pad that types the decimal point, by `KeyboardEvent.code`. */
+const NUMPAD_DECIMAL = "NumpadDecimal";
+
+/**
+ * The characters the decimal key of the pad gives, by `KeyboardEvent.key`: a point or a comma by
+ * the keyboard, « Decimal » by some. With NumLock off the same key has the code `NumpadDecimal`
+ * and the key `Delete`, which is a deletion and is left alone.
+ */
+const PAD_KEYS: readonly string[] = [".", ",", "Decimal"];
+
+/** The part of a keyboard event the pad key reads: its key and code, its modifiers, its field. */
+export interface PadKeyEvent {
+  readonly key: string;
+  readonly code: string;
+  /** Absent from a native event, which carries `isComposing` itself: `isPadDecimal` reads both. */
+  readonly nativeEvent?: { readonly isComposing: boolean };
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly currentTarget: EventTarget;
+  readonly preventDefault: () => void;
+}
+
+/**
+ * Whether a key is the decimal key of the numeric pad, pressed alone, giving a character — not
+ * the deletion it is with NumLock off — and not during a composition.
+ */
+export function isPadDecimal(
+  event: Pick<PadKeyEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "nativeEvent">,
+): boolean {
+  return (
+    event.code === NUMPAD_DECIMAL &&
+    PAD_KEYS.includes(event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    // A React event carries it in `nativeEvent`; a native one, on itself.
+    !(event.nativeEvent?.isComposing ?? ("isComposing" in event && event.isComposing === true))
+  );
+}
+
+/**
+ * The decimal separator of a language, which the decimal key of the numeric pad types in a field of
+ * numbers whatever character the keyboard gives it — a point on a keyboard of another language
+ * (#4941): « , » in French, `.` in English. What is typed on the main row is left to the field,
+ * which reads it as WF-INTF-0180 says (`parseDecimal`).
+ */
+export function padDecimalPoint(locale: Locale): string {
+  return separators(locale).point;
+}
+
+/**
+ * Type the decimal separator of the language in place of what the decimal key of the numeric pad
+ * types, in a field of numbers: it replaces the selection, the caret after it. The text is
+ * written with `setRangeText` and an `input` event, so that React — which tracks the value of a
+ * field it controls — reads it as typed and calls `onChange`. Returns whether the key was
+ * taken: any other key, or a field that takes no entry, is left alone.
+ */
+export function typePadDecimal(event: PadKeyEvent, locale: Locale): boolean {
+  const field = event.currentTarget;
+  if (
+    !isPadDecimal(event) ||
+    !(field instanceof HTMLInputElement) ||
+    field.readOnly ||
+    field.disabled ||
+    // A number, an email, a date have no selection: `setRangeText` would throw there.
+    (field.type !== "text" && field.type !== "search") ||
+    field.selectionStart === null
+  ) {
+    return false;
+  }
+  event.preventDefault();
+  const point = padDecimalPoint(locale);
+  const start = field.selectionStart;
+  const end = field.selectionEnd ?? start;
+  // The native `maxLength` does not cover this write — it limits what the user types, not a
+  // script —, so the length is held here: nothing is inserted, and the key is still taken.
+  if (field.maxLength >= 0 && field.value.length - (end - start) + point.length > field.maxLength) {
+    return true;
+  }
+  // `setRangeText` leaves the value tracker of React as it was, so that the `input` event below
+  // reads as a change; the caret goes after what was written.
+  field.setRangeText(point, start, end, "end");
+  field.setSelectionRange(start + point.length, start + point.length);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+
 /**
  * A decimal string with its point moved — to the right for `places` above zero —, its digits kept:
  * a hundredth is a matter of where the point stands, never of a product, which a float would round.
@@ -314,8 +404,8 @@ export function ratioPercent(value: string): Decimal | undefined {
 }
 
 /**
- * The `Percent` of the contract a percentage entered stands for — `3.5` entered, `0.035` sent —, the
- * point moved, never through a float (WF-DAT-0100).
+ * The `Percent` of the contract a percentage entered stands for — `3.5` entered, `0.035` sent —,
+ * the point moved, never through a float (WF-DAT-0100).
  */
 export function percentRatio(entered: Decimal): Decimal {
   return shiftPoint(entered, -2);
@@ -323,8 +413,9 @@ export function percentRatio(entered: Decimal): Decimal {
 
 /**
  * The order of two `Decimal`s of the contract — below zero when the first is the smaller, zero when
- * they are equal, above zero otherwise —, their digits compared as whole numbers once their decimals
- * are made as many, never through a float: `0.3` and `0.30` are equal, `0.1` is below `0.25`.
+ * they are equal, above zero otherwise —, their digits compared as whole numbers once their
+ * decimals are made as many, never through a float: `0.3` and `0.30` are equal, `0.1` is below
+ * `0.25`.
  */
 export function compareDecimals(left: Decimal, right: Decimal): number {
   const [leftWhole = "", leftFraction = ""] = decimal(left).split(".");
@@ -338,11 +429,11 @@ export function compareDecimals(left: Decimal, right: Decimal): number {
 
 /**
  * The part of a whole that a `Decimal` of the contract takes, from 0 to 1, as a number to place on
- * an axis: `2.5` of `8` is `0.3125`. The bounds are found by the exact comparison — below zero is 0,
- * the whole or more is 1 —, between them the digits of both, made whole numbers of the same scale,
- * are divided as integers, to nine places; only that result becomes a number, no `Decimal` going
- * through a float. `undefined` for a text that is no decimal of the contract, or a whole that is
- * not above zero.
+ * an axis: `2.5` of `8` is `0.3125`. The bounds are found by the exact comparison — below zero is
+ * 0, the whole or more is 1 —, between them the digits of both, made whole numbers of the same
+ * scale, are divided as integers, to nine places; only that result becomes a number, no `Decimal`
+ * going through a float. `undefined` for a text that is no decimal of the contract, or a whole that
+ * is not above zero.
  */
 export function shareOfDecimal(part: string, whole: string): number | undefined {
   if (!isDecimal(part, DECIMAL) || !isDecimal(whole, DECIMAL) || compareDecimals(whole, "0") <= 0) {
@@ -513,11 +604,11 @@ export interface LocalTimeOfDay {
 
 /**
  * The time of day of the zone of the workstation — or of the zone named — that a time of day in
- * universal time stands for, on the universal date of a given day: `01:00` UTC is `03:00` in Paris in
- * June, `02:00` in January — a time of day alone has no offset, which only a day gives it, and a
- * change of summer time moves it. The day it falls on matters only where the universal day does — the
- * day of a weekly schedule, which the local day then names. `undefined` for what is no time of day.
- * It runs in the browser, which alone knows its zone; nothing is ever sent from it.
+ * universal time stands for, on the universal date of a given day: `01:00` UTC is `03:00` in Paris
+ * in June, `02:00` in January — a time of day alone has no offset, which only a day gives it, and a
+ * change of summer time moves it. The day it falls on matters only where the universal day does —
+ * the day of a weekly schedule, which the local day then names. `undefined` for what is no time of
+ * day. It runs in the browser, which alone knows its zone; nothing is ever sent from it.
  */
 export function localTimeOfDay(
   time: string,

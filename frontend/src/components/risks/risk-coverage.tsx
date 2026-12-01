@@ -32,8 +32,8 @@ export type RiskCoverage = components["schemas"]["RiskCoverage"];
 type RiskCoverageTotals = components["schemas"]["RiskCoverageTotals"];
 
 /**
- * The amounts of the coverage, as the contract names them, in its order; the reestimated cost of the
- * occurred risks is not one of its rows, but stands beside their cost.
+ * The amounts of the coverage, as the contract names them, in its order; the reestimated cost of
+ * the occurred risks is not one of its rows, but stands beside their cost.
  */
 const AMOUNTS = [
   ["reserve", "reserve"],

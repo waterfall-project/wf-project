@@ -131,7 +131,8 @@ describe("the sentence of a refusal", () => {
   });
 
   it("says a project terminal and a revision marked as facts, not as conditions unmet, from the refusals of the contract (US-0702/L1)", () => {
-    // The examples are read by what the sentences take of them: if one changes, the assertion fails.
+    // The examples are read by what the sentences take of them: if one changes, the assertion
+    // fails.
     expect(example("timeline_create_terminal")).toMatchObject({
       code: "STATE_FORBIDS_OPERATION",
       params: { missing_condition: "project_not_terminal" },
@@ -727,7 +728,8 @@ describe("the sentence of a refusal", () => {
 
   it("says the bound each field crosses, the largest as the smallest, written in the language of the reader", () => {
     // The two rates of a project, ratios from 0 to 1 (EP-14/L42i): the probability of winning
-    // above the largest, the inflation rate under the smallest; a date bound is the period's to say.
+    // above the largest, the inflation rate under the smallest; a date bound is the period's to
+    // say.
     const problem: ProblemText = {
       code: "VALIDATION_FAILED",
       fields: [
@@ -870,7 +872,8 @@ describe("the sentence of a refusal", () => {
   });
 
   it("names the first row of the block as row 1, not as no row [WF-PLA-0150-A]", () => {
-    // The example of the contract is the third row; the first is the same refusal with its row at zero.
+    // The example of the contract is the third row; the first is the same refusal with its row at
+    // zero.
     const third = fromExample("paste_apply_horizon_exceeded", {
       code: "PROJECT_HORIZON_EXCEEDED",
       params: { task: { node_id: null, label: "Garantie de parfait achèvement", row: 2 } },

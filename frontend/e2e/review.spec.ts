@@ -80,7 +80,7 @@ const FRENCH: Language = {
   timezoneId: "Europe/Paris",
   names: {
     functions: "Fonctions",
-    projects: "Projets",
+    projects: "Liste des projets",
     revisionTerm: "Révision",
     draft: "En cours d’élaboration",
     planningGrid: "Grille de planning",
@@ -121,7 +121,7 @@ const ENGLISH: Language = {
   timezoneId: "America/New_York",
   names: {
     functions: "Functions",
-    projects: "Projects",
+    projects: "List of projects",
     revisionTerm: "Revision",
     draft: "Draft",
     planningGrid: "Planning grid",
@@ -341,8 +341,9 @@ const ENTRY_GRIDS: readonly EntryGrid[] = [
   },
   {
     segment: "estimate",
-    // The amendment 2 « reprise des essais » (`structures`), whose estimate is entered; the fake back
-    // serves it the nodes of the amendment (`nodes_amendment`, #1219), whose third row is a line.
+    // The amendment 2 « reprise des essais » (`structures`), whose estimate is entered; the fake
+    // back serves it the nodes of the amendment (`nodes_amendment`, #1219), whose third row is a
+    // line.
     structure: "01926f3a-7c00-7000-8000-000000000203",
     name: ({ names }) => names.estimateGrid,
     row: 3,

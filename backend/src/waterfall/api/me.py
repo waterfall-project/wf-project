@@ -53,6 +53,7 @@ NEVER_NULL_IN_A_GRID = (
     "filters",
     "page_size",
     "filters_open",
+    "details_panel",
 )
 
 

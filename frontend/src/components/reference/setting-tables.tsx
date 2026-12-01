@@ -74,8 +74,8 @@ export const LEVELS = [1, 2, 3, 4] as const;
 type Level = (typeof LEVELS)[number];
 
 /**
- * The rank of the zone of a cell in the order of the contract: by probability then by severity, each
- * from the lowest level, the cell of probability p and severity s at 4 × (p − 1) + (s − 1).
+ * The rank of the zone of a cell in the order of the contract: by probability then by severity,
+ * each from the lowest level, the cell of probability p and severity s at 4 × (p − 1) + (s − 1).
  */
 export function zoneRank(probability: Level, severity: Level): number {
   return 4 * (probability - 1) + (severity - 1);

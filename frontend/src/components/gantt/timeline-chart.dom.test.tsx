@@ -504,7 +504,8 @@ describe("the export of the frieze", () => {
     expect(milestones?.data).toHaveLength(1);
   });
 
-  // aucune exigence : propre à l'US (US-2160, les marques propres aux chronologies ne changent pas).
+  // aucune exigence : propre à l'US (US-2160, les marques propres aux chronologies ne changent
+  // pas).
   it("exports the frieze unchanged by the look of the charts: its vertical lines of months and years kept, no card nor legend added", async () => {
     renderFrieze();
     await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
