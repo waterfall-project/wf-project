@@ -555,7 +555,9 @@ def test_a_version_published_already_is_never_posed_again(
 
 def assert_no_version_and_the_tags_of_the_commit_and_the_branch_pushed(docker: Docker) -> None:
     """Hold that no image took the tag of the version, and that every other tag was pushed."""
-    references = [word for command in docker.ran for word in command if word.startswith("ghcr.io")]
+    references = [
+        word for command in docker.ran for word in command if word.split("/", 1)[0] == "ghcr.io"
+    ]
     assert not [reference for reference in references if reference.endswith(f":{VERSION}")]
     assert [reference.rsplit(":", 1)[1] for reference in docker.pushed()] == [COMMIT] * 3 + [
         "main"
@@ -836,7 +838,9 @@ def test_main_at_a_version_published_before_the_renaming_does_not_pose_it_again(
     docker = Docker()
     assert docker.main("main", "--push") == 0
     assert docker.version_reads() == []
-    references = [word for command in docker.ran for word in command if word.startswith("ghcr.io")]
+    references = [
+        word for command in docker.ran for word in command if word.split("/", 1)[0] == "ghcr.io"
+    ]
     assert not [reference for reference in references if reference.endswith(":0.3.0")]
     assert [reference.rsplit(":", 1)[1] for reference in docker.pushed()] == [COMMIT] * 3 + [
         "main"

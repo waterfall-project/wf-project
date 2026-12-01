@@ -16,15 +16,16 @@ import hashlib
 import json
 import subprocess
 import sys
-import tempfile
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import yaml
 
 from wftools import REPOSITORY, kubetools, kubeversions
 from wftools.images import IMAGES
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TOOL = "wftools.chart"
 CHART = REPOSITORY / "deploy" / "helm" / "waterfall"
@@ -95,15 +96,13 @@ def helm(arguments: list[str], values: Mapping[str, Any], chart: Path = CHART) -
 
     ``chart`` is that of the repository, or a copy a test changed.
     """
-    with tempfile.TemporaryDirectory(prefix="waterfall-chart-") as folder:
-        given = Path(folder) / "values.json"
-        given.write_text(json.dumps(values), encoding="utf-8")
-        done = subprocess.run(
-            [str(kubetools.installed("helm")), *arguments, str(chart), "--values", str(given)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+    done = subprocess.run(
+        [str(kubetools.installed("helm")), *arguments, str(chart), "--values", "-"],
+        input=json.dumps(values),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     said = "\n".join(line for line in done.stderr.splitlines() if _LINK_NOTICE not in line)
     if done.returncode != 0:
         raise ChartError(f"{said}\n{done.stdout}".strip())
