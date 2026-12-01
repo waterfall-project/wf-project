@@ -718,3 +718,10 @@ AccessRoleUpdate:
       properties:
         lock_version: { $ref: ../common.yaml#/LockVersion }
 
+AvatarCacheControl:
+  type: string
+  enum: [private]
+  description: >-
+    Value of the `Cache-Control` header of `getUserAvatar`: the image is kept by the cache of the
+    reader's browser alone, never by a shared cache (WF-ADM-0080; #4491).
+

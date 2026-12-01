@@ -696,7 +696,7 @@
               shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a
               lifetime: the lifetime and the validator come with the version of the avatar
               (#4322).
-            schema: { type: string, enum: [private] }
+            schema: { $ref: ../components/schemas/access.yaml#/AvatarCacheControl }
         content:
           image/png:
             schema: { type: string, format: binary }

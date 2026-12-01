@@ -3367,6 +3367,11 @@ export interface components {
             /** @description When the link ceases to be valid, one hour after its creation (WF-ADM-0140). */
             expires_at: components["schemas"]["Timestamp"];
         };
+        /**
+         * @description Value of the `Cache-Control` header of `getUserAvatar`: the image is kept by the cache of the reader's browser alone, never by a shared cache (WF-ADM-0080; #4491).
+         * @enum {string}
+         */
+        AvatarCacheControl: "private";
         /** @description What the reading of the accounts left as is. A Waterfall account (`account`) is kept in the report only by its identifier: its last name, its first name and its address are those it carries at viewing time, null for an account anonymised since, which the front presents under the neutral label of its catalogue (WF-ADM-0060, #920). A person from the identity provider who has no account (`person`) is named as the provider holds them (#918) — except one whose address a Waterfall account carries (`ALREADY_EXISTS`): this address being that of the account, the entry keeps only the person's identifier at the provider (`subject`) and that of the account (`user_id`), and the last name, the first name and the address are those of the account at viewing time, null if it has been anonymised since (#920). Thus `account` carries `user_id` and never `subject`; `person` always carries `subject`, and `user_id` for `ALREADY_EXISTS` only. */
         IdentitySyncSkipped: {
             /** @enum {string} */
@@ -7666,7 +7671,7 @@ export interface operations {
             200: {
                 headers: {
                     /** @description `private`: the image is kept by the cache of the reader's browser alone, never by a shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a lifetime: the lifetime and the validator come with the version of the avatar (#4322). */
-                    "Cache-Control"?: "private";
+                    "Cache-Control"?: components["schemas"]["AvatarCacheControl"];
                     [name: string]: unknown;
                 };
                 content: {

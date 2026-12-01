@@ -1232,6 +1232,10 @@ class PasswordSetupLink(ContractModel):
     ]
 
 
+class AvatarCacheControl(StrEnum):
+    private = "private"
+
+
 class Kind2(StrEnum):
     account = "account"
     person = "person"

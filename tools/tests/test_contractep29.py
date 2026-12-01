@@ -238,7 +238,9 @@ def test_the_search_of_the_accounts_to_register_is_bounded_and_names_them_alone(
 def test_the_avatar_is_served_for_the_private_cache_alone() -> None:
     answer = _operations()["getUserAvatar"]["responses"]["200"]
     header = answer["headers"]["Cache-Control"]
-    assert header["schema"] == {"type": "string", "enum": ["private"]}
+    assert header["schema"] == {"$ref": "../components/schemas/access.yaml#/AvatarCacheControl"}
+    named = _schema("access.yaml", "AvatarCacheControl")
+    assert (named["type"], named["enum"]) == ("string", ["private"])
     assert "512 pixels" in _said("putMyAvatar")
     assert "without its metadata" in _said("putMyAvatar")
 
