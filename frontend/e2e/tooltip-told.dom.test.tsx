@@ -113,7 +113,9 @@ describe("the tooltip that tells a cut box in a button [US-3780]", () => {
     async (_, close) => {
       inFrench(command(LABEL, LABEL, "First"));
       // The exit of the real tooltip is an animation, which Radix waits for before it removes the
-      // node: the one that jsdom does not play is named, and ended by hand once the guard has read.
+      // node: jsdom plays none, so `animationName: "exit"` is named for a closed tooltip. Only the
+      // Presence of Radix reads it, to keep the node mounted (the guard, `toldByItsTooltip`, reads
+      // `data-state` alone); the node stays in the document until `vi.restoreAllMocks`.
       const style = window.getComputedStyle.bind(window);
       vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
         const computed = style(el, pseudo);

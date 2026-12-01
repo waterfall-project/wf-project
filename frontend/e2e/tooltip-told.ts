@@ -3,7 +3,7 @@
 /**
  * Whether the tooltip of the command of a box says the whole text the box cuts (US-3780, #5326).
  * It lives in the page — Playwright serialises it, so it holds no import and no helper — and is
- * tried alone against a document (`tooltip-told.dom.test.ts`).
+ * tried alone against a document (`tooltip-told.dom.test.tsx`).
  *
  * Only a tooltip that is open counts (`delayed-open` or `instant-open`: one in its exit animation
  * is closed, and still in the document), and only the one the control of the box describes

@@ -711,7 +711,7 @@ référentiel incomplet — se montre sur un exemple nommé du contrat (`empty`,
 L'accueil, `/`, est la liste des projets (`frontend/src/app/(home)/`, un groupe de routes pour qu'il
 ait son squelette sans en donner un à toutes les pages) : filtrée par défaut sur les projets dont
 l'utilisateur est contributeur, par le filtre du contrat (`is_contributor`) : un filtre, jamais une
-restriction de lecture (WF-PRJ-0060). L'écran est aéré (`PageHeader` en densité `airy`) et sa table
+restriction de lecture (WF-PRJ-0060). L'écran est aéré (`Screen` en densité `airy`) et sa table
 tient dans une carte, `SectionCard` « Liste des projets », dont « Créer un projet » est la commande
 principale, pleine, à la droite du titre — pour la session qui porte la permission de créer un
 projet, aucune autre n'en a l'offre. Le filtre est une pastille « Mes projets (par défaut) » sous la

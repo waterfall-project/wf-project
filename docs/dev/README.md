@@ -710,7 +710,7 @@ without a revision, incomplete reference data — is shown on a named example of
 The home page, `/`, is the list of projects (`frontend/src/app/(home)/`, a route group so that it
 has its skeleton without giving one to every page): filtered by default on the projects of which
 the user is a contributor, by the filter of the contract (`is_contributor`): a filter, never a
-restriction of reading (WF-PRJ-0060). The screen is airy (`PageHeader` in `airy` density) and its
+restriction of reading (WF-PRJ-0060). The screen is airy (`Screen` in `airy` density) and its
 table sits in a card, `SectionCard` « Liste des projets », of which « Create a project » is the
 principal command, filled, at the right of the title — for a session that carries the permission to
 create a project, no other is offered it. The filter is an « My projects (by default) » chip under

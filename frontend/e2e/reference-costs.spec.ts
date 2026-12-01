@@ -737,9 +737,16 @@ test("shows the deactivated natures and categories by the filter of the state of
       await pick(page, "État des objets de « Natures de coût »", "Désactivés", "radio");
       await expect(page).toHaveURL(/type_is_active=false/, { timeout: WORKING });
       await expect(stateChip(naturesRegion, "Désactivés")).toBeVisible();
-      // The grid read under the filter before its absence is counted: a grid still on the page read
-      // before the filter would show no row of its own, and zero would prove nothing (#5372).
-      await expect(natures).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+      // The grid read under the filter before its absence is counted: the filter does not go through
+      // the transition of the grid (`aria-busy` may never rise), and the row of the nature, there
+      // before, would leave a zero that proves nothing. The answer to the contradictory reading — the
+      // active nature searched, the deactivated ones alone — has a row of its own, which says no
+      // line answers: seen, the table is the one read under the filter (#5372).
+      await expect(
+        natures.getByRole("cell", { name: "Aucune ligne ne répond à la demande." }),
+      ).toBeVisible({
+        timeout: WORKING,
+      });
       await expect(active).toHaveCount(0, { timeout: WORKING });
     }
     // Every category, the chip of their state lifted: the one under the nature, deactivated with it,
