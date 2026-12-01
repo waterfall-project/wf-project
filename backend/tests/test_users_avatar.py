@@ -7,6 +7,7 @@ the avatar it would replace stays; what is kept is reduced and written again wit
 camera wrote in it; the avatar is served for the reader's browser alone (US-3620, #4491, BAC-05).
 """
 
+import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,11 +16,14 @@ from PIL import ExifTags, Image
 from PIL.PngImagePlugin import PngInfo
 from test_users_personal import avatar_of, installed, person, put, refusal
 
+from waterfall.api import avatars
+
 if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
 
+    from waterfall.core.users.interface import Avatar
     from waterfall.platform.database import Database
 
 
@@ -97,14 +101,45 @@ def test_a_png_is_kept_without_its_texts_and_profile_but_with_its_transparency(
     texts = PngInfo()
     texts.add_text("Location", "48.8566 N, 2.3522 E")
     # Teal, the color of the image, is transparent: a part of its pixels, kept with them.
-    image = made("PNG", (8, 8), transparency=TEAL, pnginfo=texts, icc_profile=b"profile")
+    image = made(
+        "PNG", (8, 8), transparency=TEAL, pnginfo=texts, icc_profile=b"profile", exif=located()
+    )
+    assert ExifTags.IFD.GPSInfo in opened(image).getexif()
     user_id, headers = person(database, realm)
     assert put(api, headers, image, "image/png").status_code == 204
     kept, media_type = avatar_of(database, user_id)
     assert media_type == "image/png"
     assert kept is not None
     assert b"Location" not in kept
+    assert b"eXIf" not in kept
+    assert dict(opened(kept).getexif()) == {}
     assert opened(kept).info == {"transparency": TEAL}
+
+
+@pytest.mark.story("US-3620")
+@pytest.mark.usefixtures("installation")
+def test_an_image_is_decoded_out_of_the_loop_of_events(
+    api: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    on_the_loop: list[bool] = []
+    kept_avatar = avatars.kept_avatar
+
+    def watched(image: bytes) -> Avatar | None:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            on_the_loop.append(False)
+        else:
+            on_the_loop.append(True)
+        return kept_avatar(image)
+
+    monkeypatch.setattr(avatars, "kept_avatar", watched)
+    _, headers = person(database, realm)
+    assert put(api, headers, PNG, "image/png").status_code == 204
+    assert on_the_loop == [False]
 
 
 # An image of a format and a size, and the size it is kept at: its longer side at 512 pixels at
