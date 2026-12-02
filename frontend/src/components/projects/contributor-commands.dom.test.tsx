@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,6 +81,7 @@ function list(
   shown: ContributorReading = WHOLE,
   whole: ContributorReading = WHOLE,
   terminal = false,
+  suggestions: readonly Suggestion[] = SUGGESTIONS,
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
@@ -93,7 +94,7 @@ function list(
             offer,
             counter: shown.lock_version,
             whole,
-            suggestions: SUGGESTIONS,
+            suggestions,
             terminal,
           }}
         />
@@ -133,6 +134,7 @@ beforeEach(() => {
 
 afterEach(() => {
   failing.until = undefined;
+  vi.useRealTimers();
   vi.restoreAllMocks();
   refresh.mockClear();
   router.refresh.mockClear();
@@ -604,5 +606,311 @@ describe("the modification of the contributors of a project", () => {
       "Le projet est clos : il ne se modifie plus.",
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  describe("the search of the accounts to inscribe [US-3590]", () => {
+    const SEARCH = "GET /projects/{project_id}/contributor-candidates";
+    const ALONE: ContributorReading = { items: [WHOLE.items[0] as never], lock_version: 1 };
+
+    /** Search from the field of the dialog, and give the dialog. */
+    async function search(text: string, form: HTMLElement) {
+      await userEvent.type(
+        within(form).getByRole("searchbox", { name: "Chercher un compte par son nom" }),
+        text,
+      );
+    }
+
+    it("lets the project manager find an account by its name and inscribe it, the server proposing none [WF-PRJ-0060-A]", async () => {
+      const client = serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      expect(within(form).queryByRole("region", { name: "Contributeurs proposés" })).toBeNull();
+      await search("le", form);
+      const results = await within(form).findByRole("list", { name: "Comptes trouvés" });
+      expect(results).toHaveTextContent("Sacha Lefèvre");
+      expect(client.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+      await userEvent.click(
+        within(results).getByRole("button", {
+          name: "Inscrire Sacha Lefèvre comme chef de projet",
+        }),
+      );
+      // Inscribed, the account is proposed no more, and the focus is back in the field.
+      expect(within(form).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+      expect(within(form).getByRole("searchbox")).toHaveFocus();
+      await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await vi.waitFor(() => {
+        expect(written(client)).toHaveLength(1);
+      });
+      const [body] = written(client) as { contributors: unknown[] }[];
+      expect(body?.contributors).toEqual([
+        { user_id: user(301), kind: "project_manager" },
+        { user_id: user(304), kind: "project_manager" },
+      ]);
+    });
+
+    it("asks nothing under two characters, and inscribes a participant [US-3590]", async () => {
+      const client = serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      // The clock is faked before the key is typed, so the pause really elapses (userEvent waits
+      // on the real clock, hence the change events).
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        const field = within(form).getByRole("searchbox", {
+          name: "Chercher un compte par son nom",
+        });
+        fireEvent.change(field, { target: { value: "l" } });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(client.calls.filter((call) => call.route === SEARCH)).toEqual([]);
+        fireEvent.change(field, { target: { value: "le" } });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(client.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(400);
+      } finally {
+        vi.useRealTimers();
+      }
+      await userEvent.click(
+        await within(form).findByRole("button", {
+          name: "Inscrire Sacha Lefèvre comme participant",
+        }),
+      );
+      expect(within(form).getByRole("combobox", { name: "Qualité de Sacha Lefèvre" })).toHaveValue(
+        "contributor",
+      );
+    });
+
+    it("says that no account was found [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates_empty" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("ro", form);
+      expect(await within(form).findByText("Aucun compte trouvé.")).toBeInTheDocument();
+    });
+
+    it("says when other accounts remain [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates_more" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("an", form);
+      expect(
+        await within(form).findByText("D’autres comptes correspondent : précisez le nom cherché."),
+      ).toBeInTheDocument();
+      expect(
+        within(within(form).getByRole("list", { name: "Comptes trouvés" })).getAllByRole(
+          "listitem",
+        ),
+      ).toHaveLength(20);
+      expect(within(form).getByRole("status")).toHaveTextContent("20 comptes trouvés");
+    });
+
+    it("tells the search under way, the accounts found counted after the list took its own [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      expect(within(form).getByRole("status")).toHaveTextContent("Recherche en cours…");
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      expect(within(form).getByRole("status")).toHaveTextContent("1 compte trouvé");
+      await userEvent.click(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
+      );
+      // The only account found inscribed, none other is left to propose.
+      expect(within(form).getByRole("status")).toHaveTextContent("Aucun autre compte à proposer.");
+    });
+
+    it("proposes no account the draft already holds [US-3590]", async () => {
+      const client = serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await userEvent.click(
+        await within(form).findByRole("button", {
+          name: "Inscrire Sacha Lefèvre comme participant",
+        }),
+      );
+      // A new search, which the server answers with the account inscribed since.
+      await search("f", form);
+      await vi.waitFor(() => {
+        expect(client.calls.filter((call) => call.route === SEARCH)).toHaveLength(2);
+      });
+      expect(await within(form).findByText("Aucun autre compte à proposer.")).toBeInTheDocument();
+      expect(within(form).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+    });
+
+    it("applies the answer of the last text alone, the first answering after it [US-3590]", async () => {
+      const gate = held();
+      const fake = serve(
+        { [SEARCH]: ["contributor_candidates", "contributor_candidates_empty"] },
+        { hold: (route, index) => (route === SEARCH && index === 0 ? gate.until : undefined) },
+      );
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await vi.waitFor(() => {
+        expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+      });
+      await search("x", form);
+      expect(await within(form).findByText("Aucun compte trouvé.")).toBeInTheDocument();
+      gate.release();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(within(form).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+      expect(within(form).getByRole("status")).toHaveTextContent("Aucun compte trouvé.");
+    });
+
+    it("holds nothing of an answer that came after the dialog was closed [US-3590]", async () => {
+      const gate = held();
+      const fake = serve(
+        { [SEARCH]: "contributor_candidates" },
+        { hold: (route) => (route === SEARCH ? gate.until : undefined) },
+      );
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await vi.waitFor(() => {
+        expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+      });
+      await userEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+      gate.release();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      // Opened anew, the search holds nothing of the answer that came.
+      const again = await modify();
+      expect(within(again).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+      expect(within(again).getByRole("searchbox")).toHaveValue("");
+      expect(within(again).getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("tells a search the server refuses, and forgets the notice once dismissed [US-3590]", async () => {
+      serve({
+        [SEARCH]: {
+          problem: example("contributor_candidates_not_manager") as Problem & { status: 403 },
+        },
+      });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      const notice = await within(form).findByRole("alert");
+      expect(notice).toHaveTextContent("Seuls les chefs de projet peuvent le faire.");
+      expect(within(form).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+      await userEvent.click(within(form).getByRole("button", { name: "Fermer l’avis" }));
+      expect(within(form).queryByRole("alert")).toBeNull();
+    });
+
+    it("leaves the search unavailable while the list is sent [US-3590]", async () => {
+      const gate = held();
+      const fake = serve(
+        { [SEARCH]: "contributor_candidates" },
+        { hold: (route) => (route === SET ? gate.until : undefined) },
+      );
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await vi.waitFor(() => {
+        expect(within(form).getByRole("searchbox")).toHaveAttribute("readonly");
+      });
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
+      ).toBeDisabled();
+      // A text typed meanwhile starts no search.
+      const before = fake.calls.filter((call) => call.route === SEARCH).length;
+      fireEvent.change(within(form).getByRole("searchbox"), { target: { value: "lefe" } });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(before);
+      gate.release();
+    });
+
+    it("keeps the field read-only, never disabled, while the list is sent, and read-write once it is refused [US-3590]", async () => {
+      const gate = held();
+      const fake = serve(
+        {
+          [SEARCH]: "contributor_candidates",
+          [SET]: { problem: example("contributors_accounts_refused") as Problem & { status: 422 } },
+        },
+        { hold: (route) => (route === SET ? gate.until : undefined) },
+      );
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      const field = within(form).getByRole("searchbox");
+      field.focus();
+      expect(field).toHaveFocus();
+      // The click is fired without moving the focus, as Enter would.
+      fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await vi.waitFor(() => {
+        expect(written(fake)).toHaveLength(1);
+      });
+      expect(field).toHaveFocus();
+      expect(field).toHaveAttribute("readonly");
+      gate.release();
+      await within(form).findByRole("alert");
+      expect(field).not.toHaveAttribute("readonly");
+      expect(field).toHaveFocus();
+    });
+
+    it("follows the tab from the field through the commands of the account to the footer, and closes the dialog at escape [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      await userEvent.tab();
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
+      ).toHaveFocus();
+      await userEvent.tab();
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme chef de projet" }),
+      ).toHaveFocus();
+      await userEvent.tab();
+      expect(within(form).getByRole("button", { name: "Annuler" })).toHaveFocus();
+      // Escape pressed in the field closes the dialog.
+      await userEvent.click(within(form).getByRole("searchbox"));
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("is driven by the keyboard, the arrows going from the field to the accounts and back [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      const participant = await within(form).findByRole("button", {
+        name: "Inscrire Sacha Lefèvre comme participant",
+      });
+      await userEvent.keyboard("{ArrowDown}");
+      expect(participant).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme chef de projet" }),
+      ).toHaveFocus();
+      await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+      expect(within(form).getByRole("searchbox")).toHaveFocus();
+      // Enter on a command inscribes it.
+      await userEvent.keyboard("{ArrowDown}{Enter}");
+      expect(
+        within(form).getByRole("combobox", { name: "Qualité de Sacha Lefèvre" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps the proposals of the server above the search, and offers a participant alone on a terminal project [US-3590, US-3580]", async () => {
+      serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, WHOLE, WHOLE, true));
+      const form = await modify();
+      const proposals = within(form).getByRole("region", { name: "Contributeurs proposés" });
+      const searching = within(form).getByRole("region", {
+        name: "Chercher un compte par son nom",
+      });
+      expect(
+        proposals.compareDocumentPosition(searching) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      await search("le", form);
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      expect(within(form).queryByRole("button", { name: /comme chef de projet/ })).toBeNull();
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
+      ).toBeInTheDocument();
+    });
   });
 });

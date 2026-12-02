@@ -25,8 +25,6 @@ import { ProjectStateBadge } from "./project-state-badge";
 
 type NextState = components["schemas"]["NextState"];
 
-/** The terminal states of a project: those an exit of its lifecycle leads to (WF-CYC-0080). */
-
 /** Render the next state of a project, its trigger and the conditions it still lacks. */
 export function NextStateFacts({ next }: { readonly next: NextState }) {
   const t = useTranslations("nextState");

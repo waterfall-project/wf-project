@@ -2399,6 +2399,18 @@
       "proposedFrom": "{node}: {count, plural, one {role} other {roles}} {roles}",
       "inscribe": "Inscribe {name}",
       "suggested": "{count, plural, one {Proposed from the roles of the estimate, to be confirmed:} other {Proposed from the roles of the estimate, to be confirmed:}} {names}.",
+      "searchLabel": "Search an account by its name",
+      "searchHint": "From two characters; an account already inscribed is not proposed.",
+      "searchFound": "{count, plural, one {# account found} other {# accounts found}}",
+      "searchNone": "No account found.",
+      "searchAsking": "Searching…",
+      "searchNoOther": "No other account to propose.",
+      "searchMore": "Other accounts match: narrow the name searched for.",
+      "searchResults": "Accounts found",
+      "inscribeParticipant": "Inscribe {name} as a participant",
+      "inscribeManager": "Inscribe {name} as a project manager",
+      "participant": "Participant",
+      "projectManager": "Project manager",
       "saved": "List of the contributors saved."
     },
     "workBreakdown": {

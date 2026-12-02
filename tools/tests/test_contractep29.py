@@ -10,6 +10,7 @@ search of the accounts to register (US-3590), the avatar (US-3620), and WF-ADM-0
 (US-3630). The examples are read as the fake back serves them.
 """
 
+import unicodedata
 from pathlib import Path
 from typing import Any, cast
 
@@ -233,6 +234,30 @@ def test_the_search_of_the_accounts_to_register_is_bounded_and_names_them_alone(
     assert witness["items"]
     assert not {each["user_id"] for each in witness["items"]} & contributors
     assert all(set(each) == {"user_id", "display_name"} for each in witness["items"])
+    more = fixture("contributor_candidates_more")
+    assert more["has_more"] is True
+    assert len(more["items"]) == found["properties"]["items"]["maxItems"]
+    # The example searches "an" (search=an, in its summary); the service matches without case.
+    assert all("an" in each["display_name"].casefold() for each in more["items"])
+    # Sorted by last name, then first name, as the service compares (without case or accents):
+    # casefold after NFD, accents dropped.
+    names = [
+        tuple(
+            "".join(
+                char
+                for char in unicodedata.normalize("NFD", part.casefold())
+                if not unicodedata.combining(char)
+            )
+            for part in reversed(each["display_name"].split(" ", 1))
+        )
+        for each in more["items"]
+    ]
+    assert names == sorted(names)
+    # None of them is a contributor of the witness project: neither by identifier nor by name.
+    assert not {each["user_id"] for each in more["items"]} & contributors
+    assert not {each["display_name"] for each in more["items"]} & {
+        each["display_name"] for each in fixture("contributors")["items"]
+    }
     too_short = fixture("contributor_candidates_search_too_short")
     assert too_short["fields"] == [{"pointer": "/query/search", "code": "VALIDATION_FAILED"}]
 

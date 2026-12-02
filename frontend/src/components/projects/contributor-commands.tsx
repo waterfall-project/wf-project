@@ -31,6 +31,9 @@
  * dialog closed is under way, for the dialog to open on the counter its answer brings (#661, #734);
  * an answer closes only the dialog it was sent from — a guard the waiting leaves without use (#660,
  * #672).
+ *
+ * Under the accounts the server proposes, the dialog searches the accounts by their name
+ * (`ContributorSearch`, US-3590): one found is inscribed as a participant or a project manager.
  */
 "use client";
 
@@ -77,6 +80,7 @@ import { formatConjunction } from "@/i18n/format";
 import { problemMessage } from "@/i18n/problem";
 
 import { offersModification } from "./contributor-offer";
+import { ContributorSearch } from "./contributor-search";
 import { type Contributor, KINDS } from "./settings-grids";
 
 type Schemas = components["schemas"];
@@ -640,6 +644,28 @@ function ContributorEditor({
             </ul>
           </section>
         )}
+        <ContributorSearch
+          project={commands.editing.project}
+          taken={draft}
+          terminal={terminal}
+          busy={pending || holding}
+          inscribe={(account, kind) => {
+            // Found active: the server finds no account deactivated or anonymised (US-3590).
+            setDraft((before) =>
+              before.some((row) => row.user_id === account.user_id)
+                ? before
+                : [
+                    ...before,
+                    {
+                      user_id: account.user_id,
+                      display_name: account.display_name,
+                      kind,
+                      is_active: true,
+                    },
+                  ],
+            );
+          }}
+        />
         <OutcomeNotice
           outcome={outcome}
           reading={reading}

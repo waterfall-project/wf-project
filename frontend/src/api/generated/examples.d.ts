@@ -87,7 +87,7 @@ export interface Examples {
     200: "actual_costs" | "actual_costs_after_exclusion" | "actual_costs_empty" | "actual_costs_page" | "actual_costs_subproject";
   };
   "GET /projects/{project_id}/contributor-candidates": {
-    200: "contributor_candidates" | "contributor_candidates_empty";
+    200: "contributor_candidates" | "contributor_candidates_empty" | "contributor_candidates_more";
   };
   "GET /projects/{project_id}/contributors": {
     200: "contributors" | "contributors_anonymized" | "contributors_by_name" | "contributors_inactive" | "contributors_search" | "contributors_without_active_manager";
