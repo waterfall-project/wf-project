@@ -131,6 +131,31 @@ describe("what an action did, under the action, in the language of its reader", 
     );
   });
 
+  it("still words a withdrawn permission in the lists of a role created and of a permission granted [US-3530]", () => {
+    const created = {
+      ...inscription("access_role_create", "Auditeur"),
+    } satisfies AuditEvent;
+    const old = {
+      ...created,
+      params: { ...created.params, permissions: ["lifecycle.write", "project_indicators.write"] },
+    } satisfies AuditEvent;
+    expect(read(old, "fr")[1]).toBe(
+      "Permissions : Modifier le cycle de vie du projet et Modifier les indicateurs projets",
+    );
+    expect(read(old, "en")[1]).toBe(
+      "Permissions: Edit the project lifecycle and Edit project indicators",
+    );
+    const updated = inscription("access_role_update", "Responsable d'équipe");
+    const granted = {
+      ...updated,
+      params: { ...updated.params, permissions_granted: ["lifecycle.write"] },
+    } satisfies AuditEvent;
+    expect(read(granted, "fr")[1]).toContain(
+      "Permission donnée : Modifier le cycle de vie du projet",
+    );
+    expect(read(granted, "en")[1]).toContain("Permission granted: Edit the project lifecycle");
+  });
+
   it("names the roles an attribution withdrew, by the labels they bore then", () => {
     // Inès Roux is given her role by the journal of the installation, and has it withdrawn by that
     // of the administration: the inscription read is the one that withdraws.

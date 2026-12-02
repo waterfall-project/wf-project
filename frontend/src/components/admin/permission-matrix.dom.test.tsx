@@ -193,10 +193,6 @@ describe("the matrix of the permissions", () => {
     expect(rows).toContain("Consulter les indicateurs projets");
     expect(rows).toContain("Consulter le cycle de vie du projet");
     expect(rows.join("|")).not.toMatch(/Modifier/u);
-    expect(permissions.map((permission) => permission.code)).not.toContain("lifecycle.write");
-    expect(permissions.map((permission) => permission.code)).not.toContain(
-      "project_indicators.write",
-    );
     expect(screen.getAllByRole("checkbox")).toHaveLength(codes.length * roles.length);
   });
 
