@@ -278,6 +278,14 @@ Constats tranchés par l'auteur le 2026-12-02, au soir (deux lots ajoutés, les 
 - acceptés sans code : #5434 (l'attente au sémaphore d'avatar), #5474 (l'ordre de la qualité et de
   l'état reste libre hors de la liste des commandes), #5508 (le critère reste porté par les tests
   de pages).
+- joints ensuite : #5484 à US-3580b (un seul prédicat du sauveteur, lu par l'écriture et par la
+  liste des commandes, sur `Viewer.opens`) ; #5483, #5487 et #5489 à US-3520/L2b (l'écran des
+  comptes) ;
+- #5471 (un `not found` du miroir ghcr.io) : vu une fois, reconnu par `tools/queue-known.toml` ; vu
+  deux fois, un lot rejoue aussi ce `not found` dans `wftools.retried` ;
+- #5408 (BAC-04) : lecture 1 retenue, « rejugée au service » — ce qui se sert après avoir été
+  demandé est évalué de nouveau quand il est servi ; la spécification à reformuler par l'auteur, le
+  code dans un EPIC à cadrer, hors d'EP-29.
 
 ## Conception
 
