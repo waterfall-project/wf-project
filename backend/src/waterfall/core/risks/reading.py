@@ -20,6 +20,9 @@ What is computed is computed at the reading:
   the base of the project — the lowest level on a base of nought (WF-REF-0160, #1240);
 - the day of its last review, among the reviews of the revision read and of the marked revisions
   before it (EP-08, "Tables et migrations");
+- its trend: the signed product of its severity recorded by its probability, against that of its
+  evaluation in the marked revision that precedes the revision read (``trend_of``, WF-RIS-0040;
+  EP-30, "La tendance");
 - its commands for the reader (``commands``).
 """
 
@@ -48,7 +51,7 @@ from waterfall.core.risks.commands import (
     risk_commands,
 )
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReferenceShare, RiskReview
-from waterfall.core.risks.views import ProvisionTask, RiskMatrixCell, RiskView
+from waterfall.core.risks.views import ProvisionTask, RiskMatrixCell, RiskTrend, RiskView
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
@@ -156,6 +159,7 @@ class ReadContext:
     bases: dict[UUID, Decimal]
     reestimated: dict[UUID, dict[UUID, Decimal]]
     reviews: dict[tuple[UUID, UUID], date]
+    earlier: dict[UUID, dict[UUID, Decimal | None]]
 
 
 def cited_among(
@@ -245,6 +249,82 @@ def _reviews(
     return found
 
 
+def preceding_marked(marked: dict[UUID, datetime], revision_id: UUID) -> UUID | None:
+    """Give the marked revision that precedes a revision read: the last one marked before it.
+
+    A revision not marked, the current one, is preceded by the last marked revision; none when no
+    revision was marked before it (WF-RIS-0040).
+    """
+    until = marked.get(revision_id)
+    before = [
+        (at, revision)
+        for revision, at in marked.items()
+        if revision != revision_id and (until is None or at < until)
+    ]
+    return max(before)[1] if before else None
+
+
+def product_of(evaluation: RiskEvaluation) -> Decimal:
+    """Give the signed product of the severity recorded by the probability of an evaluation.
+
+    Exact, neither rounded nor capped: an opportunity's is negative, and the provision, capped at
+    nought, does not enter (WF-RIS-0040; EP-30, "La tendance").
+    """
+    return recorded_severity(evaluation) * evaluation.probability
+
+
+def _earlier(
+    session: Session,
+    project_id: UUID,
+    marked: dict[UUID, datetime],
+    founds: Sequence[Found],
+) -> dict[UUID, dict[UUID, Decimal | None]]:
+    """Give, by revision read that a marked revision precedes, the product each risk had there.
+
+    The product of the evaluation of the preceding marked revision where the risk was identified;
+    none where it held none or was not identified there. A revision read that no marked revision
+    precedes is absent: its risks have no trend. One statement for each revision read.
+    """
+    earlier: dict[UUID, dict[UUID, Decimal | None]] = {}
+    for revision_id in {each.evaluation.revision_id for each in founds}:
+        before = preceding_marked(marked, revision_id)
+        if before is None:
+            continue
+        risk_ids = {each.risk.id for each in founds if each.evaluation.revision_id == revision_id}
+        rows = session.scalars(
+            select(RiskEvaluation)
+            .where(
+                RiskEvaluation.project_id == project_id,
+                RiskEvaluation.revision_id == before,
+                RiskEvaluation.risk_id.in_(list(risk_ids)),
+            )
+            .execution_options(populate_existing=True)
+        )
+        earlier[revision_id] = dict.fromkeys(risk_ids)
+        earlier[revision_id].update(
+            {each.risk_id: product_of(each) for each in rows if each.state == IDENTIFIED}
+        )
+    return earlier
+
+
+def trend_of(
+    evaluation: RiskEvaluation, earlier: dict[UUID, Decimal | None] | None
+) -> RiskTrend | None:
+    """Give the trend of a risk against the marked revision before the one read, none without one.
+
+    Identified only: an occurred or dismissed risk has none. ``earlier`` the products of the
+    preceding marked revision, none when no revision was marked before; a risk not identified there
+    is new, whatever it was, absent or dismissed (WF-RIS-0040; US-3160).
+    """
+    if evaluation.state != IDENTIFIED or earlier is None:
+        return None
+    then = earlier.get(evaluation.risk_id)
+    if then is None:
+        return "new"
+    now = product_of(evaluation)
+    return "up" if now > then else "down" if now < then else "stable"
+
+
 def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, Decimal]:
     """Give the re-estimated amount of the lines each risk's occurrence merged, in a revision.
 
@@ -293,6 +373,7 @@ def read_context(session: Session, project_id: UUID, founds: Sequence[Found]) ->
         bases={each: risk_base(session, project_id, each) for each in revisions},
         reestimated={each: occurred_amounts(session, project_id, each) for each in occurred},
         reviews=_reviews(session, project_id, marked, founds),
+        earlier=_earlier(session, project_id, marked, founds),
     )
 
 
@@ -397,6 +478,7 @@ def risk_view(
         provision_task=_provision_task(context, evaluation),
         matrix_cell=_cell(context, revision_id, (evaluation.probability, severity)),
         last_review_on=context.reviews.get((revision_id, risk.id)),
+        trend=trend_of(evaluation, context.earlier.get(revision_id)),
         commands=risk_commands(standing, viewer.permissions),
         created_at=risk.created_at,
         created_by=risk.created_by,
