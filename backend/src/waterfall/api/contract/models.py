@@ -4628,7 +4628,7 @@ class NodesWritten(ContractModel):
     nodes: Annotated[
         list[Node],
         Field(
-            description="The nodes written, as they now are, in outline order; after a deletion, only the provision lines it moves under their new task, empty when it moves none, and after the write of the structure itself (`updateCostStructure`), which writes no node."
+            description="The nodes written, as they now are, in outline order, each one once: those the write names, and also the nodes whose rank among their siblings it moved, their counter advanced with them (`LockVersion`) — the siblings a move or a creation placed before them pushes down a rank (`moveNodes`, `createNode`), so that a grid that enters one of them before reading the structure again sends the version answered (US-3910); one that is a former ancestor of a node moved — the summary a task is moved out before — is returned in `ancestors`, whole, at its new version, like the others. After a deletion, only the provision lines it moves under their new task, empty when it moves none, and after the write of the structure itself (`updateCostStructure`), which writes no node."
         ),
     ]
     ancestors: Annotated[

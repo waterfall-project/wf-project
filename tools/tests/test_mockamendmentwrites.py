@@ -20,7 +20,12 @@ from wftools.mockwitness import N
 type Node = dict[str, Any]
 
 own = mockamendment.own_id
-WRITES = ("estimate_line_created", "estimate_line_created_after_subtask", "nodes_moved")
+WRITES = (
+    "estimate_line_created",
+    "estimate_line_created_after_subtask",
+    "nodes_moved",
+    "nodes_reordered",
+)
 
 
 def _json(value: Any) -> Any:
@@ -146,6 +151,27 @@ def test_a_selection_moved_changes_the_task_that_bears_its_lines_and_nothing_els
     )
     assert (moved["rescheduled"], moved["reinflated"]) == ([], [])
     assert moved["totals"] == totals
+
+
+def test_a_line_moved_up_gives_the_lines_it_passes_one_version_further(
+    read: dict[str, Node], totals: dict[str, Any]
+) -> None:
+    # US-3910: the server writes the lines whose rank the move changes, and gives them with the
+    # line moved, in the order of the plan; the lines before its place, and the rest, unchanged.
+    reordered = gesture("nodes_reordered")
+    task = network_task(mockamendmentwrites.MOVED_TO)
+    labels = [line.label for line in task.lines]
+    moved_at = labels.index(mockamendmentwrites.REORDERED_AFTER) + 1
+    sent = [labels[-1], *labels[moved_at:-1]]
+    assert [node["estimate_line"]["label"] for node in reordered["nodes"]] == sent
+    for at, node in enumerate(reordered["nodes"], start=moved_at + 1):
+        was = read[node["node_id"]]
+        assert node["lock_version"] == was["lock_version"] + 1
+        assert (node["parent_id"], node["position"]) == (own(task.number), at)
+        assert node["estimate_line"] == was["estimate_line"]
+    assert own(task.number) in {node["node_id"] for node in reordered["ancestors"]}
+    assert (reordered["rescheduled"], reordered["reinflated"]) == ([], [])
+    assert reordered["totals"] == totals
 
 
 def test_the_mixed_selection_of_the_contract_is_placed_by_the_rule(read: dict[str, Node]) -> None:

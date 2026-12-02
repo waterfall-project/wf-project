@@ -230,6 +230,29 @@ def test_a_line_is_placed_among_the_lines_of_its_task_before_its_subtasks(
     assert faults(stray) == [("/after_node_id", "NODE_NOT_SIBLING", {})]
 
 
+@pytest.mark.story("US-3910")
+def test_a_line_created_among_the_lines_of_its_task_gives_back_those_it_moves_down(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # The lines after its place move down a rank, their version advanced: they are given with the
+    # line created, after it in the order of the plan; a subtask, of the other kind, is not moved.
+    task = tree.made("Câblage")
+    subtask = tree.made("Repérage", parent_id=task["node_id"])
+    lines.made(task, **material(costs, label="Câbles"))
+    lines.made(task, **material(costs, label="Gaines"))
+    read = {item["node_id"]: item for item in tree.items()}
+    written = lines.made(task, **material(costs, label="Borniers"), after_node_id=None)
+    now = {item["node_id"]: item for item in tree.items()}
+    nodes = written["nodes"]
+    assert [node["estimate_line"]["label"] for node in nodes] == ["Borniers", "Câbles", "Gaines"]
+    assert nodes[0]["lock_version"] == 1
+    for node in nodes[1:]:
+        assert node["lock_version"] == read[node["node_id"]]["lock_version"] + 1
+        assert node["lock_version"] == now[node["node_id"]]["lock_version"]
+        assert node["position"] == now[node["node_id"]]["position"]
+    assert now[subtask["node_id"]]["lock_version"] == read[subtask["node_id"]]["lock_version"]
+
+
 @pytest.mark.requirement("WF-DEV-0020-A")
 def test_a_line_refuses_the_fields_its_kind_does_not_accept(
     tree: Tree, lines: Lines, costs: Costing

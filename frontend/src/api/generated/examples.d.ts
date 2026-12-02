@@ -355,7 +355,7 @@ export interface Examples {
     201: "estimate_line_created" | "estimate_line_created_after_subtask" | "estimate_line_created_labelled" | "node_created" | "node_created_child" | "node_created_manual";
   };
   "POST /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/move": {
-    200: "nodes_indented" | "nodes_moved";
+    200: "nodes_indented" | "nodes_moved" | "nodes_reordered";
   };
   "POST /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste": {
     200: "paste_applied" | "paste_applied_amendment" | "paste_applied_amendment_skipping" | "paste_applied_creating" | "paste_applied_partial" | "paste_applied_rejudged";
