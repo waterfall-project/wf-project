@@ -6,11 +6,11 @@ The rules EP-07 and EP-09 wrote for a line of the provision kind, proved on the 
 declared through the service: it holds no task open — a summary whose subordinates are completed is
 completed and not signalled, a milestone that bears it alone is completed from the Kanban
 (WF-PLA-0040, WF-PLA-0050) —; it needs no hourly rate (WF-DEV-0010), is never projected
-(WF-DEV-0030), and moves with the rate of inflation only by what its own estimate, priced again,
-gives its severity (WF-PRJ-0040); the grid neither moves nor deletes it, its risk alone writing it
-(#4007), and its writes — the entry, the paste, the remaining to commit — judge it as its reading
-closes it, its label alone accepted (#4378). Every answer is checked against the contract
-(``ContractClient``).
+(WF-DEV-0030), and moves with the rate of inflation only by what its own estimate, priced again
+at its update, gives its severity (WF-PRJ-0040); the grid neither moves nor deletes it, its risk
+alone writing it (#4007), and its writes — the entry, the paste, the remaining to commit — judge it
+as its reading closes it, its label alone accepted (#4378). Every answer is checked against the
+contract (``ContractClient``).
 """
 
 from datetime import date, timedelta
@@ -26,6 +26,8 @@ from planning_support import DAY, insert_task
 from projects_support import PROJECTS, Scene, designate
 from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named, task_named
+from risk_own_estimate_support import rebased
+from risk_own_estimate_support import state as listed_state
 from risks_support import (
     RISK_LABEL,
     Costed,
@@ -288,13 +290,17 @@ def own_later(risks: Risks, risk: dict[str, Any], amount: str) -> None:
 
 
 @pytest.mark.requirement("WF-PRJ-0040-A")
-def test_a_provision_changes_with_the_inflation_only_by_its_own_estimate_priced_again(
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_a_provision_changes_with_the_inflation_only_at_the_update_of_its_own_estimate(
     risks: Risks, project: Costed
 ) -> None:
-    # « … une ligne de provision ne change que par son devis propre. » Two risks at 30 %, each of
-    # 200 of material: the first consumed two years after the reference, its severity priced again
-    # at 3 % to 212.18 and its provision to 63.65; the second consumed in the year of reference,
-    # its provision of 60 unchanged though its line is borne by a task two years later.
+    # « Le devis propre d'un risque n'est pas rechiffré : la modification le met en retard, comme
+    # une réestimation (WF-RIS-0070), et sa mise à jour le rechiffre. » Two risks at 30 %, each of
+    # 200 of material: the rate of inflation changed to 3 %, both own estimates are out of date,
+    # their severities and their provisions unchanged. Updated, the first, consumed two years after
+    # the reference, is priced again to 212.18 and its provision to 63.65; the second, consumed in
+    # the year of reference, keeps its provision of 60 though its line is borne by a task two years
+    # later.
     task = project.tree.made("Exploitation", task=later(2))
     moving = risks.declared_costed(amount=None, label="Grue indisponible")
     own_later(risks, moving, "200.00")
@@ -304,6 +310,14 @@ def test_a_provision_changes_with_the_inflation_only_by_its_own_estimate_priced_
         "60.00",
     ]
     inflated(risks, "0.03")
+    for each in (moving, staying):
+        assert listed_state(risks.api, project, each["structure_id"])["is_up_to_date"] is False
+        read = risks.risk(each)
+        assert (read["severity"], read["provision_amount"]) == ("200.00", "60.00")
+        assert provision_line(risks, each)["reestimated_amount"] == "60.00"
+    for each in (moving, staying):
+        answer = rebased(risks.api, project, each["structure_id"])
+        assert answer.status_code == 200, answer.text
     severity = projected("200.00", 2)
     assert severity == "212.18"
     provision = str((Decimal(severity) * Decimal("0.3")).quantize(CENT, ROUND_HALF_UP))

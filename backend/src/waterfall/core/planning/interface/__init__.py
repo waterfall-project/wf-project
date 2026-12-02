@@ -301,6 +301,9 @@ from waterfall.core.planning.interface.lines import (
     revision_lines as revision_lines,
 )
 from waterfall.core.planning.interface.lines import (
+    structure_line_nodes as structure_line_nodes,
+)
+from waterfall.core.planning.interface.lines import (
     structures_of as structures_of,
 )
 from waterfall.core.planning.interface.lines import (
