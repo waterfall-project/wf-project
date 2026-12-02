@@ -163,7 +163,14 @@ async function leadAway(
   permissions: readonly PermissionCode[],
   shown: ShownImport,
 ): Promise<readonly Revision[]> {
-  const revisions = listed ?? leadToFirstFunction(read.project, read.context, permissions);
+  // A session that reads no function of a revision has no revision to be led to — the revision
+  // would lead to a planning it may not read: the first function of the table it reads, whether
+  // or not the revisions are listed to it.
+  const readsARevision = projectFunctionsRead(permissions).some((fn) => fn.scope === "revision");
+  const revisions =
+    listed === undefined || !readsARevision
+      ? leadToFirstFunction(read.project, read.context, permissions)
+      : listed;
   const opened = openedRevision(read.project, revisions);
   if (opened !== undefined) {
     await leadTo(opened, read.context, shown);

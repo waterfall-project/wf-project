@@ -362,6 +362,28 @@ describe("the screen of a project whose revisions are refused", () => {
     await expect(projectAt()).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
+  it.each([["revisions.read"], ["revisions.read", "lifecycle.read"]] as const)(
+    "leads to the revisions a session that reads %s lists, having no function of a revision to open [US-3520]",
+    async (...permissions) => {
+      kept.permissions = [...permissions];
+      server.answers = {
+        ...server.answers,
+        "GET /projects/{project_id}/revisions": "revisions",
+      };
+      expect(await leadsTo()).toBe(`${WITNESS}/revisions`);
+    },
+  );
+
+  it("leads to the revision in progress, then its planning, a session that reads the settings and the planning [US-3520]", async () => {
+    kept.permissions = ["project_settings.read", "planning.read"];
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions": "revisions",
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    };
+    expect(await leadsTo()).toBe(`${WITNESS}/revisions/${CURRENT}`);
+  });
+
   it("fails as any read does when the API answers an error", async () => {
     server.answers = {
       ...server.answers,
