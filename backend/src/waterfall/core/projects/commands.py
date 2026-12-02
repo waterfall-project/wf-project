@@ -14,9 +14,10 @@ inscription of a participant being the one write left to it; for every other com
 This module knows the commands of EP-04; the later EPICs add theirs — the risks, the imports, the
 skeleton of the planning — to ``RULES`` with their conditions: the imports of a planning
 (US-1430/L4) and of an estimate (US-1550/L3); the import of the actual costs, the exclusion of a
-line of cost and the import of the remaining to commit (US-1610/L2, for EP-09). The rescue of
-``manage_contributors`` for a caller who is no contributor is the story of the contributors
-(US-0930).
+line of cost and the import of the remaining to commit (US-1610/L2, for EP-09). The rescue
+of a project, ``manage_contributors`` open to a caller who is no contributor when no project manager
+of the project has an active account, is told by ``rescue`` of ``Running`` (WF-PRJ-0060,
+US-3580b), on a live project as on a terminal one.
 """
 
 from dataclasses import dataclass
@@ -144,6 +145,7 @@ class Running:
     mapping_complete: bool
     opening_has_main_task: bool = False
     provision_category_active: bool = True
+    rescue: bool = False
 
 
 def skeleton_conditions(running: Running) -> list[str]:
@@ -156,8 +158,14 @@ def skeleton_conditions(running: Running) -> list[str]:
     return [*missing, MAIN_STRUCTURE_WITHOUT_TASKS] if running.opening_has_main_task else missing
 
 
-def quality_conditions(kind: str | None, *, manager: bool) -> list[str]:
-    """Name the quality on the project that the caller lacks for a command, if it does."""
+def quality_conditions(kind: str | None, *, manager: bool, rescue: bool = False) -> list[str]:
+    """Name the quality on the project that the caller lacks for a command, if it does.
+
+    The rescue of the project lacks none: the caller who rescues it, no contributor, may write
+    the list of its contributors (WF-PRJ-0060).
+    """
+    if rescue and kind is None:
+        return []
     if kind is None:
         return [IS_CONTRIBUTOR, IS_PROJECT_MANAGER] if manager else [IS_CONTRIBUTOR]
     if manager and kind != "project_manager":
@@ -188,13 +196,19 @@ def commands_of(
     conditions of an import are those ``openImport`` refuses by, in its order: the import of the
     actual costs, which writes no revision, names the mapping incomplete last (WF-REF-0190). A
     terminal project lists ``manage_contributors`` alone, when its permission is held, with the
-    quality conditions only (``TERMINAL_RULE``, WF-CYC-0100).
+    quality conditions only (``TERMINAL_RULE``, WF-CYC-0100). With ``running.rescue``, the caller
+    rescues the project: ``manage_contributors`` lacks no quality, live or terminal (WF-PRJ-0060).
     """
     if state in TERMINAL:
         if TERMINAL_RULE.permission not in permissions:
             return []
         return [
-            (TERMINAL_RULE.command, tuple(quality_conditions(kind, manager=TERMINAL_RULE.manager)))
+            (
+                TERMINAL_RULE.command,
+                tuple(
+                    quality_conditions(kind, manager=TERMINAL_RULE.manager, rescue=running.rescue)
+                ),
+            )
         ]
     listed: list[tuple[str, tuple[str, ...]]] = []
     for rule in RULES:
@@ -210,7 +224,8 @@ def commands_of(
         # The entry of the risks is the revision's as soon as one is current.
         if rule.command in RISK_ENTRIES and current_revision_id is not None:
             continue
-        missing = quality_conditions(kind, manager=rule.manager)
+        rescued = running.rescue and rule.command == MANAGE_CONTRIBUTORS
+        missing = quality_conditions(kind, manager=rule.manager, rescue=rescued)
         missing += state_conditions(
             rule.command, state, current_revision_id, no_task_running=running.no_task_running
         )

@@ -356,6 +356,36 @@ def _locked(session: Session, project_id: UUID) -> Project:
     return project
 
 
+def _holds_rescue_permissions(viewer: Viewer) -> bool:
+    """Tell whether the reader holds the permissions of the rescue (WF-PRJ-0060).
+
+    The permission of the settings and ``all_projects_read``; being no contributor of the project
+    and the project managers being all deactivated come besides.
+    """
+    return viewer.sees_all and SETTINGS_WRITE in viewer.permissions
+
+
+def rescued_projects(
+    session: Session, viewer: Viewer, project_ids: Collection[UUID], kinds: Mapping[UUID, str]
+) -> frozenset[UUID]:
+    """Keep, of the projects given, those the reader rescues (WF-PRJ-0060).
+
+    ``kinds`` gives the kind of the reader on each project it contributes to; those are left out,
+    as is every project that has a project manager with an active account (WF-PRJ-0060).
+    """
+    candidates = [project_id for project_id in project_ids if project_id not in kinds]
+    if not candidates or not _holds_rescue_permissions(viewer):
+        return frozenset()
+    rows = session.execute(
+        select(Contributor.project_id, Contributor.user_account_id).where(
+            Contributor.project_id.in_(candidates), Contributor.kind == MANAGER
+        )
+    ).all()
+    active = active_accounts(session, {row[1] for row in rows})
+    served = {row[0] for row in rows if row[1] in active}
+    return frozenset(project_id for project_id in candidates if project_id not in served)
+
+
 def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewer: Viewer) -> bool:
     """Judge the writer under the lock; tell whether it writes as the rescue of the project.
 
@@ -367,7 +397,7 @@ def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewe
     kind = kinds.get(viewer.user_id)
     if kind == MANAGER:
         return False
-    if kind is None and viewer.sees_all and SETTINGS_WRITE in viewer.permissions:
+    if kind is None and _holds_rescue_permissions(viewer):
         managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
         if not active_accounts(session, managers):
             return True

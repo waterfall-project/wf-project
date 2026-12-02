@@ -38,7 +38,7 @@ from waterfall.core.projects.commands import (
     commands_of,
     state_conditions,
 )
-from waterfall.core.projects.interface.contributors import require_project_manager
+from waterfall.core.projects.interface.contributors import require_project_manager, rescued_projects
 from waterfall.core.projects.interface.estimate_facts import hold_estimate, reinflate_estimate
 from waterfall.core.projects.interface.lifecycle import advance
 from waterfall.core.projects.interface.partition_reserve import take_partitions
@@ -363,6 +363,8 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
     rows = list(projects)
     kinds = _kinds(session, viewer.user_id, [row.id for row in rows])
     busy = projects_with_task_pending(session, [row.id for row in rows])
+    # The projects the reader rescues, no contributor of them (WF-PRJ-0060).
+    rescued = rescued_projects(session, viewer, [row.id for row in rows], kinds)
     # Only a project without a current revision judges the skeleton, and the declaration of a risk,
     # on the revision it would open.
     asking = (
@@ -412,6 +414,7 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
                         opening_has_main_task=row.id in opening_main,
                         mapping_complete=mapping_complete,
                         provision_category_active=provision_active,
+                        rescue=row.id in rescued,
                     ),
                 )
             ),

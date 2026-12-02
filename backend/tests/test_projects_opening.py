@@ -9,7 +9,7 @@ rule. Without ``project_settings.read``, a project is described by its identity 
 attributes of its settings absent, never null. Each function still asks for its own permission.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 from uuid import UUID, uuid4
 
 import pytest
@@ -282,29 +282,45 @@ def called(api: ContractClient, who: Person, route: str, on: Prepared) -> Any:
             return api.put(address, headers=who.headers, json={"is_in_tracked_scope": False})
 
 
+class Route(NamedTuple):
+    """A route guarded by the project alone, what it asks besides and answers when it passes."""
+
+    name: str
+    own: tuple[str, ...]
+    kind: str
+    passes: int
+
+
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.parametrize(
-    ("route", "own"),
+    "route",
     [
-        ("listImports", ()),
-        ("requestExport", ()),
-        ("setActualCostTrackedScope", ("cost_line_exclude",)),
+        Route("listImports", (), "contributor", 200),
+        Route("requestExport", (), "contributor", 202),
+        Route("setActualCostTrackedScope", ("cost_line_exclude",), "project_manager", 200),
     ],
+    ids=lambda route: route.name,
 )
 def test_a_route_guarded_by_the_project_alone_is_not_found_without_any_of_the_nine(
-    api: ContractClient, stage: Scene, realm: TestRealm, route: str, own: tuple[str, ...]
+    api: ContractClient, stage: Scene, realm: TestRealm, route: Route
 ) -> None:
     # « Un utilisateur sans la permission de consultation ne voit pas le projet, même
-    # contributeur » : the deposit of an import, the request of an export and the exclusion of a
+    # contributeur » : the list of the imports, the request of an export and the exclusion of a
     # line ask the quality on the project alone (``RequiresProject()``), which follows the same
     # rule as the opening: a contributor holding none of the nine is answered 404, what the route
-    # asks for besides held; with one of them, the guard of the project passes.
+    # asks for besides held, with the quality it asks; with one of them, the guard of the project
+    # passes and the route answers its own status, exactly.
     on = Prepared(api, stage)
-    blind = person(stage.database, realm, *own, *BLIND, name="Léa")
+    blind = person(stage.database, realm, *route.own, *BLIND, name="Léa")
     contribute(stage.database, stage.project["project_id"], blind, "contributor")
-    answer = called(api, blind, route, on)
+    answer = called(api, blind, route.name, on)
     assert (answer.status_code, answer.json()["code"]) == (404, "NOT_FOUND")
     for each in PROJECT_CONSULTATIONS:
-        seeing = person(stage.database, realm, *own, each, name="Zoé")
-        contribute(stage.database, stage.project["project_id"], seeing, "contributor")
-        assert called(api, seeing, route, on).status_code != 404, each
+        seeing = person(stage.database, realm, *route.own, each, name="Zoé")
+        contribute(stage.database, stage.project["project_id"], seeing, route.kind)
+        answer = called(api, seeing, route.name, on)
+        # The export of an estimate asks, besides, the consultation of the estimate: the other
+        # eight pass the guard of the project and are refused by that permission, 403.
+        refused_by_route = route.name == "requestExport" and each != "estimate.read"
+        expected = 403 if refused_by_route else route.passes
+        assert answer.status_code == expected, (each, answer.text)
