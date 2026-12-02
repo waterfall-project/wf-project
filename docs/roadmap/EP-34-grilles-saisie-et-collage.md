@@ -262,7 +262,7 @@ frères décalés (contrat).
 
 ## US-3890 — Une cellule écrite deux fois de suite garde la dernière valeur tapée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0040, close par EP-02, en renvoi)
 - **opérations** : `updateTaskFacet`, `updateEstimateLine`, `setLineRemaining`
 - **issue** : 5443

@@ -560,6 +560,29 @@ describe("the outcome of a cell written, in any grid", () => {
     expect(result.current.refused(keyOf(LABOUR), "hours")).toBe(false);
     expect(result.current.outcome).toBeUndefined();
   });
+
+  it("keeps the raw value of the last write of a cell under way, and the cell pending until its last write answered, the row holding the last value typed (FGR-02, FGR-09) [US-3890]", async () => {
+    const { result } = writes(NODES, first);
+    const { entry, answer } = heldEntry<EstimateNode, NodeTotals>();
+    const hours: CellEntry<EstimateNode, NodeTotals> = {
+      ...entry,
+      value: (row) => row.estimate_line?.hours,
+    };
+    // 100 over the 12.5 the row holds, then 12.5 typed anew before the first answered.
+    await enter(result.current, LABOUR, "hours", hours, "100");
+    expect(result.current.latest(keyOf(LABOUR), "hours")).toEqual({ value: "100" });
+    await enter(result.current, LABOUR, "hours", hours, "12.5");
+    expect(result.current.latest(keyOf(LABOUR), "hours")).toEqual({ value: "12.5" });
+    expect(result.current.latest(keyOf(LABOUR), "quantity")).toBeUndefined();
+    await answer(0, (row) => nodeAnswered(row, { hours: "100" }, undefined, 1));
+    // The first answered: the cell stays pending, on the value of the second, which leaves.
+    expect(result.current.pending(keyOf(LABOUR), "hours")).toBe("12.5");
+    expect(result.current.latest(keyOf(LABOUR), "hours")).toEqual({ value: "12.5" });
+    await answer(1, (row) => nodeAnswered(row, { hours: "12.5" }, undefined, 2));
+    expect(result.current.pending(keyOf(LABOUR), "hours")).toBeUndefined();
+    expect(result.current.latest(keyOf(LABOUR), "hours")).toBeUndefined();
+    expect(result.current.rows[LABOUR]?.estimate_line?.hours).toBe("12.5");
+  });
 });
 
 describe("the rows written together while a cell of theirs is under way", () => {

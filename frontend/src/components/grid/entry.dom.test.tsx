@@ -642,6 +642,33 @@ describe("the keyboard of a grid", () => {
     });
     expect(cell(LABOUR, "hours")).not.toHaveAttribute("aria-busy");
   });
+
+  it("writes the value typed anew as the row holds it while another write of the cell is under way, the last typed leaving last (FGR-02) [US-3890]", async () => {
+    // The line at 12,5 hours, 100 typed and held, 12,5 typed anew before the server answered.
+    const answer = held();
+    const client = serve({}, answer.until);
+    render(grid());
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("100{Enter}");
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("12,5{Enter}");
+    expect(cell(LABOUR, "hours")).toHaveTextContent(/^12,5$/);
+    expect(cell(LABOUR, "hours")).toHaveAttribute("aria-busy", "true");
+    answer.release();
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(2);
+    });
+    expect(written(client).map(({ body }) => body)).toEqual([
+      { hours: "100", lock_version: 1 },
+      { hours: "12.5", lock_version: 2 },
+    ]);
+    // The cell shows what the server answered to the last write — the fake back answers its 14 to
+    // every write of a line —, no longer pending.
+    await vi.waitFor(() => {
+      expect(cell(LABOUR, "hours")).not.toHaveAttribute("aria-busy");
+    });
+    expect(cell(LABOUR, "hours")).toHaveTextContent(/^14$/);
+  });
 });
 
 describe("a write the server refuses", () => {

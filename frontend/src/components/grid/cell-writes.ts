@@ -26,6 +26,10 @@
  * value the row answered already holds writes nothing (#819.8). Each write is told the screen
  * (`writing`), whose gestures wait for it (#1224).
  *
+ * A cell keeps the raw value of its last write under way (`latest`), which an entry of it starts
+ * from and is judged against, and counts its writes under way: written twice before the first
+ * answered, it stays pending, showing the second, until the second answers (US-3890).
+ *
  * The cells of a row leave one after the other: each is written from the row the server last
  * answered, so that the second carries the version the first gave it, whatever the pace of the
  * typing. What is answered belongs to the address it was written at: a page read at another address
@@ -126,12 +130,26 @@ interface Written<Row, Totals> {
   readonly answered: ReadonlyMap<string, Row>;
   /** The totals the server last answered for the reading; none before any. */
   readonly totals: Totals | undefined;
-  /** What each cell under way shows, by `cellKey`. */
-  readonly pending: ReadonlyMap<string, string>;
+  /** Each cell under way, by `cellKey`. */
+  readonly pending: ReadonlyMap<string, Pending>;
   /** The outcome of the last write answered; none before any. */
   readonly outcome: Outcome<unknown> | undefined;
   /** The cell the outcome told refused, by `cellKey`; none for a success, or a total read anew. */
   readonly refused: string | undefined;
+}
+
+/** The raw value of the last write of a cell under way: `null` for a cell emptied. */
+export interface UnderWay {
+  readonly value: string | null;
+}
+
+/**
+ * A cell under way: what it shows and the raw value it writes, those of its last write, and how
+ * many of its writes have not answered yet.
+ */
+interface Pending extends UnderWay {
+  readonly shown: string;
+  readonly count: number;
 }
 
 /** What the writes answered at an address, which the callbacks change: one per address. */
@@ -259,6 +277,36 @@ function changed<V>(map: ReadonlyMap<string, V>, key: string, value: V | undefin
   return next;
 }
 
+/** The cells under way with one more write of a cell, which it shows meanwhile. */
+function sent(
+  pending: ReadonlyMap<string, Pending>,
+  cell: string,
+  value: string | null,
+  shown: string,
+): ReadonlyMap<string, Pending> {
+  const count = (pending.get(cell)?.count ?? 0) + 1;
+  return changed(pending, cell, { shown, value, count });
+}
+
+/**
+ * The cells under way with one write of a cell answered: the cell stays pending, showing its last
+ * write, while another of its writes has not answered (FGR-09).
+ */
+function answeredOne(
+  pending: ReadonlyMap<string, Pending>,
+  cell: string,
+): ReadonlyMap<string, Pending> {
+  const before = pending.get(cell);
+  if (before === undefined) {
+    return pending;
+  }
+  return changed(
+    pending,
+    cell,
+    before.count > 1 ? { ...before, count: before.count - 1 } : undefined,
+  );
+}
+
 /**
  * A write validated: the row, the column, how it writes, the value, and what the cell shows
  * meanwhile.
@@ -277,8 +325,13 @@ export interface CellWrites<Row, Totals> {
   readonly rows: readonly Row[];
   /** The totals the writes last answered for the reading; none, and those of the reading stand. */
   readonly totals: Totals | undefined;
-  /** What a cell under way shows, if it is. */
+  /** What a cell under way shows, if it is: what its last write validated. */
   readonly pending: (row: string, column: string) => string | undefined;
+  /**
+   * The raw value the last write under way of a cell carries, if one is: what an entry of the cell
+   * starts from and is judged against, in place of the value of its row (US-3890).
+   */
+  readonly latest: (row: string, column: string) => UnderWay | undefined;
   readonly outcome: Outcome<unknown> | undefined;
   /** Whether the outcome told is the refusal of the write of a cell. */
   readonly refused: (row: string, column: string) => boolean;
@@ -486,7 +539,7 @@ export function useCellWrites<Row, Totals>(
     retotals.current += 1;
     current(at.epoch, (before) => ({
       ...before,
-      pending: changed(before.pending, cell, meanwhile),
+      pending: sent(before.pending, cell, value, meanwhile),
     }));
     const queued = (queues.current.get(key) ?? Promise.resolve()).then(async () => {
       const memory = at.answers;
@@ -500,7 +553,7 @@ export function useCellWrites<Row, Totals>(
         underWay.current -= 1;
         current(at.epoch, (before) => ({
           ...before,
-          pending: changed(before.pending, cell, undefined),
+          pending: answeredOne(before.pending, cell),
           ...(before.refused === cell ? { outcome: undefined, refused: undefined } : {}),
         }));
         settle(at, screen);
@@ -527,7 +580,7 @@ export function useCellWrites<Row, Totals>(
         const kept = stale || (answer.kind === "done" && before.outcome !== undefined);
         return {
           ...(show === undefined ? before : show(before)),
-          pending: changed(before.pending, cell, undefined),
+          pending: answeredOne(before.pending, cell),
           outcome: kept ? before.outcome : answer,
           refused: refusedAfter(answer, cell, before.refused, stale),
         };
@@ -556,7 +609,11 @@ export function useCellWrites<Row, Totals>(
   return {
     rows,
     totals,
-    pending: (row, column) => pending.get(cellKey(row, column)),
+    pending: (row, column) => pending.get(cellKey(row, column))?.shown,
+    latest: (row, column) => {
+      const under = pending.get(cellKey(row, column));
+      return under === undefined ? undefined : { value: under.value };
+    },
     outcome,
     refused: (row, column) => refused === cellKey(row, column),
     clear: () => {
