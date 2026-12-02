@@ -9,7 +9,7 @@
 # platform, and seeds it with the LDIF the platform mounts.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
-FROM ${WATERFALL_MIRROR}debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM ${WATERFALL_MIRROR}debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 # The package configures a directory of its own when it is installed; it is removed, so that the
 # volumes start empty and the entrypoint makes the one of the platform. slapd writes its pid in
