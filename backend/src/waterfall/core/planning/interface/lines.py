@@ -45,7 +45,7 @@ the lines it removes entered in that write by US-3220.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import ColumnElement, exists, select, update
 
 from waterfall.core.planning.carrying import (
     bearing,
@@ -81,7 +81,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
     from uuid import UUID
 
-    from sqlalchemy import ColumnElement, SQLColumnExpression
+    from sqlalchemy import ColumnElement, SQLColumnExpression, Subquery
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface.facets import FacetHooks
@@ -225,12 +225,11 @@ def structures_of(
 
 
 def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, UUID]:
-    """Give the lines of a revision by their lineage: its main structure's, its own estimates'.
+    """Give the lines of a revision by their lineage: those of its main structure.
 
     What a reading by lineage asks — the budgeted amount of the reference, by the lineage of a
     line —: a differential and its base copy the main structure under its lineages (US-3050), and
-    the main structure alone says what the revision holds of them; an own estimate of a risk holds
-    lineages of its own.
+    the main structure alone says what the revision holds of them.
     """
     rows = session.execute(
         select(Node.lineage_id, Node.id).where(
@@ -252,10 +251,33 @@ def revision_lines(
     revision writes them too (US-3050). Without, what counts the lines a revision holds leaves them
     out, no operation serving a base.
     """
+    criteria = _lines_of(project_id, revision_id, bases=bases)
+    return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+
+
+def _lines_of(project_id: UUID, revision_id: UUID, *, bases: bool) -> list[ColumnElement[bool]]:
+    """Give the criteria that keep the lines of a revision of a project, those of bases or not."""
     criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
     if not bases:
         criteria.append(not_a_base(Node.structure_id, project_id, revision_id))
-    return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+    return criteria
+
+
+def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
+    """Give the lines of a revision but those of the bases of its differentials, as a subquery.
+
+    Its column ``node_id``: what the estimate joins to its own lines to read what they employ, or
+    when they were last written, in one statement, the nodes never leaving the database. The own
+    estimates of the risks are whole in the current revision, each as large as the project: a list
+    of their nodes sent back to the database cost every reading of a revision a third of a second
+    on the witness (US-3070/L3b, #4912). Its lines are those ``revision_lines`` gives without the
+    bases.
+    """
+    return (
+        select(Node.id.label("node_id"))
+        .where(*_lines_of(project_id, revision_id, bases=False))
+        .subquery()
+    )
 
 
 def outside_bases(
@@ -333,6 +355,22 @@ def lines_of_structures(
     for structure_id, node_id in rows:
         held[structure_id].append(node_id)
     return {structure_id: tuple(nodes) for structure_id, nodes in held.items()}
+
+
+def line_nodes_of(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery:
+    """Give the lines of the structures named as a subquery: ``node_id``, ``structure_id``.
+
+    What the estimate joins to its own lines to total them by structure in one statement.
+    """
+    return (
+        select(Node.id.label("node_id"), Node.structure_id.label("structure_id"))
+        .where(
+            Node.project_id == project_id,
+            Node.structure_id.in_(list(structure_ids)),
+            Node.kind == LINE,
+        )
+        .subquery()
+    )
 
 
 def revision_bears(session: Session, project_id: UUID, revision_id: UUID, kind: str) -> bool:
