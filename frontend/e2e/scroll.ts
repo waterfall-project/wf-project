@@ -48,17 +48,27 @@ export function rowAt(grid: Locator, position: number): Locator {
 }
 
 /**
- * Scroll a grid until the row at a position among the rows of the answer is in the middle of its
- * box, by the height of the rows it renders — every row has the same —, and give that row.
+ * Scroll a grid until the row at a position among the rows of the answer is rendered, by steps
+ * from the rows it renders, and give that row.
+ *
+ * The rows are not read for the pitch they are scrolled by: the grid lays the rows it does not
+ * render out by their height in its model, and renders its own a pixel taller (their border), so
+ * that the pitch between two rows rendered is taller than the one the grid scrolls by, and a
+ * scroll computed from it passes the row the further down it lies (#5529). Each step goes from the
+ * row in the middle of the rendered window — not the first, which may be the row the grid keeps
+ * for its active cell, apart from the others — towards the position, and the error shrinks with
+ * each: the window comes to hold the row within a few steps.
  */
 export async function scrollToPosition(grid: Locator, position: number): Promise<Locator> {
   const row = rowAt(grid, position);
   await expect
     .poll(async () => {
       await scroller(grid).evaluate((element, target) => {
-        const rendered = element.querySelector("tbody tr[aria-rowindex]");
-        const height = rendered?.getBoundingClientRect().height ?? 0;
-        element.scrollTop = (target - 1) * height - element.clientHeight / 2;
+        const rendered = [...element.querySelectorAll("tbody tr[aria-rowindex]")];
+        const middle = rendered[Math.floor(rendered.length / 2)];
+        const height = middle?.getBoundingClientRect().height ?? 0;
+        const at = Number(middle?.getAttribute("aria-rowindex") ?? 0) - 1;
+        element.scrollTop += (target - at) * height;
       }, position);
       return row.count();
     })
