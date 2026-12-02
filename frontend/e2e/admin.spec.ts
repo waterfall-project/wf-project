@@ -72,7 +72,7 @@ test("reads the accounts, the matrix of the permissions, the state of the platfo
     // The node before the roles (#379), each a list the session may choose from: the cell names it.
     await expect(
       accounts.getByRole("row", {
-        name: /^\d+ — poignée de la ligne Moreau Alix alix\.moreau@example\.com Créé dans Waterfall BE-ELEC · Bureau d'études électricité Rôles de/,
+        name: /^\d+ — poignée de la ligne Moreau Alix alix\.moreau@example\.com Créé dans Waterfall.*Rattachement de .*Alix Moreau.*Rôles de/,
       }),
     ).toHaveCount(1);
     await expect(accounts.getByRole("row").last()).toHaveText("7 comptes");
@@ -623,7 +623,10 @@ test("enters the node an account is attached to in its cell, among the active no
   // React answers. Enter on the cell opens it; the active nodes of the chart and none are offered,
   // a deactivated node is not.
   const list = page.getByRole("listbox", { name: /^Rattachement de/ });
-  const cell = row.getByRole("gridcell").filter({ has: button });
+  // `has` is relative to the cell: the button is looked for inside it.
+  const cell = row
+    .getByRole("gridcell")
+    .filter({ has: page.getByRole("button", { name: /^Rattachement de/ }) });
   await expect(async () => {
     await cell.focus();
     await page.keyboard.press("Enter");
