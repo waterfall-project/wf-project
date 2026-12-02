@@ -212,6 +212,33 @@ def test_the_trend_of_the_current_revision_follows_the_severity_and_probability_
 
 
 @pytest.mark.requirement("WF-RIS-0040-A")
+def test_the_current_revision_is_read_against_the_last_marked_one_not_the_first(
+    trended: Trended,
+) -> None:
+    # Untouched in the third, the risk that rose stays at 75, the second's, which is up on the
+    # first's 60; and the risk that fell stays at 45, which is down on the first's 60.
+    trends = trended.trends()
+    assert (trends[UP[0]], trends[DOWN[0]], trends[SAME[0]]) == ("stable", "stable", "stable")
+
+
+@pytest.mark.requirement("WF-RIS-0040-A")
+def test_the_third_marked_revision_is_read_against_the_second_not_the_first(
+    trended: Trended,
+) -> None:
+    # Back to 60 where the second had 75: down on the second, stable on the first. Held at 45
+    # where the second had it: stable on the second, down on the first.
+    evaluate(trended.project, trended.ids[UP[0]], trended.third, severity=Decimal("120.00"))
+    mark(trended.project.stage, {"revision_id": str(trended.third)}, "v3.0")
+    trended.risks.revision()
+    trends = trended.trends(trended.third)
+    assert (trends[UP[0]], trends[DOWN[0]]) == ("down", "stable")
+    # The second is still read against the first.
+    assert trended.trends(trended.second)[DOWN[0]] == "down"
+    # And the revision opened after the three reads against the third, the last marked.
+    assert trended.trends()[UP[0]] == "stable"
+
+
+@pytest.mark.requirement("WF-RIS-0040-A")
 def test_without_a_marked_revision_before_the_one_read_no_risk_has_a_trend(
     trended: Trended,
 ) -> None:

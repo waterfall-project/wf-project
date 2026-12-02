@@ -326,12 +326,6 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
     assert kinds == described | amendments
 
 
-# The examples say of a risk what the service serves, its trend included (US-3160/L1, #4598).
-def served_risk(risk: dict[str, Any]) -> dict[str, Any]:
-    """Give what the service serves of a risk: a copy, which ``uncounted`` may amend."""
-    return dict(risk)
-
-
 # The risks whose counter the loader advances beyond the examples: it carries the main structure
 # into their own estimates by copying it again, then adds what they designate (``enter_estimate``),
 # two writes where the update of US-3090 makes one — at the opening of the 102 for 751, before its
@@ -341,8 +335,8 @@ COUNTED_APART = {str(REWORK), str(DELAY)}
 
 
 def uncounted(risk: dict[str, Any]) -> dict[str, Any]:
-    """Give ``served_risk``, the counter of a risk of ``COUNTED_APART`` set apart."""
-    served = served_risk(risk)
+    """Give a copy of a risk, the counter of one of ``COUNTED_APART`` set apart."""
+    served = dict(risk)
     if risk["risk_id"] in COUNTED_APART:
         del served["lock_version"]
     return served

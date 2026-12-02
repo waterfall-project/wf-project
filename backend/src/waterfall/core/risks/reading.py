@@ -292,13 +292,11 @@ def _earlier(
             continue
         risk_ids = {each.risk.id for each in founds if each.evaluation.revision_id == revision_id}
         rows = session.scalars(
-            select(RiskEvaluation)
-            .where(
+            select(RiskEvaluation).where(
                 RiskEvaluation.project_id == project_id,
                 RiskEvaluation.revision_id == before,
                 RiskEvaluation.risk_id.in_(list(risk_ids)),
             )
-            .execution_options(populate_existing=True)
         )
         earlier[revision_id] = dict.fromkeys(risk_ids)
         earlier[revision_id].update(
@@ -339,8 +337,14 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
     return amounts
 
 
-def read_context(session: Session, project_id: UUID, founds: Sequence[Found]) -> ReadContext:
-    """Read once what the description of the risks given shares, a fixed number of statements."""
+def read_context(
+    session: Session, project_id: UUID, founds: Sequence[Found], *, trended: bool = False
+) -> ReadContext:
+    """Read once what the description of the risks given shares, a fixed number of statements.
+
+    ``trended`` also reads the products of the marked revision before each revision read, which
+    only the trend of the register and of the detail uses: the matrix and the portfolio do not.
+    """
     facts = project_facts(session, project_id)
     marked = marked_revisions_at(session, project_id)
     risk_ids = [each.risk.id for each in founds]
@@ -373,7 +377,7 @@ def read_context(session: Session, project_id: UUID, founds: Sequence[Found]) ->
         bases={each: risk_base(session, project_id, each) for each in revisions},
         reestimated={each: occurred_amounts(session, project_id, each) for each in occurred},
         reviews=_reviews(session, project_id, marked, founds),
-        earlier=_earlier(session, project_id, marked, founds),
+        earlier=_earlier(session, project_id, marked, founds) if trended else {},
     )
 
 
@@ -426,7 +430,7 @@ def risk_view(
     risks; a risk read alone is read in the context of that one.
     """
     if context is None:
-        context = read_context(session, project_id, [found])
+        context = read_context(session, project_id, [found], trended=True)
     risk, evaluation = found.risk, found.evaluation
     revision_id = evaluation.revision_id
     facts = context.facts
