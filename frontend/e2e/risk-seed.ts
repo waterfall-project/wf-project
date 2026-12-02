@@ -61,7 +61,8 @@ export async function identifyRisk(
  * Add a task to the own estimate of a risk open in its grid, and give its row. The own estimate is
  * born whole, the copy of the main structure (US-3070, WF-RIS-0030-A): the grid holds the planning
  * seeded, and offers no « Insérer une tâche » of an empty grid. The task goes below the last one
- * seeded, from the menu of its cell, at the first level, after the line that task bears.
+ * seeded, from the menu of its cell, at the first level, after the line that task bears: on the
+ * estimate, the gestures of the tasks are in the submenu « Structure des tâches » (US-3670).
  */
 export async function addOwnTask(page: Page, grid: Locator, label: string): Promise<Locator> {
   // The cell of a task that bears a line offers its fold in its name.
@@ -70,11 +71,19 @@ export async function addOwnTask(page: Page, grid: Locator, label: string): Prom
   await last.click({ button: "right" });
   await page
     .getByRole("menu", { name: "Menu de la cellule" })
+    .getByRole("menuitem", { name: "Structure des tâches" })
+    .click();
+  await page
+    .getByRole("menu", { name: "Structure des tâches" })
     .getByRole("menuitem", { name: "Insérer au-dessous" })
     .click();
   const creation = page.getByRole("dialog", { name: "Insérer au-dessous" });
   await creation.getByRole("textbox", { name: "Libellé" }).fill(label);
   await creation.getByRole("button", { name: "Créer" }).click();
   await expect(page.getByText(`« ${label} » créée.`)).toBeVisible({ timeout: WORKING });
-  return grid.getByRole("row", { name: new RegExp(`^\\d+ .*${label}`) });
+  // The row found by the cell of its label, named as the seeded task's above, not by the start of
+  // its name: the own estimate is read against its base, and the cell « Ajouté » of the column
+  // « Écart », whose text is « + », comes before the row number in the name of the row.
+  const cell = page.getByRole("gridcell", { name: new RegExp(`^(Plier )?Tâche ${label}$`) });
+  return grid.getByRole("row").filter({ has: cell });
 }
