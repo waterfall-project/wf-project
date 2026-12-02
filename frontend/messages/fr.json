@@ -1197,6 +1197,7 @@
     "unnamedRevision": "Révision marquée sans nom",
     "orgNode": "Nœud d’organisation et ses descendants",
     "allOrgNodes": "Tous les nœuds",
+    "anOrgNode": "un nœud d’organisation",
     "unknownOrgNode": "nœud inconnu",
     "chooseMarkedRevision": "Choisir une révision marquée",
     "reading": "Base : {basis} — révision « {revision} »",
