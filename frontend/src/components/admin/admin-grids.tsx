@@ -130,6 +130,7 @@ export interface RoleChoice {
 export type Renaming = (
   shown: User,
   send: (user: User) => Promise<Outcome<User>>,
+  field: "last_name" | "first_name" | "email",
 ) => Promise<Outcome<User>>;
 
 /** The origin of an account, in words. */
@@ -156,6 +157,12 @@ function naming(
   return {
     kind: { type: "text", maxLength: field === "email" ? EMAIL_LENGTH : NAME_LENGTH },
     in: (user) => user.origin === "local" && user.anonymized_at === null,
+    // An address an account more entitled than the session would take (403, US-3560) is refused
+    // for its value, as an address already held is; for a name, a 403 says nothing of it.
+    refuses:
+      field === "email"
+        ? (problem) => problem.status === 403 && problem.code === "PERMISSION_MISSING"
+        : undefined,
     value: (user) => user[field],
     write: async (shown, name): Promise<Outcome<RowsWritten<User, UserPage>>> => {
       if (name === null) {
@@ -164,7 +171,7 @@ function naming(
       }
       const send = (user: User) =>
         updateUser(user.user_id, { [field]: name, lock_version: user.lock_version });
-      const outcome = await (rename === undefined ? send(shown) : rename(shown, send));
+      const outcome = await (rename === undefined ? send(shown) : rename(shown, send, field));
       if (outcome.kind !== "done") {
         return outcome;
       }

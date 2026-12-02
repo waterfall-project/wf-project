@@ -72,6 +72,18 @@ describe("the address of a local account, in its cell", () => {
     expect(writes(client)).toHaveLength(1);
   });
 
+  it("tells the address changed, not an account renamed, once the write is answered [US-3600]", async () => {
+    serve({ "PATCH /users/{user_id}": "user_renamed" });
+    render(accounts());
+    cellOf("lucas.petit@example.com").focus();
+    await userEvent.keyboard("lucas.p@example.com{Enter}");
+    await waitFor(() => {
+      expect(told().textContent).toContain("Adresse de");
+    });
+    expect(told().textContent).toContain("changée");
+    expect(told().textContent).not.toContain("renommé");
+  });
+
   it("is bounded to 254 characters [WF-ADM-0050-A] [US-3600]", async () => {
     render(accounts());
     cellOf("lucas.petit@example.com").focus();

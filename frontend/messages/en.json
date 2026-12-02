@@ -2900,6 +2900,7 @@
       "linkCopied": "Link copied.",
       "linkSelected": "Link selected: copy it with the keyboard.",
       "renamed": "“{name}” renamed.",
+      "emailChanged": "Address of “{name}” changed: {email}.",
       "createdUninvited": "Account “{name}” created; no invitation went: hand over its setup link.",
       "uninvited": "The account “{name}” is created, but no invitation went to it: hand over its setup link to its holder, by another channel.",
       "giveLink": "Hand over the link",

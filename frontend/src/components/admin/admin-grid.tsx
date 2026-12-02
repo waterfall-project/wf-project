@@ -93,10 +93,16 @@ export function UserGrid({
               rename:
                 queue === undefined
                   ? undefined
-                  : (shown, send) =>
+                  : (shown, send, field) =>
                       queue(shown, {
                         send,
-                        said: (renamed) => t("renamed", { name: naming.person(renamed) }),
+                        said: (renamed) =>
+                          field === "email"
+                            ? t("emailChanged", {
+                                name: naming.person(renamed),
+                                email: renamed.email ?? "",
+                              })
+                            : t("renamed", { name: naming.person(renamed) }),
                       }),
             }
           : undefined,

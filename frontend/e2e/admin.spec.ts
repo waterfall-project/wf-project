@@ -623,8 +623,10 @@ test("enters the node an account is attached to in its cell, among the active no
   // React answers. Enter on the cell opens it; the active nodes of the chart and none are offered,
   // a deactivated node is not.
   const list = page.getByRole("listbox", { name: /^Rattachement de/ });
+  const cell = row.getByRole("gridcell").filter({ has: button });
   await expect(async () => {
-    await row.getByRole("button", { name: /^Rattachement de/ }).press("Enter");
+    await cell.focus();
+    await page.keyboard.press("Enter");
     await expect(list).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: WORKING });
   await expect(list.getByRole("option", { name: "Aucun" })).toHaveCount(1);

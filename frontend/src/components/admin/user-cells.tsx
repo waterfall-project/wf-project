@@ -420,6 +420,7 @@ export function AttachmentCell({
             aria-label={command}
             aria-haspopup="listbox"
             aria-busy={busy}
+            {...(busy ? { "aria-disabled": true } : {})}
             className={`${UNAVAILABLE} h-5 max-w-full justify-start px-0.5 font-normal`}
           >
             {shown ?? <span className="text-muted-foreground">{t("noOrgNode")}</span>}

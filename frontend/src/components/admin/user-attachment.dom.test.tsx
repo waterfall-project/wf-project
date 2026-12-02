@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { forgetMessages } from "@/components/notices/message-history";
-import { account, accounts, grid, told, users, writes } from "@/test/accounts";
+import { account, accounts, grid, holdRoute, told, users, writes } from "@/test/accounts";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, fakeClient, type Problem } from "@/test/fixtures";
 
@@ -115,6 +115,49 @@ describe("the attachment of an account, in its cell", () => {
     });
     await waitFor(() => {
       expect(screen.queryByRole("listbox")).toBeNull();
+    });
+  });
+
+  it("leaves the cell where it is when Tab or Escape is pressed in the list, Escape closing it [WF-IHM-0100-A] [US-3600]", async () => {
+    render(accounts(true, users.items, undefined, active));
+    const stops = () => [...grid().querySelectorAll("td[tabindex='0']")];
+    for (const key of ["{Escape}", "{Tab}"]) {
+      await open("Lucas Petit");
+      const cell = listOf("Lucas Petit").closest<HTMLElement>("td");
+      const before = stops();
+      expect(before).toEqual([cell]);
+      await userEvent.keyboard(key);
+      // The active cell of the grid stays the cell of the list: the key moves nothing there.
+      expect(stops()).toEqual(before);
+      if (key === "{Escape}") {
+        await waitFor(() => {
+          expect(screen.queryByRole("listbox")).toBeNull();
+        });
+        expect(cell).toHaveFocus();
+      }
+    }
+  });
+
+  it("marks the button unavailable while a write of the row is under way, a choice asking nothing more [WF-IHM-0100-A]", async () => {
+    const held = holdRoute("PATCH /users/{user_id}");
+    const client = fakeClient(
+      { "PATCH /me/preferences": "preferences", "PATCH /users/{user_id}": "user_renamed" },
+      held.timing,
+    );
+    server.client = client;
+    render(accounts(true, users.items, undefined, active));
+    const button = listOf("Lucas Petit");
+    expect(button).not.toHaveAttribute("aria-disabled");
+    await choose(await open("Lucas Petit"), /Service des achats/);
+    await waitFor(() => {
+      expect(button).toHaveAttribute("aria-busy", "true");
+    });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await choose(await open("Lucas Petit"), "Aucun");
+    expect(writes(client)).toHaveLength(1);
+    held.release();
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute("aria-disabled");
     });
   });
 
