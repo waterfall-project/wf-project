@@ -685,7 +685,9 @@ describe("the modification of the contributors of a project", () => {
         await within(form).findByText("D’autres comptes correspondent : précisez le nom cherché."),
       ).toBeInTheDocument();
       expect(
-        within(within(form).getByRole("list", { name: "Comptes trouvés" })).getAllByRole("listitem"),
+        within(within(form).getByRole("list", { name: "Comptes trouvés" })).getAllByRole(
+          "listitem",
+        ),
       ).toHaveLength(20);
       expect(within(form).getByRole("status")).toHaveTextContent("20 comptes trouvés");
     });
