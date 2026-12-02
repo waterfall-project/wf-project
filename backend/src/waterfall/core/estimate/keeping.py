@@ -180,7 +180,6 @@ def reprice_revision(
     counter; one that is not, the line of a category the own estimate alone employs, would not.
     """
     project_id, revision_id = revision
-    left = {} if own_estimates else left_to_update_in(session, project_id, revision_id)
     held_structures: set[UUID] = set()
     while True:
         missing = [
@@ -191,6 +190,8 @@ def reprice_revision(
         for structure_id in missing:
             structure_facts(session, project_id, structure_id, lock=True, base=True)
             held_structures.add(structure_id)
+        # Read under the locks, as the lines: an own estimate a risk declared meanwhile is left too.
+        left = {} if own_estimates else left_to_update_in(session, project_id, revision_id)
         nodes = list(revision_lines(session, project_id, revision_id, bases=True, leaving=left))
         strangers = sorted(set(structures_of(session, project_id, nodes)) - held_structures)
         for structure_id in strangers:
