@@ -327,18 +327,17 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
 
 
 # What the examples say of a risk that the service does not serve yet: EP-30 writes into the
-# contract the trend of a risk and the severity of an occurred risk read at its cost at occurrence,
-# which its computed fields name (US-3080/L1, #4589). Each exemption is lifted by the lot that
-# serves it: `trend` by US-3160/L1 (#4598), the severity of an occurred risk and its
-# `computed_fields` by US-3080/L2 (#4590). Lifting one fails `test_the_trend_is_not_served_yet`.
+# contract the trend of a risk (US-3080/L1, #4589), which US-3160/L1 (#4598) serves and takes
+# this exemption back. The severity of an occurred risk, read at its cost at occurrence, and its
+# `computed_fields` are served and compared to the examples (US-3080/L2, #4590). Lifting the
+# exemption fails the assertion on `trend` of
+# `test_the_register_the_risk_and_the_matrix_read_are_the_examples`.
 RISK_APART = frozenset({"trend"})
-OCCURRED_APART = RISK_APART | {"computed_fields"}
 
 
 def served_risk(risk: dict[str, Any]) -> dict[str, Any]:
     """Give what the service serves of a risk, the fields it does not serve yet set apart."""
-    apart = OCCURRED_APART if risk["state"] == "occurred" else RISK_APART
-    return {key: value for key, value in risk.items() if key not in apart}
+    return {key: value for key, value in risk.items() if key not in RISK_APART}
 
 
 # The risks whose counter the loader advances beyond the examples: it carries the main structure

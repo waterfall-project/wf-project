@@ -46,8 +46,10 @@ router = APIRouter(tags=["risks"])
 CONSULT = "risks.read"
 CHANGE = "risks.write"
 # What the computed fields of a risk depend on, by field (``RiskComputedField``): the provision of
-# an identified risk on its severity and its probability, that of another on the reference.
+# an identified risk on its severity and its probability, that of another on the reference; the
+# severity of an occurred risk on its cost at occurrence, that of the others on their own estimate.
 SEVERITY = {"field": "severity", "dependencies": ["own_estimate"]}
+SEVERITY_OCCURRED = {"field": "severity", "dependencies": ["occurrence_estimate"]}
 PROVISION_IDENTIFIED = {"field": "provision_amount", "dependencies": ["severity_and_probability"]}
 PROVISION_REFERENCE = {"field": "provision_amount", "dependencies": ["reference_provision"]}
 OCCURRENCE_COST = {"field": "occurrence_cost", "dependencies": ["occurrence_estimate"]}
@@ -63,7 +65,7 @@ def _computed(view: RiskView) -> list[dict[str, str | list[str]]]:
     if view.state == "identified":
         return [SEVERITY, PROVISION_IDENTIFIED]
     if view.state == "occurred":
-        return [SEVERITY, PROVISION_REFERENCE, OCCURRENCE_COST]
+        return [SEVERITY_OCCURRED, PROVISION_REFERENCE, OCCURRENCE_COST]
     return [SEVERITY, PROVISION_REFERENCE]
 
 
