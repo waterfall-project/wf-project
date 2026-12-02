@@ -111,10 +111,9 @@ test("an account that consults no reference data opens the planning, the estimat
       }
       for (const [leaf, role, name] of WITHOUT_CHOICES) {
         await openHydrated(screen, `${seeded.revision}/${leaf}`);
-        await expect(
-          screen.getByRole("main").getByRole("heading", { level: 1 }),
-          leaf,
-        ).toBeVisible({ timeout: WORKING });
+        await expect(screen.getByRole("main").getByRole("heading", { level: 1 }), leaf).toBeVisible(
+          { timeout: WORKING },
+        );
         await expect(screen.getByRole(role, { name }), leaf).toHaveCount(0);
       }
       // The workload shows its choices, and not the filter by node, which the nodes it may not
