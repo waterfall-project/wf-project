@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
-from projects_support import PROJECTS, Person, Scene, contribute, create, person
+from costs_support import cost, load_import
+from projects_support import PROJECTS, Person, Scene, contribute, create, person, put_in_state
 from projects_support import scene as make_scene
 
 from waterfall.core.access_roles.predefined import CONSULTATION
@@ -238,3 +239,72 @@ def test_the_settings_of_a_project_are_absent_never_null_from_any_response_witho
     full = api.get(path(stage.project), headers=stage.manager.headers).json()
     assert set(full) == IDENTITY | SETTINGS
     assert (full["description"], full["client"], full["order_received_on"]) == (None, None, None)
+
+
+@pytest.mark.story("US-3520")
+def test_a_creator_without_any_of_the_nine_is_answered_the_identity_it_created_then_refused_it(
+    api: ContractClient, stage: Scene, realm: TestRealm
+) -> None:
+    # « sans ``project_settings.read``, ``getProject`` ne rend que l'identité du projet » and a
+    # project opens to one of the nine: the holder of ``project_create`` alone is answered the
+    # identity of the project it created, and is its contributor, yet opens it by none of the nine.
+    creator = person(stage.database, realm, "project_create", name="Marc")
+    created = create(api, creator, label="Rénovation du hall")
+    assert set(created) == IDENTITY
+    assert refused(api, creator, path(created)) == (404, "NOT_FOUND")
+
+
+class Prepared:
+    """What the routes guarded by the project alone are called on: a revision and a cost line."""
+
+    def __init__(self, api: ContractClient, stage: Scene) -> None:
+        self.address = path(stage.project)
+        opened = api.post(f"{self.address}/revisions", headers=stage.manager.headers, json={})
+        assert opened.status_code == 201, opened.text
+        self.revision_id = opened.json()["revision_id"]
+        put_in_state(stage.owner, stage.project["project_id"], "in_progress")
+        load_import(stage, UUID(stage.project["project_id"]), [cost("FA-1", None, "100.00", "10")])
+        lines = api.get(f"{self.address}/actual-costs", headers=stage.manager.headers)
+        assert lines.status_code == 200, lines.text
+        self.line_id = lines.json()["items"][0]["cost_line_id"]
+
+
+def called(api: ContractClient, who: Person, route: str, on: Prepared) -> Any:
+    """Call one of the routes that ask the quality on the project alone, as ``who`` does."""
+    match route:
+        case "listImports":
+            return api.get(f"{on.address}/imports", headers=who.headers)
+        case "requestExport":
+            body = {"kind": "estimate", "revision_id": on.revision_id}
+            return api.post(f"{on.address}/exports", headers=who.headers, json=body)
+        case _:
+            address = f"{on.address}/actual-costs/{on.line_id}/tracked-scope"
+            return api.put(address, headers=who.headers, json={"is_in_tracked_scope": False})
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.parametrize(
+    ("route", "own"),
+    [
+        ("listImports", ()),
+        ("requestExport", ()),
+        ("setActualCostTrackedScope", ("cost_line_exclude",)),
+    ],
+)
+def test_a_route_guarded_by_the_project_alone_is_not_found_without_any_of_the_nine(
+    api: ContractClient, stage: Scene, realm: TestRealm, route: str, own: tuple[str, ...]
+) -> None:
+    # « Un utilisateur sans la permission de consultation ne voit pas le projet, même
+    # contributeur » : the deposit of an import, the request of an export and the exclusion of a
+    # line ask the quality on the project alone (``RequiresProject()``), which follows the same
+    # rule as the opening: a contributor holding none of the nine is answered 404, what the route
+    # asks for besides held; with one of them, the guard of the project passes.
+    on = Prepared(api, stage)
+    blind = person(stage.database, realm, *own, *BLIND, name="Léa")
+    contribute(stage.database, stage.project["project_id"], blind, "contributor")
+    answer = called(api, blind, route, on)
+    assert (answer.status_code, answer.json()["code"]) == (404, "NOT_FOUND")
+    for each in PROJECT_CONSULTATIONS:
+        seeing = person(stage.database, realm, *own, each, name="Zoé")
+        contribute(stage.database, stage.project["project_id"], seeing, "contributor")
+        assert called(api, seeing, route, on).status_code != 404, each

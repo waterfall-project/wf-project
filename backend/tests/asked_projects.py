@@ -6,20 +6,12 @@
 with the quality on its project each asks for besides (``ON_PROJECT``, declared by US-0910/L2).
 """
 
+from waterfall.platform.permissions import PROJECT_CONSULTATIONS
+
 CONSULT = "project_settings.read"
 CHANGE = "project_settings.write"
 # The nine permissions to consult a function of a project, FBS-4.1 to FBS-4.9 (US-3520).
-OPENERS = (
-    "revisions.read",
-    CONSULT,
-    "planning.read",
-    "estimate.read",
-    "remaining.read",
-    "risks.read",
-    "actual_costs.read",
-    "project_indicators.read",
-    "lifecycle.read",
-)
+OPENERS = PROJECT_CONSULTATIONS
 
 # The permissions each operation asks for, in the order they are evaluated: a project is created
 # by the holder of the permission to create one, listed and read by the holder of one at least of

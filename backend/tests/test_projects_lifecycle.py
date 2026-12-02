@@ -799,3 +799,24 @@ def test_an_exit_abandoning_asks_for_the_permission_even_without_a_current_revis
     answer = api.post(f"{path}/exit", headers=chief.headers, json=body)
     assert (answer.status_code, answer.json()["code"]) == (403, "PERMISSION_MISSING")
     assert api.get(path, headers=chief.headers).json()["state"] == CREATED
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_an_exit_answers_the_identity_alone_to_a_manager_that_does_not_read_the_settings(
+    api: ContractClient, stage: Scene, realm: TestRealm
+) -> None:
+    # « sans ``project_settings.read``, ``getProject`` ne rend que l'identité du projet » (US-3520,
+    # #5440): the project the exit answers carries no attribute of its settings, absent, never null,
+    # to a manager that holds the lifecycle and the exit, one of the nine, and not the settings.
+    leaving = person(stage.database, realm, "lifecycle.read", "project_exit", name="Lou")
+    contribute(stage.database, stage.project["project_id"], leaving, "project_manager")
+    sent = {
+        "to_state": "abandoned",
+        "confirmed": True,
+        "lock_version": project_of(api, stage)["lock_version"],
+    }
+    answer = api.post(path_of(stage, "exit"), headers=leaving.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    absent = {"description", "client", "inflation_rate", "win_probability", "order_received_on"}
+    assert absent.isdisjoint(answer.json())
+    assert answer.json()["state"] == "abandoned"
