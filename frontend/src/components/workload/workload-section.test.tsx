@@ -134,6 +134,19 @@ describe("the workload section", () => {
     );
   });
 
+  it("names no node, nor its identifier, when the nodes are not readable, in the sentence and in the detail of the export [US-3510] [WF-ADM-0110-A]", () => {
+    const asked = { basis: "marked_remaining", revision: undefined, orgNode: ORG_NODE } as const;
+    const none = section({ workload: EMPTY, asked, orgNodes: undefined });
+    expect(text(none)).toContain(
+      "No role of the node “an organisation node” or of its descendants has a load on this basis.",
+    );
+    expect(none).not.toContain(ORG_NODE);
+    const chart = section({ asked, orgNodes: undefined });
+    expect(chart).toContain("Load by role and by month");
+    expect(chart).not.toContain(ORG_NODE);
+    expect(chart).not.toContain("unknown node");
+  });
+
   it("lists the nodes in the order of the tree the API gives, each set in by its depth, the root not at all", () => {
     const page = section({});
     const labels = [...page.matchAll(/<option value="01926f3a[^"]*47\d"[^>]*>(.*?)<\/option>/g)];

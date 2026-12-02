@@ -39,7 +39,6 @@ const PERMISSIONS = [
   "estimate.read",
   "remaining.read",
   "risks.read",
-  "project_indicators.read",
 ] as const;
 
 const ROLES = [
@@ -53,6 +52,17 @@ const SCREENS = [
   ["remaining", "Estimation du reste à engager"],
   ["workload", "Plan de charge"],
   ["risks", "Gestion des risques"],
+] as const;
+
+// The choices the reference data would fill, which the screens offer none of without it: the scale
+// of the hours of the planning, the choice of a role or of a category of the estimate, of the
+// remaining and of the risks. Said by their accessible names.
+const WITHOUT_CHOICES = [
+  ["planning", "img", /Échelle en heures travaillées/],
+  ["estimate", "combobox", /^(Rôle|Catégorie)$/],
+  ["remaining", "combobox", /^(Rôle|Catégorie)$/],
+  ["risks", "combobox", /^Catégorie/],
+  ["workload", "combobox", /Nœud d’organisation/],
 ] as const;
 
 let administrator: Administrator;
@@ -98,6 +108,14 @@ test("an account that consults no reference data opens the planning, the estimat
           screen.getByRole("heading", { name: /introuvable|erreur/i }),
           leaf,
         ).toHaveCount(0);
+      }
+      for (const [leaf, role, name] of WITHOUT_CHOICES) {
+        await openHydrated(screen, `${seeded.revision}/${leaf}`);
+        await expect(
+          screen.getByRole("main").getByRole("heading", { level: 1 }),
+          leaf,
+        ).toBeVisible({ timeout: WORKING });
+        await expect(screen.getByRole(role, { name }), leaf).toHaveCount(0);
       }
       // The workload shows its choices, and not the filter by node, which the nodes it may not
       // read would fill.

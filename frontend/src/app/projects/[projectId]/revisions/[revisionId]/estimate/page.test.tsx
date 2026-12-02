@@ -265,8 +265,10 @@ describe("the reference data the estimate is entered from", () => {
     };
     const grid = await estimateFor("me");
     expect(grid).toBeDefined();
-    expect(grid?.reference.roles ?? []).toEqual([]);
-    expect(grid?.reference.categories ?? []).toEqual([]);
+    // The screen is rendered, its reference handed with neither list: nothing invented.
+    expect(grid?.reference).toBeDefined();
+    expect(grid?.reference.roles).toBeUndefined();
+    expect(grid?.reference.categories).toBeUndefined();
   });
 
   it("ignores `include_inactive` in the address, the permissions of the reference alone deciding what its lists read (#3076)", async () => {

@@ -261,8 +261,8 @@ export function WorkloadSection(props: WorkloadSectionProps) {
     asked.orgNode === undefined
       ? undefined
       : orgNodes === undefined
-        ? // Nodes not readable: the address's identifier is all there is to say of the filter.
-          asked.orgNode
+        ? // Nodes not readable: no name nor identifier of the node is shown, none is invented.
+          t("workload.anOrgNode")
         : (orgNodes.find((each) => each.org_node_id === asked.orgNode)?.label ??
           t("workload.unknownOrgNode"));
   return (

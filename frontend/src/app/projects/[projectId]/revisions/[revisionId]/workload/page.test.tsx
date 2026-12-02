@@ -410,7 +410,9 @@ describe("the screen of the workload of a project", () => {
       ...server.answers,
       "GET /reference/org-nodes": { problem: { code: "NOT_FOUND", status: 404 } },
     };
-    await WorkloadPage(at({ org_node_id: ORG_NODE })).then((page) => html(page));
+    const page = html(await WorkloadPage(at({ org_node_id: ORG_NODE })));
+    expect(page).not.toContain(ORG_NODE);
+    expect(page).not.toContain("unknown node");
     expect(queryOf(WORKLOAD_ROUTE)).toEqual({
       basis: "current_remaining",
       org_node_id: ORG_NODE,

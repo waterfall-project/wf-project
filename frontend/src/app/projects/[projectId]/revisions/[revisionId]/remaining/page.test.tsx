@@ -440,8 +440,8 @@ describe("the screen of the remaining to commit", () => {
     };
     await remainingAt();
     expect(handed).toHaveLength(1);
-    expect(handed[0]?.entry?.roles ?? []).toEqual([]);
-    expect(handed[0]?.entry?.categories ?? []).toEqual([]);
+    // The grid is rendered, editable, with no entry of lines to create: no role, no category.
+    expect(handed[0]?.entry).toBeUndefined();
     expect(handed[0]?.editable).toBe(true);
   });
 

@@ -1197,6 +1197,7 @@
     "unnamedRevision": "Unnamed marked revision",
     "orgNode": "Organisation node and its descendants",
     "allOrgNodes": "All nodes",
+    "anOrgNode": "an organisation node",
     "unknownOrgNode": "unknown node",
     "chooseMarkedRevision": "Choose a marked revision",
     "reading": "Basis: {basis} — revision “{revision}”",

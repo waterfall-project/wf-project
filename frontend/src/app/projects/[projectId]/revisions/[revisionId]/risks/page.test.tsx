@@ -813,6 +813,19 @@ describe("the commands of the risks", () => {
     expect(handed?.subprojects.length).toBeGreaterThan(0);
     expect(handed?.tasks.map(({ label }) => label)).toContain("Études de détail");
   });
+
+  it("hands the form no category to choose the provision among, the sub-projects and the tasks kept, when the service answers 404 to the categories [US-3510] [WF-ADM-0110-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      [CATEGORIES]: { problem: { code: "NOT_FOUND", status: 404 } },
+    };
+    await risksAt({ risk: CABLING });
+    const handed = details.props.at(-1)?.options;
+    expect(handed).toBeDefined();
+    expect(handed?.categories).toEqual([]);
+    expect(handed?.subprojects.length).toBeGreaterThan(0);
+    expect(handed?.tasks.length).toBeGreaterThan(0);
+  });
 });
 
 describe("the note of the mock-up on the risks", () => {
