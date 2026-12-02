@@ -6,7 +6,9 @@ Its identity is the project's (``risk``), its evaluation the revision's (``risk_
 probability, the state, the own estimate and the provision line the revision read holds
 (WF-RIS-0030). Its severity is the one its evaluation recorded in that revision: the gap of the
 totals of its own estimate and of its base, written at each write of the own estimate, never
-computed at the reading (``recorded_severity``, WF-RIS-0010; EP-30, "La gravité et la provision").
+computed at the reading — and, occurred, its cost at occurrence in the revision where it occurred
+and in those that follow (``recorded_severity``, WF-RIS-0010; EP-30, "La gravité et la
+provision").
 What is computed is computed at the reading:
 
 - its provision: identified, the severity weighted by the probability, to the cent, never below
@@ -66,11 +68,17 @@ NOUGHT = Decimal("0.00")
 
 
 def recorded_severity(evaluation: RiskEvaluation) -> Decimal:
-    """Give the severity an evaluation recorded, signed; nought where none was recorded.
+    """Give the severity of an evaluation, signed; nought where none was recorded.
 
-    Written at each write of the own estimate (``follow_own_estimate``), nought at the declaration
-    (EP-30, "La gravité et la provision").
+    Identified or dismissed, the one recorded at each write of the own estimate
+    (``follow_own_estimate``), nought at the declaration. Occurred, its cost at occurrence: the
+    own estimate it was recorded from is consumed, the revisions after the one where the risk
+    occurred do not take it up, and the severity such a risk keeps is that cost, wherever it is read
+    (WF-RIS-0010, #4400; EP-30, "La gravité et la provision"). One rule, for the register, its
+    filter and its sort, the matrix and the share of the base.
     """
+    if evaluation.occurrence_cost is not None:
+        return evaluation.occurrence_cost
     return NOUGHT if evaluation.severity is None else evaluation.severity
 
 
@@ -276,6 +284,8 @@ def _cell(
     """Place a probability and a severity in the matrix of the reference settings (WF-REF-0160).
 
     The severity as a share of the base of the project; on a base of nought, at the lowest level.
+    A negative share, an opportunity's, is under the first bound: the lowest level too, in the cell
+    of its probability, where the matrix counts it (WF-RIS-0040, WF-REF-0160).
     """
     probability, severity = values
     matrix = context.matrix

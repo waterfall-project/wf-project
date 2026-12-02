@@ -256,6 +256,53 @@ def test_the_own_estimate_is_merged_in_the_revision_it_occurred_in_and_the_next_
     assert STUDY in labels(ready.main(following["revision_id"]))
 
 
+@pytest.mark.requirement("WF-RIS-0010-A")
+def test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the_next_revision(
+    ready: Occurring, worker: Worker
+) -> None:
+    # « Un risque survenu dont le devis propre totalisait 200 présente une gravité de 200 dans la
+    # révision suivante, qui ne reprend pas ce devis. » (#4400): the severity of the risk occurred
+    # is its cost at occurrence, in the revision where it occurred and in the next, at the register,
+    # at its filter and its sort, and as a share of the base in the matrix.
+    assert occurred(ready, worker)["status"] == "succeeded"
+    # The column of the severity recorded is brought out of step with the cost at occurrence — the
+    # own estimate consumed no longer explains it, as in the case #4400 reports —, so that a reading
+    # of the column, not of the cost, fails here; the next revision copies it as it is.
+    with ready.project.stage.owner.begin() as connection:
+        connection.execute(
+            update(RiskEvaluation)
+            .where(
+                RiskEvaluation.risk_id == UUID(ready.risk["risk_id"]),
+                RiskEvaluation.revision_id == UUID(ready.revision["revision_id"]),
+            )
+            .values(severity=Decimal("0.00"))
+        )
+    where = ready.risks.risk(ready.risk)
+    assert (where["state"], where["severity"], where["occurrence_cost"]) == (
+        "occurred",
+        "200.00",
+        "200.00",
+    )
+    mark(ready.project.stage, ready.revision, "v2.0")
+    following = ready.risks.revision()
+    assert ready.own(following["revision_id"]) == []
+    base = f"{PROJECTS}/{ready.project.project_id}/risks"
+    revision = f"revision_id={following['revision_id']}"
+    for query in ("", "&severity_min=200&severity_max=200", "&sort_by=severity&sort_order=desc"):
+        listed = ready.api.get(f"{base}?{revision}{query}", headers=ready.risks.headers)
+        assert listed.status_code == 200, listed.text
+        risks = {each["risk_id"]: each for each in listed.json()["items"]}
+        assert risks[ready.risk["risk_id"]]["severity"] == "200.00", query
+    kept = ready.api.get(f"{base}?{revision}&severity_min=201", headers=ready.risks.headers)
+    assert ready.risk["risk_id"] not in {each["risk_id"] for each in kept.json()["items"]}
+    drawn = ready.api.get(f"{base}/matrix?{revision}", headers=ready.risks.headers)
+    assert drawn.status_code == 200, drawn.text
+    point = next(each for each in drawn.json()["points"] if each["risk_id"] == where["risk_id"])
+    assert point["severity_amount"] == "200.00"
+    assert point["severity_ratio"]["is_computable"] is True
+    assert Decimal(point["severity_ratio"]["value"]) > 0
+
+
 @pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occurring) -> None:
     # One of the three values changed since the read: the counter of the main structure (a task

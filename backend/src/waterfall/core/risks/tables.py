@@ -213,7 +213,10 @@ class RiskEvaluation(Stamped):
     occurrence_cost: Mapped[Decimal | None] = mapped_column(Numeric(AMOUNT_PRECISION, AMOUNT_SCALE))
     # The severity recorded, signed: the gap of the re-estimated totals of the own estimate and of
     # its base, written at each write of the own estimate and at each update, never computed at a
-    # reading (EP-30, "La gravité et la provision"); null until the story that writes it.
+    # reading (EP-30, "La gravité et la provision"); null until the story that writes it. Of a risk
+    # that occurred the column is not what is read: its cost at occurrence is (#4400), so every
+    # reading goes through ``reading.recorded_severity``, never ``evaluation.severity``; only the
+    # writes (follow_own_estimate, the review history, the copy of a revision) touch the column.
     severity: Mapped[Decimal | None] = mapped_column(Numeric(AMOUNT_PRECISION, AMOUNT_SCALE))
     # What an occurrence froze (EP-30, "La survenance"): the share of the cost at occurrence that
     # does not hold to the lines it added, and the earned value it brought, signed.
