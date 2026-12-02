@@ -139,3 +139,40 @@ test("declares a risk occurred against the service: the report, the task succeed
     await calls.dispose();
   }
 });
+
+test("shows the report of the occurrence before confirming, as the project manager of the project, and abandons without writing @shared [US-3540] [WF-RIS-0060-A] [WF-IHM-0110-A]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { risks } = await identifyRisk(
+      page,
+      browser,
+      calls,
+      manager,
+      "Risque abandonné",
+      "Grue abandonnée",
+    );
+    // The account of the run is the project manager of the project it created: the command is
+    // offered, and the report of the diff is read before anything is confirmed.
+    await openHydrated(page, risks);
+    await page.getByRole("link", { name: "Grue abandonnée" }).click();
+    const detail = page.getByRole("region", { name: "Grue abandonnée" });
+    await detail.getByRole("button", { name: "Déclarer survenu" }).click();
+    const declare = detail.getByRole("form", { name: "Déclarer survenu" });
+    await expect(declare.getByRole("table", { name: /écarts/i })).toBeVisible({
+      timeout: WORKING,
+    });
+    // Abandoned: the form closes and nothing is declared.
+    await declare.getByRole("button", { name: "Annuler" }).click();
+    await expect(declare).toBeHidden();
+    await expect(detail.getByText(/est confiée/)).toBeHidden();
+  } finally {
+    await calls.dispose();
+  }
+});
