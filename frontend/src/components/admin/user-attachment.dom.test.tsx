@@ -63,7 +63,7 @@ afterEach(() => {
 /** The button of the attachment of an account, by the name the account bears. */
 function listOf(name: string): HTMLElement {
   return within(grid()).getByRole("button", {
-    name: `Rattachement de «\u00A0${name}\u00A0»`,
+    name: new RegExp(`^Rattachement de «\u00A0${name}\u00A0» : `),
   });
 }
 

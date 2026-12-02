@@ -417,7 +417,7 @@ export function AttachmentCell({
             size="sm"
             tabIndex={-1}
             {...{ [CELL_COMMAND]: "" }}
-            aria-label={command}
+            aria-label={t("attachUserTo", { name, node: shown ?? t("noOrgNode") })}
             aria-haspopup="listbox"
             aria-busy={busy}
             {...(busy ? { "aria-disabled": true } : {})}
