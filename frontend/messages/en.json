@@ -3478,12 +3478,10 @@
       "write": "Edit actual costs"
     },
     "project_indicators": {
-      "read": "View project indicators",
-      "write": "Edit project indicators"
+      "read": "View project indicators"
     },
     "lifecycle": {
-      "read": "View the project lifecycle",
-      "write": "Edit the project lifecycle"
+      "read": "View the project lifecycle"
     },
     "project_create": "Create a project",
     "revision_mark": "Mark a revision",
@@ -3588,6 +3586,14 @@
         "function_write": "Edit a function",
         "irreversible": "Irreversible action",
         "structuring": "Structuring permission"
+      }
+    },
+    "RetiredPermissionCode": {
+      "lifecycle": {
+        "write": "Edit the project lifecycle"
+      },
+      "project_indicators": {
+        "write": "Edit project indicators"
       }
     },
     "Backup": {

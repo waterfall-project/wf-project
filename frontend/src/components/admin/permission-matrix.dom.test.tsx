@@ -186,6 +186,16 @@ describe("the matrix of the permissions", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("offers the indicators of a project and its life cycle the one cell to consult, as the other functions that are read only [US-3530] [WF-ADM-0100-A]", () => {
+    const codes = ["project_indicators.read", "lifecycle.read"];
+    rendered(<Written permissions={windowOf(...codes)} roles={roles} />);
+    const rows = screen.getAllByRole("rowheader").map((each) => each.textContent);
+    expect(rows).toContain("Consulter les indicateurs projets");
+    expect(rows).toContain("Consulter le cycle de vie du projet");
+    expect(rows.join("|")).not.toMatch(/Modifier/u);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(codes.length * roles.length);
+  });
+
   /**
    * A function of one permission, one of two, and the actions outside any function: every shape.
    */

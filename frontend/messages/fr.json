@@ -3478,12 +3478,10 @@
       "write": "Modifier les coûts réels"
     },
     "project_indicators": {
-      "read": "Consulter les indicateurs projets",
-      "write": "Modifier les indicateurs projets"
+      "read": "Consulter les indicateurs projets"
     },
     "lifecycle": {
-      "read": "Consulter le cycle de vie du projet",
-      "write": "Modifier le cycle de vie du projet"
+      "read": "Consulter le cycle de vie du projet"
     },
     "project_create": "Créer un projet",
     "revision_mark": "Marquer une révision",
@@ -3588,6 +3586,14 @@
         "function_write": "Modification d’une fonction",
         "irreversible": "Action irréversible",
         "structuring": "Permission structurante"
+      }
+    },
+    "RetiredPermissionCode": {
+      "lifecycle": {
+        "write": "Modifier le cycle de vie du projet"
+      },
+      "project_indicators": {
+        "write": "Modifier les indicateurs projets"
       }
     },
     "Backup": {

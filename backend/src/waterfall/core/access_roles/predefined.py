@@ -68,11 +68,13 @@ PROJECT_MANAGER = (
             "remaining",
             "risks",
             "actual_costs",
-            "project_indicators",
-            "lifecycle",
         )
         for level in ("read", "write")
     ),
+    # The indicators of a project and its lifecycle are read only: the exit from the lifecycle is
+    # declared under ``project_exit`` (WF-ADM-0100; EP-29, US-3530).
+    "project_indicators.read",
+    "lifecycle.read",
     "revision_mark",
     "revision_abandon",
     "reference_designate",
@@ -153,9 +155,7 @@ CONSULTATION: dict[str, bool] = {
     "actual_costs.read": True,
     "actual_costs.write": False,
     "project_indicators.read": True,
-    "project_indicators.write": False,
     "lifecycle.read": True,
-    "lifecycle.write": False,
     "revision_mark": False,
     "revision_abandon": False,
     "reference_designate": False,

@@ -1019,9 +1019,7 @@ class PermissionCode(StrEnum):
     actual_costs_read = "actual_costs.read"
     actual_costs_write = "actual_costs.write"
     project_indicators_read = "project_indicators.read"
-    project_indicators_write = "project_indicators.write"
     lifecycle_read = "lifecycle.read"
-    lifecycle_write = "lifecycle.write"
     revision_mark = "revision_mark"
     revision_abandon = "revision_abandon"
     reference_designate = "reference_designate"
@@ -1766,6 +1764,11 @@ class AuditUserField(StrEnum):
     org_node_id = "org_node_id"
 
 
+class RetiredPermissionCode(StrEnum):
+    project_indicators_write = "project_indicators.write"
+    lifecycle_write = "lifecycle.write"
+
+
 class AuditAccessRole(ContractModel):
     access_role_id: Uuid
     label: str
@@ -1824,19 +1827,19 @@ class AuditParams(ContractModel):
         ),
     ] = None
     permissions: Annotated[
-        list[PermissionCode] | None,
+        list[PermissionCode | RetiredPermissionCode] | None,
         Field(
-            description="`access_role_create`: the permissions of the role created, in the order of the catalogue."
+            description="`access_role_create`: the permissions of the role created, in the order of the catalogue. An inscription written before version 1.1.0 may cite a code withdrawn since (`RetiredPermissionCode`), as may the two lists of a modification: the journal is not rewritten (WF-SEC-0030, #3975)."
         ),
     ] = None
     permissions_granted: Annotated[
-        list[PermissionCode] | None,
+        list[PermissionCode | RetiredPermissionCode] | None,
         Field(
             description="`access_role_update`: the permissions that the modification granted to the role, in the order of the catalogue; empty if it granted none."
         ),
     ] = None
     permissions_withdrawn: Annotated[
-        list[PermissionCode] | None,
+        list[PermissionCode | RetiredPermissionCode] | None,
         Field(
             description="`access_role_update`: the permissions that the modification withdrew from the role, in the order of the catalogue; empty if it withdrew none."
         ),

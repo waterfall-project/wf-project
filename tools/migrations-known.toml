@@ -181,6 +181,18 @@ tests = [
 ]
 cause = "établie : 0030 et 0043 ajoutent au catalogue des permissions des codes hors de l'énumération du contrat de v0.3.0, dont GET /permissions répond 500"
 
+# #5512 : 0061 retire `lifecycle.write` et `project_indicators.write` du catalogue des permissions ;
+# les rôles prédéfinis de v0.3.0 les accordent encore, et sa création d'un rôle refuse un code inconnu.
+[[known]]
+version = "v0.3.0"
+part = "tests"
+issue = "#5512"
+tests = [
+  "tests/test_access_roles_guard.py::test_the_platform_creates_the_predefined_roles_and_inscribes_them_as_itself",
+]
+message = "VALIDATION_FAILED"
+cause = "établie : 0061 retire lifecycle.write et project_indicators.write du catalogue, que les rôles prédéfinis de v0.3.0 accordent encore : create_role répond VALIDATION_FAILED"
+
 # --- backup : une sauvegarde de v0.3.0 restaurée puis migrée par la branche --------------------
 
 # #5092 : 0047 supprime les 5 lignes de coûts réels du témoin de v0.3.0 importées sous un
