@@ -353,3 +353,11 @@ def test_an_occurred_risk_is_read_at_its_cost_at_occurrence_in_the_register_and_
     mark(project.stage, project.tree.revision)
     following = risks.revision()
     assert risks.risk(risk, following["revision_id"])["severity"] == "250.00"
+    revision = f"?revision_id={following['revision_id']}"
+    assert [each["severity"] for each in register(risks, f"{revision}&severity_min=250")] == [
+        "250.00"
+    ]
+    assert [
+        each["severity"]
+        for each in register(risks, f"{revision}&sort_by=severity&sort_order=desc")
+    ][0] == "250.00"
