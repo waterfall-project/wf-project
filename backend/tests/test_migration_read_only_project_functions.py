@@ -56,7 +56,8 @@ def catalogue_and_grants(engine: Engine) -> tuple[Catalogue, Grants]:
             .join(AccessRolePermission, AccessRolePermission.access_role_id == AccessRole.id)
             .join(Permission, Permission.id == AccessRolePermission.permission_id)
         ).all()
-    return [tuple(row) for row in catalogue], {(label, code) for label, code in grants}
+    rows = [(code, kind, fbs_code, position) for code, kind, fbs_code, position in catalogue]
+    return rows, {(label, code) for label, code in grants}
 
 
 def journal(engine: Engine) -> list[tuple[str, dict[str, object]]]:
