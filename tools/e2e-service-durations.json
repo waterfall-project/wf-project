@@ -11,6 +11,7 @@
   "[service] › service/identity-sync.spec.ts": 9.3,
   "[service] › service/import-trace.spec.ts": 25.0,
   "[service] › service/login-theme.spec.ts": 13.5,
+  "[service] › service/no-reference-reader.spec.ts": 10.6,
   "[service] › service/password.spec.ts": 15.5,
   "[service] › service/planning-readers.spec.ts": 29.2,
   "[service] › service/portfolio-manager.spec.ts": 6.2,
