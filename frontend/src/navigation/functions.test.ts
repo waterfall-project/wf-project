@@ -9,6 +9,7 @@ import { example } from "@/test/fixtures";
 
 import { BASE_PARAMETER, readContext } from "./context";
 import {
+  consultsAProject,
   diagnosticGroups,
   findScreen,
   functionAt,
@@ -17,6 +18,7 @@ import {
   functionOf,
   PLATFORM_FUNCTIONS,
   leafOf,
+  projectFunctionsRead,
   readableGroups,
 } from "./functions";
 
@@ -438,5 +440,40 @@ describe("the function of a code of the FBS", () => {
   it("is the function of the table under that code, or none", () => {
     expect(functionAt("FBS-1.2")?.label).toBe("functions.accessRoles");
     expect(functionAt("FBS-9.9")).toBeUndefined();
+  });
+});
+
+describe("the functions of a project a session reads [US-3520] [WF-ADM-0110-A]", () => {
+  const NINE = [
+    "revisions.read",
+    "project_settings.read",
+    "planning.read",
+    "estimate.read",
+    "remaining.read",
+    "risks.read",
+    "actual_costs.read",
+    "project_indicators.read",
+    "lifecycle.read",
+  ] as const;
+
+  it("are nine, each with its own permission to read, and open a project each [WF-ADM-0110-A]", () => {
+    expect(projectFunctionsRead(NINE).map((fn) => `${fn.permission}.read`)).toEqual(NINE);
+    for (const permission of NINE) {
+      expect(consultsAProject([permission])).toBe(true);
+    }
+  });
+
+  it("open no project to a session that holds a function outside a project or a command alone", () => {
+    expect(consultsAProject([])).toBe(false);
+    expect(consultsAProject(["audit_log.read", "project_create", "all_projects_read"])).toBe(false);
+    expect(consultsAProject(["planning.write"])).toBe(false);
+  });
+
+  it("come in the order of the table, whatever the order of the permissions", () => {
+    expect(
+      projectFunctionsRead(["lifecycle.read", "planning.read", "project_settings.read"]).map(
+        (fn) => fn.permission,
+      ),
+    ).toEqual(["project_settings", "planning", "lifecycle"]);
   });
 });

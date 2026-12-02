@@ -444,14 +444,22 @@ describe("the modification of a project", () => {
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent("ClientNon renseigné");
   });
 
-  it("opens the modification of a project whose settings the role does not read on empty fields, never undefined nor NaN [WF-ADM-0110] [US-3630]", async () => {
+  it("opens the form on empty fields when the service omits the optional attributes", async () => {
     serve();
-    // The example lists no command to modify: the one of the full project is lent to it, so that
-    // the form opens on what the role does not read.
-    const planning = {
-      ...(example("project_planning_only") as Project),
-      available_commands: witness.available_commands,
-    };
+    // Defence of the component, not an example of the contract: the schema makes these attributes
+    // optional, so a response may omit them; the form must not show undefined nor NaN.
+    const planning = Object.fromEntries(
+      Object.entries(witness).filter(
+        ([key]) =>
+          ![
+            "client",
+            "description",
+            "order_received_on",
+            "inflation_rate",
+            "win_probability",
+          ].includes(key),
+      ),
+    ) as unknown as Project;
     const form = await openModification(planning);
     for (const name of [
       "Client",
