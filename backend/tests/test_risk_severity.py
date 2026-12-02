@@ -357,7 +357,5 @@ def test_an_occurred_risk_is_read_at_its_cost_at_occurrence_in_the_register_and_
     assert [each["severity"] for each in register(risks, f"{revision}&severity_min=250")] == [
         "250.00"
     ]
-    assert [
-        each["severity"]
-        for each in register(risks, f"{revision}&sort_by=severity&sort_order=desc")
-    ][0] == "250.00"
+    ranked = register(risks, f"{revision}&sort_by=severity&sort_order=desc")
+    assert next(each["severity"] for each in ranked) == "250.00"
