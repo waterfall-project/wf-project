@@ -15,6 +15,7 @@ CHANGE = "project_settings.write"
 ASKED: dict[str, tuple[str, ...]] = {
     "listContributors": (CONSULT,),
     "setContributors": (CONSULT, CHANGE),
+    "searchContributorCandidates": (CONSULT, CHANGE),
     "listContributorSuggestions": (CONSULT,),
 }
 # The quality on its project each operation that names one asks for, evaluated by
@@ -23,5 +24,6 @@ ASKED: dict[str, tuple[str, ...]] = {
 ON_PROJECT: dict[str, str] = {
     "listContributors": "consultation",
     "setContributors": "project_manager",
+    "searchContributorCandidates": "project_manager",
     "listContributorSuggestions": "consultation",
 }

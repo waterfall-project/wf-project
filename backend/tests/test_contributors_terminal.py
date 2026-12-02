@@ -9,10 +9,11 @@ by participants, written by a project manager of the project, and refuses any ot
 from typing import TYPE_CHECKING
 
 import pytest
-from projects_support import MANAGING, PROJECTS, Scene, person, put_in_state
+from projects_support import MANAGING, PROJECTS, Person, Scene, person, put_in_state
 from projects_support import scene as make_scene
 from test_contributors import (
     CONTRIBUTOR,
+    EVENTS,
     MANAGER,
     RESCUE,
     account,
@@ -31,6 +32,16 @@ if TYPE_CHECKING:
     from support import ContractClient
 
     from waterfall.platform.database import Database
+
+
+def journal_of(api: ContractClient, auditor: Person, stage: Scene) -> list[str]:
+    """Read, as an auditor, every entry of the journal of the project, whatever its action."""
+    query = f"project_id={stage.project['project_id']}&sort_order=asc&limit=100"
+    answer = api.get(f"{EVENTS}?{query}", headers=auditor.headers)
+    assert answer.status_code == 200, answer.text
+    # One page holds it whole: the project has a few entries.
+    assert answer.json()["meta"]["total"] == len(answer.json()["items"]) > 0
+    return [entry["audit_event_id"] for entry in answer.json()["items"]]
 
 
 @pytest.fixture
@@ -112,7 +123,8 @@ def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_write
     api: ContractClient, realm: TestRealm, stage: Scene, state: str, change: str
 ) -> None:
     # Propre à l'US : retirer, changer une qualité ou inscrire un chef de projet reste refusé par
-    # 409 STATE_FORBIDS_OPERATION, project_not_terminal, rien n'est écrit.
+    # 409 STATE_FORBIDS_OPERATION, project_not_terminal, rien n'est écrit : ni la liste, ni son
+    # compteur, ni aucune entrée du journal du projet, de quelque action qu'elle soit (#5475).
     put_in_state(stage.owner, stage.project["project_id"], state)
     newcomer = account(stage.database, "Nora", "Blanc")
     manager, participant = stage.manager.user_id, stage.participant.user_id
@@ -131,6 +143,8 @@ def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_write
         "remove_and_register": [(manager, MANAGER), (other, MANAGER), (newcomer, CONTRIBUTOR)],
     }[change]
     before = kinds_of(stage)
+    auditor = person(stage.database, realm, "audit_log.read", name="Alix")
+    journal = journal_of(api, auditor, stage)
     refused = write(api, stage, stage.manager, lines, 0)
     assert refusal(refused) == (
         409,
@@ -139,7 +153,7 @@ def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_write
     )
     assert kinds_of(stage) == before
     assert read(api, stage, stage.manager)["lock_version"] == 0
-    assert managers_inscribed(api, stage.database, realm, stage) == []
+    assert journal_of(api, auditor, stage) == journal
 
 
 @pytest.mark.story("US-3580")

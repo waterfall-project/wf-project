@@ -59,6 +59,7 @@ function accounts(limit: number, kept?: GridPreferences, total = 120): ReactNode
           audit={readAuditFilters(new URLSearchParams())}
           authors={authorsOf(users.items)}
           editable={false}
+          attachable={false}
         />
       </PendingAddress>
     </NextIntlClientProvider>

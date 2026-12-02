@@ -248,7 +248,8 @@ def test_the_heaviest_are_the_risks_of_greatest_provision_each_with_its_project_
     assert {each["can_open"] for each in every["heaviest"]} == {True}
     assert every["heaviest"][1]["project_id"] == str(fabrics.in_progress.project_id)
     assert every["heaviest"][1]["label"] == "Retard du fournisseur"
-    narrow = person(database, realm, "portfolio_risks.read", name="Zoé")
+    # A consultation of a function of a project opens it to its contributor (US-3520).
+    narrow = person(database, realm, "portfolio_risks.read", "risks.read", name="Zoé")
     contribute(database, str(fabrics.in_progress.project_id), narrow, "contributor")
     body = read(api, narrow, f"?{AT}&{ALL}")
     assert {each["project_label"]: each["can_open"] for each in body["heaviest"]} == {

@@ -95,6 +95,7 @@ function userList(
     active?: boolean;
     audit?: AuditFilters;
     editable?: boolean;
+    attachable?: boolean;
   } = {},
 ) {
   return inFrench(
@@ -113,6 +114,7 @@ function userList(
       audit={filters.audit ?? NO_AUDIT}
       authors={authorsOf(shown.items)}
       editable={filters.editable ?? false}
+      attachable={filters.attachable ?? false}
     />,
   );
 }
@@ -372,7 +374,7 @@ describe("the grid of the accounts", () => {
 
   it("is filtered by node of organisation under the name of the contract, back to the first page", async () => {
     page.search = "offset=2";
-    render(userList(NO_QUERY, second));
+    render(userList(NO_QUERY, second, { attachable: true }));
     await openFilters();
     const bureau = nodes[1]?.id ?? "";
     await userEvent.selectOptions(

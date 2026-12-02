@@ -41,6 +41,7 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
+from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
 from waterfall.platform.settings import load_worker_settings
 from waterfall.platform.tasks import BackgroundTask, Task, submit
 from waterfall.worker.main import handlers
@@ -813,3 +814,37 @@ def test_an_inscription_leads_to_its_project_for_the_reader_who_opens_it_and_nam
             for project_id, (code, label) in named.items():
                 assert (found[project_id]["code"], found[project_id]["label"]) == (code, label)
                 assert found[project_id]["can_open"] is (project_id in reached)
+
+
+@pytest.mark.requirement("WF-ADM-0190-A")
+@pytest.mark.usefixtures("stage")
+@pytest.mark.parametrize("consultation", PROJECT_CONSULTATIONS)
+def test_an_inscription_leads_to_its_project_for_one_of_the_nine_consultations_alone(
+    api: ContractClient, database: Database, realm: TestRealm, consultation: str
+) -> None:
+    # « Chaque inscription mène au projet concerné lorsque l'utilisateur peut le consulter » : the
+    # project opens to its contributor, or to a reader of every project, by any one of the nine
+    # consultations of its functions (``Viewer.opens``, US-3520), and ``can_open`` says what ``GET
+    # /projects/{id}`` answers; a reader of the journal holding none of the nine opens nothing, even
+    # a contributor or a reader of every project.
+    managing = person(database, realm, *MANAGING)
+    project_id = create(api, managing, label="Premier projet", code="PRJ-001")["project_id"]
+    log = "audit_log.read"
+    contributor = person(database, realm, log, consultation)
+    everything = person(database, realm, log, consultation, ALL_PROJECTS_READ)
+    blind_contributor = person(database, realm, log)
+    blind_everything = person(database, realm, log, ALL_PROJECTS_READ)
+    contribute(database, project_id, contributor, "contributor")
+    contribute(database, project_id, blind_contributor, "contributor")
+    contribute(database, project_id, blind_everything, "contributor")
+    for who, opens in (
+        (contributor, True),
+        (everything, True),
+        (blind_contributor, False),
+        (blind_everything, False),
+    ):
+        answer = api.get(f"{PROJECTS}/{project_id}", headers=who.headers)
+        assert (answer.status_code == 200) is opens
+        items = audited(api, who.headers, actions="project_create")["items"]
+        [named] = [each["project"] for each in items if each["project"]["project_id"] == project_id]
+        assert named["can_open"] is opens

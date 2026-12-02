@@ -249,6 +249,18 @@ describe("the accounts", () => {
     expect(page).not.toContain("DT · Direction technique");
   });
 
+  it("offer the attachment of an account (its cell; the bar's « Rattacher à » is withdrawn with it) only with resource_settings.read, however users.write [US-3510] [WF-ADM-0020-A]", async () => {
+    const offered = rendered(await UsersPage(searched()));
+    expect(offered).toContain("Rattachement de");
+
+    withdrawn.permissions = ["resource_settings.read"];
+    const page = rendered(await UsersPage(searched()));
+    // Still the session that modifies the accounts: only the attachment is withdrawn.
+    expect(buttons(page)).toContain("Créer un compte local");
+    expect(page).not.toContain("Rattachement de");
+    expect(page).not.toContain("Rattacher à");
+  });
+
   it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A]", async () => {
     const manager = "01926f3a-7c00-7000-8000-000000000702";
     const chief = "01926f3a-7c00-7000-8000-000000000703";

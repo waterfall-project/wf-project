@@ -19,7 +19,7 @@ administrators but kept active under an identity that designates nobody (US-2960
 the moment its sessions were last closed — by its holder, or by its
 deactivation —, which refuses a token whose sign-in comes before it (#668, #835); the moment it
 first signed in, and the active accounts that did, among which the administrators are counted
-(WF-ADM-0120, US-3550); what its holder
+(WF-ADM-0120, US-3550); the active accounts found by their displayed name (US-3590); what its holder
 sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of
 the readings of the accounts, read and written whole, and when a reading is due (``sync_schedule``,
 WF-ADM-0070, US-3040); and the
@@ -138,6 +138,7 @@ from waterfall.core.users.sync_schedule import (
     write_sync_schedule,
 )
 from waterfall.core.users.tables import UserAccount
+from waterfall.platform.database import contains
 from waterfall.platform.errors import NOT_FOUND, ConflictError, NotFoundError
 
 if TYPE_CHECKING:
@@ -169,6 +170,7 @@ __all__ = [
     "CommandAvailability",
     "CopyAnonymized",
     "Followed",
+    "FoundAccount",
     "HeldAccount",
     "Identity",
     "IdentityChange",
@@ -240,6 +242,7 @@ __all__ = [
     "read_sync_schedule",
     "record_report",
     "refuse",
+    "search_active_accounts",
     "set_account_activation",
     "shown_preferences",
     "sync_is_due",
@@ -281,6 +284,14 @@ class AttachedAccount:
     user_id: UUID
     display_name: str | None
     org_node_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class FoundAccount:
+    """An active account a search found: its identifier and its displayed name, nothing else."""
+
+    user_id: UUID
+    display_name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,6 +435,35 @@ def active_accounts_in_nodes(
         AttachedAccount(user_id, display_name(first_name, last_name), node_id)
         for user_id, first_name, last_name, node_id in rows
         if node_id is not None
+    )
+
+
+def search_active_accounts(
+    session: Session, search: str, *, excluding: Collection[UUID], limit: int
+) -> tuple[FoundAccount, ...]:
+    """Find the active accounts whose displayed name holds the text, ``limit`` of them at most.
+
+    The displayed name is the first name then the name, compared whatever the case and the accents
+    as every search of the accounts is. An account that is deactivated, hence one that is
+    anonymised, is never found, nor is one of those ``excluding``. Sorted by name then first name,
+    as the table of the accounts is (US-3590); asking one more than needed says whether others
+    match.
+    """
+    shown = UserAccount.first_name + " " + UserAccount.last_name
+    found = session.execute(
+        select(UserAccount.id, UserAccount.first_name, UserAccount.last_name)
+        .where(
+            UserAccount.state == "active",
+            UserAccount.anonymized_at.is_(None),
+            UserAccount.id.not_in(set(excluding)),
+            contains(shown, search),
+        )
+        .order_by(UserAccount.last_name, UserAccount.first_name, UserAccount.id)
+        .limit(limit)
+    )
+    return tuple(
+        FoundAccount(user_id, f"{first_name} {last_name}")
+        for user_id, first_name, last_name in found
     )
 
 

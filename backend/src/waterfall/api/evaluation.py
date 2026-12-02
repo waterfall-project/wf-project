@@ -54,8 +54,9 @@ class Requires:
     one at least of its own, as ``RequiresProject`` does: the deposit of a file, which any of the
     four permissions of an import opens (``uploadFile``, #4423), or the readiness of the reference,
     which the creation of a project or any of the four consultations of the reference opens
-    (``getReferenceReadiness``, US-3500); the first of all is judged when the caller holds none,
-    a consultation refused so by 404.
+    (``getReferenceReadiness``, US-3500), or the list of the projects, which any of the nine
+    consultations of a function of a project opens (``listProjects``, US-3520); the first of all is
+    judged when the caller holds none, a consultation refused so by 404.
     """
 
     __slots__ = ("one_of", "permissions")
@@ -85,8 +86,9 @@ class RequiresProject:
     the project managers of the project (WF-PRJ-0060). ``one_of`` asks, after ``permissions``, for
     one at least of its own, a write of the tree that the three grids make alike
     (``StructureCommand``, #2601), or a reading of the revisions that the three grids make besides
-    the function of the revisions (US-2320): the first the caller holds is judged, the first of all
-    named when it holds none.
+    the function of the revisions (US-2320), or the opening of a project, which any of the nine
+    consultations of its functions makes (``getProject``, US-3520): the first the caller holds is
+    judged, the first of all named when it holds none.
     """
 
     __slots__ = ("manager", "one_of", "permissions")
