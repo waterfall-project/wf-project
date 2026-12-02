@@ -281,6 +281,30 @@ def test_the_report_announces_the_severity_and_the_provision_and_writes_nothing(
     assert held(api, project, risk) == before
 
 
+@pytest.mark.story("US-3090")
+def test_the_update_gives_the_own_estimate_the_start_of_the_main_structure(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-3090] (EP-30, « Tables et migrations »: « La date de début de planning d'un devis propre
+    # est celle de la structure principale, recopiée à sa naissance, à sa recomposition et à sa
+    # mise à jour »): the main structure moved to another start puts the own estimate out of date;
+    # its update gives it that start.
+    risk = designating(api, project)
+    main = state(api, project, project.tree.structure_id)
+    start = f"{YEAR + 1}-01-04"
+    moved = api.patch(
+        f"/api/v1/projects/{project.project_id}/revisions/{project.revision_id}"
+        f"/structures/{project.tree.structure_id}",
+        headers=project.stage.manager.headers,
+        json={"planning_start_on": start, "lock_version": main["lock_version"]},
+    )
+    assert moved.status_code == 200, moved.text
+    assert state(api, project, risk.structure_id)["is_up_to_date"] is False
+    answer = rebased(api, project, risk.structure_id)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["planning_start_on"] == start
+
+
 @pytest.mark.requirement("WF-RIS-0070-A")
 def test_the_update_records_what_its_report_announced_the_value_kept(
     api: ContractClient, project: Costed
