@@ -103,6 +103,10 @@ def judge_risk(session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer
     After those of the project: a risk that is not identified (``risk_identified``), and, without a
     current revision, the permission to create it (``may_create_revision``). Give the risk read in
     the revision the occurrence is judged in.
+
+    It does not judge the quality of the requester: ``kind`` is fixed to ``PROJECT_MANAGER`` for
+    that reason. The report, a read open to a participant, passes here as well; the quality is
+    judged by ``submit_occurrence_task``, under the lock, for the confirmation alone (WF-PRJ-0060).
     """
     found = read_found(session, project_id, risk_id, None)
     current = project_facts(session, project_id).current_revision_id is not None

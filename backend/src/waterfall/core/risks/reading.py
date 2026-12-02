@@ -34,7 +34,12 @@ from waterfall.core.estimate.interface import (
     structure_amounts,
 )
 from waterfall.core.planning.interface import bearing_of
-from waterfall.core.projects.interface import contributor_kind, project_facts, subproject_labels
+from waterfall.core.projects.interface import (
+    NOBODY,
+    contributor_kind,
+    project_facts,
+    subproject_labels,
+)
 from waterfall.core.revisions.interface import marked_revisions_at, read_revision_for
 from waterfall.core.risk_settings.interface import level_of, zone_of
 from waterfall.core.risks.commands import (
@@ -257,7 +262,8 @@ def read_context(
         bases={each: risk_base(session, project_id, each) for each in revisions},
         reestimated={each: occurred_amounts(session, project_id, each) for each in occurred},
         reviews=_reviews(session, project_id, marked, founds),
-        kind=contributor_kind(session, project_id, viewer.user_id),
+        # Nobody is no contributor: the portfolio, which reads for none, does not ask.
+        kind=None if viewer == NOBODY else contributor_kind(session, project_id, viewer.user_id),
     )
 
 
