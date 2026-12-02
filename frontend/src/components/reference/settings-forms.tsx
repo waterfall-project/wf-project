@@ -397,6 +397,7 @@ function SettingsWriter<Settings extends Versioned>({
   saved,
   form: Form,
   place,
+  offered = () => true,
   children,
 }: {
   readonly settings: Settings;
@@ -412,6 +413,11 @@ function SettingsWriter<Settings extends Versioned>({
   readonly place?:
     | { readonly kind: "card"; readonly title: string; readonly icon: LucideIcon }
     | { readonly kind: "screen"; readonly screen: SettingsScreen };
+  /**
+   * Whether the form has a field to draw for the settings shown: when it has none (a document of a
+   * role that does not read them), the command is not offered rather than offered and inert.
+   */
+  readonly offered?: (settings: Settings) => boolean;
   readonly children: (shown: Settings) => ReactNode;
 }) {
   const [answered, setAnswered] = useState<Settings>();
@@ -428,29 +434,30 @@ function SettingsWriter<Settings extends Versioned>({
   const why = useId();
   const shown =
     answered !== undefined && answered.lock_version > settings.lock_version ? answered : settings;
-  const modify = (variant: "default" | "outline") => (
-    <Button
-      ref={trigger}
-      aria-haspopup="dialog"
-      type="button"
-      variant={variant}
-      size="sm"
-      aria-disabled={writing ? true : undefined}
-      aria-busy={writing}
-      aria-describedby={writing ? why : undefined}
-      className={UNAVAILABLE}
-      onClick={() => {
-        if (writing) {
-          return;
-        }
-        openings.current += 1;
-        setEditing({ settings: shown, opening: openings.current });
-      }}
-    >
-      <Pencil aria-hidden="true" />
-      {command}
-    </Button>
-  );
+  const modify = (variant: "default" | "outline") =>
+    !offered(shown) ? null : (
+      <Button
+        ref={trigger}
+        aria-haspopup="dialog"
+        type="button"
+        variant={variant}
+        size="sm"
+        aria-disabled={writing ? true : undefined}
+        aria-busy={writing}
+        aria-describedby={writing ? why : undefined}
+        className={UNAVAILABLE}
+        onClick={() => {
+          if (writing) {
+            return;
+          }
+          openings.current += 1;
+          setEditing({ settings: shown, opening: openings.current });
+        }}
+      >
+        <Pencil aria-hidden="true" />
+        {command}
+      </Button>
+    );
   // What the last write did, said beside the command, and the wait that holds it.
   const note = (
     <>
@@ -529,6 +536,7 @@ export function RiskSettings({ settings }: { readonly settings: ReferenceSetting
       saved={t("saved")}
       form={RiskForm}
       place={{ kind: "screen", screen: "risk_settings" }}
+      offered={(shown) => shown.risk_matrix !== undefined}
     >
       {(shown) => (
         <>
@@ -557,6 +565,7 @@ export function IndicatorSettings({ settings }: { readonly settings: ReferenceSe
       saved={t("saved")}
       form={IndicatorForm}
       place={{ kind: "screen", screen: "indicator_settings" }}
+      offered={(shown) => shown.index_thresholds !== undefined}
     >
       {(shown) => (
         <>

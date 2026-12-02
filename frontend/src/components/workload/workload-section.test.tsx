@@ -20,6 +20,23 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+// The detail of the export is drawn in the image of the chart only: the chart shows it in a
+// paragraph of its own, in front of the real one, so that a test reads what it says.
+vi.mock("./workload-chart", async (original) => {
+  const actual = await original<typeof import("./workload-chart")>();
+  const { createElement, Fragment } = await import("react");
+  return {
+    ...actual,
+    WorkloadChart: (props: Parameters<typeof actual.WorkloadChart>[0]) =>
+      createElement(
+        Fragment,
+        null,
+        createElement("p", { "data-export-detail": "" }, props.provenance.detail),
+        createElement(actual.WorkloadChart, props),
+      ),
+  };
+});
+
 type Revision = components["schemas"]["Revision"];
 type OrgNode = components["schemas"]["OrgNode"];
 
@@ -143,6 +160,9 @@ describe("the workload section", () => {
     expect(none).not.toContain(ORG_NODE);
     const chart = section({ asked, orgNodes: undefined });
     expect(chart).toContain("Load by role and by month");
+    // The detail of the export says the node in words, which is what the absence of the identifier
+    // is a witness of.
+    expect(text(chart)).toContain("Organisation node and its descendants: an organisation node");
     expect(chart).not.toContain(ORG_NODE);
     expect(chart).not.toContain("unknown node");
   });
