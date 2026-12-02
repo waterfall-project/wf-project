@@ -43,6 +43,7 @@ from waterfall.api.evaluation import IDENTIFIER, Acting, RequiresProject
 from waterfall.api.nodes import Placed, Writing
 from waterfall.api.projects import viewer_of
 from waterfall.api.revisions import CONSULT, REVISION, structure_body
+from waterfall.api.wire import money_of
 from waterfall.core.access_roles.interface import require_project
 from waterfall.core.planning.interface import Place, rebase_differential
 from waterfall.core.revisions.interface import is_own_estimate, read_cost_structure, rebase_report
@@ -97,11 +98,6 @@ class RequiresByNature(RequiresProject):
             require_project(session, actor, project_id, *asked)
 
 
-def _money(value: Decimal | None) -> str | None:
-    """Give an amount as the contract writes it, to the cent; none for none."""
-    return None if value is None else f"{value:.2f}"
-
-
 @router.get(
     REBASE,
     operation_id="getStructureRebaseReport",
@@ -130,8 +126,8 @@ def get_rebase_report(
             "structure_lock_version": report.structure_lock_version,
             "differences": list(report.found.differences),
             "refusals": list(report.found.refusals),
-            "severity": _money(severity),
-            "provision_amount": _money(provision),
+            "severity": None if severity is None else money_of(severity),
+            "provision_amount": None if provision is None else money_of(provision),
         }
     ).model_dump(mode="json", exclude_unset=True)
 

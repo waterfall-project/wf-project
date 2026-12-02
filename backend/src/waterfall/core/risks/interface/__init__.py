@@ -152,6 +152,9 @@ from waterfall.core.risks.rebasing import (
     OwnEstimateRebaseReport as OwnEstimateRebaseReport,
 )
 from waterfall.core.risks.rebasing import (
+    OwnEstimateRecordError as OwnEstimateRecordError,
+)
+from waterfall.core.risks.rebasing import (
     own_estimate_rebase_report as own_estimate_rebase_report,
 )
 from waterfall.core.risks.sharing import write_shares

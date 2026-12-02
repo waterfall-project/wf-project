@@ -37,12 +37,24 @@ from waterfall.core.risks.reading import (
 
 if TYPE_CHECKING:
     from decimal import Decimal
+    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface import Place
     from waterfall.core.revisions.interface import RebaseReport
     from waterfall.platform.audit import Act
+
+
+class OwnEstimateRecordError(RuntimeError):
+    """The update of an own estimate recorded no evaluation: a defect, never a refusal.
+
+    Raised by ``own_estimate_rebase_report`` when the savepoint of an update that no reason
+    refuses holds no evaluation of the risk to read, so that a null severity means a refusal alone.
+    """
+
+    def __init__(self, structure_id: UUID) -> None:
+        super().__init__(f"the update of the own estimate {structure_id} recorded no evaluation")
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,14 +77,18 @@ def own_estimate_rebase_report(session: Session, place: Place, act: Act) -> OwnE
     """
     project_id, revision_id = place.project_id, place.revision_id
 
-    def recorded() -> tuple[Decimal, Decimal] | None:
-        """Read the severity and the provision the update recorded, as ``getRisk`` reads them."""
+    def recorded() -> tuple[Decimal, Decimal]:
+        """Read the severity and the provision the update recorded, as ``getRisk`` reads them.
+
+        An update that was not refused has recorded them: a risk or an evaluation missing is a
+        defect, not a report without figures, which only a refusal gives.
+        """
         risk_id = structure_facts(session, project_id, place.structure_id, lock=False).risk_id
-        if risk_id is None:
-            return None
-        evaluation = evaluation_of(session, project_id, risk_id, revision_id)
-        if evaluation is None:
-            return None
+        evaluation = (
+            None if risk_id is None else evaluation_of(session, project_id, risk_id, revision_id)
+        )
+        if risk_id is None or evaluation is None:
+            raise OwnEstimateRecordError(place.structure_id)
         share = reference_share(session, project_id, risk_id)
         return recorded_severity(evaluation), provision_read(evaluation, share)
 

@@ -30,7 +30,7 @@ from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.projects import viewer_of
 from waterfall.api.queries import Search, read_list, refuse_query
 from waterfall.api.risks import authors_of, described
-from waterfall.api.wire import text_of
+from waterfall.api.wire import money_of, text_of
 from waterfall.core.cost_settings.interface import Page
 from waterfall.core.risks.interface import (
     Bounds,
@@ -178,11 +178,6 @@ def register_filters(
     )
 
 
-def _money(value: Decimal) -> str:
-    """Give an amount as the contract writes it: to the cent."""
-    return f"{value:.2f}"
-
-
 def register_query(
     filters: Annotated[RiskFilters, Depends(register_filters)],
     query: Annotated[RegisterQuery, Query()],
@@ -216,11 +211,11 @@ def get_risks(
             for view in read.risks
         ],
         "totals": {
-            "identified": _money(totals.identified),
-            "occurred": _money(totals.occurred),
-            "dismissed": _money(totals.dismissed),
-            "total": _money(totals.total),
-            "reserve": _money(totals.reserve),
+            "identified": money_of(totals.identified),
+            "occurred": money_of(totals.occurred),
+            "dismissed": money_of(totals.dismissed),
+            "total": money_of(totals.total),
+            "reserve": money_of(totals.reserve),
         },
         "meta": PaginationMeta(limit=page.limit, offset=page.offset, total=read.total).model_dump(
             mode="json"
@@ -256,9 +251,9 @@ def _point(point: MatrixPoint) -> dict[str, object]:
         "risk_id": str(point.risk_id),
         "label": point.label,
         "probability": text_of(point.probability),
-        "severity_amount": _money(point.severity_amount),
+        "severity_amount": money_of(point.severity_amount),
         "severity_ratio": _ratio(point.severity_ratio),
-        "provision_amount": _money(point.provision_amount),
+        "provision_amount": money_of(point.provision_amount),
         "state": point.state,
         "zone": point.zone,
     }
@@ -293,10 +288,10 @@ def get_risk_matrix(
         ],
         "points": [_point(each) for each in read.points],
         "totals": {
-            "identified": _money(totals.identified),
-            "occurred": _money(totals.occurred),
-            "dismissed": _money(totals.dismissed),
-            "total": _money(totals.total),
-            "reserve": _money(totals.reserve),
+            "identified": money_of(totals.identified),
+            "occurred": money_of(totals.occurred),
+            "dismissed": money_of(totals.dismissed),
+            "total": money_of(totals.total),
+            "reserve": money_of(totals.reserve),
         },
     }
