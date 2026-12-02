@@ -16,16 +16,14 @@ estimate pruned or consumed, which the stories of the pruning and of the occurre
 around the service.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
-from uuid import UUID
 
 import pytest
 from amendments_support import (
     contributor_with,
-    listed,
+    deleted,
     node_labelled,
-    on,
     started_marking,
 )
 from estimate_support import YEAR, Costing, Lines, costing
@@ -33,35 +31,51 @@ from history_support import link, undo, undone
 from nodes_support import entries, mark, signed_in
 from projects_support import Scene, put_in_state
 from projects_support import scene as make_scene
-from rebases_support import confirmation, rebase_path
-from risks_support import STUDY, Costed, Risks, costed
-from sqlalchemy import delete, select, update
+from rebases_support import confirmation, links_of, outline
+from risk_own_estimate_support import (
+    DESIGNATED,
+    PLANS,
+    REESTIMATED,
+    REFUSED,
+    Declared,
+    adding,
+    consumed,
+    declared,
+    designating,
+    figures,
+    found,
+    held,
+    provision_line,
+    pruned,
+    rebased,
+    reestimated,
+    refusal,
+    report,
+    sent,
+    state,
+    written_main,
+)
+from risks_support import STUDY, Costed, costed, material
 
-from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.tables import Node, Task
+from waterfall.api.contract.models import CommandCondition
 from waterfall.core.revisions.commands import (
+    OWN_ESTIMATE_WHOLE,
+    RISK_NOT_OCCURRED,
     OwnEstimateUpdate,
     RebaseState,
     RevisionState,
     rebase_conditions,
     structure_commands_of,
 )
-from waterfall.core.revisions.tables import CostStructure
+from waterfall.core.risks.commands import RISK_NOT_OCCURRED as RISK_NOT_OCCURRED_OF_THE_RISKS
 
 if TYPE_CHECKING:
-    from nodes_support import Tree
     from projects_support import Person
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
 
     from waterfall.platform.database import Database
-
-REFUSED = "STATE_FORBIDS_OPERATION"
-PLANS = "Plans"
-# What the own estimate of the first risk designates, and what the main structure re-estimates of
-# the same line after: the own estimate keeps its value (``kept``), its severity goes 100 to 50.
-DESIGNATED, REESTIMATED = "700.00", "650.00"
 
 
 @pytest.fixture
@@ -80,125 +94,6 @@ def costs(stage: Scene) -> Costing:
 def project(api: ContractClient, stage: Scene, costs: Costing) -> Costed:
     """Give the project costed at 1 000 in its current revision: Plans 600, Fabrication 400."""
     return costed(api, stage, costs)
-
-
-@dataclass(frozen=True)
-class Declared:
-    """A risk declared through the service, and the tree of its own estimate."""
-
-    risks: Risks
-    risk: dict[str, Any]
-    own: Tree
-
-    @property
-    def structure_id(self) -> str:
-        """Give the identifier of its own estimate."""
-        return str(self.risk["structure_id"])
-
-    def read(self) -> dict[str, Any]:
-        """Read the risk, in the current revision."""
-        return self.risks.risk(self.risk)
-
-
-def declared(api: ContractClient, project: Costed, label: str) -> Declared:
-    """Declare a risk at 30 % through the service; give it with the tree of its own estimate."""
-    risks = Risks(api, project)
-    risk = risks.declared(label=label)
-    return Declared(risks, risk, on(project.tree, str(risk["structure_id"])))
-
-
-def designating(api: ContractClient, project: Costed) -> Declared:
-    """Declare a risk whose own estimate carries Plans to 700: a severity of 100, 30 provisioned."""
-    risk = declared(api, project, "Plans à reprendre")
-    Lines(risk.own).changed(node_labelled(risk.own, PLANS), unit_disbursement=DESIGNATED)
-    return risk
-
-
-def adding(api: ContractClient, project: Costed) -> Declared:
-    """Declare a risk whose own estimate adds a task and a line of 200: a severity of 200."""
-    risk = declared(api, project, "Grue indisponible")
-    risk.risks.costed_in(risk.risk, "200.00")
-    return risk
-
-
-def reestimated(project: Costed, amount: str = REESTIMATED) -> None:
-    """Re-estimate Plans in the main structure, as the manager does."""
-    Lines(project.tree).changed(node_labelled(project.tree, PLANS), unit_disbursement=amount)
-
-
-def state(api: ContractClient, project: Costed, structure_id: str) -> dict[str, Any]:
-    """Read a structure as the list of its revision gives it."""
-    return next(each for each in listed(api, project) if each["structure_id"] == structure_id)
-
-
-def report(api: ContractClient, project: Costed, structure_id: str, who: Any = None) -> Any:
-    """Ask for the report of the update of a structure, as the manager by default."""
-    headers = (who or project.stage.manager).headers
-    return api.get(rebase_path(project, structure_id), headers=headers)
-
-
-def found(api: ContractClient, project: Costed, structure_id: str) -> dict[str, Any]:
-    """Read the report of the update of a structure, which must be given."""
-    answer = report(api, project, structure_id)
-    assert answer.status_code == 200, answer.text
-    return answer.json()
-
-
-def sent(project: Costed, structure_id: str, body: dict[str, Any], who: Any = None) -> Any:
-    """Send the confirmation of an update, as the manager by default; give the answer."""
-    headers = (who or project.stage.manager).headers
-    return project.tree.api.post(rebase_path(project, structure_id), headers=headers, json=body)
-
-
-def rebased(api: ContractClient, project: Costed, structure_id: str, who: Any = None) -> Any:
-    """Read the report of an update and confirm it with its counters; give the answer."""
-    return sent(project, structure_id, confirmation(found(api, project, structure_id)), who)
-
-
-def refusal(answer: Any) -> tuple[int, str, dict[str, Any]]:
-    """Give the status, the code and the parameters of a refusal."""
-    body = answer.json()
-    return answer.status_code, body["code"], body.get("params", {})
-
-
-def held(api: ContractClient, project: Costed, risk: Declared) -> dict[str, Any]:
-    """Read everything the update of an own estimate may write: structures, trees, the risk."""
-    return {
-        "structures": [
-            (each["structure_id"], each["lock_version"], each["is_up_to_date"])
-            for each in listed(api, project)
-        ],
-        "main": project.tree.read().json(),
-        "own": risk.own.read().json(),
-        "risk": risk.read(),
-    }
-
-
-def figures(risk: Declared) -> tuple[str, str]:
-    """Read the severity and the provision of a risk."""
-    read = risk.read()
-    return read["severity"], read["provision_amount"]
-
-
-def provision_line(project: Costed) -> dict[str, str]:
-    """Read the amount of each provision line of the main structure, by its label."""
-    return {
-        each["estimate_line"]["label"]: each["estimate_line"]["reestimated_amount"]
-        for each in project.tree.items()
-        if each["kind"] == "estimate_line" and each["estimate_line"]["label"].startswith("Prov")
-    }
-
-
-def written_main(project: Costed) -> dict[str, Any]:
-    """Read what is written of the main structure but its provision lines.
-
-    The counter of each task — its totals follow its lines —, and each other line entire.
-    """
-    return {
-        each["node_id"]: each["lock_version"] if each["kind"] == "task" else each
-        for each in project.tree.items()
-        if each["kind"] == "task" or not each["estimate_line"]["label"].startswith("Prov")
-    }
 
 
 # --- The state up to date -------------------------------------------------------------------------
@@ -480,38 +375,6 @@ def test_a_counter_changed_since_the_report_is_refused_and_nothing_is_written(
     assert held(api, project, risk) == before
 
 
-def pruned(project: Costed, risk: Declared) -> None:
-    """Prune an own estimate around the service, as a marking does: no base, a revision named."""
-    structure_id = UUID(risk.structure_id)
-    with project.stage.owner.begin() as connection:
-        base = connection.scalar(
-            select(CostStructure.id).where(CostStructure.differential_id == structure_id)
-        )
-        nodes = select(Node.id).where(Node.structure_id == base)
-        connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
-        connection.execute(delete(Task).where(Task.node_id.in_(nodes)))
-        connection.execute(
-            delete(Node).where(Node.structure_id == base, Node.parent_id.is_not(None))
-        )
-        connection.execute(delete(Node).where(Node.structure_id == base))
-        connection.execute(delete(CostStructure).where(CostStructure.id == base))
-        connection.execute(
-            update(CostStructure)
-            .where(CostStructure.id == structure_id)
-            .values(pruned_revision_id=project.revision_id)
-        )
-
-
-def consumed(project: Costed, risk: Declared) -> None:
-    """Consume an own estimate around the service, as the occurrence of its risk does."""
-    with project.stage.owner.begin() as connection:
-        connection.execute(
-            update(CostStructure)
-            .where(CostStructure.id == UUID(risk.structure_id))
-            .values(is_merged=True)
-        )
-
-
 @pytest.mark.story("US-3090")
 def test_a_pruned_or_consumed_own_estimate_has_no_report_nor_update_its_condition_named(
     api: ContractClient, project: Costed
@@ -575,6 +438,90 @@ def test_the_update_of_an_own_estimate_is_refused_on_a_marked_revision_and_a_ter
     assert refusal(report(api, project, risk.structure_id)) == (409, REFUSED, terminal)
 
 
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_what_the_own_estimate_adds_under_a_task_that_leaves_goes_under_its_nearest_ancestor(
+    api: ContractClient, project: Costed
+) -> None:
+    # « une tâche ou une ligne qu'il ajoute sous une tâche que la structure principale n'a plus
+    # passe sous l'ancêtre le plus proche qui reste » (WF-REV-0110, rule 3): a subtask and a line
+    # the own estimate adds under a subtask the project removed go under its parent, and the report
+    # names them.
+    main = project.tree
+    study = node_labelled(main, STUDY)
+    main.made("Relevés", parent_id=study["node_id"])
+    risk = declared(api, project, "Relevés à compléter")
+    surveys = node_labelled(risk.own, "Relevés")
+    risk.own.made("Relevés complémentaires", parent_id=surveys["node_id"])
+    Lines(risk.own).made(surveys, **material(project.costs, "Mire", "20.00"))
+    deleted(main, "Relevés", project.stage.manager)
+    read = found(api, project, risk.structure_id)
+    named = {(each["change"], each["target"], each["label"]) for each in read["differences"]}
+    assert {
+        ("kept", "task", "Relevés complémentaires"),
+        ("kept", "estimate_line", "Mire"),
+        ("removed", "task", "Relevés"),
+    } <= named
+    assert rebased(api, project, risk.structure_id).status_code == 200
+    assert [(level, label) for level, label, _ in outline(risk.own)][:4] == [
+        (1, STUDY),
+        (2, "Plans"),
+        (2, "Mire"),
+        (2, "Relevés complémentaires"),
+    ]
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_a_link_the_own_estimate_adds_to_a_task_that_leaves_is_removed_with_it(
+    api: ContractClient, project: Costed
+) -> None:
+    # « une liaison qu'il ajoute vers une tâche que la structure principale n'a plus est retirée »
+    # (WF-REV-0110, rule 4): the link from the task the own estimate adds to the one the project
+    # removed is not in it after the update, the report naming the removal; the task it adds stays.
+    project.tree.made("Documentation")
+    risk = declared(api, project, "Essais à prévoir")
+    manager = project.stage.manager
+    risk.own.made("Essais")
+    essais, documentation = (node_labelled(risk.own, each) for each in ("Essais", "Documentation"))
+    assert link(risk.own, essais, manager, documentation).status_code == 200
+    assert len(links_of(project, risk.structure_id)) == 1
+    deleted(project.tree, "Documentation", manager)
+    read = found(api, project, risk.structure_id)
+    # The report names the link the update does not carry, as it does for a differential.
+    assert ("kept", "link") in {(each["change"], each["target"]) for each in read["differences"]}
+    assert rebased(api, project, risk.structure_id).status_code == 200
+    assert links_of(project, risk.structure_id) == {}
+    assert node_labelled(risk.own, "Essais")["difference"] == "added"
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_an_own_estimate_late_before_the_update_of_another_stays_late_and_each_records_its_report(
+    api: ContractClient, project: Costed
+) -> None:
+    # « La mise à jour du devis propre d'un risque ne met pas en retard celui d'un autre », and
+    # none puts one right: a third own estimate, late before the update of the first, is late
+    # after; what each updated risk records is what its report announced; the provision line of the
+    # one is no node of the other's own estimate (#4008).
+    first, second = designating(api, project), adding(api, project)
+    third = declared(api, project, "Aléa tiers")
+    reestimated(project)
+    assert state(api, project, third.structure_id)["is_up_to_date"] is False
+    announced = {
+        each.structure_id: found(api, project, each.structure_id) for each in (first, second)
+    }
+    for each in (first, second):
+        assert rebased(api, project, each.structure_id).status_code == 200
+        read = announced[each.structure_id]
+        assert figures(each) == (read["severity"], read["provision_amount"])
+    assert state(api, project, third.structure_id)["is_up_to_date"] is False
+    for each, other in ((first, second), (second, first)):
+        labels = {
+            held_node["estimate_line"]["label"]
+            for held_node in each.own.items()
+            if held_node["kind"] == "estimate_line"
+        }
+        assert f"Provision — {other.risk['label']}" not in labels
+
+
 # --- The conditions and the commands --------------------------------------------------------------
 
 # The update of an own estimate whole and out of date of the current revision, all its conditions
@@ -615,6 +562,16 @@ def test_the_conditions_of_the_update_of_an_own_estimate_follow_the_order_of_the
     # [US-3090] « la première condition qui manque nommée dans l'ordre du contrat »: those of a
     # differential, then risk_not_occurred, own_estimate_whole, and last structure_out_of_date.
     assert rebase_conditions(state_of) == missing
+
+
+@pytest.mark.story("US-3090")
+def test_the_conditions_the_update_names_are_the_risks_and_those_of_the_contract() -> None:
+    # [US-3090]: the revisions name the condition of an occurred risk as the risks do (the module
+    # of the revisions may not import that of the risks, so it holds its own copy), and both it and
+    # the pruned own estimate are values of the conditions the contract declares.
+    assert RISK_NOT_OCCURRED == RISK_NOT_OCCURRED_OF_THE_RISKS
+    declared_conditions = {each.value for each in CommandCondition}
+    assert {RISK_NOT_OCCURRED, OWN_ESTIMATE_WHOLE} <= declared_conditions
 
 
 @pytest.mark.story("US-3090")

@@ -6,6 +6,8 @@
 quality on its project each asks for besides.
 """
 
+import asked_risks
+
 CONSULT = "revisions.read"
 CHANGE = "revisions.write"
 
@@ -24,8 +26,12 @@ ON_PROJECT: dict[str, str] = {
 }
 # The permissions each operation asks for instead on the own estimate of a risk, in their order:
 # the report read by whoever consults the risks, the update an entry of the risks (US-3090/L1). The
-# guard of the route judges them by the nature of the structure (``RequiresByNature``).
+# contract says it in prose alone (``revisions.yaml``: « under the entry of the risks »,
+# ``RevisionCommand.edit_risks``, ``risks.write``; DECISIONS.md, #4621): no machine-readable
+# declaration, so they are those the risks themselves ask for — the reading of a risk, the entry of
+# its fields (``asked_risks``). The guard of the route judges them by the nature of the structure
+# (``RequiresByNature``).
 OWN_ESTIMATE: dict[str, tuple[str, ...]] = {
-    "getStructureRebaseReport": ("risks.read",),
-    "rebaseCostStructure": ("risks.read", "risks.write"),
+    "getStructureRebaseReport": asked_risks.ASKED["getRisk"],
+    "rebaseCostStructure": asked_risks.ASKED["updateRisk"],
 }
