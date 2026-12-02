@@ -57,6 +57,11 @@ export async function identifyRisk(
   return { seeded, risks, own: page.url() };
 }
 
+/** The text as a regular expression matches it, whole: a label may bear « ( », « + »… */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Add a task to the own estimate of a risk open in its grid, and give its row. The own estimate is
  * born whole, the copy of the main structure (US-3070, WF-RIS-0030-A): the grid holds the planning
@@ -84,6 +89,8 @@ export async function addOwnTask(page: Page, grid: Locator, label: string): Prom
   // The row found by the cell of its label, named as the seeded task's above, not by the start of
   // its name: the own estimate is read against its base, and the cell « Ajouté » of the column
   // « Écart », whose text is « + », comes before the row number in the name of the row.
-  const cell = page.getByRole("gridcell", { name: new RegExp(`^(Plier )?Tâche ${label}$`) });
+  const cell = page.getByRole("gridcell", {
+    name: new RegExp(`^(Plier )?Tâche ${escapeRegExp(label)}$`),
+  });
   return grid.getByRole("row").filter({ has: cell });
 }
