@@ -34,8 +34,8 @@ export function UserBulkCommands({
   readonly rows: readonly User[];
   /** The roles of the installation an account may be given; none when the session reads none. */
   readonly roles: readonly RoleChoice[];
-  /** The active nodes an account may be attached to, in the order of the tree. */
-  readonly nodes: readonly NodeChoice[];
+  /** The active nodes an account may be attached to; none when the session may not read them. */
+  readonly nodes: readonly NodeChoice[] | undefined;
 }) {
   const t = useTranslations("admin.users");
   const named = useTranslations("reference.orgNodes");
@@ -62,21 +62,27 @@ export function UserBulkCommands({
           ))}
         </BulkChoice>
       )}
-      <BulkChoice
-        label={t("bulk.attach")}
-        apply={t("bulk.apply", { command: t("bulk.attach") })}
-        waiting={waiting}
-        onApply={(node, back) => {
-          return writes.bulk(rows, { kind: "attach", node: node === NO_NODE ? null : node }, back);
-        }}
-      >
-        <option value={NO_NODE}>{t("noOrgNode")}</option>
-        {nodes.map((node) => (
-          <option key={node.id} value={node.id}>
-            {treeLabel(node.level, named("choice", { code: node.code, label: node.label }))}
-          </option>
-        ))}
-      </BulkChoice>
+      {nodes === undefined ? null : (
+        <BulkChoice
+          label={t("bulk.attach")}
+          apply={t("bulk.apply", { command: t("bulk.attach") })}
+          waiting={waiting}
+          onApply={(node, back) => {
+            return writes.bulk(
+              rows,
+              { kind: "attach", node: node === NO_NODE ? null : node },
+              back,
+            );
+          }}
+        >
+          <option value={NO_NODE}>{t("noOrgNode")}</option>
+          {nodes.map((node) => (
+            <option key={node.id} value={node.id}>
+              {treeLabel(node.level, named("choice", { code: node.code, label: node.label }))}
+            </option>
+          ))}
+        </BulkChoice>
+      )}
       {[true, false].map((active) => (
         <Button
           key={String(active)}

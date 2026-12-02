@@ -191,6 +191,23 @@ describe("the actions of the bar on the accounts selected", () => {
     ]);
   });
 
+  it("offers no « Rattacher à » in the bar to a session that may not read the resources, the other actions kept [US-3510]", async () => {
+    serve({});
+    const node = "01926f3a-7c00-7000-8000-000000000471";
+    render(
+      accounts(
+        true,
+        [account("Moreau")],
+        undefined,
+        [{ id: node, code: "ACH", label: "Service des achats", level: 0 }],
+        false,
+      ),
+    );
+    const bar = await selectAll();
+    expect(within(bar).queryByRole("combobox", { name: "Rattacher à" })).toBeNull();
+    expect(within(bar).getByRole("button", { name: "Activer" })).toBeVisible();
+  });
+
   it("tells an account refused because the node was deactivated meanwhile by the reason of its field, not by the generic sentence [WF-ADM-0030-A] (#3271)", async () => {
     serve({
       "PATCH /users/{user_id}": {

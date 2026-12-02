@@ -224,9 +224,9 @@ export interface UserEntry {
   readonly roles: () => readonly RoleChoice[];
   /**
    * The active nodes of the organisation chart an account may be attached to, in the order of the
-   * tree.
+   * tree; none when the session may not read them, and the attachment is not offered (US-3510).
    */
-  readonly nodes: readonly NodeChoice[];
+  readonly nodes: readonly NodeChoice[] | undefined;
   /** The writing of a name entered within the writes of its row (`UserWrites.queue`). */
   readonly rename: Renaming | undefined;
 }
@@ -307,7 +307,7 @@ export function userGrid(entry?: UserEntry): GridConfig<User, UserSort, UserPage
         contract: "org_node",
         value: (user) => user.org_node_label,
         render: (user) =>
-          entry === undefined ? (
+          entry?.nodes === undefined ? (
             <Attachment user={user} />
           ) : (
             <AttachmentCell user={user} nodes={entry.nodes} />

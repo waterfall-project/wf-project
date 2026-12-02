@@ -626,7 +626,7 @@ catalogue lui-même, qui garde ses quatre permissions de consultation du référ
 
 ## US-3510 — Les écrans du référentiel sont introuvables sans la permission de les consulter, et ceux d'un projet s'ouvrent sans elle
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `getReferenceSettings`, `listOrgNodes`, `listResourceRoles`, `listCalendars`,
   `getDurationUnits`, `listCostTypes`, `listCostCategories`, `getMe`

@@ -95,6 +95,7 @@ function userList(
     active?: boolean;
     audit?: AuditFilters;
     editable?: boolean;
+    attachable?: boolean;
   } = {},
 ) {
   return inFrench(
@@ -113,6 +114,7 @@ function userList(
       audit={filters.audit ?? NO_AUDIT}
       authors={authorsOf(shown.items)}
       editable={filters.editable ?? false}
+      attachable={filters.attachable ?? false}
     />,
   );
 }
