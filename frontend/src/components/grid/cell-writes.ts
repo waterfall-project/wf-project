@@ -224,7 +224,18 @@ export function byField<T>(outcome: Outcome<T>): Outcome<T> {
  * value: the notice tells them, and the cell is not marked invalid.
  */
 function refusesValue(answer: Outcome<unknown>): boolean {
-  return answer.kind === "refused" && answer.problem.status === 422;
+  if (answer.kind === "done" || answer.kind === "unreachable") {
+    return false;
+  }
+  const { status, code } = answer.problem;
+  // A value already held (409 `ALREADY_EXISTS`, the address of an account) and a value the session
+  // may not give (403 `PERMISSION_MISSING`, an address that would take an account more entitled
+  // than it, US-3560) judge what was entered, as a 422 does (US-3600).
+  return (
+    status === 422 ||
+    (status === 409 && code === "ALREADY_EXISTS") ||
+    (status === 403 && code === "PERMISSION_MISSING")
+  );
 }
 
 /**

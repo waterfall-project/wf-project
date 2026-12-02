@@ -39,7 +39,7 @@
 
 import { ChevronDown, KeyRound, Mail, UserRoundX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 
 import { setUserAccessRoles, setUserActivation, updateUser } from "@/api/actions/users";
 import { useAccountNaming } from "@/components/account/account-name";
@@ -58,7 +58,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 
@@ -300,10 +299,47 @@ export function RolesCell({
   );
 }
 
+/** The label of the node chosen, as the list names it, or as the account does; none for none. */
+function labelOfNode(
+  chosen: string | null,
+  nodes: readonly NodeChoice[],
+  user: User,
+): string | undefined {
+  if (chosen === null) {
+    return undefined;
+  }
+  return nodes.find((node) => node.id === chosen)?.label ?? user.org_node_label ?? undefined;
+}
+
+/** Walk the options of an open list with the arrows, Home and End: only the focus moves. */
+function walk(event: KeyboardEvent<HTMLElement>) {
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  const items = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>(
+      '[role="option"]:not([aria-disabled="true"])',
+    ),
+  ];
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const last = items.length - 1;
+  const moves: Record<string, number> = {
+    Home: 0,
+    End: last,
+    ArrowDown: Math.min(last, at + 1),
+    ArrowUp: Math.max(0, at - 1),
+  };
+  items[moves[event.key] ?? 0]?.focus();
+}
+
 /**
- * The node an account is attached to, in a drop-down list of the active nodes of the organisation
- * chart in the order of the tree, and « none » to remove the attachment — the node as asked shown
- * until the server answers. A deactivated node the account stays attached to is shown by its label
+ * The node an account is attached to, on a button that opens a list of the active nodes of the
+ * organisation chart in the order of the tree, and « none » to remove the attachment, as the roles
+ * do (US-3600, #4488): Enter on its cell presses it (`CELL_COMMAND`), the arrows walk the list,
+ * Enter or a click chooses — one write (`updateUser`) —, the node as asked shown until the server
+ * answers. A deactivated node the account stays attached to is shown by its label
  * (`org_node_label`) as the one chosen and cannot be chosen again; the label alone when the
  * session may not write the accounts, or the account is anonymised.
  *
@@ -326,7 +362,9 @@ export function AttachmentCell({
   const writes = useUserWrites();
   const naming = useAccountNaming();
   const name = naming.person(user);
-  const control = useRef<HTMLSelectElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const group = useId();
+  const [open, setOpen] = useState(false);
   const asked = writes?.asked.get(user.user_id);
   const busy = useListReading() || writes?.busy.has(user.user_id) === true;
   if (writes === undefined || user.anonymized_at !== null) {
@@ -336,53 +374,103 @@ export function AttachmentCell({
     asked !== undefined && "org_node_id" in asked ? asked.org_node_id : user.org_node_id;
   const kept = user.org_node_id !== null && !nodes.some((node) => node.id === user.org_node_id);
   const command = t("attachUser", { name });
+  const shown = labelOfNode(chosen, nodes, user);
+  const choose = (node: string | null) => {
+    setOpen(false);
+    if (busy || node === chosen) {
+      // Marked busy and unavailable: the write of the row under way is answered first; the node
+      // already held is written no more.
+      return;
+    }
+    writes.run(user, {
+      target: `attachment ${user.user_id}`,
+      asked: { org_node_id: node },
+      // A refusal by field says its reason, the node deactivated between the reading and the
+      // choice (`INACTIVE_REFERENCE_OBJECT` of `/org_node_id`), not the generic sentence.
+      send: async (current) =>
+        byField(
+          await updateUser(current.user_id, {
+            org_node_id: node,
+            lock_version: current.lock_version,
+          }),
+        ),
+      said: (answered) => t("attached", { name: naming.person(answered) }),
+      back: trigger.current,
+    });
+  };
+  const options: { id: string | null; text: ReactNode; disabled?: boolean }[] = [
+    { id: null, text: t("noOrgNode") },
+    ...(kept ? [{ id: user.org_node_id, text: user.org_node_label, disabled: true }] : []),
+    ...nodes.map((node) => ({
+      id: node.id,
+      text: treeLabel(node.level, named("choice", { code: node.code, label: node.label })),
+    })),
+  ];
   return (
-    <CommandTooltip label={command} help={said("attachUser.help")}>
-      <NativeSelect
-        ref={control}
-        tabIndex={-1}
-        {...{ [CELL_COMMAND]: "" }}
-        aria-label={command}
-        aria-busy={busy}
-        {...(busy ? { "aria-disabled": true } : {})}
-        className={`${UNAVAILABLE} h-6 rounded-sm text-xs`}
-        value={chosen ?? ""}
-        onChange={(event) => {
-          if (busy) {
-            // Marked busy and unavailable: the write of the row under way is answered first.
-            return;
-          }
-          const node = event.currentTarget.value === "" ? null : event.currentTarget.value;
-          writes.run(user, {
-            target: `attachment ${user.user_id}`,
-            asked: { org_node_id: node },
-            // A refusal by field says its reason, the node deactivated between the reading and the
-            // choice (`INACTIVE_REFERENCE_OBJECT` of `/org_node_id`), not the generic sentence.
-            send: async (shown) =>
-              byField(
-                await updateUser(shown.user_id, {
-                  org_node_id: node,
-                  lock_version: shown.lock_version,
-                }),
-              ),
-            said: (answered) => t("attached", { name: naming.person(answered) }),
-            back: control.current,
-          });
+    <Popover open={open} onOpenChange={setOpen}>
+      <CommandTooltip label={command} help={said("attachUser.help")}>
+        <PopoverTrigger asChild>
+          <Button
+            ref={trigger}
+            type="button"
+            variant="ghost"
+            size="sm"
+            tabIndex={-1}
+            {...{ [CELL_COMMAND]: "" }}
+            aria-label={command}
+            aria-haspopup="listbox"
+            aria-busy={busy}
+            className={`${UNAVAILABLE} h-5 max-w-full justify-start px-0.5 font-normal`}
+          >
+            {shown ?? <span className="text-muted-foreground">{t("noOrgNode")}</span>}
+            <ChevronDown aria-hidden="true" />
+          </Button>
+        </PopoverTrigger>
+      </CommandTooltip>
+      <PopoverContent
+        align="start"
+        className="w-72 p-1"
+        onOpenAutoFocus={(event) => {
+          // The list takes the focus on the node held, the arrows walk it from there.
+          event.preventDefault();
+          const list = event.currentTarget as HTMLElement | null;
+          const held = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+          (held ?? list?.querySelector<HTMLElement>('[role="option"]'))?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          // The grid is one stop: the focus goes back to the cell, never to its command.
+          event.preventDefault();
+          (trigger.current?.closest<HTMLElement>("td") ?? trigger.current)?.focus();
         }}
       >
-        <option value="">{t("noOrgNode")}</option>
-        {kept ? (
-          <option value={user.org_node_id ?? ""} disabled>
-            {user.org_node_label}
-          </option>
-        ) : null}
-        {nodes.map((node) => (
-          <option key={node.id} value={node.id}>
-            {treeLabel(node.level, named("choice", { code: node.code, label: node.label }))}
-          </option>
-        ))}
-      </NativeSelect>
-    </CommandTooltip>
+        <div
+          id={group}
+          role="listbox"
+          aria-label={command}
+          className="flex max-h-72 flex-col overflow-y-auto"
+          onKeyDown={walk}
+        >
+          {options.map((option) => (
+            <button
+              key={option.id ?? "none"}
+              type="button"
+              role="option"
+              aria-selected={option.id === chosen}
+              aria-disabled={option.disabled === true ? true : undefined}
+              tabIndex={-1}
+              className="rounded-sm px-2 py-1 text-left text-xs outline-none hover:bg-accent focus-visible:bg-accent aria-disabled:opacity-50 aria-selected:font-medium"
+              onClick={() => {
+                if (option.disabled !== true) {
+                  choose(option.id);
+                }
+              }}
+            >
+              {option.text}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -414,6 +502,7 @@ export function SetupLinkCommand({ user }: { readonly user: User }) {
   return (
     <CellCommand
       label={command}
+      aria-haspopup="dialog"
       help={said("password_link.help")}
       unavailable={lacking}
       waiting={held}

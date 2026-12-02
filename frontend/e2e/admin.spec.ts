@@ -607,30 +607,38 @@ test("enters the node an account is attached to in its cell, among the active no
   // example whatever is written, and keeps nothing.
   const email = manager?.email ?? "lucas.petit@example.com";
   if (manager !== undefined) {
-    grantRole(manager.email, ACCOUNT_ADMINISTRATION, ["users.read", "users.write"]);
+    grantRole(manager.email, ACCOUNT_ADMINISTRATION, [
+      "users.read",
+      "users.write",
+      "resource_settings.read",
+    ]);
   }
   await page.goto(`/admin/users?search=${encodeURIComponent(email)}`);
   const accounts = page.getByRole("grid", { name: "Comptes utilisateurs" });
   const row = accounts.getByRole("row").filter({ hasText: email });
-  const list = row.getByRole("combobox", { name: /^Rattachement de/ });
-  await expect(list).toBeVisible();
-  // The active nodes of the chart, and none: a deactivated node is not offered.
+  const button = row.getByRole("button", { name: /^Rattachement de/ });
+  await expect(button).toBeVisible();
+  const told = page.getByRole("status", { name: "Commandes des comptes" });
+  // No project is opened here, nothing witnesses the hydration: the list is opened again until
+  // React answers. Enter on the cell opens it; the active nodes of the chart and none are offered,
+  // a deactivated node is not.
+  const list = page.getByRole("listbox", { name: /^Rattachement de/ });
+  await expect(async () => {
+    await row.getByRole("button", { name: /^Rattachement de/ }).press("Enter");
+    await expect(list).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: WORKING });
   await expect(list.getByRole("option", { name: "Aucun" })).toHaveCount(1);
   const achats = list.getByRole("option", { name: /Service des achats/ });
   await expect(achats).toHaveCount(1);
   await expect(list.getByRole("option", { name: /Cellule robotique/ })).toHaveCount(0);
-  const told = page.getByRole("status", { name: "Commandes des comptes" });
-  // No project is opened here, nothing witnesses the hydration: the list is chosen again until
-  // React answers.
-  await expect(async () => {
-    await list.selectOption({ label: (await achats.textContent()) ?? "" });
-    await expect(told).toContainText("Rattachement de", { timeout: 1_000 });
-  }).toPass({ timeout: WORKING });
-  await expect(list).not.toHaveAttribute("aria-busy", "true");
+  await achats.click();
+  await expect(told).toContainText("Rattachement de", { timeout: WORKING });
+  await expect(button).not.toHaveAttribute("aria-busy", "true");
   if (inService) {
-    await expect(list.locator("option:checked")).toContainText("Service des achats");
-    await list.selectOption({ label: "Aucun" });
-    await expect(list.locator("option:checked")).toHaveText("Aucun");
+    await expect(button).toContainText("Service des achats");
+    await button.click();
+    await list.getByRole("option", { name: "Aucun" }).click();
+    await expect(button).toContainText("Aucun");
   }
 });
 

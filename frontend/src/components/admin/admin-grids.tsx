@@ -67,7 +67,7 @@ import {
   SetupLinkCommand,
   StateSwitch,
 } from "./user-cells";
-import { NAME_LENGTH, USER_FILTERS } from "./user-address";
+import { EMAIL_LENGTH, NAME_LENGTH, USER_FILTERS } from "./user-address";
 
 /** An account, as the contract gives it. */
 export type User = components["schemas"]["User"];
@@ -142,24 +142,25 @@ function Origin({ user }: { readonly user: User }) {
 const COMMAND_WIDTH = 120;
 
 /**
- * The entry of a name of a local account in its cell — the last name or the first name, never blank
- * —, written after the writes of its row under way, from the version they leave of the account
- * (`updateUser`, `Renaming`): the name of an account of the directory or of an identity provider is
- * theirs, and is not entered (WF-ADM-0050); an anonymised account has none to enter (WF-ADM-0060).
+ * The entry of a name or of the address of a local account in its cell — the last name, the first
+ * name or the address, never blank —, written after the writes of its row under way, from the
+ * version they leave of the account (`updateUser`, `Renaming`): the name of an account of the
+ * directory or of an identity provider is theirs, and is not entered, nor is their address
+ * (WF-ADM-0050); an anonymised account has none to enter (WF-ADM-0060).
  */
 function naming(
-  field: "last_name" | "first_name",
+  field: "last_name" | "first_name" | "email",
   rename: Renaming | undefined,
 ): CellEntry<User, UserPage> {
   let answered = 0;
   return {
-    kind: { type: "text", maxLength: NAME_LENGTH },
+    kind: { type: "text", maxLength: field === "email" ? EMAIL_LENGTH : NAME_LENGTH },
     in: (user) => user.origin === "local" && user.anonymized_at === null,
     value: (user) => user[field],
     write: async (shown, name): Promise<Outcome<RowsWritten<User, UserPage>>> => {
       if (name === null) {
         // A text entered is never emptied (`cell-values.ts`): a defect of the front.
-        throw new Error("an account is never left without a name");
+        throw new Error("an account is never left without a name or an address");
       }
       const send = (user: User) =>
         updateUser(user.user_id, { [field]: name, lock_version: user.lock_version });
@@ -287,6 +288,7 @@ export function userGrid(entry?: UserEntry): GridConfig<User, UserSort, UserPage
         width: 260,
         contract: "email",
         value: (user) => user.email,
+        entry: entry === undefined ? undefined : naming("email", entry.rename),
       },
       {
         key: "origin",

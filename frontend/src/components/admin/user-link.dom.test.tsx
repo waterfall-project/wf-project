@@ -68,6 +68,15 @@ afterEach(() => {
 });
 
 describe("the link to set the password", () => {
+  it("announces the dialog its command opens: the link of an account [US-3600]", () => {
+    render(accounts());
+    expect(
+      within(grid()).getByRole("button", {
+        name: "Lien de fixation du mot de passe de «\u00a0Lucas Petit\u00a0»",
+      }),
+    ).toHaveAttribute("aria-haspopup", "dialog");
+  });
+
   it("gives the link of a local account in a dialog, whole and selected, with the instant it ceases to be valid; the focus back on its cell once closed", async () => {
     const client = serve({
       "POST /users/{user_id}/password-link": { status: 201, example: "password_setup_link" },

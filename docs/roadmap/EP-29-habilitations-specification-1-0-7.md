@@ -384,7 +384,10 @@ lui-même. `createPasswordSetupLink`, `resendInvitation` et `updateUser` — qua
 l'adresse d'un compte local — la lisent après leurs permissions et avant l'état du compte, et
 refusent par 403 `PERMISSION_MISSING`, cette permission nommée, sans appeler le fournisseur ni
 rien inscrire. Elle se relit sous le verrou du compte à l'inscription du lien (`inscribe_link`) :
-un rôle donné à la cible pendant que le fournisseur forge le lien le fait refuser. `updateUser` rejuge la règle dans sa transaction d'écriture et rend l'identité au fournisseur en cas de refus ; un renvoi d'invitation refusé à la relecture après l'envoi répond 403, comme le 409 existant qu'accepte la conception. `listUsers` et
+un rôle donné à la cible pendant que le fournisseur forge le lien le fait refuser. `updateUser`
+rejuge la règle dans sa transaction d'écriture et rend l'identité au fournisseur en cas de refus ;
+un renvoi d'invitation refusé à la relecture après l'envoi répond 403, comme le 409 existant
+qu'accepte la conception. `listUsers` et
 `getUser` ne listent pas les deux commandes pour un tel compte ; la liste lit les permissions des
 comptes de sa page en une requête.
 
@@ -998,7 +1001,7 @@ sont à la conception.
 
 ## US-3600 — L'écran des comptes : le rattachement au clavier, les dialogues annoncés, « Ajouter un rôle » à qui peut l'attribuer, l'adresse d'un compte local corrigée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`, `WF-IHM-0090-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `updateUser`, `setUserAccessRoles`, `listOrgNodes`
 - **issue** : #5403
