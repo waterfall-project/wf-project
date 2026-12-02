@@ -655,6 +655,23 @@ def test_the_rescue_is_closed_to_the_holder_of_the_settings_without_every_projec
     assert refusal(write(api, stage, stage.outsider, lines, 0)) == (404, "NOT_FOUND", {})
 
 
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_the_rescue_is_closed_to_the_holder_of_every_project_without_a_consultation(
+    api: ContractClient, owner: Engine, database: Database, realm: TestRealm, stage: Scene
+) -> None:
+    # Holding the settings and ``all_projects_read``, but none of the nine consultations, the
+    # project is not open to the reader (``Viewer.opens``): no project manager is active, yet it
+    # is refused as the evaluation does, 404, where it would have rescued it without that clause.
+    reader = person(database, realm, RESCUE[1], RESCUE[2], name="Dominique")
+    deactivate(owner, stage.manager.user_id)
+    lines = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, MANAGER)]
+    assert refusal(write(api, stage, reader, lines, 0)) == (404, "NOT_FOUND", {})
+    assert kinds_of(stage) == {
+        stage.manager.user_id: MANAGER,
+        stage.participant.user_id: CONTRIBUTOR,
+    }
+
+
 @pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_witness_loads_the_contributors_of_its_project_under_the_counter_of_its_example(
     api: ContractClient, witness: Database, realm: TestRealm

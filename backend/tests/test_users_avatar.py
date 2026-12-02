@@ -9,6 +9,7 @@ camera wrote in it; the avatar is served for the reader's browser alone (US-3620
 
 import asyncio
 import threading
+import time
 from io import BytesIO
 from typing import TYPE_CHECKING
 
@@ -310,25 +311,26 @@ def test_a_fifth_decoding_waits_for_one_of_the_first_four(
     watched = Watched(most)
     monkeypatch.setattr(personal, "_decodings", watched)
     go = threading.Semaphore(0)
-    lock = threading.Lock()
-    count = {"now": 0, "peak": 0}
     turn = personal.ImageOps.exif_transpose
 
     def held(image: Image.Image) -> Image.Image | None:
-        with lock:
-            count["now"] += 1
-            count["peak"] = max(count["peak"], count["now"])
         assert go.acquire(timeout=30)
-        with lock:
-            count["now"] -= 1
         return turn(image)
 
     monkeypatch.setattr(personal.ImageOps, "exif_transpose", held)
     results: list[Avatar | None] = []
-    threads = [
-        threading.Thread(target=lambda: results.append(personal.kept_avatar(PNG)))
-        for _ in range(most + 1)
-    ]
+    failures: list[BaseException | None] = []
+    # An exception of a thread is gathered here and raised by the test, after the joins.
+
+    def gather(args: threading.ExceptHookArgs) -> None:
+        failures.append(args.exc_value)
+
+    monkeypatch.setattr(threading, "excepthook", gather)
+
+    def decode() -> None:
+        results.append(personal.kept_avatar(PNG))
+
+    threads = [threading.Thread(target=decode, daemon=True) for _ in range(most + 1)]
     for thread in threads:
         thread.start()
     try:
@@ -344,7 +346,10 @@ def test_a_fifth_decoding_waits_for_one_of_the_first_four(
     finally:
         for _ in threads:
             go.release()
+        # One deadline for all the joins, not one per thread.
+        deadline = time.monotonic() + 30
         for thread in threads:
-            thread.join(timeout=30)
-    assert (len(results), count["peak"]) == (most + 1, most)
+            thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    assert not failures, failures
+    assert len(results) == most + 1
     assert all(result is not None for result in results)

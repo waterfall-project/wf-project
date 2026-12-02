@@ -67,7 +67,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -356,6 +356,45 @@ def _locked(session: Session, project_id: UUID) -> Project:
     return project
 
 
+def _rescues(viewer: Viewer, kind: str | None, *, served: Callable[[], bool]) -> bool:
+    """Tell whether the reader rescues a project (WF-PRJ-0060): the one predicate of the rescue.
+
+    Read by the write of the list (``_check_writer``) and by the list of the commands
+    (``rescued_projects``). The reader is no contributor of the project, holds the permission of
+    the settings, and the project is open to it as to a non-contributor (``Viewer.opens``:
+    ``all_projects_read`` and one of the nine consultations); ``served`` tells that a project
+    manager of the project has an active account, which closes the rescue: it is read last, and
+    only when the rest of the predicate holds.
+    """
+    return (
+        kind is None
+        and SETTINGS_WRITE in viewer.permissions
+        and viewer.opens(contributor=False)
+        and not served()
+    )
+
+
+def rescued_projects(
+    session: Session, viewer: Viewer, project_ids: Collection[UUID], kinds: Mapping[UUID, str]
+) -> frozenset[UUID]:
+    """Keep, of the projects given, those the reader rescues (WF-PRJ-0060).
+
+    ``kinds`` gives the kind of the reader on each project it contributes to; those are left out,
+    as is every project that has a project manager with an active account (WF-PRJ-0060).
+    """
+    candidates = [project_id for project_id in project_ids if project_id not in kinds]
+    if not candidates or not _rescues(viewer, None, served=lambda: False):
+        return frozenset()
+    rows = session.execute(
+        select(Contributor.project_id, Contributor.user_account_id).where(
+            Contributor.project_id.in_(candidates), Contributor.kind == MANAGER
+        )
+    ).all()
+    active = active_accounts(session, {row[1] for row in rows})
+    served = {row[0] for row in rows if row[1] in active}
+    return frozenset(project_id for project_id in candidates if project_id not in served)
+
+
 def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewer: Viewer) -> bool:
     """Judge the writer under the lock; tell whether it writes as the rescue of the project.
 
@@ -367,10 +406,9 @@ def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewe
     kind = kinds.get(viewer.user_id)
     if kind == MANAGER:
         return False
-    if kind is None and viewer.sees_all and SETTINGS_WRITE in viewer.permissions:
-        managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
-        if not active_accounts(session, managers):
-            return True
+    managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
+    if _rescues(viewer, kind, served=lambda: bool(active_accounts(session, managers))):
+        return True
     raise refusal_to_non_manager(kind, viewer)
 
 
