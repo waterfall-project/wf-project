@@ -263,6 +263,22 @@ Constats tranchés par l'auteur le 2026-12-02 (un lot ajouté) :
   `getProjectIndicators`, et l'écran revient dans le parcours `no-reference-reader.spec.ts` ;
   #5491 : « Modifier » n'est pas offerte sans champ à présenter ; #5494 : des témoins positifs.
 
+Constats tranchés par l'auteur le 2026-12-02, au soir (deux lots ajoutés, les autres fusionnés) :
+
+- US-3580b #5518 — #5472 : `manage_contributors` est listée disponible au sauveteur d'un projet
+  (WF-PRJ-0060, exemple `project_rescue`), comme l'écriture le laisse déjà ; avec les suites de
+  test #5488, #5437 et #5482, et la note de v0.4.0 de #5512 ;
+- US-3520/L2b #5519 — #5500 : un exemple `planning_only` de `listProjects` et le test d'accueil qui le
+  sert ; avec les suites front #5501, #5509, #5513 et #5498 ;
+- #5512 : l'écart de la migration 0061 avec la v0.3.0 est accepté, comme #5142 : la montée de 0.3.0
+  vers 0.4.0 se fait avec un arrêt, sans retour au code de 0.3.0 ; l'entrée reste dans
+  `tools/migrations-known.toml`, et les notes de v0.4.0 le disent (US-3580b) ;
+- #5499 : l'entrée d'un projet garde la révision en cours d'abord ; la conception est précisée
+  (« Le front ») ;
+- acceptés sans code : #5434 (l'attente au sémaphore d'avatar), #5474 (l'ordre de la qualité et de
+  l'état reste libre hors de la liste des commandes), #5508 (le critère reste porté par les tests
+  de pages).
+
 ## Conception
 
 Écrite le 2026-11-21, contre `main` (32ba45b09) et les branches `epic/EP-08` (5568efc89),
@@ -358,9 +374,13 @@ se déclare à côté de `FIELD_PERMISSIONS`, qui tient celle d'écriture (`core
 `updateReferenceSettings` rend le même document, borné de même.
 
 **`core/projects`, qui ouvre un projet (US-3520).** `Viewer` porte la règle entière : `opens` —
-l'une des neuf consultations, et contributeur ou `sees_all`. `list_projects` et `judge_project`
-la lisent ; `can_open` du portefeuille aussi, qui disait ouvrable par `sees_all` et la qualité
-seules. Les neuf codes se déclarent une fois, `PROJECT_CONSULTATIONS` de `platform/permissions.py`, et non à côté de `CONSULTATION` : les couches interdisent à `projects` d'importer `access_roles` ; un test vérifie que chacun est une consultation du catalogue. Les routes que `RequiresProject()` garde sans permission (dépôt d'import, demande d'export, périmètre suivi des coûts réels) suivent la règle : elles répondent 404 au contributeur qui ne porte aucune des neuf, et c'est voulu. `read_project` et
+l'une des neuf consultations, et contributeur ou `sees_all`. `list_projects` et `judge_project` la
+lisent ; `can_open` du portefeuille aussi, qui disait ouvrable par `sees_all` et la qualité seules.
+Les neuf codes se déclarent une fois, `PROJECT_CONSULTATIONS` de `platform/permissions.py`, et non à
+côté de `CONSULTATION` : les couches interdisent à `projects` d'importer `access_roles` ; un test
+vérifie que chacun est une consultation du catalogue. Les routes que `RequiresProject()` garde sans
+permission (dépôt d'import, demande d'export, périmètre suivi des coûts réels) suivent la règle :
+elles répondent 404 au contributeur qui ne porte aucune des neuf, et c'est voulu. `read_project` et
 `list_projects` rendent la vue entière ; c'est la route (`described`) qui omet le client, la
 description, le taux d'inflation, la probabilité de gain et la date de commande sans
 `project_settings.read`. Le tri (`label`, `code`, `state`, `updated_at`) et la recherche (libellé,
@@ -516,9 +536,12 @@ Deux décisions du plan de lots (2026-11-30), contre ce qui précède :
   pour les seuls comptes locaux ; le 409 `ALREADY_EXISTS` et le 403 d'US-3560 se disent à la
   cellule. Trois `aria-haspopup="dialog"`.
 - **Un projet (US-3520).** La page d'accueil et « aucun projet ouvrable » lisent l'une des neuf
-  consultations, non `project_settings.read`. L'entrée d'un projet mène à la première fonction que
-  la session consulte, dans l'ordre de `navigation/functions.json` ; l'en-tête du projet ne montre
-  que ce que `getProject` rend.
+  consultations, non `project_settings.read`. Une session qui consulte au moins une fonction de
+  révision entre comme avant : la révision en cours, puis sa première fonction de révision, dans
+  l'ordre de `navigation/functions.json`. Une session qui n'en consulte aucune entre sur la première
+  fonction du projet qu'elle consulte, dans l'ordre de la table (révisions, paramétrage, cycle de
+  vie), sinon 404 (#5499, décision de l'auteur du 2026-12-02). L'en-tête du projet ne montre que ce
+  que `getProject` rend.
 - **Les rôles (US-3530).** La matrice suit `listPermissions` : elle ne change que par ses tests et
   ses exemples.
 - **Les contributeurs (US-3580, US-3590).** Le dialogue reçoit, sous les propositions, un champ de
