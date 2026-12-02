@@ -87,9 +87,9 @@ USER_INACTIVE = "USER_INACTIVE"
 # The permission of the settings of a project, which the rescue asks for besides.
 SETTINGS_WRITE = "project_settings.write"
 MANAGER: ContributorKind = "project_manager"
-# The kinds in the order of the contract (``ContributorKind``): the project managers first.
 # How many accounts a search of candidates gives at most.
 CANDIDATES = 20
+# The kinds in the order of the contract (``ContributorKind``): the project managers first.
 KIND_ORDER = {"project_manager": 0, "contributor": 1}
 
 
@@ -635,11 +635,16 @@ def search_contributor_candidates(
     project managers are all deactivated (403, 404; ``_check_writer``). The active accounts,
     not anonymised, whose displayed name holds the text, those the list counts left out, sorted by
     name; ``CANDIDATES`` at most, one more being read to say that others remain (#4487). A
-    terminal project is searched as a living one: the participants are registered there
-    (WF-CYC-0100). Refused if the project does not exist (404).
+    terminal project is searched by its project managers alone, as the participants are registered
+    there (WF-CYC-0100): the rescue does not reach it, and is refused as ``setContributors``
+    refuses it a participant added (403 ``NOT_CONTRIBUTOR``). Refused if the project does not
+    exist (404).
     """
     _, kinds = _stored(session, project_id)
-    _check_writer(session, kinds, viewer)
+    if _check_writer(session, kinds, viewer) and (
+        session.scalar(select(Project.state).where(Project.id == project_id)) in TERMINAL
+    ):
+        raise refusal_to_non_manager(None, viewer)
     found = search_active_accounts(session, search, excluding=kinds, limit=CANDIDATES + 1)
     return ContributorCandidates(found[:CANDIDATES], len(found) > CANDIDATES)
 

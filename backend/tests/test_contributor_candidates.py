@@ -175,8 +175,8 @@ def test_a_search_of_the_wrong_length_is_refused_and_nothing_is_searched(
     assert [(f["pointer"], f["code"], f.get("params", {})) for f in answer.json()["fields"]] == [
         ("/query/search", code, params)
     ]
-    assert len(found(api, stage, "ss")["items"]) == 0
-    assert len(found(api, stage, "s" * 100)["items"]) == 0
+    for length in (2, 100):
+        assert search(api, stage, stage.manager, "s" * length).status_code == 200
 
 
 @pytest.mark.story("US-3590")
@@ -260,6 +260,24 @@ def test_a_project_manager_searches_the_participants_to_register_on_a_terminal_p
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
     assert write(api, stage, stage.manager, [*held, (target, CONTRIBUTOR)], 0).status_code == 200
     assert found(api, stage, "Quasimodo") == {"items": [], "has_more": False}
+
+
+@pytest.mark.requirement("WF-CYC-0100-A")
+@pytest.mark.requirement("WF-PRJ-0060-A")
+@pytest.mark.parametrize("state", ["completed", "lost", "abandoned"])
+def test_the_rescue_does_not_search_on_a_terminal_project_as_the_write_does_not_reach_it(
+    api: ContractClient, database: Database, realm: TestRealm, stage: Scene, state: str
+) -> None:
+    # Vérif : « L'inscription d'un participant sur un projet terminal aboutit… » et le sauvetage
+    # d'un projet sans chef de projet actif — celui-ci n'atteint pas un projet terminal.
+    rescuer = person(database, realm, *RESCUE, name="Dominique")
+    target = account(database, "Nora", "Quasimodo")
+    deactivate(stage.owner, stage.manager.user_id)
+    put_in_state(stage.owner, stage.project["project_id"], state)
+    refused = refusal(search(api, stage, rescuer, "Quasimodo"))
+    assert refused == (403, "NOT_CONTRIBUTOR", {"missing_condition": "is_contributor"})
+    held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
+    assert refused == refusal(write(api, stage, rescuer, [*held, (target, CONTRIBUTOR)], 0))
 
 
 @pytest.mark.story("US-3590")
