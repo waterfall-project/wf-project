@@ -172,6 +172,10 @@ export function ContributorSearch({
           value={text}
           readOnly={busy}
           onChange={(event) => {
+            // The list being sent, the field is read-only: nothing typed starts a search.
+            if (busy) {
+              return;
+            }
             type(event.target.value);
           }}
         />

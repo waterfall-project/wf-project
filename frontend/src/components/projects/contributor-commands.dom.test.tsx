@@ -797,7 +797,7 @@ describe("the modification of the contributors of a project", () => {
 
     it("leaves the search unavailable while the list is sent [US-3590]", async () => {
       const gate = held();
-      serve(
+      const fake = serve(
         { [SEARCH]: "contributor_candidates" },
         { hold: (route) => (route === SET ? gate.until : undefined) },
       );
@@ -812,24 +812,40 @@ describe("the modification of the contributors of a project", () => {
       expect(
         within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
       ).toBeDisabled();
+      // A text typed meanwhile starts no search.
+      const before = fake.calls.filter((call) => call.route === SEARCH).length;
+      fireEvent.change(within(form).getByRole("searchbox"), { target: { value: "lefe" } });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(before);
       gate.release();
     });
 
-    it("leaves the field enabled once the list is refused, so the focus is not lost with it [US-3590]", async () => {
-      serve({
-        [SEARCH]: "contributor_candidates",
-        [SET]: { problem: example("contributors_accounts_refused") as Problem & { status: 422 } },
-      });
+    it("keeps the field read-only, never disabled, while the list is sent, and read-write once it is refused [US-3590]", async () => {
+      const gate = held();
+      const fake = serve(
+        {
+          [SEARCH]: "contributor_candidates",
+          [SET]: { problem: example("contributors_accounts_refused") as Problem & { status: 422 } },
+        },
+        { hold: (route) => (route === SET ? gate.until : undefined) },
+      );
       render(list(AVAILABLE, ALONE, ALONE, false, []));
       const form = await modify();
       await search("le", form);
       await within(form).findByRole("list", { name: "Comptes trouvés" });
       const field = within(form).getByRole("searchbox");
-      await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      field.focus();
+      expect(field).toHaveFocus();
+      // The click is fired without moving the focus, as Enter would.
+      fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await vi.waitFor(() => {
+        expect(written(fake)).toHaveLength(1);
+      });
+      expect(field).toHaveFocus();
+      expect(field).toHaveAttribute("readonly");
+      gate.release();
       await within(form).findByRole("alert");
-      expect(field).toBeEnabled();
       expect(field).not.toHaveAttribute("readonly");
-      await userEvent.click(field);
       expect(field).toHaveFocus();
     });
 
