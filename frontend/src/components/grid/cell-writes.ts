@@ -612,7 +612,8 @@ export function useCellWrites<Row, Totals>(
     pending: (row, column) => pending.get(cellKey(row, column))?.shown,
     latest: (row, column) => {
       const under = pending.get(cellKey(row, column));
-      return under === undefined ? undefined : { value: under.value };
+      // The entry kept itself: the same reference as long as the write stays under way.
+      return under;
     },
     outcome,
     refused: (row, column) => refused === cellKey(row, column),

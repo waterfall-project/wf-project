@@ -217,4 +217,22 @@ describe("a cell refused, typed anew as its row holds it", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(written(client)).toHaveLength(1);
   });
+
+  it("writes again a value typed anew as the one that was under way before the refusal, the refusal lifted by the answer [US-3890]", async () => {
+    const client = serve([], {
+      [LINE]: { problem: example("estimate_line_rate_missing") as Problem & { status: 422 } },
+    });
+    render(grid());
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("15{Enter}");
+    await screen.findByRole("alert");
+    expect(written(client)).toHaveLength(1);
+    // The 15 that was under way, refused since: the row holds 12,5, the 15 leaves again.
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("15{Enter}");
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(2);
+    });
+    expect(written(client)[1]).toEqual(written(client)[0]);
+  });
 });

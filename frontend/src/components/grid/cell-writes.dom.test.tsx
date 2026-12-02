@@ -570,14 +570,14 @@ describe("the outcome of a cell written, in any grid", () => {
     };
     // 100 over the 12.5 the row holds, then 12.5 typed anew before the first answered.
     await enter(result.current, LABOUR, "hours", hours, "100");
-    expect(result.current.latest(keyOf(LABOUR), "hours")).toEqual({ value: "100" });
+    expect(result.current.latest(keyOf(LABOUR), "hours")?.value).toBe("100");
     await enter(result.current, LABOUR, "hours", hours, "12.5");
-    expect(result.current.latest(keyOf(LABOUR), "hours")).toEqual({ value: "12.5" });
+    expect(result.current.latest(keyOf(LABOUR), "hours")?.value).toBe("12.5");
     expect(result.current.latest(keyOf(LABOUR), "quantity")).toBeUndefined();
     await answer(0, (row) => nodeAnswered(row, { hours: "100" }, undefined, 1));
     // The first answered: the cell stays pending, on the value of the second, which leaves.
     expect(result.current.pending(keyOf(LABOUR), "hours")).toBe("12.5");
-    expect(result.current.latest(keyOf(LABOUR), "hours")).toEqual({ value: "12.5" });
+    expect(result.current.latest(keyOf(LABOUR), "hours")?.value).toBe("12.5");
     await answer(1, (row) => nodeAnswered(row, { hours: "12.5" }, undefined, 2));
     expect(result.current.pending(keyOf(LABOUR), "hours")).toBeUndefined();
     expect(result.current.latest(keyOf(LABOUR), "hours")).toBeUndefined();
