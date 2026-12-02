@@ -127,7 +127,8 @@ test("sorts and searches each list of the settings of the resources by the serve
 test("creates a role in its form, moves a node under an active one, and designates the default calendar as its row lists it, with no mock-up notice @shared @serial [WF-REF-0090-A] [WF-REF-0080-A] [WF-REF-0120-A]", async ({
   page,
 }) => {
-  // Two writes of `REDATING` at worst, which `test.slow` does not budget (`REDATING_PATH_IN_SERVICE`, #4883).
+  // Two writes of `REDATING` at worst, which `test.slow` does not budget
+  // (`REDATING_PATH_IN_SERVICE`, #4883).
   if (inService) test.setTimeout(REDATING_PATH_IN_SERVICE);
   else test.slow();
   await page.goto("/reference/resources");
@@ -303,7 +304,8 @@ test("creates a role in its form, moves a node under an active one, and designat
 test("modifies the units of duration from the settings of the resources, and says what the change does to the schedules (US-0570) @shared @serial", async ({
   page,
 }) => {
-  // Two writes of `REDATING` at worst, which `test.slow` does not budget (`REDATING_PATH_IN_SERVICE`, #4883).
+  // Two writes of `REDATING` at worst, which `test.slow` does not budget
+  // (`REDATING_PATH_IN_SERVICE`, #4883).
   if (inService) test.setTimeout(REDATING_PATH_IN_SERVICE);
   else test.slow();
   await page.goto("/reference/resources");

@@ -57,10 +57,11 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // A task entered in its own estimate, born whole (US-3070), is a write of the structure of the
     // risk, which advances the counter of the risk (#1626).
     await addOwnTask(page, grid, "Bâche");
-    // Back to the detail in the same tab, without reloading the document: the commands read the risk
-    // anew at their mount, and the second review is written from the counter the entry advanced
-    // (#1626). The browser of this run reads the page anew on the way back by itself: the case proves
-    // the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the reading.
+    // Back to the detail in the same tab, without reloading the document: the commands read the
+    // risk anew at their mount, and the second review is written from the counter the entry
+    // advanced (#1626). The browser of this run reads the page anew on the way back by itself: the
+    // case proves the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the
+    // reading.
     await page.goBack();
     await page.goBack();
     await expect(detail).toBeVisible({ timeout: WORKING });

@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { LEAVING_REVISION_102, WAY_BACK_PATH_IN_SERVICE, WORKING } from "./bounds";
 import { compile } from "./compile";
 import { setExpanded } from "./hydration";
-import { test } from "./mode";
+import { inService, test } from "./mode";
 
 // The session of the fake back grants the whole catalogue of permissions: every function
 // of the navigation is offered.
@@ -26,8 +26,8 @@ async function open(page: Page, name: string, block?: string) {
     await setExpanded(nav.getByRole("button", { name: block, exact: true }), true);
   }
   await nav.getByRole("link", { name }).click();
-  // Left from a screen of revision 102 against the service, the screen takes past the five seconds of
-  // an assertion (`LEAVING_REVISION_102`, #4911).
+  // Left from a screen of revision 102 against the service, the screen takes past the five seconds
+  // of an assertion (`LEAVING_REVISION_102`, #4911).
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     name,
     inService ? { timeout: LEAVING_REVISION_102 } : {},

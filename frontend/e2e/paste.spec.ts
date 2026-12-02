@@ -442,7 +442,8 @@ test("a block pasted in the own estimate of a risk the run identifies is refused
   manager,
 }) => {
   test.skip(!inService, "the fake back keeps no risk and creates no line by a paste");
-  // In place of `test.slow`: the budget measured against the service (`PASTE_PATH_IN_SERVICE`, #4911).
+  // In place of `test.slow`: the budget measured against the service (`PASTE_PATH_IN_SERVICE`,
+  // #4911).
   test.setTimeout(PASTE_PATH_IN_SERVICE);
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
@@ -457,8 +458,8 @@ test("a block pasted in the own estimate of a risk the run identifies is refused
     await openHydrated(page, own);
     const grid = page.getByRole("treegrid", { name: "Grille de devis" });
     const idle = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
-    // Its own estimate is born whole (US-3070): a task is added below the planning seeded, the paste
-    // writes under it. Its rows are counted from that task's.
+    // Its own estimate is born whole (US-3070): a task is added below the planning seeded, the
+    // paste writes under it. Its rows are counted from that task's.
     const added = await addOwnTask(page, grid, "Bâche");
     await idle();
     const first = Number(await added.getAttribute("aria-rowindex")) - 1;
