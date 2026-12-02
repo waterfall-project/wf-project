@@ -85,7 +85,7 @@ function moveFocus(
 /**
  * The search of the accounts to inscribe. `taken` is the list the dialog holds, whose accounts are
  * not proposed; `inscribe` adds one found, with its capacity; `busy`, the list being sent, the
- * field and the commands are left unavailable.
+ * field is read-only, which keeps its focus, and the commands are left unavailable.
  */
 export function ContributorSearch({
   project,
@@ -170,7 +170,7 @@ export function ContributorSearch({
           maxLength={MAX_LENGTH}
           aria-describedby={`${id}-hint`}
           value={text}
-          disabled={busy}
+          readOnly={busy}
           onChange={(event) => {
             type(event.target.value);
           }}

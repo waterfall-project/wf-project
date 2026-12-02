@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -652,12 +652,23 @@ describe("the modification of the contributors of a project", () => {
       const client = serve({ [SEARCH]: "contributor_candidates" });
       render(list(AVAILABLE, ALONE, ALONE, false, []));
       const form = await modify();
-      await search("l", form);
+      // The clock is faked before the key is typed, so the pause really elapses (userEvent waits
+      // on the real clock, hence the change events).
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      vi.advanceTimersByTime(400);
-      vi.useRealTimers();
-      expect(client.calls.filter((call) => call.route === SEARCH)).toEqual([]);
-      await search("e", form);
+      try {
+        const field = within(form).getByRole("searchbox", {
+          name: "Chercher un compte par son nom",
+        });
+        fireEvent.change(field, { target: { value: "l" } });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(client.calls.filter((call) => call.route === SEARCH)).toEqual([]);
+        fireEvent.change(field, { target: { value: "le" } });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(client.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(400);
+      } finally {
+        vi.useRealTimers();
+      }
       await userEvent.click(
         await within(form).findByRole("button", {
           name: "Inscrire Sacha Lefèvre comme participant",
@@ -746,7 +757,7 @@ describe("the modification of the contributors of a project", () => {
       expect(within(form).getByRole("status")).toHaveTextContent("Aucun compte trouvé.");
     });
 
-    it("applies nothing once the dialog is closed while the search is under way [US-3590]", async () => {
+    it("holds nothing of an answer that came after the dialog was closed [US-3590]", async () => {
       const gate = held();
       const fake = serve(
         { [SEARCH]: "contributor_candidates" },
@@ -796,12 +807,30 @@ describe("the modification of the contributors of a project", () => {
       await within(form).findByRole("list", { name: "Comptes trouvés" });
       await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
       await vi.waitFor(() => {
-        expect(within(form).getByRole("searchbox")).toBeDisabled();
+        expect(within(form).getByRole("searchbox")).toHaveAttribute("readonly");
       });
       expect(
         within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
       ).toBeDisabled();
       gate.release();
+    });
+
+    it("leaves the field enabled once the list is refused, so the focus is not lost with it [US-3590]", async () => {
+      serve({
+        [SEARCH]: "contributor_candidates",
+        [SET]: { problem: example("contributors_accounts_refused") as Problem & { status: 422 } },
+      });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      const field = within(form).getByRole("searchbox");
+      await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await within(form).findByRole("alert");
+      expect(field).toBeEnabled();
+      expect(field).not.toHaveAttribute("readonly");
+      await userEvent.click(field);
+      expect(field).toHaveFocus();
     });
 
     it("follows the tab from the field through the commands of the account to the footer, and closes the dialog at escape [US-3590]", async () => {
@@ -820,7 +849,7 @@ describe("the modification of the contributors of a project", () => {
       ).toHaveFocus();
       await userEvent.tab();
       expect(within(form).getByRole("button", { name: "Annuler" })).toHaveFocus();
-      // From the field, escape is the dialog's: it closes, whatever the field held.
+      // Escape pressed in the field closes the dialog.
       await userEvent.click(within(form).getByRole("searchbox"));
       await userEvent.keyboard("{Escape}");
       expect(screen.queryByRole("dialog")).toBeNull();

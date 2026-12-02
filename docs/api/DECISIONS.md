@@ -13639,8 +13639,8 @@ Décision de l'auteur du 2026-11-21 (FPL-02). Une opération nouvelle, `searchCo
 anonymisés, dont le nom contient le texte cherché, hors les contributeurs du projet. Gardée comme
 `setContributors`, sauvetage du dernier chef de projet compris ; 404 et 403 dans les mêmes termes.
 Exemples sur le témoin : `contributor_candidates` (« le », Sacha Lefèvre, Camille Martin écartée,
-déjà contributrice), `contributor_candidates_empty`, `contributor_candidates_more` (« an », vingt comptes et `has_more`
-vrai), `contributor_candidates_not_manager`,
+déjà contributrice), `contributor_candidates_empty`, `contributor_candidates_more` (« an »,
+vingt comptes et `has_more` vrai), `contributor_candidates_not_manager`,
 `contributor_candidates_search_too_short`. Écartés : la liste des comptes actifs, qui ferait lire le
 personnel entier à tout chef de projet ; des pages — une recherche se resserre, elle ne se
 feuillette pas. L'opération est déclarée avant d'être servie : le service vient avec US-3590/L1,
