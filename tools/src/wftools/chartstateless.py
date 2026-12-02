@@ -32,7 +32,7 @@ from wftools.restoration_trial import ACCEPTED, CREATED, OK, Api, Ask, Clock, as
 RELEASE = "waterfall"
 STREAM = "waterfall:tasks"
 GROUP = "workers"
-REDIS_CLI = ("redis-cli", "--tls", "--cacert", "/tls/ca.crt", "-h", "localhost", "--raw")
+REDIS_CLI = ("redis-cli", "--tls", "--cacert", "/tls/ca.crt", "--no-verify-hostname", "-h", "localhost", "--raw")
 """redis-cli in the pod of Redis, in TLS against the root its certificate is issued under."""
 PATIENCE = 300.0
 """How long, in seconds, the other worker may take to claim the entry the killed one left: the

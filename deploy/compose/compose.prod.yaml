@@ -357,7 +357,7 @@ services:
     depends_on:
       authority: *done
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG"]
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG"]
       interval: 2s
       timeout: 3s
       retries: 30

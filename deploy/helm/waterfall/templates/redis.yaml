@@ -56,12 +56,12 @@ spec:
               containerPort: 6379
           readinessProbe:
             exec:
-              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG]
+              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG]
             periodSeconds: 2
             timeoutSeconds: 3
           livenessProbe:
             exec:
-              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG]
+              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG]
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3

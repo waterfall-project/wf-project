@@ -398,11 +398,12 @@ def test_redis_is_asked_its_pending_entries_in_tls_in_its_pod() -> None:
     (asked, *_) = [command for command in platform.asked if "XPENDING" in command]
     at = asked.index("--")
     assert asked[at - 1] == "deployment/waterfall-redis"
-    assert asked[at + 1 : at + 8] == [
+    assert asked[at + 1 : at + 9] == [
         "redis-cli",
         "--tls",
         "--cacert",
         "/tls/ca.crt",
+        "--no-verify-hostname",
         "-h",
         "localhost",
         "--raw",
