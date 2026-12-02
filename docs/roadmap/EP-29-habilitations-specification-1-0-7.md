@@ -713,7 +713,7 @@ La règle « qui voit le projet » est celle de `Viewer.sees_all` et de `can_ope
 
 ## US-3530 — Le catalogue ne porte plus `lifecycle.write` ni `project_indicators.write`
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0100-A`
 - **opérations** : `listPermissions`, `listAccessRoles`, `getAccessRole`, `createAccessRole`,
   `updateAccessRole`, `getMe`
