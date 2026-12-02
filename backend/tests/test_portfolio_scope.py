@@ -388,8 +388,11 @@ def test_a_reader_opens_the_projects_it_contributes_to_or_all_with_all_projects_
     ids = [own, other]
     contributor = Viewer(stage.participant.user_id, MANAGING)
     outsider = Viewer(stage.outsider.user_id, MANAGING)
-    reader = Viewer(stage.reader.user_id, {ALL_PROJECTS_READ})
+    reader = Viewer(stage.reader.user_id, {"planning.read", ALL_PROJECTS_READ})
+    # « consulter tous les projets » alone opens none: a consultation of a function does (US-3520).
+    blind = Viewer(stage.reader.user_id, {ALL_PROJECTS_READ})
     with database.transaction() as session:
+        assert openable(session, ids, blind) == frozenset()
         assert openable(session, ids, contributor) == {own}
         assert openable(session, ids, outsider) == frozenset()
         assert openable(session, ids, reader) == frozenset(ids)
@@ -423,7 +426,7 @@ def test_each_reading_of_several_projects_is_one_statement_whatever_their_number
     # scope of WF-PTF-0010-A: the count does not grow with the projects, no reading one by one.
     stage = fabrics.stage
     contributor = Viewer(stage.participant.user_id, MANAGING)
-    reader = Viewer(stage.reader.user_id, {ALL_PROJECTS_READ})
+    reader = Viewer(stage.reader.user_id, {"planning.read", ALL_PROJECTS_READ})
     ids = [each.project_id for each in fabrics.projects]
 
     def counted(session: Session, project_ids: list[UUID]) -> dict[str, int]:

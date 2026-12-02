@@ -540,18 +540,21 @@ def test_a_designation_that_is_not_refused_stops_the_command(
 
 @pytest.mark.story("US-3630")
 @pytest.mark.requirement("WF-QUA-0040-A")
+@pytest.mark.parametrize("attribute", ["inflation_rate", "win_probability"])
 def test_a_project_described_without_its_settings_stops_the_command(
+    attribute: str,
     tmp_path: Path,
     witness: Database,
     owner: Engine,
     service_database_url: str,
 ) -> None:
     # The contract leaves the settings out of a reading without ``project_settings.read`` (#3974):
-    # the witness is read whole, and a description that lacks them cannot configure the project.
+    # the witness is read whole, and a description that lacks either of them cannot configure the
+    # project (#5440).
     directory = copied_description(tmp_path)
     path = directory / "project.json"
     document = json.loads(path.read_text(encoding="utf-8"))
-    del document["value"]["inflation_rate"]
+    del document["value"][attribute]
     path.write_text(json.dumps(document), encoding="utf-8")
     wipe(owner)
     install(owner)

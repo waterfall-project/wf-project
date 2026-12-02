@@ -200,12 +200,12 @@ def refusal_to_non_manager(
     """Give the refusal of a write reserved to the project managers to who is not one.
 
     A participant is told so (403 ``NOT_PROJECT_MANAGER``). One who is no contributor is refused
-    as the evaluation does: 404 if it cannot consult the project (no ``all_projects_read``), 403
+    as the evaluation does: 404 if the project is not open to it (``Viewer.opens``), 403
     ``NOT_CONTRIBUTOR`` otherwise.
     """
     if kind is not None:
         return ForbiddenError(NOT_PROJECT_MANAGER, {"missing_condition": IS_PROJECT_MANAGER})
-    if not viewer.sees_all:
+    if not viewer.opens(contributor=False):
         return NotFoundError(NOT_FOUND)
     return ForbiddenError(NOT_CONTRIBUTOR, {"missing_condition": IS_CONTRIBUTOR})
 

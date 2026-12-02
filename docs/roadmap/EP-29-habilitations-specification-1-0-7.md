@@ -353,7 +353,7 @@ se déclare à côté de `FIELD_PERMISSIONS`, qui tient celle d'écriture (`core
 **`core/projects`, qui ouvre un projet (US-3520).** `Viewer` porte la règle entière : `opens` —
 l'une des neuf consultations, et contributeur ou `sees_all`. `list_projects` et `judge_project`
 la lisent ; `can_open` du portefeuille aussi, qui disait ouvrable par `sees_all` et la qualité
-seules. Les neuf codes se déclarent une fois, à côté de `CONSULTATION`. `read_project` et
+seules. Les neuf codes se déclarent une fois, `PROJECT_CONSULTATIONS` de `platform/permissions.py`, et non à côté de `CONSULTATION` : les couches interdisent à `projects` d'importer `access_roles` ; un test vérifie que chacun est une consultation du catalogue. Les routes que `RequiresProject()` garde sans permission (dépôt d'import, demande d'export, périmètre suivi des coûts réels) suivent la règle : elles répondent 404 au contributeur qui ne porte aucune des neuf, et c'est voulu. `read_project` et
 `list_projects` rendent la vue entière ; c'est la route (`described`) qui omet le client, la
 description, le taux d'inflation, la probabilité de gain et la date de commande sans
 `project_settings.read`. Le tri (`label`, `code`, `state`, `updated_at`) et la recherche (libellé,
@@ -667,7 +667,7 @@ chaque écran d'un projet montre à la place d'un libellé illisible est à la c
 
 ## US-3520 — Un projet se liste et s'ouvre pour qui consulte l'une de ses fonctions
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ADM-0110-A`, `WF-ADM-0020-A`
 - **opérations** : `listProjects`, `getProject`, `getMe`
 - **issue** : #5394
