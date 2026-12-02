@@ -114,6 +114,23 @@ describe("what an action did, under the action, in the language of its reader", 
     );
   });
 
+  it("still words, in the journal, a permission the catalogue no longer holds: an inscription written before its withdrawal keeps it [US-3530]", () => {
+    const updated = inscription("access_role_update", "Responsable d'équipe");
+    const old = {
+      ...updated,
+      params: {
+        ...updated.params,
+        permissions_withdrawn: ["lifecycle.write", "project_indicators.write"],
+      },
+    } satisfies AuditEvent;
+    expect(read(old, "fr")[1]).toContain(
+      "Permissions retirées : Modifier le cycle de vie du projet et Modifier les indicateurs projets",
+    );
+    expect(read(old, "en")[1]).toContain(
+      "Permissions withdrawn: Edit the project lifecycle and Edit project indicators",
+    );
+  });
+
   it("names the roles an attribution withdrew, by the labels they bore then", () => {
     // Inès Roux is given her role by the journal of the installation, and has it withdrawn by that
     // of the administration: the inscription read is the one that withdraws.
