@@ -18,7 +18,15 @@ import pytest
 from estimate_support import give_a_line
 from fastapi.testclient import TestClient
 from planning_support import give_a_task
-from projects_support import MANAGING, PROJECTS, Scene, create, person, put_in_state
+from projects_support import (
+    MANAGING,
+    PROJECTS,
+    Scene,
+    contribute,
+    create,
+    person,
+    put_in_state,
+)
 from projects_support import scene as make_scene
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -573,3 +581,21 @@ def test_the_designation_of_a_project_already_in_progress_writes_no_transition(
             )
         ).all()
     assert list(reached).count("in_progress") == 1
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_a_designation_answers_the_identity_alone_to_a_manager_that_does_not_read_the_settings(
+    api: ContractClient, stage: Scene, realm: TestRealm
+) -> None:
+    # « sans ``project_settings.read``, ``getProject`` ne rend que l'identité du projet » (US-3520,
+    # #5440): the project the designation answers carries no attribute of its settings, absent,
+    # never null, to a manager that holds the lifecycle and the designation, one of the nine, and
+    # not the settings.
+    designating = person(stage.database, realm, "lifecycle.read", "reference_designate", name="Lou")
+    contribute(stage.database, stage.project["project_id"], designating, "project_manager")
+    revision = marked(api, stage, "v1.0")
+    answer = designate(api, stage, revision["revision_id"], headers=designating.headers)
+    assert answer.status_code == 200, answer.text
+    absent = {"description", "client", "inflation_rate", "win_probability", "order_received_on"}
+    assert absent.isdisjoint(answer.json())
+    assert answer.json()["reference_revision_id"] == revision["revision_id"]

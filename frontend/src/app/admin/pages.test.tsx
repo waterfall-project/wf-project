@@ -238,13 +238,27 @@ describe("the accounts", () => {
     expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true" }]);
   });
 
-  it("comes up as not found, not as a list without a node, when the service answers 404 to the read of the nodes (#2119)", async () => {
-    // The contract declares no 404 for the active nodes (C-01): an answer of that kind is not an
-    // empty tree, and the page lets it come up as a not found.
+  it("reads the accounts, with no node to choose and no error, when the service refuses the nodes (404, no resource_settings.read) [US-3500] [WF-ADM-0020-A]", async () => {
+    // The reading of the nodes is under `resource_settings.read`: a role composed without it still
+    // opens the accounts. Masking the attachment is US-3510.
     server.behind = { route: "GET /reference/org-nodes", problem: NOT_FOUND.problem };
-    await expect(UsersPage(searched())).rejects.toMatchObject({
-      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
-    });
+    const page = text(rendered(await UsersPage(searched())));
+    expect(page).toContain("Comptes utilisateurs");
+    expect(page).toContain("dominique.bernard@example.com");
+    expect(page).not.toContain("Not found");
+    expect(page).not.toContain("DT · Direction technique");
+  });
+
+  it("offer the attachment of an account (its cell; the bar's « Rattacher à » is withdrawn with it) only with resource_settings.read, however users.write [US-3510] [WF-ADM-0020-A]", async () => {
+    const offered = rendered(await UsersPage(searched()));
+    expect(offered).toContain("Rattachement de");
+
+    withdrawn.permissions = ["resource_settings.read"];
+    const page = rendered(await UsersPage(searched()));
+    // Still the session that modifies the accounts: only the attachment is withdrawn.
+    expect(buttons(page)).toContain("Créer un compte local");
+    expect(page).not.toContain("Rattachement de");
+    expect(page).not.toContain("Rattacher à");
   });
 
   it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A]", async () => {
@@ -724,10 +738,10 @@ describe("the access roles", () => {
   it("present the permissions of the catalogue in its order, under the function of the second level each covers, and whether each role holds it", async () => {
     server.answers = { ...server.answers, "GET /me": "me_estimator" };
     const matrix = rows(rendered(await AccessRolesPage(searched())), "Permissions par fonction");
-    // A header, forty permissions of the functions — the functions in reading alone read only
-    // (#739) —, the consultation of the journal of audit, the two of the installation (FBS-1.6),
-    // eight irreversible and two structuring.
-    expect(matrix).toHaveLength(54);
+    // A header, thirty-eight permissions of the functions — the functions in reading alone read
+    // only (#739) —, the consultation of the journal of audit, the two of the installation
+    // (FBS-1.6), eight irreversible and two structuring.
+    expect(matrix).toHaveLength(52);
     // Named by the catalogue, never by a code of the FBS (#518).
     expect(matrix).toContain(
       "Journal d’audit Consulter le journal d’audit Accordée Accordée Non accordée Non accordée Accordée Non accordée Non accordée",
@@ -747,7 +761,7 @@ describe("the access roles", () => {
       "Paramètres de coûts Consulter les paramètres de coûts Non accordée Non accordée Accordée Accordée Accordée Accordée Accordée",
     );
     expect(matrix.slice(-11)).toEqual([
-      "Modifier le cycle de vie du projet Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
+      "Cycle de vie du projet Consulter le cycle de vie du projet Non accordée Non accordée Accordée Non accordée Accordée Accordée Accordée",
       "Action irréversible Marquer une révision Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Abandonner une révision en cours Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Désigner la révision de référence Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",

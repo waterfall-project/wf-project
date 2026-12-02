@@ -386,6 +386,38 @@ describe("the screen of the workload of a project", () => {
       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     });
   });
+
+  it.each([
+    [404, { code: "NOT_FOUND", status: 404 }],
+    [403, { code: "PERMISSION_MISSING", status: 403 }],
+  ] as const)(
+    "opens without the nodes of organisation the session may not read (%i), and offers no filter by node, the plan and the other choices kept [US-3510] [WF-ADM-0110-A]",
+    async (_status, problem) => {
+      server.answers = {
+        ...server.answers,
+        "GET /reference/org-nodes": { problem },
+      };
+      const page = html(await WorkloadPage(at()));
+      expect(page).not.toContain('id="workload-org-node"');
+      expect(page).not.toContain("All nodes");
+      expect(options(page, "basis")).toContain("Remaining of the current revision");
+      expect(text(page)).toContain("Load by role and by month");
+    },
+  );
+
+  it("says no label of node for a node the address names when the nodes are not readable, the server filtering [US-3510] [WF-ADM-0110-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/org-nodes": { problem: { code: "NOT_FOUND", status: 404 } },
+    };
+    const page = html(await WorkloadPage(at({ org_node_id: ORG_NODE })));
+    expect(page).not.toContain(ORG_NODE);
+    expect(page).not.toContain("unknown node");
+    expect(queryOf(WORKLOAD_ROUTE)).toEqual({
+      basis: "current_remaining",
+      org_node_id: ORG_NODE,
+    });
+  });
 });
 
 describe("the detail of the workload by role and by task", () => {

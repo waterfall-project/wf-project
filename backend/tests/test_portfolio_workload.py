@@ -578,7 +578,7 @@ def test_the_filter_by_node_keeps_its_roles_and_those_of_its_descendants_and_a_m
     capacity = monthly_hours(fabrics, in_arrival) + monthly_hours(fabrics, in_child)
     assert before["capacity_monthly_hours"] == f"{capacity:.2f}"
     assert [each["hours"] for each in before["monthly_totals"]][:2] == ["30.00", "5.00"]
-    writer = person(database, realm, "resource_settings.write")
+    writer = person(database, realm, "resource_settings.read", "resource_settings.write")
     tree = api.get(f"{NODES}?include_inactive=true", headers=writer.headers).json()
     held = next(each for each in tree if each["org_node_id"] == str(other))
     sent = {

@@ -256,6 +256,13 @@ Constats tranchés par l'auteur le 2026-12-01 (un lot ajouté) :
   code d'US-3570 suit `enabled` et reste tel quel ; la Vérif est à reformuler par l'auteur
   (#5431, spécification, sans lot).
 
+Constats tranchés par l'auteur le 2026-12-02 (un lot ajouté) :
+
+- US-3510/L2b #5502 — #5493 : le 409 de `getMilestoneTracking` sur un projet qui n'est pas en cours
+  est voulu par le contrat (WF-IND-0010). Le front le tient pour un refus, comme celui de
+  `getProjectIndicators`, et l'écran revient dans le parcours `no-reference-reader.spec.ts` ;
+  #5491 : « Modifier » n'est pas offerte sans champ à présenter ; #5494 : des témoins positifs.
+
 ## Conception
 
 Écrite le 2026-11-21, contre `main` (32ba45b09) et les branches `epic/EP-08` (5568efc89),
@@ -353,7 +360,7 @@ se déclare à côté de `FIELD_PERMISSIONS`, qui tient celle d'écriture (`core
 **`core/projects`, qui ouvre un projet (US-3520).** `Viewer` porte la règle entière : `opens` —
 l'une des neuf consultations, et contributeur ou `sees_all`. `list_projects` et `judge_project`
 la lisent ; `can_open` du portefeuille aussi, qui disait ouvrable par `sees_all` et la qualité
-seules. Les neuf codes se déclarent une fois, à côté de `CONSULTATION`. `read_project` et
+seules. Les neuf codes se déclarent une fois, `PROJECT_CONSULTATIONS` de `platform/permissions.py`, et non à côté de `CONSULTATION` : les couches interdisent à `projects` d'importer `access_roles` ; un test vérifie que chacun est une consultation du catalogue. Les routes que `RequiresProject()` garde sans permission (dépôt d'import, demande d'export, périmètre suivi des coûts réels) suivent la règle : elles répondent 404 au contributeur qui ne porte aucune des neuf, et c'est voulu. `read_project` et
 `list_projects` rendent la vue entière ; c'est la route (`described`) qui omet le client, la
 description, le taux d'inflation, la probabilité de gain et la date de commande sans
 `project_settings.read`. Le tri (`label`, `code`, `state`, `updated_at`) et la recherche (libellé,
@@ -384,7 +391,10 @@ lui-même. `createPasswordSetupLink`, `resendInvitation` et `updateUser` — qua
 l'adresse d'un compte local — la lisent après leurs permissions et avant l'état du compte, et
 refusent par 403 `PERMISSION_MISSING`, cette permission nommée, sans appeler le fournisseur ni
 rien inscrire. Elle se relit sous le verrou du compte à l'inscription du lien (`inscribe_link`) :
-un rôle donné à la cible pendant que le fournisseur forge le lien le fait refuser. `updateUser` rejuge la règle dans sa transaction d'écriture et rend l'identité au fournisseur en cas de refus ; un renvoi d'invitation refusé à la relecture après l'envoi répond 403, comme le 409 existant qu'accepte la conception. `listUsers` et
+un rôle donné à la cible pendant que le fournisseur forge le lien le fait refuser. `updateUser`
+rejuge la règle dans sa transaction d'écriture et rend l'identité au fournisseur en cas de refus ;
+un renvoi d'invitation refusé à la relecture après l'envoi répond 403, comme le 409 existant
+qu'accepte la conception. `listUsers` et
 `getUser` ne listent pas les deux commandes pour un tel compte ; la liste lit les permissions des
 comptes de sa page en une requête.
 
@@ -571,7 +581,7 @@ Deux décisions du plan de lots (2026-11-30), contre ce qui précède :
 
 ## US-3500 — Le référentiel ne se lit que sous la permission de consulter sa fonction, la devise exceptée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0020-A`, `WF-ADM-0010-A`
 - **opérations** : `listOrgNodes`, `listResourceRoles`, `listCalendars`, `getDurationUnits`,
   `listCostTypes`, `listCostCategories`, `getReferenceSettings`, `getReferenceReadiness`,
@@ -626,7 +636,7 @@ catalogue lui-même, qui garde ses quatre permissions de consultation du référ
 
 ## US-3510 — Les écrans du référentiel sont introuvables sans la permission de les consulter, et ceux d'un projet s'ouvrent sans elle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `getReferenceSettings`, `listOrgNodes`, `listResourceRoles`, `listCalendars`,
   `getDurationUnits`, `listCostTypes`, `listCostCategories`, `getMe`
@@ -664,7 +674,7 @@ chaque écran d'un projet montre à la place d'un libellé illisible est à la c
 
 ## US-3520 — Un projet se liste et s'ouvre pour qui consulte l'une de ses fonctions
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`, `WF-ADM-0020-A`
 - **opérations** : `listProjects`, `getProject`, `getMe`
 - **issue** : #5394
@@ -713,7 +723,7 @@ La règle « qui voit le projet » est celle de `Viewer.sees_all` et de `can_ope
 
 ## US-3530 — Le catalogue ne porte plus `lifecycle.write` ni `project_indicators.write`
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0100-A`
 - **opérations** : `listPermissions`, `listAccessRoles`, `getAccessRole`, `createAccessRole`,
   `updateAccessRole`, `getMe`
@@ -742,7 +752,12 @@ spécification 1.0.7, WF-ADM-0100).
 
 **Notes de réalisation.** Aucune route ne lit ces deux codes. `core/access_roles/predefined.py`
 (`PROJECT_MANAGER`, `CONSULTATION`) et le test qui tient cette déclaration au catalogue des
-migrations changent ensemble.
+migrations changent ensemble. Le journal d'audit garde ses inscriptions passées (WF-SEC-0030) :
+les deux codes retirés passent dans une énumération `RetiredPermissionCode`, que seules les trois
+listes d'`AuditParams` admettent avec `PermissionCode`, et le front garde leurs libellés (#5481,
+gardé par l'auteur le 2026-12-02 ; `docs/api/DECISIONS.md`). Sa PR ajoute aussi l'entrée de
+`no-reference-reader.spec.ts` dans `tools/e2e-service-durations.json`, qu'US-3510/L2 avait omise
+(#5506).
 
 **Hors périmètre.** Le reste du catalogue.
 
@@ -956,7 +971,7 @@ par un non-contributeur, qui ne vaut que pour un projet non terminal.
 
 ## US-3590 — Un chef de projet cherche par son nom le compte qu'il inscrit
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `listContributorSuggestions`, `setContributors`, `listContributors`
 - **issue** : #5400
@@ -998,7 +1013,7 @@ sont à la conception.
 
 ## US-3600 — L'écran des comptes : le rattachement au clavier, les dialogues annoncés, « Ajouter un rôle » à qui peut l'attribuer, l'adresse d'un compte local corrigée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`, `WF-IHM-0090-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `updateUser`, `setUserAccessRoles`, `listOrgNodes`
 - **issue** : #5403

@@ -13665,6 +13665,36 @@ d'EP-25 avait réalisée d'avance. Les descriptions de `getInstallation`, `getRe
 raison déclarée `REASONS["ADM"]` de `docs/api/tools/inventory.py` retirée : l'inventaire ne tait
 plus aucune exigence d'ADM.
 
+### Le catalogue sans `lifecycle.write` ni `project_indicators.write` (US-3530, #3975)
+
+La spécification 1.0.7 donne aux indicateurs d'un projet (FBS-4.8) et à son cycle de vie (FBS-4.9)
+la seule permission de consulter (WF-ADM-0100) : `project_indicators.write` n'ouvrait rien, et
+`lifecycle.write` rien non plus, la sortie du cycle de vie se déclarant sous `project_exit`, qui ne
+change pas. Troisième modification de la conception d'EP-29, détachée du lot du contrat (« La
+version 1.1.0 ») pour partir avec la migration qui retire les deux codes du catalogue, `0061` :
+retirés du contrat avant la base, ils feraient répondre 500 à `listPermissions` (#5142).
+
+- **`PermissionCode`** perd les deux valeurs ; sa description range FBS-4.8 et FBS-4.9 parmi les
+  fonctions en lecture seule. `createAccessRole` et `updateAccessRole` les refusent comme tout code
+  inconnu du catalogue (422 `VALIDATION_FAILED` au code), sans forme nouvelle.
+- **Les inscriptions passées.** Le journal d'audit n'est pas réécrit (WF-SEC-0030) : une création
+  ou une modification de rôle inscrite avant la migration peut citer l'un des deux codes. Sans
+  autre changement, `listAuditEvents` ne les rendrait plus, `AuditParams` étant un objet fermé dont
+  les listes de permissions lisaient `PermissionCode`. Les trois listes (`permissions`,
+  `permissions_granted`, `permissions_withdrawn`) admettent donc aussi `RetiredPermissionCode`,
+  énumération des codes que le catalogue a portés et ne porte plus, qu'aucune autre opération
+  n'accepte ni ne rend. Écartés : réécrire les inscriptions dans la migration, contre
+  WF-SEC-0030 ; écarter les codes à la lecture, qui ferait dire au journal un rôle autre que celui
+  créé ; des chaînes libres, qui laisseraient le front sans libellé à montrer.
+- **Les exemples** suivent : `permissions`, les rôles (`access_roles*`, le chef de projet livré et
+  « Direction de projet », « Pilotage de projet » de l'univers témoin) et leurs lectures du journal
+  engendrées, et `me*` (Camille Martin, cheffe de projet). Aucun exemple ne cite un code retiré : le
+  témoin est un univers d'après la migration.
+
+La version reste `1.1.0`, posée par US-3630 pour les retraits d'EP-29. La migration retire les deux
+codes de tous les rôles, rôle « chef de projet » livré compris, puis du catalogue, les positions
+suivantes remontant ; sa descente les remet au catalogue sans les rendre à aucun rôle.
+
 ## Collage et annulation
 
 **Le collage depuis un tableur suit exactement la forme d'un import** : `paste-preview`

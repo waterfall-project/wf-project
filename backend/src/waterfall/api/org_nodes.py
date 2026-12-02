@@ -4,7 +4,8 @@
 
 ``listOrgNodes``, ``createOrgNode``, ``updateOrgNode`` and ``setOrgNodeActivation``.
 
-The active nodes are read by any open session, for they serve as vocabulary to the projects; the
+The active nodes are read under the permission to consult the resource settings
+(``resource_settings.read``), a caller without it refused by 404 (WF-ADM-0020, US-3500); the
 deactivated ones, and every write, ask for the permission to change the resource settings
 (``resource_settings.write``, WF-REF-0150, WF-ADM-0100). The commands a node carries are those
 of a caller who holds it.
@@ -43,11 +44,13 @@ from waterfall.platform.errors import FieldError
 
 router = APIRouter(tags=["reference"])
 
+CONSULT = "resource_settings.read"
 CHANGE = "resource_settings.write"
 VALUE_OUT_OF_RANGE = "VALUE_OUT_OF_RANGE"
-# Any open session reads the active nodes; ``Requires()`` asks nothing but the session, and comes
-# before the guard of the deactivated ones, which a caller who may not read would otherwise be told.
-READ = [Depends(Requires()), Depends(RequiresForInactive(CHANGE))]
+# The active nodes are read under the permission to consult the resource settings (WF-ADM-0020,
+# US-3500), which comes before the guard of the deactivated ones: a caller who may not read is
+# refused as for an object that does not exist (404), not told the list exists (403).
+READ = [Depends(Requires(CONSULT)), Depends(RequiresForInactive(CHANGE))]
 WRITE = [Depends(Requires(CHANGE))]
 
 

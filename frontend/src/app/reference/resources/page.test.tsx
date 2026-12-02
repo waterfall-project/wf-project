@@ -209,9 +209,10 @@ describe("the settings of the resources", () => {
     // The natures are not read: a category says if it is of labour (`cost_type_kind`).
     expect(queriesOf("GET /reference/cost-types")).toEqual([]);
     server.clients = [];
+    // The consultation alone (US-3510): the screen is not found without `resource_settings.read`.
+    withdrawn.permissions = ["resource_settings.write", "cost_settings.write"];
     server.answers = {
       ...server.answers,
-      "GET /me": "me_estimator",
       "GET /reference/org-nodes": "org_nodes_reader",
       "GET /reference/resource-roles": "resource_roles_reader",
       "GET /reference/calendars": "calendars_reader",
@@ -628,10 +629,10 @@ describe("the settings of the resources", () => {
     expect(queriesOf("GET /reference/resource-roles")).toEqual([{ is_active: "true" }]);
   });
 
-  it("never ask the deactivated objects of a session that may not read the settings of the resources, which the contract refuses, nor offer to show them, to filter on them or to reactivate them [WF-IHM-0090-A]", async () => {
+  it("never ask the deactivated objects of a session that may not modify the settings of the resources, which the contract refuses, nor offer to show them, to filter on them or to reactivate them [WF-IHM-0090-A]", async () => {
+    withdrawn.permissions = ["resource_settings.write", "cost_settings.write"];
     server.answers = {
       ...server.answers,
-      "GET /me": "me_estimator",
       "GET /reference/org-nodes": "org_nodes_reader",
       "GET /reference/resource-roles": "resource_roles_reader",
       "GET /reference/calendars": "calendars_reader",

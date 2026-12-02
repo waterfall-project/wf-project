@@ -14,8 +14,8 @@ Project:
     project; its attributes of settings — description, client, inflation rate, win probability,
     order date — only with the permission to consult the project settings
     (`project_settings.read`, FBS-4.2), and are absent without it, never null, null saying "not
-    entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974). This holds for every response that
-    carries a project — `createProject`, `updateProject`, `exitProject`, the designation of the
+    entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974). This holds for every response
+    that carries a project — `createProject`, `updateProject`, `exitProject`, the designation of the
     reference revision, as well as `listProjects` and `getProject`.
   type: object
   required:
@@ -68,8 +68,8 @@ Project:
     order_received_on:
       anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
       description: >-
-        Null as long as it is not entered. Absent without `project_settings.read`, an attribute of the
-        settings of the project (#3974).
+        Null as long as it is not entered. Absent without `project_settings.read`, an attribute of
+        the settings of the project (#3974).
     reference_revision_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -557,27 +557,28 @@ ProjectCommand:
     create one, delete one (`createTimeline`, `deleteTimeline`): `manage_timelines`, guarded by
     `planning.write`, the permission of the planning of which they are a view (FBS-4.3.1,
     WF-PLA-0140), without being reserved to project managers, and absent from a terminal project
-    like every command but `manage_contributors` (WF-CYC-0100) —; open a revision; the three exits from the lifecycle
-    (`exitProject`, WF-CYC-0060), each listed as long as it can become available and absent as soon
-    as it never will — "an exit that will never become available — Declare lost from In progress —
-    does not appear" (Vérif of WF-CYC-0060): `complete` listed in every non-terminal state,
-    unavailable before In progress, `project_in_progress` missing; `lose` listed in the Created
-    state, unavailable, `project_in_pricing` missing, and in Pricing, absent from In progress
-    onwards, from where no return leads to Pricing (WF-CYC-0080); `abandon` listed in every
-    non-terminal state. A terminal project lists none of them: no transition leaves it (WF-CYC-0080). Each
-    then names `no_background_task_running` during a background task that writes to the current
-    revision or freezes it, like `update_work_breakdown`; declare an occurred risk (WF-RIS-0060) —
-    guarded by `risk_occurrence` alone: the occurrence carries with it the merge it triggers and
-    does not require the permission to merge, `structure_merge` (WF-ADM-0100) — and reserved to
-    project managers, a structuring action (WF-PRJ-0060; #5404); the conditions of the project are
-    named there (`reference_revision_designated`, `no_background_task_running`), those of the risk
-    on the risk (`RiskCommand.declare_occurrence`); import the actual costs — `import_actual_costs`
-    names `actual_cost_mapping_complete` as long as the extraction mapping of the installation is
-    incomplete, after the conditions of the project state (`project_in_progress`; WF-REF-0190) —,
-    exclude a line from the tracked scope (WF-CRE-0030), under `cost_line_exclude` and reserved to
-    project managers, a structuring action (WF-ADM-0100, WF-PRJ-0060; #5404); import an MS Project
-    planning, an estimate, a remaining to commit — one command per kind, each guarded by its
-    permission —, which the import applies to the current revision and creates if needed
+    like every command but `manage_contributors` (WF-CYC-0100) —; open a revision; the three exits
+    from the lifecycle (`exitProject`, WF-CYC-0060), each listed as long as it can become available
+    and absent as soon as it never will — "an exit that will never become available — Declare lost
+    from In progress — does not appear" (Vérif of WF-CYC-0060): `complete` listed in every
+    non-terminal state, unavailable before In progress, `project_in_progress` missing; `lose` listed
+    in the Created state, unavailable, `project_in_pricing` missing, and in Pricing, absent from In
+    progress onwards, from where no return leads to Pricing (WF-CYC-0080); `abandon` listed in every
+    non-terminal state. A terminal project lists none of them: no transition leaves it
+    (WF-CYC-0080). Each then names `no_background_task_running` during a background task that writes
+    to the current revision or freezes it, like `update_work_breakdown`; declare an occurred risk
+    (WF-RIS-0060) — guarded by `risk_occurrence` alone: the occurrence carries with it the merge it
+    triggers and does not require the permission to merge, `structure_merge` (WF-ADM-0100) — and
+    reserved to project managers, a structuring action (WF-PRJ-0060; #5404); the conditions of the
+    project are named there (`reference_revision_designated`, `no_background_task_running`), those
+    of the risk on the risk (`RiskCommand.declare_occurrence`); import the actual costs —
+    `import_actual_costs` names `actual_cost_mapping_complete` as long as the extraction mapping of
+    the installation is incomplete, after the conditions of the project state
+    (`project_in_progress`; WF-REF-0190) —, exclude a line from the tracked scope (WF-CRE-0030),
+    under `cost_line_exclude` and reserved to project managers, a structuring action (WF-ADM-0100,
+    WF-PRJ-0060; #5404); import an MS Project planning, an estimate, a remaining to commit — one
+    command per kind, each guarded by its permission —, which the import applies to the current
+    revision and creates if needed
     (WF-INTF-0090): carried by the project, they are also stated when it has no current revision,
     and then name `may_create_revision` to whoever cannot create it. `import_estimate` remains
     available on an In progress project, the estimate import remaining open on a differential
@@ -593,15 +594,16 @@ ProjectCommand:
     longer listed on the project, but on it. `declare_risk` follows it, as on the revision
     (`RevisionCommand.declare_risk`), and names its conditions in the same order: those of the state
     first, `project_not_terminal` — which only the 409 names, a terminal project listing no other
-    command than `manage_contributors` — then `no_background_task_running`, then `at_least_one_task` and `active_provision_category`,
-    then `may_create_revision`. The revision that the declaration would create copies the last
-    marked revision, and has no task if the project has no marked revision, `at_least_one_task` then
-    missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s). `generate_skeleton` states in advance, as long
-    as the project has no current revision, whether the planning skeleton would be generated on the
-    revision that would be opened (WF-PRJ-0030, WF-REV-0010): this is what the offer to start the
-    planning of a just-created project reads (EP-15/US-0490/L4). It is guarded by the planning
-    permission, `planning.write`, like `RevisionCommand.generate_skeleton`, and listed just before
-    the imports; as soon as a revision is in progress, it is no longer listed on the project, but on
+    command than `manage_contributors` — then `no_background_task_running`, then `at_least_one_task`
+    and `active_provision_category`, then `may_create_revision`. The revision that the declaration
+    would create copies the last marked revision, and has no task if the project has no marked
+    revision, `at_least_one_task` then missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s).
+    `generate_skeleton` states in advance, as long as the project has no current revision, whether
+    the planning skeleton would be generated on the revision that would be opened (WF-PRJ-0030,
+    WF-REV-0010): this is what the offer to start the planning of a just-created project reads
+    (EP-15/US-0490/L4). It is guarded by the planning permission, `planning.write`, like
+    `RevisionCommand.generate_skeleton`, and listed just before the imports; as soon as a revision
+    is in progress, it is no longer listed on the project, but on
     it. The generation does not open the revision: the screen opens it first (`createRevision`),
     then generates the skeleton on the revision that the creation returns
     (`generatePlanningSkeleton`), which in turn lists `generate_skeleton`. Its conditions, in the

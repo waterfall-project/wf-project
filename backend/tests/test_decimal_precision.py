@@ -100,7 +100,7 @@ def put_units(api: ContractClient, headers: dict[str, str], **sent: str) -> Any:
 def test_a_constant_of_more_than_ten_decimals_is_refused_at_its_field_and_nothing_is_written(
     api: ContractClient, stage: Scene, realm: TestRealm, name: str, value: str
 ) -> None:
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     refused = put_units(api, changing, **{name: value})
     assert faults(refused) == [(f"/{name}", PRECISION, {})]
     kept = api.get(UNITS, headers=changing).json()
@@ -116,7 +116,7 @@ def test_a_constant_of_more_than_ten_decimals_is_refused_at_its_field_and_nothin
 def test_constants_of_ten_decimals_are_written(
     api: ContractClient, stage: Scene, realm: TestRealm
 ) -> None:
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     written = put_units(api, changing, hours_per_day="7.1234567891", hours_per_week="1234567890")
     assert written.status_code == 200, written.text
 
@@ -326,7 +326,7 @@ def test_the_recalculation_with_a_constant_at_its_maximum_redates_a_plan_it_does
     hours = tree.made("Heures", task={"duration": {"value": "3", "unit": "h"}})
     minutes = tree.made("Minutes", task={"duration": {"value": "90", "unit": "min"}})
     finishes = [tree.node(each["node_id"])["task"]["finish"] for each in (hours, minutes)]
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     written = put_units(api, changing, **{name: MOST})
     assert written.status_code == 200, written.text
     assert written.json()[name] == MOST
@@ -341,7 +341,7 @@ def test_a_constant_at_its_maximum_carrying_a_task_beyond_the_horizon_is_refused
     # The task that converts by the constant is carried beyond fifteen years
     # (PROJECT_HORIZON_EXCEEDED, WF-PLA-0150): a refusal that names the project, nothing is written.
     tree.made("Converti", task={"duration": {"value": "1", "unit": DEPENDING[name]}})
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     refused = put_units(api, changing, **{name: MOST})
     assert refused.status_code == 422, refused.text
     assert refused.json()["code"] == "PROJECT_HORIZON_EXCEEDED"
@@ -707,7 +707,7 @@ def test_hours_per_day_that_carry_a_written_line_past_its_column_are_refused_at_
     # day, the one constant changed, carry the change; the two sent as they were are not named.
     task = thirty_days_at_its_limit(api, stage, lines, costs)
     before = kept_line(lines.tree)
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     refused = put_units(api, changing, hours_per_day="16")
     assert faults(refused) == [("/hours_per_day", PRECISION, {})]
     assert api.get(UNITS, headers=changing).json()["hours_per_day"] == "8"

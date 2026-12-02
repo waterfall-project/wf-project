@@ -23,7 +23,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, SQLColumnExpression, case, func, or_, select
+from sqlalchemy import ColumnElement, SQLColumnExpression, case, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from waterfall.core.cost_settings.interface import (
@@ -69,7 +69,7 @@ from waterfall.platform.errors import (
     UnprocessableError,
 )
 from waterfall.platform.identifiers import new_id
-from waterfall.platform.permissions import ALL_PROJECTS_READ
+from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
 from waterfall.platform.tasks import projects_with_task_pending
 
 if TYPE_CHECKING:
@@ -119,7 +119,9 @@ class Viewer:
     """Who reads a project: an account and the permissions it holds (WF-ADM-0110).
 
     The module of the permissions gives them to the API, which hands them over; the commands a
-    project lists and the projects a list keeps depend on them.
+    project lists and the projects a list keeps depend on them. ``opens`` is the one rule of who
+    opens a project, which the list, the evaluation of an action on a project and the portfolio
+    (``can_open``) read alike (US-3520, #4131).
     """
 
     user_id: UUID
@@ -129,6 +131,21 @@ class Viewer:
     def sees_all(self) -> bool:
         """Whether every project that exists is open to the reader (``all_projects_read``)."""
         return ALL_PROJECTS_READ in self.permissions
+
+    @property
+    def consults(self) -> bool:
+        """Whether the reader holds one at least of the permissions to consult a function of one."""
+        return any(permission in self.permissions for permission in PROJECT_CONSULTATIONS)
+
+    def opens(self, *, contributor: bool) -> bool:
+        """Whether a project is open to the reader, given whether the reader contributes to it.
+
+        One of the nine permissions to consult a function of a project (FBS-4.1 to FBS-4.9), and
+        its contributor or ``all_projects_read`` besides (WF-ADM-0110): without any of the nine,
+        no project is open, even to its contributor; with them, the reader of them all opens
+        every one. Each function still asks for its own permission.
+        """
+        return self.consults and (contributor or self.sees_all)
 
 
 # Who reads for a computation that is no one's: no account, no permission. The reader of the
@@ -285,8 +302,11 @@ def retained_states(filters: ProjectFilters) -> tuple[str, ...]:
 
 def _criteria(viewer: Viewer, filters: ProjectFilters) -> list[ColumnElement[bool]]:
     criteria: list[ColumnElement[bool]] = [Project.state.in_(retained_states(filters))]
-    # Everything a caller that sees all may open is not restricted; any other opens its own.
-    if filters.contributor_only or not viewer.sees_all:
+    # The projects the caller opens (``Viewer.opens``): none to whom opens none, even its own; every
+    # one to whom opens those it does not contribute to; its own to any other.
+    if not viewer.opens(contributor=True):
+        criteria.append(false())
+    elif filters.contributor_only or not viewer.opens(contributor=False):
         criteria.append(
             Project.id.in_(
                 select(Contributor.project_id).where(Contributor.user_account_id == viewer.user_id)

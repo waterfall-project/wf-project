@@ -188,6 +188,27 @@ describe("the home of an account that cannot read any project [WF-IHM-0120] #291
     expect(text(html)).not.toContain("No project to open");
   });
 
+  it.each([
+    "revisions.read",
+    "project_settings.read",
+    "planning.read",
+    "estimate.read",
+    "remaining.read",
+    "risks.read",
+    "actual_costs.read",
+    "project_indicators.read",
+    "lifecycle.read",
+  ])(
+    "lists the projects for an account whose role reads %s alone, one of the nine functions of a project [US-3520] [WF-ADM-0110-A]",
+    async (permission) => {
+      kept.permissions = [permission];
+      const html = await home();
+      expect(askedList()).toBe(true);
+      expect(text(html)).not.toContain("No project to open");
+      expect(html).toMatch(/<h1[^>]*>.*List of projects<\/h1>/);
+    },
+  );
+
   it("says that the account opens no project and leads to the functions it holds, without reading the list [WF-IHM-0120-A]", async () => {
     server.answers = { ...server.answers, "GET /me": "me_auditor" };
     const html = await home();
@@ -212,12 +233,32 @@ describe("the home of an account that cannot read any project [WF-IHM-0120] #291
     expect(links(html)).toContain("/reference/costs");
   });
 
-  it("does not say a role is missing to an account that holds functions of a project only, nor one that holds a command [WF-IHM-0120-A]", async () => {
-    for (const permissions of [["planning.read"], ["all_projects_read"]]) {
+  it("reads the refusal of the readiness (404) as no note of an incomplete reference, on both paths, not as an error [US-3500] [WF-ADM-0020-A]", async () => {
+    const refused = { problem: { code: "NOT_FOUND", status: 404 } } as const;
+    server.answers = { ...server.answers, "GET /reference/readiness": refused };
+    kept.roles = [];
+    kept.permissions = [];
+    const without = await home();
+    expect(text(without)).toContain("no role yet");
+    expect(text(without)).not.toContain("Incomplete reference data");
+    kept.roles = undefined;
+    kept.permissions = undefined;
+    const reading = await home();
+    expect(askedList()).toBe(true);
+    expect(text(reading)).not.toContain("Incomplete reference data");
+    // The refusal says nothing against the creation: it stays offered, not disabled.
+    expect(reading).toMatch(
+      /<button(?![^>]*aria-disabled="true")[^>]*>(?:(?!<\/button>).)*Create a project<\/button>/,
+    );
+    expect(reading).not.toContain('aria-disabled="true"');
+  });
+
+  it("does not say a role is missing to an account that holds a command and no function of a project [WF-IHM-0120-A]", async () => {
+    for (const permissions of [["project_create"], ["all_projects_read"]]) {
       kept.permissions = permissions;
       const html = await home();
       expect(askedList()).toBe(false);
-      expect(text(html)).toContain("exercised in a project, but it cannot open any project");
+      expect(text(html)).toContain("none that lets it open a project");
       expect(text(html)).not.toContain("no role yet");
       expect(links(html)).toEqual([]);
     }

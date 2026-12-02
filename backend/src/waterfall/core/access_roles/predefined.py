@@ -6,9 +6,10 @@ Their permissions are those the example ``access_roles`` of the contract deliver
 manager holds the permissions of WF-INTF-0010, the distinct ones of WF-ADM-0100 included but
 "restore the platform" and "read all the projects"; the manager those of WF-INTF-0020; the
 administrator those of WF-INTF-0030, the reading of the journal of audit included, and the two of
-the installation (FBS-1.6), whose name of the company it corrects (EP-25, US-2120). Their labels are
-in the default language of the installation, and modifiable afterwards as any label
-(WF-EXP-0020). The account of the bootstrap holds the administrator.
+the installation (FBS-1.6), whose name of the company it corrects (EP-25, US-2120), and the
+consultation of the resource settings, by which it attaches an account to a node (EP-29, US-3500).
+Their labels are in the default language of the installation, and modifiable afterwards as any
+label (WF-EXP-0020). The account of the bootstrap holds the administrator.
 
 Each permission of the catalogue declares besides whether it consults (``CONSULTATION``): the
 evaluation of an action refuses a consultation missing as an unknown object (404), any other
@@ -46,6 +47,7 @@ ADMINISTRATOR = (
     "audit_log.read",
     "installation.read",
     "installation.write",
+    "resource_settings.read",
     "platform_restore",
 )
 # The project manager does not read the portfolio: WF-INTF-0010 names no view of it among his uses,
@@ -66,11 +68,13 @@ PROJECT_MANAGER = (
             "remaining",
             "risks",
             "actual_costs",
-            "project_indicators",
-            "lifecycle",
         )
         for level in ("read", "write")
     ),
+    # The indicators of a project and its lifecycle are read only: the exit from the lifecycle is
+    # declared under ``project_exit`` (WF-ADM-0100; EP-29, US-3530).
+    "project_indicators.read",
+    "lifecycle.read",
     "revision_mark",
     "revision_abandon",
     "reference_designate",
@@ -151,9 +155,7 @@ CONSULTATION: dict[str, bool] = {
     "actual_costs.read": True,
     "actual_costs.write": False,
     "project_indicators.read": True,
-    "project_indicators.write": False,
     "lifecycle.read": True,
-    "lifecycle.write": False,
     "revision_mark": False,
     "revision_abandon": False,
     "reference_designate": False,
