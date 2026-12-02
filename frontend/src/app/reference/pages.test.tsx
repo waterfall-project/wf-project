@@ -581,7 +581,11 @@ describe("the settings of the risks and of the indicators", () => {
       "GET /reference/settings": "reference_settings_without_role",
     };
     const page = rendered(await RiskSettingsPage());
+    // The screen opens, under its title, and says nothing of the matrix (which the same screen
+    // shows, as « Probabilité, niveau 1 », to a session that reads it).
+    expect(text(page)).toContain("Paramètres de risques");
     expect(page).not.toContain("<table");
+    expect(text(page)).not.toContain("Probabilité");
     expect(text(page)).not.toMatch(/undefined|NaN/);
   });
 
@@ -604,8 +608,11 @@ describe("the settings of the risks and of the indicators", () => {
       "GET /reference/settings": "reference_settings_without_role",
     };
     const page = rendered(await IndicatorSettingsPage());
+    expect(text(page)).toContain("Paramètres d’indicateurs");
     expect(page).not.toContain("<table");
-    expect(text(page)).not.toContain("Délai maximal");
+    expect(text(page)).not.toContain("Seuils d’alerte des indices");
+    expect(text(page)).not.toContain("Rythme des revues");
+    expect(text(page)).not.toContain("semaines");
     expect(text(page)).not.toMatch(/undefined|NaN/);
   });
 

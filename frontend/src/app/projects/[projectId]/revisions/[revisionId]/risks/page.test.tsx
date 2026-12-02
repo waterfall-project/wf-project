@@ -756,6 +756,18 @@ describe("the commands of the risks", () => {
     },
   );
 
+  it("renders the screen and offers the command, with no category to choose the provision among, when the service answers 404 to the categories of a session that does not consult the costs [US-3510] [WF-ADM-0110-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      [CATEGORIES]: { problem: { code: "NOT_FOUND", status: 404 } },
+    };
+    const page = await risksAt();
+    expect(command(page)).not.toBe("");
+    expect(command(page)).not.toContain(`aria-disabled="true"`);
+    expect(grids.risks).not.toEqual([]);
+    expect(callsTo(CATEGORIES)).toHaveLength(1);
+  });
+
   it("offers it unavailable on a revision without a task, described by the condition it lacks, and reads nothing for a form it cannot open [WF-RIS-0010-A]", async () => {
     server.answers = {
       ...server.answers,

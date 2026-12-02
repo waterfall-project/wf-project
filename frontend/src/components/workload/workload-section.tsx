@@ -104,8 +104,11 @@ export interface WorkloadSectionProps {
   readonly bases: readonly WorkloadBasis[];
   /** The marked revisions of the project, as the API lists them. */
   readonly marked: readonly Revision[];
-  /** The nodes of organisation, as the API lists them. */
-  readonly orgNodes: readonly OrgNode[];
+  /**
+   * The nodes of organisation, as the API lists them; none when the session may not read them
+   * (US-3510): the filter by node is then not offered.
+   */
+  readonly orgNodes: readonly OrgNode[] | undefined;
   /** The project, which the image names. */
   readonly project: { readonly label: string; readonly code: string };
   /** The revision of the address, which may be the one the workload is computed on. */
@@ -183,21 +186,23 @@ function WorkloadChoices({
       ) : null}
       {/* The nodes in the order of the tree the API gives, each set in by its depth; a node retains
           the roles of its descendants too. */}
-      <ChoiceFilter
-        id="workload-org-node"
-        name="org_node_id"
-        label={t("workload.orgNode")}
-        every={t("workload.allOrgNodes")}
-        choices={orgNodes.map((node) => ({
-          value: node.org_node_id,
-          text: treeLabel(
-            node.level,
-            t("reference.orgNodes.choice", { code: node.code, label: node.label }),
-          ),
-        }))}
-        chosen={asked.orgNode}
-        unknown={t("workload.unknownOrgNode")}
-      />
+      {orgNodes === undefined ? null : (
+        <ChoiceFilter
+          id="workload-org-node"
+          name="org_node_id"
+          label={t("workload.orgNode")}
+          every={t("workload.allOrgNodes")}
+          choices={orgNodes.map((node) => ({
+            value: node.org_node_id,
+            text: treeLabel(
+              node.level,
+              t("reference.orgNodes.choice", { code: node.code, label: node.label }),
+            ),
+          }))}
+          chosen={asked.orgNode}
+          unknown={t("workload.unknownOrgNode")}
+        />
+      )}
     </div>
   );
 }
@@ -255,8 +260,11 @@ export function WorkloadSection(props: WorkloadSectionProps) {
   const node =
     asked.orgNode === undefined
       ? undefined
-      : (orgNodes.find((each) => each.org_node_id === asked.orgNode)?.label ??
-        t("workload.unknownOrgNode"));
+      : orgNodes === undefined
+        ? // Nodes not readable: the address's identifier is all there is to say of the filter.
+          asked.orgNode
+        : (orgNodes.find((each) => each.org_node_id === asked.orgNode)?.label ??
+          t("workload.unknownOrgNode"));
   return (
     <SectionCard title={t("workload.title")} icon={ChartColumnStacked}>
       <div className="flex min-w-0 flex-col gap-3">

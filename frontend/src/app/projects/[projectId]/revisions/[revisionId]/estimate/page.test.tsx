@@ -257,6 +257,18 @@ describe("the reference data the estimate is entered from", () => {
     expect(grid?.reference.roles).toBeDefined();
   });
 
+  it("hands the grid no role and no category, and invents none, when the service answers 404 to both [US-3510] [WF-ADM-0110-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/resource-roles": { problem: { code: "NOT_FOUND", status: 404 } },
+      "GET /reference/cost-categories": { problem: { code: "NOT_FOUND", status: 404 } },
+    };
+    const grid = await estimateFor("me");
+    expect(grid).toBeDefined();
+    expect(grid?.reference.roles ?? []).toEqual([]);
+    expect(grid?.reference.categories ?? []).toEqual([]);
+  });
+
   it("ignores `include_inactive` in the address, the permissions of the reference alone deciding what its lists read (#3076)", async () => {
     // An address of before, which the switch of the screens of the reference wrote: never read
     // here.
