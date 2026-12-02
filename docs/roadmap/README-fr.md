@@ -169,16 +169,16 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-08](EP-08-avenants-et-risques.md) | Avenants, risques et provisions | livré | EP-10, EP-27 |
 | [EP-11](EP-11-portefeuille.md) | Portefeuille | livré | EP-08 |
 | [EP-12](EP-12-echanges-de-fichiers.md) | Échanges de fichiers (FLX-01 à FLX-06) | abandonné : chaque aller-retour se valide dans son bloc fonctionnel | — |
-| [EP-13](EP-13-exploitation.md) | Exploitation et mise en production | en cours | EP-04 |
+| [EP-13](EP-13-exploitation.md) | Exploitation et mise en production | livré | EP-04 |
 | [EP-28](EP-28-chaine-et-outillage.md) | Chaîne et outillage de développement | livré | rien |
 | [EP-29](EP-29-habilitations-specification-1-0-7.md) | Habilitations et comptes : suites de la spécification 1.0.7 | en cours | EP-08 |
 | [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risques préparés comme des différentiels | en cours | EP-08, EP-11 |
 | [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | livré | EP-08 |
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | livré | EP-08 |
-| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie | à planifier | EP-08 |
+| [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie | en cours | EP-08 |
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | à planifier | EP-30 |
-| [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | en cours | EP-08, EP-11, EP-13 |
+| [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | à planifier | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | à planifier | EP-13 |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |

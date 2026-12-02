@@ -337,6 +337,14 @@ qui en établit la cause, sans élargir un délai :
 - #5355 — test : une moitié de `front / tests` dépasse la borne de 10 min du job dans la file
   (passage 46446983383, EP-13 ; ajoutée le 2026-11-30).
 
+Reçu d'EP-30 le 2026-12-02 (décision de l'auteur), à rattacher à un lot au démarrage de l'EPIC :
+
+- #4765 — back : `test_portfolio_risks_kept.py:523` (US-2680, EP-11) perd une revue quand le
+  passage franchit minuit UTC : il calcule `today` après avoir écrit ses revues, et une revue
+  écrite la veille sort de l'intervalle. Ce n'est pas une lenteur de la file mais un test qui
+  dépend de l'heure : la correction fixe le jour du test (horloge tenue, ou intervalle pris avant
+  les revues), sans élargir l'intervalle. L'entrée de `tools/queue-known.toml` reste jusque-là.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
