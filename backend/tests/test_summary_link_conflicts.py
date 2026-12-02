@@ -30,6 +30,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from waterfall.core.planning import rebasing_writing
+from waterfall.core.planning.interface import copying
 from waterfall.core.planning.tables import Node, TaskLink, TaskLinkConflict
 
 if TYPE_CHECKING:
@@ -251,6 +252,32 @@ def test_a_conflict_is_copied_with_its_link_kept_read_only_once_marked_and_aband
     answer = api.delete(f"{path}?lock_version={lock_version}", headers=stage.manager.headers)
     assert answer.status_code == 204, answer.text
     assert (kept(owner, marked), kept(owner, current.revision["revision_id"])) == (1, 0)
+
+
+@pytest.mark.story("US-3300")
+def test_the_opening_of_a_revision_copies_the_conflicts_before_the_replay_writes_them_again(
+    api: ContractClient, stage: Scene, tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Propre à l'US (« Tables et migrations ») : the copy of the links brings the task in conflict
+    # with it, to the revision opened, before the replay that follows writes it again.
+    summary_after(tree, "10", NEXT_WEDNESDAY)
+    mark(stage, tree.revision)
+    copied: list[int] = []
+    real = copying._copy_conflicts  # noqa: SLF001
+
+    def spy(copy: Any, *args: Any) -> None:
+        real(copy, *args)
+        copied.append(
+            copy.session.scalar(
+                select(func.count())
+                .select_from(TaskLinkConflict)
+                .where(TaskLinkConflict.revision_id == copy.target)
+            )
+        )
+
+    monkeypatch.setattr(copying, "_copy_conflicts", spy)
+    opened(api, stage)
+    assert copied == [1]
 
 
 @pytest.mark.story("US-3300")

@@ -45,7 +45,7 @@ the lines it removes entered in that write by US-3220.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import ColumnElement, exists, select, update
 
 from waterfall.core.planning.carrying import (
     bearing,
@@ -251,10 +251,16 @@ def revision_lines(
     revision writes them too (US-3050). Without, what counts the lines a revision holds leaves them
     out, no operation serving a base.
     """
+    criteria = _lines_of(project_id, revision_id, bases=bases)
+    return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+
+
+def _lines_of(project_id: UUID, revision_id: UUID, *, bases: bool) -> list[ColumnElement[bool]]:
+    """Give the criteria that keep the lines of a revision of a project, those of bases or not."""
     criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
     if not bases:
         criteria.append(not_a_base(Node.structure_id, project_id, revision_id))
-    return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+    return criteria
 
 
 def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
@@ -269,12 +275,7 @@ def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
     """
     return (
         select(Node.id.label("node_id"))
-        .where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.kind == LINE,
-            not_a_base(Node.structure_id, project_id, revision_id),
-        )
+        .where(*_lines_of(project_id, revision_id, bases=False))
         .subquery()
     )
 

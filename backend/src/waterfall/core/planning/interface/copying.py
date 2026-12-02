@@ -164,7 +164,6 @@ def _copy_conflicts(
             TaskLinkConflict.revision_id == copy.source,
             among(TaskLinkConflict.link_id, links),
         )
-        .order_by(TaskLinkConflict.link_id, TaskLinkConflict.node_id)
     ).all()
     kept = [
         (link_id, node_id, structure_id)
