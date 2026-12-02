@@ -20,20 +20,18 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-// The detail of the export is drawn in the image of the chart only: the chart shows it in a
-// paragraph of its own, in front of the real one, so that a test reads what it says.
+// The mock only records the detail of the export that the section hands to the chart: it draws
+// nothing of its own. The tests below prove what the section transmits; the drawing of that
+// detail belongs to the tests of the chart.
+const handed: string[] = [];
 vi.mock("./workload-chart", async (original) => {
   const actual = await original<typeof import("./workload-chart")>();
-  const { createElement, Fragment } = await import("react");
   return {
     ...actual,
-    WorkloadChart: (props: Parameters<typeof actual.WorkloadChart>[0]) =>
-      createElement(
-        Fragment,
-        null,
-        createElement("p", { "data-export-detail": "" }, props.provenance.detail),
-        createElement(actual.WorkloadChart, props),
-      ),
+    WorkloadChart: (props: Parameters<typeof actual.WorkloadChart>[0]) => {
+      handed.push(props.provenance.detail ?? "");
+      return actual.WorkloadChart(props);
+    },
   };
 });
 
@@ -158,11 +156,16 @@ describe("the workload section", () => {
       "No role of the node “an organisation node” or of its descendants has a load on this basis.",
     );
     expect(none).not.toContain(ORG_NODE);
+    handed.length = 0;
     const chart = section({ asked, orgNodes: undefined });
     expect(chart).toContain("Load by role and by month");
-    // The detail of the export says the node in words, which is what the absence of the identifier
-    // is a witness of.
-    expect(text(chart)).toContain("Organisation node and its descendants: an organisation node");
+    // The detail of the export that the section hands to the chart says the node in words, which
+    // is what the absence of the identifier is a witness of (what the chart draws of it is for the
+    // tests of the chart).
+    expect(handed).toEqual([
+      "Basis: Remaining of a marked revision · Organisation node and its descendants: an organisation node",
+    ]);
+    expect(handed.join()).not.toContain(ORG_NODE);
     expect(chart).not.toContain(ORG_NODE);
     expect(chart).not.toContain("unknown node");
   });

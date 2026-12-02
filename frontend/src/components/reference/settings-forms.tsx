@@ -164,12 +164,25 @@ interface SettingsFormProps<Settings extends Versioned = ReferenceSettings> {
   readonly onClosed: () => void;
 }
 
+/** Whether the settings carry the risk matrix: the form has a field only then. */
+function hasRiskFields(
+  settings: ReferenceSettings,
+): settings is ReferenceSettings & { risk_matrix: NonNullable<ReferenceSettings["risk_matrix"]> } {
+  return settings.risk_matrix !== undefined;
+}
+
+/** Whether the settings carry the thresholds of the indices: the form has a field only then. */
+function hasIndicatorFields(settings: ReferenceSettings): settings is ReferenceSettings & {
+  index_thresholds: NonNullable<ReferenceSettings["index_thresholds"]>;
+} {
+  return settings.index_thresholds !== undefined;
+}
+
 /** The form of the risk matrix: its six bounds, entered as percentages, and its sixteen zones. */
 function RiskForm({ settings, ...handlers }: SettingsFormProps) {
   const t = useTranslations("reference");
   const zone = useTranslations("enums.AlertZone");
   const locale = useLocale();
-  const matrix = settings.risk_matrix;
   const bounds = (axis: Axis, group: string): FormField[] =>
     BOUNDS.map(([rank, word]) => ({
       name: boundField(axis, rank),
@@ -189,7 +202,8 @@ function RiskForm({ settings, ...handlers }: SettingsFormProps) {
       group: t("riskZones.probability", { level: probability }),
     })),
   );
-  if (matrix === undefined) return null;
+  if (!hasRiskFields(settings)) return null;
+  const matrix = settings.risk_matrix;
   const initial: Draft = Object.fromEntries([
     ...matrix.probability_bounds.map(
       (bound, rank) =>
@@ -241,7 +255,6 @@ function RiskForm({ settings, ...handlers }: SettingsFormProps) {
 function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
   const t = useTranslations("reference");
   const locale = useLocale();
-  const thresholds = settings.index_thresholds;
   const fields: FormField[] = [
     ...INDICES.flatMap(([index, watch, alert]) =>
       (
@@ -266,7 +279,8 @@ function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
       invalid: t("indicatorForm.weeksInvalid"),
     },
   ];
-  if (thresholds === undefined) return null;
+  if (!hasIndicatorFields(settings)) return null;
+  const thresholds = settings.index_thresholds;
   const initial: Draft = {
     ...Object.fromEntries(
       INDICES.flatMap(([, ...names]) =>
@@ -536,7 +550,7 @@ export function RiskSettings({ settings }: { readonly settings: ReferenceSetting
       saved={t("saved")}
       form={RiskForm}
       place={{ kind: "screen", screen: "risk_settings" }}
-      offered={(shown) => shown.risk_matrix !== undefined}
+      offered={hasRiskFields}
     >
       {(shown) => (
         <>
@@ -565,7 +579,7 @@ export function IndicatorSettings({ settings }: { readonly settings: ReferenceSe
       saved={t("saved")}
       form={IndicatorForm}
       place={{ kind: "screen", screen: "indicator_settings" }}
-      offered={(shown) => shown.index_thresholds !== undefined}
+      offered={hasIndicatorFields}
     >
       {(shown) => (
         <>
