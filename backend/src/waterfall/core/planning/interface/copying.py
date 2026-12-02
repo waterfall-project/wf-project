@@ -158,8 +158,9 @@ def _copy_conflicts(
     """
     session = copy.session
     found = session.execute(
-        select(TaskLinkConflict.link_id, TaskLinkConflict.node_id, TaskLinkConflict.structure_id)
-        .where(
+        select(
+            TaskLinkConflict.link_id, TaskLinkConflict.node_id, TaskLinkConflict.structure_id
+        ).where(
             TaskLinkConflict.project_id == copy.project_id,
             TaskLinkConflict.revision_id == copy.source,
             among(TaskLinkConflict.link_id, links),

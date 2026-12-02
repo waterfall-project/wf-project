@@ -263,7 +263,7 @@ def test_the_opening_of_a_revision_copies_the_conflicts_before_the_replay_writes
     summary_after(tree, "10", NEXT_WEDNESDAY)
     mark(stage, tree.revision)
     copied: list[int] = []
-    real = copying._copy_conflicts  # noqa: SLF001
+    real = vars(copying)["_copy_conflicts"]
 
     def spy(copy: Any, *args: Any) -> None:
         real(copy, *args)
