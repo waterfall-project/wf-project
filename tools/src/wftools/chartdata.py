@@ -222,7 +222,10 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
                 "command": [
                     "sh",
                     "-c",
-                    f"redis-cli --tls --cacert {TLS}/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG",
+                    (
+                        f"redis-cli --tls --cacert {TLS}/ca.crt --no-verify-hostname"
+                        " -h localhost ping | grep -q PONG"
+                    ),
                 ]
             },
         },
