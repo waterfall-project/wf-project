@@ -38,7 +38,12 @@ from waterfall.core.estimate.interface import (
 )
 from waterfall.core.planning.interface import bearing_of
 from waterfall.core.projects.interface import project_facts, subproject_labels
-from waterfall.core.revisions.interface import marked_revisions_at, read_revision_for
+from waterfall.core.revisions.interface import (
+    marked_revisions_at,
+    own_estimate_missing,
+    own_estimate_states,
+    read_revision_for,
+)
 from waterfall.core.risk_settings.interface import level_of, zone_of
 from waterfall.core.risks.commands import (
     IDENTIFIED,
@@ -156,6 +161,27 @@ class ReadContext:
     bases: dict[UUID, Decimal]
     reestimated: dict[UUID, dict[UUID, Decimal]]
     reviews: dict[tuple[UUID, UUID], date]
+    own_estimates: dict[UUID, tuple[str, ...]]
+
+
+def own_estimates_lacking(
+    session: Session, project_id: UUID, evaluations: Sequence[RiskEvaluation]
+) -> dict[UUID, tuple[str, ...]]:
+    """Give what the own estimate of each risk identified lacks, by structure, a revision at a time.
+
+    The state a risk read in a revision names: ``own_estimate_whole`` on a pruned own estimate,
+    then ``own_estimate_up_to_date`` on one out of date (``own_estimate_missing``); only an own
+    estimate that lacks something is given.
+    """
+    revisions = {each.revision_id for each in evaluations if each.state == IDENTIFIED}
+    wanted = {each.structure_id for each in evaluations if each.state == IDENTIFIED}
+    lacking: dict[UUID, tuple[str, ...]] = {}
+    for revision_id in revisions:
+        for state in own_estimate_states(session, project_id, revision_id):
+            missing = own_estimate_missing(state)
+            if missing and state.structure_id in wanted:
+                lacking[state.structure_id] = missing
+    return lacking
 
 
 def cited_among(
@@ -293,6 +319,7 @@ def read_context(session: Session, project_id: UUID, founds: Sequence[Found]) ->
         bases={each: risk_base(session, project_id, each) for each in revisions},
         reestimated={each: occurred_amounts(session, project_id, each) for each in occurred},
         reviews=_reviews(session, project_id, marked, founds),
+        own_estimates=own_estimates_lacking(session, project_id, evaluations),
     )
 
 
@@ -366,6 +393,7 @@ def risk_view(
         risk.id in context.cited,
         is_terminal(facts.state),
         facts.current_revision_id is not None,
+        context.own_estimates.get(evaluation.structure_id, ()),
     )
     return RiskView(
         risk_id=risk.id,

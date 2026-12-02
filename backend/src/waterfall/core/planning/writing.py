@@ -66,6 +66,7 @@ from waterfall.core.projects.interface import (
     project_facts,
 )
 from waterfall.core.revisions.interface import (
+    own_estimate_lacks,
     revision_draft,
     structure_counted,
     structure_facts,
@@ -191,6 +192,20 @@ def judge_revision(
         raise ConflictError(
             STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}
         )
+
+
+def judge_own_estimate(session: Session, place: Place) -> None:
+    """Refuse a write of the tree of an own estimate that waits for its update, by the first cause.
+
+    ``own_estimate_whole`` on one a marking pruned, then ``own_estimate_up_to_date`` on one out of
+    date, after the conditions of the state of the revision, as its commands say it
+    (``StructureCommand``; 409, WF-RIS-0070). Nothing for any other structure, nor for an own
+    estimate consumed. The state is read before the lock of the structure: a write of the main
+    structure that follows it is ordered after this one.
+    """
+    missing = own_estimate_lacks(session, place.project_id, place.structure_id)
+    if missing:
+        raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": missing[0]})
 
 
 @contextmanager
@@ -456,5 +471,6 @@ def writing(
     hold_before_lock(session)
     facts_of(session, place, lock=False)
     judge_revision(session, place.project_id, place.revision_id, writer.running)
+    judge_own_estimate(session, place)
     with _recorded(session, place, writer, change) as frame:
         yield Write(session, place, writer, frame, inert)

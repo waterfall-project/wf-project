@@ -19,6 +19,11 @@ from waterfall.core.projects.interface import (
     TERMINAL,
     no_background_task_running,
 )
+from waterfall.core.revisions.interface import (
+    OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
+    own_estimate_lacks,
+)
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 
 if TYPE_CHECKING:
@@ -45,7 +50,12 @@ MAY_CREATE_REVISION = "may_create_revision"
 # The conditions an application lacks for a while, which refuse it and leave the import awaiting
 # its decision, its file kept: a background task ends, a permission is granted (WF-ARC-0100,
 # #2475). The others refuse it for good.
-PASSING = (NO_BACKGROUND_TASK_RUNNING, MAY_CREATE_REVISION)
+PASSING = (
+    NO_BACKGROUND_TASK_RUNNING,
+    MAY_CREATE_REVISION,
+    OWN_ESTIMATE_WHOLE,
+    OWN_ESTIMATE_UP_TO_DATE,
+)
 # Who may create the revision an import creates (WF-INTF-0090).
 REVISIONS_WRITE = "revisions.write"
 KEEP_DURATIONS: DurationRule = "keep_durations"
@@ -85,6 +95,20 @@ class ImportTarget:
 def refused(condition: str) -> ConflictError:
     """Refuse an operation of an import for a condition it lacks (409)."""
     return ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": condition})
+
+
+def judge_own_estimate(session: Session, target: ImportTarget) -> None:
+    """Refuse the application on the own estimate of a risk that waits for its update (409).
+
+    ``own_estimate_whole`` on one a marking pruned, then ``own_estimate_up_to_date`` on one out of
+    date, last of the conditions of the state and before those of the kind, as its commands say
+    them (``StructureCommand``; WF-INTF-0090, WF-RIS-0070). Any other structure, or none, passes.
+    """
+    if target.revision_id is None or target.structure_id is None:
+        return
+    missing = own_estimate_lacks(session, target.project_id, target.structure_id)
+    if missing:
+        raise refused(missing[0])
 
 
 @dataclass(frozen=True, slots=True)

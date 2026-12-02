@@ -18,6 +18,7 @@ around the service.
 
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 import pytest
 from amendments_support import (
@@ -56,8 +57,10 @@ from risk_own_estimate_support import (
     written_main,
 )
 from risks_support import STUDY, Costed, costed, material
+from sqlalchemy import delete
 
 from waterfall.api.contract.models import CommandCondition
+from waterfall.core.planning.tables import TaskLink
 from waterfall.core.revisions.commands import (
     OWN_ESTIMATE_WHOLE,
     RISK_NOT_OCCURRED,
@@ -325,13 +328,14 @@ def test_a_task_added_after_a_task_the_project_pushed_a_year_is_priced_on_its_ne
 
 def a_loop(project: Costed, risk: Declared) -> None:
     """Make the update close a loop: Réalisation follows Étude in the main, the reverse in it."""
+    # The own estimate first: once the main structure is written, it waits for its update.
     manager = project.stage.manager
+    study = node_labelled(risk.own, STUDY)
+    assert link(risk.own, study, manager, node_labelled(risk.own, "Réalisation")).status_code == 200
     making = node_labelled(project.tree, "Réalisation")
     assert (
         link(project.tree, making, manager, node_labelled(project.tree, STUDY)).status_code == 200
     )
-    study = node_labelled(risk.own, STUDY)
-    assert link(risk.own, study, manager, node_labelled(risk.own, "Réalisation")).status_code == 200
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")
@@ -351,8 +355,10 @@ def test_an_update_that_would_leave_a_loop_is_refused_naming_it_and_goes_through
     answer = sent(project, risk.structure_id, confirmation(read))
     assert refusal(answer) == (422, "LINK_CYCLE", read["refusals"][0]["params"])
     assert held(api, project, risk) == before
-    study = node_labelled(risk.own, STUDY)
-    assert link(risk.own, study, project.stage.manager).status_code == 200
+    # The link removed around the service: the entry that would remove it is itself refused while
+    # the own estimate is out of date (``own_estimate_up_to_date``, US-3090/L2).
+    with project.stage.owner.begin() as connection:
+        connection.execute(delete(TaskLink).where(TaskLink.structure_id == UUID(risk.structure_id)))
     answer = rebased(api, project, risk.structure_id)
     assert answer.status_code == 200, answer.text
     assert answer.json()["is_up_to_date"] is True

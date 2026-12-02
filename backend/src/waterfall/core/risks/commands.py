@@ -15,7 +15,9 @@ An occurred risk has the change of its identity, the review and the deletion una
 ``risk_not_occurred`` missing, no transition leaving it (WF-RIS-0020); a risk that is not identified
 has the change of its provision and its occurrence unavailable, ``risk_identified`` missing
 (WF-RIS-0010, WF-RIS-0060); the deletion of a risk a marked revision cites names
-``risk_not_cited``, after ``risk_not_occurred``.
+``risk_not_cited``, after ``risk_not_occurred``. The review and the occurrence of a risk identified
+name last what its own estimate lacks, ``own_estimate_whole`` then ``own_estimate_up_to_date``
+(WF-RIS-0070, EP-30): the update that gives it back is on its structure (``rebase``).
 
 Written by US-2570/L1; the lots that serve the other commands (US-2580, US-2590, US-2620) judge
 their 409 by it.
@@ -67,13 +69,17 @@ class RiskStanding:
 
     ``state`` the state of the risk in the revision read; ``cited`` whether a marked revision holds
     an evaluation of it; ``terminal`` whether its project is; ``current`` whether its project has a
-    current revision, which the occurrence creates otherwise.
+    current revision, which the occurrence creates otherwise. ``own_estimate_missing`` what the
+    own estimate of the risk lacks to be reviewed and to occur — ``own_estimate_whole``, then
+    ``own_estimate_up_to_date`` (``own_estimate_missing``, EP-30) —, which only a risk identified
+    names: the review that dismisses requires neither.
     """
 
     state: RiskState
     cited: bool
     terminal: bool
     current: bool
+    own_estimate_missing: tuple[str, ...] = ()
 
 
 def risk_conditions(
@@ -91,6 +97,9 @@ def risk_conditions(
     occurring = command == "declare_occurrence" and not standing.current
     if occurring and REVISIONS_WRITE not in permissions:
         missing.append(MAY_CREATE_REVISION)
+    if command in {"review", "declare_occurrence"} and standing.state == IDENTIFIED:
+        # Last: the screen recomposes and updates the own estimate first (WF-RIS-0070).
+        missing.extend(standing.own_estimate_missing)
     return tuple(missing)
 
 

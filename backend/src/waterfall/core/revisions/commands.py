@@ -53,6 +53,7 @@ STRUCTURE_UP_TO_DATE = "structure_up_to_date"
 # own estimate its occurrence has not consumed, and an own estimate whole, not pruned by a marking.
 RISK_NOT_OCCURRED = "risk_not_occurred"
 OWN_ESTIMATE_WHOLE = "own_estimate_whole"
+OWN_ESTIMATE_UP_TO_DATE = "own_estimate_up_to_date"
 # The merge of a differential (WF-REV-0050), a command of the revision; and whoever may create a
 # revision, which the merge of a differential of a marked revision does.
 MERGE_STRUCTURE = "merge_structure"
@@ -128,6 +129,9 @@ STRUCTURE_RULES: tuple[Rule, ...] = (
 )
 # The commands listed on a differential that is not merged alone.
 DIFFERENTIAL_COMMANDS = frozenset({"delete", REBASE})
+# The entries of the tree that an own estimate not consumed holds back until it is recomposed and
+# updated: its planning and its estimate (the remaining to commit is the main structure's alone).
+OWN_ESTIMATE_ENTRIES = frozenset({"edit_planning", "edit_estimate"})
 # The update of the own estimate of a risk, listed in the place of the command of the same name of a
 # differential: an entry of the risks, under their permission, not under that of the opening of a
 # differential (``edit_risks``; EP-30, "La recomposition, la mise à jour et l'élagage").
@@ -156,6 +160,21 @@ def own_estimate_update_conditions(own: OwnEstimateUpdate) -> list[str]:
     return [
         *([OWN_ESTIMATE_WHOLE] if own.pruned else []),
         *([STRUCTURE_OUT_OF_DATE] if own.up_to_date else []),
+    ]
+
+
+def own_estimate_entry_conditions(own: OwnEstimateUpdate) -> list[str]:
+    """Name what an entry on an own estimate not consumed lacks, after the state conditions.
+
+    ``own_estimate_whole`` on a pruned one, which is first recomposed, then
+    ``own_estimate_up_to_date`` on one out of date, which is first updated: the one rule of the
+    409 of what writes the tree of an own estimate, of an import applied on it, of the review that
+    leaves or makes its risk identified and of its occurrence, and of the commands that say it
+    (``edit_planning``, ``edit_estimate``, ``review``, ``declare_occurrence``; WF-RIS-0070).
+    """
+    return [
+        *([OWN_ESTIMATE_WHOLE] if own.pruned else []),
+        *([] if own.up_to_date else [OWN_ESTIMATE_UP_TO_DATE]),
     ]
 
 
@@ -342,6 +361,8 @@ def structure_commands_of(
 
 def _update_conditions(command: str, nature: StructureNature | OwnEstimateUpdate) -> list[str]:
     """Name what the update of a structure lacks after the state conditions; nothing for another."""
+    if isinstance(nature, OwnEstimateUpdate) and command in OWN_ESTIMATE_ENTRIES:
+        return own_estimate_entry_conditions(nature)
     if command != REBASE:
         return []
     if isinstance(nature, OwnEstimateUpdate):

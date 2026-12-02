@@ -49,6 +49,7 @@ from waterfall.core.exchanges.judgments import (
     Judge,
     Standing,
     judge_import,
+    judge_own_estimate,
     refused,
 )
 from waterfall.core.exchanges.records import (
@@ -824,7 +825,9 @@ def apply_import(
             judge_unchanged(session, row, written_at_request(session, row, current))
 
         def judge_format() -> None:
-            form.judge(session, _applied_target(session, row, standing))
+            target = _applied_target(session, row, standing)
+            judge_own_estimate(session, target)
+            form.judge(session, target)
 
         judge_import(
             session, standing, confirmer.viewer, FormJudgment(judge_format, form.judged_first)
