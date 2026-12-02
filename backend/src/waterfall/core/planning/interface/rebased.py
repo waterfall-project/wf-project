@@ -27,6 +27,7 @@ the report presents is what is written, nothing kept (EP-30).
 """
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from waterfall.core.planning.writing import (
@@ -45,6 +46,7 @@ from waterfall.core.revisions.interface import (
     rebasing_of,
     structure_facts,
 )
+from waterfall.platform.database import bound_lock_waits
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -55,11 +57,37 @@ from waterfall.platform.errors import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
     from waterfall.core.revisions.interface import StructureRebasing
     from waterfall.platform.audit import Act
+
+
+# How long the report of an update waits for each lock it needs, a reading that holds the locks of a
+# write: beyond, it is refused (503) rather than queued behind a write of the project.
+REPORT_WAIT = timedelta(seconds=5)
+
+
+def locking_order(
+    structure_id: UUID, base_id: UUID | None, main_id: UUID, *, own: bool
+) -> list[UUID]:
+    """Give the structures of an update in the order they are locked.
+
+    The own estimate of a risk, then its base, then the main structure: the order of every write of
+    its tree and of ``reviewRisk`` (``follow_own_estimate``, ``update_provision``), which a lock
+    taken by the order of the identifiers would cross, whichever of the two the smaller (40P01).
+    A differential, its base and the main structure by their identifiers, as every write that
+    prices the structures of a revision does.
+    """
+    held = {main_id, structure_id}
+    if base_id is not None:
+        held.add(base_id)
+    if not own:
+        return sorted(held)
+    own_first = [structure_id] if base_id is None else [structure_id, base_id]
+    return [*own_first, main_id]
 
 
 def _held(
@@ -72,17 +100,14 @@ def _held(
     """
     project_id, revision_id = place.project_id, place.revision_id
     hold_before_lock(session)
-    facts_of(session, place, lock=False)
+    facts = facts_of(session, place, lock=False)
     judge_revision(session, project_id, revision_id, writer.running)
     lock_project(session, project_id)
     main_id = aimed_structure(session, project_id, revision_id, None)
     if main_id is None:
         raise NotFoundError(NOT_FOUND)
-    held = {main_id, place.structure_id}
     base_id = differential_base(session, project_id, place.structure_id)
-    if base_id is not None:
-        held.add(base_id)
-    for each in sorted(held):
+    for each in locking_order(place.structure_id, base_id, main_id, own=facts.is_own_estimate):
         structure_facts(session, project_id, each, lock=True, base=True)
     asked = (project_id, revision_id, place.structure_id)
     rebasing, main, differential = rebasing_of(session, asked, writer.act, applying=False)
@@ -116,13 +141,23 @@ def foreseen_rebase[T](
 ) -> tuple[RebaseReport, T | None]:
     """Give the report of an update, and what ``foresee`` reads once it is applied; nothing kept.
 
-    Under the locks of the application, in a savepoint (``_held``): the report as ``rebase_report``
-    gives it, then, unless a reason refuses the update, the update applied by the same function
-    and ``foresee`` called on what it wrote; the savepoint is then rolled back, and the locks it
-    took with it. ``None`` for what is foreseen when a reason refuses the update, which would write
-    nothing. Refused as the update is (404, 409); a write committed meanwhile by another waits for
-    the locks, or is waited for.
+    The severity and the provision an own estimate records come from the replay of its dates on
+    the project of the day, which prices its lines and no reading can compute without writing
+    them: the update is applied by the same function as the application, in a savepoint rolled
+    back, so that what the report presents is what is written. The cost is that of the
+    application, without its commit: the lock of the project and of the three structures, held for
+    the replay, which a reading of the risks (``risks.read``) takes, as a write of the tree would.
+
+    The conditions of the update are judged first, without a lock (``rebasing_of``; 404, 409): a
+    report that refuses takes none. Then the locks, their wait bounded (``REPORT_WAIT``: beyond,
+    503, the database not letting the reading through in time), the conditions judged again under
+    them (``_held``), and, unless a reason refuses the update, the update applied and ``foresee``
+    called on what it wrote; the savepoint is rolled back, and the locks it took with it. ``None``
+    for what is foreseen when a reason refuses the update, which would write nothing.
     """
+    asked = (place.project_id, place.revision_id, place.structure_id)
+    rebasing_of(session, asked, act, applying=False)
+    bound_lock_waits(session, REPORT_WAIT)
     with session.begin_nested() as nested:
         rebasing, read = _held(session, place, Writer(act, None))
         found = rebase_parts(rebasing)
