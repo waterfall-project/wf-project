@@ -398,19 +398,24 @@ describe("the screen of the indicators of a project", () => {
         // The refusal the contract gives as its example: a project in pricing.
         problem: example("project_indicators_not_in_progress") as Problem & { status: 409 },
       },
+      // The same refusal for the tracking of the milestones (WF-IND-0010, #5493).
+      "GET /projects/{project_id}/indicators/milestone-tracking": {
+        problem: example("project_indicators_not_in_progress") as Problem & { status: 409 },
+      },
     };
     const page = text(html(await IndicatorsPage(at())));
     expect(page).toContain(
       "Indicators unavailable The indicators of a project are computed from the In progress state",
     );
     expect(page).not.toContain("Financial progress");
-    // Nor is the evolution of the indices asked, nor the cumulative curves: there are none before
-    // the state In progress. The milestones are.
+    // Nor is the evolution of the indices asked, nor the cumulative curves, and the tracking of
+    // the milestones is left out: there are none before the state In progress.
     expect(queryOf("GET /projects/{project_id}/indicators/index-history")).toBeUndefined();
     expect(queryOf("GET /projects/{project_id}/indicators/cost-curve")).toBeUndefined();
     expect(queryOf("GET /projects/{project_id}/indicators/earned-value-curves")).toBeUndefined();
     expect(page).not.toContain("Cumulative costs");
-    expect(page).toContain("Milestone tracking Time/time diagram");
+    expect(page).not.toContain("Milestone tracking");
+    expect(page).not.toContain("Unexpected error");
   });
 
   it("says the indicators unavailable on an offer marked before the state In progress, which kept none, with no notice of another revision [WF-DAT-0040-A]", async () => {

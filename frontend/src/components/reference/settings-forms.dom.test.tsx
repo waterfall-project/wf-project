@@ -345,28 +345,25 @@ describe("the form of the risk matrix", () => {
 });
 
 describe("the forms of settings a role does not read [WF-REF-0140] [US-3630]", () => {
-  it("shows no matrix, and opens no field of it, for settings that carry none", async () => {
+  it("shows no matrix, and opens no field of it, for settings that carry none", () => {
     const { container } = render(inFrench(<RiskSettings settings={withoutRole} />));
     expect(container.querySelector("table")).toBeNull();
     expect(container.textContent).not.toContain("Probabilité");
     expect(container.textContent).not.toMatch(/undefined|NaN/);
-    await userEvent.click(screen.getByRole("button", { name: "Modifier la matrice de risques" }));
-    // The command is there and was pressed; its form has no field to draw, so no dialog opens, and
-    // no field of the matrix — nor a write — comes of it.
-    expect(screen.getByRole("button", { name: "Modifier la matrice de risques" })).toBeVisible();
+    // Its form has no field to draw: the command is not offered, rather than offered and inert.
+    expect(screen.queryByRole("button", { name: "Modifier la matrice de risques" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryAllByRole("combobox")).toEqual([]);
     expect(document.body.textContent).not.toMatch(/undefined|NaN/);
   });
 
-  it("shows no threshold nor delay, and opens no field of them, for settings that carry none", async () => {
+  it("shows no threshold nor delay, and opens no field of them, for settings that carry none", () => {
     const { container } = render(inFrench(<IndicatorSettings settings={withoutRole} />));
     expect(container.querySelector("table")).toBeNull();
     expect(container.textContent).not.toContain("Seuils d’alerte des indices");
     expect(container.textContent).not.toMatch(/undefined|NaN|semaines/);
-    await userEvent.click(screen.getByRole("button", { name: "Modifier les seuils et le délai" }));
-    // The command is there and was pressed; its form has no field to draw, so no dialog opens.
-    expect(screen.getByRole("button", { name: "Modifier les seuils et le délai" })).toBeVisible();
+    // Its form has no field to draw: the command is not offered, rather than offered and inert.
+    expect(screen.queryByRole("button", { name: "Modifier les seuils et le délai" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryAllByRole("textbox")).toEqual([]);
     expect(document.body.textContent).not.toMatch(/undefined|NaN/);
