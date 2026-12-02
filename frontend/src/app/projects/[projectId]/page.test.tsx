@@ -30,6 +30,20 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => `/projects/${PRICING}`,
   useSearchParams: () => new URLSearchParams(),
 }));
+// The session of the contract, the permissions of its role set for a test.
+const kept = vi.hoisted((): { permissions: string[] | undefined } => ({ permissions: undefined }));
+vi.mock("@/session/request", async (original) => {
+  const actual = await original<typeof import("@/session/request")>();
+  return {
+    ...actual,
+    requestSession: async () => {
+      const session = await actual.requestSession();
+      return session === undefined || kept.permissions === undefined
+        ? session
+        : { ...session, permissions: kept.permissions as typeof session.permissions };
+    },
+  };
+});
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ "accept-language": "en-GB" })),
 }));
@@ -68,6 +82,7 @@ function routes(): string[] {
 }
 
 beforeEach(() => {
+  kept.permissions = undefined;
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -305,14 +320,45 @@ describe("the screen of a project that has a revision leads to it", () => {
 });
 
 describe("the screen of a project whose revisions are refused", () => {
-  // The page reads the revisions as the banner does (`listProjectRevisions`, the one read of the
-  // request), but cannot do without them: it is not found when the API does not find them, and
-  // fails on any other refusal, as it did when it read them alone (`readEveryPage`).
-  it("is not found when the API does not find them", async () => {
+  // The page reads the revisions as the banner does (`readRevisions`, the one read of the request).
+  // The service refuses them (404) to a session that reads none of the revisions, the planning, the
+  // estimate nor the remaining: it is then led to the first function it reads, or finds the project
+  // not found when it reads none (US-3520); any other refusal fails the page.
+  const WITNESS = `/projects/${PRICING}`;
+  const CURRENT = "01926f3a-7c00-7000-8000-000000000102";
+  const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
+
+  beforeEach(() => {
     server.answers = {
       ...server.answers,
-      "GET /projects/{project_id}/revisions": { problem: { code: "NOT_FOUND", status: 404 } },
+      "GET /projects/{project_id}": "project_planning_only",
+      "GET /projects/{project_id}/revisions": NOT_FOUND,
     };
+  });
+
+  it("is not found to a session that reads no function of a project", async () => {
+    kept.permissions = ["project_create"];
+    await expect(projectAt()).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+  });
+
+  it("leads to the settings, the first function of the table it reads, when it reads them [US-3520]", async () => {
+    kept.permissions = ["project_settings.read", "risks.read", "lifecycle.read"];
+    expect(await leadsTo()).toBe(`${WITNESS}/settings`);
+  });
+
+  it("leads to the first function of the revision in progress it reads, the settings and the revisions it lacks [US-3520]", async () => {
+    kept.permissions = ["lifecycle.read", "risks.read", "actual_costs.read"];
+    expect(await leadsTo()).toBe(`${WITNESS}/revisions/${CURRENT}/risks`);
+  });
+
+  it("leads to the lifecycle of a session that reads nothing else, a function of the project itself [US-3520]", async () => {
+    kept.permissions = ["lifecycle.read"];
+    expect(await leadsTo()).toBe(`${WITNESS}/lifecycle`);
+  });
+
+  it("is not found to a session whose only function reads a revision that the project has not [US-3520]", async () => {
+    kept.permissions = ["risks.read"];
+    server.answers = { ...server.answers, "GET /projects/{project_id}": "project_pricing" };
     await expect(projectAt()).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
@@ -324,5 +370,35 @@ describe("the screen of a project whose revisions are refused", () => {
       },
     };
     await expect(projectAt()).rejects.toBeInstanceOf(UnexpectedAnswer);
+  });
+});
+
+describe("the screen of a project for a role that only plans [US-3520] [WF-ADM-0110-A]", () => {
+  const WITNESS = `/projects/${PRICING}`;
+  const CURRENT = "01926f3a-7c00-7000-8000-000000000102";
+
+  beforeEach(() => {
+    kept.permissions = ["planning.read", "planning.write"];
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}": "project_planning_only",
+      "GET /projects/{project_id}/revisions": "revisions",
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    };
+  });
+
+  it("leads to the planning of the revision in progress, the first function it reads", async () => {
+    expect(await leadsTo()).toBe(`${WITNESS}/revisions/${CURRENT}`);
+  });
+
+  it("shows the identity alone of a project without a revision: no order, no description, no link to the settings, never undefined", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions": "revisions_empty",
+    };
+    const page = await projectAt();
+    expect(text(page)).toContain("Code PRJ-001 State In progress");
+    expect(text(page)).not.toMatch(/Order received on|Description|Not set|undefined|NaN/);
+    expect(page).not.toContain("/settings");
   });
 });

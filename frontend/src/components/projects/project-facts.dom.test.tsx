@@ -40,6 +40,22 @@ describe("the facts at the head of a project", () => {
     },
   );
 
+  it("show the identity alone of a project served without its settings: no order, no description, never undefined nor NaN [US-3520] [WF-ADM-0110-A]", () => {
+    const project = example("project_planning_only") as components["schemas"]["Project"];
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <ProjectFacts project={project} />
+      </NextIntlClientProvider>,
+    );
+    const facts = document.body;
+    expect(facts).toHaveTextContent("PRJ-001");
+    expect(facts).toHaveTextContent("En cours");
+    expect(screen.queryByText("Commande reçue le")).toBeNull();
+    expect(screen.queryByText("Description")).toBeNull();
+    expect(screen.queryByText("Non renseigné")).toBeNull();
+    expect(facts.textContent).not.toMatch(/undefined|NaN/);
+  });
+
   it("say « Non renseigné » of each fact a role that only plans does not read, never undefined nor NaN [WF-ADM-0110] [US-3630]", () => {
     const project = example("project_planning_only") as components["schemas"]["Project"];
     render(

@@ -42,6 +42,20 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => "/projects/01926f3a-7c00-7000-8000-000000000001/settings",
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
+// The session of the contract, the permissions of its role set for a test.
+const kept = vi.hoisted((): { permissions: string[] | undefined } => ({ permissions: undefined }));
+vi.mock("@/session/request", async (original) => {
+  const actual = await original<typeof import("@/session/request")>();
+  return {
+    ...actual,
+    requestSession: async () => {
+      const session = await actual.requestSession();
+      return session === undefined || kept.permissions === undefined
+        ? session
+        : { ...session, permissions: kept.permissions as typeof session.permissions };
+    },
+  };
+});
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ "accept-language": "en-GB" })),
 }));
@@ -147,6 +161,7 @@ function buttons(markup: string): string[] {
 }
 
 beforeEach(() => {
+  kept.permissions = undefined;
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -663,6 +678,18 @@ describe("the settings of a project", () => {
     const page = html(await SettingsPage(at()));
     expect(buttons(page).filter((name) => name.includes("Edit"))).toEqual([]);
     expect(page).not.toContain('role="note"');
+  });
+
+  it("is not found to a session that does not read the settings, as for an object that does not exist, before anything is read [US-3520] [WF-ADM-0110-A]", async () => {
+    kept.permissions = ["planning.read", "planning.write", "lifecycle.read"];
+    server.answers = { ...server.answers, "GET /projects/{project_id}": "project_planning_only" };
+    await expect(SettingsPage(at({ start: "skeleton" }))).rejects.toMatchObject({
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+    });
+    // The session alone was read: neither the project nor any of its lists.
+    expect(
+      server.clients.flatMap((client) => client.calls).filter((call) => call.route !== "GET /me"),
+    ).toEqual([]);
   });
 
   it("is not found for a project the API does not find, as the other screens of a project", async () => {
