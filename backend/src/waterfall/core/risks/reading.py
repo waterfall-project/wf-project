@@ -34,7 +34,7 @@ from waterfall.core.estimate.interface import (
     structure_amounts,
 )
 from waterfall.core.planning.interface import bearing_of
-from waterfall.core.projects.interface import project_facts, subproject_labels
+from waterfall.core.projects.interface import contributor_kind, project_facts, subproject_labels
 from waterfall.core.revisions.interface import marked_revisions_at, read_revision_for
 from waterfall.core.risk_settings.interface import level_of, zone_of
 from waterfall.core.risks.commands import (
@@ -118,6 +118,7 @@ class ReadContext:
     bases: dict[UUID, Decimal]
     reestimated: dict[UUID, dict[UUID, Decimal]]
     reviews: dict[tuple[UUID, UUID], date]
+    kind: str | None
 
 
 def cited_among(
@@ -215,8 +216,14 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
     return amounts
 
 
-def read_context(session: Session, project_id: UUID, founds: Sequence[Found]) -> ReadContext:
-    """Read once what the description of the risks given shares, a fixed number of statements."""
+def read_context(
+    session: Session, project_id: UUID, founds: Sequence[Found], viewer: Viewer
+) -> ReadContext:
+    """Read once what the description of the risks given shares, a fixed number of statements.
+
+    The quality of ``viewer`` on the project is part of it: the occurrence is reserved to the
+    project managers (WF-ADM-0100).
+    """
     facts = project_facts(session, project_id)
     marked = marked_revisions_at(session, project_id)
     risk_ids = [each.risk.id for each in founds]
@@ -250,6 +257,7 @@ def read_context(session: Session, project_id: UUID, founds: Sequence[Found]) ->
         bases={each: risk_base(session, project_id, each) for each in revisions},
         reestimated={each: occurred_amounts(session, project_id, each) for each in occurred},
         reviews=_reviews(session, project_id, marked, founds),
+        kind=contributor_kind(session, project_id, viewer.user_id),
     )
 
 
@@ -300,7 +308,7 @@ def risk_view(
     risks; a risk read alone is read in the context of that one.
     """
     if context is None:
-        context = read_context(session, project_id, [found])
+        context = read_context(session, project_id, [found], viewer)
     risk, evaluation = found.risk, found.evaluation
     revision_id = evaluation.revision_id
     facts = context.facts
@@ -325,6 +333,7 @@ def risk_view(
         risk.id in context.cited,
         is_terminal(facts.state),
         facts.current_revision_id is not None,
+        context.kind,
     )
     return RiskView(
         risk_id=risk.id,

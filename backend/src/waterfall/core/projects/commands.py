@@ -73,7 +73,7 @@ RULES: tuple[Rule, ...] = (
     Rule("edit_risks", "risks.write"),
     Rule("declare_risk", "risks.write"),
     Rule("import_actual_costs", "actual_costs.write"),
-    Rule("exclude_cost_lines", "cost_line_exclude"),
+    Rule("exclude_cost_lines", "cost_line_exclude", manager=True),
     Rule("generate_skeleton", "planning.write"),
     Rule("import_planning", "planning.write"),
     Rule("import_estimate", "estimate.write"),

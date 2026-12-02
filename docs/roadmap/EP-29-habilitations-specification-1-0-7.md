@@ -750,7 +750,7 @@ migrations changent ensemble.
 
 ## US-3540 — L'exclusion d'une ligne de coût et la survenance d'un risque sont réservées aux chefs de projet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `setActualCostTrackedScope`, `declareRiskOccurrence`, `getProject`, `listRisks`
 - **issue** : #5397

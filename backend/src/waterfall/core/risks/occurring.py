@@ -38,6 +38,7 @@ from waterfall.core.projects.interface import (
 from waterfall.core.revisions.interface import aimed_structure, structure_facts
 from waterfall.core.risks.commands import (
     OCCURRED,
+    PROJECT_MANAGER,
     RiskStanding,
     is_terminal,
     risk_conditions,
@@ -106,7 +107,13 @@ def judge_risk(session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer
     found = read_found(session, project_id, risk_id, None)
     current = project_facts(session, project_id).current_revision_id is not None
     standing = RiskStanding(
-        state_named(found.evaluation.state), cited=False, terminal=False, current=current
+        state_named(found.evaluation.state),
+        cited=False,
+        terminal=False,
+        current=current,
+        # The quality of the caller is judged apart: by the request, as a project manager, under the
+        # lock (``submit_occurrence_task``); the report, a read, asks none (WF-PRJ-0060).
+        kind=PROJECT_MANAGER,
     )
     missing = risk_conditions(DECLARE_OCCURRENCE, standing, viewer.permissions)
     if missing:

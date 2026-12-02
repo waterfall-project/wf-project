@@ -38,6 +38,9 @@ RISK_NOT_OCCURRED = "risk_not_occurred"
 RISK_IDENTIFIED = "risk_identified"
 RISK_NOT_CITED = "risk_not_cited"
 MAY_CREATE_REVISION = "may_create_revision"
+IS_CONTRIBUTOR = "is_contributor"
+IS_PROJECT_MANAGER = "is_project_manager"
+PROJECT_MANAGER = "project_manager"
 IDENTIFIED, OCCURRED, DISMISSED = "identified", "occurred", "dismissed"
 
 
@@ -67,13 +70,16 @@ class RiskStanding:
 
     ``state`` the state of the risk in the revision read; ``cited`` whether a marked revision holds
     an evaluation of it; ``terminal`` whether its project is; ``current`` whether its project has a
-    current revision, which the occurrence creates otherwise.
+    current revision, which the occurrence creates otherwise; ``kind`` the quality of the reader on
+    the project (none: no contributor), which the occurrence, a structuring action reserved to the
+    project managers, reads (WF-ADM-0100, WF-PRJ-0060).
     """
 
     state: RiskState
     cited: bool
     terminal: bool
     current: bool
+    kind: str | None
 
 
 def risk_conditions(
@@ -82,6 +88,8 @@ def risk_conditions(
     """Name the conditions of a risk a command lacks, in the order the contract lists them."""
     occurred = standing.state == OCCURRED
     missing: list[str] = []
+    if command == "declare_occurrence" and standing.kind != PROJECT_MANAGER:
+        missing += [IS_PROJECT_MANAGER] if standing.kind else [IS_CONTRIBUTOR, IS_PROJECT_MANAGER]
     if command in {"update", "review", "delete"} and occurred:
         missing.append(RISK_NOT_OCCURRED)
     if command in {"update_provision", "declare_occurrence"} and standing.state != IDENTIFIED:
