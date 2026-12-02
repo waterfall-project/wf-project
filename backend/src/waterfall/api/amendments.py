@@ -172,7 +172,8 @@ def get_nodes(
     """Give the nodes of a structure retained, depth first, their totals and its meta.
 
     A differential, and the own estimate of a risk whole, are read against their base, each node
-    marked (``NodeDifference``; US-3050, EP-30).
+    marked (``NodeDifference``; US-3050, EP-30); an own estimate pruned, against the main structure
+    of the marked revision it names, what it designates under its tasks (US-3070/L4).
     """
     filters, fields = asked
     marks = listed("difference", difference, DifferenceAsked)

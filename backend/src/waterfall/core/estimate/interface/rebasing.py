@@ -34,7 +34,10 @@ the estimate then writes their facets — a line the main structure adds is a co
 structure's, its figures as they are, a column carried is taken —, and the lines are priced again
 by the replay of the dates that ends the update.
 
-Written by US-3050/L3; the application by US-3050/L4.
+The same rule tells what a structure designates of the lines of a base (``line_gap``): what the
+pruning of an own estimate keeps, and what its reading presents once pruned (EP-30, US-3070/L4).
+
+Written by US-3050/L3; the application by US-3050/L4; ``line_gap`` by US-3070/L4.
 """
 
 from dataclasses import dataclass, field
@@ -55,10 +58,12 @@ from waterfall.core.resource_settings.interface import role_calendars
 from waterfall.core.revisions.interface import RebasePart
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
+
+    from sqlalchemy.orm import Session
 
     from waterfall.core.estimate.reading import LineRow
-    from waterfall.core.planning.interface import RebasedLines
+    from waterfall.core.planning.interface import MergedLine, RebasedLines
     from waterfall.core.revisions.interface import StructureRebasing
 
 type Json = dict[str, Any]
@@ -367,3 +372,46 @@ def rebase_lines(rebasing: StructureRebasing) -> RebasePart:
     )
     refusals = () if rebasing.applying else tuple(_refusals(rebasing, found, calendars))
     return RebasePart(differences=tuple(found.differences), refusals=refusals)
+
+
+@dataclass(frozen=True, slots=True)
+class LineGap:
+    """What a structure designates of the lines of a base, by lineage (EP-30, US-3070/L4).
+
+    ``added`` the lines the base lacks, ``removed`` those the structure lacks, ``changed`` those of
+    both whose fields differ — its columns, its task —, by the rule of an update.
+    """
+
+    added: frozenset[UUID]
+    removed: frozenset[UUID]
+    changed: frozenset[UUID]
+
+
+def line_gap(
+    session: Session, project_id: UUID, sides: tuple[Sequence[MergedLine], Sequence[MergedLine]]
+) -> LineGap:
+    """Give what a structure designates of the lines of a base, both read where they stand.
+
+    ``sides`` the lines of the base, then the structure's; the provision lines left out, which an
+    own estimate never holds. What the pruning of an own estimate keeps, and what its reading
+    presents once pruned, against the main structure it is exact against.
+    """
+    held = [[each for each in side if not each.is_provision] for side in sides]
+    nodes = [each.node_id for side in held for each in side]
+    rows = {row.node_id: row for row in line_rows(session, project_id, nodes)}
+    base, structure = (
+        {
+            each.lineage_id: _Line(
+                each.lineage_id, each.node_id, each.task_lineage_id, rows[each.node_id]
+            )
+            for each in side
+        }
+        for side in held
+    )
+    return LineGap(
+        frozenset(each for each in structure if each not in base),
+        frozenset(each for each in base if each not in structure),
+        frozenset(
+            each for each, line in structure.items() if each in base and _fields(base[each], line)
+        ),
+    )

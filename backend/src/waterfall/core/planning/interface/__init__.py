@@ -88,6 +88,11 @@ from waterfall.core.planning.interface.closing import (
     delete_structure_nodes as delete_structure_nodes,
 )
 
+# ``closing`` (US-3070/L4): the nodes of an own estimate pruned at a marking, but those it keeps.
+from waterfall.core.planning.interface.closing import (
+    delete_structure_nodes_but as delete_structure_nodes_but,
+)
+
 # ``closing`` (US-2590/L2): the nodes of a structure kept whole, and written back.
 from waterfall.core.planning.interface.closing import (
     restore_structure_nodes as restore_structure_nodes,
@@ -591,6 +596,25 @@ from waterfall.core.planning.interface.progress import (
     write_remaining as write_remaining,
 )
 
+# ``pruning`` (US-3070/L4): the part of the planning in the pruning of an own estimate, and what
+# one pruned designates against the main structure it is exact against.
+from waterfall.core.planning.interface.pruning import (
+    PrunedDesignations as PrunedDesignations,
+)
+from waterfall.core.planning.interface.pruning import (
+    PrunedLines as PrunedLines,
+)
+from waterfall.core.planning.interface.pruning import (
+    prune_nodes,
+    prune_tasks,
+)
+from waterfall.core.planning.interface.pruning import (
+    pruned_designations as pruned_designations,
+)
+from waterfall.core.planning.interface.pruning import (
+    pruning_lines as pruning_lines,
+)
+
 # ``rebased`` (US-3050/L4): a differential updated from the main structure, and for the witness.
 from waterfall.core.planning.interface.rebased import (
     load_rebase as load_rebase,
@@ -884,6 +908,7 @@ from waterfall.core.revisions.interface import (
     register_main_task_question,
     register_merge,
     register_merge_end,
+    register_prune,
     register_rebase,
     register_rebase_end,
     register_tasks_and_lines,
@@ -893,7 +918,8 @@ from waterfall.core.revisions.interface import (
 # module this one imports first, and their redating after them; the nodes deleted after the
 # history, by the stage of their part; its part of a merge, before the estimate's, and the end of
 # a merge, judged on the structure all the parts leave (US-2560/L1); likewise for the update of a
-# differential (US-3050/L3).
+# differential (US-3050/L3); its part of the pruning of an own estimate, what it keeps before the
+# estimate's, then what no part kept deleted (US-3070/L4).
 register_copy(copy_nodes)
 register_copy(redate_copy)
 register_tasks_and_lines("tasks", revision_has_tasks)
@@ -918,3 +944,5 @@ register_merge(merge_tasks)
 register_merge_end(merge_end)
 register_rebase(rebase_tasks)
 register_rebase_end(rebase_end)
+register_prune("kept", prune_tasks)
+register_prune("pruned", prune_nodes)

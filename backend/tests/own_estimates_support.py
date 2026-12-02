@@ -14,8 +14,8 @@ the tables, as the rows the service will write: its structure and its base copie
 structure, its nodes under the lineages of the main structure's, its evaluation identified at 30 %
 with its severity of 200 recorded, and its provision line of 60 in the main structure, under
 ``Réalisation``. The main structure is written through the service, and the marking by the
-transaction of the worker. A lot that serves one may write it through the service here, leaving its
-result unchanged.
+transaction of the worker, which prunes the own estimate since US-3070/L4. A lot that serves one may
+write it through the service here, leaving its result unchanged.
 """
 
 from dataclasses import dataclass
@@ -26,7 +26,7 @@ from uuid import UUID, uuid4
 from amendments_support import deleted, node_labelled
 from estimate_support import Lines
 from nodes_support import mark
-from project_rows import AT, base_row, risk_row, structure_row
+from project_rows import base_row, risk_row, structure_row
 from risks_support import (
     MAKING,
     PROVISION,
@@ -39,7 +39,7 @@ from sqlalchemy import delete, insert, select, update
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node, Task
-from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment
+from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.risks.tables import Risk, RiskEvaluation
 
 if TYPE_CHECKING:
@@ -219,48 +219,16 @@ def out_of_date_risk(project: Costed, label: str = LABEL) -> RiskDifferential:
 def pruned_risk(project: Costed, label: str = LABEL) -> RiskDifferential:
     """Give the risk of ``risk_differential``, pruned, its revision marked by the worker.
 
-    Its structure keeps what it designates and the ancestors of it — ``Étude`` unchanged, ``Plans``
-    modified, ``Renfort`` added —, abandons ``Réalisation`` (``own_estimate_abandonment``), has no
-    base any more and names its revision, which the marking then marks ``v1.0``.
+    The marking prunes it (US-3070/L4): its structure keeps what it designates and the ancestors of
+    it — ``Étude`` unchanged, ``Plans`` modified, ``Renfort`` added —, abandons ``Réalisation``
+    (``own_estimate_abandonment``), its line going with it, has no base any more and names its
+    revision, which the marking marks ``v1.0``.
     """
     risk = risk_differential(project, label)
-    with project.stage.owner.begin() as connection:
-        abandoned = connection.scalar(
-            select(Node.lineage_id).where(Node.id == project.tasks[ABANDONED])
-        )
-        connection.execute(
-            insert(OwnEstimateAbandonment).values(
-                project_id=project.project_id,
-                id=uuid4(),
-                revision_id=project.revision_id,
-                structure_id=risk.structure_id,
-                node_lineage_id=abandoned,
-                created_at=AT,
-            )
-        )
-        _pruned_base(connection, risk)
-        connection.execute(
-            update(CostStructure)
-            .where(CostStructure.id == risk.structure_id)
-            .values(pruned_revision_id=project.revision_id)
-        )
     mark(project.stage, {"revision_id": str(project.revision_id)})
     return RiskDifferential(
         project, risk.risk_id, risk.structure_id, None, risk.nodes, risk.provision_node_id
     )
-
-
-def _pruned_base(connection: Connection, risk: RiskDifferential) -> None:
-    """Delete the base of an own estimate, its nodes first, as the pruning does."""
-    assert risk.base_id is not None
-    nodes = select(Node.id).where(Node.structure_id == risk.base_id)
-    connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
-    connection.execute(delete(Task).where(Task.node_id.in_(nodes)))
-    connection.execute(
-        delete(Node).where(Node.structure_id == risk.base_id, Node.parent_id.is_not(None))
-    )
-    connection.execute(delete(Node).where(Node.structure_id == risk.base_id))
-    connection.execute(delete(CostStructure).where(CostStructure.id == risk.base_id))
 
 
 def held_lines(project: Costed, structure_id: UUID) -> dict[str, Decimal]:

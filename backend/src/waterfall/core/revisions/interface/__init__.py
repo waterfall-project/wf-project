@@ -137,6 +137,7 @@ from waterfall.core.revisions.interface.own_estimates import (
     own_estimate_state_of,
     own_estimate_states,
     prune_parts,
+    pruned_against,
     record_abandonments,
     register_before_marking,
     register_compose,
@@ -149,6 +150,9 @@ from waterfall.core.revisions.interface.portfolio import (
     last_marked_at_instant,
     marked_revisions_of,
 )
+
+# ``pruning`` (US-3070/L4): the own estimates of a revision pruned at its marking.
+from waterfall.core.revisions.interface.pruning import prune_own_estimates
 
 # ``rates`` (US-1500/L1): the update of the rates of a revision, as the revision frames it.
 from waterfall.core.revisions.interface.rates import (
@@ -371,7 +375,9 @@ __all__ = [
     "own_estimate_state_of",
     "own_estimate_states",
     "provision_written",
+    "prune_own_estimates",
     "prune_parts",
+    "pruned_against",
     "rate_update_available",
     "read_against_base",
     "read_cost_structure",

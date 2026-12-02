@@ -16,7 +16,8 @@ inside a current revision. The inscriptions of the lineages no node holds any mo
 The nodes of a structure that goes with its owner — the own estimate of a risk deleted
 (``delete_structure_nodes``, US-2590/L1) — are kept whole by its owner first, for the undoing of
 the deletion, which creates the structure again and writes its nodes back under their identifiers
-(``structure_nodes``, ``restore_structure_nodes``; US-2590/L2).
+(``structure_nodes``, ``restore_structure_nodes``; US-2590/L2). Those of the own estimate of a
+risk pruned at a marking go but what it keeps (``delete_structure_nodes_but``, US-3070/L4).
 """
 
 from typing import TYPE_CHECKING
@@ -33,6 +34,7 @@ from waterfall.core.planning.tree import read_tree
 from waterfall.core.planning.writing import facts_of
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from uuid import UUID
 
     from sqlalchemy import ColumnElement
@@ -60,6 +62,20 @@ def delete_structure_nodes(session: Session, project_id: UUID, structure_id: UUI
     caller, which deletes it after.
     """
     _delete_where(session, project_id, Node.structure_id == structure_id)
+
+
+def delete_structure_nodes_but(
+    session: Session, project_id: UUID, structure_id: UUID, kept: Collection[UUID]
+) -> None:
+    """Delete the nodes of a structure but those ``kept``, their facets and their links first.
+
+    The own estimate of a risk pruned at a marking (US-3070/L4): ``kept`` holds the ancestors of
+    each node it holds, so that no node deleted is the parent of one kept.
+    """
+    scope = Node.structure_id == structure_id
+    if kept:
+        scope = scope & Node.id.not_in(list(kept))
+    _delete_where(session, project_id, scope)
 
 
 def structure_node_ids(session: Session, project_id: UUID, structure_id: UUID) -> list[UUID]:
