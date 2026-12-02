@@ -2402,6 +2402,8 @@
       "searchHint": "From two characters; an account already inscribed is not proposed.",
       "searchFound": "{count, plural, one {# account found} other {# accounts found}}",
       "searchNone": "No account found.",
+      "searchAsking": "Searching…",
+      "searchNoOther": "No other account to propose.",
       "searchMore": "Other accounts match: narrow the name searched for.",
       "searchResults": "Accounts found",
       "inscribeParticipant": "Inscribe {name} as a participant",

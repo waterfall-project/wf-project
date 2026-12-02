@@ -46,15 +46,18 @@ interface Answer {
   readonly outcome: Outcome<Candidates>;
 }
 
-/** The accounts an answer found that the list does not hold, and whether others match. */
+/**
+ * The accounts an answer found that the list does not hold, whether others match, and how many the
+ * server found before the list took some.
+ */
 function accountsFound(outcome: Outcome<Candidates> | undefined, taken: readonly Contributor[]) {
   if (outcome?.kind !== "done") {
-    return { items: [], more: false };
+    return { items: [], more: false, total: 0 };
   }
   const items = outcome.data.items.filter(
     (one) => !taken.some((row) => row.user_id === one.user_id),
   );
-  return { items, more: outcome.data.has_more };
+  return { items, more: outcome.data.has_more, total: outcome.data.items.length };
 }
 
 /**
@@ -81,23 +84,28 @@ function moveFocus(
 
 /**
  * The search of the accounts to inscribe. `taken` is the list the dialog holds, whose accounts are
- * not proposed; `inscribe` adds one found, with its capacity.
+ * not proposed; `inscribe` adds one found, with its capacity; `busy`, the list being sent, the
+ * field and the commands are left unavailable.
  */
 export function ContributorSearch({
   project,
   taken,
   terminal,
+  busy,
   inscribe,
 }: {
   readonly project: string;
   readonly taken: readonly Contributor[];
   readonly terminal: boolean;
+  readonly busy: boolean;
   readonly inscribe: (account: Candidate, kind: Contributor["kind"]) => void;
 }) {
   const t = useTranslations("projectLists.contributors");
   const id = useId();
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState<Answer>();
+  // A text is being searched for: typed, and not answered yet.
+  const [asking, setAsking] = useState(false);
   // The text searched for, set the moment it is typed: an answer of another text finds it changed.
   const latest = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -119,13 +127,16 @@ export function ContributorSearch({
     clearTimeout(timer.current);
     if (searched.length < MIN_LENGTH) {
       setAnswer(undefined);
+      setAsking(false);
       return;
     }
+    setAsking(true);
     timer.current = setTimeout(() => {
       void searchContributorCandidates(project, searched)
         .catch(rejectedRead)
         .then((outcome) => {
           if (latest.current === searched) {
+            setAsking(false);
             setAnswer({ text: searched, outcome });
           }
         });
@@ -133,7 +144,7 @@ export function ContributorSearch({
   };
 
   const current = answer?.text === text.trim() ? answer.outcome : undefined;
-  const { items, more } = accountsFound(current, taken);
+  const { items, more, total } = accountsFound(current, taken);
   return (
     <section
       aria-label={t("searchLabel")}
@@ -159,6 +170,7 @@ export function ContributorSearch({
           maxLength={MAX_LENGTH}
           aria-describedby={`${id}-hint`}
           value={text}
+          disabled={busy}
           onChange={(event) => {
             type(event.target.value);
           }}
@@ -168,15 +180,20 @@ export function ContributorSearch({
         {t("searchHint")}
       </p>
       <p role="status" aria-live="polite" className="text-sm text-muted-foreground empty:sr-only">
-        {current?.kind !== "done"
-          ? null
-          : items.length === 0 && !more
-            ? t("searchNone")
-            : t("searchFound", { count: items.length })}
+        {asking
+          ? t("searchAsking")
+          : current?.kind !== "done"
+            ? null
+            : items.length > 0
+              ? t("searchFound", { count: items.length })
+              : total > 0 || more
+                ? t("searchNoOther")
+                : t("searchNone")}
       </p>
       {current === undefined || current.kind === "done" ? null : (
         <OutcomeNotice
           outcome={current}
+          dismissible
           onClear={() => {
             setAnswer(undefined);
           }}
@@ -186,6 +203,7 @@ export function ContributorSearch({
         <FoundAccounts
           items={items}
           terminal={terminal}
+          busy={busy}
           listRef={found}
           inscribe={(one, kind) => {
             inscribe(one, kind);
@@ -202,11 +220,13 @@ export function ContributorSearch({
 function FoundAccounts({
   items,
   terminal,
+  busy,
   listRef,
   inscribe,
 }: {
   readonly items: readonly Candidate[];
   readonly terminal: boolean;
+  readonly busy: boolean;
   readonly listRef: RefObject<HTMLUListElement | null>;
   readonly inscribe: (account: Candidate, kind: Contributor["kind"]) => void;
 }) {
@@ -224,6 +244,7 @@ function FoundAccounts({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={busy}
                 aria-label={t("inscribeParticipant", { name })}
                 onClick={() => {
                   inscribe(one, "contributor");
@@ -237,6 +258,7 @@ function FoundAccounts({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={busy}
                   aria-label={t("inscribeManager", { name })}
                   onClick={() => {
                     inscribe(one, "project_manager");

@@ -1160,6 +1160,7 @@
             examples:
               witness: { $ref: ../../../fixtures/api/contributor_candidates.json }
               none: { $ref: ../../../fixtures/api/contributor_candidates_empty.json }
+              more: { $ref: ../../../fixtures/api/contributor_candidates_more.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
         description: >-

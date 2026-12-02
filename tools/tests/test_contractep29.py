@@ -233,6 +233,12 @@ def test_the_search_of_the_accounts_to_register_is_bounded_and_names_them_alone(
     assert witness["items"]
     assert not {each["user_id"] for each in witness["items"]} & contributors
     assert all(set(each) == {"user_id", "display_name"} for each in witness["items"])
+    more = fixture("contributor_candidates_more")
+    assert more["has_more"] is True
+    assert len(more["items"]) == found["properties"]["items"]["maxItems"]
+    names = [each["display_name"].split(" ", 1)[1] for each in more["items"]]
+    assert names == sorted(names)
+    assert not {each["user_id"] for each in more["items"]} & contributors
     too_short = fixture("contributor_candidates_search_too_short")
     assert too_short["fields"] == [{"pointer": "/query/search", "code": "VALIDATION_FAILED"}]
 

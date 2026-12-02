@@ -2402,6 +2402,8 @@
       "searchHint": "À partir de deux caractères ; un compte déjà inscrit n’est pas proposé.",
       "searchFound": "{count, plural, one {# compte trouvé} other {# comptes trouvés}}",
       "searchNone": "Aucun compte trouvé.",
+      "searchAsking": "Recherche en cours…",
+      "searchNoOther": "Aucun autre compte à proposer.",
       "searchMore": "D’autres comptes correspondent : précisez le nom cherché.",
       "searchResults": "Comptes trouvés",
       "inscribeParticipant": "Inscrire {name} comme participant",

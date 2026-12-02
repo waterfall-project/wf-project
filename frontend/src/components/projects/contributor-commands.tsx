@@ -648,6 +648,7 @@ function ContributorEditor({
           project={commands.editing.project}
           taken={draft}
           terminal={terminal}
+          busy={pending || holding}
           inscribe={(account, kind) => {
             // Found active: the server finds no account deactivated or anonymised (US-3590).
             setDraft((before) =>
