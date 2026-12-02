@@ -268,8 +268,8 @@ Constats tranchés par l'auteur le 2026-12-02, au soir (deux lots ajoutés, les 
 - US-3580b #5518 — #5472 : `manage_contributors` est listée disponible au sauveteur d'un projet
   (WF-PRJ-0060, exemple `project_rescue`), comme l'écriture le laisse déjà ; avec les suites de
   test #5488, #5437 et #5482, et la note de v0.4.0 de #5512 ;
-- US-3520/L2b #5519 — #5500 : un exemple `planning_only` de `listProjects` et le test d'accueil qui le
-  sert ; avec les suites front #5501, #5509, #5513 et #5498 ;
+- US-3520/L2b #5519 — #5500 : un exemple `planning_only` de `listProjects` et le test d'accueil
+  qui le sert ; avec les suites front #5501, #5509, #5513 et #5498 ;
 - #5512 : l'écart de la migration 0061 avec la v0.3.0 est accepté, comme #5142 : la montée de 0.3.0
   vers 0.4.0 se fait avec un arrêt, sans retour au code de 0.3.0 ; l'entrée reste dans
   `tools/migrations-known.toml`, et les notes de v0.4.0 le disent (US-3580b) ;
