@@ -43,11 +43,13 @@ from waterfall.core.projects.tables import Contributor, Project
 from waterfall.core.resource_settings.interface import read_roles
 from waterfall.core.users.interface import (
     AccountLabel,
+    FoundAccount,
     active_accounts,
     active_accounts_in_nodes,
     inscribed_actor,
     inscribed_names,
     read_account_labels,
+    search_active_accounts,
 )
 from waterfall.platform.audit import AuditObject, AuditProject, Inscription, record_all
 from waterfall.platform.database import contains
@@ -86,6 +88,8 @@ USER_INACTIVE = "USER_INACTIVE"
 SETTINGS_WRITE = "project_settings.write"
 MANAGER: ContributorKind = "project_manager"
 # The kinds in the order of the contract (``ContributorKind``): the project managers first.
+# How many accounts a search of candidates gives at most.
+CANDIDATES = 20
 KIND_ORDER = {"project_manager": 0, "contributor": 1}
 
 
@@ -611,6 +615,33 @@ def list_contributor_suggestions(
         for account in active_accounts_in_nodes(session, by_node)
         if account.user_id not in counted
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ContributorCandidates:
+    """The accounts a search found to register, ``CANDIDATES`` at most, and whether others match."""
+
+    items: tuple[FoundAccount, ...]
+    has_more: bool
+
+
+def search_contributor_candidates(
+    session: Session, project_id: UUID, search: str, viewer: Viewer
+) -> ContributorCandidates:
+    """Find the accounts to register, by their name (``searchContributorCandidates``).
+
+    Judged as the write of the list is, on the list as it stands: a project manager searches; who
+    is no contributor is refused as the evaluation does, but for the rescue of a project whose
+    project managers are all deactivated (403, 404; ``_check_writer``). The active accounts,
+    not anonymised, whose displayed name holds the text, those the list counts left out, sorted by
+    name; ``CANDIDATES`` at most, one more being read to say that others remain (#4487). A
+    terminal project is searched as a living one: the participants are registered there
+    (WF-CYC-0100). Refused if the project does not exist (404).
+    """
+    _, kinds = _stored(session, project_id)
+    _check_writer(session, kinds, viewer)
+    found = search_active_accounts(session, search, excluding=kinds, limit=CANDIDATES + 1)
+    return ContributorCandidates(found[:CANDIDATES], len(found) > CANDIDATES)
 
 
 def contributors_present(

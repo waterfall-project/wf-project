@@ -956,7 +956,7 @@ par un non-contributeur, qui ne vaut que pour un projet non terminal.
 
 ## US-3590 — Un chef de projet cherche par son nom le compte qu'il inscrit
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `listContributorSuggestions`, `setContributors`, `listContributors`
 - **issue** : #5400
