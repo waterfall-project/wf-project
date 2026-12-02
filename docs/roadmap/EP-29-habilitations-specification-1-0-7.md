@@ -765,7 +765,7 @@ gardé par l'auteur le 2026-12-02 ; `docs/api/DECISIONS.md`). Sa PR ajoute aussi
 
 ## US-3540 — L'exclusion d'une ligne de coût et la survenance d'un risque sont réservées aux chefs de projet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `setActualCostTrackedScope`, `declareRiskOccurrence`, `getProject`, `listRisks`
 - **issue** : #5397

@@ -41,6 +41,7 @@ from waterfall.core.projects.interface import (
     project_code,
     project_facts,
     project_label,
+    require_project_manager,
 )
 from waterfall.core.revisions.interface import (
     aimed_structure,
@@ -164,12 +165,15 @@ def submit_occurrence_task(
 ) -> UUID:
     """Judge an occurrence confirmed, then submit its task, in the transaction of the request.
 
-    Under the lock of the project, the conditions of the project (409), the risk read (404), those
-    of the risk (409), then, under the locks of the structures and of the risk, the counters and
-    ``creates_current_revision`` (412), as the report read them. Nothing is written then.
+    Under the lock of the project, the requester judged a project manager of it (403,
+    ``require_project_manager``, WF-PRJ-0060), the conditions of the project (409), the risk read
+    (404), those of the risk (409), then, under the locks of the structures and of the risk, the
+    counters and ``creates_current_revision`` (412), as the report read them. Nothing is written
+    then.
     """
     project_id = request.project_id
     lock_project(session, project_id)
+    require_project_manager(session, project_id, viewer)
     judge_project(session, project_id)
     found = judge_risk(session, project_id, request.risk_id, viewer)
     revision_id = found.evaluation.revision_id
