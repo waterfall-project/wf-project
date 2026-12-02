@@ -456,6 +456,25 @@ describe("the actions of the bar on the accounts selected", () => {
     );
   });
 
+  it("offers « Ajouter un rôle » only when an account selected lists set_access_roles, a session that holds users.write without access_roles.write not seeing it [WF-IHM-0090-A] [US-3600]", async () => {
+    const without = (user: User): User => ({
+      ...user,
+      available_commands: user.available_commands.filter(
+        (command) => command.command !== "set_access_roles",
+      ),
+    });
+    const { rerender } = render(accounts(true, users.items.map(without)));
+    let bar = await selectAll();
+    expect(within(bar).queryByRole("combobox", { name: "Ajouter un rôle" })).toBeNull();
+    // The other actions stay: the attribution alone is withdrawn.
+    expect(within(bar).getByRole("combobox", { name: "Rattacher à" })).toBeVisible();
+    expect(within(bar).getByRole("button", { name: "Désactiver" })).toBeVisible();
+    // One account that lists it brings the action back.
+    rerender(accounts(true, [without(account("Petit")), account("Martin")]));
+    bar = screen.getByRole("group", { name: "Actions sur la sélection" });
+    expect(within(bar).getByRole("combobox", { name: "Ajouter un rôle" })).toBeVisible();
+  });
+
   it("offers no action on a selection to a session that may not modify the accounts #2917", async () => {
     render(accounts(false));
     const bar = await selectAll();

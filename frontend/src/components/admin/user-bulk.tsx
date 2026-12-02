@@ -8,7 +8,8 @@
  * atomicity, from the version the screen holds; those answered stay written, and each refused is
  * told with its reason — a 412 for an account modified meanwhile, the last administrator that
  * cannot be deactivated — above the table (`UserWrites.bulk`). A role is added to those the account
- * holds, never put in their place. Nothing is written until the button of a choice is pressed, and
+ * holds, never put in their place, and offered only when an account selected lists its attribution
+ * (`set_access_roles`, US-3600). Nothing is written until the button of a choice is pressed, and
  * every account selected is written, the server deciding what the screen may hold stale. Every prop
  * is data, never a function (défaut n° 12 de `typescript.md`).
  */
@@ -17,6 +18,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import { findOffer } from "@/components/commands/offer";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { treeLabel } from "@/components/reference/org-tree";
@@ -46,7 +48,8 @@ export function UserBulkCommands({
   const waiting = writes.bulking;
   return (
     <>
-      {roles.length === 0 ? null : (
+      {roles.length === 0 ||
+      !rows.some((row) => findOffer(row.available_commands, "set_access_roles")) ? null : (
         <BulkChoice
           label={t("bulk.addRole")}
           apply={t("bulk.apply", { command: t("bulk.addRole") })}

@@ -19,7 +19,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { components } from "@/api/generated/schema";
-import type { Outcome } from "@/api/problem";
+import type { Outcome, Problem } from "@/api/problem";
 import type { Catalogue } from "@/i18n/catalogues";
 import { formatDecimal, formatMoney, formatPercent, formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
@@ -374,6 +374,12 @@ export interface CellEntry<Row, Totals = unknown> {
   readonly value: (row: Row) => CellValue;
   /** Write a value validated, `null` for a cell emptied, and give what the server answers. */
   readonly write: (row: Row, value: string | null) => Promise<Outcome<RowsWritten<Row, Totals>>>;
+  /**
+   * Whether a refusal other than a 422 or a 409 `ALREADY_EXISTS` judges the value of this entry:
+   * the cell is then marked refused, and described by it. Absent, only those two do
+   * (`refusesValue`).
+   */
+  readonly refuses?: ((problem: Problem) => boolean) | undefined;
 }
 
 /** A block of cells pasted from a spreadsheet: its rows, each the texts of its cells, as copied. */

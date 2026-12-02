@@ -47,6 +47,7 @@ const users = example("users") as {
 function list(
   preferences?: GridPreferences,
   query: GridQuery<UserSort> = { sort: undefined, search: undefined, size: undefined },
+  attachable = false,
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
@@ -66,7 +67,7 @@ function list(
           audit={NO_AUDIT}
           authors={authorsOf(users.items)}
           editable={false}
-          attachable={false}
+          attachable={attachable}
         />
       </PendingAddress>
     </NextIntlClientProvider>
@@ -100,6 +101,19 @@ function recorded(): (GridPreferences | undefined)[] {
 }
 
 describe("the panel of the filters of the table of the accounts", () => {
+  it("offers the filter by node of organisation only to a session that consults the resources (resource_settings.read) [US-3600] [WF-ADM-0020-A]", () => {
+    const { unmount } = render(list({ filters_open: true }));
+    expect(screen.getByRole("button", { name: /^Filtrer par origine/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Nœud d’organisation/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /Nœud d’organisation/ })).toBeNull();
+    unmount();
+    render(list({ filters_open: true }, undefined, true));
+    expect(
+      screen.queryByRole("button", { name: /Nœud d’organisation/ }) ??
+        screen.queryByRole("combobox", { name: /Nœud d’organisation/ }),
+    ).not.toBeNull();
+  });
+
   it("is closed by default, its button saying it and naming the panel it controls [WF-IHM-0060-A]", () => {
     render(list());
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
