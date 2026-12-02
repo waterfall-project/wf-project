@@ -571,7 +571,7 @@ Deux décisions du plan de lots (2026-11-30), contre ce qui précède :
 
 ## US-3500 — Le référentiel ne se lit que sous la permission de consulter sa fonction, la devise exceptée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0020-A`, `WF-ADM-0010-A`
 - **opérations** : `listOrgNodes`, `listResourceRoles`, `listCalendars`, `getDurationUnits`,
   `listCostTypes`, `listCostCategories`, `getReferenceSettings`, `getReferenceReadiness`,

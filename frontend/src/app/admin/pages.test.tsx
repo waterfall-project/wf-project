@@ -238,13 +238,15 @@ describe("the accounts", () => {
     expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true" }]);
   });
 
-  it("comes up as not found, not as a list without a node, when the service answers 404 to the read of the nodes (#2119)", async () => {
-    // The contract declares no 404 for the active nodes (C-01): an answer of that kind is not an
-    // empty tree, and the page lets it come up as a not found.
+  it("reads the accounts, with no node to choose and no error, when the service refuses the nodes (404, no resource_settings.read) [US-3500] [WF-ADM-0020-A]", async () => {
+    // The reading of the nodes is under `resource_settings.read`: a role composed without it still
+    // opens the accounts. Masking the attachment is US-3510.
     server.behind = { route: "GET /reference/org-nodes", problem: NOT_FOUND.problem };
-    await expect(UsersPage(searched())).rejects.toMatchObject({
-      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
-    });
+    const page = text(rendered(await UsersPage(searched())));
+    expect(page).toContain("Comptes utilisateurs");
+    expect(page).toContain("dominique.bernard@example.com");
+    expect(page).not.toContain("Not found");
+    expect(page).not.toContain("DT · Direction technique");
   });
 
   it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A]", async () => {

@@ -5,10 +5,12 @@
 ``listCalendars``, ``createCalendar``, ``updateCalendar``, ``setDefaultCalendar``,
 ``setCalendarActivation``, ``getDurationUnits`` and ``setDurationUnits``.
 
-The active calendars and the constants are read by any session: they are the vocabulary of the
-projects (FBS-4). The deactivated calendars (``include_inactive``, ``is_active`` false) and every
-write ask for the permission to change the resource settings (WF-ADM-0100). A calendar is
-described with the commands its caller may exercise, each available or not (WF-IHM-0090).
+The active calendars and the constants are read under the permission to consult the resource
+settings, a caller without it refused by 404 (WF-ADM-0020, US-3500): the roles that edit the
+projects hold it, and a composed role without it neither reads nor chooses them. The deactivated
+calendars (``include_inactive``, ``is_active`` false) and every write ask for the permission to
+change the resource settings (WF-ADM-0100). A calendar is described with the commands its caller
+may exercise, each available or not (WF-IHM-0090).
 """
 
 from dataclasses import dataclass
@@ -65,14 +67,16 @@ if TYPE_CHECKING:
 
 router = APIRouter(tags=["reference"])
 
+CONSULT = "resource_settings.read"
 CHANGE = "resource_settings.write"
 # The size of a page the contract gives when none is asked for, and the largest it allows.
 DEFAULT_LIMIT = 50
 GREATEST_LIMIT = 500
-# Read by any session: the active calendars and the constants ask for no permission.
-OPEN = [Depends(Requires())]
-# The deactivated calendars are read under the permission to change, after the evaluation above.
-LIST = [Depends(Requires()), Depends(RequiresForInactive(CHANGE))]
+# The constants and the active calendars are read under the permission to consult the resource
+# settings (WF-ADM-0020, US-3500); the deactivated calendars under the permission to change besides,
+# after it: a caller who may not read is refused as for an object that does not exist (404).
+READ = [Depends(Requires(CONSULT))]
+LIST = [Depends(Requires(CONSULT)), Depends(RequiresForInactive(CHANGE))]
 WRITE = [Depends(Requires(CHANGE))]
 
 
@@ -293,7 +297,7 @@ def put_calendar_activation(
 @router.get(
     "/reference/duration-units",
     operation_id="getDurationUnits",
-    dependencies=OPEN,
+    dependencies=READ,
     response_model_exclude_unset=True,
 )
 def get_units(session: Transaction) -> DurationUnits:

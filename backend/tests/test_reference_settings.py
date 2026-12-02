@@ -3,10 +3,11 @@
 """The settings the installation shares (US-0810/L2), through the service.
 
 The installation is as its bootstrap leaves it (``installed_reference``); the settings are read by
-any session, and written field by field by sessions that hold the permission of each field, or
-not. Every answer is checked against the contract (``ContractClient``); the examples of the
-contract (``fixtures/api/reference_settings*.json``) are the oracle, but for the audit and the
-counter, which a loading and a writing date and count as themselves.
+any session, each field under the permission to consult its function (US-3500), and written field
+by field by sessions that hold the permission of each field, or not. Every answer is checked
+against the contract (``ContractClient``); the examples of the contract
+(``fixtures/api/reference_settings*.json``) are the oracle, but for the audit and the counter,
+which a loading and a writing date and count as themselves.
 """
 
 import json
@@ -37,6 +38,9 @@ SETTINGS = "/api/v1/reference/settings"
 COSTS, RISKS, INDICATORS = "cost_settings.write", "risk_settings.write", "indicator_settings.write"
 # The name of the company is written under the function of the installation (FBS-1.6, #3245).
 INSTALLATION = "installation.write"
+# The permissions to consult the functions of the settings, with which a reading gives every field
+# (US-3500).
+READING = ("installation.read", "risk_settings.read", "indicator_settings.read")
 # What a loading and a writing date and count as themselves.
 UNSHARED = {"audit", "lock_version"}
 
@@ -91,12 +95,12 @@ def version(database: Database) -> int:
 
 @pytest.mark.requirement("WF-EXP-0020-A")
 @pytest.mark.requirement("WF-REF-0140-A")
-def test_the_settings_of_a_new_installation_are_read_by_any_session(
+def test_the_settings_of_a_new_installation_are_read_whole_by_a_session_that_consults_them(
     api: ContractClient, session_of: Any
 ) -> None:
     # The currency and the name of the bootstrap, the language of the installation, the matrix,
     # the thresholds and the delay delivered; the platform their author, at their first version.
-    read = api.get(SETTINGS, headers=session_of())
+    read = api.get(SETTINGS, headers=session_of(*READING))
     assert read.status_code == 200
     body = read.json()
     assert (body["currency_code"], body["company_name"], body["default_language"]) == (
@@ -121,6 +125,71 @@ def test_the_settings_of_a_new_installation_are_read_by_any_session(
     assert api.get(SETTINGS).status_code == 401
 
 
+# What any open session reads of the settings, a session without a role included (US-3500).
+ALWAYS = {"currency_code", "default_language", "lock_version"}
+
+
+@pytest.mark.requirement("WF-ADM-0020-A")
+@pytest.mark.usefixtures("witnessed")
+def test_a_session_without_a_role_reads_of_the_settings_the_currency_alone_never_a_null(
+    api: ContractClient, session_of: Any
+) -> None:
+    # « un compte sans rôle […] ne lit de `getReferenceSettings` que la devise » — the language and
+    # the counter with it, as the example of the contract has them. A field not consulted is
+    # absent from the answer, its key with it: never null (#5435).
+    body = api.get(SETTINGS, headers=session_of()).json()
+    assert body == example("reference_settings_without_role")
+    assert set(body) == ALWAYS
+    for name in ("company_name", "risk_matrix", "index_thresholds", "audit"):
+        assert name not in body
+
+
+@pytest.mark.story("US-3500")
+@pytest.mark.usefixtures("witnessed")
+@pytest.mark.parametrize(
+    ("held", "given"),
+    [
+        (("risk_settings.read",), {"risk_matrix", "audit"}),
+        (("indicator_settings.read",), {"index_thresholds", "max_weeks_between_reviews", "audit"}),
+        (("installation.read",), {"company_name", "audit"}),
+        # The cost settings own no field of the settings but the currency, which all read.
+        (
+            ("cost_settings.read", "resource_settings.read", RISKS, INDICATORS, INSTALLATION),
+            set[str](),
+        ),
+    ],
+)
+def test_each_field_of_the_settings_is_read_under_the_permission_to_consult_its_function(
+    api: ContractClient, session_of: Any, held: tuple[str, ...], given: set[str]
+) -> None:
+    # « de `getReferenceSettings`, la matrice des risques sous `risk_settings.read`, les seuils
+    # d'alerte et le délai entre revues sous `indicator_settings.read`, le nom de l'entreprise sous
+    # `installation.read` » — who set them under any of the three; the others absent, not null.
+    read = api.get(SETTINGS, headers=session_of(*held))
+    assert read.status_code == 200
+    body = read.json()
+    assert set(body) == ALWAYS | given
+    whole = example("reference_settings")
+    assert shared(body) == {name: whole[name] for name in (ALWAYS | given) - UNSHARED}
+
+
+@pytest.mark.story("US-3500")
+@pytest.mark.usefixtures("witnessed")
+def test_a_writing_answers_the_settings_as_a_reading_of_its_caller_gives_them(
+    api: ContractClient, session_of: Any
+) -> None:
+    # « `updateReferenceSettings` rend le même document, borné de même » : the thresholds written
+    # by a session of the indicators, which does not consult the risks nor the installation.
+    caller = session_of(INDICATORS, "indicator_settings.read")
+    sent = {"max_weeks_between_reviews": 4, "lock_version": 2}
+    written = api.patch(SETTINGS, headers=caller, json=sent)
+    assert written.status_code == 200
+    body = written.json()
+    assert set(body) == ALWAYS | {"index_thresholds", "max_weeks_between_reviews", "audit"}
+    assert body["max_weeks_between_reviews"] == 4
+    assert api.get(SETTINGS, headers=caller).json() == body
+
+
 @pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_witness_sets_its_matrix_thresholds_and_delay_and_keeps_the_currency_and_the_name(
     api: ContractClient, installed: Database, session_of: Any
@@ -128,7 +197,7 @@ def test_the_witness_sets_its_matrix_thresholds_and_delay_and_keeps_the_currency
     with installed.transaction() as session:
         assert witness_slice.load(session, Witness(WITNESS, Act(None, utc_now())))
         assert not witness_slice.load(session, Witness(WITNESS, Act(None, utc_now())))
-    body = api.get(SETTINGS, headers=session_of()).json()
+    body = api.get(SETTINGS, headers=session_of(*READING)).json()
     assert shared(body) == shared(example("reference_settings"))
     assert body["lock_version"] == 2
 
@@ -141,7 +210,7 @@ def test_settings_written_since_the_bootstrap_are_held_and_the_witness_does_not_
     assert api.patch(SETTINGS, headers=session_of(INSTALLATION), json=sent).status_code == 200
     with installed.transaction() as session:
         assert not witness_slice.load(session, Witness(WITNESS, Act(None, utc_now())))
-    body = api.get(SETTINGS, headers=session_of()).json()
+    body = api.get(SETTINGS, headers=session_of(*READING)).json()
     assert body["risk_matrix"]["probability_bounds"] == ["0.25", "0.5", "0.75"]
     assert body["lock_version"] == 2
 
@@ -164,7 +233,7 @@ def test_the_name_is_written_under_the_permission_of_the_installation_the_curren
     # name is kept, the export is EP-07's. A currency sent is no field of the writing: it stays.
     sent = {"company_name": "Delmas Automatismes Industriels", "currency_code": "USD"}
     written = api.patch(
-        SETTINGS, headers=session_of(INSTALLATION), json={**sent, "lock_version": 2}
+        SETTINGS, headers=session_of(INSTALLATION, *READING), json={**sent, "lock_version": 2}
     )
     assert written.status_code == 200
     body = written.json()
@@ -172,7 +241,7 @@ def test_the_name_is_written_under_the_permission_of_the_installation_the_curren
     assert body["lock_version"] == 3
     assert body["audit"]["updated_by"]["kind"] == "user"
     assert body["audit"]["created_by"] == {"kind": "platform"}
-    assert api.get(SETTINGS, headers=session_of()).json() == body
+    assert api.get(SETTINGS, headers=session_of(*READING)).json() == body
 
 
 @pytest.mark.requirement("WF-REF-0160-A")
@@ -182,7 +251,7 @@ def test_the_six_bounds_and_the_zones_are_written_under_the_permission_of_the_ri
 ) -> None:
     matrix = example("reference_settings_matrix_updated")
     sent = {"risk_matrix": matrix["risk_matrix"], "lock_version": 2}
-    written = api.patch(SETTINGS, headers=session_of(RISKS), json=sent)
+    written = api.patch(SETTINGS, headers=session_of(RISKS, *READING), json=sent)
     assert written.status_code == 200
     assert shared(written.json()) == shared(matrix)
 
@@ -199,7 +268,7 @@ def test_the_thresholds_and_the_delay_are_written_under_the_permission_of_the_in
         "max_weeks_between_reviews": updated["max_weeks_between_reviews"],
         "lock_version": 2,
     }
-    written = api.patch(SETTINGS, headers=session_of(INDICATORS), json=sent)
+    written = api.patch(SETTINGS, headers=session_of(INDICATORS, *READING), json=sent)
     assert written.status_code == 200
     assert shared(written.json()) == shared(updated)
 
@@ -241,10 +310,10 @@ def test_a_field_whose_permission_the_session_lacks_is_refused_and_nothing_is_wr
     sent: dict[str, Any],
     missing: str,
 ) -> None:
-    before = api.get(SETTINGS, headers=session_of()).json()
+    before = api.get(SETTINGS, headers=session_of(*READING)).json()
     refused = api.patch(SETTINGS, headers=session_of(*held), json={**sent, "lock_version": 1})
     assert refusal(refused)[:3] == (403, "PERMISSION_MISSING", {"missing_permission": missing})
-    assert api.get(SETTINGS, headers=session_of()).json() == before
+    assert api.get(SETTINGS, headers=session_of(*READING)).json() == before
 
 
 @pytest.mark.requirement("WF-ADM-0100-A")
@@ -328,11 +397,12 @@ def test_a_writing_that_carries_no_field_writes_nothing(
 ) -> None:
     # It asks for no permission: were it written, a session that may write nothing would make
     # stale the counter every other one read. The settings are given as they are.
-    before = api.get(SETTINGS, headers=session_of()).json()
-    written = api.patch(SETTINGS, headers=session_of(*held), json={"lock_version": 1})
+    caller = session_of(*held)
+    before = api.get(SETTINGS, headers=caller).json()
+    written = api.patch(SETTINGS, headers=caller, json={"lock_version": 1})
     assert written.status_code == 200
     assert written.json() == before
-    assert api.get(SETTINGS, headers=session_of()).json() == before
+    assert api.get(SETTINGS, headers=caller).json() == before
     assert version(installed) == 1
     # A stale counter is refused all the same.
     stale = api.patch(SETTINGS, headers=session_of(*held), json={"lock_version": 9})
@@ -583,7 +653,8 @@ def test_thresholds_of_ten_decimals_are_written(api: ContractClient, session_of:
         "schedule_alert": "0.0000000001",
     }
     sent = {"index_thresholds": thresholds, "lock_version": 1}
-    written = api.patch(SETTINGS, headers=session_of(INDICATORS), json=sent)
+    reader = session_of(INDICATORS, "indicator_settings.read")
+    written = api.patch(SETTINGS, headers=reader, json=sent)
     assert written.status_code == 200, written.text
     assert written.json()["index_thresholds"] == thresholds
 
@@ -645,7 +716,7 @@ def test_bounds_of_ten_decimals_and_ten_digits_before_the_point_are_written(
     probability = ["0.2500000001", "0.5", "0.7500000002"]
     severity = ["0.0000000001", "0.05", "1234567890.0000000001"]
     sent = {"risk_matrix": matrix_with(probability, severity), "lock_version": 1}
-    written = api.patch(SETTINGS, headers=session_of(RISKS), json=sent)
+    written = api.patch(SETTINGS, headers=session_of(RISKS, "risk_settings.read"), json=sent)
     assert written.status_code == 200, written.text
     assert written.json()["risk_matrix"] == matrix_with(probability, severity)
 

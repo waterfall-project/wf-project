@@ -5,8 +5,9 @@
 ``listResourceRoles``, ``createResourceRole``, ``updateResourceRole`` and
 ``setResourceRoleActivation``.
 
-The active roles are read by any open session: whoever reads a project names and chooses the role
-of a line of a quote (WF-DEV-0020, #1745). The deactivated ones, and every write, ask for the
+The active roles are read under the permission to consult the resource settings
+(``resource_settings.read``), a caller without it refused by 404 (WF-ADM-0020, US-3500): the roles
+that edit the quotes hold it (#3961). The deactivated ones, and every write, ask for the
 permission to change the resource settings (``resource_settings.write``, WF-ADM-0100; the decision
 of the author, #2084). A role is described with the commands its caller may exercise.
 
@@ -68,12 +69,14 @@ if TYPE_CHECKING:
 
 router = APIRouter(tags=["reference"])
 
+CONSULT = "resource_settings.read"
 CHANGE = "resource_settings.write"
 NUMBER_INVALID = "NUMBER_INVALID"
 VALUE_OUT_OF_RANGE = "VALUE_OUT_OF_RANGE"
-# Any open session reads the active roles; ``Requires()`` asks nothing but the session, and comes
-# before the guard of the deactivated ones, which a caller who may not read would otherwise be told.
-READ = [Depends(Requires()), Depends(RequiresForInactive(CHANGE))]
+# The active roles are read under the permission to consult the resource settings (WF-ADM-0020,
+# US-3500), which comes before the guard of the deactivated ones: a caller who may not read is
+# refused as for an object that does not exist (404), not told the list exists (403).
+READ = [Depends(Requires(CONSULT)), Depends(RequiresForInactive(CHANGE))]
 WRITE = [Depends(Requires(CHANGE))]
 # The size of a page the contract gives when none is asked for, and the largest it allows.
 DEFAULT_LIMIT = 50

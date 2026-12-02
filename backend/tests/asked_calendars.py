@@ -6,15 +6,15 @@
 """
 
 # The permissions each operation asks for, in the order they are evaluated. The active calendars
-# and the constants are read by any session; the deactivated calendars and every write ask for the
-# permission to change the resource settings.
+# and the constants are read under the permission to consult the resource settings (US-3500); the
+# deactivated calendars and every write ask for the permission to change them.
 ASKED: dict[str, tuple[str, ...]] = {
-    "listCalendars": (),
+    "listCalendars": ("resource_settings.read",),
     "createCalendar": ("resource_settings.write",),
     "updateCalendar": ("resource_settings.write",),
     "setDefaultCalendar": ("resource_settings.write",),
     "setCalendarActivation": ("resource_settings.write",),
-    "getDurationUnits": (),
+    "getDurationUnits": ("resource_settings.read",),
     "setDurationUnits": ("resource_settings.write",),
 }
 # The permission a list asks for besides when it asks for deactivated objects.

@@ -35,7 +35,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { readOrFail, readOrRefused, readUnlessRefused } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readOrRefused, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { UserList } from "@/components/admin/account-lists";
 import { IdentitySync } from "@/components/admin/identity-sync";
@@ -83,7 +83,11 @@ function UsersHeader() {
  * ones, which any session reads (C-01, #1746).
  */
 async function readNodes() {
-  const nodes = await readOrFail("listOrgNodes", () => serverClient().GET("/reference/org-nodes"));
+  // Read under `resource_settings.read` (US-3500): without it, no node is offered, and no error.
+  const nodes =
+    (await readUnlessRefused("listOrgNodes", OPTIONAL_READ_REFUSALS, () =>
+      serverClient().GET("/reference/org-nodes"),
+    )) ?? [];
   return nodes.map((node) => ({
     id: node.org_node_id,
     code: node.code,

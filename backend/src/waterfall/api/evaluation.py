@@ -52,8 +52,10 @@ class Requires:
     A permission to consult comes first: without it, the object of the operation does not exist
     for the caller (404), whatever else it may hold. ``one_of`` asks, after ``permissions``, for
     one at least of its own, as ``RequiresProject`` does: the deposit of a file, which any of the
-    four permissions of an import opens (``uploadFile``, #4423); the first of all is named when
-    the caller holds none.
+    four permissions of an import opens (``uploadFile``, #4423), or the readiness of the reference,
+    which the creation of a project or any of the four consultations of the reference opens
+    (``getReferenceReadiness``, US-3500); the first of all is judged when the caller holds none,
+    a consultation refused so by 404.
     """
 
     __slots__ = ("one_of", "permissions")

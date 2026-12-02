@@ -623,20 +623,6 @@ UNROUTED = {"getMetrics"}
 # The operations whose route asks for no permission because the command of a revision judges it:
 # the export refuses by a 403 naming the permission of its kind (WF-CYC-0110).
 BY_COMMAND = {"requestExport"}
-# The operations whose contract already declares the 404 of the permission to consult that the
-# service does not yet render: the contract of EP-29 is laid before the service that serves it
-# (US-3630).
-# Listed one by one; US-3500 (#5390), which makes the reference reads ask for their permission,
-# empties this set and removes it.
-DECLARED_AHEAD = {
-    "getDurationUnits",
-    "getReferenceReadiness",
-    "listCalendars",
-    "listCostCategories",
-    "listCostTypes",
-    "listOrgNodes",
-    "listResourceRoles",
-}
 # The operations of an import whose route asks for the visibility of the project alone, the
 # exchanges judging the reading and the writing of its kind with the import (#2473): a 403 for the
 # writing or the quality of contributor, named here, operation by operation.
@@ -646,7 +632,7 @@ BY_KIND = asked_imports.BY_KIND
 def asked(route: APIRoute) -> tuple[str, ...]:
     """Give the permissions a route asks for, by its dependencies, on a project or not.
 
-    Those one at least of which it asks for (``RequiresProject.one_of``) follow, in their order.
+    Those one at least of which it asks for (``one_of``) follow, in their order.
     """
     return tuple(
         permission
@@ -656,6 +642,20 @@ def asked(route: APIRoute) -> tuple[str, ...]:
             *depends.dependency.permissions,
             *getattr(depends.dependency, "one_of", ()),
         )
+    )
+
+
+def named(route: APIRoute) -> tuple[str, ...]:
+    """Give the permissions a refusal of a route may name, by its dependencies.
+
+    Of those one at least of which it asks for (``one_of``), the first alone: a caller who holds
+    none is refused by it (US-3500).
+    """
+    return tuple(
+        permission
+        for depends in route.dependencies
+        if isinstance(depends.dependency, Requires | RequiresProject)
+        for permission in (*depends.dependency.permissions, *depends.dependency.one_of[:1])
     )
 
 
@@ -741,7 +741,7 @@ def test_every_served_operation_asks_for_the_permission_the_contract_refuses_it_
         method, path = declared[name]
         relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
         responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
-        needed = {refused_without(code) for code in permissions}
+        needed = {refused_without(code) for code in named(routes[name])}
         if name in ON_PROJECT:
             needed |= {"404"} if ON_PROJECT[name] == "consultation" else {"403", "404"}
         assert needed <= responses, name
@@ -750,21 +750,12 @@ def test_every_served_operation_asks_for_the_permission_the_contract_refuses_it_
             # the deactivated ones (``INACTIVE``), tried below; that of a writing judged field by
             # field, its guard of each field (``BY_FIELD``).
             refusals = {"403", "404"}
-            public_404 = PATH_OBJECTS | UNROUTED | DECLARED_AHEAD | set(ON_PROJECT)
+            public_404 = PATH_OBJECTS | UNROUTED | set(ON_PROJECT)
             allowed_404: set[str] = {"404"} if name in public_404 else set()
             guarded = name in INACTIVE or name in BY_FIELD or name in BY_COMMAND | BY_KIND
             allowed_403: set[str] = {"403"} if guarded else set()
             refused = refusals - allowed_404 - allowed_403
             assert not refused & responses, name
-    # The set stays honest: each operation in it is served, asks for no permission yet and declares
-    # the 404; the lot that makes it ask for one removes it from the set.
-    for name in DECLARED_AHEAD:
-        assert name in routes, name
-        assert not ASKED[name], name
-        method, path = declared[name]
-        relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
-        responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
-        assert "404" in responses, name
 
 
 @pytest.mark.requirement("WF-ADM-0110-A")

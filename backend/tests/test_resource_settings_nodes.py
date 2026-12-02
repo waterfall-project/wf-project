@@ -553,26 +553,30 @@ def test_the_deactivated_nodes_ask_for_the_permission_to_change_the_settings_not
     api: ContractClient, sessions: PartSessions
 ) -> None:
     # The decision of the author (#2084): the frozen contract holds. Reading the deactivated nodes
-    # asks for ``resource_settings.write``, and reading the part is not enough.
+    # asks for ``resource_settings.write``, and reading the part is not enough; a session that may
+    # not read it is refused first, as for a list that does not exist (US-3500).
     nodes = organisation(api, sessions.changing)
     deactivate(api, sessions.changing, nodes["AT-CABL"])
-    for who in (sessions.without, sessions.reading):
-        for query in ("?include_inactive=true", "?is_active=false"):
-            refused = api.get(f"{NODES}{query}", headers=who)
-            assert refusal(refused) == (403, "PERMISSION_MISSING", [])
-            assert refused.json()["params"] == {"missing_permission": WRITE}
+    for query in ("?include_inactive=true", "?is_active=false"):
+        hidden = api.get(f"{NODES}{query}", headers=sessions.without)
+        assert refusal(hidden) == (404, "NOT_FOUND", [])
+        refused = api.get(f"{NODES}{query}", headers=sessions.reading)
+        assert refusal(refused) == (403, "PERMISSION_MISSING", [])
+        assert refused.json()["params"] == {"missing_permission": WRITE}
     assert "AT-CABL" in codes(tree(api, sessions.changing, "?include_inactive=true"))
 
 
 @pytest.mark.requirement("WF-REF-0150-A")
-def test_the_active_nodes_are_read_by_any_open_session_and_carry_no_command_for_it(
+@pytest.mark.requirement("WF-ADM-0020-A")
+def test_the_active_nodes_are_read_under_the_permission_to_consult_and_carry_no_command_for_it(
     api: ContractClient, sessions: PartSessions
 ) -> None:
+    # « un compte sans rôle reçoit 404 sur `listOrgNodes` » (US-3500).
     organisation(api, sessions.changing)
-    for who in (sessions.without, sessions.reading):
-        read = tree(api, who)
-        assert len(read) == 5
-        assert all(each["available_commands"] == [] for each in read)
+    assert refusal(api.get(NODES, headers=sessions.without)) == (404, "NOT_FOUND", [])
+    read = tree(api, sessions.reading)
+    assert len(read) == 5
+    assert all(each["available_commands"] == [] for each in read)
     mine = tree(api, sessions.changing)
     assert all(
         each["available_commands"]
