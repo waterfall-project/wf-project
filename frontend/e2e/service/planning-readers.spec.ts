@@ -194,14 +194,12 @@ test("an account that reads the planning without reading the revisions opens the
   browser,
 }) => {
   test.slow();
-  // « planning.read » reads the planning; « project_settings.read » the project and its subprojects
-  // the context of the screen asks. No « revisions.read »: the banner reads the revision by
-  // getRevision, which the planning reader may (US-2320/L2).
+  // « planning.read » alone: it lists and opens the project, whose identity the service gives it
+  // without its settings (US-3520), and reads the planning. No « revisions.read »: the banner reads
+  // the revision by getRevision, which the planning reader may (US-2320/L2).
   const planner = await localAccount(browser, administrator);
   try {
-    await administrator.giveAlso(planner.id, [
-      [PLANNING_ONLY, ["planning.read", "project_settings.read"]],
-    ]);
+    await administrator.giveAlso(planner.id, [[PLANNING_ONLY, ["planning.read"]]]);
     await signIn(page, creator, "/account");
     const seeded = await seedPlanning(page, browser, calls, creator, "Sans révisions");
     await inscribe(browser, calls, creator, planner, seeded.own);
@@ -210,6 +208,13 @@ test("an account that reads the planning without reading the revisions opens the
     try {
       const screen = await context.newPage();
       await signIn(screen, planner, "/account");
+      // The list of the projects presents the project, and the project opens on its planning, the
+      // first function the role reads, without the settings (US-3520).
+      await screen.goto("/");
+      const list = screen.getByRole("grid", { name: "Liste des projets" });
+      await expect(list.getByRole("link", { name: seeded.own.label })).toBeVisible({
+        timeout: WORKING,
+      });
       await openHydrated(screen, seeded.planning);
       const grid = screen.getByRole("treegrid", { name: "Grille de planning" });
       await expect(grid.getByRole("row", { name: new RegExp(`^2 .*${SEEDED[2]}`) })).toBeVisible({
@@ -221,8 +226,14 @@ test("an account that reads the planning without reading the revisions opens the
       await expect(banner).toContainText(seeded.own.label);
       await expect(banner).toContainText("Révision en cours");
       await expect(banner).toContainText("En cours d’élaboration");
-      // The function of the revisions stays out of her navigation.
+      // The function of the revisions and the settings stay out of her navigation, and the address
+      // of the settings is the screen of an object that does not exist.
       await expect(screen.getByRole("link", { name: "Gestion des révisions" })).toHaveCount(0);
+      await expect(screen.getByRole("link", { name: "Paramètres de projets" })).toHaveCount(0);
+      await screen.goto(`${seeded.own.path}/settings`);
+      await expect(screen.getByRole("heading", { level: 1, name: "Introuvable" })).toBeVisible({
+        timeout: WORKING,
+      });
     } finally {
       await context.close();
     }

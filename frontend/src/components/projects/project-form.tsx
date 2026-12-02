@@ -110,9 +110,9 @@ export function CreateProject({
   readonly ready: boolean;
   /**
    * Whether the session reads the settings of a project (`project_settings.read`), where a
-   * creation leads (US-3760). The home sets it only to true today: a session without
-   * `project_settings.read` gets `NoOpenableProject` there before `ProjectsCard`. The fallback
-   * keeps the component right should another way into the creation appear.
+   * creation leads (US-3760). False for a session that creates projects and reads one of the
+   * other functions of a project, a role that only plans for one: the creation then leads to the
+   * screen of the project, which leads on to the first function it reads (US-3520).
    */
   readonly configures: boolean;
   readonly variant: PrincipalVariant;

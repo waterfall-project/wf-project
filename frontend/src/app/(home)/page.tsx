@@ -26,9 +26,11 @@
  * its creation, the principal command of the card, filled at the right of its title
  * (`CreateProject`, WF-ADM-0100); no other session is.
  *
- * An account without `project_settings.read` cannot read the list: the home does not ask for it,
- * and says that the account opens no project, leading to the functions it holds, or to the role it
- * lacks (WF-IHM-0120, #2915).
+ * An account that reads none of the nine functions of a project (`revisions.read`,
+ * `project_settings.read`, `planning.read`, `estimate.read`, `remaining.read`, `risks.read`,
+ * `actual_costs.read`, `project_indicators.read`, `lifecycle.read`) cannot read the list: the home
+ * does not ask for it, and says that the account opens no project, leading to the functions it
+ * holds, or to the role it lacks (WF-IHM-0120, #2915, US-3520).
  *
  * The page reads what the service serves, the list (`listProjects`) and the readiness of the
  * reference data (`getReferenceReadiness`) as they are (US-0920, #1004): it shows no note of the
@@ -73,6 +75,7 @@ import {
   readHomeStates,
   STATES_PARAMETER,
 } from "@/navigation/home";
+import { consultsAProject } from "@/navigation/functions";
 import { OFFSET_PARAMETER, offsetOf } from "@/navigation/pages";
 import { requestSession } from "@/session/request";
 
@@ -239,7 +242,7 @@ export default async function HomePage({
   // An account that cannot read any project is not refused: the list is not read (the API would
   // answer 404), and the home says so and leads to what the account holds (WF-IHM-0120, #2915).
   // Decided on the permission, never on the name of a role.
-  if (session !== undefined && !permissions.includes("project_settings.read")) {
+  if (session !== undefined && !consultsAProject(permissions)) {
     const readiness = await readReadiness(client);
     return (
       <NoOpenableProject

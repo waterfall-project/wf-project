@@ -674,7 +674,7 @@ chaque écran d'un projet montre à la place d'un libellé illisible est à la c
 
 ## US-3520 — Un projet se liste et s'ouvre pour qui consulte l'une de ses fonctions
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`, `WF-ADM-0020-A`
 - **opérations** : `listProjects`, `getProject`, `getMe`
 - **issue** : #5394
@@ -752,7 +752,12 @@ spécification 1.0.7, WF-ADM-0100).
 
 **Notes de réalisation.** Aucune route ne lit ces deux codes. `core/access_roles/predefined.py`
 (`PROJECT_MANAGER`, `CONSULTATION`) et le test qui tient cette déclaration au catalogue des
-migrations changent ensemble.
+migrations changent ensemble. Le journal d'audit garde ses inscriptions passées (WF-SEC-0030) :
+les deux codes retirés passent dans une énumération `RetiredPermissionCode`, que seules les trois
+listes d'`AuditParams` admettent avec `PermissionCode`, et le front garde leurs libellés (#5481,
+gardé par l'auteur le 2026-12-02 ; `docs/api/DECISIONS.md`). Sa PR ajoute aussi l'entrée de
+`no-reference-reader.spec.ts` dans `tools/e2e-service-durations.json`, qu'US-3510/L2 avait omise
+(#5506).
 
 **Hors périmètre.** Le reste du catalogue.
 
