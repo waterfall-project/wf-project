@@ -91,6 +91,18 @@ def provision_of(severity: Decimal, probability: Decimal) -> Decimal:
     return max(NOUGHT, round_to_cent(severity * probability))
 
 
+def provision_read(evaluation: RiskEvaluation, share: Decimal) -> Decimal:
+    """Give the provision of a risk as an evaluation holds it, ``share`` its share of the reference.
+
+    Identified, its severity weighted by its probability, which its line carries; occurred or
+    dismissed, the share it held in the reference revision, nought without one (WF-RIS-0040,
+    WF-RIS-0050; H-03). The one rule of ``getRisk`` and of the report of an update (EP-30).
+    """
+    if evaluation.state == IDENTIFIED:
+        return provision_of(recorded_severity(evaluation), evaluation.probability)
+    return share
+
+
 @dataclass(frozen=True, slots=True)
 class Found:
     """A risk and its evaluation in a revision, as read in the transaction."""
@@ -182,6 +194,12 @@ def _shares(
         )
     )
     return dict(rows.all())
+
+
+def reference_share(session: Session, project_id: UUID, risk_id: UUID) -> Decimal:
+    """Give the provision a risk held in the reference revision of its project, nought without."""
+    reference_id = project_facts(session, project_id).reference_revision_id
+    return _shares(session, project_id, reference_id, [risk_id]).get(risk_id, NOUGHT)
 
 
 def seen_revisions(marked: dict[UUID, datetime], revision_id: UUID) -> set[UUID]:
@@ -339,11 +357,7 @@ def risk_view(
         else "dismissed"
     )
     severity = recorded_severity(evaluation)
-    provision = (
-        provision_of(severity, evaluation.probability)
-        if state == IDENTIFIED
-        else context.shares.get(risk.id, NOUGHT)
-    )
+    provision = provision_read(evaluation, context.shares.get(risk.id, NOUGHT))
     category_id = evaluation.provision_cost_category_id
     category = context.categories[category_id]
     subproject = evaluation.provision_subproject_id

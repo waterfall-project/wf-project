@@ -22,3 +22,10 @@ ON_PROJECT: dict[str, str] = {
     "getStructureRebaseReport": "consultation",
     "rebaseCostStructure": "contributor",
 }
+# The permissions each operation asks for instead on the own estimate of a risk, in their order:
+# the report read by whoever consults the risks, the update an entry of the risks (US-3090/L1). The
+# guard of the route judges them by the nature of the structure (``RequiresByNature``).
+OWN_ESTIMATE: dict[str, tuple[str, ...]] = {
+    "getStructureRebaseReport": ("risks.read",),
+    "rebaseCostStructure": ("risks.read", "risks.write"),
+}

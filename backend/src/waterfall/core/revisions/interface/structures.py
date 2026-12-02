@@ -63,10 +63,12 @@ from waterfall.core.revisions.commands import (
     DIFFERENTIAL_NATURE,
     MAIN_NATURE,
     UP_TO_DATE_NATURE,
+    OwnEstimateUpdate,
     StructureNature,
     phase_conditions,
     structure_commands_of,
 )
+from waterfall.core.revisions.interface.own_estimates import own_estimate_state_of
 from waterfall.core.revisions.interface.shared import (
     AMENDMENT,
     BASE,
@@ -580,11 +582,13 @@ def _up_to_date(row: CostStructure, main_counter: int | None) -> bool | None:
     return bears_main_counter(row, main_counter)
 
 
-def _nature(row: CostStructure, main_counter: int | None) -> StructureNature:
+def _nature(row: CostStructure, main_counter: int | None) -> StructureNature | OwnEstimateUpdate:
     """Tell what the commands of a structure read of it: the main one, a differential not merged.
 
     ``main_counter`` that of the main structure of its revision: a differential up to date has
-    nothing to carry over (US-3050).
+    nothing to carry over (US-3050). Of the own estimate of a risk not consumed, whether it is
+    pruned and up to date, which its update reads; that of a risk occurred, consumed, has no
+    update left (EP-30).
     """
     if row.kind == MAIN:
         return MAIN_NATURE
@@ -592,6 +596,9 @@ def _nature(row: CostStructure, main_counter: int | None) -> StructureNature:
         if row.is_merged:
             return "amendment"
         return UP_TO_DATE_NATURE if _up_to_date(row, main_counter) else DIFFERENTIAL_NATURE
+    if row.kind == RISK and not row.is_merged:
+        state = own_estimate_state_of(row, main_counter)
+        return OwnEstimateUpdate(pruned=state.pruned, up_to_date=state.up_to_date)
     return "risk"
 
 
