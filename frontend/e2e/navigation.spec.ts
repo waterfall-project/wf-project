@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Page } from "@playwright/test";
 
-import { LEAVING_REVISION_102, WAY_BACK_PATH_IN_SERVICE, WORKING } from "./bounds";
+import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { setExpanded } from "./hydration";
-import { inService, test } from "./mode";
+import { test } from "./mode";
 
 // The session of the fake back grants the whole catalogue of permissions: every function
 // of the navigation is offered.
@@ -26,12 +26,7 @@ async function open(page: Page, name: string, block?: string) {
     await setExpanded(nav.getByRole("button", { name: block, exact: true }), true);
   }
   await nav.getByRole("link", { name }).click();
-  // Left from a screen of revision 102 against the service, the screen takes past the five seconds
-  // of an assertion (`LEAVING_REVISION_102`, #4911).
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    name,
-    inService ? { timeout: LEAVING_REVISION_102 } : {},
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 }
 
 // Played in service too (`@shared`, EP-05): the reference is served. The role « Manager » of
@@ -89,7 +84,6 @@ test("a user who opened no project reaches the administration and the status scr
 test("the way back to the previous project from a function outside any project finds the same context [WF-IHM-0010-A] @shared", async ({
   page,
 }) => {
-  if (inService) test.setTimeout(WAY_BACK_PATH_IN_SERVICE);
   // From the risks, not from the remaining to commit: the remaining of PRJ-001 is the slowest read
   // of the service (#4326), which the path does not need (#4714). The function outside any project
   // is the settings of indicators, not of costs: the screen of costs reads five lists of the

@@ -15,14 +15,7 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import {
-  COMPARING_REVISION_102,
-  COMPARISON_PATH_IN_SERVICE,
-  COMPARISON_PLANNING_PATH_IN_SERVICE,
-  LOADED,
-  MARKING,
-  WORKING,
-} from "./bounds";
+import { LOADED, MARKING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -211,13 +204,11 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
   // is a bound under what the whole paths took, not a measured duration: each step is written in
   // the log of the run, with the payload under way (`ScreenSteps`), for the next passage to
   // measure.
-  // Against the service, the address waits for the read of revision 102 compared, which overran
-  // `LOADED` (`COMPARING_REVISION_102`, #4911).
   const steps = new ScreenSteps(page, `comparison on the ${screen}`);
   await steps.timed("base chosen, address shown", async () => {
     await reference.click();
     await expect(page).toHaveURL(new RegExp(`${BASE}/${screen}\\?${REFERENCE_PARAMETER}$`), {
-      timeout: inService ? COMPARING_REVISION_102 : LOADED,
+      timeout: LOADED,
     });
   });
   await steps.timed("base named in the banner", () => expect(comparedTo).toContainText(named));
@@ -234,10 +225,8 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
 test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A]", async ({
   page,
 }) => {
-  // The estimate of PRJ-001 read twice, compared then not, and walked at the keyboard. Against the
-  // service, a budget measured in place of `test.slow` (`COMPARISON_PATH_IN_SERVICE`, #4911).
-  if (inService) test.setTimeout(COMPARISON_PATH_IN_SERVICE);
-  else test.slow();
+  // The estimate of PRJ-001 read twice, compared then not, and walked at the keyboard.
+  test.slow();
   const { comparedTo, named } = await compareToReference(page, "estimate");
   const estimate = page.getByRole("treegrid", { name: "Grille de devis" });
   await expect(estimate).toBeVisible({ timeout: WORKING });
@@ -293,10 +282,7 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
   page,
 }) => {
   // The planning and the remaining to commit of PRJ-001, the slowest reads of the comparison.
-  // Against the service, the waits at worst add up over `test.slow`: a budget measured in its place
-  // (`COMPARISON_PLANNING_PATH_IN_SERVICE`, #4911, #4912).
-  if (inService) test.setTimeout(COMPARISON_PLANNING_PATH_IN_SERVICE);
-  else test.slow();
+  test.slow();
   const { comparedTo, named, compared } = await compareToReference(page, "planning");
   const planning = page.getByRole("treegrid", { name: "Grille de planning" });
   // The grid of the planning comes with the payload whose arrival the address awaited: it is shown
