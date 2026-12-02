@@ -172,6 +172,7 @@ export function UserList({
   audit,
   authors,
   editable,
+  attachable,
 }: {
   readonly users: readonly User[];
   readonly page: UserPage;
@@ -202,6 +203,8 @@ export function UserList({
   readonly authors: readonly AuthorChoice[];
   /** Whether the session may modify the accounts (`platformOffer`). */
   readonly editable: boolean;
+  /** Whether the session may offer the attachment: it consults the resources (US-3510). */
+  readonly attachable: boolean;
 }) {
   const t = useTranslations("admin.users");
   const narrowed =
@@ -248,6 +251,7 @@ export function UserList({
           roles={roles}
           nodes={nodes}
           editable={editable}
+          attachable={attachable}
           filters={asked}
           panel={filters}
         />

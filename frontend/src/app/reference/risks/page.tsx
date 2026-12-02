@@ -18,6 +18,7 @@ import { Screen } from "@/components/shell/page-header";
 import { requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../title";
+import { consultOrNotFound } from "../guard";
 import { readReferenceSettings } from "../settings";
 
 /** Title the tab with the function. */
@@ -27,7 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Render the settings of the risks. */
 export default async function RiskSettingsPage() {
-  const [settings, session] = await Promise.all([readReferenceSettings(), requestSession()]);
+  const session = await requestSession();
+  consultOrNotFound(session, "/reference/risks");
+  const settings = await readReferenceSettings();
   const writes = platformOffer(session?.permissions, "risk_settings") !== undefined;
   return (
     <Screen density={FUNCTION_DENSITY.risk_settings}>

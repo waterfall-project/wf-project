@@ -83,6 +83,12 @@ describe("the attachment of an account, in its cell", () => {
     await expectAccessible(container);
   });
 
+  it("shows the node by its label, with no list, to a session that may not read the resources [US-3510]", () => {
+    render(accounts(true, users.items, undefined, active, false));
+    expect(within(grid()).queryByRole("combobox", { name: /^Rattachement de/ })).toBeNull();
+    expect(within(grid()).getByText(account("Moreau").org_node_label ?? "")).toBeVisible();
+  });
+
   it("writes the node chosen with the counter read, and says it", async () => {
     const client = serve({ "PATCH /users/{user_id}": "user_renamed" });
     render(accounts(true, users.items, undefined, active));

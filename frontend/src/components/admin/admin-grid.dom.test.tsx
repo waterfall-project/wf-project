@@ -113,6 +113,7 @@ function userList(
       audit={filters.audit ?? NO_AUDIT}
       authors={authorsOf(shown.items)}
       editable={filters.editable ?? false}
+      attachable={filters.editable ?? false}
     />,
   );
 }

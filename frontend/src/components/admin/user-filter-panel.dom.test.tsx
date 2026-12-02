@@ -66,6 +66,7 @@ function list(
           audit={NO_AUDIT}
           authors={authorsOf(users.items)}
           editable={false}
+          attachable={false}
         />
       </PendingAddress>
     </NextIntlClientProvider>

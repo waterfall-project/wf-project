@@ -62,7 +62,7 @@ import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-di
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { type PageSearchParams, pageSearch } from "@/navigation/context";
 import { OFFSET_PARAMETER, offsetOf } from "@/navigation/pages";
-import { requestSession } from "@/session/request";
+import { type Account, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../title";
 import { readChosenAuthors } from "../chosen-authors";
@@ -113,6 +113,11 @@ async function readRoles() {
  */
 const LIST_REFUSED = [{ status: 422, code: "VALIDATION_FAILED" }] as const;
 
+/** Whether the attachment is offered: its nodes need `resource_settings.read` (US-3510). */
+function mayAttach(session: Account | undefined): boolean {
+  return session?.permissions.includes("resource_settings.read") === true;
+}
+
 /** Render the accounts of the page the address asks for. */
 export default async function UsersPage({
   searchParams,
@@ -142,6 +147,7 @@ export default async function UsersPage({
   const withoutRole = readWithoutRole(search);
   const audit = readAuditFilters(search);
   const editable = platformOffer(session?.permissions, "users") !== undefined;
+  const attachable = mayAttach(session);
   const offset = offsetOf(search.get(OFFSET_PARAMETER));
   // The roles the address names among those the server gives: an identifier of none is not asked.
   const roles = await readRoles();
@@ -205,6 +211,7 @@ export default async function UsersPage({
           audit={{ ...audit, refused, named }}
           authors={authors}
           editable={editable}
+          attachable={attachable}
         />
         <IdentitySync report={report} schedule={schedule} startable={editable} />
       </PendingAddress>
