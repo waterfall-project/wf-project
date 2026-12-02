@@ -256,6 +256,13 @@ Constats tranchés par l'auteur le 2026-12-01 (un lot ajouté) :
   code d'US-3570 suit `enabled` et reste tel quel ; la Vérif est à reformuler par l'auteur
   (#5431, spécification, sans lot).
 
+Constats tranchés par l'auteur le 2026-12-02 (un lot ajouté) :
+
+- US-3510/L2b #5502 — #5493 : le 409 de `getMilestoneTracking` sur un projet qui n'est pas en cours
+  est voulu par le contrat (WF-IND-0010). Le front le tient pour un refus, comme celui de
+  `getProjectIndicators`, et l'écran revient dans le parcours `no-reference-reader.spec.ts` ;
+  #5491 : « Modifier » n'est pas offerte sans champ à présenter ; #5494 : des témoins positifs.
+
 ## Conception
 
 Écrite le 2026-11-21, contre `main` (32ba45b09) et les branches `epic/EP-08` (5568efc89),
