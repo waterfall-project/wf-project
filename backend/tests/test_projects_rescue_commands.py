@@ -4,7 +4,8 @@
 
 ``manage_contributors`` is listed available to a non-contributor who holds the permission of the
 settings and ``all_projects_read`` when no project manager of the project has an active account,
-on a live project as on a terminal one, as ``setContributors`` lets that caller write.
+on a live project, as ``setContributors`` lets that caller write; a terminal project is not rescued,
+the write refuses it, and lists the command unavailable as before.
 """
 
 import json
@@ -58,15 +59,19 @@ def test_the_rescuer_is_listed_manage_contributors_available_as_the_example_has_
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
 @pytest.mark.parametrize("state", ["completed", "lost", "abandoned"])
-def test_the_rescuer_is_listed_manage_contributors_available_on_a_terminal_project(
+def test_the_rescuer_is_listed_manage_contributors_unavailable_on_a_terminal_project(
     api: ContractClient, realm: TestRealm, stage: Scene, state: str
 ) -> None:
-    # [US-3580b] The one command a terminal project lists, available to its rescuer too.
+    # [US-3580b] The list follows the write, which refuses the rescue on a terminal project.
     rescuer = person(stage.database, realm, *RESCUE, name="Dominique")
     deactivate(stage.owner, stage.manager.user_id)
     put_in_state(stage.owner, stage.project["project_id"], state)
     assert commands_read_by(api, stage, rescuer.headers) == {
-        MANAGE: {"command": MANAGE, "is_available": True, "missing_conditions": []}
+        MANAGE: {
+            "command": MANAGE,
+            "is_available": False,
+            "missing_conditions": ["is_contributor", "is_project_manager"],
+        }
     }
 
 

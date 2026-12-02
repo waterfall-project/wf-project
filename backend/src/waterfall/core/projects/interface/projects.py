@@ -363,7 +363,8 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
     rows = list(projects)
     kinds = _kinds(session, viewer.user_id, [row.id for row in rows])
     busy = projects_with_task_pending(session, [row.id for row in rows])
-    # The projects the reader rescues, no contributor of them (WF-PRJ-0060).
+    # The projects the reader rescues, no contributor of them (WF-PRJ-0060); a terminal one is not
+    # rescued, as the write refuses it.
     rescued = rescued_projects(session, viewer, [row.id for row in rows], kinds)
     # Only a project without a current revision judges the skeleton, and the declaration of a risk,
     # on the revision it would open.
@@ -414,7 +415,7 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
                         opening_has_main_task=row.id in opening_main,
                         mapping_complete=mapping_complete,
                         provision_category_active=provision_active,
-                        rescue=row.id in rescued,
+                        rescue=row.id in rescued and row.state not in TERMINAL,
                     ),
                 )
             ),

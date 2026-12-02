@@ -17,7 +17,7 @@ skeleton of the planning — to ``RULES`` with their conditions: the imports of 
 line of cost and the import of the remaining to commit (US-1610/L2, for EP-09). The rescue
 of a project, ``manage_contributors`` open to a caller who is no contributor when no project manager
 of the project has an active account, is told by ``rescue`` of ``Running`` (WF-PRJ-0060,
-US-3580b), on a live project as on a terminal one.
+US-3580b), on a live project alone: the write refuses it on a terminal one.
 """
 
 from dataclasses import dataclass
@@ -197,7 +197,7 @@ def commands_of(
     actual costs, which writes no revision, names the mapping incomplete last (WF-REF-0190). A
     terminal project lists ``manage_contributors`` alone, when its permission is held, with the
     quality conditions only (``TERMINAL_RULE``, WF-CYC-0100). With ``running.rescue``, the caller
-    rescues the project: ``manage_contributors`` lacks no quality, live or terminal (WF-PRJ-0060).
+    rescues the project, a live one: ``manage_contributors`` lacks no quality (WF-PRJ-0060).
     """
     if state in TERMINAL:
         if TERMINAL_RULE.permission not in permissions:
@@ -205,9 +205,7 @@ def commands_of(
         return [
             (
                 TERMINAL_RULE.command,
-                tuple(
-                    quality_conditions(kind, manager=TERMINAL_RULE.manager, rescue=running.rescue)
-                ),
+                tuple(quality_conditions(kind, manager=TERMINAL_RULE.manager)),
             )
         ]
     listed: list[tuple[str, tuple[str, ...]]] = []

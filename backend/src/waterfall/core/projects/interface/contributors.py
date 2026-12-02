@@ -356,13 +356,21 @@ def _locked(session: Session, project_id: UUID) -> Project:
     return project
 
 
-def _holds_rescue_permissions(viewer: Viewer) -> bool:
-    """Tell whether the reader holds the permissions of the rescue (WF-PRJ-0060).
+def _rescues(viewer: Viewer, kind: str | None, *, served: bool) -> bool:
+    """Tell whether the reader rescues a project (WF-PRJ-0060): the one predicate of the rescue.
 
-    The permission of the settings and ``all_projects_read``; being no contributor of the project
-    and the project managers being all deactivated come besides.
+    Read by the write of the list (``_check_writer``) and by the list of the commands
+    (``rescued_projects``). The reader is no contributor of the project, holds the permission of
+    the settings, and the project is open to it as to a non-contributor (``Viewer.opens``:
+    ``all_projects_read`` and one of the nine consultations); ``served`` tells that a project
+    manager of the project has an active account, which closes the rescue.
     """
-    return viewer.sees_all and SETTINGS_WRITE in viewer.permissions
+    return (
+        kind is None
+        and not served
+        and SETTINGS_WRITE in viewer.permissions
+        and viewer.opens(contributor=False)
+    )
 
 
 def rescued_projects(
@@ -374,7 +382,7 @@ def rescued_projects(
     as is every project that has a project manager with an active account (WF-PRJ-0060).
     """
     candidates = [project_id for project_id in project_ids if project_id not in kinds]
-    if not candidates or not _holds_rescue_permissions(viewer):
+    if not candidates or not _rescues(viewer, None, served=False):
         return frozenset()
     rows = session.execute(
         select(Contributor.project_id, Contributor.user_account_id).where(
@@ -397,10 +405,9 @@ def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewe
     kind = kinds.get(viewer.user_id)
     if kind == MANAGER:
         return False
-    if kind is None and _holds_rescue_permissions(viewer):
-        managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
-        if not active_accounts(session, managers):
-            return True
+    managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
+    if _rescues(viewer, kind, served=bool(active_accounts(session, managers))):
+        return True
     raise refusal_to_non_manager(kind, viewer)
 
 
