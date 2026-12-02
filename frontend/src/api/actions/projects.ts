@@ -3,11 +3,11 @@
 /**
  * The server actions of a project — created (`createProject`), its identity and its facts modified
  * (`updateProject`), taken out of its lifecycle (`exitProject`) —, of its sub-projects
- * (`writeSubproject`, `deleteSubproject`), of its contributors (`setContributors`), of its work
- * breakdown (`setWorkBreakdown`) and of its timelines (`createTimeline`, `deleteTimeline`): the
- * browser asks the server of Next, which calls the API (§4.3.1), and gets back the outcome the one
- * decoder makes of its answer (`src/api/problem.ts`). A write answered reads the page anew, which
- * lists what the server now retains.
+ * (`writeSubproject`, `deleteSubproject`), of its contributors (`setContributors`,
+ * `searchContributorCandidates`), of its work breakdown (`setWorkBreakdown`) and of its timelines
+ * (`createTimeline`, `deleteTimeline`): the browser asks the server of Next, which calls the API
+ * (§4.3.1), and gets back the outcome the one decoder makes of its answer (`src/api/problem.ts`).
+ * A write answered reads the page anew, which lists what the server now retains.
  */
 "use server";
 
@@ -130,6 +130,22 @@ export async function setContributors(
         body: list,
       }),
     ),
+  );
+}
+
+/**
+ * Search the accounts a project manager may inscribe on a project by their name (WF-PRJ-0060,
+ * #4487): from two characters, twenty at most with whether others match, each by its identifier and
+ * its name alone, the accounts already contributors left out. A read, which writes nothing.
+ */
+export async function searchContributorCandidates(
+  projectId: string,
+  search: string,
+): Promise<Outcome<Schemas["ContributorCandidates"]>> {
+  return decode(() =>
+    serverClient().GET("/projects/{project_id}/contributor-candidates", {
+      params: { path: { project_id: projectId }, query: { search } },
+    }),
   );
 }
 

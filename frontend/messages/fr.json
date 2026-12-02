@@ -2398,6 +2398,16 @@
       "proposedFrom": "{node} : {count, plural, one {rôle} other {rôles}} {roles}",
       "inscribe": "Inscrire {name}",
       "suggested": "{count, plural, one {Proposé d’après les rôles du devis, à confirmer :} other {Proposés d’après les rôles du devis, à confirmer :}} {names}.",
+      "searchLabel": "Chercher un compte par son nom",
+      "searchHint": "À partir de deux caractères ; un compte déjà inscrit n’est pas proposé.",
+      "searchFound": "{count, plural, one {# compte trouvé} other {# comptes trouvés}}",
+      "searchNone": "Aucun compte trouvé.",
+      "searchMore": "D’autres comptes correspondent : précisez le nom cherché.",
+      "searchResults": "Comptes trouvés",
+      "inscribeParticipant": "Inscrire {name} comme participant",
+      "inscribeManager": "Inscrire {name} comme chef de projet",
+      "participant": "Participant",
+      "projectManager": "Chef de projet",
       "saved": "Liste des contributeurs enregistrée."
     },
     "workBreakdown": {

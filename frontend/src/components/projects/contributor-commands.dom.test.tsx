@@ -36,10 +36,25 @@ vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 // A write whose server action rejects once `until` settles — the API out of reach, as `fetch`
 // rejects in the browser —; none, and the action asks the fake back.
 const failing = vi.hoisted((): { until: Promise<void> | undefined } => ({ until: undefined }));
+// The search answered by hand, when the fixtures of the contract have no such answer: none, and the
+// action asks the fake back.
+const found = vi.hoisted(
+  (): {
+    answer: { items: { user_id: string; display_name: string }[]; has_more: boolean } | undefined;
+  } => ({
+    answer: undefined,
+  }),
+);
 vi.mock("@/api/actions/projects", async (original) => {
   const actual = await original<typeof import("@/api/actions/projects")>();
   return {
     ...actual,
+    searchContributorCandidates: async (
+      ...asked: Parameters<typeof actual.searchContributorCandidates>
+    ) =>
+      found.answer === undefined
+        ? actual.searchContributorCandidates(...asked)
+        : { kind: "done" as const, data: found.answer },
     setContributors: async (...asked: Parameters<typeof actual.setContributors>) => {
       if (failing.until === undefined) {
         return actual.setContributors(...asked);
@@ -81,6 +96,7 @@ function list(
   shown: ContributorReading = WHOLE,
   whole: ContributorReading = WHOLE,
   terminal = false,
+  suggestions: readonly Suggestion[] = SUGGESTIONS,
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
@@ -93,7 +109,7 @@ function list(
             offer,
             counter: shown.lock_version,
             whole,
-            suggestions: SUGGESTIONS,
+            suggestions,
             terminal,
           }}
         />
@@ -133,6 +149,7 @@ beforeEach(() => {
 
 afterEach(() => {
   failing.until = undefined;
+  found.answer = undefined;
   vi.restoreAllMocks();
   refresh.mockClear();
   router.refresh.mockClear();
@@ -604,5 +621,128 @@ describe("the modification of the contributors of a project", () => {
       "Le projet est clos : il ne se modifie plus.",
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  describe("the search of the accounts to inscribe [US-3590]", () => {
+    const SEARCH = "GET /projects/{project_id}/contributor-candidates";
+    const ALONE: ContributorReading = { items: [WHOLE.items[0] as never], lock_version: 1 };
+
+    /** Search from the field of the dialog, and give the dialog. */
+    async function search(text: string, form: HTMLElement) {
+      await userEvent.type(
+        within(form).getByRole("searchbox", { name: "Chercher un compte par son nom" }),
+        text,
+      );
+    }
+
+    it("lets the project manager find an account by its name and inscribe it, the server proposing none [WF-PRJ-0060-A]", async () => {
+      const client = serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      expect(within(form).queryByRole("region", { name: "Contributeurs proposés" })).toBeNull();
+      await search("le", form);
+      const results = await within(form).findByRole("list", { name: "Comptes trouvés" });
+      expect(results).toHaveTextContent("Sacha Lefèvre");
+      expect(client.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+      await userEvent.click(
+        within(results).getByRole("button", {
+          name: "Inscrire Sacha Lefèvre comme chef de projet",
+        }),
+      );
+      // Inscribed, the account is proposed no more, and the focus is back in the field.
+      expect(within(form).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+      expect(within(form).getByRole("searchbox")).toHaveFocus();
+      await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await vi.waitFor(() => {
+        expect(written(client)).toHaveLength(1);
+      });
+      const [body] = written(client) as { contributors: unknown[] }[];
+      expect(body?.contributors).toEqual([
+        { user_id: user(301), kind: "project_manager" },
+        { user_id: user(304), kind: "project_manager" },
+      ]);
+    });
+
+    it("asks nothing under two characters, and inscribes a participant [US-3590]", async () => {
+      const client = serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("l", form);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(client.calls.filter((call) => call.route === SEARCH)).toEqual([]);
+      await search("e", form);
+      await userEvent.click(
+        await within(form).findByRole("button", {
+          name: "Inscrire Sacha Lefèvre comme participant",
+        }),
+      );
+      expect(within(form).getByRole("combobox", { name: "Qualité de Sacha Lefèvre" })).toHaveValue(
+        "contributor",
+      );
+    });
+
+    it("says that no account was found [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates_empty" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("ro", form);
+      expect(await within(form).findByText("Aucun compte trouvé.")).toBeInTheDocument();
+    });
+
+    it("says when other accounts remain [US-3590]", async () => {
+      serve();
+      found.answer = {
+        items: [{ user_id: user(304), display_name: "Sacha Lefèvre" }],
+        has_more: true,
+      };
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("sa", form);
+      expect(
+        await within(form).findByText("D’autres comptes correspondent : précisez le nom cherché."),
+      ).toBeInTheDocument();
+    });
+
+    it("is driven by the keyboard, the arrows going from the field to the accounts and back [US-3590]", async () => {
+      serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      await search("le", form);
+      const participant = await within(form).findByRole("button", {
+        name: "Inscrire Sacha Lefèvre comme participant",
+      });
+      await userEvent.keyboard("{ArrowDown}");
+      expect(participant).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme chef de projet" }),
+      ).toHaveFocus();
+      await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+      expect(within(form).getByRole("searchbox")).toHaveFocus();
+      // Enter on a command inscribes it.
+      await userEvent.keyboard("{ArrowDown}{Enter}");
+      expect(
+        within(form).getByRole("combobox", { name: "Qualité de Sacha Lefèvre" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps the proposals of the server above the search, and offers a participant alone on a terminal project [US-3590, US-3580]", async () => {
+      serve({ [SEARCH]: "contributor_candidates" });
+      render(list(AVAILABLE, WHOLE, WHOLE, true));
+      const form = await modify();
+      const proposals = within(form).getByRole("region", { name: "Contributeurs proposés" });
+      const searching = within(form).getByRole("region", {
+        name: "Chercher un compte par son nom",
+      });
+      expect(
+        proposals.compareDocumentPosition(searching) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      await search("le", form);
+      await within(form).findByRole("list", { name: "Comptes trouvés" });
+      expect(within(form).queryByRole("button", { name: /comme chef de projet/ })).toBeNull();
+      expect(
+        within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
+      ).toBeInTheDocument();
+    });
   });
 });
