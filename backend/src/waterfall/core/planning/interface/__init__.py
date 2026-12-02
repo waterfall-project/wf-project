@@ -591,9 +591,17 @@ from waterfall.core.planning.interface.progress import (
     write_remaining as write_remaining,
 )
 
-# ``rebased`` (US-3050/L4): a differential updated from the main structure, and for the witness.
+# ``rebased`` (US-3050/L4): a differential updated from the main structure, and for the witness;
+# the update of an own estimate foreseen, in a savepoint rolled back, and the order its structures
+# are locked in (US-3090/L1).
+from waterfall.core.planning.interface.rebased import (
+    foreseen_rebase as foreseen_rebase,
+)
 from waterfall.core.planning.interface.rebased import (
     load_rebase as load_rebase,
+)
+from waterfall.core.planning.interface.rebased import (
+    locking_order as locking_order,
 )
 from waterfall.core.planning.interface.rebased import (
     rebase_differential as rebase_differential,

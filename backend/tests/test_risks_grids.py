@@ -170,10 +170,15 @@ def test_every_operation_of_the_grids_serves_the_own_estimate_of_a_risk(
 def test_the_own_estimate_lists_its_commands_without_a_remaining_to_commit(
     api: ContractClient, project: Costed
 ) -> None:
+    # Its update, up to date at its declaration, has nothing to carry over (US-3090/L1).
     risk = Risks(api, project).declared()
     structures = {each["structure_id"]: each for each in listed(api, project)}
     own = commands_of(structures[risk["structure_id"]])
-    assert own == {"edit_planning": (True, []), "edit_estimate": (True, [])}
+    assert own == {
+        "edit_planning": (True, []),
+        "edit_estimate": (True, []),
+        "rebase": (False, ["structure_out_of_date"]),
+    }
 
 
 @pytest.mark.requirement("WF-RIS-0030-A")

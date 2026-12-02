@@ -146,6 +146,17 @@ from waterfall.core.risks.interface.risks import (
 from waterfall.core.risks.matrixing import (
     levels_of as levels_of,
 )
+
+# ``rebasing``, beside the interface (US-3090/L1): the report of the update of an own estimate.
+from waterfall.core.risks.rebasing import (
+    OwnEstimateRebaseReport as OwnEstimateRebaseReport,
+)
+from waterfall.core.risks.rebasing import (
+    OwnEstimateRecordError as OwnEstimateRecordError,
+)
+from waterfall.core.risks.rebasing import (
+    own_estimate_rebase_report as own_estimate_rebase_report,
+)
 from waterfall.core.risks.sharing import write_shares
 from waterfall.core.risks.stamping import (
     RisksStamp as RisksStamp,

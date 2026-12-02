@@ -11,14 +11,23 @@ prices the structures of a revision locks them (``revision_structures``). Refuse
 counters of the confirmation (412, the counter of the differential named, the object the path
 names, even when only the main structure moved), then by the first reason of the report (422, its
 code and its parameters, as an import refuses): nothing is written then, the reasons being judged
-before the first write. The main structure is not written. The update is neither an entry of the
-history — an entry of the differential made before it is undone, unless it holds a node the update
-wrote, which the rule of conflict refuses by naming it (WF-IHM-0110) — nor of the journal.
+before the first write. The main structure is not written by the update itself; for the own
+estimate of a risk, the replay of its dates that ends the update records its severity and writes
+its provision line again (``register_own_estimate_counted``), a write that leaves every own
+estimate up to date so (EP-30). The update is neither an entry of the history — an entry of the
+differential made before it is undone, unless it holds a node the update wrote, which the rule of
+conflict refuses by naming it (WF-IHM-0110) — nor of the journal.
+
+``foreseen_rebase`` is the report of the update of an own estimate, computed under the same locks,
+which gives besides what a caller reads once the update is applied — the severity and the provision
+the risks record — in a savepoint rolled back: by the same function as the update, so that what
+the report presents is what is written, nothing kept (EP-30).
 
 ``load_rebase`` is the same update without a report to confirm, for the loader of the witness.
 """
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from waterfall.core.planning.writing import (
@@ -30,12 +39,14 @@ from waterfall.core.planning.writing import (
 )
 from waterfall.core.projects.interface import lock_project
 from waterfall.core.revisions.interface import (
+    RebaseReport,
     aimed_structure,
     differential_base,
     rebase_parts,
     rebasing_of,
     structure_facts,
 )
+from waterfall.platform.database import bound_lock_waits
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -45,11 +56,62 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
+    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.revisions.interface import StructureRebasing
     from waterfall.platform.audit import Act
+
+
+# How long the report of an update waits for each lock it needs, a reading that holds the locks of a
+# write: beyond, it is refused (503) rather than queued behind a write of the project.
+REPORT_WAIT = timedelta(seconds=5)
+
+
+def locking_order(
+    structure_id: UUID, base_id: UUID | None, main_id: UUID, *, own: bool
+) -> list[UUID]:
+    """Give the structures of an update in the order they are locked.
+
+    The own estimate of a risk, then its base, then the main structure: the order of every write of
+    its tree and of ``reviewRisk`` (``follow_own_estimate``, ``update_provision``), which a lock
+    taken by the order of the identifiers would cross, whichever of the two the smaller (40P01).
+    A differential, its base and the main structure by their identifiers, as every write that
+    prices the structures of a revision does.
+    """
+    held = {main_id, structure_id}
+    if base_id is not None:
+        held.add(base_id)
+    if not own:
+        return sorted(held)
+    own_first = [structure_id] if base_id is None else [structure_id, base_id]
+    return [*own_first, main_id]
+
+
+def _held(
+    session: Session, place: Place, writer: Writer
+) -> tuple[StructureRebasing, tuple[int, int]]:
+    """Lock the project and the three structures of an update, then judge it under the locks.
+
+    Gives the update and the counters of the main structure and of the differential, read under
+    them.
+    """
+    project_id, revision_id = place.project_id, place.revision_id
+    hold_before_lock(session)
+    facts = facts_of(session, place, lock=False)
+    judge_revision(session, project_id, revision_id, writer.running)
+    lock_project(session, project_id)
+    main_id = aimed_structure(session, project_id, revision_id, None)
+    if main_id is None:
+        raise NotFoundError(NOT_FOUND)
+    base_id = differential_base(session, project_id, place.structure_id)
+    for each in locking_order(place.structure_id, base_id, main_id, own=facts.is_own_estimate):
+        structure_facts(session, project_id, each, lock=True, base=True)
+    asked = (project_id, revision_id, place.structure_id)
+    rebasing, main, differential = rebasing_of(session, asked, writer.act, applying=False)
+    return rebasing, (main.lock_version, differential.lock_version)
 
 
 def rebase_differential(
@@ -60,24 +122,9 @@ def rebase_differential(
     ``counters`` the counter of the main structure and that of the differential the report read,
     none for the witness's, which confirms no report. Nothing is written if it is refused.
     """
-    project_id, revision_id = place.project_id, place.revision_id
-    hold_before_lock(session)
-    facts_of(session, place, lock=False)
-    judge_revision(session, project_id, revision_id, writer.running)
-    lock_project(session, project_id)
-    main_id = aimed_structure(session, project_id, revision_id, None)
-    if main_id is None:
-        raise NotFoundError(NOT_FOUND)
-    held = {main_id, place.structure_id}
-    base_id = differential_base(session, project_id, place.structure_id)
-    if base_id is not None:
-        held.add(base_id)
-    for each in sorted(held):
-        structure_facts(session, project_id, each, lock=True, base=True)
-    asked = (project_id, revision_id, place.structure_id)
-    rebasing, main, differential = rebasing_of(session, asked, writer.act, applying=False)
-    if counters is not None and counters != (main.lock_version, differential.lock_version):
-        expected = {"expected_lock_version": differential.lock_version}
+    rebasing, read = _held(session, place, writer)
+    if counters is not None and counters != read:
+        expected = {"expected_lock_version": read[1]}
         raise PreconditionFailedError(STALE_LOCK_VERSION, expected)
     refusals = rebase_parts(rebasing).refusals
     if refusals:
@@ -87,6 +134,43 @@ def rebase_differential(
     rebase_parts(replace(rebasing, applying=True))
     # The counters moved by statements: the rows the session read are read again.
     session.expire_all()
+
+
+def foreseen_rebase[T](
+    session: Session, place: Place, act: Act, foresee: Callable[[], T]
+) -> tuple[RebaseReport, T | None]:
+    """Give the report of an update, and what ``foresee`` reads once it is applied; nothing kept.
+
+    The severity and the provision an own estimate records come from the replay of its dates on
+    the project of the day, which prices its lines and no reading can compute without writing
+    them: the update is applied by the same function as the application, in a savepoint rolled
+    back, so that what the report presents is what is written. The cost is that of the
+    application, without its commit: the lock of the project and of the three structures, held for
+    the replay, which a reading of the risks (``risks.read``) takes, as a write of the tree would.
+
+    The conditions of the update are judged first, without a lock (``rebasing_of``; 404, 409): a
+    report that refuses takes none. Then the locks, their wait bounded (``REPORT_WAIT``: beyond,
+    503, the database not letting the reading through in time), the conditions judged again under
+    them (``_held``), and, unless a reason refuses the update, the update applied and ``foresee``
+    called on what it wrote; the savepoint is rolled back, and the locks it took with it. ``None``
+    for what is foreseen when a reason refuses the update, which would write nothing.
+    """
+    asked = (place.project_id, place.revision_id, place.structure_id)
+    rebasing_of(session, asked, act, applying=False)
+    bound_lock_waits(session, REPORT_WAIT)
+    with session.begin_nested() as nested:
+        rebasing, read = _held(session, place, Writer(act, None))
+        found = rebase_parts(rebasing)
+        report = RebaseReport(*read, found)
+        seen: T | None = None
+        if not found.refusals:
+            rebase_parts(replace(rebasing, applying=True))
+            session.expire_all()
+            seen = foresee()
+        nested.rollback()
+    # What the savepoint wrote is gone: the rows the session read are read again.
+    session.expire_all()
+    return report, seen
 
 
 def load_rebase(session: Session, place: Place, act: Act) -> None:
