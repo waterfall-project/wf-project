@@ -13,10 +13,12 @@ a permission the caller lacks outranks him: what would give him that account —
 its invitation, its address — is refused, naming the first of them (``outranking``, US-3560).
 
 An action on a project has a second term, the quality of the caller on it, which the module of the
-projects reads (``contributor_kind``): the project exists for the caller who holds the permission
-to consult and is its contributor, or holds ``all_projects_read`` besides (WF-ADM-0110,
-WF-PRJ-0060), the one rule of ``Viewer.sees_all``, which the portfolio reads too (``can_open``,
-#4131). A project that does not exist and one the caller may not consult are refused alike.
+projects reads (``contributor_kind``): the project exists for the caller who holds one of the
+permissions to consult a function of a project and is its contributor, or holds
+``all_projects_read`` besides (WF-ADM-0110, WF-PRJ-0060), the one rule of ``Viewer.opens``, which
+the list of the projects and the portfolio read too (``can_open``, #4131, US-3520); the function
+the action is of asks then for its own. A project that does not exist and one the caller may not
+consult are refused alike.
 A write asks for the quality of contributor, and an action reserved to the project managers for
 theirs: each missing is named by a 403, to a caller who may consult the project.
 """
@@ -213,17 +215,17 @@ def judge_project(
 ) -> None:
     """Let an action on a project pass, or refuse it, as the actor stands on the project.
 
-    The project absent, or not consultable — neither its contributor nor holding
-    ``all_projects_read`` —, is refused as an unknown object (404 ``NOT_FOUND``), whatever is asked
-    for: the refusal does not tell one from the other (WF-ADM-0110). Then each permission in its
+    The project absent, or not open to the actor (``Viewer.opens``) — none of the permissions to
+    consult a function of a project, or neither its contributor nor holding ``all_projects_read``
+    —, is refused as an unknown object (404 ``NOT_FOUND``), whatever is asked for: the refusal does
+    not tell one from the other (WF-ADM-0110). Then each permission in its
     order, as ``require`` judges it, a write asking besides for the quality of contributor (403
     ``NOT_CONTRIBUTOR``); and last, for an action reserved to the project managers (``manager``),
     that quality (403 ``NOT_PROJECT_MANAGER``), a caller who is no contributor being told he is
     not first. Each quality missing is named by ``params.missing_condition``.
     """
-    if not standing.exists or (
-        standing.kind is None and not Viewer(actor.user_id, actor.permissions).sees_all
-    ):
+    opener = Viewer(actor.user_id, actor.permissions)
+    if not standing.exists or not opener.opens(contributor=standing.kind is not None):
         raise NotFoundError(NOT_FOUND)
     for permission in permissions:
         require(actor, permission)

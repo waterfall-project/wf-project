@@ -210,7 +210,7 @@ def test_the_list_of_a_terminal_project_accepts_participants_added_alone() -> No
     assert "on a terminal project, the only command listed" in commands
     assert "absent from a terminal project like every command (" not in commands
     assert "A terminal project lists none:" not in commands
-    assert "absent from a terminal project\n" not in commands
+    assert "absent from a terminal project like every command but `manage_contributors`" in commands
 
 
 @pytest.mark.story("US-3590")

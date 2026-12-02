@@ -664,7 +664,7 @@ chaque écran d'un projet montre à la place d'un libellé illisible est à la c
 
 ## US-3520 — Un projet se liste et s'ouvre pour qui consulte l'une de ses fonctions
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ADM-0110-A`, `WF-ADM-0020-A`
 - **opérations** : `listProjects`, `getProject`, `getMe`
 - **issue** : #5394
