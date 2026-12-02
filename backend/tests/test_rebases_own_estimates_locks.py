@@ -38,15 +38,14 @@ from sqlalchemy import event, select
 
 import waterfall.core.planning.interface.rebased as locking
 import waterfall.core.risks.rebasing as recording
-from waterfall.core.planning.interface import Place
-from waterfall.core.planning.interface.rebased import locking_order
+from waterfall.core.planning.interface import Place, locking_order
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.risks.interface import OwnEstimateRecordError, own_estimate_rebase_report
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     from realm import TestRealm
     from sqlalchemy import Engine
@@ -76,7 +75,7 @@ def project(api: ContractClient, stage: Scene, costs: Costing) -> Costed:
 
 
 @contextmanager
-def heard(stage: Scene) -> Iterator[list[tuple[str, Any]]]:
+def heard(stage: Scene) -> Generator[list[tuple[str, Any]]]:
     """Hear the statements the platform sends meanwhile, with their parameters."""
     sent_statements: list[tuple[str, Any]] = []
 
@@ -180,7 +179,11 @@ def test_an_update_that_recorded_no_evaluation_is_a_defect_and_not_a_report_with
     # update no reason refuses, that finds no evaluation of the risk to read, raises.
     risk = designating(api, project)
     reestimated(project)
-    monkeypatch.setattr(recording, "evaluation_of", lambda *_, **__: None)
+
+    def none_found(*_: object, **__: object) -> None:
+        return None
+
+    monkeypatch.setattr(recording, "evaluation_of", none_found)
     place = Place(project.project_id, project.revision_id, UUID(risk.structure_id))
     act = Act(project.stage.manager.user_id, utc_now())
     with project.stage.database.transaction() as session, pytest.raises(OwnEstimateRecordError):
