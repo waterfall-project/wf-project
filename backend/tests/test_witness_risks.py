@@ -330,8 +330,9 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
 # contract the trend of a risk (US-3080/L1, #4589), which US-3160/L1 (#4598) serves and takes
 # this exemption back. The severity of an occurred risk, read at its cost at occurrence, and its
 # `computed_fields` are served and compared to the examples (US-3080/L2, #4590). Lifting the
-# exemption fails the assertion on `trend` of
-# `test_the_register_the_risk_and_the_matrix_read_are_the_examples`.
+# exemption before US-3160/L1 fails the comparison to the examples, the service not serving `trend`
+# yet; the assertion on `trend` of
+# `test_the_register_the_risk_and_the_matrix_read_are_the_examples` fails once it does.
 RISK_APART = frozenset({"trend"})
 
 
