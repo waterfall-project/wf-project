@@ -67,7 +67,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -356,20 +356,21 @@ def _locked(session: Session, project_id: UUID) -> Project:
     return project
 
 
-def _rescues(viewer: Viewer, kind: str | None, *, served: bool) -> bool:
+def _rescues(viewer: Viewer, kind: str | None, *, served: Callable[[], bool]) -> bool:
     """Tell whether the reader rescues a project (WF-PRJ-0060): the one predicate of the rescue.
 
     Read by the write of the list (``_check_writer``) and by the list of the commands
     (``rescued_projects``). The reader is no contributor of the project, holds the permission of
     the settings, and the project is open to it as to a non-contributor (``Viewer.opens``:
     ``all_projects_read`` and one of the nine consultations); ``served`` tells that a project
-    manager of the project has an active account, which closes the rescue.
+    manager of the project has an active account, which closes the rescue: it is read last, and
+    only when the rest of the predicate holds.
     """
     return (
         kind is None
-        and not served
         and SETTINGS_WRITE in viewer.permissions
         and viewer.opens(contributor=False)
+        and not served()
     )
 
 
@@ -382,7 +383,7 @@ def rescued_projects(
     as is every project that has a project manager with an active account (WF-PRJ-0060).
     """
     candidates = [project_id for project_id in project_ids if project_id not in kinds]
-    if not candidates or not _rescues(viewer, None, served=False):
+    if not candidates or not _rescues(viewer, None, served=lambda: False):
         return frozenset()
     rows = session.execute(
         select(Contributor.project_id, Contributor.user_account_id).where(
@@ -406,7 +407,7 @@ def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewe
     if kind == MANAGER:
         return False
     managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
-    if _rescues(viewer, kind, served=bool(active_accounts(session, managers))):
+    if _rescues(viewer, kind, served=lambda: bool(active_accounts(session, managers))):
         return True
     raise refusal_to_non_manager(kind, viewer)
 

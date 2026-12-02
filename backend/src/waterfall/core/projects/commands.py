@@ -203,10 +203,7 @@ def commands_of(
         if TERMINAL_RULE.permission not in permissions:
             return []
         return [
-            (
-                TERMINAL_RULE.command,
-                tuple(quality_conditions(kind, manager=TERMINAL_RULE.manager)),
-            )
+            (TERMINAL_RULE.command, tuple(quality_conditions(kind, manager=TERMINAL_RULE.manager)))
         ]
     listed: list[tuple[str, tuple[str, ...]]] = []
     for rule in RULES:
