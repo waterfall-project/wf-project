@@ -265,6 +265,18 @@ def test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the
     # is its cost at occurrence, in the revision where it occurred and in the next, at the register,
     # at its filter and its sort, and as a share of the base in the matrix.
     assert occurred(ready, worker)["status"] == "succeeded"
+    # The column of the severity recorded is brought out of step with the cost at occurrence — the
+    # own estimate consumed no longer explains it, as in the case #4400 reports —, so that a reading
+    # of the column, not of the cost, fails here; the next revision copies it as it is.
+    with ready.project.stage.owner.begin() as connection:
+        connection.execute(
+            update(RiskEvaluation)
+            .where(
+                RiskEvaluation.risk_id == UUID(ready.risk["risk_id"]),
+                RiskEvaluation.revision_id == UUID(ready.revision["revision_id"]),
+            )
+            .values(severity=Decimal("0.00"))
+        )
     where = ready.risks.risk(ready.risk)
     assert (where["state"], where["severity"], where["occurrence_cost"]) == (
         "occurred",
