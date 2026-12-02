@@ -772,7 +772,7 @@ def _import_examples() -> dict[str, JsonObject]:
     return {
         "import_open_terminal.json": mocktext.example(
             "Un import ouvert sur le projet témoin après sa clôture (project_completed) : un "
-            "projet terminal ne liste aucune commande, et seul ce refus nomme la condition qui "
+            "projet terminal ne liste aucun import, et seul ce refus nomme la condition qui "
             "manque, "
             "project_not_terminal ; rien n'est analysé (WF-CYC-0100, #1789).",
             _refused("import_open_terminal", "project_not_terminal"),

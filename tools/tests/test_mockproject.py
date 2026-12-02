@@ -553,13 +553,14 @@ def test_on_a_closed_project_the_conditions_of_the_subproject_come_before_its_cl
     assert unlisted == [{**each, "available_commands": None} for each in fixture("subprojects")]
 
 
-def test_a_terminal_project_lists_no_command_and_refuses_a_write_by_its_condition(
+def test_a_terminal_project_lists_one_command_and_refuses_a_write_by_its_condition(
     examples: dict[str, Any],
 ) -> None:
     # A terminal project lists no command, not even unavailable (decision of the author of the
-    # 2026-10-30, #1657, US-0702/L3): none will ever become available (WF-CYC-0080). A call sent
-    # all the same is refused by 409, `project_not_terminal` (US-0702/L1): the one place where
-    # that condition is named.
+    # 2026-10-30, #1657, US-0702/L3): none will ever become available (WF-CYC-0080), but the
+    # registration of a participant, `manage_contributors` (decision of the 2026-11-18, #3990). A
+    # call sent all the same is refused by 409, `project_not_terminal` (US-0702/L1): the one place
+    # where that condition is named.
     completed = fixture("project_completed")
     assert completed["state"] in TERMINAL
     assert completed["current_revision_id"] is None
@@ -571,7 +572,11 @@ def test_a_terminal_project_lists_no_command_and_refuses_a_write_by_its_conditio
     ]
     assert "project_completed" in {name for name, _ in terminal}
     for name, project in terminal:
-        assert project["available_commands"] == [], name
+        assert [each["command"] for each in project["available_commands"]] in (
+            [],
+            ["manage_contributors"],
+        ), name
+    assert _commands(completed) == [("manage_contributors", True, [])]
     assert _subprojects(CLOSED)
     for subproject in _subprojects(CLOSED):
         assert _commands(subproject) == [], subproject["code"]

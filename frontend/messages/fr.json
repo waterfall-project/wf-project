@@ -2389,6 +2389,7 @@
       "inactiveAccounts": "Comptes désactivés",
       "modify": "Modifier les contributeurs",
       "formHint": "Chaque contributeur est chef de projet ou simple contributeur ; un projet garde au moins un chef de projet. Rien n’est écrit avant l’enregistrement de la liste.",
+      "formHintTerminal": "Le projet est clos : la liste reste telle quelle, et l’on n’y inscrit que des participants. Rien n’est écrit avant l’enregistrement de la liste.",
       "draft": "Contributeurs à enregistrer",
       "kindOf": "Qualité de {name}",
       "withdraw": "Retirer {name}",

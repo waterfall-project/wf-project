@@ -75,6 +75,14 @@ def project_of(api: ContractClient, stage: Scene) -> dict[str, Any]:
     return response.json()
 
 
+REGISTRATION: dict[str, Any] = {
+    "command": "manage_contributors",
+    "is_available": True,
+    "missing_conditions": [],
+}
+"""The one command a terminal project lists, to its project manager (WF-CYC-0100, #3990)."""
+
+
 def missing(listed: dict[str, Any]) -> dict[str, list[str]]:
     """Give the conditions each command of an object lacks, by command."""
     return {each["command"]: each["missing_conditions"] for each in listed["available_commands"]}
@@ -434,7 +442,8 @@ def test_each_exit_the_state_permits_is_applied_with_its_reason(
     assert answer.status_code == 200, answer.text
     project = answer.json()
     assert (project["state"], project["current_revision_id"]) == (to_state, None)
-    assert project["available_commands"] == []
+    # The registration of a participant is the one command left (WF-CYC-0100, #3990).
+    assert project["available_commands"] == [REGISTRATION]
     last = transitions(api, stage)[-1]
     assert (last["from_state"], last["to_state"], last["reason"]) == (
         state,
@@ -509,7 +518,7 @@ def test_a_terminal_project_refuses_every_write_and_gives_every_reading(
     assert refusal(patch) == (409, "STATE_FORBIDS_OPERATION", terminal)
     for tail in ("revisions", "state-transitions", "next-state", "contributors"):
         assert api.get(path_of(stage, tail), headers=stage.manager.headers).status_code == 200
-    assert project["available_commands"] == []
+    assert project["available_commands"] == [REGISTRATION]
 
 
 @pytest.mark.requirement("WF-CYC-0090-A")

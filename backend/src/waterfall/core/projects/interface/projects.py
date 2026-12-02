@@ -775,12 +775,12 @@ def update_project(
     project (409). A change that changes nothing writes nothing. On a terminal project the
     probability is refused for ``project_before_in_progress``, not ``project_not_terminal``: a
     terminal project has reached In progress, and the condition of the probability is the one its
-    own command names, where a terminal project lists no command at all. A code entered calls
-    ``advance`` under the lock, which moves a Pricing project to In progress when the reference is
-    designated already (WF-PRJ-0010, WF-CYC-0030). A new rate of inflation prices the current
-    revision again (WF-PRJ-0040, US-1500): its lock is shared before the project is locked, the
-    order of the marking, and its lines priced under the lock of each structure; a marked revision
-    keeps the rate of its marking.
+    own command names, where a terminal project lists no command but ``manage_contributors``. A
+    code entered calls ``advance`` under the lock, which moves a Pricing project to In progress
+    when the reference is designated already (WF-PRJ-0010, WF-CYC-0030). A new rate of inflation
+    prices the current revision again (WF-PRJ-0040, US-1500): its lock is shared before the
+    project is locked, the order of the marking, and its lines priced under the lock of each
+    structure; a marked revision keeps the rate of its marking.
     """
     values = change.values
     faults = _ratio_faults(values)

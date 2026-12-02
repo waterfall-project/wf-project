@@ -2389,6 +2389,7 @@
       "inactiveAccounts": "Deactivated accounts",
       "modify": "Modify the contributors",
       "formHint": "Each contributor is a project manager or a contributor; a project keeps at least one project manager. Nothing is written until the list is saved.",
+      "formHintTerminal": "The project is closed: the list is kept as it is, and only participants may be inscribed. Nothing is written until the list is saved.",
       "draft": "Contributors to save",
       "kindOf": "Capacity of {name}",
       "withdraw": "Withdraw {name}",

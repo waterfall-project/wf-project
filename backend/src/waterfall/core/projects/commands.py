@@ -7,8 +7,9 @@ operation sent in spite of it, so that a command said unavailable and the call r
 same condition. A command is listed to the caller who holds its permission; the quality it asks
 on the project comes first among the conditions it lacks (``is_contributor``, then
 ``is_project_manager`` for an action reserved to the project managers), the conditions of the
-state after (WF-PRJ-0060). A terminal project lists none: nothing modifies it any more, and only
-the 409 of a direct call names ``project_not_terminal`` (WF-CYC-0100).
+state after (WF-PRJ-0060). A terminal project lists ``manage_contributors`` alone, the
+inscription of a participant being the one write left to it; for every other command, only the
+409 of a direct call names ``project_not_terminal`` (WF-CYC-0100).
 
 This module knows the commands of EP-04; the later EPICs add theirs — the risks, the imports, the
 skeleton of the planning — to ``RULES`` with their conditions: the imports of a planning
@@ -32,6 +33,7 @@ BEFORE_IN_PROGRESS = ("created", "pricing")
 # (``exitProject``, WF-CYC-0060).
 EXITS = {"completed": "complete", "lost": "lose", "abandoned": "abandon"}
 
+MANAGE_CONTRIBUTORS = "manage_contributors"
 IS_CONTRIBUTOR = "is_contributor"
 IS_PROJECT_MANAGER = "is_project_manager"
 PROJECT_NOT_TERMINAL = "project_not_terminal"
@@ -62,7 +64,7 @@ RULES: tuple[Rule, ...] = (
     Rule("update", "project_settings.write", manager=True),
     Rule("update_win_probability", "project_settings.write", manager=True),
     Rule("update_work_breakdown", "project_settings.write", manager=True),
-    Rule("manage_contributors", "project_settings.write", manager=True),
+    Rule(MANAGE_CONTRIBUTORS, "project_settings.write", manager=True),
     Rule("manage_timelines", "planning.write"),
     Rule("create_revision", "revisions.write"),
     Rule("complete", "project_exit", manager=True),
@@ -77,6 +79,9 @@ RULES: tuple[Rule, ...] = (
     Rule("import_estimate", "estimate.write"),
     Rule("import_remaining", "remaining.write"),
 )
+
+# The only command a terminal project lists: the inscription of a participant stays open to it.
+TERMINAL_RULE = next(rule for rule in RULES if rule.command == MANAGE_CONTRIBUTORS)
 # The imports a project carries, which create the current revision if it has none (WF-INTF-0090).
 IMPORTS = ("import_planning", "import_estimate", "import_remaining")
 # The entries of the risks a project carries, as long as it has no current revision: they
@@ -181,10 +186,16 @@ def commands_of(
     (WF-INTF-0090). An estimate stays available In progress: its import on the main structure is
     refused by the import itself, which the structure states (``edit_estimate``; C-358). The
     conditions of an import are those ``openImport`` refuses by, in its order: the import of the
-    actual costs, which writes no revision, names the mapping incomplete last (WF-REF-0190).
+    actual costs, which writes no revision, names the mapping incomplete last (WF-REF-0190). A
+    terminal project lists ``manage_contributors`` alone, when its permission is held, with the
+    quality conditions only (``TERMINAL_RULE``, WF-CYC-0100).
     """
     if state in TERMINAL:
-        return []
+        if TERMINAL_RULE.permission not in permissions:
+            return []
+        return [
+            (TERMINAL_RULE.command, tuple(quality_conditions(kind, manager=TERMINAL_RULE.manager)))
+        ]
     listed: list[tuple[str, tuple[str, ...]]] = []
     for rule in RULES:
         # A project that has left Chiffrage cannot be declared lost any more (WF-CYC-0060).
