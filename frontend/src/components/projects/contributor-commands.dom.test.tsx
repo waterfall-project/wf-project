@@ -812,11 +812,43 @@ describe("the modification of the contributors of a project", () => {
       expect(
         within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre comme participant" }),
       ).toBeDisabled();
-      // A text typed meanwhile starts no search.
+      // A text typed meanwhile starts no search, and says none is under way: the pause elapses on
+      // a faked clock.
       const before = fake.calls.filter((call) => call.route === SEARCH).length;
-      fireEvent.change(within(form).getByRole("searchbox"), { target: { value: "lefe" } });
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(before);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        fireEvent.change(within(form).getByRole("searchbox"), { target: { value: "lefe" } });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(before);
+        expect(within(form).queryByText("Recherche en cours…")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+      gate.release();
+    });
+
+    it("drops the search armed when the list starts to be sent, asks nothing and shows no search under way [US-3590] #5513", async () => {
+      const gate = held();
+      const fake = serve(
+        { [SEARCH]: "contributor_candidates" },
+        { hold: (route) => (route === SET ? gate.until : undefined) },
+      );
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        // The text is typed, the pause is not over: the search is armed, and says so.
+        fireEvent.change(within(form).getByRole("searchbox"), { target: { value: "le" } });
+        expect(within(form).getByText("Recherche en cours…")).toBeInTheDocument();
+        fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(within(form).getByRole("searchbox")).toHaveAttribute("readonly");
+        await vi.advanceTimersByTimeAsync(400);
+        expect(fake.calls.filter((call) => call.route === SEARCH)).toEqual([]);
+        expect(within(form).queryByText("Recherche en cours…")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
       gate.release();
     });
 

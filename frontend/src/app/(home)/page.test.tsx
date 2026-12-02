@@ -367,6 +367,25 @@ describe("the home, the list of projects", () => {
     expect(text(html)).toContain("3 projects");
   });
 
+  it("presents the list of a role that reads the planning alone, each project reduced to its identity, the example of the contract the fake back serves [US-3520] [WF-ADM-0110-A]", async () => {
+    kept.permissions = ["planning.read", "planning.write"];
+    server.answers = { ...server.answers, "GET /projects": "projects_planning_only" };
+    const html = await home();
+    expect(listQuery()).toEqual({ is_contributor: "true", states: DEFAULT_STATES });
+    expect(grids.props[0]?.projects).toEqual([
+      {
+        project_id: PROJECT,
+        label: "Modernisation du poste de commande",
+        code: "PRJ-001",
+        state: "in_progress",
+        updated_at: "2026-02-02T09:00:00Z",
+      },
+    ]);
+    expect(text(html)).toContain("Modernisation du poste de commande");
+    expect(text(html)).toContain("1 project");
+    expect(text(html)).not.toContain("No project to open");
+  });
+
   it("keeps the states the account kept over the states by default, whatever they are [WF-IHM-0060-A]", async () => {
     kept.grids = { projects: { filters: { states: "pricing" } } };
     const html = await home();

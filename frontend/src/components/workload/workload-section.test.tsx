@@ -3,7 +3,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -24,6 +24,9 @@ vi.mock("next/navigation", async (original) => ({
 // nothing of its own. The tests below prove what the section transmits; the drawing of that
 // detail belongs to the tests of the chart.
 const handed: string[] = [];
+beforeEach(() => {
+  handed.length = 0;
+});
 vi.mock("./workload-chart", async (original) => {
   const actual = await original<typeof import("./workload-chart")>();
   return {
@@ -156,7 +159,6 @@ describe("the workload section", () => {
       "No role of the node “an organisation node” or of its descendants has a load on this basis.",
     );
     expect(none).not.toContain(ORG_NODE);
-    handed.length = 0;
     const chart = section({ asked, orgNodes: undefined });
     expect(chart).toContain("Load by role and by month");
     // The detail of the export that the section hands to the chart says the node in words, which

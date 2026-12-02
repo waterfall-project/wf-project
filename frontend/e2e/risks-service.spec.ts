@@ -172,6 +172,15 @@ test("shows the report of the occurrence before confirming, as the project manag
     await declare.getByRole("button", { name: "Annuler" }).click();
     await expect(declare).toBeHidden();
     await expect(detail.getByText(/est confiée/)).toBeHidden();
+    // The state of the risk, read anew: the abandon wrote nothing, the risk is not occurred, and
+    // the command is still offered (#5498).
+    await page.reload();
+    const reread = page.getByRole("region", { name: "Grue abandonnée" });
+    await expect(reread.getByRole("button", { name: "Déclarer survenu" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+      { timeout: WORKING },
+    );
   } finally {
     await calls.dispose();
   }

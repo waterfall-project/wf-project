@@ -444,7 +444,7 @@ describe("the modification of a project", () => {
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent("ClientNon renseigné");
   });
 
-  it("opens the form on empty fields when the service omits the optional attributes", async () => {
+  it("opens the form on empty fields when the service omits the optional attributes [US-3630]", async () => {
     serve();
     // Defence of the component, not an example of the contract: the schema makes these attributes
     // optional, so a response may omit them; the form must not show undefined nor NaN.

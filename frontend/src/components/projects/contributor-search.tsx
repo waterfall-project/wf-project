@@ -120,6 +120,16 @@ export function ContributorSearch({
     [],
   );
 
+  // The list being sent, a search armed and not yet asked is dropped: the field is read-only and
+  // nothing may be asked meanwhile (#5513). The text stays, its answer is not applied.
+  useEffect(() => {
+    if (busy) {
+      latest.current = "";
+      clearTimeout(timer.current);
+      setAsking(false);
+    }
+  }, [busy]);
+
   const type = (typed: string) => {
     const searched = typed.trim();
     setText(typed);
