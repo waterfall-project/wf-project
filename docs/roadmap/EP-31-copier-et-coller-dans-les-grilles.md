@@ -1,10 +1,10 @@
 ---
 id: EP-31
 titre: Copier des lignes d'une grille et les coller en insérant ou en remplaçant, les colonnes rapprochées par ce que l'utilisateur voit, le collage livré corrigé, et les exports que l'annexe B décrit
-statut: prêt
+statut: en cours
 depend_de: EP-08
 famille: front, back
-issue:
+issue: 5565
 ---
 
 # EP-31 — Copier-coller et exports de l'annexe B
@@ -163,7 +163,7 @@ Reçus d'EP-34 le 2026-11-30 (décision de l'auteur : le collage livré se corri
 - #4363 — back : d'autres motifs `\d` admettent les chiffres Unicode (problems, import des coûts,
   collage du planning), reporté d'EP-11 à EP-34 le 2026-11-21.
 
-Constat de spécification que le cadrage relève, à ouvrir avec les issues de l'EPIC :
+Constat de spécification que le cadrage relève (#5589, à trancher par l'auteur à sa prochaine révision) :
 
 - WF-IHM-0050 : le corps ne dit pas ce que devient, en remplaçant, un bloc plus haut que les lignes
   qui restent sous la ligne active ; l'auteur garde la création au-delà de la dernière ligne, comme
@@ -361,7 +361,7 @@ lignes sans heures d'un onglet « par rôle », qu'Excel et LibreOffice doivent 
 - **statut** : à faire
 - **exigences** : `WF-IHM-0050-A`
 - **opérations** : `previewPaste`, `applyPaste`
-- **issue** :
+- **issue** : 5566
 
 **En tant que** chef de projet, **je veux** qu'un bloc collé en remplaçant remplisse les colonnes
 que je vois, dans l'ordre où je les vois, et les lignes que je vois sous la cellule active, et que
@@ -423,7 +423,7 @@ du contrat.
 - **statut** : à faire
 - **exigences** : aucune (WF-INTF-0180, close par EP-07, en renvoi)
 - **opérations** : `previewPaste`, `applyPaste`
-- **issue** :
+- **issue** : 5567
 
 **En tant que** chef de projet qui travaille en français ou en anglais, **je veux** qu'un nombre,
 une date ou une durée collés soient lus comme si je les avais tapés dans la cellule, **afin de** ne
@@ -463,7 +463,7 @@ numériques (annexe B).
 - **statut** : à faire
 - **exigences** : `WF-IHM-0050-A`
 - **opérations** : `previewPaste`, `applyPaste`
-- **issue** :
+- **issue** : 5568
 
 **En tant que** chef de projet, **je veux** coller un bloc venu d'un tableur en insérant des lignes
 nouvelles sous la ligne active, ses colonnes reconnues à leurs en-têtes quel que soit leur ordre,
@@ -527,7 +527,7 @@ nomme sa colonne « Tâche » : c'est l'import du devis (WF-INTF-0100).
 - **statut** : à faire
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `listNodes`
-- **issue** :
+- **issue** : 5571
 
 **En tant que** chef de projet, **je veux** copier les lignes que j'ai sélectionnées et les coller
 dans un tableur avec les colonnes que je vois et leurs en-têtes, **afin de** reprendre dans Excel
@@ -573,7 +573,7 @@ lignes. La grille du reste à engager (US-4010).
 - **statut** : à faire
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`
-- **issue** :
+- **issue** : 5572
 
 **En tant que** chef de projet, **je veux** copier un groupe de tâches avec ses lignes de devis et
 le coller ailleurs dans le projet, **afin de** construire un devis par répétition sans ressaisir, et
@@ -626,7 +626,7 @@ demande `planning.write`, comme le collage livré (#2775).
 - **statut** : à faire
 - **exigences** : aucune (WF-IHM-0180, que cette US compose, en renvoi ; #4953)
 - **opérations** : `previewPaste`, `applyPaste`
-- **issue** :
+- **issue** : 5573
 
 **En tant que** chef de projet qui chiffre par répétition, **je veux** dupliquer une ligne de
 devis, une tâche ou une sélection d'un seul geste, **afin de** refaire une ligne voisine — même
@@ -661,7 +661,7 @@ collage en insérant (US-3990) sur place. La conception dit s'il passe par `prev
 - **statut** : à faire
 - **exigences** : `WF-IHM-0050-A`, `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`, `listNodes`
-- **issue** :
+- **issue** : 5574
 
 **En tant que** chef de projet en revue périodique, **je veux** copier les lignes du reste à
 engager vers un tableur, y recoller les restes que j'ai recueillis, et insérer ou dupliquer une
@@ -713,7 +713,7 @@ reste à engager (WF-INTF-0120) et le Kanban.
 - **statut** : à faire
 - **exigences** : `WF-INTF-0110-A`
 - **opérations** : `requestExport`
-- **issue** :
+- **issue** : 5569
 
 **En tant que** chef de projet qui analyse une offre, **je veux** un onglet « Devis » qui tienne
 à l'écran et un onglet « Heures » qui me donne les heures par rôle et par lot, **afin de** comparer
@@ -759,7 +759,7 @@ retire. La fabrique de l'onglet « Heures » se partage avec celle de l'onglet �
 - **statut** : à faire
 - **exigences** : `WF-INTF-0130-A`
 - **opérations** : `requestExport`
-- **issue** :
+- **issue** : 5570
 
 **En tant que** chef de projet en revue périodique, **je veux** une « Synthèse » qui tienne à
 l'écran et un onglet « Jours » qui me donne les jours restants par rôle et par sous-projet, **afin
