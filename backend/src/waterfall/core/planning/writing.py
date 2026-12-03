@@ -66,6 +66,7 @@ from waterfall.core.projects.interface import (
     project_facts,
 )
 from waterfall.core.revisions.interface import (
+    OWN_ESTIMATE_UP_TO_DATE,
     own_estimate_lacks,
     revision_draft,
     structure_counted,
@@ -194,7 +195,7 @@ def judge_revision(
         )
 
 
-def judge_own_estimate(session: Session, place: Place) -> None:
+def judge_own_estimate(session: Session, place: Place, *, retraction: bool = False) -> None:
     """Refuse a write of the tree of an own estimate that waits for its update, by the first cause.
 
     ``own_estimate_whole`` on one a marking pruned, then ``own_estimate_up_to_date`` on one out of
@@ -202,8 +203,15 @@ def judge_own_estimate(session: Session, place: Place) -> None:
     (``StructureCommand``; 409, WF-RIS-0070). Nothing for any other structure, nor for an own
     estimate consumed. The state is read before the lock of the structure: a write of the main
     structure that follows it is ordered after this one.
+
+    ``retraction`` a write that only takes away (``deleteNode``, ``setPredecessors``): on an own
+    estimate out of date alone it goes through, the way out of the project manager when the update
+    is refused (WF-RIS-0070, #4595); never on one pruned. A write that may add judges that it only
+    takes away, under the lock (``set_predecessors``).
     """
     missing = own_estimate_lacks(session, place.project_id, place.structure_id)
+    if retraction and missing == (OWN_ESTIMATE_UP_TO_DATE,):
+        return
     if missing:
         raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": missing[0]})
 
@@ -452,6 +460,19 @@ def hold_before_lock(session: Session) -> None:
         hooks.before_lock(session)
 
 
+def _judged(session: Session, place: Place, writer: Writer, *, retraction: bool) -> None:
+    """Judge a write of the tree before its lock: the facets, the revision, the own estimate.
+
+    The structure named is read first (404), the revision judged under its lock (409), the own
+    estimate after it; what the facets hold before the structure is taken first
+    (``FacetHooks.before_lock``, #2615).
+    """
+    hold_before_lock(session)
+    facts_of(session, place, lock=False)
+    judge_revision(session, place.project_id, place.revision_id, writer.running)
+    judge_own_estimate(session, place, retraction=retraction)
+
+
 @contextmanager
 def writing(
     session: Session,
@@ -468,9 +489,23 @@ def writing(
     snapshots (``Write.before``, ``Write.after``); a block that raises keeps nothing. ``inert``
     the nodes a write whose columns are all inert writes, the others read as rows (``Write``).
     """
-    hold_before_lock(session)
-    facts_of(session, place, lock=False)
-    judge_revision(session, place.project_id, place.revision_id, writer.running)
-    judge_own_estimate(session, place)
+    _judged(session, place, writer, retraction=False)
     with _recorded(session, place, writer, change) as frame:
         yield Write(session, place, writer, frame, inert)
+
+
+@contextmanager
+def retracting(
+    session: Session,
+    place: Place,
+    writer: Writer,
+    change: tuple[UndoneKind, tuple[UUID, ...]],
+) -> Generator[Write]:
+    """Frame a write that may only take away, as ``writing`` does but for an own estimate.
+
+    An own estimate out of date lets it through (``judge_own_estimate``); the write judges, under
+    the lock, that it only takes away.
+    """
+    _judged(session, place, writer, retraction=True)
+    with _recorded(session, place, writer, change) as frame:
+        yield Write(session, place, writer, frame)

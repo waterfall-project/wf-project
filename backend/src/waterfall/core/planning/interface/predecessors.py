@@ -23,11 +23,14 @@ from waterfall.core.planning.dating import LINK_CYCLE
 from waterfall.core.planning.entries import precision_faults
 from waterfall.core.planning.scheduling import Entry
 from waterfall.core.planning.tables import TaskLink
-from waterfall.core.planning.writing import writing
+from waterfall.core.planning.writing import retracting
+from waterfall.core.revisions.interface import OWN_ESTIMATE_UP_TO_DATE, own_estimate_lacks
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
+    STATE_FORBIDS_OPERATION,
     VALIDATION_FAILED,
+    ConflictError,
     FieldError,
     NotFoundError,
     PreconditionFailedError,
@@ -42,7 +45,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.tree import Tree
-    from waterfall.core.planning.writing import NodesWritten, Place, Writer
+    from waterfall.core.planning.writing import NodesWritten, Place, Write, Writer
 
 DUPLICATE_PREDECESSOR = "DUPLICATE_PREDECESSOR"
 UNKNOWN_TASK = "UNKNOWN_TASK"
@@ -89,12 +92,17 @@ def set_predecessors(
     Refused if the node is no task of the structure (404), at another version (412), or for links
     the rules refuse (422); the task's version advances, its successors and what the critical path
     shifts are given redated (``rescheduled``), the summaries above (``ancestors``).
+
+    On an own estimate out of date, only a replacement that takes links away and changes none goes
+    through, the way out when its update is refused: any other is refused (409
+    ``own_estimate_up_to_date``, WF-RIS-0070, #4595).
     """
-    with writing(session, place, writer, ("link", (node_id,))) as write:
+    with retracting(session, place, writer, ("link", (node_id,))) as write:
         tree = write.tree
         if node_id not in tree.tasks:
             raise NotFoundError(NOT_FOUND)
         node, task = tree.nodes[node_id], tree.tasks[node_id]
+        _refuse_addition(write, node_id, entry.predecessors)
         if node.lock_version != entry.lock_version:
             raise PreconditionFailedError(
                 STALE_LOCK_VERSION, {"expected_lock_version": node.lock_version}
@@ -116,6 +124,30 @@ def set_predecessors(
         redated = write.redate((node_id, task.label), Entry(node_id), entered=("/predecessors",))
         write.after((node_id,))
         return redated.written((node_id,))
+
+
+def _shape(each: PredecessorSent) -> tuple[object, ...]:
+    """Give what a link sent says besides its end: its type and its lag."""
+    return (each.link_type, each.lag_value, each.lag_unit)
+
+
+def _refuse_addition(write: Write, node_id: UUID, sent: tuple[PredecessorSent, ...]) -> None:
+    """Refuse, on an own estimate out of date, a replacement that adds or changes a link.
+
+    Read under the lock of the structure: ``writing`` let through any write on such an own
+    estimate, for it cannot tell yet what this one writes.
+    """
+    place = write.place
+    if not own_estimate_lacks(write.session, place.project_id, place.structure_id):
+        return
+    held = {
+        each.predecessor_id: (each.link_type, each.lag_value, each.lag_unit)
+        for each in write.links
+        if each.successor_id == node_id
+    }
+    if all(held.get(each.predecessor_id) == _shape(each) for each in sent):
+        return
+    raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": OWN_ESTIMATE_UP_TO_DATE})
 
 
 def _replace(

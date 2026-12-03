@@ -1974,6 +1974,8 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+          `own_estimate_up_to_date` is not missing to this deletion: on an own estimate out of date
+          it goes through, the way out when its update is refused (#4595).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2358,6 +2360,9 @@
           `own_estimate_whole` on a pruned own estimate not consumed, which is first recomposed, then
           `own_estimate_up_to_date` on an out of date one, which is first updated, as the
           command of the structure says (`StructureCommand`, WF-RIS-0030, WF-RIS-0070).
+          `own_estimate_up_to_date` is not missing to a replacement that only takes links away, on
+          an own estimate out of date: it goes through, the way out when its update is refused; a
+          replacement that adds or changes a link is refused by it (#4595).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

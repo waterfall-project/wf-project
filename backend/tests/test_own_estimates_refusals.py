@@ -16,8 +16,9 @@ US-3070 will write it.
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from amendments_support import commands_of, on
+from amendments_support import commands_of, node_labelled, on
 from estimate_support import Costing, costing
+from history_support import link
 from nodes_support import refusal
 from occurrence_support import Occurring, occurring
 from projects_support import PROJECTS, Scene
@@ -116,6 +117,76 @@ def test_an_entry_on_an_own_estimate_out_of_date_is_refused_until_it_is_updated(
     assert held(api, project, risk) == before
     assert updated(api, project, risk.structure_id).status_code == 200
     assert risk.own.create("Reprise").status_code == 201
+
+
+def deleted(risk: Declared, node: dict[str, Any], manager: Any) -> Any:
+    """Delete a node of the own estimate of a risk at its counter read; give the answer."""
+    return risk.own.api.delete(
+        f"{risk.own.path}/nodes/{node['node_id']}",
+        headers=manager.headers,
+        params={"lock_version": node["lock_version"]},
+    )
+
+
+def linked_then_late(api: ContractClient, project: Costed) -> Declared:
+    """Give a risk whose own estimate links Suite after Reprise and Contrôle, then out of date."""
+    risk = designating(api, project)
+    for label in ("Reprise", "Contrôle", "Suite", "Autre"):
+        risk.own.made(label)
+    manager = project.stage.manager
+    made = link(
+        risk.own,
+        node_labelled(risk.own, "Suite"),
+        manager,
+        node_labelled(risk.own, "Reprise"),
+        node_labelled(risk.own, "Contrôle"),
+    )
+    assert made.status_code == 200, made.text
+    reestimated(project)
+    assert state(api, project, risk.structure_id)["is_up_to_date"] is False
+    return risk
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_on_an_own_estimate_out_of_date_the_writes_that_take_away_go_through_the_others_not(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-3090, #4595] la sortie du chef de projet quand la mise à jour est refusée : sur un devis
+    # propre en retard, un ``setPredecessors`` qui ne fait que retirer des liaisons et un
+    # ``deleteNode`` aboutissent; un qui ajoute ou remplace une liaison reste refusé 409
+    # ``own_estimate_up_to_date``, rien n'est écrit.
+    risk = linked_then_late(api, project)
+    manager = project.stage.manager
+    before = held(api, project, risk)
+
+    def following(*labels: str) -> Any:
+        found = (node_labelled(risk.own, each) for each in labels)
+        return link(risk.own, node_labelled(risk.own, "Suite"), manager, *found)
+
+    for sent in (("Autre",), ("Reprise", "Autre"), ("Reprise", "Contrôle", "Autre")):
+        refused_by(following(*sent), LATE)
+    assert held(api, project, risk) == before
+    assert following("Reprise").status_code == 200
+    assert following().status_code == 200
+    assert deleted(risk, node_labelled(risk.own, "Autre"), manager).status_code == 200
+    assert deleted(risk, node_labelled(risk.own, "Reprise"), manager).status_code == 200
+    assert updated(api, project, risk.structure_id).status_code == 200
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_on_an_own_estimate_pruned_the_writes_that_take_away_are_refused_as_the_others(
+    api: ContractClient, project: Costed
+) -> None:
+    # La sortie ne vaut que sur un devis propre en retard : élagué, ``own_estimate_whole``.
+    risk = linked_then_late(api, project)
+    pruned(project, risk)
+    manager = project.stage.manager
+    before = held(api, project, risk)
+    refused_by(link(risk.own, node_labelled(risk.own, "Suite"), manager), WHOLE)
+    refused_by(deleted(risk, node_labelled(risk.own, "Autre"), manager), WHOLE)
+    assert held(api, project, risk) == before
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")

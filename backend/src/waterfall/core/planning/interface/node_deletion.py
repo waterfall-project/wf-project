@@ -23,7 +23,7 @@ from waterfall.core.planning.shaping import (
     stamp,
 )
 from waterfall.core.planning.views import NOT_STARTED, state_of
-from waterfall.core.planning.writing import NodesWritten, Place, Writer, writing
+from waterfall.core.planning.writing import NodesWritten, Place, Writer, retracting
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -58,8 +58,11 @@ def delete_node(
     again reads the zeroing of its lines (``closed_again``, #2803). The provision lines under the
     subtree pass to the parent of the node, the first task of the first level left for a task of
     the first level, and are the ``nodes`` given (``judge_provisions``, WF-PLA-0070).
+
+    On an own estimate out of date the deletion goes through, the way out when its update is
+    refused; on one pruned it does not (409 ``own_estimate_whole``; WF-RIS-0070, #4595).
     """
-    with writing(session, place, writer, ("node_delete", (node_id,))) as write:
+    with retracting(session, place, writer, ("node_delete", (node_id,))) as write:
         tree = write.tree
         if node_id not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
