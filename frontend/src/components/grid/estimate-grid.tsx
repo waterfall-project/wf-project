@@ -32,6 +32,7 @@ import {
 } from "@/api/actions/nodes";
 import type { Outcome } from "@/api/problem";
 import { formatPercent } from "@/i18n/format";
+import type { Locale } from "@/i18n/locale";
 
 import { withDifference } from "./compared";
 import { AmountDeltasCommand } from "./amount-deltas";
@@ -54,6 +55,7 @@ import {
   type NodesWritten,
   type NodeSortColumn,
   nodesWritten,
+  pasteRequest,
   pasteSpan,
   type StructurePath,
 } from "./nodes";
@@ -158,23 +160,21 @@ function asWritten(outcome: Outcome<NodesWritten>, moved: Moved): Outcome<Estima
  * How the grid pastes a block in the structure: from the node of the active cell and its column,
  * under the name of its column in the contract (#200), the block measured on the columns of the
  * facet of the node (#223); the plan confirmed, with the version of the structure last read or
- * answered (#201), what it wrote read as any write, and the rows it refused kept as answered.
+ * answered (#201), what it wrote read as any write, and the rows it refused kept as answered. The
+ * preview tells what the grid shows, and the language its cells are read in (#3339).
  */
 function structurePaste(
   structure: StructurePath,
   version: number,
   moved: Moved,
   name: (column: NodeColumn) => string,
+  language: Locale,
 ): EstimateWrites["paste"] {
   return {
     span: pasteSpan,
     name,
-    preview: (node, column, block) =>
-      previewPaste(structure, {
-        target_node_id: node.node_id,
-        target_column: column,
-        rows: block.map((cells) => [...cells]),
-      }),
+    preview: (node, column, block, shown) =>
+      previewPaste(structure, pasteRequest("estimate", language, { node, column }, block, shown)),
     apply: async (plan) => {
       const outcome = await applyPaste(structure, {
         paste_id: plan.paste_id,
@@ -210,9 +210,10 @@ function structureWrites(
   tasks: boolean,
   name: (column: NodeColumn) => string,
   filters: NodeFilters,
+  language: Locale,
 ): EstimateWrites {
   return {
-    paste: structurePaste(structure, version, moved, name),
+    paste: structurePaste(structure, version, moved, name, language),
     totals: moved.whole ? undefined : () => readNodeTotals(structure, filters),
     line: async (node, change) =>
       asWritten(
@@ -326,7 +327,7 @@ export function EstimateGrid({
     return estimateGrid(
       reference,
       editable
-        ? structureWrites(structure, version, told, tasksEditable, name, filters)
+        ? structureWrites(structure, version, told, tasksEditable, name, filters, locale)
         : undefined,
       inflation === undefined
         ? undefined

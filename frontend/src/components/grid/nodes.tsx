@@ -10,7 +10,14 @@
 import type { ListNodesAnswer } from "@/api/client";
 import type { components, operations } from "@/api/generated/schema";
 
-import type { GridColumn, GridTree, RowPart, RowsWritten } from "./columns";
+import type {
+  GridColumn,
+  GridTree,
+  PastedBlock,
+  PasteShown,
+  RowPart,
+  RowsWritten,
+} from "./columns";
 import { OriginMark } from "./origin-mark";
 import { rowNature, RowNatureIcon } from "./row-nature";
 
@@ -546,6 +553,32 @@ export function pasteSpan(node: GridNode, column: NodeColumn): readonly NodeColu
   const facet = node.kind === "task" ? TASK_COLUMNS : LINE_COLUMNS;
   const from = facet.indexOf(column);
   return from < 0 ? undefined : facet.slice(from);
+}
+
+/**
+ * The request of the preview of a block pasted on the cell of a node, in replacing — the one mode
+ * served — (`PastePreview`, #3339): the grid that pastes, the language its cells are read in, the
+ * columns it shows with their headers, the nodes it shows from the active row, and whether its
+ * reading is partial.
+ */
+export function pasteRequest<Row extends Pick<GridNode, "node_id">, Sort extends NodeColumn>(
+  grid: components["schemas"]["PasteGrid"],
+  language: components["schemas"]["Language"],
+  at: { readonly node: Row; readonly column: Sort },
+  block: PastedBlock,
+  shown: PasteShown<Row, Sort>,
+): components["schemas"]["PastePreview"] {
+  return {
+    mode: "replace",
+    grid,
+    language,
+    shown_columns: shown.columns.map(({ column, header }) => ({ column, header })),
+    target_rows: shown.rows.map((node) => node.node_id),
+    partial_reading: shown.partial,
+    target_node_id: at.node.node_id,
+    target_column: at.column,
+    rows: block.map((cells) => [...cells]),
+  };
 }
 
 /** How the label of a node stands out: a summary in bold, a provision muted. */

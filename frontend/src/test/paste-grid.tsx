@@ -9,6 +9,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { expect } from "vitest";
 
 import { EstimateGrid } from "@/components/grid/estimate-grid";
 import type { NodeList, NodeSortColumn, NodesWritten } from "@/components/grid/nodes";
@@ -120,4 +121,17 @@ export async function pasteOn(target: HTMLElement, text: string): Promise<void> 
 /** The bodies a route was called with. */
 export function bodies(client: FakeClient, route: string): unknown[] {
   return client.calls.filter((call) => call.route === route).map((call) => call.body);
+}
+
+/**
+ * The request of a preview asked from the node and the column of a cell, for a block: what the
+ * grid shows besides (`PastePreview`) left to the tests that say it, or to `more`.
+ */
+export function asked(
+  node: string | undefined,
+  column: string,
+  rows: readonly (readonly string[])[],
+  more: Readonly<Record<string, unknown>> = {},
+): unknown {
+  return expect.objectContaining({ target_node_id: node, target_column: column, rows, ...more });
 }

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
-import { APPLY, bodies, copied, PREVIEW, STRUCTURE } from "@/test/paste-grid";
+import { APPLY, asked, bodies, copied, PREVIEW, STRUCTURE } from "@/test/paste-grid";
 import { estimateReference } from "@/test/reference";
 import { SHOWN } from "@/test/grid-preferences";
 
@@ -101,11 +101,7 @@ describe("a block pasted on a differential", () => {
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     // The plan of the contract: two lines accepted, none refused, the removed node written by none.
     expect(bodies(client, PREVIEW)).toEqual([
-      {
-        target_node_id: amendment.items[WIRING]?.node_id,
-        target_column: "label",
-        rows: BLOCK,
-      },
+      asked(amendment.items[WIRING]?.node_id, "label", BLOCK),
     ]);
     expect(await within(dialog).findByText("2 lignes seront écrites.")).toBeVisible();
     expect(within(dialog).queryByRole("list")).toBeNull();

@@ -30,7 +30,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   type ReactNode,
   useCallback,
@@ -79,6 +79,7 @@ import {
   type NodeTotals,
   type NodesWritten,
   nodesWritten,
+  pasteRequest,
   pasteSpan,
   type StructurePath,
 } from "./nodes";
@@ -355,6 +356,8 @@ export function PlanningGrid({
   target,
 }: PlanningGridProps) {
   const t = useTranslations("planningGrid");
+  // The language of the interface, in which the server reads the cells of a paste (#4435).
+  const locale = useLocale();
   const descriptions = useDescriptionLedger();
   const kinds = useTranslations("enums.WorkBreakdownKind");
   const columns = useTranslations("enums.NodeColumn");
@@ -420,12 +423,11 @@ export function PlanningGrid({
       paste: {
         span: pasteSpan,
         name: (column) => columns(column),
-        preview: (node, column, block) =>
-          previewPaste(structure, {
-            target_node_id: node.node_id,
-            target_column: column,
-            rows: block.map((cells) => [...cells]),
-          }),
+        preview: (node, column, block, pasted) =>
+          previewPaste(
+            structure,
+            pasteRequest("planning", locale, { node, column }, block, pasted),
+          ),
         apply: async (plan) => {
           const outcome = await applyPaste(structure, {
             paste_id: plan.paste_id,
@@ -501,6 +503,7 @@ export function PlanningGrid({
     router,
     timelines,
     names,
+    locale,
   ]);
   const config = useMemo(
     () => withDifference(read, differential, comparing),

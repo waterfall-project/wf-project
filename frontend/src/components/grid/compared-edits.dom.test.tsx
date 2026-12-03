@@ -10,7 +10,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { SHOWN } from "@/test/grid-preferences";
 import { spokenText } from "@/test/menu";
-import { APPLY, bodies, copied, PREVIEW, STRUCTURE } from "@/test/paste-grid";
+import { APPLY, asked, bodies, copied, PREVIEW, STRUCTURE } from "@/test/paste-grid";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
@@ -162,7 +162,7 @@ describe("a block pasted on a comparison", () => {
     expect(dialog).toHaveTextContent("Aucune ligne ne sera écrite.");
     expect(within(dialog).queryByRole("button", { name: "Appliquer le collage" })).toBeNull();
     expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: comparison.items[REMOVED]?.node_id, target_column: "label", rows: block },
+      asked(comparison.items[REMOVED]?.node_id, "label", block),
     ]);
     expect(bodies(client, APPLY)).toEqual([]);
   });
@@ -175,7 +175,7 @@ describe("a block pasted on a comparison", () => {
     await userEvent.paste(copied(block));
     expect(await screen.findByRole("dialog", { name: "Coller depuis un tableur" })).toBeVisible();
     expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: comparison.items[BEFORE]?.node_id, target_column: "label", rows: block },
+      asked(comparison.items[BEFORE]?.node_id, "label", block),
     ]);
     // Nothing is applied before the confirmation, and the removed line is not a target of it.
     expect(bodies(client, APPLY)).toEqual([]);
