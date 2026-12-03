@@ -1,0 +1,52 @@
+{
+  "summary": "Variante contrefactuelle de la liste témoin : Inès Roux, dont le rôle ne porterait que la consultation et la modification du planning (planning.read, planning.write), lit la liste sans la permission de consulter le paramétrage des projets. Chaque projet n'y porte que son identité — libellé, code, état, révisions en cours et de référence —, ni client, ni description, ni taux d'inflation, ni probabilité de gain, ni date de commande, absents ; le projet témoin seul, l'accueil retenant par défaut les états Créé, Chiffrage et En cours (WF-ADM-0110, WF-IHM-0120 ; décision de l'auteur du 2026-11-21, #3974).",
+  "value": {
+    "items": [
+      {
+        "project_id": "01926f3a-7c00-7000-8000-000000000001",
+        "label": "Modernisation du poste de commande",
+        "code": "PRJ-001",
+        "state": "in_progress",
+        "reference_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+        "current_revision_id": "01926f3a-7c00-7000-8000-000000000102",
+        "available_commands": [
+          {
+            "command": "manage_timelines",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "import_planning",
+            "is_available": true,
+            "missing_conditions": []
+          }
+        ],
+        "audit": {
+          "created_at": "2025-10-06T09:00:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-02-02T09:00:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 7
+      }
+    ],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 1,
+      "states": [
+        "created",
+        "pricing",
+        "in_progress"
+      ]
+    }
+  }
+}

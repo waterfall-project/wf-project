@@ -616,14 +616,14 @@ def test_a_write_in_a_marked_revision_is_refused(api: ContractClient, stage: Sce
     # rule of the design (EP-04, "Modules"), which reprises no Vérif: it cites no requirement.
     offer = open_revision(api, stage)
     with stage.database.transaction() as session:
-        revision_draft(session, UUID(offer["revision_id"]))
+        revision_draft(session, UUID(offer["project_id"]), UUID(offer["revision_id"]))
     mark_as_the_worker(stage.owner, offer, "v1.0")
     with stage.database.transaction() as session:
         with pytest.raises(ConflictError) as refused:
-            revision_draft(session, UUID(offer["revision_id"]))
+            revision_draft(session, UUID(offer["project_id"]), UUID(offer["revision_id"]))
         assert refused.value.params == {"missing_condition": "revision_draft"}
         with pytest.raises(NotFoundError):
-            revision_draft(session, uuid4())
+            revision_draft(session, UUID(offer["project_id"]), uuid4())
 
 
 @pytest.mark.requirement("WF-SEC-0030-A")
@@ -692,7 +692,7 @@ def test_an_abandonment_waits_for_the_write_that_judged_the_revision_current(
     # write to end before it deletes the revision.
     revision = open_revision(api, stage)
     with ThreadPoolExecutor(1) as others, Session(stage.database.engine) as writing:
-        revision_draft(writing, UUID(revision["revision_id"]))
+        revision_draft(writing, UUID(revision["project_id"]), UUID(revision["revision_id"]))
         abandoning = others.submit(abandon, api, stage, revision)
         wait_for_a_lock(stage.database)
         assert not abandoning.done()

@@ -1,0 +1,11 @@
+{
+  "summary": "La facture FA-2026-0412, « Câbles de commande du pupitre », exclue du périmètre suivi par Inès Roux, participante pour le pilotage, qui porte la permission d'exclure une ligne de coût (cost_line_exclude) mais n'est pas cheffe de projet : refusée, la qualité nommée, comme la commande exclude_cost_lines le lui disait d'avance (project_participant) ; la ligne garde son périmètre, et sa réintégration le serait de même (WF-PRJ-0060, WF-ADM-0100 ; #5404).",
+  "value": {
+    "code": "NOT_PROJECT_MANAGER",
+    "status": 403,
+    "params": {
+      "missing_condition": "is_project_manager"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-623f5baf8fd8"
+  }
+}

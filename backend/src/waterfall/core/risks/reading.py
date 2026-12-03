@@ -40,7 +40,12 @@ from waterfall.core.estimate.interface import (
     share_of,
 )
 from waterfall.core.planning.interface import bearing_of
-from waterfall.core.projects.interface import project_facts, subproject_labels
+from waterfall.core.projects.interface import (
+    NOBODY,
+    contributor_kind,
+    project_facts,
+    subproject_labels,
+)
 from waterfall.core.revisions.interface import (
     marked_revisions_at,
     own_estimate_missing,
@@ -166,6 +171,7 @@ class ReadContext:
     reviews: dict[tuple[UUID, UUID], date]
     own_estimates: dict[UUID, tuple[str, ...]]
     earlier: dict[UUID, dict[UUID, Decimal | None]]
+    kind: str | None
 
 
 def own_estimates_lacking(
@@ -364,12 +370,19 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
 
 
 def read_context(
-    session: Session, project_id: UUID, founds: Sequence[Found], *, trended: bool = False
+    session: Session,
+    project_id: UUID,
+    founds: Sequence[Found],
+    viewer: Viewer,
+    *,
+    trended: bool = False,
 ) -> ReadContext:
     """Read once what the description of the risks given shares, a fixed number of statements.
 
-    ``trended`` also reads the products of the marked revision before each revision read, which
-    only the trend of the register and of the detail uses: the matrix and the portfolio do not.
+    The quality of ``viewer`` on the project is part of it: the occurrence is reserved to the
+    project managers (WF-ADM-0100). ``trended`` also reads the products of the marked revision
+    before each revision read, which only the trend of the register and of the detail uses: the
+    matrix and the portfolio do not.
     """
     facts = project_facts(session, project_id)
     marked = marked_revisions_at(session, project_id)
@@ -405,6 +418,8 @@ def read_context(
         reviews=_reviews(session, project_id, marked, founds),
         own_estimates=own_estimates_lacking(session, project_id, evaluations),
         earlier=_earlier(session, project_id, marked, founds) if trended else {},
+        # Nobody is no contributor: the portfolio, which reads for none, does not ask.
+        kind=None if viewer == NOBODY else contributor_kind(session, project_id, viewer.user_id),
     )
 
 
@@ -457,7 +472,7 @@ def risk_view(
     risks; a risk read alone is read in the context of that one.
     """
     if context is None:
-        context = read_context(session, project_id, [found], trended=True)
+        context = read_context(session, project_id, [found], viewer, trended=True)
     risk, evaluation = found.risk, found.evaluation
     revision_id = evaluation.revision_id
     facts = context.facts
@@ -478,6 +493,7 @@ def risk_view(
         risk.id in context.cited,
         is_terminal(facts.state),
         facts.current_revision_id is not None,
+        context.kind,
         context.own_estimates.get(evaluation.structure_id, ()),
     )
     return RiskView(

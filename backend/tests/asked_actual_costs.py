@@ -15,5 +15,5 @@ ASKED: dict[str, tuple[str, ...]] = {
 # ``RequiresProject``: ``consultation``, ``contributor`` or ``project_manager`` (WF-ADM-0110).
 ON_PROJECT: dict[str, str] = {
     "listActualCosts": "consultation",
-    "setActualCostTrackedScope": "contributor",
+    "setActualCostTrackedScope": "project_manager",
 }

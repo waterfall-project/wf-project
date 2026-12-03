@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The home of an account that cannot read any project (`project_settings.read`, WF-IHM-0120,
- * #2915): a page that says so, never a refusal. Decided on what the session carries, never on the
- * name of a role, in three cases: the account has no role yet; it holds functions outside any
- * project, to which the page leads, as the navigation offers them; it holds permissions but none
- * that the home reaches — functions that are exercised in a project, or commands that are not
- * functions —, and needs the reading of the projects. Above, as on the list, the prerequisites the
- * reference data lacks (WF-CYC-0120).
+ * The home of an account that cannot read any project — none of the nine functions of a project,
+ * `revisions.read` to `lifecycle.read` (WF-IHM-0120, #2915, US-3520): a page that says so, never a
+ * refusal. Decided on what the session carries, never on the name of a role, in three cases: the
+ * account has no role yet; it holds functions outside any project, to which the page leads, as the
+ * navigation offers them; it holds permissions but none that opens a project — commands that are
+ * not functions —, and needs the reading of one function of a project. Above, as on the list, the
+ * prerequisites the reference data lacks (WF-CYC-0120).
  */
 import { FolderSearch } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +28,8 @@ export interface NoOpenableProjectProps {
   readonly permissions: readonly PermissionCode[];
   /** Whether the account carries at least one access role. */
   readonly hasRole: boolean;
-  readonly readiness: components["schemas"]["ReferenceReadiness"];
+  /** Nothing when the service refuses the readiness to the session (US-3500). */
+  readonly readiness: components["schemas"]["ReferenceReadiness"] | undefined;
 }
 
 /** The groups of functions outside any project that the permissions read, empty groups left out. */

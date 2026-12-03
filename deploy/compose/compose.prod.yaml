@@ -632,7 +632,7 @@ services:
   # encrypt by itself: it is on the network storage alone, which no service but its proxy in TLS
   # joins, and is reached there as garage (TFX-05).
   storage:
-    image: ${WATERFALL_MIRROR:-}dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+    image: ${WATERFALL_MIRROR:-}dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     command: ["/garage", "server", "--single-node", "--default-access-key"]
     environment:
       GARAGE_RPC_SECRET: ${WATERFALL_STORAGE_RPC_SECRET:?set WATERFALL_STORAGE_RPC_SECRET in .env}
@@ -823,7 +823,7 @@ services:
   # in TLS alone, with the certificate of the authority (#4508, alertmanager-web.yml); its health
   # check reaches it in TLS too (alertmanager-client.yml).
   alertmanager:
-    image: ${WATERFALL_MIRROR:-}prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+    image: ${WATERFALL_MIRROR:-}prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
     entrypoint: ["/bin/sh", "/etc/waterfall/alertmanager.sh"]
     # Alone: no cluster of replicas to join.
     command:
@@ -862,7 +862,7 @@ services:
   # (#4508). It reads Prometheus in HTTPS, its certificate checked against the root of the platform
   # (grafana-datasource.yml).
   grafana:
-    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
+    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     mem_limit: 512m
     environment:
       GOMEMLIMIT: 400MiB

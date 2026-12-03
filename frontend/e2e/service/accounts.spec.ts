@@ -96,14 +96,8 @@ test("an administrator creates a local account, gives it a role and its link; de
   await page.goto(`${USERS}?search=${suffix}`);
   await expect(accounts.getByRole("row").last()).toHaveText("1 compte", { timeout: WORKING });
 
-  // A role in its cell.
-  const roles = page.getByRole("group", { name: `Rôles de ${name}` });
-  const rolesButton = accounts.getByRole("button", { name: `Rôles de ${name}` });
-  await openMenu(rolesButton, roles);
-  await roles.getByRole("checkbox", { name: "Manager" }).click();
-  await expect(told).toHaveText(`Rôles de ${name} attribués.`, { timeout: WORKING });
-  await page.keyboard.press("Escape");
-
+  // The link is asked before the role: an account holding a permission its administrator lacks
+  // (Manager's) is no more one the administrator may give a link to (US-3560).
   // Its link, given once, which its holder sets her password by.
   const linkDialog = page.getByRole("dialog", {
     name: `Lien de fixation du mot de passe de ${name}`,
@@ -121,6 +115,14 @@ test("an administrator creates a local account, gives it a role and its link; de
   const signedIn = await holderSignsIn(browser, holder);
   await expect(accountButton(signedIn, holder)).toBeVisible();
   await signedIn.context().close();
+
+  // A role in its cell.
+  const roles = page.getByRole("group", { name: `Rôles de ${name}` });
+  const rolesButton = accounts.getByRole("button", { name: `Rôles de ${name}` });
+  await openMenu(rolesButton, roles);
+  await roles.getByRole("checkbox", { name: "Manager" }).click();
+  await expect(told).toHaveText(`Rôles de ${name} attribués.`, { timeout: WORKING });
+  await page.keyboard.press("Escape");
 
   // Deactivated on its switch: its holder is refused.
   const state = accounts.getByRole("switch", { name: `Compte de ${name} actif` });

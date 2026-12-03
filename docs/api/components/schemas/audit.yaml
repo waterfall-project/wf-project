@@ -287,20 +287,31 @@ AuditParams:
       type: array
       description: >-
         `access_role_create`: the permissions of the role created, in the order of the
-        catalogue.
-      items: { $ref: access.yaml#/PermissionCode }
+        catalogue. An inscription written before version 1.1.0 may cite a code withdrawn since
+        (`RetiredPermissionCode`), as may the two lists of a modification: the journal is not
+        rewritten (WF-SEC-0030, #3975).
+      items:
+        anyOf:
+          - $ref: access.yaml#/PermissionCode
+          - $ref: access.yaml#/RetiredPermissionCode
     permissions_granted:
       type: array
       description: >-
         `access_role_update`: the permissions that the modification granted to the role, in
         the order of the catalogue; empty if it granted none.
-      items: { $ref: access.yaml#/PermissionCode }
+      items:
+        anyOf:
+          - $ref: access.yaml#/PermissionCode
+          - $ref: access.yaml#/RetiredPermissionCode
     permissions_withdrawn:
       type: array
       description: >-
         `access_role_update`: the permissions that the modification withdrew from the role, in
         the order of the catalogue; empty if it withdrew none.
-      items: { $ref: access.yaml#/PermissionCode }
+      items:
+        anyOf:
+          - $ref: access.yaml#/PermissionCode
+          - $ref: access.yaml#/RetiredPermissionCode
     previous_label:
       type: string
       description: >-

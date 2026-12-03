@@ -12,7 +12,12 @@
       risk provision type, without which no risk can be declared (WF-RIS-0010;
       EP-14/L42p, #579). A new installation carries the default calendar and the risk provision
       category from the bootstrap (WF-EXP-0020): it lacks the labour category and the resource
-      role (Vérif of WF-CYC-0120, `incomplete`).
+      role (Vérif of WF-CYC-0120, `incomplete`). Read by whoever may create a project
+      (`project_create`) or consults one of the functions of the reference data
+      (`cost_settings.read`, `resource_settings.read`, `risk_settings.read`,
+      `indicator_settings.read`): 404 for any other session, a session without a role included,
+      as for an object that did not exist (WF-ADM-0110, WF-ADM-0020; author's decision of
+      2026-11-21, EP-29).
     responses:
       '200':
         description: State of the minimum reference data.
@@ -24,6 +29,15 @@
               incomplete: { $ref: ../../../fixtures/api/reference_readiness_incomplete.json }
               without_provision: { $ref: ../../../fixtures/api/reference_readiness_without_provision.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that holds neither `project_create` nor any of the four permissions to
+          consult the reference data: `NOT_FOUND`, naming nothing (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/reference_readiness_not_readable.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -35,11 +49,20 @@
     description: >-
       The settings every project inherits from the installation (WF-REF-0140, WF-REF-0160,
       WF-REF-0170, WF-REF-0180), and the name of the user company, which exported files carry
-      (WF-EXP-0020). Read by any open session, without a permission: the currency accompanies
-      every displayed amount (WF-REF-0140) and the default language serves every screen; the
-      bounds, the thresholds and the interval qualify what any reader of a project sees
-      (WF-REF-0160 to WF-REF-0180). Only writing falls under the permissions of their functions,
-      field by field (`updateReferenceSettings`).
+      (WF-EXP-0020): the settings of the installation, which its screen presents (WF-ADM-0200,
+      FBS-1.6). Read by any open session, a session without a role included, but each field only
+      with the permission to consult its function (WF-ADM-0020, WF-ADM-0110; author's decision of
+      2026-11-21, EP-29): the currency (`currency_code`), the default language
+      (`default_language`) and the lock version always — the currency accompanies every
+      displayed amount (WF-REF-0140), the language serves every screen (WF-INTF-0160), the sole
+      exception to "without a role, no permission"; the risk matrix (`risk_matrix`) under
+      `risk_settings.read` (WF-REF-0160); the index thresholds and the interval between two
+      reviews (`index_thresholds`, `max_weeks_between_reviews`) under `indicator_settings.read`
+      (WF-REF-0170, WF-REF-0180); the company name (`company_name`) under `installation.read`,
+      the function of the installation (FBS-1.6, WF-EXP-0020); and who set them (`audit`) under
+      any of these three. A field the session does not consult is absent from the response, never
+      null, and the read is never refused for it. Writing falls under the permissions to modify
+      their functions, field by field (`updateReferenceSettings`).
     responses:
       '200':
         description: >-
@@ -50,6 +73,7 @@
             schema: { $ref: ../components/schemas/reference.yaml#/ReferenceSettings }
             examples:
               witness: { $ref: ../../../fixtures/api/reference_settings.json }
+              without_role: { $ref: ../../../fixtures/api/reference_settings_without_role.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
@@ -58,7 +82,8 @@
     tags: [reference]
     summary: Set the common settings
     description: >-
-      The currency is chosen at installation and cannot be modified (WF-REF-0140). Each field
+      The settings of the installation (WF-ADM-0200, FBS-1.6). The currency is chosen at
+      installation and cannot be modified (WF-REF-0140). Each field
       falls under the permission of its function (WF-ADM-0100): the company name
       (`company_name`), entered at installation and modifiable afterwards (WF-EXP-0020), under
       `installation.write`, the function of the installation (FBS-1.6), whose screen shows it
@@ -84,7 +109,10 @@
           schema: { $ref: ../components/schemas/reference.yaml#/ReferenceSettingsWrite }
     responses:
       '200':
-        description: Settings saved, in full, with their next lock version.
+        description: >-
+          Settings saved, with their next lock version, bounded as `getReferenceSettings` bounds
+          them: each field the session does not consult is absent, the currency, the default
+          language and the lock version always returned (WF-ADM-0110).
         content:
           application/json:
             schema: { $ref: ../components/schemas/reference.yaml#/ReferenceSettings }
@@ -152,27 +180,26 @@
     tags: [reference]
     summary: Organisation tree
     description: >-
-      It classifies the resource roles and carries no access right (WF-REF-0070). The
-      nodes come in the order of the tree, depth first: each node followed by its
-      descendants, the children of a same parent — the roots among themselves too — sorted
-      by label, compared character by character in the order of the Unicode code
-      points, regardless of the reader's language; each one states its depth (`level`). A
-      tree is neither sorted nor read by pages: a page would cut a node off from its
-      descendants. The search (`search`) covers the label and the code of the node
-      (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code
-      (`code`), the depth (`level`, or its bounds `level_min` and `level_max`) and the state
-      (`is_active`) —, and the filters combine
-      with it. They return the nodes retained and their ancestors, in the same order, so that
-      the tree reads without gaps; an ancestor returned for that reason alone may not satisfy them.
-      Each node carries the command that changes its state, available or not (`available_commands`,
-      WF-IHM-0090): reactivating a node whose parent is deactivated is unavailable
-      (WF-REF-0080). The active nodes are readable by any open session: they serve as
-      vocabulary to the projects — the workload node, the attachment of a role — (FBS-4;
-      author's decision of 2026-11-01, #1745). The deactivated nodes (`include_inactive`,
-      `is_active` false) and any write fall under the permission to modify the resource
-      settings (`resource_settings.write`, WF-ADM-0100): without it, both are
-      refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150;
-      C-01, US-0702/L2).
+      It classifies the resource roles and carries no access right (WF-REF-0070). The nodes come in
+      the order of the tree, depth first: each node followed by its descendants, the children of a
+      same parent — the roots among themselves too — sorted by label, compared character by
+      character in the order of the Unicode code points, regardless of the reader's language; each
+      one states its depth (`level`). A tree is neither sorted nor read by pages: a page would cut a
+      node off from its descendants. The search (`search`) covers the label and the code of the node
+      (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code (`code`), the
+      depth (`level`, or its bounds `level_min` and `level_max`) and the state (`is_active`) —, and
+      the filters combine with it. They return the nodes retained and their ancestors, in the same
+      order, so that the tree reads without gaps; an ancestor returned for that reason alone may not
+      satisfy them. Each node carries the command that changes its state, available or not
+      (`available_commands`, WF-IHM-0090): reactivating a node whose parent is deactivated is
+      unavailable (WF-REF-0080). The nodes are read under the permission to consult the resource
+      settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100): without it, 404, as for a tree that
+      did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020; author's decision
+      of 2026-11-18, #3349, #3960): a project screen read without it offers no choice of a node, the
+      roles carrying the consultation (#3961). The deactivated nodes (`include_inactive`,
+      `is_active` false) and any write fall under the permission to modify the resource settings
+      (`resource_settings.write`, WF-ADM-0100): without it, both are refused with 403
+      `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01, US-0702/L2).
     parameters:
       - $ref: ../components/parameters.yaml#/IncludeInactive
       - $ref: ../components/parameters.yaml#/Search
@@ -215,6 +242,16 @@
               with_inactive: { $ref: ../../../fixtures/api/org_nodes_with_inactive.json }
               reader: { $ref: ../../../fixtures/api/org_nodes_reader.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that does not hold the permission to consult the resource settings
+          (`resource_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/org_nodes_not_readable.json }
       '403':
         description: >-
           The deactivated nodes requested without the permission to modify the resource
@@ -450,20 +487,22 @@
     summary: Resource roles
     description: >-
       The resource roles, their attachments and their capacity, deactivated ones included
-      (WF-REF-0090, WF-REF-0100, WF-REF-0150). The active roles are readable by any open
-      session, without the reference data permission: whoever consults a project names and chooses
-      the role of an estimate line (WF-DEV-0020; #1745). The deactivated roles
-      (`include_inactive`, `is_active` false) and any write fall under the permission to
-      modify the resource settings (`resource_settings.write`, WF-ADM-0100): without
-      it, both are refused with 403. A flat table, sorted, filtered and paginated
-      by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`) covers the label
-      and the code of the role (WF-REF-0090), like that of the nodes; the code, the node, the
-      category, the calendar and the state are filtered, the monthly hours and the headcount of the
-      capacity are bounded (`<column>_min`, `<column>_max`, inclusive), the hours being those
-      calculated from the headcount and the role's calendar (`RoleCapacity.monthly_hours`,
-      WF-REF-0100), and `meta.total` counts the roles retained. Each role carries the command
-      that changes its state, available or not (`available_commands`, WF-IHM-0090):
-      reactivating a role whose node is deactivated is unavailable (WF-REF-0080).
+      (WF-REF-0090, WF-REF-0100, WF-REF-0150). The roles are read under the permission to consult
+      the resource settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100): without it, 404, as
+      for a list that did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020;
+      author's decision of 2026-11-18, #3349, #3960): whoever consults a project without it names
+      the role of an estimate line by the label the line carries, without a list to choose from
+      (WF-DEV-0020, #3961). The deactivated roles (`include_inactive`, `is_active` false) and any
+      write fall under the permission to modify the resource settings (`resource_settings.write`,
+      WF-ADM-0100): without it, both are refused with 403. A flat table, sorted, filtered and
+      paginated by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`) covers the label and
+      the code of the role (WF-REF-0090), like that of the nodes; the code, the node, the category,
+      the calendar and the state are filtered, the monthly hours and the headcount of the capacity
+      are bounded (`<column>_min`, `<column>_max`, inclusive), the hours being those calculated from
+      the headcount and the role's calendar (`RoleCapacity.monthly_hours`, WF-REF-0100), and
+      `meta.total` counts the roles retained. Each role carries the command that changes its state,
+      available or not (`available_commands`, WF-IHM-0090): reactivating a role whose node is
+      deactivated is unavailable (WF-REF-0080).
     parameters:
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
@@ -552,6 +591,16 @@
               reader: { $ref: ../../../fixtures/api/resource_roles_reader.json }
               bounded: { $ref: ../../../fixtures/api/resource_roles_bounded.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that does not hold the permission to consult the resource settings
+          (`resource_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/resource_roles_not_readable.json }
       '403':
         description: >-
           The deactivated roles requested (`include_inactive`, `is_active` false) without
@@ -813,9 +862,11 @@
     description: >-
       Hours per day, hours per week and days per month, by which working days,
       weeks and months are converted into hours on all the projects of the
-      installation, and which the MS Project export carries (WF-PLA-0160). Readable by
-      whoever consults a project: the planning grid needs them to state what a duration
-      is worth.
+      installation, and which the MS Project export carries (WF-PLA-0160). Read under the
+      permission to consult the resource settings (`resource_settings.read`, FBS-3.2,
+      WF-ADM-0100), of which the duration units are a part: without it, 404, a session without a
+      role included (WF-ADM-0110, WF-ADM-0020; author's decision of 2026-11-18, #3349, #3962);
+      the planning grid read without it does not offer the level of the hours (#3961).
     responses:
       '200':
         description: The three constants, 8, 40 and 20 by default (WF-PLA-0160).
@@ -825,6 +876,15 @@
             examples:
               defaults: { $ref: ../../../fixtures/api/duration_units.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that does not hold the permission to consult the resource settings
+          (`resource_settings.read`): `NOT_FOUND`, naming nothing (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/duration_units_not_readable.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
   put:
@@ -892,21 +952,21 @@
     summary: Calendars
     description: >-
       The calendars and the one that serves by default (WF-REF-0110, WF-REF-0120). A flat table,
-      sorted, filtered and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search
-      (`search`) covers the label of the calendar, the state is filtered, and `meta.total` counts
-      the calendars retained. The hours of each day are sorted but not filtered:
-      the exception that WF-IHM-0130 makes to the common rule (C-352, #1047). The default
-      calendar is not filtered, only one being so, which sorting by `is_default` puts first.
-      Each calendar carries its commands, available or
-      not (`available_commands`, WF-IHM-0090): the one that changes its state, the deactivation of the
-      default calendar being unavailable, and, except for the default calendar, its
-      designation, unavailable for a deactivated calendar (WF-REF-0120). The active calendars
-      are readable by any open session: they serve as vocabulary to the projects — the
-      calendar of a role, that of a task — (FBS-4; author's decision of 2026-11-01,
-      #1745). The deactivated calendars (`include_inactive`, `is_active` false) and any write
-      fall under the permission to modify the resource settings
-      (`resource_settings.write`, WF-ADM-0100): without it, both are refused with 403
-      `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01,
+      sorted, filtered and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`)
+      covers the label of the calendar, the state is filtered, and `meta.total` counts the calendars
+      retained. The hours of each day are sorted but not filtered: the exception that WF-IHM-0130
+      makes to the common rule (C-352, #1047). The default calendar is not filtered, only one being
+      so, which sorting by `is_default` puts first. Each calendar carries its commands, available or
+      not (`available_commands`, WF-IHM-0090): the one that changes its state, the deactivation of
+      the default calendar being unavailable, and, except for the default calendar, its designation,
+      unavailable for a deactivated calendar (WF-REF-0120). The calendars are read under the
+      permission to consult the resource settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100):
+      without it, 404, as for a list that did not exist, a session without a role included
+      (WF-ADM-0110, WF-ADM-0020; author's decision of 2026-11-18, #3349, #3960): a project screen
+      read without it offers no choice of a calendar (#3961). The deactivated calendars
+      (`include_inactive`, `is_active` false) and any write fall under the permission to modify the
+      resource settings (`resource_settings.write`, WF-ADM-0100): without it, both are refused with
+      403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01,
       US-0702/L2).
     parameters:
       - $ref: ../components/parameters.yaml#/Limit
@@ -955,6 +1015,16 @@
               with_inactive: { $ref: ../../../fixtures/api/calendars_with_inactive.json }
               reader: { $ref: ../../../fixtures/api/calendars_reader.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that does not hold the permission to consult the resource settings
+          (`resource_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/calendars_not_readable.json }
       '403':
         description: >-
           The deactivated calendars requested without the permission to modify the resource
@@ -1247,19 +1317,20 @@
     tags: [reference]
     summary: Cost types
     description: >-
-      The cost types, deactivated ones included (WF-REF-0030, WF-REF-0150). A flat table,
-      sorted, filtered and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search
-      (`search`) covers the code and the label of the cost type; the type and the state are
-      filtered, and `meta.total` counts the cost types retained. Each cost type carries its commands
-      (`available_commands`, WF-IHM-0090): the one that changes its state, and the modification of its
-      type, unavailable as soon as one of its categories is used, carries an hourly rate or is
-      attached to a resource role (WF-REF-0030). The active cost types are readable by any open
-      session: they serve as vocabulary to the projects — the cost type of the category of an
-      estimate line — (FBS-4; author's decision of 2026-11-01, #1745). The deactivated cost
-      types (`include_inactive`, `is_active` false) and any write fall under the
-      permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without
-      it, both are refused with 403 `PERMISSION_MISSING`,
-      `params.missing_permission` naming it (WF-REF-0150; C-01, US-0702/L2).
+      The cost types, deactivated ones included (WF-REF-0030, WF-REF-0150). A flat table, sorted,
+      filtered and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`) covers
+      the code and the label of the cost type; the type and the state are filtered, and `meta.total`
+      counts the cost types retained. Each cost type carries its commands (`available_commands`,
+      WF-IHM-0090): the one that changes its state, and the modification of its type, unavailable as
+      soon as one of its categories is used, carries an hourly rate or is attached to a resource
+      role (WF-REF-0030). The cost types are read under the permission to consult the cost settings
+      (`cost_settings.read`, FBS-3.1, WF-ADM-0100): without it, 404, as for a list that did not
+      exist, a session without a role included (WF-ADM-0110, WF-ADM-0020; author's decision of
+      2026-11-18, #3349, #3960): a project screen read without it names the cost type of a line by
+      what the line carries (#3961). The deactivated cost types (`include_inactive`, `is_active`
+      false) and any write fall under the permission to modify the cost settings
+      (`cost_settings.write`, WF-ADM-0100): without it, both are refused with 403
+      `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01, US-0702/L2).
     parameters:
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
@@ -1302,6 +1373,16 @@
               reader: { $ref: ../../../fixtures/api/cost_types_reader.json }
               with_inactive: { $ref: ../../../fixtures/api/cost_types_with_inactive.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that does not hold the permission to consult the cost settings
+          (`cost_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/cost_types_not_readable.json }
       '403':
         description: >-
           The deactivated cost types requested without the permission to modify the cost
@@ -1507,22 +1588,23 @@
     tags: [reference]
     summary: Cost categories
     description: >-
-      The cost categories and their cost type, deactivated ones included (WF-REF-0040,
-      WF-REF-0150). The active categories are readable by any open session, without the
-      reference data permission: whoever consults a project names and chooses the category
-      of an estimate line (WF-DEV-0020; #1745). The deactivated categories
-      (`include_inactive`) and any write fall under the permission to modify the
-      cost settings (`cost_settings.write`, WF-ADM-0100): without it,
-      `include_inactive` and `is_active` false are refused with 403. A flat table, sorted,
-      filtered and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`)
-      covers the code and the label of the category, like that of the rate grid, and
-      its accounting code, the column that has no other filter; the cost type and the state are
-      filtered, and `meta.total` counts the categories retained. Each category states the type of its
-      cost type (`cost_type_kind`), by which a form offers a role only labour
-      categories (WF-REF-0090). Each category carries its
+      The cost categories and their cost type, deactivated ones included (WF-REF-0040, WF-REF-0150).
+      The categories are read under the permission to consult the cost settings
+      (`cost_settings.read`, FBS-3.1, WF-ADM-0100): without it, 404, as for a list that did not
+      exist, a session without a role included (WF-ADM-0110, WF-ADM-0020; author's decision of
+      2026-11-18, #3349, #3960): whoever consults a project without it names the category of an
+      estimate line by the label the line carries, without a list to choose from (WF-DEV-0020,
+      #3961). The deactivated categories (`include_inactive`) and any write fall under the
+      permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without it,
+      `include_inactive` and `is_active` false are refused with 403. A flat table, sorted, filtered
+      and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`) covers the code
+      and the label of the category, like that of the rate grid, and its accounting code, the column
+      that has no other filter; the cost type and the state are filtered, and `meta.total` counts
+      the categories retained. Each category states the type of its cost type (`cost_type_kind`), by
+      which a form offers a role only labour categories (WF-REF-0090). Each category carries its
       commands (`available_commands`, WF-IHM-0090): the one that changes its state, and its
-      attachment to a cost type of another type, unavailable when it is used, carries
-      rates or a resource role is attached to it (WF-REF-0030, WF-REF-0040, WF-REF-0050).
+      attachment to a cost type of another type, unavailable when it is used, carries rates or a
+      resource role is attached to it (WF-REF-0030, WF-REF-0040, WF-REF-0050).
     parameters:
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
@@ -1563,6 +1645,16 @@
               reader: { $ref: ../../../fixtures/api/volume/cost_categories_reader.json }
               type_deactivated: { $ref: ../../../fixtures/api/volume/cost_categories_type_deactivated.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that does not hold the permission to consult the cost settings
+          (`cost_settings.read`): `NOT_FOUND`, naming nothing, as for a list that did not exist
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/cost_categories_not_readable.json }
       '403':
         description: >-
           The deactivated categories requested (`include_inactive`, `is_active` false) without
@@ -1909,8 +2001,8 @@
       rate (`setHourlyRate`, WF-REF-0060). The rates are read, like the grid, under the permission
       to read the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100): without it,
       404, as for a category that did not exist (WF-ADM-0110). The rates, close to the
-      payroll, are not shown to every session, the category itself remaining readable by
-      any session (`listCostCategories`) (author's addition of 2026-11-01, #1745).
+      payroll, are not shown to every session, like the categories themselves
+      (`listCostCategories`) (author's addition of 2026-11-01, #1745; #3960).
     parameters:
       - $ref: ../components/parameters.yaml#/CostCategoryId
     responses:

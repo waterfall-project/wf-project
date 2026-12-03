@@ -5,7 +5,7 @@
 An account that holds the permission of a view reads it, whatever the projects it contributes to:
 the totals are those of every project, and only ``can_open`` follows the account — in the list, in
 the heaviest risks, in the signals of the health of the control. The eight operations are reads. The
-rule that says who opens a project is written once (``Viewer.sees_all``), the access judgement of a
+rule that says who opens a project is written once (``Viewer.opens``), the access judgement of a
 project and the portfolio reading it both (#4131).
 """
 
@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 SECOND = "Second chantier"
+# A permission to consult a function of a project, without which no project opens (US-3520).
+PLANNING_READ = "planning.read"
 STATES = "states=in_progress,pricing"
 
 
@@ -115,7 +117,8 @@ def test_the_contributor_of_one_project_sees_every_total_and_opens_his_own_alone
     # of the control; the others stay there under their label and their code.
     second_with_risks(api, owner, fabrics)
     mine = fabrics.in_progress
-    who = person(database, realm, *READS, name="Zoé")
+    # A consultation of a function of a project opens it to its contributor (US-3520).
+    who = person(database, realm, *READS, PLANNING_READ, name="Zoé")
     contribute(database, str(mine.project_id), who, "contributor")
     held = readings(api, who)
     every = readings(api, fabrics.stage.reader)
@@ -215,19 +218,26 @@ def test_the_access_judgement_of_a_project_and_can_open_of_the_portfolio_agree(
 def test_changing_the_rule_that_says_who_sees_every_project_changes_the_judgement_and_can_open(
     database: Database, fabrics: Portfolio, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The rule is ``Viewer.sees_all``, read by the judgement of a project (``access_roles``) and by
-    # ``openable``: with ``all_projects_read`` both let the account through, and when the one rule
-    # says no, both follow — no second copy of it is left to say yes.
+    # The rule is ``Viewer.opens``, read by the judgement of a project (``access_roles``) and by
+    # ``openable``: with a consultation of a function and ``all_projects_read`` both let the account
+    # through, and when the one rule says no, both follow — no second copy of it is left to say yes
+    # (US-3520).
     project_id = fabrics.in_progress.project_id
     user_id = fabrics.stage.reader.user_id
-    actor = Actor(user_id, (ALL_PROJECTS_READ,))
+    held = (PLANNING_READ, ALL_PROJECTS_READ)
+    actor = Actor(user_id, held)
     outside = Standing(exists=True, kind=None)
-    viewer = Viewer(user_id, {ALL_PROJECTS_READ})
+    viewer = Viewer(user_id, held)
     judge_project(actor, outside, ())
     with database.transaction() as session:
         assert openable(session, [project_id], viewer) == {project_id}
-    monkeypatch.setattr(Viewer, "sees_all", property(lambda _: False))
+
+    def closed(_: Viewer, *, contributor: bool) -> bool:
+        del contributor
+        return False
+
+    monkeypatch.setattr(Viewer, "opens", closed)
     with pytest.raises(NotFoundError):
         judge_project(actor, outside, ())
     with database.transaction() as session:
-        assert openable(session, [project_id], Viewer(user_id, {ALL_PROJECTS_READ})) == frozenset()
+        assert openable(session, [project_id], viewer) == frozenset()

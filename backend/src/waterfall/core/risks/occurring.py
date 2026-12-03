@@ -49,6 +49,7 @@ from waterfall.core.revisions.interface import (
 )
 from waterfall.core.risks.commands import (
     OCCURRED,
+    PROJECT_MANAGER,
     RiskStanding,
     is_terminal,
     risk_conditions,
@@ -115,6 +116,10 @@ def judge_risk(session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer
     current revision, the permission to create it (``may_create_revision``), and last the state of
     its own estimate (``own_estimate_whole``, ``own_estimate_up_to_date``). Give the risk read in
     the revision the occurrence is judged in.
+
+    It does not judge the quality of the requester: ``kind`` is fixed to ``PROJECT_MANAGER`` for
+    that reason. The report, a read open to a participant, passes here as well; the quality is
+    judged by ``submit_occurrence_task``, under the lock, for the confirmation alone (WF-PRJ-0060).
     """
     found = read_found(session, project_id, risk_id, None)
     current = project_facts(session, project_id).current_revision_id is not None
@@ -124,6 +129,9 @@ def judge_risk(session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer
         cited=False,
         terminal=False,
         current=current,
+        # The quality of the caller is judged apart: by the request, as a project manager, under the
+        # lock (``submit_occurrence_task``); the report, a read, asks none (WF-PRJ-0060).
+        kind=PROJECT_MANAGER,
         own_estimate_missing=own,
     )
     missing = risk_conditions(DECLARE_OCCURRENCE, standing, viewer.permissions)

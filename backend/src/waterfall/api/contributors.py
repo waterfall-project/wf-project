@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The contributors of a project and their kind (WF-PRJ-0060).
 
-``listContributors``, ``setContributors`` and ``listContributorSuggestions``.
+``listContributors``, ``setContributors``, ``listContributorSuggestions`` and
+``searchContributorCandidates``, which the guard of the write judges as ``setContributors``.
 
 A project is read by its contributors and by the holders of ``all_projects_read``
 (``RequiresProject``); its list is written by its project managers, and by one caller who is no
@@ -19,8 +20,11 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from pydantic import BeforeValidator
 
 from waterfall.api.authentication import ServicesOf, Transaction
+from waterfall.api.contract.base import Text
 from waterfall.api.contract.models import (
     Contributor,
+    ContributorCandidate,
+    ContributorCandidates,
     ContributorKind,
     ContributorList,
     ContributorSuggestion,
@@ -41,6 +45,7 @@ from waterfall.core.projects.interface import (
     ContributorsToWrite,
     list_contributor_suggestions,
     list_contributors,
+    search_contributor_candidates,
     set_contributors,
 )
 from waterfall.platform.audit import Act
@@ -189,3 +194,28 @@ def get_contributor_suggestions(
         )
         for suggestion in list_contributor_suggestions(session, project_id)
     ]
+
+
+@router.get(
+    "/projects/{project_id}/contributor-candidates",
+    operation_id="searchContributorCandidates",
+    dependencies=[Depends(RequiresContributorsWrite(CONSULT, CHANGE, manager=True))],
+    response_model=ContributorCandidates,
+)
+def get_contributor_candidates(
+    project_id: UUID,
+    search: Annotated[Text, Query(min_length=2, max_length=100)],
+    actor: Acting,
+    session: Transaction,
+) -> ContributorCandidates:
+    """Find the accounts a project manager may register, by name; twenty at most, no more."""
+    found = search_contributor_candidates(session, project_id, search, viewer_of(actor))
+    return ContributorCandidates(
+        items=[
+            ContributorCandidate.model_validate(
+                {"user_id": account.user_id, "display_name": account.display_name}
+            )
+            for account in found.items
+        ],
+        has_more=found.has_more,
+    )

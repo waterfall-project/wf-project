@@ -1,5 +1,5 @@
 {
-  "summary": "Le projet témoin terminé par sa sortie du cycle de vie, confirmée aujourd'hui à 14 h 05, qui abandonne dans la même opération sa révision en cours, la 102 (project_exit_abandoning) : après la sortie, le projet n'a plus de révision en cours, et ses indicateurs se lisent dans sa dernière révision marquée, la « Référence » 101, avec le coût réel du jour (project_indicators_without_current_revision). Il passe en lecture seule : il ne liste plus aucune commande, aucune ne pouvant plus le redevenir — rien ne modifie un projet terminal, et aucune transition n'en part ; un appel direct est refusé par la condition qui manque, project_not_terminal (WF-CYC-0060, WF-CYC-0080, WF-CYC-0090, WF-CYC-0100, WF-IHM-0090, WF-IND-0010 ; US-0702/L3).",
+  "summary": "Le projet témoin terminé par sa sortie du cycle de vie, confirmée aujourd'hui à 14 h 05, qui abandonne dans la même opération sa révision en cours, la 102 (project_exit_abandoning) : après la sortie, le projet n'a plus de révision en cours, et ses indicateurs se lisent dans sa dernière révision marquée, la « Référence » 101, avec le coût réel du jour (project_indicators_without_current_revision). Il passe en lecture seule : il ne liste plus que manage_contributors, disponible à sa cheffe de projet, qui y inscrit un participant afin qu'il le consulte (WF-CYC-0100) — rien d'autre ne modifie un projet terminal, et aucune transition n'en part ; un appel direct est refusé par la condition qui manque, project_not_terminal (WF-CYC-0060, WF-CYC-0080, WF-CYC-0090, WF-CYC-0100, WF-IHM-0090, WF-IND-0010 ; US-0702/L3).",
   "value": {
     "project_id": "01926f3a-7c00-7000-8000-000000000001",
     "label": "Modernisation du poste de commande",
@@ -12,7 +12,9 @@
     "order_received_on": "2026-01-15",
     "reference_revision_id": "01926f3a-7c00-7000-8000-000000000101",
     "current_revision_id": null,
-    "available_commands": [],
+    "available_commands": [
+      {"command": "manage_contributors", "is_available": true, "missing_conditions": []}
+    ],
     "audit": {
       "created_at": "2025-10-06T09:00:00Z",
       "created_by": {

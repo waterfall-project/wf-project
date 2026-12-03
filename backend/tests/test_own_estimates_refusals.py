@@ -37,7 +37,7 @@ from risk_own_estimate_support import rebased as updated
 from risks_support import Costed, costed, material
 
 from waterfall.core.planning import writing
-from waterfall.core.risks.commands import RiskStanding, risk_conditions
+from waterfall.core.risks.commands import PROJECT_MANAGER, RiskStanding, risk_conditions
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -597,7 +597,12 @@ def test_the_commands_of_a_risk_name_the_own_estimate_last_and_for_an_identified
     permissions = ("risks.write", "risk_occurrence")
     lacking = (WHOLE, LATE)
     identified = RiskStanding(
-        "identified", cited=False, terminal=False, current=False, own_estimate_missing=lacking
+        "identified",
+        cited=False,
+        terminal=False,
+        current=False,
+        kind=PROJECT_MANAGER,
+        own_estimate_missing=lacking,
     )
     assert risk_conditions("review", identified, permissions) == lacking
     assert risk_conditions("declare_occurrence", identified, permissions) == (
@@ -606,7 +611,12 @@ def test_the_commands_of_a_risk_name_the_own_estimate_last_and_for_an_identified
     )
     assert risk_conditions("update", identified, permissions) == ()
     dismissed = RiskStanding(
-        "dismissed", cited=False, terminal=False, current=True, own_estimate_missing=lacking
+        "dismissed",
+        cited=False,
+        terminal=False,
+        current=True,
+        kind=PROJECT_MANAGER,
+        own_estimate_missing=lacking,
     )
     assert risk_conditions("review", dismissed, permissions) == ()
     assert risk_conditions("declare_occurrence", dismissed, permissions) == ("risk_identified",)

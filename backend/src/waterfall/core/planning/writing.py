@@ -183,7 +183,7 @@ def judge_revision(
     it to have none). ``running`` is the background task that writes, which is not counted.
     """
     try:
-        revision_draft(session, revision_id)
+        revision_draft(session, project_id, revision_id)
     except ConflictError:
         if project_facts(session, project_id).state in TERMINAL:
             raise ConflictError(

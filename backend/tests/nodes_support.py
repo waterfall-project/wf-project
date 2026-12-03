@@ -175,10 +175,16 @@ def instant(day: date, hours: str) -> dict[str, str]:
     return {"date": day.isoformat(), "hours": hours}
 
 
-def signed_in(stage: Scene, realm: TestRealm, permissions: tuple[str, ...] = MANAGING) -> Person:
+def signed_in(
+    stage: Scene,
+    realm: TestRealm,
+    permissions: tuple[str, ...] = MANAGING,
+    kind: str = "contributor",
+) -> Person:
     """Write a contributor of the project whose token carries a session of sign-in (``sid``).
 
-    The role it holds carries ``permissions``, those of a project manager by default.
+    The role it holds carries ``permissions``, those of a project manager by default; ``kind`` its
+    quality on the project.
     """
     account = raw_account(email=f"{uuid4().hex}@example.org", first_name="Léa")
     held = role(stage.database, f"Rôle {uuid4().hex}", permissions=permissions)
@@ -189,7 +195,7 @@ def signed_in(stage: Scene, realm: TestRealm, permissions: tuple[str, ...] = MAN
         )
     token = realm.token(str(account["idp_subject"]), KEY, claims={"sid": SESSION})
     who = Person(bearer(token), UUID(str(account["id"])))
-    contribute(stage.database, stage.project["project_id"], who, "contributor")
+    contribute(stage.database, stage.project["project_id"], who, kind)
     return who
 
 

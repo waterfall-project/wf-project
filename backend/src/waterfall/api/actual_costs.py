@@ -29,6 +29,7 @@ from waterfall.api.contract.models import (
     Timestamp,
 )
 from waterfall.api.evaluation import Acting, RequiresProject
+from waterfall.api.projects import viewer_of
 from waterfall.api.queries import Offset
 from waterfall.core.costs.interface import (
     CostLineFilters,
@@ -152,7 +153,7 @@ def get_actual_costs(
 @router.put(
     "/projects/{project_id}/actual-costs/{cost_line_id}/tracked-scope",
     operation_id="setActualCostTrackedScope",
-    dependencies=[Depends(RequiresProject(EXCLUDE))],
+    dependencies=[Depends(RequiresProject(EXCLUDE, manager=True))],
     response_model=None,
 )
 def put_tracked_scope(
@@ -165,4 +166,5 @@ def put_tracked_scope(
     """Exclude a line from the tracked scope, or reinstate it, as aimed at (idempotent)."""
     act = Act(actor.user_id, utc_now())
     change = ScopeChange(body.is_in_tracked_scope, body.reason)
-    return cost_line(set_tracked_scope(session, project_id, cost_line_id, change, act))
+    line = set_tracked_scope(session, project_id, cost_line_id, change, (act, viewer_of(actor)))
+    return cost_line(line)

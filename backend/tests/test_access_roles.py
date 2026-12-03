@@ -64,10 +64,12 @@ SECOND_LEVEL = (
     re.compile(r'^\s*\w+\["(FBS-\d+\.\d+)<br>', re.MULTILINE),
     re.compile(r"^#+ [\d.]+ (FBS-\d+\.\d+)\s*:", re.MULTILINE),
 )
-# The functions that have only the permission to consult, as the catalogue serves them. The
-# specification 1.0.7 adds FBS-4.8 and FBS-4.9 to them (WF-ADM-0100) ; the catalogue still gives
-# those two the permission to change, until #3975 removes it and adds them here.
-READ_ONLY = frozenset({"FBS-1.3", "FBS-1.5", *(f"FBS-2.{number}" for number in range(1, 8))})
+# The functions that have only the permission to consult, as the catalogue serves them: the
+# specification 1.0.7 adds FBS-4.8 and FBS-4.9 to them (WF-ADM-0100), whose permission to change a
+# migration withdraws (#3975; EP-29, US-3530).
+READ_ONLY = frozenset(
+    {"FBS-1.3", "FBS-1.5", *(f"FBS-2.{number}" for number in range(1, 8)), "FBS-4.8", "FBS-4.9"}
+)
 
 
 @pytest.fixture
@@ -152,7 +154,7 @@ def test_each_function_of_the_second_level_has_its_two_permissions_or_the_one_to
     # « Chaque fonction de second niveau de l'arborescence est représentée par ses deux
     # permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à
     # FBS-2.7, FBS-4.8 et FBS-4.9. » : the tree is the one the specification draws, not a list
-    # written here ; FBS-4.8 and FBS-4.9 keep both permissions until #3975 (see READ_ONLY).
+    # written here.
     tree = second_level(PROJECTION.read_text(encoding="utf-8"))
     # The reading found the tree: the functions the requirement names, and others beside them.
     assert tree > READ_ONLY
@@ -889,21 +891,24 @@ def test_the_administrator_role_its_holder_holds_is_not_deleted(
     assert labels(api, headers) == ["Administrateur"]
 
 
-# The caller changes the roles by ``Direction`` alone, which it may then take from itself.
-@pytest.mark.parametrize("caller_permissions", [("access_roles.read",)])
+# The caller holds the administration by ``Direction`` alone, which it may then take from itself.
+@pytest.mark.parametrize("caller_permissions", [()])
 @pytest.mark.parametrize("withdrawn", ADMINISTRATION)
 @pytest.mark.requirement("WF-ADM-0120-A")
 def test_a_change_that_takes_the_administration_from_the_last_administrator_is_refused(
     api: ContractClient, database: Database, headers: dict[str, str], withdrawn: str
 ) -> None:
-    # A deactivated account that holds the role is no administrator: Camille is the last one.
+    # « La modification d'un rôle qui retirerait l'une de ces permissions au dernier compte qui les
+    # porte est refusée. » Each of the four, a permission to consult included (US-3550): without
+    # it, the screens of the administration answer 404. A deactivated account that holds the role
+    # is no administrator: Camille is the last one. The role is unchanged.
     direction = role(
         database,
         "Direction",
-        permissions=(*ADMINISTRATION, "users.read"),
+        permissions=ADMINISTRATION,
         holders=(CALLER, holder(database, active=False)),
     )
-    kept_ones = [code for code in ("users.read", *ADMINISTRATION) if code != withdrawn]
+    kept_ones = [code for code in ADMINISTRATION if code != withdrawn]
     sent: dict[str, object] = {"label": "Direction", "permissions": kept_ones, "lock_version": 0}
     assert problem(api.patch(f"{ROLES}/{direction}", headers=headers, json=sent)) == (
         409,
@@ -912,7 +917,7 @@ def test_a_change_that_takes_the_administration_from_the_last_administrator_is_r
     )
     body = api.get(f"{ROLES}/{direction}", headers=headers).json()
     assert (body["permissions"], body["lock_version"], journal(database)) == (
-        ["users.read", "users.write", "access_roles.write"],
+        list(ADMINISTRATION),
         0,
         [],
     )

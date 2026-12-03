@@ -424,10 +424,12 @@ describe("the screens of the portfolio", () => {
     ["a view that lists projects", ProjectsPage],
     ["a view that takes a node", PerformancePage],
   ])(
-    "is not found, not a view without a node to choose, where the service answers an unexpected 404 to the read of the nodes, on %s (#2119)",
+    "is not an error where the service refuses the read of the nodes (404, no resource_settings.read): the view is read, with no node to choose, on %s [US-3500] [WF-ADM-0020-A]",
     async (_view, page) => {
       server.behind = { route: "GET /reference/org-nodes", problem: UNEXPECTED_NOT_FOUND };
-      await expect(render(page)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+      const markup = await render(page);
+      expect(markup).not.toContain("Not found");
+      expect(markup).not.toContain("DT · Direction technique");
     },
   );
 

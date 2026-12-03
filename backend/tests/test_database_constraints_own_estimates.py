@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The database refuses what the abandonments of an own estimate forbid (EP-30, migration 0059).
+"""The database refuses what the abandonments of an own estimate forbid (EP-30, migration 0062).
 
 The constraints of ``own_estimate_abandonment``, one refusal each; its guard, which refuses any
 write of a row of a marked revision, owner included; and its truncation refused. Every row is

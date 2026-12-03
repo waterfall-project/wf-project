@@ -744,6 +744,8 @@ describe("the creation of a local account", () => {
     );
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
     const offer = await screen.findByRole("button", { name: "Remettre le lien" });
+    // The command opens the dialog of the link: it says so [US-3600].
+    expect(offer).toHaveAttribute("aria-haspopup", "dialog");
     expect(busyWhenOffered.stop()).toEqual(["false"]);
     await waitFor(() => {
       expect(offer).toHaveFocus();

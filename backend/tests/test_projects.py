@@ -564,7 +564,7 @@ def test_the_probability_is_refused_from_in_progress_and_its_command_said_so_bef
 
 @pytest.mark.requirement("WF-ARC-0070-A")
 @pytest.mark.parametrize("state", ["completed", "lost", "abandoned"])
-def test_a_terminal_project_is_read_without_commands_and_refuses_every_change(
+def test_a_terminal_project_is_read_with_one_command_and_refuses_every_change(
     api: ContractClient, stage: Scene, state: str
 ) -> None:
     project_id = stage.project["project_id"]
@@ -574,7 +574,7 @@ def test_a_terminal_project_is_read_without_commands_and_refuses_every_change(
     assert (read.status_code, read.json()["state"], read.json()["available_commands"]) == (
         200,
         state,
-        [],
+        [{"command": "manage_contributors", "is_available": True, "missing_conditions": []}],
     )
     refused = api.patch(path, headers=stage.manager.headers, json={"label": "X", "lock_version": 1})
     assert refusal(refused) == (

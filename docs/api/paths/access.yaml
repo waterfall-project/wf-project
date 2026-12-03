@@ -8,8 +8,10 @@
       (WF-ADM-0050, WF-ADM-0060, WF-ADM-0030). A flat table: each column sorts in both
       directions, on the server (WF-IHM-0060). Each account carries its commands,
       available or not (`available_commands`, WF-IHM-0090): deactivating the last
-      account that holds the administration permissions is unavailable (WF-ADM-0120), which
-      the list, being paginated, would not let one infer.
+      administrator — the last active account that has already signed in and holds the four
+      administration permissions — is unavailable (WF-ADM-0120), which the list, being
+      paginated, would not let one infer; the setup link and the resending of the invitation of
+      an account that holds a permission the caller does not hold are not listed (WF-ADM-0090).
 
       The filters combine (WF-IHM-0130): the search (`search`) covers the last name, the
       first name and the address, and the first name followed by the last name, as the table
@@ -273,6 +275,11 @@
       The last name, first name and address of an account that does not come from Waterfall
       (`origin` other than `local`) cannot be modified here: the identity provider holds them
       (WF-ADM-0050, WF-ADM-0070). No screen offers to delete an account (WF-ADM-0060).
+      Changing the address of a local account that holds a permission the caller does not hold
+      is refused with 403 `PERMISSION_MISSING`, the caller's own account excepted: the new
+      address would receive the provider's reset email, and the account with it (WF-ADM-0090;
+      author's decision of 2026-11-21, #3342). Its last name and first name, which do not give
+      the account, stay modifiable.
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
     requestBody:
@@ -291,7 +298,21 @@
               renamed_after_deactivation: { $ref: ../../../fixtures/api/user_renamed_deactivated.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
-      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '403':
+        description: >-
+          The permission to modify accounts missing (`PERMISSION_MISSING`,
+          `params.missing_permission` at `users.write`); or the address of a local account changed
+          for an account that holds a permission the caller does not hold, the caller's own account
+          excepted: `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in
+          the order of the catalogue (`PermissionCode`) — the account would be taken, and its
+          permissions with it (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after
+          the permissions of the caller and before the state of the account; nothing is written, and
+          the identity provider is not called upon.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              outranking: { $ref: ../../../fixtures/api/user_email_outranking.json }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
@@ -335,7 +356,9 @@
       attributable (WF-ADM-0060). Deactivation revokes all its sessions
       (WF-SEC-0020) — a token from a sign-in that precedes it is refused with 401
       `SESSION_REVOKED`, even after reactivation (#835) — and is refused if it is the
-      last one to hold the administration permissions (WF-ADM-0120). Reactivating an
+      last administrator: the last active account that has already signed in and holds the four
+      administration permissions, `users.read`, `users.write`, `access_roles.read` and
+      `access_roles.write` (WF-ADM-0120; #5405). Reactivating an
       anonymised account is refused: anonymisation is irreversible (WF-ADM-0060).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
@@ -359,8 +382,10 @@
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
-          Deactivating the last active account that holds the permissions to modify accounts
-          and access roles, refused, nothing being written (WF-ADM-0120):
+          Deactivating the last administrator — the last active account that has already
+          signed in and holds the four administration permissions; a second account that holds
+          them without ever having signed in does not count —, refused, nothing being written
+          (WF-ADM-0120):
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `last_administrator`, which the
           account's `deactivate` command says in advance (`available_commands`). Reactivating
           an anonymised account, refused, nothing being written (WF-ADM-0060):
@@ -455,9 +480,10 @@
       permissions; the change applies immediately, without signing in again
       (WF-ADM-0090). Removing all of their roles revokes their sessions (WF-SEC-0020): a token
       from a sign-in that precedes it is refused with 401 `SESSION_REVOKED`, even after a role
-      is given back to them, and the person signs in again (#855). Removing
-      the permission to modify accounts or access roles from the last
-      active account that holds it is refused (WF-ADM-0120), with `LAST_ADMINISTRATOR`; giving
+      is given back to them, and the person signs in again (#855). Removing one of the four
+      administration permissions — `users.read`, `users.write`, `access_roles.read`,
+      `access_roles.write` — from the last administrator, the last active account that has
+      already signed in and holds them, is refused (WF-ADM-0120), with `LAST_ADMINISTRATOR`; giving
       it more remains possible, and that account's `set_access_roles` command stays
       available: the server judges the roles sent. Assigning or removing a role falls under
       role management (FBS-1.2, WF-ADM-0090): the operation requires, besides the permission to
@@ -487,8 +513,9 @@
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
-          Roles that would remove from the last active account that holds them the permission to
-          modify accounts or the permission to modify access roles, refused, nothing
+          Roles that would remove one of the four administration permissions — `users.read`,
+          `users.write`, `access_roles.read`, `access_roles.write` — from the last administrator,
+          the last active account that has already signed in and holds them, refused, nothing
           being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, like `LAST_PROJECT_MANAGER` —
           the refusal depends on the roles sent, which no command says in advance.
         content:
@@ -517,17 +544,19 @@
     tags: [users]
     summary: Get the password setup link of an account
     description: >-
-      Generates, for a local account, the link by which its holder sets or resets their
-      password, and returns it to the caller so that they hand it over by another channel
-      (WF-ADM-0140) — resending the email that carries it is `resendInvitation` —: this is how
-      the first administrator sets their password at installation (WF-EXP-0020) and how a reset
-      is done on an installation without email (WF-CMP-0030). The link is the one the identity
-      provider's email would carry — single-use, valid for one hour, leading to that provider's
-      page that sets the password, and not to a Waterfall screen —, created by it, and
-      returned only once: a previous link of the same account ceases to be valid. Under the
-      permission to modify accounts (`users.write`, WF-ADM-0100); each request is recorded in
-      the audit log, without the token (WF-SEC-0030). No screen presents, asks for or captures a
-      password: this link is the only authentication element Waterfall shows (WF-ADM-0140).
+      Generates, for a local account, the link by which its holder sets or resets their password,
+      and returns it to the caller so that they hand it over by another channel (WF-ADM-0140) —
+      resending the email that carries it is `resendInvitation` —: this is how the first
+      administrator sets their password at installation (WF-EXP-0020) and how a reset is done on an
+      installation without email (WF-CMP-0030). The link is the one the identity provider's email
+      would carry — single-use, valid for one hour, leading to that provider's page that sets the
+      password, and not to a Waterfall screen —, created by it, and returned only once: a previous
+      link of the same account ceases to be valid. Under the permission to modify accounts
+      (`users.write`, WF-ADM-0100), and refused with 403 for an account that holds a permission the
+      caller does not hold, the caller's own account excepted: whoever opens the link takes the
+      account (WF-ADM-0090; #3342); each request is recorded in the audit log, without the token
+      (WF-SEC-0030). No screen presents, asks for or captures a password: this link is the only
+      authentication element Waterfall shows (WF-ADM-0140).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
     responses:
@@ -539,7 +568,21 @@
             examples:
               witness: { $ref: ../../../fixtures/api/password_setup_link.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
-      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '403':
+        description: >-
+          The permission to modify accounts missing (`PERMISSION_MISSING`,
+          `params.missing_permission` at `users.write`); or the link requested for an account that
+          holds a permission the caller does not hold, the caller's own account excepted:
+          `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of
+          the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it
+          (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after the permissions of the
+          caller and before the state of the account; nothing is written, nothing is recorded in the
+          audit log, and the identity provider is not called upon.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              outranking: { $ref: ../../../fixtures/api/password_link_outranking.json }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
@@ -568,25 +611,40 @@
     summary: Resend the password setup email of an account
     description: >-
       Has the identity provider send again, to the address of a local account, the email that
-      carries the link by which its holder sets or resets their password (WF-ADM-0140): the
-      one `createUser` sends on creation (`UserCreated.invitation_sent`), for a
-      holder who did not receive it, lost it or let it expire. The link is the one
-      `createPasswordSetupLink` would return — single-use, valid for one hour, leading to the
-      identity provider's page —, and a previous link of the same account ceases to be valid;
-      Waterfall does not see it. Under the permission to modify accounts (`users.write`,
-      WF-ADM-0100); each resend is recorded in the audit log like the request for a link,
-      `password_link_create`, without the token (WF-SEC-0030). An email that the provider
-      does not send — installation without email (WF-CMP-0030), failing mail server,
-      unreachable provider — returns 503 `COMPONENT_UNAVAILABLE`, `params.component` at
-      `identity_provider`, and is never presented as sent (WF-EXP-0040): the screen then
-      offers the link to be handed over by another channel (`createPasswordSetupLink`).
+      carries the link by which its holder sets or resets their password (WF-ADM-0140): the one
+      `createUser` sends on creation (`UserCreated.invitation_sent`), for a holder who did not
+      receive it, lost it or let it expire. The link is the one `createPasswordSetupLink` would
+      return — single-use, valid for one hour, leading to the identity provider's page —, and a
+      previous link of the same account ceases to be valid; Waterfall does not see it. Under the
+      permission to modify accounts (`users.write`, WF-ADM-0100), and refused with 403, as the link
+      is, for an account that holds a permission the caller does not hold (WF-ADM-0090; #3342); each
+      resend is recorded in the audit log like the request for a link, `password_link_create`,
+      without the token (WF-SEC-0030). An email that the provider does not send — installation
+      without email (WF-CMP-0030), failing mail server, unreachable provider — returns 503
+      `COMPONENT_UNAVAILABLE`, `params.component` at `identity_provider`, and is never presented as
+      sent (WF-EXP-0040): the screen then offers the link to be handed over by another channel
+      (`createPasswordSetupLink`).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
     responses:
       '204':
         description: Email sent by the identity provider.
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
-      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '403':
+        description: >-
+          The permission to modify accounts missing (`PERMISSION_MISSING`,
+          `params.missing_permission` at `users.write`); or the email requested for an account that
+          holds a permission the caller does not hold, the caller's own account excepted:
+          `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of
+          the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it
+          (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after the permissions of the
+          caller and before the state of the account; nothing is written, nothing is recorded in the
+          audit log, no email goes out, and the identity provider is not called upon.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              outranking: { $ref: ../../../fixtures/api/invitation_outranking.json }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
@@ -620,15 +678,25 @@
     tags: [users]
     summary: Avatar of an account
     description: >-
-      Image of the account, served as it was uploaded (WF-ADM-0080). Readable by any open
-      session, the avatar being shown wherever the account is cited. 404 for an unknown account,
-      or for an account without an avatar (`has_avatar` false), the front then showing the
-      default image (WF-ADM-0080).
+      Image of the account, served as it was kept at its upload — decoded, reduced to 512 pixels on
+      its longer side at most, rewritten without its metadata (`putMyAvatar`, WF-ADM-0080). Readable
+      by any open session, the avatar being shown wherever the account is cited, and served for the
+      private cache of the reader alone (`Cache-Control: private`). 404 for an unknown account, or
+      for an account without an avatar (`has_avatar` false), the front then showing the default
+      image (WF-ADM-0080).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
     responses:
       '200':
         description: Avatar image.
+        headers:
+          Cache-Control:
+            description: >-
+              `private`: the image is kept by the cache of the reader's browser alone, never by a
+              shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a
+              lifetime: the lifetime and the validator come with the version of the avatar
+              (#4322).
+            schema: { $ref: ../components/schemas/access.yaml#/AvatarCacheControl }
         content:
           image/png:
             schema: { type: string, format: binary }
@@ -1000,10 +1068,11 @@
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-
-          A modification that would remove from the last active account that holds them the
-          permission to modify accounts or the permission to modify access roles, refused,
-          nothing being written (WF-ADM-0120): `LAST_ADMINISTRATOR`, the refusal depending on the
-          permissions sent.
+          A modification that would remove one of the four administration permissions —
+          `users.read`, `users.write`, `access_roles.read`, `access_roles.write`, a permission to
+          consult included — from the last administrator, the last active account that has already
+          signed in and holds them, refused, nothing being written (WF-ADM-0120):
+          `LAST_ADMINISTRATOR`, the refusal depending on the permissions sent.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1043,7 +1112,10 @@
       '409':
         description: >-
           Role still held by an account, deactivated ones included, `ACCESS_ROLE_IN_USE`
-          (WF-ADM-0090); nothing is deleted.
+          (WF-ADM-0090); nothing is deleted. The role that gives the last administrator — the
+          last active account that has already signed in and holds the four administration
+          permissions — its permissions is held, and is refused so, before any judgement of
+          the last administrator (WF-ADM-0120).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

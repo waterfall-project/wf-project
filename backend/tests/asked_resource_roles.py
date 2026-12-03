@@ -5,13 +5,14 @@
 ``test_access_evaluation.py`` gathers them; US-0850 declares each operation it serves.
 """
 
+CONSULT = "resource_settings.read"
 CHANGE = "resource_settings.write"
 
 # The permissions each operation asks for, in the order they are evaluated: the active roles are
-# read by any open session (WF-DEV-0020, #1745), every write asks for the permission to change the
-# resource settings.
+# read under the permission to consult the resource settings (US-3500), every write asks for the
+# permission to change them.
 ASKED: dict[str, tuple[str, ...]] = {
-    "listResourceRoles": (),
+    "listResourceRoles": (CONSULT,),
     "createResourceRole": (CHANGE,),
     "updateResourceRole": (CHANGE,),
     "setResourceRoleActivation": (CHANGE,),
