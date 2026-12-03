@@ -57,7 +57,8 @@ export function rowAt(grid: Locator, position: number): Locator {
  * scroll computed from it passes the row the further down it lies (#5529). Each step goes from the
  * row in the middle of the rendered window — not the first, which may be the row the grid keeps
  * for its active cell, apart from the others — towards the position, and the error shrinks with
- * each: the window comes to hold the row within a few steps.
+ * each: the window comes to hold the row within a few steps. The row is given once it lies within
+ * the box of the grid (`withinBox`), not merely rendered in the margin around the window.
  */
 export async function scrollToPosition(grid: Locator, position: number): Promise<Locator> {
   const row = rowAt(grid, position);
@@ -66,13 +67,23 @@ export async function scrollToPosition(grid: Locator, position: number): Promise
       await scroller(grid).evaluate((element, target) => {
         const rendered = [...element.querySelectorAll("tbody tr[aria-rowindex]")];
         const middle = rendered[Math.floor(rendered.length / 2)];
-        const height = middle?.getBoundingClientRect().height ?? 0;
-        const at = Number(middle?.getAttribute("aria-rowindex") ?? 0) - 1;
-        element.scrollTop += (target - at) * height;
+        if (middle === undefined) {
+          return;
+        }
+        const height = middle.getBoundingClientRect().height;
+        const at = Number(middle.getAttribute("aria-rowindex")) - 1;
+        // An absolute position, from where the middle row really lies: a window not yet drawn
+        // again at the next poll gives the same one, and the step is not played twice.
+        const middleTop =
+          middle.getBoundingClientRect().top -
+          element.getBoundingClientRect().top +
+          element.scrollTop;
+        element.scrollTop = middleTop + (target - at) * height - element.clientHeight / 2;
       }, position);
-      return row.count();
+      // The row is rendered and in view: not only in the margin the grid renders around it.
+      return (await row.count()) === 1 && (await withinBox(grid, row));
     })
-    .toBe(1);
+    .toBe(true);
   return row;
 }
 
