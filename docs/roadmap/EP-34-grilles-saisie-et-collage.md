@@ -356,7 +356,7 @@ sous-menus (`choice-menu.tsx`). La pièce de FGR-03 n'a jamais été rejouée da
 
 ## US-3920 — Ce que l'écran montre après une saisie est à jour : liens en conflit, cartes d'indicateurs, retour par « Précédent »
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune
 - **opérations** : `updateTaskFacet`, `setPredecessors`, `updateEstimateLine`, `setLineRemaining`,
   `getEstimateIndicators`, `getRemainingIndicators`, `listNodes`

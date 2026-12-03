@@ -126,6 +126,7 @@ import {
   useComparedReread,
 } from "./dense-grid-parts";
 import { useGridPaste } from "./paste";
+import { useReadOnReturn } from "./return-reading";
 import { PasteAppliedNotice, PasteDialog, UnshownNotice } from "./paste-dialog";
 import { TotalsRow } from "./totals-row";
 import { PendingAddress, usePendingAddress } from "./pending-address";
@@ -462,6 +463,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // Each write a cell or a paste sends is one the commands of the screen wait for (#1224).
   const writing = writingOf(commands);
   const reread = useComparedReread(config.comparing);
+  // Found again by « Précédent », the grid reads its screen anew (US-3920).
+  useReadOnReturn();
   const writes = useCellWrites<Row, Totals>(
     { address, rows, totals },
     { rowKey: config.rowKey, retotal: config.retotal, fresher: config.fresher, reread },
