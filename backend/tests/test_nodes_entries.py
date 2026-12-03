@@ -19,6 +19,7 @@ from access_rows import role
 from estimate_support import Costing, Lines, costing
 from history_support import redo, redone, undo, undone
 from nodes_support import SESSION, Tree, opened, refusal
+from paste_support import block
 from projects_support import Person, contribute
 from projects_support import scene as make_scene
 from realm import KEY
@@ -112,7 +113,7 @@ def delete(tree: Tree, node: dict[str, Any], who: Person) -> Any:
 
 def preview(tree: Tree, target: dict[str, Any], rows: list[list[str]], who: Person) -> Any:
     """Preview a block pasted on the label of a node; give the answer."""
-    sent = {"target_node_id": target["node_id"], "target_column": "label", "rows": rows}
+    sent = block(target["node_id"], "label", rows)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 
@@ -197,7 +198,7 @@ def pasted(
     tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
 ) -> Any:
     """Preview a block pasted on a column of a node; give the answer."""
-    sent = {"target_node_id": target["node_id"], "target_column": column, "rows": rows}
+    sent = block(target["node_id"], column, rows)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 

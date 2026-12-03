@@ -68,8 +68,9 @@ refusals the contract declared without a code, a condition nor an example, by
 2026-10-31, by ``wftools.mockreview`` (US-0704), with the Kanban of the summary that awaits its own
 lines (US-1240); and the examples of the contract of the exchanges that EP-33 changes, by
 ``wftools.mockimportfindings`` (US-3250/L1), and those of the WBS element compared whole and of the
-free subproject code, by ``wftools.mockfreecodes`` (US-3270/L1); and the chronology, the tasks, the
-lines and the costs of the witness, by ``wftools.mockchronology`` and ``mockwitness*``.
+free subproject code, by ``wftools.mockfreecodes`` (US-3270/L1); and the refusals of a paste that
+follows what its grid shows, by ``wftools.mockpasting`` (US-3950/L1); and the chronology, the
+tasks, the lines and the costs of the witness, by ``wftools.mockchronology`` and ``mockwitness*``.
 
 They live in the universe of the other examples: identifiers are kept, and what the witness project,
 the offer and the labels of the universe say is read from their fixtures, never copied here. Nothing
@@ -112,6 +113,7 @@ from wftools import (
     mockkanban,
     mocklists,
     mocknonworking,
+    mockpasting,
     mockportfolio,
     mockportfoliotime,
     mockproject,
@@ -213,6 +215,7 @@ def named() -> dict[str, JsonObject]:
         **mockgestures.examples(),
         **mockamendmentwrites.examples(),
         **mockexchanges.examples(),
+        **mockpasting.examples(),
         **mocknonworking.examples(),
         **mockamendment.examples(marked["revision_marked"]),
         **mocksnapshot.examples(marked),

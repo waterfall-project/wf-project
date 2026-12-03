@@ -1,0 +1,9 @@
+{
+  "summary": "Des lignes copiées depuis la grille d'un autre projet, collées en insérant : la révision et la structure de la copie ne sont pas du projet, et le collage est refusé ; rien n'est écrit (WF-IHM-0180, #5587).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "code": "PASTE_SOURCE_UNKNOWN",
+    "status": 422,
+    "correlation_id": "01926f3a-7c00-7000-8000-a1dfa07dcacd"
+  }
+}

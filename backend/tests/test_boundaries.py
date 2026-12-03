@@ -157,6 +157,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "nodes",
         "open_lines",
         "paste",
+        # What the grid of a paste shows, and what its plan tells of the columns (US-3950/L1).
+        "paste_shown",
         "physical_progress",
         "predecessors",
         "progress",

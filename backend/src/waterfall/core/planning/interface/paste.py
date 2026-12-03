@@ -51,6 +51,10 @@ Kanban's ``setTaskProgress`` writes them — are the remaining to commit's (#280
 for ``remaining.write`` instead, and a block that writes both kinds asks for both, the planning's
 named first when neither is held.
 
+The block comes with what its grid shows (``PasteShown``, US-3950/L1): the plan keeps it in its JSON
+and tells the columns the block fills (``PasteMatching``); the block still fills the facet's
+columns, and a paste in inserting or of copied rows is refused until its lot (``paste_shown``).
+
 Declared by US-1380/L1; filled by US-1450/L2, L5; the lines by US-1560/L1; the permission of the
 columns of a task by US-1570/L7.
 """
@@ -70,12 +74,7 @@ from waterfall.core.planning.carrying import (
     TASK_NOT_COMPLETED,
     bearing,
 )
-from waterfall.core.planning.entries import (
-    ONE_DAY,
-    PERMISSION_MISSING,
-    PLANNING_WRITE,
-    REMAINING_WRITE,
-)
+from waterfall.core.planning.entries import ONE_DAY
 from waterfall.core.planning.interface.facets import CellsPasted, FacetWrite, facets
 from waterfall.core.planning.interface.lines import (
     judge_line_creation,
@@ -97,13 +96,14 @@ from waterfall.core.planning.interface.nodes import (
     write_cell,
     write_creation,
 )
+from waterfall.core.planning.interface.paste_shown import matched, refuse_unserved, told
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
-    EXECUTION_COLUMNS,
     TASK_COLUMNS,
     given_cells,
     own_columns,
+    refuse_written,
 )
 from waterfall.core.planning.rescheduling import Named
 from waterfall.core.planning.scheduling import Duration
@@ -118,7 +118,6 @@ from waterfall.platform.errors import (
     STALE_LOCK_VERSION,
     VALIDATION_FAILED,
     FieldError,
-    ForbiddenError,
     NotFoundError,
     PreconditionFailedError,
     UnprocessableError,
@@ -136,6 +135,7 @@ if TYPE_CHECKING:
     from waterfall.core.planning.interface.facets import CellsJudged
     from waterfall.core.planning.interface.lines import LineJudged
     from waterfall.core.planning.interface.nodes import CreationJudged
+    from waterfall.core.planning.interface.paste_shown import PasteMatching, PasteShown
     from waterfall.core.planning.writing import Place, Write, Writer
     from waterfall.core.projects.interface import WorkBreakdownItem
     from waterfall.core.revisions.interface import StructureFacts
@@ -173,13 +173,14 @@ DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 class PasteBlock:
     """A block pasted: the node and the column it starts from, the cells of its rows.
 
-    ``removed`` the nodes a differential removes, which its tree does not hold and which its read
-    returns in their place; none for any other structure.
+    ``shown`` what its grid shows; ``removed`` the nodes a differential removes, which its tree
+    does not hold and which its read returns in their place; none for any other structure.
     """
 
     target_node_id: UUID
     target_column: NodeColumn
     rows: tuple[tuple[str, ...], ...]
+    shown: PasteShown
     removed: Collection[UUID] = ()
 
 
@@ -197,13 +198,15 @@ class PasteRefusal:
 class PastePlanned:
     """What a paste will write and refuse (``PastePlan``): the plan kept under ``paste_id``.
 
-    ``created`` counts the rows accepted that create a task, counted in ``accepted`` too.
+    ``created`` counts the rows accepted that create a task, counted in ``accepted`` too;
+    ``matching`` tells its headers, its columns and what a copy leaves (#5586).
     """
 
     paste_id: UUID
     accepted: int
     created: int
     rejected: tuple[PasteRefusal, ...]
+    matching: PasteMatching
 
 
 @dataclass(frozen=True, slots=True)
@@ -585,9 +588,12 @@ def _settled(board: _Board, row: _Row) -> _Outcome:
     return outcome
 
 
-def _encoded(rows: list[_Row], rejected: list[PasteRefusal]) -> JsonValue:
-    """Give the accepted rows and the refusals of a preview as the plan keeps them in JSON."""
+def _encoded(
+    rows: list[_Row], rejected: list[PasteRefusal], grid: dict[str, JsonValue]
+) -> JsonValue:
+    """Give the rows accepted, the refusals and what the grid showed as the plan keeps them."""
     return {
+        **grid,
         "rows": [
             {
                 "row": each.row,
@@ -664,18 +670,7 @@ def _refuse_task_columns(
     written: set[str] = set()
     for each in rows:
         written |= _task_columns(tree, target, each)
-    _refuse_written(written, permissions)
-
-
-def _refuse_written(written: set[str], permissions: Collection[str]) -> None:
-    """Refuse the columns of a task a block writes to whoever holds not the permission of each."""
-    asked = (
-        (PLANNING_WRITE, bool(written - EXECUTION_COLUMNS)),
-        (REMAINING_WRITE, bool(written & EXECUTION_COLUMNS)),
-    )
-    for permission, needed in asked:
-        if needed and permission not in permissions:
-            raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": permission})
+    refuse_written(written, permissions)
 
 
 def preview_paste(
@@ -687,9 +682,11 @@ def preview_paste(
 ) -> PastePlanned:
     """Judge a block of cells, and keep its plan (``previewPaste``).
 
-    Refused if the structure or the target node is unknown (404), the column is none of the facet's
-    (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or the block is wider than the columns from
-    the targeted one (422 ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then. The counter
+    Refused first in inserting or with rows copied (422 ``FIELD_NOT_ACCEPTED`` on ``/mode``,
+    ``/source``), then if the structure or the target node is unknown (404), the column is none of
+    the facet's (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or the block is wider than the
+    columns from the targeted one (422 ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then.
+    The plan keeps what the grid showed and the columns the block fills (``told``). The counter
     of the structure is read before its tree: a write between the two makes the plan stale, never
     the counter newer than the tree it judged. Each row is judged on the tree the rows accepted
     before it leave — written on a copy, never in the session —, as the confirmation judges it; a
@@ -705,6 +702,7 @@ def preview_paste(
     that covers one without being aimed at it never meets it: the tree it is written on does not
     hold it (#1278).
     """
+    refuse_unserved(block.shown)
     facts = facts_of(session, place, lock=False)
     if block.target_node_id in block.removed:
         return _refused_whole(session, place, block, facts, (writer, permissions))
@@ -712,6 +710,7 @@ def preview_paste(
     if block.target_node_id not in tree.nodes:
         raise NotFoundError(NOT_FOUND)
     columns = _columns_from(tree.nodes[block.target_node_id].kind, block)
+    matching = matched(columns, block.rows)
     ground = traced(Ground(session, place.project_id, tree, facts.is_main))
     held = (place, writer.act, facts.planning_start_on)
     board = _Board(
@@ -744,12 +743,12 @@ def preview_paste(
         user_account_id=_author(writer),
         target_node_id=block.target_node_id,
         target_column=block.target_column,
-        rows=_encoded(accepted, rejected),
+        rows=_encoded(accepted, rejected, told(block.shown, matching)),
         structure_lock_version=facts.lock_version,
     )
     kept = keep_plan(session, plan, writer.act.at)
     created = sum(each.creates for each in accepted)
-    return PastePlanned(kept.plan_id, len(accepted), created, tuple(rejected))
+    return PastePlanned(kept.plan_id, len(accepted), created, tuple(rejected), matching)
 
 
 def _columns_from(kind: str, block: PasteBlock) -> tuple[NodeColumn, ...]:
@@ -797,8 +796,9 @@ def _refused_whole(
     for cells in block.rows:
         given = {column for column, _ in given_cells(columns, cells)}
         written |= own_columns(given, is_task=kind == TASK)
-    _refuse_written(written, permissions)
+    refuse_written(written, permissions)
     refusal = PasteRefusal(0, block.target_column, PASTE_TARGET_REMOVED, {})
+    matching = matched(columns, block.rows)
     plan = PlanToKeep(
         project_id=place.project_id,
         revision_id=facts.revision_id,
@@ -806,11 +806,11 @@ def _refused_whole(
         user_account_id=_author(writer),
         target_node_id=block.target_node_id,
         target_column=block.target_column,
-        rows=_encoded([], [refusal]),
+        rows=_encoded([], [refusal], told(block.shown, matching)),
         structure_lock_version=facts.lock_version,
     )
     kept = keep_plan(session, plan, writer.act.at)
-    return PastePlanned(kept.plan_id, 0, 0, (refusal,))
+    return PastePlanned(kept.plan_id, 0, 0, (refusal,), matching)
 
 
 def _stale(current: int, kept: KeptPlan, confirmation: PasteConfirmation) -> None:

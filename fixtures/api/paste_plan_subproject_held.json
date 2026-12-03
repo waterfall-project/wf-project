@@ -7,6 +7,11 @@
     "created": 0,
     "rejected": [
       {"row":0,"column":"subproject","code":"SUBPROJECT_HAS_ACTUAL_COSTS","params":{"subproject":{"subproject_id":"01926f3a-7c00-7000-8000-000000000801","label":"Poste de commande"}}}
-    ]
+    ],
+    "headers": false,
+    "columns": [
+      {"column":"subproject"}
+    ],
+    "dropped": {"links":0,"provision_lines":0}
   }
 }

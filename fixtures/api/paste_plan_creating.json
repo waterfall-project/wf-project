@@ -7,6 +7,12 @@
     "created": 2,
     "rejected": [
       {"row":3,"column":"label","code":"VALIDATION_FAILED"}
-    ]
+    ],
+    "headers": false,
+    "columns": [
+      {"column":"label"},
+      {"column":"description"}
+    ],
+    "dropped": {"links":0,"provision_lines":0}
   }
 }

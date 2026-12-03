@@ -30,6 +30,8 @@ PLANS = {
     "paste_plan_amendment_target_removed",
     "paste_plan_creating",
     "paste_plan_creating_lines",
+    "paste_plan_kind_not_shown",
+    "paste_plan_partial_reading",
     "paste_plan_subproject_held",
     "paste_plan_unknown_category",
     "paste_plan_without_hours",
@@ -46,6 +48,9 @@ def test_the_rows_past_the_last_node_create_tasks_and_the_one_without_a_label_is
         "accepted": 3,
         "created": 2,
         "rejected": [REFUSED],
+        "headers": False,
+        "columns": [{"column": "label"}, {"column": "description"}],
+        "dropped": {"links": 0, "provision_lines": 0},
     }
     applied = fixture("paste_applied_creating")
     anchor, *created = cast("list[Node]", applied["nodes"])

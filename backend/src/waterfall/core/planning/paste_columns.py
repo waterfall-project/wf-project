@@ -7,10 +7,12 @@ Private to the planning: the paste judges a block against the columns of the nod
 
 from typing import TYPE_CHECKING
 
+from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE, REMAINING_WRITE
 from waterfall.core.planning.tree import LINE, TASK
+from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from waterfall.core.history.interface import NodeColumn
 
@@ -62,6 +64,21 @@ ALL_COLUMNS: tuple[NodeColumn, ...] = (*TASK_COLUMNS, *LINE_COLUMNS)
 def own_columns(columns: set[str], *, is_task: bool) -> set[str]:
     """Give the columns of a task's own among those a row writes: none on a node no task."""
     return columns & set(TASK_COLUMNS) if is_task else set()
+
+
+def refuse_written(written: set[str], permissions: Collection[str]) -> None:
+    """Refuse the columns of a task a block writes to whoever holds not the permission of each.
+
+    ``planning.write`` for the columns of a task's own, ``remaining.write`` for those of its
+    execution (403 ``PERMISSION_MISSING``, #2775, #2805), the planning's named first.
+    """
+    asked = (
+        (PLANNING_WRITE, bool(written - EXECUTION_COLUMNS)),
+        (REMAINING_WRITE, bool(written & EXECUTION_COLUMNS)),
+    )
+    for permission, needed in asked:
+        if needed and permission not in permissions:
+            raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": permission})
 
 
 def given_cells(

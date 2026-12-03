@@ -1,0 +1,16 @@
+{
+  "summary": "Deux lignes de devis du témoin, « Heures d'ingénierie » et « Heures de mise en service », copiées seules depuis la grille du devis et collées en insérant dans le planning, qui ne les montre pas : chacune est refusée, rien ne sera créé ; la copie porte les nœuds, non leur texte, et ne rapproche aucune colonne (WF-IHM-0180, #5587).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "paste_id": "01926f3a-7c00-7000-8000-000000000999",
+    "accepted": 0,
+    "created": 0,
+    "rejected": [
+      {"row":0,"code":"PASTE_KIND_NOT_SHOWN"},
+      {"row":1,"code":"PASTE_KIND_NOT_SHOWN"}
+    ],
+    "headers": false,
+    "columns": [],
+    "dropped": {"links":0,"provision_lines":0}
+  }
+}

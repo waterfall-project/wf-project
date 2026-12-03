@@ -2663,10 +2663,16 @@
       both kinds asks for both, and names `planning.write` first when neither is held.
       States what will be written and what will be refused, with the reason for each refusal;
       nothing is written at this stage (WF-IHM-0050). Once confirmed, the paste will write the
-      accepted lines and not the refused lines (`applyPaste`). The block fills, starting from
-      the target column, the columns of the facet of the target node in the order of
-      `NodeColumn` — the order of the grids (WF-PLA-0080, WF-DEV-0050) —, each line of the block
-      the node at the same distance below the target node: a non-empty cell that falls on a
+      accepted lines and not the refused lines (`applyPaste`). The request says what the grid
+      shows, and the service judges the block against it alone (`PastePreview`, #3339): the
+      mode, the grid, the language its cells are read in, the columns shown in their order on
+      the screen with their headers, and, in replacing, the rows shown from the active row and
+      whether the reading is partial — a sort, a search, a filter. In replacing, a block without
+      headers fills, starting from the target column, the columns shown that follow it, never
+      one the grid hides, and the order of `NodeColumn` decides nothing (#200); each line of the
+      block writes the row shown at the same distance from the active row, never a node the grid
+      does not show; the plan says which column of the grid each column of the block fills, and
+      names those it sets aside (`PastePlan.columns`). A non-empty cell that falls on a
       column that its line does not accept is refused,
       named by its line and its column (`PastePreview`), and the subproject of a line of a
       started or completed task does not leave a subproject that has received actual costs
@@ -2682,14 +2688,22 @@
       `PasteRejection`, on the first line of the block and the target column, with
       `PASTE_TARGET_REMOVED`, no line accepted or judged; the anchor is not carried over to
       the next node, which would write somewhere other than where the user clicked (#1361).
-      A line of the block that falls beyond the last node of the structure creates a node, a
-      sibling of that last node, of the kind of the target node, whose label is required — the
-      line without one is refused with `VALIDATION_FAILED`, `column` at `label` — and whose other
-      cells are judged as those of a node written; the plan counts these lines in `created`, and
-      in `accepted` too (`PastePreview`, `PastePlan`; decision of the user of 2026-11-08, #2559).
+      In replacing, a line of the block past the rows shown creates a node at the end of the
+      structure, a sibling of its last node, of the kind of the target node, whose label is
+      required — the line without one is refused with `VALIDATION_FAILED`, `column` at `label` —
+      and whose other cells are judged as those of a node written; the plan counts these lines
+      in `created`, and in `accepted` too (`PastePreview`, `PastePlan`; decision of the user of
+      2026-11-08, #2559, kept on 2026-12-03). Under a partial reading, where the end of the
+      structure is not on the screen, such a line is refused, alone, with `PASTE_ROW_NOT_SHOWN`.
       An estimate line so created is placed under the task that bears the last node, its parent;
       with no task to bear it — the last node being a task at the root — the whole line is
-      refused with `UNKNOWN_TASK`, `column` null (`PasteRejection`).
+      refused with `UNKNOWN_TASK`, `column` null (`PasteRejection`). In inserting, each line
+      creates a node below the active row, of the kind the grid enters, a first line read as
+      headers matching the columns by their headers (`PastePlan.headers`); rows copied from a
+      grid of the project (`PastePreview.source`) are copied whole, with their subordinates,
+      their lines and their internal links, what the copy leaves behind counted
+      (`PastePlan.dropped`), a row of a kind the grid does not show refused with
+      `PASTE_KIND_NOT_SHOWN` (WF-IHM-0180).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -2709,7 +2723,10 @@
           `creating_lines` a block of estimate lines whose lines beyond the last node create
           estimate lines, siblings of the last line: the one without a label and the one whose
           category is unknown are refused, each by its column (#2559, #2624; a counterfactual
-          variant, the structure of the witness ending on a milestone).
+          variant, the structure of the witness ending on a milestone), `partial_reading` a
+          block under a filter whose last line falls past the rows shown
+          (`PASTE_ROW_NOT_SHOWN`), `kind_not_shown` estimate lines copied alone and pasted in the
+          planning (`PASTE_KIND_NOT_SHOWN`; #5587).
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PastePlan }
@@ -2724,6 +2741,8 @@
                 $ref: ../../../fixtures/api/paste_plan_amendment_target_removed.json
               creating: { $ref: ../../../fixtures/api/paste_plan_creating.json }
               creating_lines: { $ref: ../../../fixtures/api/paste_plan_creating_lines.json }
+              partial_reading: { $ref: ../../../fixtures/api/paste_plan_partial_reading.json }
+              kind_not_shown: { $ref: ../../../fixtures/api/paste_plan_kind_not_shown.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
@@ -2731,14 +2750,19 @@
       '413': { $ref: ../components/responses.yaml#/PayloadTooLarge }
       '422':
         description: >-
-          Block wider than the columns of the facet starting from the target column
-          (`NodeColumn`): `PASTE_TOO_WIDE`, `params.max_columns` saying how many remain;
-          nothing is written (WF-IHM-0050).
+          Block without headers wider than the columns shown starting from the target column
+          (`PastePreview.shown_columns`): `PASTE_TOO_WIDE`, `params.max_columns` saying how many
+          remain; a block read with headers is never too wide, its unknown columns set aside and
+          named (`PastePlan.columns`). Or a copy whose revision or structure is not, or no
+          longer, of the project: `PASTE_SOURCE_UNKNOWN` (`source_unknown`; #5587). Or another
+          rule refused, as the common response `UnprocessableEntity` says. Nothing is written
+          (WF-IHM-0050).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               too_wide: { $ref: ../../../fixtures/api/paste_too_wide.json }
+              source_unknown: { $ref: ../../../fixtures/api/paste_source_unknown.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -2772,7 +2796,11 @@
       the following nodes, as the preview judged them (`PastePreview`, #1278); a plan whose
       target cell is on a removed node, refused whole (`PASTE_TARGET_REMOVED`), writes
       nothing, once confirmed: the counter of the structure does not move forward, and the
-      refusal is stated again (#1361). The accepted lines beyond the last node of the structure
+      refusal is stated again (#1361). The plan keeps what its preview was told and decided —
+      the mode, the grid, the language of the cells, the matching of the columns and the source
+      —, and the confirmation judges the lines again on them, whatever the grid shows since
+      (`PastePreview`, `PastePlan`; #5586). The accepted lines that create a node — past the
+      rows shown in replacing, every line in inserting, the copies of the nodes of a source —
       create their nodes, judged again like the others; the nodes created are among the nodes
       written (`nodes`), at their first version, and no other field says them. The paste is one
       entry of the history (`UndoneKind.paste`): its undo deletes the nodes it created and its

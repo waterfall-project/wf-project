@@ -42,6 +42,21 @@ def who(stage: Scene, realm: TestRealm) -> Person:
     return signed_in(stage, realm)
 
 
+SHOWN = {
+    "mode": "replace",
+    "grid": "planning",
+    "language": "fr",
+    "shown_columns": [{"column": "label", "header": "Libellé"}],
+}
+"""What a grid shows, sent with every block (US-3950/L1): the service keeps it, and still fills
+the columns of the facet from the targeted one."""
+
+
+def block(node_id: str, column: str, rows: list[list[str]], **shown: Any) -> dict[str, Any]:
+    """Give the request of a block pasted on a cell, with what its grid shows (``PastePreview``)."""
+    return {**SHOWN, **shown, "target_node_id": node_id, "target_column": column, "rows": rows}
+
+
 def preview(
     tree: Tree,
     target: dict[str, Any],
@@ -50,7 +65,7 @@ def preview(
     who: Person | None = None,
 ) -> Any:
     """Preview a block pasted on a cell of a task; give the answer."""
-    sent = {"target_node_id": target["node_id"], "target_column": column, "rows": rows}
+    sent = block(target["node_id"], column, rows)
     headers = (who or tree.stage.manager).headers
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=headers, json=sent)
 
