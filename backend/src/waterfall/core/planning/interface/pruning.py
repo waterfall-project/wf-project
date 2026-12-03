@@ -168,7 +168,7 @@ def pruned_designations(
         read_side(session, project_id, main_id),
         read_side(session, project_id, structure_id),
     )
-    gap = designated(main, structure)
+    gap = designated(main, structure, partial=True)
     removed = _links_held(gap.links_removed, structure)
     successors = {after for _, after in (*gap.links_added, *gap.links_changed, *removed)}
     return PrunedDesignations(

@@ -149,13 +149,18 @@ def value_of(side: Side, lineage: UUID, name: str) -> object:
     return tuple(getattr(task, column) for column in COLUMNS[name])
 
 
-def _named_fields(base: Side, structure: Side, lineage: UUID) -> frozenset[str]:
+def _named_fields(
+    base: Side, structure: Side, lineage: UUID, *, partial: bool = False
+) -> frozenset[str]:
     """Name the fields a structure changes of a task of its base.
 
-    A summary's mode, duration and dates are derived; an automatic task's dates are computed.
+    A summary's mode, duration and dates are derived; an automatic task's dates are computed. In a
+    structure that holds only part of the tasks of its base — an own estimate pruned (``partial``)
+    —, a summary of the base is held without the subtasks it does not designate, its derived
+    fields as the base computed them: they are not compared either (#5523).
     """
     task = structure.task(lineage)
-    derived = structure.is_summary(lineage)
+    derived = structure.is_summary(lineage) or (partial and base.is_summary(lineage))
     names = [
         name
         for name in FIELDS
@@ -190,16 +195,18 @@ class Gap:
     links_changed: frozenset[Pair]
 
 
-def designated(base: Side, structure: Side) -> Gap:
+def designated(base: Side, structure: Side, *, partial: bool = False) -> Gap:
     """Give what a structure designates: its gap to its base, by the lineage (WF-REV-0100).
 
     Computed on demand, never kept; the same for a differential and for the main structure, whose
-    gap to the base of a differential is what it has received since.
+    gap to the base of a differential is what it has received since. ``partial`` for an own
+    estimate pruned, read against the main structure it is exact against: it holds only part of
+    its tasks (#5523).
     """
     changed = {
         lineage: found
         for lineage in structure.tasks
-        if base.has(lineage) and (found := _named_fields(base, structure, lineage))
+        if base.has(lineage) and (found := _named_fields(base, structure, lineage, partial=partial))
     }
     return Gap(
         added=frozenset(each for each in structure.tasks if not base.has(each)),

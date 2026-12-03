@@ -22,7 +22,7 @@ from uuid import UUID, uuid4
 import pytest
 from amendments_support import listed, on, opened_amendment
 from estimate_support import Costing, Lines, costing
-from history_support import link
+from history_support import delete, link
 from merges_support import AT_ONCE, client, merged
 from nodes_support import Tree, mark
 from own_estimates_support import held_lines, held_tasks
@@ -469,3 +469,36 @@ def test_an_own_estimate_that_designates_nothing_keeps_nothing_once_pruned(
     assert held_tasks(project, UUID(second["structure_id"])) == set()
     assert _abandoned(project, second["structure_id"]) == ()
     assert on(project.tree, second["structure_id"]).items() == []
+
+
+def test_a_summary_kept_as_the_end_of_a_link_is_presented_unchanged_once_pruned(
+    api: ContractClient, project: Costed
+) -> None:
+    # #5523: in the main structure, the summary ``Lot`` spans ``Pose``, of two days, and
+    # ``Reprise``, of five; the own estimate abandons ``Reprise`` and links the task it adds after
+    # ``Lot``. Pruned, it keeps ``Lot`` — the end of its link, the parent of what it abandons —
+    # without ``Pose``, which it does not designate: a leaf there, its duration that of ``Pose``
+    # alone, which the own estimate computed. ``Lot`` is presented
+    # unchanged, its derived fields — duration, dates — not compared with those the main structure
+    # computed, in the marked revision and in its copy.
+    tree, who = project.tree, project.stage.manager
+    lot = tree.made("Lot")
+    for label, days in (("Pose", "2"), ("Reprise", "5")):
+        duration = {"value": days, "unit": "d"}
+        tree.made(label, parent_id=lot["node_id"], task={"duration": duration})
+    risk = Risks(api, project).declared("0.5")
+    own_id = risk["structure_id"]
+    own = on(project.tree, own_id)
+    added = own.made(ADDED)
+    answer = link(own, added, who, labelled(own.items())["Lot"])
+    assert answer.status_code == 200, answer.text
+    gone = delete(own, labelled(own.items())["Reprise"], who)
+    assert gone.status_code == 200, gone.text
+    mark(project.stage, {"revision_id": str(project.revision_id)})
+    assert held_tasks(project, UUID(own_id)) == {"Lot", ADDED}
+    read = labelled(on(project.tree, own_id).items())
+    assert (read["Lot"]["difference"], read["Lot"]["changes"]) == ("unchanged", [])
+    assert (read[ADDED]["difference"], read["Reprise"]["difference"]) == ("added", "removed")
+    _, copy = _opened(api, project, own_id)
+    copied = labelled(copy.items())
+    assert (copied["Lot"]["difference"], copied["Lot"]["changes"]) == ("unchanged", [])
