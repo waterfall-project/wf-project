@@ -1,7 +1,7 @@
 ---
 id: EP-29
 titre: Les habilitations et les comptes suivent la spécification 1.0.7 — le référentiel sous permission, la visibilité d'un projet, le catalogue, les chefs de projet, les administrateurs, le lien de mot de passe
-statut: en cours
+statut: livré
 depend_de: EP-08
 famille: front, back
 issue: 5383
