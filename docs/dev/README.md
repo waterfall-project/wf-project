@@ -621,10 +621,27 @@ which outlives the screen — a rule without exception rather than a write to ju
 click is judged by its gesture, which begins when the pointer goes down or a key is pressed: it
 waits for the writes still under way and for those that left since the start of the gesture, even
 already answered — the cell committed when the pointer goes down on the link, whose lost session
-answers before the click, holds that click. Only the last held click is redone; a screen left
-releases its writes, which hold nothing of the next screen. Not held: a programmatic navigation
-(`router.push`), « Back » and « Forward » of the browser, a link that opens elsewhere — another tab,
-modifier key, download, another site. « Back » and « Forward » change the address at once, but since
+answers before the click, holds that click. Only the last held click on a link is redone; a screen
+left releases its writes, which hold nothing of the next screen. The navigations the screen asks
+itself — sort, search, filter, page, through `request` of `usePendingAddress`
+(`components/grid/pending-address.tsx`) — are held likewise, by the same judgement of the gesture
+(`heldClick`, US-3900, FGR-04): a cell committed when the pointer goes down on the heading of a sort,
+the page is read sorted only once the write has answered, the row read again carrying the version it
+gave it. All those held leave, in the order asked, each composed on the one before; none leaves if
+the address changed otherwise than by them — « Back » —, nor if the screen that shares the address
+(`PendingAddress`) is gone — the menu or the dialog that asked it may be. The address is taken as
+asked only on the actual departure (`ask`): a navigation held then refused leaves nothing asked, and
+the filter bar shows no filter that no reading followed; an entry made while it is held counts it as
+under way, and survives its arrival (`useDatedState`). Its wait is also a `startTransition(async …)`:
+towards « Back », it behaves like the awaited write of a click (below). Not held: a programmatic
+navigation outside `request` (a direct `router.push`), « Back » and « Forward » of the browser, a link
+that opens elsewhere — another tab, modifier key, download, another site. The tab closed or reloaded
+is no navigation of the front: as long as a write is under way — a cell still queued behind the
+write of its row included —, the browser asks to confirm it, by its own prompt (`beforeunload`,
+US-3900, FGR-08). One listener for the page, set by the shell (`useNavigationHold`), which follows
+`writesHeld` and `onWritesHeld` of `held-writes.ts`, and only while a write is under way: a page that
+listens to `beforeunload` is kept out of the history cache by some browsers; a released write — its
+screen gone — does not hold it. « Back » and « Forward » change the address at once, but since
 Next 16.4 the router shows the entry found again only once the action under way has answered
 (vercel/next.js#99612, entry of 16.4.0): `runAction`
 (`next/dist/client/components/app-router-instance.js`) now applies the state of the traversal in the

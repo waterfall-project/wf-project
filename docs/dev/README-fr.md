@@ -626,11 +626,29 @@ dans le panneau des tâches de la coquille, qui survit à l'écran — une règl
 qu'une écriture à juger une à une. Le clic se juge par son geste, qui commence quand le pointeur
 descend ou qu'une touche est pressée : il attend les écritures encore en cours et celles parties
 depuis le début du geste, même déjà répondues — la cellule validée quand le pointeur descend sur le
-lien, dont la session perdue répond avant le clic, retient ce clic. Seul le dernier clic retenu est
-refait ; un écran quitté libère ses écritures, qui ne retiennent rien de l'écran suivant. Ne sont
-pas retenus : une navigation programmatique (`router.push`), « Précédent » et « Suivant » du
-navigateur, un lien qui ouvre ailleurs — autre onglet, touche de modification, téléchargement, autre
-site. « Précédent » et « Suivant » changent l'adresse aussitôt, mais depuis Next 16.4 le routeur ne
+lien, dont la session perdue répond avant le clic, retient ce clic. Seul le dernier clic retenu sur
+un lien est refait ; un écran quitté libère ses écritures, qui ne retiennent rien de l'écran suivant.
+Les navigations que l'écran demande lui-même — tri, recherche, filtre, page, par `request` de
+`usePendingAddress` (`components/grid/pending-address.tsx`) — sont retenues de même, par le même
+jugement du geste (`heldClick`, US-3900, FGR-04) : une cellule validée quand le pointeur descend sur
+l'en-tête d'un tri, la page n'est lue triée qu'une fois l'écriture répondue, la ligne relue portant la
+version qu'elle lui a donnée. Toutes celles retenues partent, dans l'ordre demandé, chacune composée
+sur la précédente ; aucune ne part si l'adresse a changé autrement que par elles — « Précédent » —, ni
+si l'écran qui partage l'adresse (`PendingAddress`) est parti — le menu ou le dialogue qui l'a
+demandée peut l'être. L'adresse n'est tenue pour demandée qu'au départ réel (`ask`) : une navigation
+retenue puis refusée ne laisse rien de demandé, et la barre des filtres ne montre aucun filtre
+qu'aucune lecture n'a suivi ; une saisie faite pendant qu'elle est retenue la compte en route, et
+survit à son arrivée (`useDatedState`). Son attente est aussi une `startTransition(async …)` : vis-à-vis
+de « Précédent », elle se comporte comme l'écriture attendue d'un clic (ci-dessous). Ne sont pas
+retenus : une navigation programmatique hors de `request` (`router.push` direct), « Précédent » et
+« Suivant » du navigateur, un lien qui ouvre ailleurs — autre onglet, touche de modification,
+téléchargement, autre site. L'onglet fermé ou rechargé n'est pas une navigation du front : tant
+qu'une écriture est en cours — une cellule encore en file derrière l'écriture de sa ligne comprise —,
+le navigateur demande de le confirmer, par sa propre invite (`beforeunload`, US-3900, FGR-08). Un seul
+écouteur pour la page, posé par la coquille (`useNavigationHold`) qui suit `writesHeld` et
+`onWritesHeld` de `held-writes.ts`, et seulement pendant qu'une écriture est en cours : une page qui
+écoute `beforeunload` est tenue hors du cache de l'historique par certains navigateurs ; une écriture
+libérée — son écran parti — ne la retient pas. « Précédent » et « Suivant » changent l'adresse aussitôt, mais depuis Next 16.4 le routeur ne
 montre l'entrée retrouvée qu'une fois répondue l'action en cours (vercel/next.js#99612, entrée de la
 16.4.0) : `runAction` (`next/dist/client/components/app-router-instance.js`) applique désormais
 l'état de la traversée dans la transition qu'ouvre `traverse`, où la 16.3 l'appliquait une
