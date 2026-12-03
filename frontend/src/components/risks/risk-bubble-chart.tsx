@@ -110,7 +110,8 @@ function bubbleSize(amount: string, largest: number): number {
  * matrix classes it (WF-RIS-0080) — the axis starts there.
  */
 function ordinateOf(ratio: string, lowest: Level | undefined): string {
-  return ratio.startsWith("-") ? (lowest?.lower ?? "0") : ratio;
+  // The sign of the number, not of its text: a share written « -0.0000 » is nought, not an opportunity.
+  return Number(ratio) < 0 ? (lowest?.lower ?? "0") : ratio;
 }
 
 /** The bounds of a level on an axis that ends at `top`: its lower bound, its upper one or `top`. */

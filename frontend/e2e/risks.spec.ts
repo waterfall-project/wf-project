@@ -124,12 +124,13 @@ test("shows the trend of a risk by an icon with its name, and sorts and filters 
     }),
   ).toHaveCount(0);
   await grid.getByRole("columnheader", { name: "Tendance" }).getByRole("button").click();
-  await expect(page).toHaveURL(`${RISKS}?sort_by=trend&sort_order=asc`, { timeout: WORKING });
+  const asked = () => Object.fromEntries(new URL(page.url()).searchParams);
+  await expect.poll(asked, { timeout: WORKING }).toEqual({ sort_by: "trend", sort_order: "asc" });
   await openFilters(page);
   await pick(page, "Filtrer par tendance", "En hausse");
-  await expect(page).toHaveURL(`${RISKS}?sort_by=trend&sort_order=asc&trends=up`, {
-    timeout: WORKING,
-  });
+  await expect
+    .poll(asked, { timeout: WORKING })
+    .toEqual({ sort_by: "trend", sort_order: "asc", trends: "up" });
 });
 
 test("draws the matrix at once over the whole width between the cards and the grid, the count of each cell in a table under it, the page scrolling to the foot of the grid at 768 high @shared [WF-IHM-0070-A] [US-3810]", async ({
@@ -151,8 +152,10 @@ test("draws the matrix at once over the whole width between the cards and the gr
   expect(shown.y).toBeGreaterThan(cardsBox.y + cardsBox.height - 1);
   expect(shown.y + shown.height).toBeLessThan(registerBox.y + 1);
   // The drawing fills the card, within its padding (20 points each side, and its border): it is
-  // as wide as the register less that.
-  expect((await boxOf(drawing)).width).toBeGreaterThan(registerBox.width - CARD_FRAME - 1);
+  // as wide as the pane the register is shown in less that — not the register itself, which the
+  // columns of fixed width, the trend among them (US-3160), make wider than the pane: it scrolls.
+  const paneBox = await boxOf(grid.locator(".."));
+  expect((await boxOf(drawing)).width).toBeGreaterThan(paneBox.width - CARD_FRAME - 1);
   // At 768 high the page scrolls to reach the bottom of the grid: its total row is in view then.
   await page.setViewportSize({ width: 1366, height: 768 });
   // The page really scrolls at that height: its content is taller than the window.
