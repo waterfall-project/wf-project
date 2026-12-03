@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -258,6 +258,24 @@ describe("the cells Rôle and Catégorie entered by the search of the picker", (
     expect(screen.queryByRole("combobox", { name: "Rôle" })).toBeNull();
     expect(cell(LABOUR, "resource_role")).toHaveTextContent(before);
     expect(written(client)).toEqual([]);
+  });
+
+  it("does not validate the value held on the Enter of a composition, which ends it [WF-IHM-0040-A] [US-3930]", async () => {
+    // #5608: the cell editor guarded that Enter, the picker did not.
+    const client = serve();
+    render(grid());
+    cell(LABOUR, "resource_role").focus();
+    await userEvent.keyboard("{Enter}{ArrowDown}{ArrowDown}{Enter}");
+    const search = screen.getByRole("combobox", { name: "Rôle" });
+    expect(screen.queryByRole("listbox", { name: "Rôle" })).toBeNull();
+    fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+    expect(screen.getByRole("group", { name: "Rôle" })).toBeInTheDocument();
+    expect(written(client)).toEqual([]);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("group", { name: "Rôle" })).toBeNull();
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
   });
 
   it("falls back on the native list, « Aucun » among its choices, where the reference data are not whole [US-3660] [WF-IHM-0040-A]", async () => {
