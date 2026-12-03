@@ -133,6 +133,17 @@ Reportée d'EP-32 le 2026-11-23 (arbitrage de l'utilisateur), relevée à la rev
   en tête et suite finale » pose un lien qui traverse les lignes montrées, et les deux tests du
   clavier depuis `td[data-run]` sont renommés
 
+Constats de la livraison tranchés par l'auteur le 2026-12-03 (un lot ajouté) :
+
+- US-3920/L1b #5552 — #5539 : « Précédent » vers un tri ou une recherche d'une grille restée
+  montée pourrait ne pas relire, le défaut de FPL-03 par un autre chemin. Prouvé d'abord par un e2e
+  contre le service ; s'il échoue, la grille montée relit sur une traversée (décision 8) ;
+- #5544, #5545 — deux tests `[US-3910]` du back (`closed_again` de `moveNodes`, `write_lines` sans
+  frère décalé), ajoutés par US-3910/L1 #5449 avant sa PR, sinon par US-3910/L3 #5451 ;
+- #5550 — deux tests d'US-3940 rendus plus fidèles par ce lot avant sa PR, sinon clos sans suite ;
+- acceptés sans code : #5534 (la valeur finale prouvée par le test du hook, le faux back servant
+  les exemples du contrat) et #5540 (une relecture rare, documentée dans `return-reading.ts`).
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration : la saisie en grille est du front,
