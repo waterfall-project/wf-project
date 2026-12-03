@@ -169,8 +169,9 @@ test("a block of three rows and four columns pasted from a spreadsheet produces 
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("3 lignes seront écrites.");
   await expect(dialog).toContainText("Aucune ligne n’est refusée.");
-  // The block as copied, from the node and the column of the active cell.
-  expect(argumentsWith(posted, "target_column")?.[1]).toEqual({
+  // The block as copied, from the node and the column of the active cell (the request also names
+  // what the grid shows, US-3950).
+  expect(argumentsWith(posted, "target_column")?.[1]).toMatchObject({
     target_node_id: AMENDMENT.node,
     target_column: "label",
     rows: AMENDMENT_BLOCK,
@@ -221,7 +222,7 @@ test("a block whose cell names an unknown category is sent as copied for the ser
   const dialog = page.getByRole("dialog", { name: "Coller depuis un tableur" });
   await expect(dialog).toContainText("lignes seront écrites.");
   // The front judges nothing of the block: the unknown category leaves as it was copied.
-  expect(argumentsWith(posted, "target_column")?.[1]).toEqual({
+  expect(argumentsWith(posted, "target_column")?.[1]).toMatchObject({
     target_node_id: OWN.node,
     target_column: "label",
     rows: unknown,
