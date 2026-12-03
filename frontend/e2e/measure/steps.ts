@@ -39,7 +39,7 @@ import { type Browser, expect, type Locator, type Page, type Request } from "@pl
 import { ESTIMATE_SEARCH, ESTIMATE_SORT } from "../../bench/screens";
 import { LOADED } from "../bounds";
 import { pick } from "../check-menu";
-import { columnsOf } from "../columns";
+import { columnsOf, showColumns } from "../columns";
 import { scrollToPosition } from "../scroll";
 import { type Person, signIn } from "../service/realm";
 import { isServerAction } from "../server-action";
@@ -290,6 +290,9 @@ export async function targets({ page, requests }: Player, count: number): Promis
   await page.goto(address(PLANNING));
   await usableAt(page, PLANNING.grid, LOADED);
   const grid = page.getByRole("treegrid", { name: PLANNING.grid });
+  // The planning opens on the columns of use alone (US-3720): the status icon of a task, « Non
+  // démarrée », is read in the column « Avancement », which the user shows to read it.
+  await showColumns(page, ["Avancement"]);
   const at = await planningColumns(page);
   const rows = Number(await grid.getAttribute("aria-rowcount")) - 2;
   const found: Target[] = [];
