@@ -68,6 +68,19 @@ const PREFERENCES = {
   ],
 };
 const planning = example("nodes_planning") as NodeList;
+const SHOWN_COLUMNS = [
+  { column: "scheduling_mode", header: "Mode de planification" },
+  { column: "label", header: "Libellé" },
+  { column: "duration", header: "Durée" },
+  { column: "start", header: "Début" },
+  { column: "finish", header: "Fin" },
+  { column: "predecessors", header: "Prédécesseurs" },
+];
+
+/** The bodies the fake back received on the preview. */
+function bodies(client: FakeClient): unknown[] {
+  return client.calls.filter((call) => call.route === PREVIEW).map((call) => call.body);
+}
 
 /**
  * A refusal of the server for a state or a conflict: the problem an example of the contract states.
@@ -92,15 +105,15 @@ function serve(answers: FakeAnswers, timing: FakeTiming = {}): FakeClient {
 }
 
 /** The grid of the planning, entered, with undo and redo wired. */
-function grid(locale: "fr" | "en" = "fr", structure = STRUCTURE) {
+function grid(locale: "fr" | "en" = "fr", structure = STRUCTURE, search?: string) {
   return (
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
       <PlanningGrid
         nodes={planning}
         structure={structure}
         structureVersion={1}
-        filters={{ kinds: ["task"] }}
-        query={NO_QUERY}
+        filters={search === undefined ? { kinds: ["task"] } : { kinds: ["task"], search }}
+        query={search === undefined ? NO_QUERY : { ...NO_QUERY, search }}
         preferences={PREFERENCES}
         undoable
         editable
@@ -370,6 +383,38 @@ describe("a block pasted on the grid of the planning, judged by the server", () 
         { paste_id: "01926f3a-7c00-7000-8000-000000000991", confirmed: true, lock_version: 1 },
       ]);
     });
+  });
+
+  it("asks the preview for exactly what the planning shows, without a source, its reading whole [US-3950]", async () => {
+    const client = serve({ [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" });
+    render(grid());
+    await focusLabel();
+    await userEvent.paste("a\nb\n");
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(bodies(client)).toEqual([
+      {
+        mode: "replace",
+        grid: "planning",
+        language: "fr",
+        shown_columns: SHOWN_COLUMNS,
+        target_rows: [planning.items[0]?.node_id, planning.items[1]?.node_id],
+        partial_reading: false,
+        target_node_id: planning.items[0]?.node_id,
+        target_column: "label",
+        rows: [["a"], ["b"]],
+      },
+    ]);
+  });
+
+  it("tells the server that the reading is partial when a search narrows the planning [US-3950]", async () => {
+    const client = serve({ [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" });
+    render(grid("fr", STRUCTURE, "étude"));
+    await focusLabel();
+    await userEvent.paste("a\nb\n");
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(bodies(client)).toEqual([
+      expect.objectContaining({ grid: "planning", partial_reading: true }),
+    ]);
   });
 
   it("reads the page anew when the plan applied creates tasks, which the answer carries [WF-IHM-0050-A]", async () => {
