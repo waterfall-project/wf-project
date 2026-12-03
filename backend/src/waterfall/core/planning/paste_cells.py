@@ -6,23 +6,18 @@ Private to the planning: the paste reads each cell of a row on a task into what 
 sends (``TaskEntry``), or says why it is refused — a computed value, a column the task does not
 bear, a value that is no number, no date, no mode, no element of the work breakdown (WF-IHM-0050).
 Moved out of ``interface/paste.py`` by US-3950/L2, which the columns shown made too long; the
-reading in the language of the user comes with US-3960.
+reading in the language of the user is ``cell_reading`` (US-3960).
 """
 
-import re
 from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from waterfall.core.planning.cell_reading import Unread, read_date, read_duration, read_mode
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.nodes import InstantSent
 from waterfall.core.planning.paste_columns import TASK_COLUMNS
 from waterfall.core.planning.paste_matching import NOT_CARRIED
-from waterfall.core.planning.scheduling import Duration
-from waterfall.core.planning.tables import DURATION_UNITS
 from waterfall.core.projects.interface import work_breakdown_items
-from waterfall.platform.errors import VALIDATION_FAILED
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -34,16 +29,11 @@ if TYPE_CHECKING:
     from waterfall.core.projects.interface import WorkBreakdownItem
 
 COMPUTED_VALUE = "COMPUTED_VALUE"
-NUMBER_INVALID = "NUMBER_INVALID"
-DATE_INVALID = "DATE_INVALID"
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 UNKNOWN_WORK_BREAKDOWN_ITEM = "UNKNOWN_WORK_BREAKDOWN_ITEM"
 LABEL_LENGTH = 300
 # The columns the server computes for a task.
 COMPUTED = frozenset({"physical_progress", "total_float", "is_critical"})
-MODES = ("automatic", "manual")
-DURATION = re.compile(r"([0-9]+(?:[.,][0-9]+)?)\s*([a-z]+)?")
-DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,28 +44,21 @@ class CellFault:
     params: Mapping[str, Any]
 
 
-def _duration(text: str, unit: str) -> Duration | CellFault:
-    """Read a duration: a number, then its unit if it names one, the task's own by default."""
-    found = DURATION.fullmatch(text)
-    if found is None:
-        return CellFault(NUMBER_INVALID, {})
-    named = found.group(2) or unit
-    if named not in DURATION_UNITS:
-        return CellFault(VALIDATION_FAILED, {})
-    return Duration(Decimal(found.group(1).replace(",", ".")), named)
+def _fault(unread: Unread) -> CellFault:
+    """Give the refusal of a cell its reading gave, with the code that tells its motive."""
+    return CellFault(unread.code, {})
 
 
-def _day(text: str) -> InstantSent | CellFault:
-    """Read a day written ``YYYY-MM-DD``; the hours are the calendar's to complete."""
-    if DAY.fullmatch(text) is not None:
-        try:
-            return InstantSent(date.fromisoformat(text))
-        except ValueError:
-            pass
-    return CellFault(DATE_INVALID, {})
+def _timed(column: NodeColumn, text: str, language: str) -> dict[str, Any] | CellFault:
+    """Read the cell of the duration or of a date of a task, as the same text typed is read."""
+    if column == "duration":
+        duration = read_duration(text, language)
+        return _fault(duration) if isinstance(duration, Unread) else {column: duration}
+    day = read_date(text)
+    return _fault(day) if isinstance(day, Unread) else {column: InstantSent(day)}
 
 
-def _plain(column: NodeColumn, text: str) -> dict[str, Any] | CellFault | None:
+def _plain(column: NodeColumn, text: str, language: str) -> dict[str, Any] | CellFault | None:
     """Read the cell of a column of text: the label, the description, the mode; none for another."""
     if column == "label":
         if len(text) > LABEL_LENGTH:
@@ -84,18 +67,18 @@ def _plain(column: NodeColumn, text: str) -> dict[str, Any] | CellFault | None:
     if column == "description":
         return {"description": text}
     if column == "scheduling_mode":
-        if text.lower() not in MODES:
-            return CellFault(VALIDATION_FAILED, {})
-        return {"scheduling_mode": text.lower()}
+        mode = read_mode(text, language)
+        return _fault(mode) if isinstance(mode, Unread) else {"scheduling_mode": mode}
     return None
 
 
 def read_cell(
-    column: NodeColumn, text: str, unit: str, items: Mapping[str, list[WorkBreakdownItem]]
+    column: NodeColumn, text: str, language: str, items: Mapping[str, list[WorkBreakdownItem]]
 ) -> dict[str, Any] | CellFault:
     """Read the cell of a column into what the entry of a cell sends, or say why it is refused.
 
-    ``unit`` is the task's unit of duration, ``items`` the elements of the work breakdown by label.
+    ``language`` is the one the user reads the cell in (``PastePreview.language``), ``items`` the
+    elements of the work breakdown by label.
     A column no write of a paste carries is refused here too, though the block sets it aside
     before (``paste_matching.filled``).
     """
@@ -103,7 +86,7 @@ def read_cell(
         return CellFault(FIELD_NOT_ACCEPTED, {})
     if column in COMPUTED:
         return CellFault(COMPUTED_VALUE, {})
-    plain = _plain(column, text)
+    plain = _plain(column, text, language)
     if plain is not None:
         return plain
     if column == "work_breakdown":
@@ -111,8 +94,7 @@ def read_cell(
         if len(found) != 1:
             return CellFault(UNKNOWN_WORK_BREAKDOWN_ITEM, {})
         return {f"{found[0].kind}_id": found[0].item_id}
-    read = _duration(text, unit) if column == "duration" else _day(text)
-    return read if isinstance(read, CellFault) else {column: read}
+    return _timed(column, text, language)
 
 
 def items_by_label(session: Session, project_id: UUID) -> dict[str, list[WorkBreakdownItem]]:

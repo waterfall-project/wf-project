@@ -420,7 +420,7 @@ du contrat.
 
 ## US-3960 — Une cellule collée se lit comme le même texte tapé, dans la langue de l'utilisateur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-INTF-0180, close par EP-07, en renvoi)
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5567

@@ -101,7 +101,7 @@ def test_a_block_previewed_then_confirmed_writes_its_rows_in_one_operation_and_o
     block = [
         ["Études de détail", "Les calculs", "", ""],
         ["Note de calcul", "", "automatic", "2,5 h"],
-        ["Travaux de câblage", "Le poste", "automatic", "3 w"],
+        ["Travaux de câblage", "Le poste", "automatic", "3 sem"],
     ]
     plan = planned(tree, study, "label", block, who)
     assert (plan["accepted"], plan["rejected"]) == (3, [])
@@ -245,7 +245,7 @@ def test_the_values_that_are_no_date_no_mode_nor_label_are_refused_by_their_reas
         ["", "", "hybrid"],
         ["x" * 301],
         ["", "", "", "3 parsecs"],
-        ["", "", "", "", "11/05/2026"],
+        ["", "", "", "", "demain"],
     ]
     plan = planned(tree, task, "label", block, who)
     assert plan["accepted"] == 0

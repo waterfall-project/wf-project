@@ -223,7 +223,7 @@ REFUSED = [
     ("material", "quantity", "abc", "NUMBER_INVALID"),
     ("material", "quantity", "-1", "VALUE_OUT_OF_RANGE"),
     ("material", "payment_delay_days", "1,5", "NUMBER_INVALID"),
-    ("material", "payment_delay_days", "-3", "VALUE_OUT_OF_RANGE"),
+    ("material", "payment_delay_days", "-3", "NUMBER_INVALID"),
     ("material", "label", "x" * 301, "VALUE_TOO_LONG"),
 ]
 
