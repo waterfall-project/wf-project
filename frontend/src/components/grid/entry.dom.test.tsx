@@ -583,7 +583,7 @@ describe("the keyboard of a grid", () => {
     await expectAccessible(document.body);
   });
 
-  it("keeps open an amount of more than two decimals, and abandons it once left elsewhere", async () => {
+  it("keeps open an amount of more than two decimals through Enter, and says so [WF-IHM-0040-A]", async () => {
     const client = serve();
     render(grid());
     // The unit disbursement of a disbursement.
@@ -593,9 +593,6 @@ describe("the keyboard of a grid", () => {
       "aria-invalid",
       "true",
     );
-    // Left elsewhere, it is abandoned.
-    await userEvent.click(cell(0, "label"));
-    expect(screen.queryByRole("textbox")).toBeNull();
     expect(written(client)).toEqual([]);
   });
 

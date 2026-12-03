@@ -10,7 +10,10 @@
  * from when Tab went along it —; Tab validates it and goes to the next cell that takes an entry,
  * Shift+Tab to the one before, traversing the computed cells; Escape abandons it, the cell left
  * as it was. Leaving it otherwise — a click elsewhere — validates it where it is, or abandons it
- * when it holds no number of the language.
+ * when it cannot be validated: the cell goes back to its value, the focus is not held, and the
+ * history of the messages notes the abandon with the text typed and why it was not taken (#4438).
+ * Enter during a composition of characters — a dead key, an input method — ends the composition,
+ * it validates nothing.
  */
 "use client";
 
@@ -18,11 +21,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 
 import { useCurrency } from "@/currency/context";
+import { noteMessage } from "@/components/notices/message-history";
+import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { typePadDecimal } from "@/i18n/format";
 
-import { type EntryProblem, firstChoice, takesPadDecimal } from "./cell-values";
+import { type EntryProblem, firstChoice, parsedEntry, takesPadDecimal } from "./cell-values";
 import { type Choice, type EntryKind, formatCell } from "./columns";
 import type { CellDraft } from "./grid-keyboard";
 import { PickerEditor } from "./picker-editor";
@@ -35,6 +40,11 @@ export type EntryMove = "down" | "next" | "previous" | "none";
 
 /** What a key asks of an entry: to validate it and go somewhere, to abandon it, or nothing. */
 function keyMove(event: KeyboardEvent): EntryMove | "abandon" | undefined {
+  // The Enter that ends a composition of characters (a dead key, an input method) validates
+  // nothing: the browser reports it as composing.
+  if (event.key === "Enter" && event.nativeEvent.isComposing) {
+    return undefined;
+  }
   switch (event.key) {
     case "Escape":
       return "abandon";
@@ -85,6 +95,37 @@ function inputModeOf(kind: EntryKind): "numeric" | "decimal" | undefined {
   }
 }
 
+/**
+ * Why the text of an entry was not validated, as a sentence — with an example of the form, for a
+ * number — : what the field names as its description, and what the history notes of an abandon.
+ */
+function useProblemText(): (problem: EntryProblem, kind: EntryKind) => string {
+  const t = useTranslations("grid.entry");
+  const locale = useLocale();
+  const currency = useCurrency();
+  return (problem, kind) => {
+    const amount = formatCell("money", "1234.56", locale, currency);
+    const texts: Readonly<Record<EntryProblem, () => string>> = {
+      required: () => t("required"),
+      tooLong: () => t("tooLong", { max: kind.type === "text" ? (kind.maxLength ?? 0) : 0 }),
+      notADuration: () => t("notADuration"),
+      notADate: () => t("notADate", { example: formatCell("date", "2026-12-31", locale) }),
+      notPredecessors: () => t("notPredecessors"),
+      unknownRow: () => t("unknownRow"),
+      unresolvedRow: () => t("unresolvedRow"),
+      notANumber: () =>
+        t("notANumber", {
+          example:
+            kind.type === "money"
+              ? amount
+              : formatCell("decimal", kind.type === "integer" ? "30" : "1234.5", locale),
+        }),
+      twoDecimals: () => t("twoDecimals", { example: amount }),
+    };
+    return texts[problem]();
+  };
+}
+
 /** Render the entry of a cell. */
 export function CellEditor({
   kind,
@@ -98,6 +139,8 @@ export function CellEditor({
 }: CellEditorProps) {
   const t = useTranslations("grid.entry");
   const locale = useLocale();
+  const problemText = useProblemText();
+  const project = useShownProjectLabel();
   const field = useRef<HTMLInputElement | HTMLSelectElement>(null);
   // What was typed in a list, which picks the first choice whose name starts with it; forgotten
   // after a pause, as a list of the browser forgets it.
@@ -186,7 +229,24 @@ export function CellEditor({
     onBlur: (event: { readonly currentTarget: HTMLInputElement | HTMLSelectElement }) => {
       if (!done.current && document.activeElement !== event.currentTarget) {
         done.current = true;
-        if (!onValidate(event.currentTarget.value, "none")) {
+        const typedText = event.currentTarget.value;
+        if (!onValidate(typedText, "none")) {
+          // What cannot be validated goes back to its value, and says so: the text typed is
+          // kept in the history, which the field no longer holds. Sent by the effect of no
+          // component — this one is gone with the abandon —, once.
+          const parsed = parsedEntry(kind, typedText, locale);
+          if ("problem" in parsed) {
+            noteMessage(
+              {},
+              {
+                tone: "refusal",
+                sentence: t("abandoned", { label, text: typedText }),
+                detail: problemText(parsed.problem, kind),
+                object: label,
+              },
+              project(),
+            );
+          }
           onAbandon(false);
         }
       }
@@ -253,34 +313,14 @@ export function EntryProblemNotice({
   readonly draft: CellDraft | undefined;
   readonly kind: EntryKind | undefined;
 }) {
-  const t = useTranslations("grid.entry");
-  const locale = useLocale();
-  const currency = useCurrency();
+  const problemText = useProblemText();
   const problem = draft?.problem;
   if (problem === undefined || kind === undefined) {
     return null;
   }
-  const amount = formatCell("money", "1234.56", locale, currency);
-  const texts: Readonly<Record<EntryProblem, () => string>> = {
-    required: () => t("required"),
-    tooLong: () => t("tooLong", { max: kind.type === "text" ? (kind.maxLength ?? 0) : 0 }),
-    notADuration: () => t("notADuration"),
-    notADate: () => t("notADate", { example: formatCell("date", "2026-12-31", locale) }),
-    notPredecessors: () => t("notPredecessors"),
-    unknownRow: () => t("unknownRow"),
-    unresolvedRow: () => t("unresolvedRow"),
-    notANumber: () =>
-      t("notANumber", {
-        example:
-          kind.type === "money"
-            ? amount
-            : formatCell("decimal", kind.type === "integer" ? "30" : "1234.5", locale),
-      }),
-    twoDecimals: () => t("twoDecimals", { example: amount }),
-  };
   return (
     <p id={id} role="alert" className="text-sm text-destructive">
-      {texts[problem]()}
+      {problemText(problem, kind)}
     </p>
   );
 }

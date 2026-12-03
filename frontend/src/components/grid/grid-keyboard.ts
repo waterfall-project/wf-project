@@ -182,6 +182,9 @@ export function moved(
     : to(at.row + step.rows, bounds.columns.indexOf(at.column) + step.columns);
 }
 
+/** What `event.key` is for a dead key, which waits for the next key to compose a character. */
+const DEAD_KEY = "Dead";
+
 /**
  * Whether a key tries to enter a cell: Enter, F2, or a character typed — a shortcut aside.
  */
@@ -193,6 +196,11 @@ export function triesEntry(event: {
   readonly getModifierState: (key: "AltGraph") => boolean;
 }): boolean {
   if (event.key === "Enter" || event.key === "F2") {
+    return true;
+  }
+  // A dead key (« ^ », « ¨ ») types nothing yet: it opens the entry, which the character composed
+  // with the next key then fills.
+  if (event.key === DEAD_KEY) {
     return true;
   }
   // AltGr, which Windows reports as Ctrl and Alt together, types a character: « € », « @ ».
@@ -446,6 +454,10 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
    * the editor): there the separator is the lag of a link, and the key types it (#5250).
    */
   const typedOn = (event: KeyboardEvent<HTMLElement>, at: CellPosition): string => {
+    // A dead key opens the entry without a character: the browser composes it with the next key.
+    if (event.key === DEAD_KEY) {
+      return "";
+    }
     const kind = cellAt(at)?.entry?.kind;
     return isPadDecimal(event) &&
       kind !== undefined &&
@@ -612,8 +624,11 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     ) {
       return;
     }
-    // A key the grid took: its default — the page scrolled by Space — is not done.
-    event.preventDefault();
+    // A key the grid took: its default — the page scrolled by Space — is not done; but a dead
+    // key's, which the entry composes with the next key.
+    if (event.key !== DEAD_KEY) {
+      event.preventDefault();
+    }
   };
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const at = positionOf(event.target);
