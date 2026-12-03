@@ -148,8 +148,8 @@ Constats de la revue d'US-3900 et d'US-3920/L1b, tranchés par l'auteur le 2026-
 ajouté) :
 
 - US-3900b #5597 — #5593 : un filtre levé au clavier pendant une écriture en route ne rend pas le
-  focus, `filter-bar.tsx` lisant `underWay()` avant le départ retenu ; il lit `dating()`. Le même lot
-  éprouve les deux chemins de la navigation retenue de `pending-address.tsx` sans test (#5594) ;
+  focus, `filter-bar.tsx` lisant `underWay()` avant le départ retenu ; il lit `dating()`. Le même
+  lot éprouve les deux chemins de la navigation retenue de `pending-address.tsx` sans test (#5594) ;
 - #5564 — une traversée de l'historique avec une écriture en vol relit avant sa réponse : confié à
   US-3920/L2 #5453, qui fait déjà attendre les écritures avant de relire les cartes (un test, et au
   besoin la même attente avant la relecture de `useReadOnReturn`) ;
