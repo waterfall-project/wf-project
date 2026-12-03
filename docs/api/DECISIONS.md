@@ -13487,6 +13487,53 @@ L'auteur a confié la correction à ce lot le 2026-11-24 ; la forme retenue :
 
 La version reste `1.0.0` : un paramètre ajouté, qu'un client qui l'ignore lit comme avant.
 
+### Une écriture rend les frères dont elle a déplacé le rang (US-3910/L1, #5449)
+
+Un déplacement ou une création placés avant des frères les décalent d'un rang : le service les
+écrit, leur `lock_version` avancée (`place` et `write_creation`), sans les rendre. `NodesWritten.nodes`
+ne rendait que les nœuds que l'écriture nommait ; une grille qui saisissait un frère décalé avant de
+relire la structure envoyait la version lue, et essuyait un 412 que personne n'avait provoqué
+(FGR-05, #4433). Décision de l'auteur du 2026-12-01, conception d'EP-34 (« Contrat », décision 6) :
+**le service rend ces frères**, plutôt que d'interdire la saisie pendant la relecture.
+
+- **Dans `nodes`, sans champ nouveau** : `nodes` dit « les nœuds écrits », et un frère décalé en est
+  un. Ils y sont rendus entiers, à leur nouvelle version, dans l'ordre du plan, avec les nœuds que
+  l'écriture nomme ; un frère que l'écriture laisse à son rang n'est ni écrit ni rendu. Un frère
+  décalé qui était l'ancêtre d'un nœud déplacé — la récapitulative avant laquelle on sort une de
+  ses tâches — reste dans `ancestors`, entier, à sa nouvelle version, comme le dit déjà `moveNodes`
+  d'une récapitulative laissée sans subordonnée : chaque nœud n'est rendu qu'une fois. La
+  description de `nodes`, celles de `moveNodes` et de `createNode` le disent. Aucun type ne change :
+  le client engendré ne change que par ses commentaires et le nom de l'exemple ajouté. *Écarté* :
+  un champ `shifted`, exigé sur toutes les opérations qui rendent `NodesWritten`, pour dire ce que
+  `nodes` dit déjà.
+- **Les opérations relevées.** Celles qui écrivent un rang de frère :
+  - `moveNodes` — `place` (`core/planning/shaping.py`) étampe les frères sous le parent reçu dont la
+    place des nœuds déplacés change le rang ; ils sont désormais rendus ;
+  - `createNode`, d'une tâche ou d'une ligne placée avant des frères de son genre (`after_node_id`) —
+    `write_creation` et `write_line_node` les décalent d'un rang par une instruction qui avance leur
+    version ; ils sont désormais rendus, après le nœud créé, qui vient le premier, à sa première
+    version.
+
+  Les autres appelants de `place` ne décalent aucun frère, et ne changent pas : la suppression
+  (`deleteNode`) passe les lignes de provision sous leur nouvelle tâche après ses lignes
+  (`carry_provisions`, `carrying.py`), ce qui ne change le rang d'aucune autre, et les rend déjà
+  dans `nodes` ; l'écriture des lignes d'un import du devis (`write_lines`, `put_in_place`) place
+  les lignes déplacées après celles qui restent, et les rend déjà ; le déplacement d'une ligne de
+  provision par son risque (`move_borne_line`) la met en fin et ne rend pas `NodesWritten`. Le
+  collage qui crée (`applyPaste`) crée ses tâches et ses lignes après le dernier nœud du plan : aucun
+  frère ne les suit. L'annulation et le rétablissement (`undoLastChange`, `redoLastUndo`) rendent déjà
+  chaque nœud que l'entrée a touché, frères décalés compris. La greffe d'une survenance, qui décale
+  les frères après un jalon, ne rend pas `NodesWritten`.
+- **Un exemple engendré**, `nodes_reordered` (`moveNodes`, `wftools.mockamendmentwrites`) : sur
+  l'avenant 2, la dernière ligne de « Revue 1.1.3 », remontée après sa troisième ; les deux lignes
+  qu'elle passe descendent d'un rang, rendues avec elle une version plus loin, les trois premières
+  ni écrites ni rendues. Le rang que le témoin suppose est celui que le service écrit
+  (`mocktree.pushed`, la règle de `placed`). Les exemples existants de `moveNodes` et de
+  `createNode` placent leurs nœuds en fin : aucun frère n'y est décalé, et ils ne changent pas.
+
+La version reste `1.0.0` : `nodes` garde sa forme, et un client qui y applique chaque nœud écrit lit
+les frères comme les autres.
+
 ## Collage et annulation
 
 **Le collage depuis un tableur suit exactement la forme d'un import** : `paste-preview`

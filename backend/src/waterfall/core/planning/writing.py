@@ -143,7 +143,8 @@ class StructureTotals:
 class NodesWritten:
     """What a write of the tree gives back (``NodesWritten``), the totals of the structure.
 
-    ``nodes`` the nodes written, ``ancestors`` the summaries above them and above the tasks it
+    ``nodes`` the nodes written — the siblings whose rank a move or a creation moved among them,
+    which it stamps (US-3910) —, ``ancestors`` the summaries above them and above the tasks it
     redated, ``rescheduled`` the other tasks it redated, ``reinflated`` the nodes of the other kinds
     and the tasks whose amounts it changed without writing them, each in the order of the plan;
     ``totals`` none for a write that read no structure (a paste that writes nothing).

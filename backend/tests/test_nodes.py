@@ -517,6 +517,52 @@ def test_a_task_is_placed_after_the_sibling_named_at_their_head_or_after_the_las
     assert [item["position"] for item in tree.items()] == [1, 2, 3, 4]
 
 
+@pytest.mark.story("US-3910")
+def test_a_task_created_among_its_siblings_gives_back_those_it_moves_down_at_their_version(
+    tree: Tree,
+) -> None:
+    # The siblings after the place of the task created move down a rank, their version advanced:
+    # they are given with it, the one before it neither stamped nor given.
+    first = tree.made("Premier")
+    tree.made("Second")
+    tree.made("Dernier")
+    read = {item["node_id"]: item for item in tree.items()}
+    answer = tree.create("Inséré", after_node_id=first["node_id"])
+    assert answer.status_code == 201, answer.text
+    nodes = answer.json()["nodes"]
+    now = {item["node_id"]: item for item in tree.items()}
+    assert [node["task"]["label"] for node in nodes] == ["Inséré", "Second", "Dernier"]
+    assert nodes[0]["lock_version"] == 1
+    for node in nodes[1:]:
+        assert node["lock_version"] == read[node["node_id"]]["lock_version"] + 1
+        assert node["lock_version"] == now[node["node_id"]]["lock_version"]
+        assert node["position"] == now[node["node_id"]]["position"]
+    assert now[first["node_id"]]["lock_version"] == read[first["node_id"]]["lock_version"]
+
+
+@pytest.mark.story("US-3910")
+def test_a_task_created_before_a_summary_gives_back_the_summary_alone_not_its_subtasks(
+    tree: Tree,
+) -> None:
+    # The summary is a sibling moved down a rank, so it is given with the task created; its
+    # subtasks keep their rank under it, neither stamped nor given.
+    first = tree.made("Premier")
+    summary = tree.made("Récapitulative")
+    inner = tree.made("Dedans", parent_id=summary["node_id"])
+    last = tree.made("Dernier")
+    read = {item["node_id"]: item for item in tree.items()}
+    answer = tree.create("Inséré", after_node_id=first["node_id"])
+    assert answer.status_code == 201, answer.text
+    nodes = answer.json()["nodes"]
+    now = {item["node_id"]: item for item in tree.items()}
+    assert [node["task"]["label"] for node in nodes] == ["Inséré", "Récapitulative", "Dernier"]
+    for node in nodes[1:]:
+        assert node["lock_version"] == read[node["node_id"]]["lock_version"] + 1
+        assert node["lock_version"] == now[node["node_id"]]["lock_version"]
+    assert [node["node_id"] for node in nodes[1:]] == [summary["node_id"], last["node_id"]]
+    assert now[inner["node_id"]]["lock_version"] == read[inner["node_id"]]["lock_version"]
+
+
 @pytest.mark.requirement("WF-PLA-0080-A")
 def test_a_place_after_a_node_that_is_no_sibling_is_refused(tree: Tree) -> None:
     studies = tree.made("Études")

@@ -67,6 +67,29 @@ def placed(
     return kept[LINE], kept[TASK]
 
 
+def pushed(siblings: Sequence[int], order: Sequence[int], sent: Iterable[int]) -> list[int]:
+    """Return the siblings of one kind whose rank a placement changes, in their new order.
+
+    The rule the server writes the ranks by (US-3910): ``siblings`` the nodes of a kind under a
+    parent before, ranked from 1 in that order as the witness lays them; ``order`` the same kind
+    once the nodes ``sent`` are placed (``placed``). Each node sent takes the rank after the one
+    before it; a sibling keeps its rank unless a node placed before it takes it, then it follows:
+    the server writes those, their version one further, and gives them with the nodes sent.
+    """
+    ranks = {number: rank for rank, number in enumerate(siblings, start=1)}
+    moving = set(sent)
+    found: list[int] = []
+    rank = 0
+    for number in order:
+        if number in moving:
+            rank += 1
+            continue
+        rank = max(ranks[number], rank + 1)
+        if rank != ranks[number]:
+            found.append(number)
+    return found
+
+
 START, FINISH = "start", "finish"
 """The end of a task a chain enters it by: by a link, or down from its summary, at its start; up
 from a subordinate, at its finish."""
