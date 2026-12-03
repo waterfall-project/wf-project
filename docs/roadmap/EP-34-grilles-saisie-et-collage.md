@@ -368,7 +368,7 @@ retenue par `heldClick`).
 
 ## US-3910 — Un menu de cellule ou une saisie pendant une relecture n'agit jamais sur une autre ligne ni avec une version périmée
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `moveNodes`, `undoLastChange`, `redoLastUndo`, `updateTaskFacet`, `deleteNode`
 - **issue** : 5445
@@ -458,7 +458,7 @@ morte dépend de la plate-forme. La touche décimale du pavé est faite (EP-37, 
 
 ## US-3940 — Le repli et la recherche d'une grille ne bouclent pas, et l'infobulle de base reste ouverte
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `listNodes`
 - **issue** : 5448
