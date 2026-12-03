@@ -159,6 +159,7 @@
       "occurredReestimatedAmount": "Reestimated of occurred",
       "state": "State",
       "lastReview": "Last review",
+      "trend": "Trend",
       "matrixCell": "Matrix cell",
       "documentNumber": "Document no.",
       "documentItem": "Item",
@@ -620,6 +621,8 @@
       "zone": "Filter by zone",
       "zoneChip": "Matrix zone",
       "everyZone": "Every zone",
+      "trend": "Filter by trend",
+      "everyTrend": "Every trend",
       "probabilityBounds": "Bounds of the probability, from 0 to 1",
       "amountBounds": "Bounds of the amounts",
       "review": "Period of the last review",
@@ -632,6 +635,12 @@
       "occurred": "Occurred risks",
       "dismissed": "Dismissed risks",
       "total": "General total"
+    },
+    "trend": {
+      "up": "Up: the risk weighs more than at the last marked revision",
+      "down": "Down: the risk weighs less than at the last marked revision",
+      "stable": "Stable: the risk weighs as much as at the last marked revision",
+      "new": "New: the risk was not identified at the last marked revision"
     },
     "coverage": {
       "title": "Risk coverage",
@@ -1710,6 +1719,9 @@
       },
       "lastReview": {
         "help": "Date of the last review of the risk."
+      },
+      "trend": {
+        "help": "Trend of the risk since the marked revision that precedes the one read: the signed severity times the probability, compared with what it was then — up, down, stable, or new for a risk that was not identified. Computed by the server; empty for an occurred or dismissed risk, and for every risk as long as no revision was marked before the one read."
       },
       "matrixCell": {
         "help": "Cell of the risk matrix its probability and severity fall in, and the zone that colours it."
