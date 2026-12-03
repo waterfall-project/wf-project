@@ -59,7 +59,13 @@ import { cn } from "@/components/ui/utils";
 
 import { cellAttributes, type CellState, cellKeys, ROW_HOVER } from "./cell-attributes";
 import { ROW_NUMBER_KEY } from "./columns";
-import { type CellPosition, type Cursor, HEADER_ROW, positionOf } from "./grid-keyboard";
+import {
+  type CellPosition,
+  type Cursor,
+  HEADER_ROW,
+  positionOf,
+  samePosition,
+} from "./grid-keyboard";
 import type { RowsApplied } from "./row-choices";
 import type { RowDragging, RowMoved } from "./undo-commands";
 
@@ -382,13 +388,17 @@ interface Reread<Row> {
 
 /**
  * The row the active cell goes to in rows read anew: that of the row a command moved, wherever the
- * rows show it; or, from a row selected, that row where it went. None, and the active cell stays.
+ * rows show it; or, from a row selected or focused, that row where it went. None, and the active
+ * cell stays. A row focused is followed though no gesture moved it — an undo, a write of another
+ * read anew: the cell focused goes with its row, rendered by its key, and the keys act on the
+ * active cell, which would otherwise be another row's (#5605).
  */
 function followedRow<Row>(
   { seen, rows, keyOf }: Reread<Row>,
   range: Range | undefined,
   active: number,
   moved: Row | undefined,
+  focused: boolean,
 ): { readonly row: number; readonly moved: boolean } | undefined {
   const indexOf = (row: Row) => {
     const key = keyOf(row);
@@ -407,7 +417,8 @@ function followedRow<Row>(
     },
     seen.length,
   );
-  if (was === undefined || before === undefined || active < before[0] || active > before[1]) {
+  const selected = before !== undefined && active >= before[0] && active <= before[1];
+  if (was === undefined || !(selected || focused)) {
     return undefined;
   }
   const now = indexOf(was);
@@ -480,6 +491,19 @@ function stayed(
     scroller.current?.contains(activeElement) === true &&
     focused?.row === at.row &&
     focused.column === at.column
+  );
+}
+
+/**
+ * Whether the focus is on the active cell, within the grid. Read during the render that takes the
+ * reading anew, before its commit: the cell focused still carries the index of before.
+ */
+function focusedOn(active: CellPosition, scroller: RefObject<HTMLElement | null>): boolean {
+  const { activeElement } = document;
+  return (
+    activeElement !== null &&
+    scroller.current?.contains(activeElement) === true &&
+    samePosition(positionOf(activeElement), active)
   );
 }
 
@@ -592,6 +616,7 @@ export function useRowSelection<Row>({
         cursor.active,
         scroller,
       ),
+      focusedOn(cursor.active, scroller),
     );
     if (next !== undefined) {
       const at = { row: next.row, column: cursor.active.column };

@@ -113,6 +113,8 @@ export function useProblemText(): (problem: EntryProblem, kind: EntryKind) => st
       notPredecessors: () => t("notPredecessors"),
       unknownRow: () => t("unknownRow"),
       unresolvedRow: () => t("unresolvedRow"),
+      rowGone: () => t("rowGone"),
+      gridClosed: () => t("gridClosed"),
       notANumber: () =>
         t("notANumber", {
           example:

@@ -48,6 +48,7 @@ import {
   type MouseEvent,
   type RefObject,
   type SetStateAction,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -272,7 +273,8 @@ export interface GridKeyboardOptions<Row extends RowData, Sort extends string, T
   readonly writes: CellWrites<Row, Totals>;
   /**
    * Whether the grid is read anew after a write of a cell lost once sent (US-2240): no entry
-   * starts, and one under way is kept, not sent, until the reading is back.
+   * starts, and one under way is kept, not sent, until the reading is back — one left by a click
+   * closes, its value sent then.
    */
   readonly reading?: boolean | undefined;
   readonly locale: Locale;
@@ -501,6 +503,14 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   };
   // The entry validated last, which nothing validates again.
   const closed = useRef<CellDraft>(undefined);
+  // The value of an entry left by a click while the grid was read anew, sent once it is back.
+  const deferred = useRef<{
+    readonly key: string;
+    readonly column: string;
+    readonly entry: CellEntry<Row, Totals>;
+    readonly value: string | null;
+    readonly text: string;
+  }>(undefined);
   // Why the entry last settled was not validated, with its text and its column: what the abandon
   // of that entry notes in the history of the messages (#4438). Set by `unvalidate`, cleared by
   // every `settle` and by `abandon`, which consumes it.
@@ -558,6 +568,31 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     return value !== carried || writes.refused(key, column);
   };
   /**
+   * Keep a value validated while the grid is read anew after a write lost once sent. Entered by
+   * the keyboard, the entry stays open and the value is sent once the reading is back. Left by a
+   * click, the field cannot stay open (WF-IHM-0040): it closes, and the value is kept to be sent
+   * when the reading is back, as Enter would have done (#5607). Whether the entry is done.
+   */
+  const keptWhileReading = (
+    entered: CellDraft,
+    value: {
+      readonly column: string;
+      readonly entry: CellEntry<Row, Totals>;
+      readonly value: string | null;
+    },
+    text: string,
+    move: EntryMove,
+  ): boolean => {
+    if (move === "none") {
+      deferred.current = { key: entered.key, text, ...value };
+      closed.current = entered;
+      setDraft(undefined);
+      return true;
+    }
+    setDraft({ ...entered, text, problem: undefined, asking: false });
+    return false;
+  };
+  /**
    * Validate the text of the entry, once its rows were asked of the server if `asked`: whether the
    * entry is done. Row numbers the grid did not read are asked first (`EntryKind.ask`), the entry
    * waiting, its text read only; then it is validated anew — by the latest render, on the rows of
@@ -586,9 +621,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const changed = writesAnew(cell.row, at.column, entry, parsed.value);
     if (reading && changed) {
-      // A write lost once sent, the grid read anew: the entry stays, to be sent once it is back.
-      setDraft({ ...draft, text, problem: undefined, asking: false });
-      return false;
+      return keptWhileReading(draft, { column: at.column, entry, value: parsed.value }, text, move);
     }
     closed.current = draft;
     setDraft(undefined);
@@ -617,6 +650,24 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       project(),
     );
   };
+  // The reading back, the value kept is sent from the row read — unless the cell carries it
+  // already; the row gone, the abandon is noted (#4438). No dependencies, on purpose: it runs after
+  // every render and reads `rows`, `writes` and `locale` of this render's closure, the reading
+  // back being only a change of `reading` among the others.
+  useLayoutEffect(() => {
+    const kept = deferred.current;
+    if (reading || kept === undefined) {
+      return;
+    }
+    deferred.current = undefined;
+    const row = rows.find((each) => config.rowKey(each) === kept.key);
+    if (row === undefined) {
+      noteAbandon(kept.column, kept.text, "rowGone");
+    } else if (writesAnew(row, kept.column, kept.entry, kept.value)) {
+      const shown = shownEntry(kept.entry.kind, kept.value, locale, currency);
+      writes.write({ row, column: kept.column, entry: kept.entry, value: kept.value, shown });
+    }
+  });
   // An entry its rows' answer validated is done: the blur of its field, which the cursor moved on
   // leaves before the render, validates nothing more.
   const validate = (text: string, move: EntryMove): boolean =>
@@ -638,6 +689,21 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       focusCell(at);
     }
   };
+  // A value kept for the reading back, the grid unmounted before it: it is lost, and noted.
+  const lost = useRef(noteAbandon);
+  useLayoutEffect(() => {
+    lost.current = noteAbandon;
+  });
+  useEffect(
+    () => () => {
+      const kept = deferred.current;
+      deferred.current = undefined;
+      if (kept !== undefined) {
+        lost.current(kept.column, kept.text, "gridClosed");
+      }
+    },
+    [],
+  );
   // The entry as the latest render holds it, which the rows asked of the server go back to.
   const latest = useRef({ draft, settle, abandon });
   useLayoutEffect(() => {

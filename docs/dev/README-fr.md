@@ -1110,15 +1110,16 @@ la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois cell
 `e2e/accessibility.spec.ts`.
 
 Les cartes du devis et du reste à engager suivent les saisies de leur grille sans que la page se
-relise (US-3920, FCO-01) : la page pose `CardsReading` autour de ses cartes et de sa grille ; une fois
-toutes les écritures de la grille répondues, et l'une au moins faite — la condition de `retotal` —, la
-grille le dit (`useAskCards`, depuis `useCellWrites`), et les cartes (`ReadCardsAnew`) se remplacent
-par le rendu d'une action serveur, `readIndicatorCards`, qui lit `getEstimateIndicators` ou
-`getRemainingIndicators` et rend les cartes comme la page (`indicatorCards`,
-`src/components/indicator-cards.tsx`) ; le curseur et les saisies en route restent. Ces cartes tiennent
-tant que la page montre la lecture sur laquelle elles ont été demandées (`anew` de `Streamed`) ; une
-action rejetée laisse les cartes telles qu'elles étaient, sans trace : ce silence est voulu — la saisie
-suivante les redemande, et les écritures disent elles-mêmes leur issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
+relise (US-3920, FCO-01) : la page pose `CardsReading` autour de ses cartes et de sa grille ; une
+fois toutes les écritures de la grille répondues, et l'une au moins faite — la condition de
+`retotal` —, la grille le dit (`useAskCards`, depuis `useCellWrites`), et les cartes
+(`ReadCardsAnew`) se remplacent par le rendu d'une action serveur, `readIndicatorCards`, qui lit
+`getEstimateIndicators` ou `getRemainingIndicators` et rend les cartes comme la page
+(`indicatorCards`, `src/components/indicator-cards.tsx`) ; le curseur et les saisies en route
+restent. Ces cartes tiennent tant que la page montre la lecture sur laquelle elles ont été demandées
+(`anew` de `Streamed`) ; une action rejetée laisse les cartes telles qu'elles étaient, sans trace :
+ce silence est voulu — la saisie suivante les redemande, et les écritures disent elles-mêmes leur
+issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
 (`router.refresh`), cartes comprises, et ne demande rien de plus. _Contrôle_ :
 `src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
 `e2e/remaining.spec.ts` contre le service.
@@ -1446,13 +1447,19 @@ numéro qu'aucune tâche ne porte — une ligne de devis, ou aucun nœud (404) �
 ouverte, qui le dit, sans rien envoyer ; un serveur qui n'a pu répondre aussi, en disant de valider
 à nouveau. Quittée par un clic ailleurs pendant la demande, la saisie se valide à la réponse, ou
 s'abandonne — l'abandon d'une saisie quittée au clic, quelle qu'en soit la raison, est noté dans
-l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gardé (#4438). Un refus du serveur se dit à la cellule par son code — une boucle de liaisons, avec les
-tâches qu'elle traverse (`cycle`, `problemDetails`), une liaison entre une récapitulative et sa
-subordonnée, un projet qui dépasserait quinze ans —, et les lignes écrites, avec les tâches que le
-serveur redate, prennent la place des lignes lues, le Gantt suivant ; le front ne date rien. La
-validation de la dernière cellule saisissable d'une ligne place le curseur sur la ligne suivante, à
-la cellule d'où la ligne a été commencée. Toute écriture de cellule, de toute grille, dit un refus
-par champ par le motif de son champ (`byField` de `cell-writes.ts`, #817.1) ; seul un refus de la
+l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gardé (#4438). Une saisie quittée au clic pendant que la grille est relue,
+après une écriture perdue une fois partie — son champ ne peut pas rester ouvert —, est gardée puis
+envoyée au retour de la relecture (`keptWhileReading` de `grid-keyboard.ts`, #5607) ; si sa ligne a
+disparu entre-temps, ou si la grille se démonte, la valeur est perdue et son abandon est noté
+(`rowGone`, ou `gridClosed` si c'est la grille qui se ferme). L'Entrée d'une composition (`isComposing`) ne valide ni un champ ni le sélecteur à
+recherche d'un choix (#5608). Un refus du
+serveur se dit à la cellule par son code — une boucle de liaisons, avec les tâches qu'elle traverse
+(`cycle`, `problemDetails`), une liaison entre une récapitulative et sa subordonnée, un projet qui
+dépasserait quinze ans —, et les lignes écrites, avec les tâches que le serveur redate, prennent la
+place des lignes lues, le Gantt suivant ; le front ne date rien. La validation de la dernière
+cellule saisissable d'une ligne place le curseur sur la ligne suivante, à la cellule d'où la ligne a
+été commencée. Toute écriture de cellule, de toute grille, dit un refus par champ par le motif de
+son champ (`byField` de `cell-writes.ts`, #817.1) ; seul un refus de la
 valeur (422) marque la cellule, l'API hors d'atteinte, une version périmée ou une session perdue ne
 disant rien de ce qui a été saisi (#819.2) ; une valeur que la ligne répondue porte déjà n'écrit
 rien, faute de quoi le corps ne porterait que la version (#819.8), et lève le refus de sa cellule,
@@ -2676,10 +2683,13 @@ ne montre plus l'une de ses extrémités — un filtre, un pliage — la lève. 
 une extrémité de la sélection, son parent par exemple, la lève donc, sans le dire ; plier des lignes
 sous la sélection, ses extrémités restant montrées, la garde. La cellule active suit aussi la ligne
 qu'un geste a déplacée, sélectionnée ou non (`RowCommands.moved`), à l'arrivée de la relecture, qui
-lui rend le focus s'il était dans la grille. Chaque ligne dit si elle l'est (`aria-selected`), la
-grille qu'elle en prend plusieurs (`aria-multiselectable`), un statut combien — les lignes montrées
-: les subordonnées pliées sous une récapitulative sélectionnée la suivent sans être comptées. Une
-cellule calculée sélectionnée garde son ombre. Un geste de déplacement porte sur la sélection quand
+lui rend le focus s'il était dans la grille ; et, sans geste — une annulation, l'écriture d'un autre
+relue —, la ligne de la cellule focalisée que la relecture déplace : le focus suit sa ligne, rendue
+par sa clé, et les touches, qui agissent sur la cellule active, porteraient sinon sur la ligne venue
+à son ancien rang (#5605). Chaque ligne dit si elle l'est (`aria-selected`), la grille qu'elle en
+prend plusieurs (`aria-multiselectable`), un statut combien — les lignes montrées : les subordonnées
+pliées sous une récapitulative sélectionnée la suivent sans être comptées. Une cellule calculée
+sélectionnée garde son ombre. Un geste de déplacement porte sur la sélection quand
 la ligne d'où il part en est, sur cette ligne seule sinon, et sur les nœuds qui portent les autres
 (`topsOf`) : une récapitulative emporte ses subordonnées. La suppression ne porte que sur une ligne
 seule.
@@ -6274,8 +6284,8 @@ arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
 deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
 `frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
-que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent, hors un module d'actions serveur, `"use server"`,
-dont le navigateur ne reçoit que des références), échoue
+que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent, hors un
+module d'actions serveur, `"use server"`, dont le navigateur ne reçoit que des références), échoue
 sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
 recensement.
 

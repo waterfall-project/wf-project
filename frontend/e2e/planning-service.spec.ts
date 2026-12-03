@@ -663,12 +663,12 @@ test("shows the tree read anew by the time the grid is idle after Ctrl+Z, and th
   const seeded = await seedPlanning(page, browser, request, manager, "Planning annulé déplacé");
   await openHydrated(page, seeded.planning);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
-  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const at = await columnsOf(grid, { label: "Libellé" });
   const row = (number: number, label: string) =>
     grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
   const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
-  const up = async (number: number, label: string, column = at.label) => {
-    await row(number, label).getByRole("gridcell").nth(column).click();
+  const up = async (number: number, label: string) => {
+    await row(number, label).getByRole("gridcell").nth(at.label).click();
     await page.keyboard.press("Alt+Shift+ArrowUp");
     await expect(page.getByText(`« ${label} » montée d’un rang.`)).toBeVisible({
       timeout: WORKING,
@@ -710,14 +710,56 @@ test("shows the tree read anew by the time the grid is idle after Ctrl+Z, and th
 
   // The move asked at once leaves from those rows: written by the service, which the page read
   // anew at the end shows — the server action answers 200 even when the API refused. The cell
-  // clicked is the duration's, not the label's: the label's kept the focus through the reading
-  // that took its row down, the active cell staying a row above, and a click on it moves nothing
-  // (#5605).
-  await up(6, SEEDED[6], at.duration);
+  // clicked is the label's, which kept the focus through the reading that took its row down: the
+  // active cell went with it (#5605), and the move is that of the row clicked.
+  await up(6, SEEDED[6]);
   await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
   await settled();
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await openHydrated(page, seeded.planning);
   await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
   await expect(row(6, SEEDED[5])).toBeVisible();
+});
+
+// [US-3910] (#4433, FGR-05): the answer of a move gives the version of each node it moved on, the
+// siblings it shifted included, and the grid takes it before the reading anew it asks. An entry on
+// a shifted sibling made at once leaves with that version, and the service accepts it.
+test("writes an entry made at once on a sibling a move shifted, with the version the move answered, not refused as stale @shared [US-3910]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning frère décalé");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+
+  // « Mise en service » goes up above « Installation sur site », which the service shifts down.
+  await row(6, SEEDED[6]).getByRole("gridcell").nth(at.label).click();
+  await page.keyboard.press("Alt+Shift+ArrowUp");
+  await expect(page.getByText(`« ${SEEDED[6]} » montée d’un rang.`)).toBeVisible({
+    timeout: WORKING,
+  });
+
+  // At once, the reading anew not awaited: the duration of the sibling shifted, wherever it shows.
+  const duration = grid
+    .getByRole("row", { name: new RegExp(SEEDED[5]) })
+    .getByRole("gridcell")
+    .nth(at.duration);
+  await duration.click();
+  await page.keyboard.press("F2");
+  await page.getByRole("textbox", { name: "Durée" }).fill("12 j");
+  await page.keyboard.press("Enter");
+  await expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+
+  // What the service kept: the move, and the duration entered.
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+  await expect(row(6, SEEDED[5]).getByRole("gridcell").nth(at.duration)).toHaveText(/^12\s?j/);
 });

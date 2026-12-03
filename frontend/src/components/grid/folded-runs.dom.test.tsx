@@ -322,7 +322,7 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     expect(result.current).toBe(first);
   });
 
-  it("keeps the colSpan of the cell of the run reduced, and acts from it: the arrows, Enter and Space — non-regression of the span [WF-PLA-0090-A]", async () => {
+  it("keeps the colSpan of the cell of the run reduced, and acts from it: the arrows, Enter and Space — non-regression of the span [WF-PLA-0090-A] [US-3940]", async () => {
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();
@@ -336,7 +336,7 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     expect(labels()).toEqual([SUMMARY, ...UNCHANGED, DESIGN]);
   });
 
-  it("keeps the colSpan of the cell of the run reduced, and unfolds from it with Space — non-regression of the span [WF-PLA-0090-A]", async () => {
+  it("keeps the colSpan of the cell of the run reduced, and unfolds from it with Space — non-regression of the span [WF-PLA-0090-A] [US-3940]", async () => {
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();

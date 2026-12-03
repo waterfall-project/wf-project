@@ -438,10 +438,12 @@ describe("a grid busy with any of its writes", () => {
     expect(moves(client)[3]).toMatchObject({ lock_version: reached("nodes_moved") });
   });
 
-  it("follows no row moved in a structure left once back on it (#1224)", async () => {
-    // A move sent in the main structure, answered once the grid shows the amendment, then the main
-    // structure shown again, read anew with the mounting one row up: the active cell stays where it
-    // is, the row the late answer moved is not followed.
+  /**
+   * A move sent in the main structure, answered once the grid shows the amendment, then the main
+   * structure shown again, read anew with the mounting one row up. Whether the focus was left on
+   * the page first.
+   */
+  async function movedThenReread(blurred: boolean) {
     const hold = held();
     const client = serve({ [MOVE]: "nodes_indented" }, { route: MOVE, until: hold.until });
     const view = render(grid());
@@ -455,10 +457,32 @@ describe("a grid busy with any of its writes", () => {
       await hold.until;
     });
     await screen.findByText(/indentée\.$/);
+    if (blurred) {
+      act(() => {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      });
+    }
     view.rerender(grid(STRUCTURE, { nodes: withoutReception }));
     expect(cellAt(MOUNTING - 1, "label")).toHaveTextContent("Montage des armoires sur site");
+  }
+
+  it("follows no row moved in a structure left once back on it (#1224)", async () => {
+    // The focus left on the page: a row focused is followed by its key whatever moved it (#5605),
+    // and would say nothing of the move. The active cell stays where it is, the row the late
+    // answer moved is not followed.
+    await movedThenReread(true);
     expect(cellAt(MOUNTING - 1, "label")).toHaveAttribute("tabindex", "-1");
     expect(cellAt(MOUNTING, "label")).toHaveAttribute("tabindex", "0");
+  });
+
+  it("follows the row focused, once back on a structure left, when a reading moves it (#1224, #5605)", async () => {
+    // The focus stayed in the grid, on the row of the move: followed by its key, the active cell
+    // goes with the mounting one row up.
+    await movedThenReread(false);
+    expect(cellAt(MOUNTING - 1, "label")).toHaveAttribute("tabindex", "0");
+    expect(cellAt(MOUNTING, "label")).toHaveAttribute("tabindex", "-1");
   });
 });
 

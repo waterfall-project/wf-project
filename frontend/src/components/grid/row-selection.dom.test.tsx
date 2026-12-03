@@ -272,6 +272,43 @@ describe("the selection of rows by their handles", () => {
     expect(rowAt(REVIEW)).toHaveAttribute("aria-selected", "true");
   });
 
+  it("keeps the active cell on the row that has the focus when a reading anew moves it, unselected, and the next key acts on that row [US-3910]", async () => {
+    // #5605: an undo read anew put the row focused one rank lower; the focus went with its row, the
+    // active cell stayed at the index of before, and the next move took the row above it.
+    const client = serve();
+    const view = render(planningGrid());
+    await focus(cellAt(REVIEW, "label"));
+    view.rerender(planningGrid(readAnew([DETAIL, REVIEW, DESKS, MILESTONE, FILE])));
+    expect(cellAt(DESKS, "label")).toHaveTextContent("Revue de conception");
+    expect(cellAt(DESKS, "label")).toHaveFocus();
+    expect(cellAt(DESKS, "label")).toHaveAttribute("tabindex", "0");
+    expect(cellAt(REVIEW, "label")).toHaveAttribute("tabindex", "-1");
+    await userEvent.keyboard(DOWN);
+    expect(moved(client)).toEqual([
+      { node_ids: [id(REVIEW)], parent_id: id(STUDIES), after_node_id: id(DESKS), lock_version: 1 },
+    ]);
+  });
+
+  it("leaves the active cell where it was when a reading anew moves its row while the focus is out of the grid", async () => {
+    serve();
+    const view = render(
+      <>
+        <input aria-label="Champ" />
+        {planningGrid()}
+      </>,
+    );
+    await focus(cellAt(REVIEW, "label"));
+    await focus(screen.getByRole("textbox", { name: "Champ" }));
+    view.rerender(
+      <>
+        <input aria-label="Champ" />
+        {planningGrid(readAnew([DETAIL, REVIEW, DESKS, MILESTONE, FILE]))}
+      </>,
+    );
+    expect(cellAt(REVIEW, "label")).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("textbox", { name: "Champ" })).toHaveFocus();
+  });
+
   it("lifts a selection whose end a reading anew no longer shows, rather than bring it back with it", () => {
     serve();
     const view = render(planningGrid());
