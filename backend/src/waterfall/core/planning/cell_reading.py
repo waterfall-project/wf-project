@@ -46,6 +46,9 @@ SPACES: Final = "".join(
     )
 )
 _SPACE: Final = re.compile(f"[{re.escape(SPACES)}]")
+# What the dot of a regular expression of JavaScript does not cross: the number of a duration is
+# read by ``(.*?)``, so a text of several lines is none (``parseDuration``).
+_LINE_ENDS: Final = frozenset("\n\r\u2028\u2029")
 
 # How a number is written in each language: its decimal separator, and that of its thousands (what
 # ``Intl`` gives for ``fr`` and ``en-GB``). The language of a request is one of the two; a value
@@ -55,7 +58,7 @@ _ENGLISH: Final = "en"
 
 # The suffix of each unit of a duration, whatever the language (WF-PLA-0160), and those the
 # catalogue of each language writes (``enums.DurationUnit`` of ``frontend/messages``).
-_REQUIRED: Final[dict[DurationUnit, str]] = {
+REQUIRED_SUFFIXES: Final[dict[DurationUnit, str]] = {
     "min": "min",
     "h": "h",
     "d": "j",
@@ -67,8 +70,8 @@ _REQUIRED: Final[dict[DurationUnit, str]] = {
     "ew": "esem",
     "emo": "em",
 }
-_SUFFIXES: Final[dict[str, dict[DurationUnit, str]]] = {
-    "fr": dict(_REQUIRED),
+SUFFIXES: Final[dict[str, dict[DurationUnit, str]]] = {
+    "fr": dict(REQUIRED_SUFFIXES),
     "en": {
         "min": "min",
         "h": "h",
@@ -86,7 +89,7 @@ _SUFFIXES: Final[dict[str, dict[DurationUnit, str]]] = {
 _DEFAULT_UNIT: Final = "d"
 # The modes of a task, as the contract names them and as the grid of each language writes them
 # (``enums.SchedulingMode``).
-_MODES: Final = {
+MODES: Final = {
     "fr": {"automatic": "Automatique", "manual": "Manuel"},
     "en": {"automatic": "Automatic", "manual": "Manual"},
 }
@@ -118,6 +121,15 @@ class Unread:
 def _trimmed(text: str) -> str:
     """Strip the spaces ``trim`` of JavaScript strips."""
     return text.strip(SPACES)
+
+
+def label_key(text: str) -> str:
+    """Give the key a label of a choice is compared by: without its edge spaces and its case.
+
+    A role, a category, a subproject or an element of the work breakdown is named by its label, and
+    a cell out of a spreadsheet may bear a space the user did not mean (US-3960).
+    """
+    return _trimmed(text).lower()
 
 
 def _tables(language: str) -> str:
@@ -175,11 +187,11 @@ def read_duration(text: str, language: str) -> Duration | Unread:
         end -= 1
     number, written = typed[:end].rstrip(SPACES), typed[end:].lower()
     units: dict[str, DurationUnit] = {}
-    for unit, suffix in _REQUIRED.items():
+    for unit, suffix in REQUIRED_SUFFIXES.items():
         units[suffix] = unit
-        units[_SUFFIXES[_tables(language)][unit].lower()] = unit
+        units[SUFFIXES[_tables(language)][unit].lower()] = unit
     unit = _DEFAULT_UNIT if written == "" else units.get(written)
-    value = _decimal_text(number, language)
+    value = None if _LINE_ENDS & set(number) else _decimal_text(number, language)
     if value is None or value.startswith("-"):
         return Unread("notADuration")
     if unit is None:
@@ -223,8 +235,8 @@ def read_mode(text: str, language: str) -> str | Unread:
     Whatever the case of the text; « Automatique » or « Manuel » in French, « Automatic » or
     « Manual » in English, ``automatic`` or ``manual`` in both.
     """
-    typed = _trimmed(text).lower()
-    for mode, label in _MODES[_tables(language)].items():
+    typed = label_key(text)
+    for mode, label in MODES[_tables(language)].items():
         if typed in (mode, label.lower()):
             return mode
     return Unread("notAMode")

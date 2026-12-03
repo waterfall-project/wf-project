@@ -38,7 +38,7 @@ its code imputes nothing either, and leaves every line where it is (EP-09, D-10)
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import ColumnElement, SQLColumnExpression, select
+from sqlalchemy import ColumnElement, SQLColumnExpression, func, select
 
 from waterfall.core.projects.commands import (
     PROJECT_NOT_TERMINAL,
@@ -621,14 +621,19 @@ def subprojects_named(
     """Give the subprojects of a project each label names; a label with none is absent.
 
     What a cell pasted into the estimate names its subproject by (EP-07, US-1560); the label is not
-    unique, and the caller refuses a label of several as unknown.
+    unique, and the caller refuses a label of several as unknown. A label is compared without its
+    case and its edge spaces, and the subprojects are keyed by the label so compared: ``labels`` are
+    the keys looked for (``cell_reading.label_key``, US-3960).
     """
     found: dict[str, list[UUID]] = {}
     if not labels:
         return found
     rows = session.execute(
-        select(Subproject.label, Subproject.id)
-        .where(Subproject.project_id == project_id, Subproject.label.in_(list(labels)))
+        select(func.lower(func.btrim(Subproject.label)), Subproject.id)
+        .where(
+            Subproject.project_id == project_id,
+            func.lower(func.btrim(Subproject.label)).in_(list(labels)),
+        )
         .order_by(Subproject.code)
     )
     for label, subproject_id in rows:

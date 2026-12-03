@@ -345,14 +345,16 @@ def roles_named(session: Session, labels: Collection[str]) -> dict[str, list[UUI
     """Give the roles each label names, deactivated ones too; a label with none is absent.
 
     What a cell pasted into the estimate names its role by (EP-07, US-1560); two roles may bear one
-    label, which the caller refuses as unknown.
+    label, which the caller refuses as unknown. A label is compared without its case and its edge
+    spaces, and the roles are keyed by the label so compared: ``labels`` are the keys looked for
+    (``cell_reading.label_key``, US-3960).
     """
     found: dict[str, list[UUID]] = {}
     if not labels:
         return found
     rows = session.execute(
-        select(ResourceRole.label, ResourceRole.id)
-        .where(ResourceRole.label.in_(list(labels)))
+        select(func.lower(func.btrim(ResourceRole.label)), ResourceRole.id)
+        .where(func.lower(func.btrim(ResourceRole.label)).in_(list(labels)))
         .order_by(ResourceRole.code)
     )
     for label, role_id in rows:

@@ -341,6 +341,40 @@ def test_a_subproject_is_named_by_its_label(
     assert written["subproject_id"] == created.json()["subproject_id"]
 
 
+@pytest.fixture
+def command_post(api: ContractClient, stage: Scene) -> None:
+    """Give the project a subproject, « Poste de commande »."""
+    created = api.post(
+        f"{PROJECTS}/{stage.project['project_id']}/subprojects",
+        headers=stage.manager.headers,
+        json={"code": "SP-CMD", "label": "Poste de commande"},
+    )
+    assert created.status_code == 201, created.text
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.usefixtures("command_post")
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("material", "cost_category", f" {MATERIAL.upper()}\u00a0"),
+        ("labour", "resource_role", f"{ROLE.lower()} \t"),
+        ("material", "subproject", "\u00a0poste DE commande "),
+    ],
+)
+def test_a_choice_is_named_by_its_label_without_its_edge_spaces_and_its_case(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, case: tuple[str, str, str]
+) -> None:
+    # A cell out of a spreadsheet may end with a space; the mode is read so, and so are the three
+    # choices a label names (category, role, subproject).
+    kind, column, text = case
+    task = tree.made("Étude", who=who)
+    held = labour(costs) if kind == "labour" else material(costs)
+    target = lines.made(task, who, **held)["nodes"][0]
+    plan = planned(tree, target, column, [[text]], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+
+
 @pytest.mark.requirement("WF-PLA-0010-A")
 def test_a_role_that_leaves_the_task_without_a_worked_hour_is_refused_on_its_cell(
     tree: Tree, lines: Lines, costs: Costing, who: Person, stage: Scene

@@ -297,6 +297,18 @@ def test_what_a_summary_and_a_milestone_derive_or_refuse_is_refused_in_a_paste_a
     assert tree.node(milestone["node_id"])["task"]["is_milestone"] is True
 
 
+@pytest.mark.story("US-3960")
+def test_an_element_of_the_work_breakdown_is_named_without_its_edge_spaces_and_its_case(
+    tree: Tree, stage: Scene, who: Person
+) -> None:
+    package, _ = work_breakdown(stage)
+    task = tree.made("Étude", who=who)
+    plan = planned(tree, task, "work_breakdown", [[" lOT\u00a0"]], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    applied(tree, plan, who)
+    assert tree.node(task["node_id"])["task"]["work_package_id"] == str(package)
+
+
 @pytest.mark.requirement("WF-PLA-0170-A")
 def test_the_rules_of_the_attachment_judge_the_cells_of_the_work_breakdown_column(
     tree: Tree, stage: Scene, who: Person

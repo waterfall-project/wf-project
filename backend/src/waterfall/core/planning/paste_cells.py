@@ -12,7 +12,13 @@ reading in the language of the user is ``cell_reading`` (US-3960).
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from waterfall.core.planning.cell_reading import Unread, read_date, read_duration, read_mode
+from waterfall.core.planning.cell_reading import (
+    Unread,
+    label_key,
+    read_date,
+    read_duration,
+    read_mode,
+)
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.nodes import InstantSent
 from waterfall.core.planning.paste_columns import TASK_COLUMNS
@@ -90,7 +96,7 @@ def read_cell(
     if plain is not None:
         return plain
     if column == "work_breakdown":
-        found = items.get(text, [])
+        found = items.get(label_key(text), [])
         if len(found) != 1:
             return CellFault(UNKNOWN_WORK_BREAKDOWN_ITEM, {})
         return {f"{found[0].kind}_id": found[0].item_id}
@@ -98,9 +104,9 @@ def read_cell(
 
 
 def items_by_label(session: Session, project_id: UUID) -> dict[str, list[WorkBreakdownItem]]:
-    """Give the elements of the work breakdown not marked deleted, by label."""
+    """Give the elements of the work breakdown not marked deleted, by label (``label_key``)."""
     named: dict[str, list[WorkBreakdownItem]] = {}
     for item in work_breakdown_items(session, project_id).values():
         if not item.deleted:
-            named.setdefault(item.label, []).append(item)
+            named.setdefault(label_key(item.label), []).append(item)
     return named

@@ -471,6 +471,76 @@
       "refused": "notADuration"
     },
     {
+      "note": "elapsed minutes",
+      "text": "3 emin",
+      "language": "fr",
+      "kind": "duration",
+      "value": "3 emin"
+    },
+    {
+      "note": "elapsed hours",
+      "text": "2 eh",
+      "language": "fr",
+      "kind": "duration",
+      "value": "2 eh"
+    },
+    {
+      "note": "elapsed months",
+      "text": "1 em",
+      "language": "fr",
+      "kind": "duration",
+      "value": "1 emo"
+    },
+    {
+      "note": "a number of several lines is none",
+      "text": "1\n234 j",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "a minute",
+      "text": "1 min",
+      "language": "en",
+      "kind": "duration",
+      "value": "1 min"
+    },
+    {
+      "note": "elapsed weeks",
+      "text": "2 ewk",
+      "language": "en",
+      "kind": "duration",
+      "value": "2 ew"
+    },
+    {
+      "note": "elapsed minutes",
+      "text": "3 emin",
+      "language": "en",
+      "kind": "duration",
+      "value": "3 emin"
+    },
+    {
+      "note": "elapsed hours",
+      "text": "2 eh",
+      "language": "en",
+      "kind": "duration",
+      "value": "2 eh"
+    },
+    {
+      "note": "elapsed months",
+      "text": "1 emo",
+      "language": "en",
+      "kind": "duration",
+      "value": "1 emo"
+    },
+    {
+      "note": "a number of several lines is none",
+      "text": "1,\n234 d",
+      "language": "en",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
       "note": "the short form, day first",
       "text": "31/12/2026",
       "language": "fr",

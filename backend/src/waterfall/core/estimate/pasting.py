@@ -38,6 +38,7 @@ from waterfall.core.planning.interface import (
     CellRefusal,
     CellsJudged,
     Unread,
+    label_key,
     read_decimal,
     read_integer,
 )
@@ -100,7 +101,7 @@ def _lookups(pasted: CellsPasted) -> dict[str, Mapping[str, list[UUID]]]:
     labels: dict[str, set[str]] = {}
     for column, text in pasted.cells:
         if column in NAMES:
-            labels.setdefault(column, set()).add(text)
+            labels.setdefault(column, set()).add(label_key(text))
     return {
         "cost_category": categories_named(session, labels.get("cost_category", ())),
         "resource_role": roles_named(session, labels.get("resource_role", ())),
@@ -134,7 +135,7 @@ def _read(
     if column == "label":
         found = text if len(text) <= LABEL_LENGTH else None
     elif column in NAMES:
-        named = lookups[column].get(text, [])
+        named = lookups[column].get(label_key(text), [])
         found = named[0] if len(named) == 1 else None
         code = NAMES[column]
     else:

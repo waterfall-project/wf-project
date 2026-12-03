@@ -335,14 +335,16 @@ def categories_named(session: Session, labels: Collection[str]) -> dict[str, lis
     """Give the categories each label names, deactivated ones too; a label with none is absent.
 
     What a cell pasted into the estimate names its category by (EP-07, US-1560); two categories may
-    bear one label, which the caller refuses as unknown.
+    bear one label, which the caller refuses as unknown. A label is compared without its case and
+    its edge spaces, and the categories are keyed by the label so compared: ``labels`` are the keys
+    looked for (``cell_reading.label_key``, US-3960).
     """
     found: dict[str, list[UUID]] = {}
     if not labels:
         return found
     rows = session.execute(
-        select(CostCategory.label, CostCategory.id)
-        .where(CostCategory.label.in_(list(labels)))
+        select(func.lower(func.btrim(CostCategory.label)), CostCategory.id)
+        .where(func.lower(func.btrim(CostCategory.label)).in_(list(labels)))
         .order_by(CostCategory.code)
     )
     for label, category_id in rows:

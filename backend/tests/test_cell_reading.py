@@ -10,6 +10,7 @@ suit le format de la langue de l'interface »), the durations those of WF-PLA-01
 """
 
 import json
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -17,9 +18,11 @@ from typing import Any
 
 import pytest
 
+from waterfall.core.planning import cell_reading
 from waterfall.core.planning.cell_reading import (
     SPACES,
     Unread,
+    label_key,
     read_date,
     read_decimal,
     read_duration,
@@ -27,11 +30,17 @@ from waterfall.core.planning.cell_reading import (
     read_mode,
 )
 from waterfall.core.planning.scheduling import Duration
+from waterfall.core.planning.tables import DURATION_UNITS
 
 CORPUS = json.loads((Path(__file__).resolve().parents[2] / "fixtures" / "entries.json").read_text())
 ENTRIES: list[dict[str, Any]] = CORPUS["entries"]
 # 2026-12-31 in Arabic-Indic digits, which a Unicode digit class matches (#4363).
 ARABIC_DAY = "".join(chr(0x0660 + int(each)) if each != "-" else each for each in "2026-12-31")
+FRONT = Path(__file__).resolve().parents[2] / "frontend"
+CATALOGUES = {
+    language: json.loads((FRONT / "messages" / f"{language}.json").read_text())["enums"]
+    for language in ("fr", "en")
+}
 KINDS = {"decimal", "money", "integer", "duration", "date"}
 
 
@@ -73,6 +82,7 @@ def outcome(read_value: object) -> object:
     return read_value
 
 
+@pytest.mark.story("US-3960")
 def test_the_corpus_is_well_formed_and_says_both_values_and_refusals_of_each_kind() -> None:
     assert {each["kind"] for each in ENTRIES} == KINDS
     assert {each["language"] for each in ENTRIES} == {"fr", "en"}
@@ -150,6 +160,7 @@ def test_a_duration_pasted_with_its_unit_is_read_as_typed(
     assert outcome(read_duration(text, language)) == (Decimal(value), unit)
 
 
+@pytest.mark.requirement("WF-PLA-0160-A")
 def test_a_number_followed_by_a_word_that_is_no_unit_says_so_by_the_code_of_a_value_refused() -> (
     None
 ):
@@ -157,7 +168,7 @@ def test_a_number_followed_by_a_word_that_is_no_unit_says_so_by_the_code_of_a_va
     assert read_duration("dix", "fr") == Unread("notADuration")
 
 
-@pytest.mark.requirement("WF-PLA-0160-A")
+@pytest.mark.story("US-3960")
 @pytest.mark.parametrize(
     ("text", "language", "mode"),
     [
@@ -174,6 +185,7 @@ def test_the_mode_of_a_task_is_read_as_the_grid_shows_it_or_as_the_contract_name
     assert read_mode(text, language) == mode
 
 
+@pytest.mark.story("US-3960")
 @pytest.mark.parametrize(
     ("text", "language"), [("Manuel", "en"), ("Automatique", "en"), ("hybrid", "fr")]
 )
@@ -182,6 +194,7 @@ def test_a_mode_the_grid_of_the_language_does_not_show_is_refused(text: str, lan
     assert Unread("notAMode").code == "VALIDATION_FAILED"
 
 
+@pytest.mark.story("US-3960")
 def test_a_language_the_contract_does_not_name_is_read_as_english() -> None:
     assert read_decimal("1,234", "de") == Decimal(1234)
 
@@ -210,3 +223,54 @@ def test_a_number_in_digits_that_are_not_0_to_9_is_refused_by_every_reading(lang
     assert read_integer("\N{ARABIC-INDIC DIGIT THREE}") == Unread("notANumber")
     assert read_duration("\N{ARABIC-INDIC DIGIT FIVE} j", language) == Unread("notADuration")
     assert read_date(ARABIC_DAY) == Unread("notADate")
+
+
+@pytest.mark.requirement("WF-PLA-0160-A")
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_the_suffixes_of_the_units_are_those_of_the_catalogue_of_the_front(language: str) -> None:
+    # Vérif : the suffix of each unit, in the language of the entry, is the one the grid shows; the
+    # table of the service is a copy of ``enums.DurationUnit`` and may not drift from it (#4435).
+    assert cell_reading.SUFFIXES[language] == CATALOGUES[language]["DurationUnit"]
+
+
+@pytest.mark.requirement("WF-PLA-0160-A")
+def test_the_suffixes_the_requirement_names_are_those_of_the_front_and_of_every_unit() -> None:
+    source = (FRONT / "src" / "components" / "grid" / "cell-values.ts").read_text()
+    block = re.search(r"const REQUIRED_SUFFIXES = \{(.*?)\}", source, re.DOTALL)
+    assert block is not None
+    in_front = dict(re.findall(r"(\w+): \"(\w+)\"", block.group(1)))
+    assert in_front == cell_reading.REQUIRED_SUFFIXES
+    assert set(cell_reading.REQUIRED_SUFFIXES) == set(DURATION_UNITS)
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_the_labels_of_the_modes_are_those_of_the_catalogue_of_the_front(language: str) -> None:
+    assert cell_reading.MODES[language] == CATALOGUES[language]["SchedulingMode"]
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_every_unit_is_read_by_its_suffix_of_the_catalogue_and_by_that_of_the_requirement(
+    language: str,
+) -> None:
+    for unit in DURATION_UNITS:
+        written = CATALOGUES[language]["DurationUnit"][unit]
+        for suffix in (written, cell_reading.REQUIRED_SUFFIXES[unit]):
+            assert read_duration(f"2 {suffix}", language) == Duration(Decimal(2), unit)
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.parametrize(
+    ("text", "language"), [("1\n234 j", "fr"), ("1,\n234 d", "en"), ("1\u2028 2 d", "en")]
+)
+def test_a_duration_of_several_lines_is_refused_as_the_front_refuses_it(
+    text: str, language: str
+) -> None:
+    # ``parseDuration`` reads the number by a dot, which does not cross a line end.
+    assert read_duration(text, language) == Unread("notADuration")
+
+
+@pytest.mark.story("US-3960")
+def test_a_label_is_compared_without_its_edge_spaces_and_its_case() -> None:
+    assert label_key(" \N{NO-BREAK SPACE}Matériel \t") == label_key("MATÉRIEL") == "matériel"
