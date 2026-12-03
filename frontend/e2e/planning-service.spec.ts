@@ -534,6 +534,12 @@ test("shows the values entered before and during a search after the way back by 
     await settled();
   };
 
+  // A marker on the node of the grid: if it is still there after « Précédent », the grid was not
+  // mounted anew, so it is the listener of `popstate` that read, not the path of the mounting.
+  await grid.evaluate((node) => {
+    (node as HTMLElement).dataset.seen = "1";
+  });
+
   // An entry on the planning unfiltered, then a search that keeps the task, and an entry under it.
   await enter(5, SEEDED[5], at.label, "Libellé", "Installation et essais");
   await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
@@ -548,6 +554,7 @@ test("shows the values entered before and during a search after the way back by 
   // « Précédent »: the planning unfiltered, showing both entries, not what it read before them.
   await page.goBack();
   await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  await expect(grid).toHaveAttribute("data-seen", "1");
   await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toBeVisible({
     timeout: WORKING,
   });
