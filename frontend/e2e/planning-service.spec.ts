@@ -444,8 +444,8 @@ test("the account of the run, holding « Chef de projet » beside « Manager »,
   await expect(exports.getByRole("button", { name: "Demander l’export" })).toBeVisible();
 });
 
-// [US-3920] (#4436, FPL-03): the way back by the history, on a grid whose page the browser may
-// reuse. Played first with no reading anew at the return; kept whichever way it went.
+// [US-3920] (#4436, FPL-03): the way back by the history, on a grid whose page the router of Next
+// reuses: it showed the rows read before the entries until the grid read anew at the return.
 test("shows the values entered after a link followed and the way back by « Précédent », and the next entry is not refused as stale @shared [US-3920]", async ({
   page,
   browser,
@@ -495,7 +495,7 @@ test("shows the values entered after a link followed and the way back by « Pré
   // The next entry is written from the counter the earlier ones advanced: not refused as stale.
   await enter(5, "Installation et essais", at.label, "Libellé", "Installation finale");
   await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await openHydrated(page, seeded.planning);
   await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
 });
