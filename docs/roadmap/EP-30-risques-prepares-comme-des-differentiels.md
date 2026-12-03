@@ -330,6 +330,16 @@ Constats du relevé du pilote du 2026-12-03 au soir, tranchés par l'auteur le m
 - accepté sans code : #5623 (une branche inatteignable de `_refuse_addition`) ;
 - reporté sans lot : #5626 (trois mineurs de `e2e/measure/`, au prochain lot qui y touche).
 
+Synchronisation de `main` (#5617), tranchée par l'auteur le 2026-12-03 (un lot ajouté) :
+
+- #5617 est fusionnée une fois hors file, par une exception temporaire au ruleset, retirée
+  aussitôt : l'essai de mise à jour du chart rejouait la migration d'EP-30, renumérotée de 0059 en
+  0062 par la reprise d'EP-29 ;
+- US-3070/L5b #5630 — #5628 : `wftools.chartupgrade` reconnaît une migration renumérotée par une
+  synchronisation, après US-3070/L5 ; il gagne `main` avec EP-30 ;
+- #5629 — le test du témoin qui dépasse 900 s dans la file, vu une fois : une entrée de
+  `tools/queue-known.toml`, ajoutée par US-3070/L4 et L5 ; vu une seconde fois, un lot.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
