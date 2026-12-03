@@ -1547,7 +1547,7 @@ question au sous-projet d'une ligne et aux gestes de structure.
 
 ## US-3160 — La tendance de chaque risque au registre, et l'opportunité dans le graphique
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getRisk`, `getProjectRiskMatrix`, `getPortfolioRisks`,
   `updateMyPreferences`

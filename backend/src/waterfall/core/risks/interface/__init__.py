@@ -251,6 +251,9 @@ from waterfall.core.risks.views import (
     RiskState as RiskState,
 )
 from waterfall.core.risks.views import (
+    RiskTrend as RiskTrend,
+)
+from waterfall.core.risks.views import (
     RiskView as RiskView,
 )
 

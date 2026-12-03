@@ -41,6 +41,7 @@ from waterfall.core.risks.interface import (
     RiskPage,
     RiskSort,
     RiskState,
+    RiskTrend,
     list_risks,
     risk_matrix,
 )
@@ -65,6 +66,7 @@ class RegisterQuery(BaseModel):
     revision_id: UUID | None = None
     states: str | None = None
     zones: str | None = None
+    trends: str | None = None
     probability_min: str | None = None
     probability_max: str | None = None
     severity_min: str | None = None
@@ -142,6 +144,13 @@ def _state(text: str) -> RiskState:
     return text
 
 
+def _trend(text: str) -> RiskTrend:
+    """Read a trend of the query; ``ValueError`` for a text that is none."""
+    if text not in ("up", "down", "stable", "new"):
+        raise ValueError(text)
+    return text
+
+
 def register_filters(
     query: Annotated[RegisterQuery, Query()], search: Search = None
 ) -> RiskFilters:
@@ -150,6 +159,8 @@ def register_filters(
     states, wrong = read_list("states", query.states, _state)
     faults += wrong
     zones, wrong = read_list("zones", query.zones, lambda text: AlertZone(text).value)
+    faults += wrong
+    trends, wrong = read_list("trends", query.trends, _trend)
     faults += wrong
     columns: dict[str, Bounds[Decimal]] = {}
     for column, form in (
@@ -168,6 +179,7 @@ def register_filters(
         revision_id=query.revision_id,
         states=states,
         zones=zones,
+        trends=trends,
         search=search,
         probability=columns["probability"],
         severity=columns["severity"],

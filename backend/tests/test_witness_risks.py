@@ -326,21 +326,6 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
     assert kinds == described | amendments
 
 
-# What the examples say of a risk that the service does not serve yet: EP-30 writes into the
-# contract the trend of a risk (US-3080/L1, #4589), which US-3160/L1 (#4598) serves and takes
-# this exemption back. The severity of an occurred risk, read at its cost at occurrence, and its
-# `computed_fields` are served and compared to the examples (US-3080/L2, #4590). Lifting the
-# exemption before US-3160/L1 fails the comparison to the examples, the service not serving `trend`
-# yet; the assertion on `trend` of
-# `test_the_register_the_risk_and_the_matrix_read_are_the_examples` fails once it does.
-RISK_APART = frozenset({"trend"})
-
-
-def served_risk(risk: dict[str, Any]) -> dict[str, Any]:
-    """Give what the service serves of a risk, the fields it does not serve yet set apart."""
-    return {key: value for key, value in risk.items() if key not in RISK_APART}
-
-
 # The risks whose counter the loader advances beyond the examples: it carries the main structure
 # into their own estimates by copying it again, then adds what they designate (``enter_estimate``),
 # two writes where the update of US-3090 makes one — at the opening of the 102 for 751, before its
@@ -350,8 +335,8 @@ COUNTED_APART = {str(REWORK), str(DELAY)}
 
 
 def uncounted(risk: dict[str, Any]) -> dict[str, Any]:
-    """Give ``served_risk``, the counter of a risk of ``COUNTED_APART`` set apart."""
-    served = served_risk(risk)
+    """Give a copy of a risk, the counter of one of ``COUNTED_APART`` set apart."""
+    served = dict(risk)
     if risk["risk_id"] in COUNTED_APART:
         del served["lock_version"]
     return served
@@ -378,8 +363,6 @@ def test_the_register_the_risk_and_the_matrix_read_are_the_examples(
     occurred = read(f"{BASE}/risks/{DELAY}")
     assert uncounted(occurred) == uncounted(example("risk_occurred_detail"))
     assert read(f"{BASE}/risks/matrix") == example("risk_matrix")
-    # The exemption of `trend` ends with US-3160/L1 (#4598): remove it from RISK_APART then.
-    assert not any("trend" in each for each in (*register["items"], occurred))
 
 
 @pytest.mark.story("US-2650")
