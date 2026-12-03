@@ -3096,6 +3096,10 @@
           conditions are judged in the order of the enumeration (`CommandCondition`) —
           `at_least_one_task`, `restored_subproject_exists`, `active_provision_category` —, the
           refusal naming the first one missing, and nothing is undone (#795).
+          Or the entry is on the own estimate of a risk that waits for its update:
+          `own_estimate_whole` on a pruned one, `own_estimate_up_to_date` on one out of date —
+          an undo is an entry, not a deletion, so the way out of `deleteNode` does not cover it
+          (WF-RIS-0070, #4595); nothing is undone.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3171,6 +3175,9 @@
           (`CommandCondition`) — `at_least_one_task`, `restored_subproject_exists`,
           `active_provision_category` —, the refusal naming the first one missing, and nothing
           is redone (#795).
+          Or the entry is on the own estimate of a risk that waits for its update:
+          `own_estimate_whole` on a pruned one, `own_estimate_up_to_date` on one out of date, like
+          the undo (`undoLastChange`, WF-RIS-0070, #4595); nothing is redone.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

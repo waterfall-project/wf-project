@@ -24,7 +24,7 @@ from waterfall.core.planning.entries import precision_faults
 from waterfall.core.planning.scheduling import Entry
 from waterfall.core.planning.tables import TaskLink
 from waterfall.core.planning.writing import retracting
-from waterfall.core.revisions.interface import OWN_ESTIMATE_UP_TO_DATE, own_estimate_lacks
+from waterfall.core.revisions.interface import own_estimate_lacks
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.planning.tree import Tree
+    from waterfall.core.planning.tree import LinkColumns, Tree
     from waterfall.core.planning.writing import NodesWritten, Place, Write, Writer
 
 DUPLICATE_PREDECESSOR = "DUPLICATE_PREDECESSOR"
@@ -126,7 +126,7 @@ def set_predecessors(
         return redated.written((node_id,))
 
 
-def _shape(each: PredecessorSent) -> tuple[object, ...]:
+def _shape(each: PredecessorSent | LinkColumns) -> tuple[object, ...]:
     """Give what a link sent says besides its end: its type and its lag."""
     return (each.link_type, each.lag_value, each.lag_unit)
 
@@ -138,16 +138,15 @@ def _refuse_addition(write: Write, node_id: UUID, sent: tuple[PredecessorSent, .
     estimate, for it cannot tell yet what this one writes.
     """
     place = write.place
-    if not own_estimate_lacks(write.session, place.project_id, place.structure_id):
+    missing = own_estimate_lacks(write.session, place.project_id, place.structure_id)
+    if not missing:
         return
     held = {
-        each.predecessor_id: (each.link_type, each.lag_value, each.lag_unit)
-        for each in write.links
-        if each.successor_id == node_id
+        each.predecessor_id: _shape(each) for each in write.links if each.successor_id == node_id
     }
     if all(held.get(each.predecessor_id) == _shape(each) for each in sent):
         return
-    raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": OWN_ESTIMATE_UP_TO_DATE})
+    raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": missing[0]})
 
 
 def _replace(

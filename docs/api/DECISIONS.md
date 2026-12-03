@@ -13036,6 +13036,10 @@ plus. Les autres modifications du contrat d'EP-30 — `Risk`, `RiskReview`, `lis
   restent refusés ; `edit_planning` reste refusé d'avance. Sur un devis propre **élagué**,
   `own_estimate_whole` les refuse toutes, sans exception. Limite connue : un refus de la mise à
   jour pour cause d'horizon ou de tâche sans heure travaillée ne se lève qu'en supprimant la tâche.
+  L'annulation et le rétablissement, qui ne sont pas des retraits, restent refusés sur un devis
+  propre en retard (`own_estimate_up_to_date`) comme sur un élagué (`own_estimate_whole`), sous le
+  verrou de la structure : rien n'est restauré, même d'une suppression faite quand le devis était à
+  jour.
   Le contrat change dans ses textes, non dans sa forme.
 - **L'échec nommé du marquage et de la fusion** (#4625) : le code **`OWN_ESTIMATES_OUT_OF_DATE`**,
   motif de l'échec des tâches `revision_mark` et `structure_merge`, `params.risks` (`ProblemRisk`,

@@ -67,6 +67,7 @@ from waterfall.core.projects.interface import (
 )
 from waterfall.core.revisions.interface import (
     OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
     own_estimate_lacks,
     revision_draft,
     structure_counted,
@@ -195,7 +196,7 @@ def judge_revision(
         )
 
 
-def judge_own_estimate(session: Session, place: Place, *, retraction: bool = False) -> None:
+def judge_own_estimate_write(session: Session, place: Place, *, retraction: bool = False) -> None:
     """Refuse a write of the tree of an own estimate that waits for its update, by the first cause.
 
     ``own_estimate_whole`` on one a marking pruned, then ``own_estimate_up_to_date`` on one out of
@@ -470,7 +471,7 @@ def _judged(session: Session, place: Place, writer: Writer, *, retraction: bool)
     hold_before_lock(session)
     facts_of(session, place, lock=False)
     judge_revision(session, place.project_id, place.revision_id, writer.running)
-    judge_own_estimate(session, place, retraction=retraction)
+    judge_own_estimate_write(session, place, retraction=retraction)
 
 
 @contextmanager
@@ -503,9 +504,15 @@ def retracting(
 ) -> Generator[Write]:
     """Frame a write that may only take away, as ``writing`` does but for an own estimate.
 
-    An own estimate out of date lets it through (``judge_own_estimate``); the write judges, under
-    the lock, that it only takes away.
+    An own estimate out of date lets it through (``judge_own_estimate_write``); the write judges,
+    under the lock, that it only takes away, and that the own estimate is not pruned meanwhile.
     """
     _judged(session, place, writer, retraction=True)
     with _recorded(session, place, writer, change) as frame:
-        yield Write(session, place, writer, frame)
+        write = Write(session, place, writer, frame)
+        # Read again under the lock: a marking may have pruned the own estimate since the first
+        # reading, which let this write through, and nothing goes through on one pruned.
+        missing = own_estimate_lacks(session, place.project_id, place.structure_id)
+        if OWN_ESTIMATE_WHOLE in missing:
+            raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": OWN_ESTIMATE_WHOLE})
+        yield write

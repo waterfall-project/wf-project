@@ -14,12 +14,13 @@ US-3070 will write it.
 """
 
 from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 import pytest
 from amendments_support import commands_of, node_labelled, on
 from estimate_support import Costing, costing
-from history_support import link
-from nodes_support import refusal
+from history_support import link, redo, undo
+from nodes_support import refusal, signed_in
 from occurrence_support import Occurring, occurring
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -35,6 +36,7 @@ from risk_own_estimate_support import (
 from risk_own_estimate_support import rebased as updated
 from risks_support import Costed, costed, material
 
+from waterfall.core.planning import writing
 from waterfall.core.risks.commands import RiskStanding, risk_conditions
 
 if TYPE_CHECKING:
@@ -186,6 +188,169 @@ def test_on_an_own_estimate_pruned_the_writes_that_take_away_are_refused_as_the_
     before = held(api, project, risk)
     refused_by(link(risk.own, node_labelled(risk.own, "Suite"), manager), WHOLE)
     refused_by(deleted(risk, node_labelled(risk.own, "Autre"), manager), WHOLE)
+    assert held(api, project, risk) == before
+
+
+def put(risk: Declared, node: dict[str, Any], sent: list[dict[str, Any]], version: int) -> Any:
+    """Replace the predecessors of a task of the own estimate at a counter; give the answer."""
+    body = {"predecessors": sent, "lock_version": version}
+    return risk.own.api.put(
+        f"{risk.own.path}/nodes/{node['node_id']}/predecessors",
+        headers=risk.own.stage.manager.headers,
+        json=body,
+    )
+
+
+def edge(
+    risk: Declared,
+    label: str,
+    kind: str = "finish_to_start",
+    lag: tuple[str, str] = ("0", "d"),
+) -> dict[str, Any]:
+    """Give a link sent from a task of the own estimate, of a type and a lag."""
+    return {
+        "predecessor_node_id": node_labelled(risk.own, label)["node_id"],
+        "link_type": kind,
+        "lag": {"value": lag[0], "unit": lag[1]},
+    }
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_on_an_own_estimate_out_of_date_a_link_changed_in_type_or_lag_is_refused_the_same_set_goes(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-3090, #4595] seul un retrait aboutit : le même prédécesseur d'un autre type ou d'un autre
+    # décalage (valeur, puis unité) est une saisie, refusée 409 ``own_estimate_up_to_date``, rien
+    # n'est écrit; le même ensemble à l'identique ne retire ni n'ajoute rien, il aboutit.
+    risk = linked_then_late(api, project)
+    before = held(api, project, risk)
+    suite = node_labelled(risk.own, "Suite")
+    version = suite["lock_version"]
+    contract = edge(risk, "Contrôle")
+    for changed in (
+        edge(risk, "Reprise", "start_to_start"),
+        edge(risk, "Reprise", lag=("1", "d")),
+        edge(risk, "Reprise", lag=("0", "h")),
+    ):
+        refused_by(put(risk, suite, [changed, contract], version), LATE)
+    assert held(api, project, risk) == before
+    assert put(risk, suite, [edge(risk, "Reprise"), contract], version).status_code == 200
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_on_an_own_estimate_out_of_date_the_refusals_of_a_replacement_come_in_their_order(
+    api: ContractClient, project: Costed
+) -> None:
+    # Un nœud inconnu est 404, non 409; un ajout à un compteur périmé est refusé 409 avant que le
+    # compteur soit jugé, un retrait à un compteur périmé 412.
+    risk = linked_then_late(api, project)
+    suite = node_labelled(risk.own, "Suite")
+    version = suite["lock_version"]
+    unknown = {"node_id": str(uuid4()), "lock_version": 1}
+    assert put(risk, unknown, [], 1).status_code == 404
+    refused_by(put(risk, suite, [edge(risk, "Autre")], version + 7), LATE)
+    assert put(risk, suite, [edge(risk, "Reprise")], version + 7).status_code == 412
+
+
+def before_lock_pruned(monkeypatch: pytest.MonkeyPatch, project: Costed, risk: Declared) -> None:
+    """Prune the own estimate between the judgment before the lock of a write and its lock."""
+    judged = writing.judge_own_estimate_write
+
+    def pruning(*args: Any, **kwargs: Any) -> None:
+        judged(*args, **kwargs)
+        pruned(project, risk)
+
+    monkeypatch.setattr(writing, "judge_own_estimate_write", pruning)
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_an_own_estimate_pruned_between_the_judgment_and_the_lock_refuses_every_write(
+    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Une écriture jugée avant le verrou relit le devis sous le verrou : élagué entre-temps, elle
+    # est refusée 409 ``own_estimate_whole``, un retrait comme un ajout, rien n'est écrit.
+    risk = linked_then_late(api, project)
+    suite = node_labelled(risk.own, "Suite")
+    other = node_labelled(risk.own, "Autre")
+    before_lock_pruned(monkeypatch, project, risk)
+    refused_by(deleted(risk, other, project.stage.manager), WHOLE)
+    refused_by(put(risk, suite, [], suite["lock_version"]), WHOLE)
+    refused_by(put(risk, suite, [edge(risk, "Autre")], suite["lock_version"]), WHOLE)
+
+
+def settled_then_late(api: ContractClient, project: Costed, who: Any) -> Declared:
+    """Give a risk whose own estimate loses a task, by a writer with a session, then is late."""
+    risk = designating(api, project)
+    risk.own.made("Reprise")
+    assert deleted(risk, risk.own.made("Autre"), who).status_code == 200
+    reestimated(project)
+    assert state(api, project, risk.structure_id)["is_up_to_date"] is False
+    return risk
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_the_undoing_of_a_deletion_is_refused_once_the_own_estimate_is_out_of_date(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # Une annulation n'est pas un retrait : le devis propre est jugé comme pour une saisie, la tâche
+    # supprimée à jour ne revient pas sur un devis en retard (409 ``own_estimate_up_to_date``).
+    manager = signed_in(project.stage, realm)
+    risk = settled_then_late(api, project, manager)
+    before = held(api, project, risk)
+    refused_by(undo(risk.own, manager), LATE)
+    assert held(api, project, risk) == before
+    assert updated(api, project, risk.structure_id).status_code == 200
+    assert undo(risk.own, manager).status_code == 200
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_the_redoing_of_a_deletion_is_refused_once_the_own_estimate_is_out_of_date(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # Idem le rétablissement d'une suppression annulée quand le devis était à jour.
+    risk = designating(api, project)
+    risk.own.made("Reprise")
+    manager = signed_in(project.stage, realm)
+    assert deleted(risk, risk.own.made("Autre"), manager).status_code == 200
+    assert undo(risk.own, manager).status_code == 200
+    reestimated(project)
+    before = held(api, project, risk)
+    refused_by(redo(risk.own, manager), LATE)
+    assert held(api, project, risk) == before
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_the_undoing_on_an_own_estimate_pruned_names_its_recomposition(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # Élagué, l'annulation est refusée ``own_estimate_whole``, rien n'est restauré.
+    who = signed_in(project.stage, realm)
+    risk = settled_then_late(api, project, who)
+    pruned(project, risk)
+    before = held(api, project, risk)
+    refused_by(undo(risk.own, who), WHOLE)
+    assert held(api, project, risk) == before
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+def test_the_redoing_on_an_own_estimate_pruned_names_its_recomposition(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    who = signed_in(project.stage, realm)
+    risk = designating(api, project)
+    risk.own.made("Reprise")
+    assert deleted(risk, risk.own.made("Autre"), who).status_code == 200
+    assert undo(risk.own, who).status_code == 200
+    pruned(project, risk)
+    before = held(api, project, risk)
+    refused_by(redo(risk.own, who), WHOLE)
     assert held(api, project, risk) == before
 
 

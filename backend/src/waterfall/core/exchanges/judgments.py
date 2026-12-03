@@ -97,7 +97,7 @@ def refused(condition: str) -> ConflictError:
     return ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": condition})
 
 
-def judge_own_estimate(session: Session, target: ImportTarget) -> None:
+def judge_own_estimate_import(session: Session, target: ImportTarget) -> None:
     """Refuse the application on the own estimate of a risk that waits for its update (409).
 
     ``own_estimate_whole`` on one a marking pruned, then ``own_estimate_up_to_date`` on one out of
