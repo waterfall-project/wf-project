@@ -9,6 +9,7 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { EARLY, SEEDED, seedPlanning } from "./planning-seed";
 import { isServerAction } from "./server-action";
+import { API } from "./service/realm";
 
 // What the fake back cannot replay: it keeps nothing of what is written, and the witness holds no
 // task in the service before its filler (US-1480). The paths below play against the service on a
@@ -571,4 +572,76 @@ test("shows the values entered before and during a search after the way back by 
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await openHydrated(page, seeded.planning);
   await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+});
+
+// [US-3910] (#4431, FGR-03): a reading anew arrives while the menu of a cell is open. Radix keeps
+// the menu open, and its command used to act on the row that took the index of the one it was
+// opened on. The reading here is the way back by « Précédent » to the planning unfiltered, which
+// the grid, still mounted, reads anew (US-3920), after a task before the one of the menu was
+// deleted by the API, as another user would.
+test("keeps the menu of a cell open across a reading anew that removed the row before it, and deletes the task it was opened on, not its neighbour @shared [US-3910]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning menu revenu");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  await grid.evaluate((node) => {
+    (node as HTMLElement).dataset.seen = "1";
+  });
+
+  // A search that keeps the task of the menu, so the way back has a reading to make.
+  const search = page.getByRole("searchbox", { name: "Rechercher un libellé" });
+  await search.fill("Installation");
+  await search.press("Enter");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toHaveCount(0, {
+    timeout: WORKING,
+  });
+  const cell = row(5, SEEDED[5]).getByRole("gridcell").nth(at.label);
+  await cell.click();
+  await cell.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Menu de la cellule" });
+  await expect(menu).toBeVisible();
+
+  // Another user deletes the task « Réception des études », which comes before the one of the menu.
+  const base = `${API}/projects/${seeded.ids.project}/revisions/${seeded.ids.revision}/structures/${seeded.ids.structure}`;
+  const nodes = await request.get(`${base}/nodes`, { headers: seeded.headers });
+  const found = (
+    (await nodes.json()) as { items: { node_id: string; lock_version: number }[] }
+  ).items.find((item) => item.node_id === seeded.nodes[4]);
+  const deleted = await request.delete(
+    `${base}/nodes/${seeded.nodes[4] ?? ""}?lock_version=${String(found?.lock_version ?? 0)}`,
+    { headers: seeded.headers },
+  );
+  expect(deleted.status(), "DELETE node 4").toBe(200);
+
+  // The reading anew: « Précédent », the grid staying mounted. The menu stays open on its task.
+  await page.goBack();
+  await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  // The open menu is modal: Radix hides the rest of the page from the accessibility tree, so the
+  // grid is found by its marker and its rows with the hidden ones.
+  const hidden = page.locator('[data-seen="1"]');
+  await expect(hidden).toHaveCount(1);
+  const hiddenRow = (label: string) =>
+    hidden.getByRole("row", { name: new RegExp(label), includeHidden: true });
+  await expect(hiddenRow(SEEDED[6])).toHaveCount(1, { timeout: WORKING });
+  await expect(hiddenRow(SEEDED[4])).toHaveCount(0);
+  await expect(menu).toBeVisible();
+
+  // Its command acts on the task it was opened on.
+  await menu.getByRole("menuitem", { name: "Supprimer" }).click();
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0, {
+    timeout: WORKING,
+  });
+  // The rows are numbered again: the labels, not the numbers, say who is left.
+  for (const number of [2, 3, 6] as const) {
+    await expect(grid.getByRole("row", { name: new RegExp(SEEDED[number]) })).toHaveCount(1);
+  }
 });
