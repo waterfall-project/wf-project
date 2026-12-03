@@ -142,10 +142,11 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   page,
 }) => {
   const { grid, at } = await tabIntoGrid(page, AMENDMENT_SCREEN);
-  // Each cell validated leaves by a server action of its own.
+  // Each cell validated leaves by a server action of its own; the one that renders the cards anew
+  // after the writes (`readIndicatorCards`, US-3920) is not a write.
   const writes: string[] = [];
   page.on("request", (request) => {
-    if (isServerAction(request)) {
+    if (isServerAction(request) && request.postData()?.includes('"kind":"estimate"') !== true) {
       writes.push(request.url());
     }
   });
