@@ -9,14 +9,16 @@ Usage: ``python -m wftools.retried -- <command>…``.
 Twice, in the merge queue, the registry did not answer from the runner (``dial tcp …: i/o timeout``,
 after 60 s) and the job ``service / paths`` failed before any path ran. The command is played on the
 streams of the tool; when it fails and what it printed says ghcr.io could not be reached, it is
-played again, ATTEMPTS times in all, with a pause that grows.
+played again, ATTEMPTS times in all, with a pause that grows. It is played again too when ghcr.io
+answers "not found" to a reference of the mirror: the registry gives a transient 404 on a reference
+that exists (#5471).
 
 The command is tried again whole rather than its images pulled beforehand, because BuildKit may ask
 the registry for the manifest of a base image though the image is held locally: only the command
 itself knows what it resolves, and what it already built, its cache keeps. A failure that is not
-the registry's — an image the mirror does not hold, a refusal, an error of the build — is not tried
-again: its code is the command's. The failure after the last attempt is the command's own, its
-message kept as the last attempt printed it.
+the registry's — a "not found" outside the mirror (another registry, another path of ghcr.io), a
+refusal, an error of the build — is not tried again: its code is the command's. The failure after
+the last attempt is the command's own, its message kept as the last attempt printed it.
 """
 
 import re
@@ -51,10 +53,18 @@ UNREACHABLE = re.compile(
     r"|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF)"
 )
 
+# A reference of the mirror that ghcr.io answers "not found" to, though it exists (#5471). Only the
+# mirror: a "not found" of another registry, or of another path of ghcr.io, is the command's. The
+# pattern of the entry "ghcr.io, une référence du miroir répondue « not found »" of
+# tools/queue-known.toml is this one (tests/test_retried.py keeps them equal).
+NOT_FOUND = re.compile(
+    r'failed to resolve reference "ghcr\.io/waterfall-project/mirror/[^"\n]*": [^\n]*not found'
+)
+
 
 def unreachable(output: str) -> bool:
-    """Say whether what a command printed is a failure to reach ghcr.io, at pull as at push."""
-    return UNREACHABLE.search(output) is not None
+    """Say whether what a command printed is a failure to reach ghcr.io, or a transient 404."""
+    return UNREACHABLE.search(output) is not None or NOT_FOUND.search(output) is not None
 
 
 def retried(
@@ -76,7 +86,8 @@ def retried(
         if attempt < ATTEMPTS:
             pause = PAUSE * attempt
             print(
-                f"{TOOL}: {registry.REGISTRY} did not answer; attempt {attempt + 1} in {pause:g} s",
+                f"{TOOL}: {registry.REGISTRY} did not answer or lost a reference; "
+                f"attempt {attempt + 1} in {pause:g} s",
                 file=sys.stderr,
             )
             wait(pause)
