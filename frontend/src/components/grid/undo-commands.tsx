@@ -486,15 +486,17 @@ export interface MenuRows {
 
 /**
  * The cell a menu opened on, where it is now: the row found again by its key, none if it is gone;
- * the cell as it opened for a header or a menu with no way to find a row again.
+ * the cell as it opened for a header or a menu with no way to find a row again; none while it is
+ * closed, so a closed menu searches no row at each rendering of the grid.
  */
 function positionFound(
+  open: boolean,
   opened:
     | { readonly rowKey: string | undefined; readonly row: number; readonly column: string }
     | undefined,
   rows: MenuRows | undefined,
 ): CellPosition | undefined {
-  if (opened === undefined) {
+  if (!open || opened === undefined) {
     return undefined;
   }
   if (opened.rowKey === undefined || rows === undefined) {
@@ -556,7 +558,8 @@ export function CellMenu({
   }>();
   const [open, setOpen] = useState(false);
   const [cell, setCell] = useState<HTMLElement>();
-  const at = positionFound(opened, rows);
+  // Found only while the menu is open: no search of a row at each rendering of a closed menu.
+  const at = positionFound(open, opened, rows);
   if (open && opened?.rowKey !== undefined && at === undefined) {
     // The row is gone: no command of the menu has a row to act on.
     setOpen(false);

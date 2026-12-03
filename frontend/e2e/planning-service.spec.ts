@@ -597,7 +597,8 @@ test("keeps the menu of a cell open across a reading anew that removed the row b
     (node as HTMLElement).dataset.seen = "1";
   });
 
-  // A search that keeps the task of the menu, so the way back has a reading to make.
+  // A search that keeps the task of the menu (the only one in this view, at index 0), so the way
+  // back has a reading to make: lifting the search is what makes T1 the row 0.
   const search = page.getByRole("searchbox", { name: "Rechercher un libellé" });
   await search.fill("Installation");
   await search.press("Enter");
@@ -610,7 +611,8 @@ test("keeps the menu of a cell open across a reading anew that removed the row b
   const menu = page.getByRole("menu", { name: "Menu de la cellule" });
   await expect(menu).toBeVisible();
 
-  // Another user deletes the task « Réception des études », which comes before the one of the menu.
+  // Another user deletes the task « Réception des études ». It is not in the searched view: its
+  // deletion proves the reading after « Précédent » is fresh, not that an index moved.
   const base = `${API}/projects/${seeded.ids.project}/revisions/${seeded.ids.revision}/structures/${seeded.ids.structure}`;
   const nodes = await request.get(`${base}/nodes`, { headers: seeded.headers });
   const found = (

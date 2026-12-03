@@ -74,14 +74,20 @@ function without(row: number) {
   return estimateGrid({ ...estimate, items: estimate.items.filter((_, index) => index !== row) });
 }
 
-/** Open the menu of the cell of a row's label, by a right click. */
-async function openMenu(row: number): Promise<HTMLElement> {
+/** The cell of a row and a column. */
+function cellOf(row: number, column: string): HTMLElement {
   const cell = screen
     .getByRole("treegrid")
-    .querySelector<HTMLElement>(`td[data-row="${row.toString()}"][data-column="label"]`);
+    .querySelector<HTMLElement>(`td[data-row="${row.toString()}"][data-column="${column}"]`);
   if (cell === null) {
-    throw new Error(`no label for the row ${row.toString()}`);
+    throw new Error(`no ${column} for the row ${row.toString()}`);
   }
+  return cell;
+}
+
+/** Open the menu of the cell of a row's label, by a right click. */
+async function openMenu(row: number): Promise<HTMLElement> {
+  const cell = cellOf(row, "label");
   fireEvent.contextMenu(cell, { clientX: 300, clientY: 200 });
   return screen.findByRole("menu", { name: "Menu de la cellule" });
 }
@@ -136,7 +142,7 @@ describe("the menu of a cell, read anew while it is open", () => {
     expect(client.calls).toEqual([]);
   });
 
-  it("stays open on a reading anew that keeps its row, as it does through router.refresh [US-3910]", async () => {
+  it("stays open on a reading anew that keeps its row [US-3910]", async () => {
     serve({});
     const view = render(estimateGrid());
     await openMenu(LINE);
@@ -145,5 +151,30 @@ describe("the menu of a cell, read anew while it is open", () => {
       await Promise.resolve();
     });
     expect(screen.getByRole("menu", { name: "Menu de la cellule" })).toBeVisible();
+  });
+
+  it("acts on the row it opened on from another column, opened by Shift+F10, when a row above it is gone [US-3910]", async () => {
+    const client = serve({ [DELETE]: "node_deleted" });
+    const view = render(estimateGrid());
+    const column = [
+      ...screen
+        .getByRole("treegrid")
+        .querySelectorAll<HTMLElement>(`td[data-row="${LINE.toString()}"]`),
+    ]
+      .map((each) => each.dataset.column)
+      .find((each) => each !== undefined && each !== "label");
+    expect(column).toBeDefined();
+    await userEvent.click(cellOf(LINE, column ?? ""));
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    const menu = screen.getByRole("menu", { name: "Menu de la cellule" });
+    await act(async () => {
+      view.rerender(without(LINE - 1));
+      await Promise.resolve();
+    });
+    expect(menu).toBeVisible();
+    await userEvent.click(await menuItemIn(menu, "Supprimer"));
+    expect(client.calls.map((call) => [call.route, call.path.split("/").at(-1)])).toEqual([
+      [DELETE, estimate.items[LINE]?.node_id],
+    ]);
   });
 });
