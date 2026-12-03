@@ -135,6 +135,54 @@ describe("the grid found again by the history", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
+  // #5539: a search or a sort pushes an entry by `router.push` and the grid stays mounted; the way
+  // back to the entry before it mounts nothing.
+  it("reads its screen anew once when the history is traversed back to a search of its own, staying mounted, not when the search is pushed [US-3920]", () => {
+    render(<Grid />);
+    endTask();
+    follow("/projects/p/planning?q=Installation");
+    endTask();
+    expect(router.refresh).not.toHaveBeenCalled();
+    traverse("/projects/p/planning");
+    expect(router.refresh).not.toHaveBeenCalled();
+    endTask();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    // The traversal is spent: a grid mounted next on the same entry reads nothing anew.
+    cleanup();
+    render(<Grid />);
+    endTask();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads anew once for the screen when two grids of it stay mounted across a traversal [US-3920]", () => {
+    render(
+      <>
+        <Grid />
+        <Grid />
+      </>,
+    );
+    endTask();
+    follow("/projects/p/planning?sort=label");
+    traverse("/projects/p/planning");
+    endTask();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("decides nothing once unmounted by the traversal: the grid mounted in its place reads anew, once [US-3920]", () => {
+    render(<Grid />);
+    endTask();
+    follow("/projects/p/estimate");
+    traverse("/projects/p/planning");
+    cleanup();
+    endTask();
+    expect(router.refresh).not.toHaveBeenCalled();
+    render(<Grid />);
+    endTask();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("reads its screen anew when the browser shows its page again from its cache, once for two grids, not when it shows it for the first time [US-3920]", () => {
     render(
       <>

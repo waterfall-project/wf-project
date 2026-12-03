@@ -20,6 +20,9 @@
  * - the router of Next restores a page by a `replaceState` of the entry it is on, never a push: the
  *   key of the entry, which the Navigation API keeps across a replace, stays the same. Where the
  *   browser offers no Navigation API, the address stands for the entry.
+ * A grid the traversal does not unmount — back to a search or a sort of its own, which only
+ * changed the query by `router.push` (#5539) — is told it too, by a `popstate` of its own, and
+ * decides in the same way, in a task after it.
  * A link followed pushes an entry of its own, another key and mostly another address: its grid
  * reads nothing anew, and spends the note. What remains: a page the router had to fetch on the way
  * back reads once more, needlessly; and a grid mounted later on the entry the history led to,
@@ -53,14 +56,24 @@ if (typeof window !== "undefined") {
 export function useReadOnReturn(): void {
   const router = useRouter();
   useEffect(() => {
-    // Out of the task it mounted in: the traversal it may come of has been told by then.
-    const decided = setTimeout(() => {
+    const decide = () => {
       const traversed = traversedTo;
       traversedTo = undefined;
       if (traversed !== undefined && traversed === currentEntry()) {
         router.refresh();
       }
-    }, 0);
+    };
+    // Out of the task it mounted in: the traversal it may come of has been told by then.
+    let decided = setTimeout(decide, 0);
+    // A traversal the grid stays mounted across — back to a search or a sort of its own, which
+    // only changed the query (#5539) — mounts nothing: the grid decides on it as on a mounting, out
+    // of the task of the `popstate`, once the router of Next has restored its page. Unmounted by
+    // the traversal meanwhile, it decides nothing, and the grid mounted in its place does.
+    const traversed = () => {
+      clearTimeout(decided);
+      decided = setTimeout(decide, 0);
+    };
+    window.addEventListener("popstate", traversed);
     // The page of a document the browser kept whole (back-forward cache) comes back with the rows
     // it was left with: read anew once, by the first grid told, the screen being one.
     const shown = (event: PageTransitionEvent) => {
@@ -73,6 +86,7 @@ export function useReadOnReturn(): void {
     window.addEventListener("pageshow", shown);
     return () => {
       clearTimeout(decided);
+      window.removeEventListener("popstate", traversed);
       window.removeEventListener("pageshow", shown);
     };
   }, [router]);
