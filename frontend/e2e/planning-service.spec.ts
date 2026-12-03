@@ -647,3 +647,77 @@ test("keeps the menu of a cell open across a reading anew that removed the row b
     await expect(grid.getByRole("row", { name: new RegExp(SEEDED[number]) })).toHaveCount(1);
   }
 });
+
+// [US-3910] (#4433, FGR-05): a change undone is counted until the tree read anew is shown, not
+// until the server action answered — Next resolves the action before it shows the page it reads
+// anew. The grid that says itself idle must already show that tree, so that a move asked at once
+// leaves from its neighbours, with the version the undo moved the structure on to.
+test("shows the tree read anew by the time the grid is idle after Ctrl+Z, and the move asked at once is written, not refused as stale @shared [US-3910]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning annulé déplacé");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const up = async (number: number, label: string, column = at.label) => {
+    await row(number, label).getByRole("gridcell").nth(column).click();
+    await page.keyboard.press("Alt+Shift+ArrowUp");
+    await expect(page.getByText(`« ${label} » montée d’un rang.`)).toBeVisible({
+      timeout: WORKING,
+    });
+    await settled();
+  };
+
+  // « Mise en service » goes up above « Installation sur site », its sibling.
+  await up(6, SEEDED[6]);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+
+  // The labels of the rows, in their order, taken in the very mutation that tells the grid idle
+  // again after the undo: what a gesture asked at that moment leaves from.
+  await grid.evaluate((node) => {
+    const element = node as HTMLElement;
+    let busy = false;
+    const watch = new MutationObserver(() => {
+      if (element.getAttribute("aria-busy") === "true") {
+        busy = true;
+      } else if (busy) {
+        element.dataset.idleRows = JSON.stringify(
+          [...element.querySelectorAll("tr")].map((each) => each.textContent),
+        );
+        watch.disconnect();
+      }
+    });
+    watch.observe(element, { attributes: true, attributeFilter: ["aria-busy"] });
+  });
+  await row(5, SEEDED[6]).getByRole("gridcell").nth(at.label).click();
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText(/^Modification annulée\./)).toBeVisible({ timeout: WORKING });
+  await expect(grid).toHaveAttribute("data-idle-rows", /.+/, { timeout: WORKING });
+  const idle = JSON.parse((await grid.getAttribute("data-idle-rows")) ?? "[]") as string[];
+  const index = (label: string) => idle.findIndex((each) => each.includes(label));
+  expect(index(SEEDED[5]), "« Installation sur site » shown when idle").toBeGreaterThan(0);
+  expect(index(SEEDED[5]), "the move undone, in the rows shown when idle").toBeLessThan(
+    index(SEEDED[6]),
+  );
+
+  // The move asked at once leaves from those rows: written by the service, which the page read
+  // anew at the end shows — the server action answers 200 even when the API refused. The cell
+  // clicked is the duration's, not the label's: the label's kept the focus through the reading
+  // that took its row down, the active cell staying a row above, and a click on it moves nothing
+  // (#5605).
+  await up(6, SEEDED[6], at.duration);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+  await settled();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+  await expect(row(6, SEEDED[5])).toBeVisible();
+});

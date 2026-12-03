@@ -1,6 +1,14 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,6 +66,7 @@ const NO_QUERY: GridQuery<NodeSortColumn> = { sort: undefined, search: undefined
 const NODES = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes";
 const MOVE = `POST ${NODES}/move` as const;
 const TASK = `PATCH ${NODES}/{node_id}/task` as const;
+const DELETE = `DELETE ${NODES}/{node_id}` as const;
 const PREDECESSORS = `PUT ${NODES}/{node_id}/predecessors` as const;
 const SKELETON = "POST /projects/{project_id}/revisions/{revision_id}/skeleton";
 const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo";
@@ -160,6 +169,47 @@ async function activate(target: HTMLElement) {
 async function indent(row: number) {
   await activate(cellAt(row, "label"));
   await userEvent.keyboard("{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}");
+}
+
+/** What a drag carries, as far as the grid reads and writes it: the types of what it was given. */
+function dataTransfer(types: string[] = []) {
+  return {
+    types,
+    setData: vi.fn((type: string) => {
+      types.push(type);
+    }),
+    effectAllowed: "",
+    dropEffect: "",
+  };
+}
+
+/** Fire an event of a drag on an element, carrying what it carries, at a height. */
+function drag(
+  type: "dragStart" | "dragOver" | "drop",
+  target: HTMLElement,
+  carried: ReturnType<typeof dataTransfer>,
+  clientY = 0,
+): void {
+  // The event of a drag in the document of the tests carries neither what is dragged nor where.
+  const event = createEvent[type](target);
+  Object.defineProperty(event, "dataTransfer", { value: carried });
+  Object.defineProperty(event, "clientY", { value: clientY });
+  fireEvent(target, event);
+}
+
+/**
+ * Drag the handle of a row and drop it on the upper quarter of the label of another, rows of 28
+ * points: before it.
+ */
+function dropBefore(from: number, over: number) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ x: 0, y: 100, width: 100, height: 28 }),
+  );
+  const carried = dataTransfer();
+  drag("dragStart", cellAt(from, "row_number"), carried);
+  const target = cellAt(over, "label");
+  drag("dragOver", target, carried, 102);
+  drag("drop", target, carried, 102);
 }
 
 /** The moves the fake back received, as the grid sent them. */
@@ -518,6 +568,100 @@ describe("a cell entered after a gesture, before the reading anew (FGR-05, #4433
     });
     expect(SUBCONTRACTING?.lock_version).toBeGreaterThan(1);
     expect(sentTo(client, LINE)[0]).toMatchObject({ lock_version: SUBCONTRACTING?.lock_version });
+  });
+
+  it("writes the node an indentation from the menu of a cell moved with the version the answer gave it, before the reading anew [US-3910]", async () => {
+    // The reading anew is asked, and never brings its rows, as in the tests above.
+    const client = serve({ [MOVE]: "nodes_indented", [TASK]: "task_attached" });
+    render(grid());
+    fireEvent.contextMenu(cellAt(MOUNTING, "label"), { clientX: 300, clientY: 200 });
+    const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
+    await userEvent.click(await menuItemIn(menu, "Indenter"));
+    await screen.findByText(/indentée\.$/);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    const [moved] = (example("nodes_indented") as NodesWritten).nodes;
+    const row = nested.items.findIndex((node) => node.node_id === moved?.node_id);
+    expect(nested.items[row]?.lock_version).toBeLessThan(moved?.lock_version ?? 0);
+    await activate(cellAt(row, "label"));
+    await userEvent.keyboard("Pose{Enter}");
+    await vi.waitFor(() => {
+      expect(sentTo(client, TASK)).toHaveLength(1);
+    });
+    expect(sentTo(client, TASK)[0]).toMatchObject({ lock_version: moved?.lock_version });
+  });
+
+  it("writes the node a drop moved with the version the answer gave it, before the reading anew [US-3910]", async () => {
+    // « Mise en service » dropped before « Montage des armoires sur site », its sibling above: the
+    // fake back answers the indentation's example, whose node is written one version on. The
+    // reading anew is asked, and never brings its rows.
+    const client = serve({ [MOVE]: "nodes_indented", [TASK]: "task_attached" });
+    render(grid());
+    dropBefore(COMMISSIONING, MOUNTING);
+    await screen.findByText(/déplacée\.$/);
+    expect(moves(client)).toHaveLength(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    const [moved] = (example("nodes_indented") as NodesWritten).nodes;
+    const row = nested.items.findIndex((node) => node.node_id === moved?.node_id);
+    expect(nested.items[row]?.lock_version).toBeLessThan(moved?.lock_version ?? 0);
+    await activate(cellAt(row, "label"));
+    await userEvent.keyboard("Pose{Enter}");
+    await vi.waitFor(() => {
+      expect(sentTo(client, TASK)).toHaveLength(1);
+    });
+    expect(sentTo(client, TASK)[0]).toMatchObject({ lock_version: moved?.lock_version });
+  });
+
+  it("applies nothing of the answer of a deletion to the rows: only a move does [US-3910]", async () => {
+    // « Réception usine » deleted; the answer gives its ancestor « Poste de commande » at a version
+    // other than the one the grid read, so that the entry that follows tells which it carries: the
+    // one read, the deletion leaving its rows to the reading anew, which never comes here.
+    const [ancestor] = (example("node_deleted") as NodesWritten).ancestors;
+    const read = (ancestor?.lock_version ?? 0) + 2;
+    const nodes: NodeList = {
+      ...nested,
+      items: nested.items.map((node) =>
+        node.node_id === ancestor?.node_id ? { ...node, lock_version: read } : node,
+      ),
+    };
+    const client = serve({ [DELETE]: "node_deleted", [TASK]: "task_attached" });
+    render(grid(STRUCTURE, { nodes }));
+    fireEvent.contextMenu(cellAt(RECEPTION, "label"), { clientX: 300, clientY: 200 });
+    const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
+    await userEvent.click(await menuItemIn(menu, "Supprimer"));
+    await screen.findByText(/supprimée\.$/);
+    expect(sentTo(client, DELETE)).toHaveLength(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    const row = nodes.items.findIndex((node) => node.node_id === ancestor?.node_id);
+    await activate(cellAt(row, "label"));
+    await userEvent.keyboard("Pose{Enter}");
+    await vi.waitFor(() => {
+      expect(sentTo(client, TASK)).toHaveLength(1);
+    });
+    expect(sentTo(client, TASK)[0]).toMatchObject({ lock_version: read });
+  });
+
+  it("keeps the active cell on the row moved by the keys while the reading anew is held, then follows it [US-3910]", async () => {
+    // The answer shown before the reading leaves the mounting where it was: the active cell stays
+    // on it, neither followed elsewhere nor dropped. The reading brings it one row up, without
+    // « Réception usine »: the active cell follows it there. (A move of a selection from the menu,
+    // whose answer the rows show while the focus is elsewhere, is played in
+    // `row-selection.dom.test.tsx`.)
+    serve({ [MOVE]: "nodes_indented" });
+    holdReading(router.refresh);
+    render(grid(), { wrapper: Reading });
+    await indent(MOUNTING);
+    await screen.findByText(/indentée\.$/);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("treegrid")).toHaveAttribute("aria-busy", "true");
+    expect(cellAt(MOUNTING, "label")).toHaveTextContent("Montage des armoires sur site");
+    expect(cellAt(MOUNTING, "label")).toHaveAttribute("tabindex", "0");
+    await act(async () => {
+      releaseReading(grid(STRUCTURE, { nodes: withoutReception }));
+      await Promise.resolve();
+    });
+    expect(cellAt(MOUNTING - 1, "label")).toHaveTextContent("Montage des armoires sur site");
+    expect(cellAt(MOUNTING - 1, "label")).toHaveAttribute("tabindex", "0");
+    expect(cellAt(MOUNTING, "label")).toHaveAttribute("tabindex", "-1");
   });
 });
 

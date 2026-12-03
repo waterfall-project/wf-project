@@ -2576,14 +2576,13 @@ le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison 
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
 la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
-lit la page à nouveau une fois le serveur répondu (`router.refresh()` dans une transition, non
-plus `refresh()` dans l'action) — les lignes rendues, créées ou supprimées, sont celles du
-serveur —, et l'annulation reste comptée jusqu'à ce que l'arbre relu soit montré, non jusqu'à la
-réponse de l'action : un geste lancé entre les deux partirait des voisines d'avant (US-3910). Un
-état posé dans la transition de la relecture, que React engage avec l'arbre relu, lève le compte,
-que la relecture change quelque chose ou non ; et la version que la structure a atteinte
-(`written.structure_lock_version`) est dite au compte pour l'écriture suivante ; `remaining_depth`
-est dit avec le succès, dans une région annoncée
+lit la page à nouveau une fois le serveur répondu (`router.refresh()` dans une transition) — les
+lignes rendues, créées ou supprimées, sont celles du serveur —, et l'annulation reste comptée
+jusqu'à ce que l'arbre relu soit montré, non jusqu'à la réponse de l'action : un geste lancé entre
+les deux partirait des voisines d'avant (US-3910). Un état posé dans la transition de la relecture,
+que React engage avec l'arbre relu, lève le compte, que la relecture change quelque chose ou non ;
+et la version que la structure a atteinte (`written.structure_lock_version`) est dite au compte
+pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
 (`grid.undo.done.undo` et `grid.undo.done.redo` : « Modification annulée. 3 modifications restent à
 annuler. »). Un refus se dit comme tout refus, par `OutcomeNotice` au-dessus de la grille,
 sa phrase tirée du catalogue d'après son code et ses paramètres : `UNDO_CONFLICT` nomme l'objet repris
