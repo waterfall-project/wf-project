@@ -16,8 +16,11 @@
  * a double click enters it. Once validated, the cursor goes on (`CellEditor`): Tab along the row,
  * Enter to the row below, at the cell the row was started from. A value validated is read
  * (`cell-values.ts`) and leaves alone, by the action of its column (`useCellWrites`); a value
- * unchanged writes nothing. A row number the grid did not read is asked of the server before the
- * value is validated (`EntryKind.ask`, the predecessors of a task, US-0650).
+ * unchanged writes nothing — unchanged from the value under way of the cell, if one is, which its
+ * entry starts from and the cell shows, or from that of its row (US-3890) —, but in a cell refused:
+ * typed anew as its row holds it, it writes all the same, and the queue lifts the refusal. A row
+ * number the grid did not read is asked of the server before the value is validated
+ * (`EntryKind.ask`, the predecessors of a task, US-0650).
  *
  * A computed cell is traversed, never entered: Enter, F2 or a character typed on it — or a click —
  * opens its refusal, which names what its value depends on (WF-IHM-0030). The grid holds it, by the
@@ -461,8 +464,15 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       return false;
     }
     const { kind, value } = cell.entry;
-    const text = startingText(kind, value(cell.row), typed, locale);
     const key = config.rowKey(cell.row);
+    // A cell under way is entered from the value its last write carries, the one it shows.
+    const underWay = writes.latest(key, at.column);
+    const text = startingText(
+      kind,
+      underWay === undefined ? value(cell.row) : underWay.value,
+      typed,
+      locale,
+    );
     setDraft({ key, column: at.column, text, typed, problem: undefined });
     return true;
   };
@@ -505,6 +515,23 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     return move === "none";
   };
   /**
+   * Whether a value validated in a cell leaves for the server: unless the cell carries it already,
+   * judged against the value under way included (#4430) — 100 under way over a row of 10, 10 typed
+   * anew leaves, the queue judging it against the row it leaves from (#819.8) —; a cell refused,
+   * typed anew as its row holds it, leaves all the same, and the queue lifts the refusal.
+   */
+  const writesAnew = (
+    row: Row,
+    column: string,
+    entry: CellEntry<Row, Totals>,
+    value: string | null,
+  ): boolean => {
+    const key = config.rowKey(row);
+    const underWay = writes.latest(key, column);
+    const carried = underWay === undefined ? (entry.value(row) ?? null) : underWay.value;
+    return value !== carried || writes.refused(key, column);
+  };
+  /**
    * Validate the text of the entry, once its rows were asked of the server if `asked`: whether the
    * entry is done. Row numbers the grid did not read are asked first (`EntryKind.ask`), the entry
    * waiting, its text read only; then it is validated anew — by the latest render, on the rows of
@@ -529,7 +556,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       setDraft({ ...draft, text, problem: parsed.problem, asking: false });
       return false;
     }
-    const changed = parsed.value !== (entry.value(cell.row) ?? null);
+    const changed = writesAnew(cell.row, at.column, entry, parsed.value);
     if (reading && changed) {
       // A write lost once sent, the grid read anew: the entry stays, to be sent once it is back.
       setDraft({ ...draft, text, problem: undefined, asking: false });
