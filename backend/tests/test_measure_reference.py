@@ -92,11 +92,11 @@ def test_the_writes_of_the_reference_measured_leave_nothing_written(project: Cos
     assert all(each.summary is not None and each.summary.runs == 2 for each in measures)
 
 
-def test_a_revision_without_labour_priced_at_the_reference_has_no_rate_to_measure(
+def test_a_revision_without_labour_has_no_rate_to_measure(
     project: Costed,
 ) -> None:
     with (
         project.stage.database.transaction() as session,
-        pytest.raises(MeasureError, match="no line of labour"),
+        pytest.raises(MeasureError, match="no category of labour"),
     ):
         priced_category(session, _target(project))

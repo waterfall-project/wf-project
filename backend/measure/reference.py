@@ -5,11 +5,12 @@
 ``make measure-core ONLY=reference`` reads their duration, without an objective (US-3090/L4,
 #5085): the units of duration written, the hours of a day moved by half an hour, which redates the
 structures of every current revision (``setDurationUnits``); and a rate of the year of the current
-revision of the project measured raised by a cent, for a category of labour its lines employ that
-it keeps no rate of, which prices them again (``setHourlyRate``). Each is the call of its route,
-with the counter read, its transaction rolled back whole: the next measure, and the other parts,
-read the witness as it was. The own estimates of the risks are not replayed by them: they are put
-out of date, and their update prices them (#5083).
+revision of the project measured raised by a cent, for a category of labour its lines employ
+(``setHourlyRate``), which prices again the current revisions of that year that keep no rate of
+it — on the witness, the 102 keeps its rates, and is not priced again. Each is the call of its
+route, with the counter read, its transaction rolled back whole: the next measure, and the other
+parts, read the witness as it was. The own estimates of the risks are not replayed by them: they
+are put out of date, and their update prices them (#5083).
 """
 
 from decimal import Decimal
@@ -25,7 +26,7 @@ from measure.report import Measure
 from measure.target import MeasureError
 from waterfall.core.cost_settings.interface import list_hourly_rates, set_hourly_rate
 from waterfall.core.cost_settings.tables import HourlyRate
-from waterfall.core.estimate.tables import EstimateLine, RevisionRate
+from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import revision_line_nodes
 from waterfall.core.resource_settings.interface import (
     Units,
@@ -82,17 +83,13 @@ def _units(session: Session, *, target: Target) -> float:
 
 
 def priced_category(session: Session, target: Target) -> UUID:
-    """Give a category of labour the current revision prices at the rate of its year.
+    """Give a category of labour a line of the current revision employs, rated for its year.
 
     The first, in the order of the identifiers, that has a rate for the year of reference of the
-    revision, that the revision keeps no rate of, and that a line of the revision employs.
+    revision.
     """
     place = target.place
     year = reference_year_of(session, place.revision_id)
-    kept = select(RevisionRate.cost_category_id).where(
-        RevisionRate.project_id == place.project_id,
-        RevisionRate.revision_id == place.revision_id,
-    )
     lines = revision_line_nodes(place.project_id, place.revision_id)
     employed = (
         select(EstimateLine.cost_category_id)
@@ -106,17 +103,13 @@ def priced_category(session: Session, target: Target) -> UUID:
         select(HourlyRate.cost_category_id)
         .where(
             HourlyRate.year == year,
-            HourlyRate.cost_category_id.not_in(kept),
             HourlyRate.cost_category_id.in_(employed),
         )
         .order_by(HourlyRate.cost_category_id)
         .limit(1)
     )
     if found is None:
-        message = (
-            f"the current revision prices no line of labour at a rate of its year {year}: a rate "
-            "written would price nothing again"
-        )
+        message = f"the current revision employs no category of labour rated for its year {year}"
         raise MeasureError(message)
     return found
 
