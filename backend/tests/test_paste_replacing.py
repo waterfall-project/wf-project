@@ -23,6 +23,8 @@ from nodes_support import refusal
 from paste_support import apply, block
 
 from waterfall.core.history.tables import PastePlan
+from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
+from waterfall.core.planning.paste_cells import CellFault, read_cell
 
 if TYPE_CHECKING:
     from nodes_support import Tree
@@ -164,7 +166,7 @@ def test_a_block_wider_than_the_columns_shown_from_the_active_cell_is_refused(
     assert shown_preview(tree, study, "duration", [["3", "Relevés"]], shown).status_code == 200
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.story("US-3950")
 def test_a_column_the_paste_does_not_carry_is_set_aside_and_named_without_refusing_its_row(
     tree: Tree,
 ) -> None:
@@ -298,7 +300,7 @@ def test_a_block_whose_cell_names_an_unknown_category_signals_its_row_and_writes
     assert quantities == ["2", "1", "3"]
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.story("US-3950")
 def test_a_block_pasted_in_the_planning_renames_the_tasks_shown_and_writes_no_line_of_estimate(
     tree: Tree, lines: Lines, costs: Costing
 ) -> None:
@@ -321,7 +323,7 @@ def test_a_block_pasted_in_the_planning_renames_the_tasks_shown_and_writes_no_li
     assert line_labels(tree) == before == ["Câbles", "Gaines", "Armoire"]
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.story("US-3950")
 def test_a_block_pasted_from_the_last_task_creates_past_it_and_writes_none_of_its_lines(
     tree: Tree, lines: Lines, costs: Costing
 ) -> None:
@@ -354,7 +356,7 @@ def test_a_row_the_grid_does_not_show_between_two_shown_ones_is_never_written(
     assert task_of(tree, second)["label"] == "Travaux"
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.story("US-3950")
 def test_under_a_sort_a_block_writes_the_rows_shown_in_the_order_shown(tree: Tree) -> None:
     # « Sous un tri, une recherche ou un filtre, le bloc écrit les lignes montrées, dans l'ordre
     # montré, au lieu d'être refusé en entier. »
@@ -370,7 +372,7 @@ def test_under_a_sort_a_block_writes_the_rows_shown_in_the_order_shown(tree: Tre
 # --- Past the rows shown -------------------------------------------------------------------------
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.story("US-3950")
 def test_a_block_taller_than_the_rows_shown_creates_at_the_end_of_the_structure(
     tree: Tree,
 ) -> None:
@@ -387,7 +389,7 @@ def test_a_block_taller_than_the_rows_shown_creates_at_the_end_of_the_structure(
     assert all(each["kind"] == "task" for each in tree.items())
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.story("US-3950")
 def test_under_a_partial_reading_each_row_past_the_rows_shown_is_refused_and_the_others_written(
     tree: Tree,
 ) -> None:
@@ -406,6 +408,24 @@ def test_under_a_partial_reading_each_row_past_the_rows_shown_is_refused_and_the
     assert body["rejected"] == plan["rejected"]
     assert tree.labels() == ["Étude 2", "Travaux", "Essais 2"]
     assert task_of(tree, second)["label"] == "Travaux"
+
+
+@pytest.mark.story("US-3950")
+def test_a_row_named_twice_among_the_rows_shown_is_written_once(tree: Tree) -> None:
+    # A node named twice is one row: the block does not write it twice. The third row of the
+    # block, past the two rows shown, creates a node at the end of the structure.
+    first, second = tasks(tree, "Étude", "Travaux")
+    shown = Shown(["label"], [first, second, second])
+    plan = shown_plan(tree, first, "label", [["A"], ["B"], ["C"]], shown)
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (3, 1, [])
+    confirmed(tree, plan)
+    assert tree.labels() == ["A", "B", "C"]
+
+
+@pytest.mark.story("US-3950")
+@pytest.mark.parametrize("column", ["started_on", "completed_on", "predecessors"])
+def test_a_cell_of_a_column_the_paste_does_not_carry_is_not_read(column: str) -> None:
+    assert read_cell(cast("Any", column), "1", "d", {}) == CellFault(FIELD_NOT_ACCEPTED, {})
 
 
 # --- What the request names ----------------------------------------------------------------------
@@ -446,6 +466,9 @@ def test_the_active_row_is_written_first_whatever_the_rows_shown_name(tree: Tree
         ("mode", "grid", "language", "shown_columns", "target_rows", "partial_reading", "source"),
         ("shown_columns", "target_rows", "partial_reading"),
         ("partial_reading",),
+        ("columns",),
+        ("rows",),
+        ("rejected",),
     ],
 )
 def test_a_plan_kept_before_it_said_what_its_grid_showed_is_refused_at_its_confirmation(

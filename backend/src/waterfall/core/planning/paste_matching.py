@@ -41,9 +41,20 @@ PASTE_TOO_WIDE = "PASTE_TOO_WIDE"
 # The columns no write of a paste carries: the Kanban writes the dates of start and completion,
 # ``setPredecessors`` the predecessors. A block sets them aside, and names them (#5586).
 NOT_CARRIED: frozenset[str] = frozenset({"started_on", "completed_on", "predecessors"})
-# What a plan keeps of its grid since the contract 1.2.0 (US-3950/L1): a plan without one of them
-# was kept before, and is not confirmed (EP-31, decision 10; #5614).
-TOLD = ("mode", "grid", "language", "shown_columns", "target_rows", "partial_reading", "source")
+# What a plan keeps since the contract 1.2.0 (US-3950/L1), and its confirmation reads: a plan
+# without one was kept before, and is not confirmed (EP-31, decision 10; #5614).
+TOLD = (
+    "mode",
+    "grid",
+    "language",
+    "shown_columns",
+    "target_rows",
+    "partial_reading",
+    "source",
+    "columns",
+    "rows",
+    "rejected",
+)
 
 
 def refuse_unserved(shown: PasteShown) -> None:

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.nodes import InstantSent
 from waterfall.core.planning.paste_columns import TASK_COLUMNS
+from waterfall.core.planning.paste_matching import NOT_CARRIED
 from waterfall.core.planning.scheduling import Duration
 from waterfall.core.planning.tables import DURATION_UNITS
 from waterfall.core.projects.interface import work_breakdown_items
@@ -95,10 +96,10 @@ def read_cell(
     """Read the cell of a column into what the entry of a cell sends, or say why it is refused.
 
     ``unit`` is the task's unit of duration, ``items`` the elements of the work breakdown by label.
-    A column no write of a paste carries never comes here: the block sets it aside
-    (``paste_matching.filled``).
+    A column no write of a paste carries is refused here too, though the block sets it aside
+    before (``paste_matching.filled``).
     """
-    if column not in TASK_COLUMNS:
+    if column not in TASK_COLUMNS or column in NOT_CARRIED:
         return CellFault(FIELD_NOT_ACCEPTED, {})
     if column in COMPUTED:
         return CellFault(COMPUTED_VALUE, {})

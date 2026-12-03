@@ -568,13 +568,14 @@ def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
     """Give the nodes the rows of a block write, in their order: the rows shown from the active one.
 
     The active row first, whether the grid names it so or not; a node a differential removes,
-    shown read-only, is skipped without refusal, the next row shown taking its place (#1278). A
+    shown read-only, is skipped without refusal, the next row shown taking its place (#1278); a node
+    named twice is written once. A
     node the structure does not hold is unknown (404): the grid read another structure, or an
     older one.
     """
     rows = [block.target_node_id]
     for each in block.shown.rows:
-        if each == block.target_node_id or each in block.removed:
+        if each in rows or each in block.removed:
             continue
         if each not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
