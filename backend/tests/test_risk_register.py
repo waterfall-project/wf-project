@@ -557,6 +557,7 @@ def test_the_risks_not_reviewed_since_a_day_are_those_whose_last_review_ends_bef
         ),
         ("states=identified,lost", [{"pointer": "/query/states", "code": "VALIDATION_FAILED"}]),
         ("zones=red", [{"pointer": "/query/zones", "code": "VALIDATION_FAILED"}]),
+        ("trends=up,sideways", [{"pointer": "/query/trends", "code": "VALIDATION_FAILED"}]),
     ],
 )
 def test_a_filter_at_fault_is_refused_naming_every_parameter(

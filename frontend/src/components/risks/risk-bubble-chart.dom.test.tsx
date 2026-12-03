@@ -274,6 +274,50 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
+  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3160, WF-RIS-0040-A]", () => {
+    // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn at the foot of
+    // the axis, the lower bound of the lowest level, its negative share under the first bound.
+    const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
+    const negative = opportunity.points.findIndex(
+      (point) => Number(point.severity_ratio.value) < 0,
+    );
+    expect(negative).toBeGreaterThanOrEqual(0);
+    project(opportunity);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[]; symbolSize: number }[],
+    );
+    const by = Object.fromEntries(bubbles.map((each) => [each.id, each] as const));
+    const drawnOpportunity = by[opportunity.points[negative]?.risk_id ?? ""];
+    expect(drawnOpportunity?.value[1]).toBe(opportunity.severity_levels[0]?.lower);
+    expect(drawnOpportunity?.symbolSize).toBeGreaterThanOrEqual(12);
+    expect(drawnOpportunity?.symbolSize).toBeLessThanOrEqual(40);
+    // The others stay at the share the server gave.
+    for (const point of opportunity.points) {
+      const each = by[point.risk_id];
+      if (each !== undefined && point !== opportunity.points[negative]) {
+        expect(each.value[1]).toBe(ratioOf(point));
+      }
+    }
+  });
+
+  it("does not take a share written « -0.0000 » for an opportunity [US-3160, WF-RIS-0040-A]", () => {
+    const base = example("risk_matrix_opportunity") as RiskMatrix;
+    const nought: RiskMatrix = {
+      ...base,
+      points: base.points.map((point) =>
+        point.severity_ratio.value?.startsWith("-")
+          ? { ...point, severity_ratio: { ...point.severity_ratio, value: "-0.0000" } }
+          : point,
+      ),
+    };
+    project(nought);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[] }[],
+    );
+    const written = nought.points.find((point) => point.severity_ratio.value === "-0.0000");
+    expect(bubbles.find((each) => each.id === written?.risk_id)?.value[1]).toBe("-0.0000");
+  });
+
   it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810, WF-RIS-0040-A]", () => {
     project();
     const bubble = screen.getByRole("img", { name: "Risque de reprise du câblage, Watch zone" });

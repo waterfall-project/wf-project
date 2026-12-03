@@ -289,6 +289,25 @@ Notés par l'auteur le 2026-11-30 et le 2026-12-01, depuis EP-13 et EP-37, sans 
   touche, dont `row-selection.tsx`, `structure-rules.ts` et `chart.tsx` ; la commande qui les
   relève est dans #5418.
 
+Question d'US-3070/L4 et bilan du pilote, tranchés par l'auteur le 2026-12-02 :
+
+- US-3070/L4 et L5 se livrent dans une seule PR, comme L3 et L3b (option A) : L5 part de la branche
+  de L4 et se fusionne avec elle. Les parcours qui écrivent un devis propre dans la révision qui
+  suit un marquage le recomposent d'abord, comme le veut la conception ; les compteurs de risque à
+  l'ouverture de `test_risks_identity` baissent, n'ayant plus de base à redater ;
+- #4693 — l'ouverture d'une révision (≈ 18 s contre 4,6 s de référence) quitte L4 : la règle « un
+  devis propre en retard reste entier » est tenue (limite connue, « Ce que la conception décide »).
+  La PR de L4 et L5 rejoue `make measure-core` et sépare le temps de la copie des devis propres
+  entiers du reste de l'ouverture ; l'auteur tranche ensuite, avec #5522 (`forget_subproject`) :
+  changer la chronologie du témoin, revoir la règle, accélérer la copie ou relever la référence ;
+- US-3070/L4b #5530 — #5528 et #5529 : la mesure rejouable (le fuseau des processus de la partie
+  `parallel`, la position 20 du planning), deux défauts d'EPIC déjà dans `main`, vus ici ; avant la
+  mesure de L4 et L5 ;
+- #5523 (`_named_fields`, un récapitulatif gardé comme extrémité de liaison) → US-3070/L4 ;
+  #5524, #5525 (deux tests de la mise à jour sous verrou) → US-3090/L3 ;
+- reportés sans lot : #5526 (le sens `removed` d'`ImportDifference`, contrat d'EP-08) et #5527
+  (`-0.00`, au prochain lot qui touche `api/wire.py`).
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
@@ -1528,7 +1547,7 @@ question au sous-projet d'une ligne et aux gestes de structure.
 
 ## US-3160 — La tendance de chaque risque au registre, et l'opportunité dans le graphique
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getRisk`, `getProjectRiskMatrix`, `getPortfolioRisks`,
   `updateMyPreferences`

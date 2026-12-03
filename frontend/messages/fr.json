@@ -159,6 +159,7 @@
       "occurredReestimatedAmount": "Réestimé des survenus",
       "state": "État",
       "lastReview": "Dernier réexamen",
+      "trend": "Tendance",
       "matrixCell": "Case de la matrice",
       "documentNumber": "N° de pièce",
       "documentItem": "Poste",
@@ -620,6 +621,8 @@
       "zone": "Filtrer par zone",
       "zoneChip": "Zone de la matrice",
       "everyZone": "Toutes les zones",
+      "trend": "Filtrer par tendance",
+      "everyTrend": "Toutes les tendances",
       "probabilityBounds": "Bornes de la probabilité, de 0 à 1",
       "amountBounds": "Bornes des montants",
       "review": "Période du dernier réexamen",
@@ -632,6 +635,12 @@
       "occurred": "Risques survenus",
       "dismissed": "Risques écartés",
       "total": "Total général"
+    },
+    "trend": {
+      "up": "En hausse : le risque pèse plus qu’à la dernière révision marquée",
+      "down": "En baisse : le risque pèse moins qu’à la dernière révision marquée",
+      "stable": "Stable : le risque pèse autant qu’à la dernière révision marquée",
+      "new": "Nouveau : le risque n’était pas identifié à la dernière révision marquée"
     },
     "coverage": {
       "title": "Couverture des risques",
@@ -1710,6 +1719,9 @@
       },
       "lastReview": {
         "help": "Date du dernier réexamen du risque."
+      },
+      "trend": {
+        "help": "Tendance du risque depuis la révision marquée qui précède celle qui est lue : la gravité signée multipliée par la probabilité, comparée à ce qu’elle était alors — en hausse, en baisse, stable, ou nouveau pour un risque qui n’était pas identifié. Calculée par le serveur ; vide pour un risque survenu ou écarté, et pour tous tant qu’aucune révision n’a été marquée avant celle qui est lue."
       },
       "matrixCell": {
         "help": "Case de la matrice de risques où tombent sa probabilité et sa gravité, et la zone qui la colore."

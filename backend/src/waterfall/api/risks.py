@@ -115,6 +115,7 @@ def described(session: Session, view: RiskView, authors: dict[UUID, Author] | No
                 "zone": cell.zone,
             },
             "last_review_on": view.last_review_on,
+            "trend": view.trend,
             "computed_fields": _computed(view),
             "available_commands": [
                 {
