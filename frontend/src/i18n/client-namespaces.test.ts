@@ -966,7 +966,7 @@ describe("the census of one module [US-3850]", () => {
 });
 
 describe("the modules that run in the browser [US-3920]", () => {
-  // Made before the tests, not at their collection: a filter that runs none of them leaves no folder.
+  // Made before the tests, not at their collection: a filter that runs none leaves no folder.
   let folder = "";
   beforeAll(() => {
     folder = mkdtempSync(join(tmpdir(), "client-namespaces-"));

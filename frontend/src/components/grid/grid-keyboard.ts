@@ -580,6 +580,31 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
   });
   /**
+   * Keep a value validated while the grid is read anew after a write lost once sent: the entry
+   * stays, to be sent once the reading is back; left by a click, its field cannot stay open
+   * (WF-IHM-0040) — it closes, and the value is sent then, as Enter would have it (#5607). Whether
+   * the entry is done.
+   */
+  const keptWhileReading = (
+    entered: CellDraft,
+    value: {
+      readonly column: string;
+      readonly entry: CellEntry<Row, Totals>;
+      readonly value: string | null;
+    },
+    text: string,
+    move: EntryMove,
+  ): boolean => {
+    if (move === "none") {
+      deferred.current = { key: entered.key, ...value };
+      closed.current = entered;
+      setDraft(undefined);
+      return true;
+    }
+    setDraft({ ...entered, text, problem: undefined, asking: false });
+    return false;
+  };
+  /**
    * Validate the text of the entry, once its rows were asked of the server if `asked`: whether the
    * entry is done. Row numbers the grid did not read are asked first (`EntryKind.ask`), the entry
    * waiting, its text read only; then it is validated anew — by the latest render, on the rows of
@@ -607,18 +632,8 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       return false;
     }
     const changed = writesAnew(cell.row, at.column, entry, parsed.value);
-    if (reading && changed && move === "none") {
-      // Left by a click while the grid is read anew: the field cannot stay open (WF-IHM-0040), the
-      // value is kept and sent once the reading is back, as Enter would have it (#5607).
-      deferred.current = { key: draft.key, column: at.column, entry, value: parsed.value };
-      closed.current = draft;
-      setDraft(undefined);
-      return true;
-    }
     if (reading && changed) {
-      // A write lost once sent, the grid read anew: the entry stays, to be sent once it is back.
-      setDraft({ ...draft, text, problem: undefined, asking: false });
-      return false;
+      return keptWhileReading(draft, { column: at.column, entry, value: parsed.value }, text, move);
     }
     closed.current = draft;
     setDraft(undefined);

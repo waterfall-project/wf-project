@@ -455,6 +455,13 @@ describe("a grid busy with any of its writes", () => {
       await hold.until;
     });
     await screen.findByText(/indentée\.$/);
+    // The focus left on the page: a row focused is followed by its key whatever moved it (#5605),
+    // and would say nothing of the move.
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
     view.rerender(grid(STRUCTURE, { nodes: withoutReception }));
     expect(cellAt(MOUNTING - 1, "label")).toHaveTextContent("Montage des armoires sur site");
     expect(cellAt(MOUNTING - 1, "label")).toHaveAttribute("tabindex", "-1");
