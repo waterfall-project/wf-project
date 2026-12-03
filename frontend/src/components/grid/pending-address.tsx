@@ -15,6 +15,18 @@
  * change given up never applied again by the next one. Whether the address shown is the one a
  * navigation asked tells an entry made while it was under way, which its arrival keeps
  * (`useDatedState`), from one the history comes back over, which is forgotten.
+ *
+ * A navigation of the screen waits for the writes of its gesture, as a click on a link does
+ * (`heldClick`, US-3900, FGR-04): a cell validated as the pointer goes down on the heading of a
+ * sort, the page is read sorted once the write has answered — the row read anew carries the
+ * version the write gave it, and the next entry of the row is not refused as stale. One refused,
+ * the navigation does not take place: the grid tells the refusal, and the person decides. The
+ * address is kept as asked only as the navigation leaves, composed then on what was asked before
+ * it: kept as the click is made, the bar of the filters would show, and the next change carry, a
+ * filter no reading followed. The navigations held meanwhile leave in the order they were asked,
+ * each composed on the one before; one held while the address changed otherwise than by those the
+ * screen asked — « Précédent » — no longer leaves, nor does one whose screen is gone. Held, it is
+ * awaited in a transition, so that what its gesture shows as chosen (`useOptimistic`) stays shown.
  */
 "use client";
 
@@ -24,10 +36,15 @@ import {
   type MouseEvent,
   type ReactNode,
   type RefObject,
+  startTransition,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
+
+import { heldClick } from "@/navigation/held-writes";
 
 import { type KeptReading, spokenHref } from "./kept-address";
 
@@ -47,8 +64,29 @@ export interface Asked {
   readonly streak: Set<string>;
 }
 
+/**
+ * The navigations a screen holds until the writes of their gestures answer: the queries of the
+ * addresses it showed or asked since the first was held — one of its own arriving meanwhile, the
+ * next goes on from it —, and the departure of the last held, which the next waits for.
+ */
+interface Holding {
+  readonly known: Set<string>;
+  readonly last: Promise<void>;
+}
+
+/** What the parts of a screen share: the address last asked, and the navigations held. */
+interface Shared {
+  readonly asked: RefObject<Asked | undefined>;
+  readonly holding: RefObject<Holding | undefined>;
+}
+
+/** Nothing asked, nothing held. */
+function nothingAsked(): Shared {
+  return { asked: { current: undefined }, holding: { current: undefined } };
+}
+
 /** The address a screen last asked for; none outside a screen that shares one. */
-const AskedContext = createContext<RefObject<Asked | undefined> | undefined>(undefined);
+const AskedContext = createContext<Shared | undefined>(undefined);
 
 /** What the grid of a screen that keeps its filters reads of the address; none for another. */
 const KeptContext = createContext<KeptReading | undefined>(undefined);
@@ -67,9 +105,9 @@ export function PendingAddress({
   readonly children: ReactNode;
 }) {
   const around = useContext(AskedContext);
-  // A ref, stable from the first render: the value of the context never changes.
-  const asked = useRef<Asked>(undefined);
-  const shared = <AskedContext value={around ?? asked}>{children}</AskedContext>;
+  // Stable from the first render: the value of the context never changes.
+  const [own] = useState(nothingAsked);
+  const shared = <AskedContext value={around ?? own}>{children}</AskedContext>;
   return kept === undefined ? shared : <KeptContext value={kept}>{shared}</KeptContext>;
 }
 
@@ -85,38 +123,47 @@ function queryOf(href: string): string {
  * from.
  */
 function useAsked() {
-  const shared = useContext(AskedContext);
-  const own = useRef<Asked>(undefined);
-  const askedRef = shared ?? own;
+  const around = useContext(AskedContext);
+  const [own] = useState(nothingAsked);
+  const { asked: askedRef, holding: holdingRef } = around ?? own;
   const shown = useSearchParams().toString();
+  // The address shown as committed, which a navigation held reads as it leaves, past the render it
+  // was asked in.
+  const committed = useRef(shown);
   // Forgotten as the address shown is committed: only an event reads what was asked, never a
   // render, and no event runs between a commit and its layout effects (défaut n° 2).
   useLayoutEffect(() => {
+    committed.current = shown;
     if (askedRef.current !== undefined && askedRef.current.from !== shown) {
       askedRef.current = undefined;
     }
   }, [askedRef, shown]);
+  /** The navigation asked from the address shown and not arrived yet; none. Read in an event. */
+  const underWay = (): Asked | undefined =>
+    askedRef.current?.from === committed.current ? askedRef.current : undefined;
   return {
     shown,
-    /** The navigation asked from the address shown and not arrived yet; none. Read in an event. */
-    underWay: (): Asked | undefined =>
-      askedRef.current?.from === shown ? askedRef.current : undefined,
+    holdingRef,
+    /** The query of the address shown, as committed. Read in an event. */
+    current: () => committed.current,
+    underWay,
     /**
      * Keep an address as asked from the one shown, in the streak of one still under way; the
      * address shown itself asks nothing, and gives up what was under way, which Next drops for it.
      */
     ask: (href: string) => {
       const query = queryOf(href);
-      if (query === shown) {
+      const from = committed.current;
+      if (query === from) {
         askedRef.current = undefined;
         return;
       }
-      const streak = askedRef.current?.from === shown ? askedRef.current.streak : new Set<string>();
+      const streak = underWay()?.streak ?? new Set<string>();
       // Deleted first: a Set keeps the place of an address added again, and the last asked is the
       // last of the streak (read so by the filter bar).
       streak.delete(query);
       streak.add(query);
-      askedRef.current = { from: shown, query, streak };
+      askedRef.current = { from, query, streak };
     },
   };
 }
@@ -126,18 +173,21 @@ function useAsked() {
  * address —, and how to navigate to an address built from it.
  */
 export function usePendingAddress() {
-  const { shown, underWay, ask } = useAsked();
+  const { holdingRef, current, underWay, ask } = useAsked();
   const kept = useContext(KeptContext);
   const router = useRouter();
+  // Whether the screen is still there, for a navigation held to leave.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   /** The query a change goes on from. */
-  const base = () => new URLSearchParams(underWay()?.query ?? shown);
-  /**
-   * Navigate to an address built from the query a change goes on from — saying a reading lifted,
-   * for a screen that keeps the filters of its grid —, and keep it as asked. A filter that is no
-   * step of the user's way — the Kanban's — replaces the entry of the history instead of adding
-   * one.
-   */
-  const request = (build: (query: URLSearchParams) => string, how: "push" | "replace" = "push") => {
+  const base = () => new URLSearchParams(underWay()?.query ?? current());
+  /** Navigate to an address built from the query a change goes on from; gives its query back. */
+  const navigate = (build: (query: URLSearchParams) => string, how: "push" | "replace") => {
     const built = build(base());
     const href = kept === undefined ? built : spokenHref(built, kept);
     ask(href);
@@ -146,6 +196,40 @@ export function usePendingAddress() {
     } else {
       router.push(href, { scroll: false });
     }
+    return queryOf(href);
+  };
+  /**
+   * Navigate to an address built from the query a change goes on from — saying a reading lifted,
+   * for a screen that keeps the filters of its grid —, and keep it as asked, once the writes of the
+   * gesture have answered, all applied, the screen still at an address it showed or asked since,
+   * and the navigations held before this one gone. A filter that is no step of the user's way — the
+   * Kanban's — replaces the entry of the history instead of adding one.
+   */
+  const request = (build: (query: URLSearchParams) => string, how: "push" | "replace" = "push") => {
+    const waited = heldClick();
+    const before = holdingRef.current;
+    if (waited === undefined && before === undefined) {
+      navigate(build, how);
+      return;
+    }
+    const known = before?.known ?? new Set([current(), ...(underWay()?.streak ?? [])]);
+    const last = (async () => {
+      const [applied] = await Promise.all([waited ?? true, before?.last]);
+      if (applied && mounted.current && known.has(current())) {
+        // Past an await, out of the transition it was asked in: in one of its own.
+        startTransition(() => {
+          known.add(navigate(build, how));
+        });
+      }
+    })();
+    const held: Holding = { known, last };
+    holdingRef.current = held;
+    startTransition(async () => {
+      await last;
+      if (holdingRef.current === held) {
+        holdingRef.current = undefined;
+      }
+    });
   };
   return {
     base,

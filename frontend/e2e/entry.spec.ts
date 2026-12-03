@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { TABBING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { idle, seedEstimate } from "./estimate-seed";
-import { openHydrated } from "./hydration";
+import { holdRoute, openHydrated, pause } from "./hydration";
 import { inService, test } from "./mode";
 import { identifyRisk } from "./risk-seed";
 import { rowAt } from "./scroll";
@@ -403,6 +403,60 @@ test("enters the cells of a line of the estimate against the service, the amount
   await expect(cellAt(again, 3, at.label)).toHaveText("Câbles de puissance", { timeout: WORKING });
   await expect(cellAt(again, 3, at.quantity)).toHaveText("4");
   await expect(cellAt(again, 1, at.reference)).toHaveText(/4\s000,00\s€/);
+});
+
+test("sorts once the quantity entered is written, the line read sorted carrying the version of the write, so that the next entry of the line is not refused as stale @shared [US-3900]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, "the service keeps what is written, which the fake back does not");
+  test.slow();
+  const seeded = await seedEstimate(page, browser, request, manager, "Saisie triée");
+  const { grid, at } = await tabIntoGrid(page, { ...OWN_SCREEN, path: seeded.estimate });
+  const shown = page.url();
+  // The write of the quantity held until the path lets it go, so that a sort that did not wait for
+  // it would read the page before it: every server action of the screen, the write among them.
+  let letGo: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  const writes: string[] = [];
+  const held = await holdRoute(page, `**${seeded.estimate}*`, async (route, released) => {
+    if (isServerAction(route.request())) {
+      writes.push(route.request().url());
+      await pause(WORKING, Promise.race([gate, released]));
+    }
+  });
+  try {
+    // Row 3 is the line seeded: its quantity typed, then the heading of the amount clicked, which
+    // validates the cell as the pointer goes down, and asks the sort.
+    await press(page, ...times("ArrowDown", 2), ...times("ArrowRight", at.quantity - at.label));
+    await expect(cellAt(grid, 3, at.quantity)).toBeFocused();
+    await page.keyboard.type("4");
+    const header = grid.getByRole("columnheader", { name: "Calculé Montant (année de réf.)" });
+    await header.getByRole("button").click();
+    await expect.poll(() => writes.length).toBeGreaterThan(0);
+    // The sort waits for the write: the page is not read sorted while it is under way.
+    await settle(page);
+    expect(page.url()).toBe(shown);
+    letGo();
+    await expect(page).toHaveURL(/[?&]sort_by=base_amount&sort_order=asc$/, { timeout: WORKING });
+    await expect(header).toHaveAttribute("aria-sort", "ascending");
+  } finally {
+    await held.release();
+  }
+  // The line read sorted shows the quantity written, and its next entry leaves from the version
+  // the write gave it: the service takes it, no refusal told.
+  await expect(cellAt(grid, 3, at.quantity)).toHaveText("4", { timeout: WORKING });
+  await expect(cellAt(grid, 3, at.reference)).toHaveText(/4\s000,00\s€/);
+  await cellAt(grid, 3, at.label).click();
+  await page.keyboard.type("Câbles triés");
+  await page.keyboard.press("Enter");
+  await idle(grid);
+  await expect(cellAt(grid, 3, at.label)).toHaveText("Câbles triés", { timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
 // What the service lets be proved of the provision of a risk: its label, like every cell of its
