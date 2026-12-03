@@ -284,10 +284,11 @@ export function startingText(
   typed: string | undefined,
   locale: Locale,
 ): string {
-  if (typed !== undefined && kind.type === "choice") {
+  // A dead key types nothing yet (`typed` blank): a text starts empty, a list from its choice.
+  if (typed !== undefined && typed !== "" && kind.type === "choice") {
     return typedChoice(kind, value, typed, locale);
   }
-  if (typed !== undefined) {
+  if (typed !== undefined && (typed !== "" || kind.type !== "choice")) {
     return typed;
   }
   if (value === null || value === undefined) {

@@ -1431,7 +1431,8 @@ numérotation de toute la structure (`resolveRowNumber`, US-0650), la saisie en 
 numéro qu'aucune tâche ne porte — une ligne de devis, ou aucun nœud (404) — laisse la saisie
 ouverte, qui le dit, sans rien envoyer ; un serveur qui n'a pu répondre aussi, en disant de valider
 à nouveau. Quittée par un clic ailleurs pendant la demande, la saisie se valide à la réponse, ou
-s'abandonne. Un refus du serveur se dit à la cellule par son code — une boucle de liaisons, avec les
+s'abandonne — l'abandon d'une saisie quittée au clic, quelle qu'en soit la raison, est noté dans
+l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gardé (#4438). Un refus du serveur se dit à la cellule par son code — une boucle de liaisons, avec les
 tâches qu'elle traverse (`cycle`, `problemDetails`), une liaison entre une récapitulative et sa
 subordonnée, un projet qui dépasserait quinze ans —, et les lignes écrites, avec les tâches que le
 serveur redate, prennent la place des lignes lues, le Gantt suivant ; le front ne date rien. La

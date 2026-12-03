@@ -414,7 +414,7 @@ conflit change (`core/planning/dating.py`, `kept`) : FGR-06 est un défaut du fr
 
 ## US-3930 — L'éditeur de cellule dit l'abandon d'une saisie invalide et tient la composition de caractères
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0040, en renvoi)
 - **opérations** : aucune
 - **issue** : 5447
