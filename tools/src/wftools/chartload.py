@@ -140,14 +140,32 @@ def pods_of(listing: Mapping[str, Any]) -> dict[str, tuple[str, int]]:
     return found
 
 
+def images_of(listing: Mapping[str, Any]) -> dict[str, frozenset[str]]:
+    """Return the images each pod of a kubectl listing runs, by pod name."""
+    return {
+        item["metadata"]["name"]: frozenset(
+            container["image"] for container in item["spec"].get("containers", [])
+        )
+        for item in listing["items"]
+    }
+
+
 def check_untouched(
-    before: Mapping[str, tuple[str, int]], after: Mapping[str, tuple[str, int]]
+    before: Mapping[str, tuple[str, int]],
+    after: Mapping[str, tuple[str, int]],
+    renewed: frozenset[str] = frozenset(),
 ) -> None:
-    """Hold that every pod there was is still there, the same, and was not restarted."""
+    """Hold that every pod there was is still there, the same, and was not restarted.
+
+    A pod of ``renewed`` — one whose image the passage changed — must be there still, but is
+    replaced or restarted by the very change of its image: it is not held to be the same.
+    """
     for name, was in before.items():
         if name not in after:
             message = f"the pod {name} is gone after the passage: it was replaced"
             raise ProductionError(message)
+        if name in renewed:
+            continue
         if after[name] != was:
             message = f"the pod {name} was restarted by the passage: {was} then {after[name]}"
             raise ProductionError(message)
