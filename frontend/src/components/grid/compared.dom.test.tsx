@@ -173,7 +173,9 @@ describe("the grid of the planning on a comparison", () => {
       fireEvent.scroll(screen.getByRole("treegrid").parentElement ?? document.body);
       fireEvent.scroll(window);
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => {

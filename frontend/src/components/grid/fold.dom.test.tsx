@@ -805,7 +805,7 @@ describe("the fold the cursor reads while it renders", () => {
   };
   const rowKey = (row: (typeof ROWS)[number]) => row.id;
 
-  it("keeps the rows shown, the folds and the runs by identity while nothing changes, a narrowing not yet unfolded for included — Un rendu sans changement ne rappelle pas setSeen. [WF-IHM-0040-A] [US-3940]", () => {
+  it("keeps the identity of the rows shown, of the folds and of the runs while nothing changes, a narrowing not yet unfolded for included — Un rendu sans changement ne rappelle pas setSeen. [WF-IHM-0040-A] [US-3940]", () => {
     window.sessionStorage.setItem(
       `${FOLD_STORAGE_PREFIX}grid:`,
       JSON.stringify({
