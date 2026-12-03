@@ -356,6 +356,58 @@ describe("the navigations held while a write of the screen answers (FGR-04)", ()
     },
   );
 
+  it("leaves the next navigation held when the one before threw as it left, and forgets the hold [US-3900b, #5594]", async () => {
+    // `router.push` can throw (an address Next refuses): the navigation held fails, the one asked
+    // after it is judged alone, and the hold is cleared, so that the next click goes at once.
+    const answer = written();
+    const failures: unknown[] = [];
+    const catcher = (event: PromiseRejectionEvent | ErrorEvent) => {
+      failures.push(event);
+      event.preventDefault();
+    };
+    window.addEventListener("error", catcher);
+    window.addEventListener("unhandledrejection", catcher);
+    try {
+      router.push.mockImplementationOnce(() => {
+        throw new Error("refused");
+      });
+      choicesAt("");
+      await userEvent.click(screen.getByRole("button", { name: "x" }));
+      await userEvent.click(screen.getByRole("button", { name: "y" }));
+      await answer(true);
+      expect(failures).toHaveLength(1);
+      expect(router.push).toHaveBeenCalledTimes(2);
+      expect(router.push).toHaveBeenLastCalledWith("/k?x=1&y=1", { scroll: false });
+      router.push.mockClear();
+      gestureBegun();
+      await userEvent.click(screen.getByRole("button", { name: "x" }));
+      expect(router.push).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("error", catcher);
+      window.removeEventListener("unhandledrejection", catcher);
+    }
+  });
+
+  it("keeps an entry typed after a navigation under way, while the next is held behind a write [US-3900b, #5594]", async () => {
+    // A search that left (a navigation under way, none held), then a write begins and a sort is
+    // held: the sort goes into the streak of the search, so the entry typed once the search was
+    // sent survives the arrival of the address the sort brings.
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    expect(lastAsked()).toEqual({ search: "rev" });
+    const answer = written();
+    await userEvent.click(
+      within(screen.getByRole("columnheader", { name: /réf\./ })).getByRole("button"),
+    );
+    await userEvent.type(field(), "ue");
+    expect(router.push).toHaveBeenCalledTimes(1);
+    await answer(true);
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(lastAsked()).toEqual({ search: "rev", sort_by: "base_amount", sort_order: "asc" });
+    showAt(new URLSearchParams(lastAsked()).toString());
+    expect(field()).toHaveValue("revue");
+  });
+
   it("goes at once when no write is under way [US-3900]", async () => {
     gestureBegun();
     choicesAt("");
