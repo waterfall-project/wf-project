@@ -170,6 +170,16 @@ Constat de spécification que le cadrage relève (#5589, à trancher par l'auteu
   MS Project (décision du 2026-12-03, #2559 maintenue). Le Vérif — « et n'en crée aucune » — reste
   vrai du bloc qui tient dans les lignes montrées.
 
+Constats d'US-3950/L2, tranchés par l'auteur le 2026-12-03 (un lot ajouté, avant US-3950/L3) :
+
+- US-3950/L2b #5654 — #5634 : une tâche collée en remplaçant au-delà des lignes montrées s'ancre sur
+  la dernière tâche, non sur une ligne de devis, et ne devient plus sous-tâche ; le même lot écrit
+  les phrases du contrat de #5633 (`target_rows` ne compte pas les nœuds qu'un différentiel retire)
+  et de #5636 (le refus d'un plan d'avant 1.2.0, le 404 d'une ligne inconnue, les dates réelles
+  ignorées par le collage) ;
+- #5633 — le front n'envoie dans `target_rows` que des nœuds écrivables, autant que de lignes du
+  bloc, les retirés en plus : US-3950/L3 #5577.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
@@ -292,7 +302,9 @@ Front, `frontend/src/components/grid/` :
    connaît.
 5. **Remplacer déborde en créant, sauf sous une lecture partielle** (US-3950 ; décision de l'auteur
    du 2026-12-03, contre le Vérif lu à la lettre). Le genre créé reste celui de la ligne visée
-   (#2559). *Écarté* : refuser le débordement — MS Project crée.
+   (#2559). *Écarté* : refuser le débordement — MS Project crée. Une tâche créée au-delà des lignes
+   montrées est sœur de la dernière **tâche** dans l'ordre du plan, une ligne du dernier nœud : la
+   dernière tâche d'un projet chiffré ne devient pas récapitulative (#5634, US-3950/L2b).
 6. **Insérer crée le genre que la grille saisit** (US-3970 ; décision de l'auteur du 2026-12-03,
    qui revient sur #2559 pour l'insertion) : des tâches dans `planning`, des lignes dans `estimate`
    et `remaining`. Les créations passent par les fonctions de #2559 (`_creating`, `_creating_line`),
