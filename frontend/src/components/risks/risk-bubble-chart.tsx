@@ -97,10 +97,20 @@ function bubbleSize(amount: string, largest: number): number {
   if (largest <= 0) {
     return BUBBLE.smallest;
   }
-  // Layout: a size in pixels, not a figure; an amount that cannot be read draws the smallest.
-  const ratio = Number(amount) / largest;
+  // Layout: a size in pixels, not a figure; an amount that cannot be read draws the smallest. An
+  // opportunity, of negative severity, is drawn by the absolute value of its severity.
+  const ratio = Math.abs(Number(amount)) / largest;
   const share = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
   return Math.max(BUBBLE.smallest, BUBBLE.largest * share);
+}
+
+/**
+ * The ordinate of a bubble: the severity share of its point as the server gives it, and for an
+ * opportunity, whose share is negative, the lower bound of the lowest level of severity, where the
+ * matrix classes it (WF-RIS-0080) — the axis starts there.
+ */
+function ordinateOf(ratio: string, lowest: Level | undefined): string {
+  return ratio.startsWith("-") ? (lowest?.lower ?? "0") : ratio;
 }
 
 /** The bounds of a level on an axis that ends at `top`: its lower bound, its upper one or `top`. */
@@ -137,10 +147,16 @@ function unplotted(points: readonly Point[]): readonly (readonly [Reason | null,
   return [...counts];
 }
 
-/** The largest severity in amount of the risks drawn: the bubble of the heaviest is the largest. */
+/**
+ * The largest severity in amount, by its absolute value, of the risks drawn: the bubble of the
+ * heaviest — an opportunity weighs by what it saves — is the largest.
+ */
 function largestOf(points: readonly Point[]): number {
   // Layout: a size in pixels, not a figure; an amount that cannot be read counts for nothing.
-  return Math.max(0, ...points.map((point) => Number(point.severity_amount)).filter(isReadable));
+  return Math.max(
+    0,
+    ...points.map((point) => Math.abs(Number(point.severity_amount))).filter(isReadable),
+  );
 }
 
 /** The risks the chart draws: the identified ones alone, whatever the filter of the grid. */
@@ -385,7 +401,7 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
                         id: point.risk_id,
                         name: point.label,
                         // The strings of the API as they are: ECharts reads the position from them.
-                        value: [point.probability, ratio],
+                        value: [point.probability, ordinateOf(ratio, matrix.severity_levels[0])],
                         symbolSize: bubbleSize(point.severity_amount, largest),
                       },
                     ];

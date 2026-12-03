@@ -47,12 +47,14 @@ import {
   readRisk,
   readRiskFilters,
   RISK_STATES,
+  RISK_TRENDS,
   RISK_ZONES,
   RISKS_LIST,
   type RiskFilters,
   riskFilterQuery,
   type RiskState,
   STATES,
+  TRENDS,
   universalDay,
   ZONES,
 } from "@/components/risks/address";
@@ -391,7 +393,11 @@ export default async function RisksPage({
   const [revision, search] = await Promise.all([params, searchParams]);
   const at = gridAddress(revision, search, "risks");
   const states = readValues(at.address, STATES, RISK_STATES);
-  const filters = readRiskFilters(at.address, readValues(at.address, ZONES, RISK_ZONES));
+  const filters = readRiskFilters(
+    at.address,
+    readValues(at.address, ZONES, RISK_ZONES),
+    readValues(at.address, TRENDS, RISK_TRENDS),
+  );
   const session = requestSession();
   const settings = session.then(
     (kept) => kept?.display_preferences?.grids?.[RISK_GRID.key] ?? undefined,

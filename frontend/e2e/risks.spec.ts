@@ -56,6 +56,7 @@ test("reads the risks of a revision: the register and its totals, the detail of 
     "Calculé Coût à la survenance",
     "État",
     "Dernier réexamen",
+    "Tendance",
   ]) {
     await expect(grid.getByRole("columnheader", { name })).toBeVisible();
   }
@@ -104,6 +105,31 @@ test("reads the risks of a revision: the register and its totals, the detail of 
     timeout: WORKING,
   });
   await expect(menuButton(page, "Filtrer par état")).toContainText("Survenu");
+});
+
+test("shows the trend of a risk by an icon with its name, and sorts and filters the register on it, asked of the server [WF-RIS-0040-A] [WF-IHM-0070-A] [US-3160]", async ({
+  page,
+}) => {
+  // The fake back serves the register of its example, whatever the query: the risk of rewiring is
+  // up, the occurred and the dismissed ones have no trend.
+  test.skip(inService, "the fake back serves the register of its example, whatever the query");
+  test.slow();
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  const row = grid.getByRole("row").filter({ hasText: "Risque de reprise du câblage" });
+  await expect(row.getByRole("img", { name: "En hausse" })).toBeVisible();
+  await expect(
+    grid.getByRole("row").filter({ hasText: "Retard de livraison des armoires" }).getByRole("img", {
+      name: "En hausse",
+    }),
+  ).toHaveCount(0);
+  await grid.getByRole("columnheader", { name: "Tendance" }).getByRole("button").click();
+  await expect(page).toHaveURL(`${RISKS}?sort_by=trend&sort_order=asc`, { timeout: WORKING });
+  await openFilters(page);
+  await pick(page, "Filtrer par tendance", "En hausse");
+  await expect(page).toHaveURL(`${RISKS}?sort_by=trend&sort_order=asc&trends=up`, {
+    timeout: WORKING,
+  });
 });
 
 test("draws the matrix at once over the whole width between the cards and the grid, the count of each cell in a table under it, the page scrolling to the foot of the grid at 768 high @shared [WF-IHM-0070-A] [US-3810]", async ({

@@ -101,7 +101,8 @@ const PROVISION = 3;
 const OCCURRENCE = 4;
 const REESTIMATED = 5;
 const STATE = 6;
-const ZONE = 8;
+const TREND = 8;
+const ZONE = 9;
 
 beforeEach(() => {
   router.push.mockReset();
@@ -131,6 +132,7 @@ describe("the grid of the risks", () => {
       "Réestimé des survenus",
       "État",
       "Dernier réexamen",
+      "Tendance",
       "",
     ]);
     expect(within(grid()).getByRole("columnheader", { name: /Case de la matrice/ })).toBeVisible();
@@ -143,6 +145,7 @@ describe("the grid of the risks", () => {
       "",
       "Identifié",
       "02/03/2026",
+      "",
       "",
     ]);
     expect(cell("Retard de livraison des armoires", STATE)).toHaveTextContent("Survenu");
@@ -292,7 +295,7 @@ describe("the grid of the risks", () => {
       const header = within(grid()).getByRole("columnheader", { name: new RegExp(heading) });
       expect(header.querySelector(`[title="${heading}"]`)).not.toBeNull();
     }
-    expect(RISK_GRID.columns.reduce((width, column) => width + column.width, 0)).toBe(980);
+    expect(RISK_GRID.columns.reduce((width, column) => width + column.width, 0)).toBe(1060);
   });
 
   it("sorts by the cost at the occurrence and by the reestimated amount of the occurred risks, as the contract does, and offers no sort on the cell of the matrix [WF-RIS-0050-A]", async () => {
@@ -316,6 +319,51 @@ describe("the grid of the risks", () => {
       await userEvent.keyboard("{F2}");
       expect(screen.queryByRole("textbox")).toBeNull();
     }
+  });
+
+  it("shows the trend of a risk by an icon of its own — up, down, stable, new — with its name and its tooltip, and nothing for a risk without one [US-3160, WF-RIS-0040-A, WF-IHM-0070-A]", () => {
+    const rows = risksOf("risks");
+    const [, second, third] = rows.items;
+    const trends = ["up", "down", "stable", "new"] as const;
+    const named = { up: "En hausse", down: "En baisse", stable: "Stable", new: "Nouveau" };
+    const shapes = {
+      up: "lucide-trending-up",
+      down: "lucide-trending-down",
+      stable: "lucide-equal",
+      new: "lucide-sparkles",
+    };
+    for (const trend of trends) {
+      const { unmount } = renderRisks({
+        ...rows,
+        items: rows.items.map((risk, rank) => (rank === 0 ? { ...risk, trend } : risk)),
+      });
+      const icon = within(cell("Risque de reprise du câblage", TREND)).getByRole("img", {
+        name: named[trend],
+      });
+      expect(icon).toHaveAttribute("title", expect.stringContaining(named[trend]));
+      expect(icon.querySelector(`.${shapes[trend]}`)).not.toBeNull();
+      unmount();
+    }
+    renderRisks(rows);
+    // The example: the first risk is up, the occurred and the dismissed ones have none.
+    expect(
+      within(cell("Risque de reprise du câblage", TREND)).getByRole("img"),
+    ).toHaveAccessibleName("En hausse");
+    expect(second?.trend).toBeNull();
+    expect(third?.trend).toBeNull();
+    expect(within(cell("Retard de livraison des armoires", TREND)).queryByRole("img")).toBeNull();
+    expect(within(cell("Indisponibilité de l'automaticien", TREND)).queryByRole("img")).toBeNull();
+  });
+
+  it("asks the server to sort by the trend, the column offering its sort [US-3160, WF-RIS-0040-A]", async () => {
+    renderRisks();
+    const header = within(grid()).getByRole("columnheader", { name: /Tendance/ });
+    await userEvent.click(within(header).getByRole("button"));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenLastCalledWith(`${PATHNAME}?sort_by=trend&sort_order=asc`, {
+        scroll: false,
+      });
+    });
   });
 
   it("gives each risk the cell of the matrix the server classes it in, by a shape and a name, never by colour alone [WF-IHM-0070-A]", () => {
@@ -394,7 +442,7 @@ function RiskStateFilter({ states }: { readonly states: readonly RiskState[] }) 
   return (
     <RiskFilterPanel
       states={states}
-      filters={readRiskFilters(new URLSearchParams(), [])}
+      filters={readRiskFilters(new URLSearchParams(), [], [])}
       fields={[]}
     />
   );

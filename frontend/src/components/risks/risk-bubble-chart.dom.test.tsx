@@ -274,6 +274,33 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
+  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3160, WF-RIS-0040-A]", () => {
+    // 1 000, −3 000 and 2 000: the opportunity weighs 3 000, the most, and is drawn at the foot of
+    // the axis, the lower bound of the lowest level, its negative share under the first bound.
+    const opportunity: RiskMatrix = {
+      ...IDENTIFIED,
+      points: IDENTIFIED.points.map((point, rank) => ({
+        ...point,
+        severity_amount: ["1000", "-3000", "2000"][rank] ?? "1000",
+        severity_ratio:
+          rank === 1
+            ? { is_computable: true, value: "-0.0300", reason: null }
+            : point.severity_ratio,
+      })),
+    };
+    project(opportunity);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[]; symbolSize: number }[],
+    );
+    const by = Object.fromEntries(bubbles.map((each) => [each.id, each] as const));
+    expect(by["risk-1"]?.symbolSize).toBe(40);
+    expect(by["risk-2"]?.symbolSize).toBeCloseTo(80 / 3, 5);
+    expect(by["risk-0"]?.symbolSize).toBeCloseTo(40 / 3, 5);
+    expect(by["risk-1"]?.value[1]).toBe(opportunity.severity_levels[0]?.lower);
+    // The others stay at the share the server gave.
+    expect(by["risk-0"]?.value[1]).toBe(ratioOf(opportunity.points[0] as never));
+  });
+
   it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810, WF-RIS-0040-A]", () => {
     project();
     const bubble = screen.getByRole("img", { name: "Risque de reprise du câblage, Watch zone" });

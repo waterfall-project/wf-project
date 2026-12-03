@@ -342,6 +342,7 @@ describe("the screen of the risks", () => {
       "state",
       "computed_fields",
       "last_review_on",
+      "trend",
       "matrix_cell",
     ]);
     expect(handed?.risks.totals.total).toBe("1100060.00");
@@ -391,6 +392,17 @@ describe("the screen of the risks", () => {
     // The totals are those of the risks retained, as the answer gives them.
     const answer = example("risks_filtered") as { totals: unknown };
     expect(grids.risks[0]?.risks.totals).toEqual(answer.totals);
+  });
+
+  it("asks the server the trends and the sort by the trend the address names, under the names of the contract [US-3160, WF-RIS-0040-A]", async () => {
+    await risksAt({ trends: "up,unknown,new", sort_by: "trend", sort_order: "desc" });
+    expect(queryOf(LIST)).toEqual({
+      revision_id: REVISION,
+      limit: "10",
+      trends: "up,new",
+      sort_by: "trend",
+      sort_order: "desc",
+    });
   });
 
   it("says the filters the server refused at their field and reads no grid, the other filters kept [WF-IHM-0130-A]", async () => {
