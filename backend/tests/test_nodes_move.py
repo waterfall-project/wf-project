@@ -492,6 +492,30 @@ def test_a_move_gives_back_each_sibling_whose_rank_it_changed_at_its_new_version
     assert now[summary["node_id"]]["lock_version"] > read[summary["node_id"]]["lock_version"]
 
 
+@pytest.mark.story("US-3910")
+def test_a_move_that_reopens_a_task_completed_gives_it_back_at_its_version(
+    tree: Tree, stage: Scene
+) -> None:
+    # A task not completed placed under a leaf completed makes it a summary reopened, its facet
+    # written and its counter advanced (``closed_above``, ``reopened``): every node whose version
+    # advanced is given back, in ``nodes`` or ``ancestors``, at the version read again. The summary
+    # completed again by the facet its own lines keep (``closed_again``) is not built here.
+    outer = tree.made("Chantier")
+    leaf = tree.made("Recette", parent_id=outer["node_id"])
+    set_progress(stage, leaf["node_id"], "completed", DAY)
+    open_task = tree.made("Essais")
+    before = by_id(tree.items())
+    assert before[leaf["node_id"]]["task"]["progress"] == "completed"
+    body = moved(tree, [before[open_task["node_id"]]], before[leaf["node_id"]])
+    now = by_id(tree.items())
+    assert now[leaf["node_id"]]["task"]["progress"] == "started"
+    assert now[leaf["node_id"]]["lock_version"] > before[leaf["node_id"]]["lock_version"]
+    given = by_id([*body["nodes"], *body["ancestors"]])
+    for node_id, item in now.items():
+        if item["lock_version"] != before[node_id]["lock_version"]:
+            assert given[node_id]["lock_version"] == item["lock_version"], node_id
+
+
 @pytest.mark.requirement("WF-PLA-0040-A")
 def test_a_place_after_a_node_that_is_no_sibling_is_refused_and_nothing_moves(tree: Tree) -> None:
     # No Vérif of the spec states the refusal; the move that carries the subordinates is the
