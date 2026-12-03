@@ -53,7 +53,7 @@ named first when neither is held.
 
 The block comes with what its grid shows (``PasteShown``, US-3950/L1): the plan keeps it in its JSON
 and tells the columns the block fills (``PasteMatching``); the block still fills the facet's
-columns, and a paste in inserting or of copied rows is refused until its lot (``paste_shown``).
+columns, and a paste in inserting or of copied rows is refused until its lot (``paste_matching``).
 
 Declared by US-1380/L1; filled by US-1450/L2, L5; the lines by US-1560/L1; the permission of the
 columns of a task by US-1570/L7.
@@ -96,7 +96,6 @@ from waterfall.core.planning.interface.nodes import (
     write_cell,
     write_creation,
 )
-from waterfall.core.planning.interface.paste_shown import matched, refuse_unserved, told
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
@@ -105,6 +104,7 @@ from waterfall.core.planning.paste_columns import (
     own_columns,
     refuse_written,
 )
+from waterfall.core.planning.paste_matching import matched, refuse_unserved, told
 from waterfall.core.planning.rescheduling import Named
 from waterfall.core.planning.scheduling import Duration
 from waterfall.core.planning.shaping import stamp

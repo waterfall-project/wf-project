@@ -9,10 +9,7 @@ whether a first row was read as headers, which column of the grid each column of
 and what a copy leaves behind (``PastePlan``); it keeps them in its JSON, with the mode, the grid,
 the language and the copy, without a table of its own (EP-31, decision 10).
 
-US-3950/L1 accepts them without changing what the paste does: the block still fills the columns of
-its node's facet from the targeted one, no first row is read as headers, nothing is copied, and a
-paste in inserting or of copied rows is refused (422 ``VALIDATION_FAILED``, ``FIELD_NOT_ACCEPTED``
-on ``/mode`` or ``/source``) until US-3970 and US-3990 serve them.
+The planning reads and keeps them by its private ``paste_matching``.
 
 Declared by US-3950/L1.
 """
@@ -20,15 +17,11 @@ Declared by US-3950/L1.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
-
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from uuid import UUID
 
-    from waterfall.core.history.interface import JsonValue, NodeColumn
+    from waterfall.core.history.interface import NodeColumn
 
-FIELD_NOT_ACCEPTED = "FIELD_NOT_ACCEPTED"
 # The modes of a paste, and the grids that paste (``PasteMode``, ``PasteGrid``).
 type PasteMode = Literal["replace", "insert"]
 type PasteGrid = Literal["planning", "estimate", "remaining"]
@@ -94,48 +87,3 @@ class PasteMatching:
     columns: tuple[MatchedColumn, ...]
     dropped_links: int = 0
     dropped_provisions: int = 0
-
-
-def refuse_unserved(shown: PasteShown) -> None:
-    """Refuse a paste in inserting, or of rows copied, until their lots serve them (422)."""
-    pointers: list[str] = []
-    if shown.mode == "insert":
-        pointers.append("/mode")
-    if shown.source is not None:
-        pointers.append("/source")
-    if pointers:
-        faults = tuple(FieldError(pointer, FIELD_NOT_ACCEPTED) for pointer in pointers)
-        raise UnprocessableError(VALIDATION_FAILED, fields=faults)
-
-
-def matched(columns: Sequence[NodeColumn], rows: Sequence[Sequence[str]]) -> PasteMatching:
-    """Give what the plan tells of a block that fills ``columns`` in their order, without headers.
-
-    One column of the grid for each column of the block, as wide as its widest row.
-    """
-    width = max(map(len, rows))
-    filled = tuple(MatchedColumn(column) for column in columns[:width])
-    return PasteMatching(headers=False, columns=filled)
-
-
-def told(shown: PasteShown, matching: PasteMatching) -> dict[str, JsonValue]:
-    """Give what the plan keeps, in its JSON, of what its grid showed and what it decided."""
-    source = shown.source
-    copied: JsonValue = None
-    if source is not None:
-        copied = {
-            "revision_id": str(source.revision_id),
-            "structure_id": str(source.structure_id),
-            "node_ids": [str(each) for each in source.node_ids],
-        }
-    return {
-        "mode": shown.mode,
-        "grid": shown.grid,
-        "language": shown.language,
-        "headers": matching.headers,
-        "columns": [
-            {"column": each.column, "header": each.header, "ignored": each.ignored}
-            for each in matching.columns
-        ],
-        "source": copied,
-    }

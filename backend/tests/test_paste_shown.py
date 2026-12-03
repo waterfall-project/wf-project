@@ -18,13 +18,8 @@ from history_support import plans
 from nodes_support import faults
 from paste_support import block, planned
 
-from waterfall.core.planning.interface import CopiedRows, PasteShown, ShownColumn
-from waterfall.core.planning.interface.paste_shown import (
-    MatchedColumn,
-    matched,
-    refuse_unserved,
-    told,
-)
+from waterfall.core.planning.interface import CopiedRows, MatchedColumn, PasteShown, ShownColumn
+from waterfall.core.planning.paste_matching import matched, refuse_unserved, told
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
