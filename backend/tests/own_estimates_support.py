@@ -16,6 +16,12 @@ with its severity of 200 recorded, and its provision line of 60 in the main stru
 ``Réalisation``. The main structure is written through the service, and the marking by the
 transaction of the worker, which prunes the own estimate since US-3070/L4. A lot that serves one may
 write it through the service here, leaving its result unchanged.
+
+A parcours that writes an own estimate in the revision that follows a marking recomposes it first
+(``recomposeCostStructure``, US-3070/L5), as the screen does when it opens its grid: the marking has
+pruned it, and a pruned own estimate is neither entered nor updated (``own_estimate_whole``). The
+helpers are in ``risks_support`` (``recompose``, ``recomposed``, ``recomposed_all``,
+``Risks.revision(whole=True)``), which this module imports and the reverse could not.
 """
 
 from dataclasses import dataclass

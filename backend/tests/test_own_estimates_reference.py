@@ -32,7 +32,7 @@ from risk_own_estimate_support import (
     refusal,
     state,
 )
-from risks_support import Costed, costed
+from risks_support import Costed, costed, recomposed_all
 from sqlalchemy import select
 
 from waterfall.core.cost_settings.interface import set_hourly_rate
@@ -592,6 +592,9 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
     opened = api.post(base, headers=headers, json={"apply_rate_update": False})
     assert opened.status_code == 201, opened.text
     revision = opened.json()
+    # The own estimate the marking pruned has no base to read a severity against: recomposed, as
+    # the screen does when it opens its grid, it is whole again, and the acceptance prices it.
+    recomposed_all(api, project, revision["revision_id"])
     current = risk.risks.risk(risk.risk, revision["revision_id"])
     assert (current["severity"], current["provision_amount"]) == ("650.00", "195.00")
     sent = {"cost_category_ids": [str(costs.labour)], "lock_version": revision["lock_version"]}

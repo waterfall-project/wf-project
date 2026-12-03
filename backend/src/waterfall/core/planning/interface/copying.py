@@ -276,7 +276,9 @@ def copy_structure_nodes(copy: RevisionCopy) -> None:
     budgeted amount, not the reference's again. The tasks copied bear no attachment to the work
     breakdown, which the main structure alone carries (WF-PLA-0170), and the lines of provision are
     left out: a risk alone writes them, on the main structure, and a differential that held one
-    would present it, stale, to its merge (#4008).
+    would present it, stale, to its merge (#4008). The recomposition of an own estimate pruned
+    copies so the main structure of a marked revision into the current one (US-3070/L5), its lines
+    then taking their figures as the opening of a revision does (``within_revision`` false).
     """
     provisions = frozenset(
         each

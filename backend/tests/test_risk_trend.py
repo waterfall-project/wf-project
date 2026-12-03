@@ -120,7 +120,8 @@ def trended(api: ContractClient, project: Costed) -> Trended:
         evaluate(project, ids[label], first, severity=Decimal(before))
     evaluate(project, ids[REIDENTIFIED[0]], first, state="dismissed", provision_node_id=None)
     mark(project.stage, {"revision_id": str(first)})
-    second = UUID(risks.revision()["revision_id"])
+    # Its own estimates, pruned by the marking, recomposed as the screen does before a review.
+    second = UUID(risks.revision(whole=True)["revision_id"])
     # Identified again by a review of the second revision, which records its own severity then.
     risks.reviewed(risks.risk({"risk_id": str(ids[REIDENTIFIED[0]])}), state="identified")
     for label, _, after in FIRST:

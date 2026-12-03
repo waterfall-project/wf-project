@@ -26,8 +26,15 @@ structure that is not an own estimate is judged as a differential, an unknown on
 the update then refuses (404). The report of an own estimate announces besides the severity and
 the provision the update would record (``own_estimate_rebase_report``), null for a differential.
 
+``recomposeCostStructure`` (US-3070/L5), beside the update: the own estimate of a risk pruned by a
+marking made whole again in the current revision, without a body nor a confirmation, under the
+command ``recompose`` of the structure, guarded by the entry of the risks (``risks.write``) whatever
+the structure named — the command is listed on an own estimate pruned alone, any other structure
+refused by the condition it lacks (409, ``own_estimate_pruned``) —, answered as the list of the
+structures gives it, whole.
+
 Registered by the application from US-3050/L3; the update from US-3050/L4; the own estimate from
-US-3090/L1.
+US-3090/L1; the recomposition from US-3070/L5.
 """
 
 from typing import TYPE_CHECKING, Any
@@ -45,7 +52,7 @@ from waterfall.api.projects import viewer_of
 from waterfall.api.revisions import CONSULT, REVISION, structure_body
 from waterfall.api.wire import money_of
 from waterfall.core.access_roles.interface import require_project
-from waterfall.core.planning.interface import Place, rebase_differential
+from waterfall.core.planning.interface import Place, rebase_differential, recompose_own_estimate
 from waterfall.core.revisions.interface import is_own_estimate, read_cost_structure, rebase_report
 from waterfall.core.risks.interface import own_estimate_rebase_report
 from waterfall.platform.audit import Act
@@ -58,6 +65,7 @@ if TYPE_CHECKING:
 router = APIRouter(tags=["revisions"])
 
 REBASE = f"{REVISION}/structures/{{structure_id}}/rebase"
+RECOMPOSE = f"{REVISION}/structures/{{structure_id}}/recompose"
 # The permissions of the risks, which guard the update of an own estimate (EP-30).
 CONSULT_RISKS = "risks.read"
 ENTER_RISKS = "risks.write"
@@ -153,6 +161,27 @@ def post_rebase(
     """
     counters = (body.main_structure_lock_version.root, body.structure_lock_version.root)
     rebase_differential(session, place, writer, counters)
+    view = read_cost_structure(
+        session, place.project_id, place.revision_id, place.structure_id, viewer_of(actor)
+    )
+    return structure_body(view)
+
+
+@router.post(
+    RECOMPOSE,
+    operation_id="recomposeCostStructure",
+    dependencies=[Depends(RequiresProject(CONSULT_RISKS, ENTER_RISKS))],
+    response_model=None,
+)
+def post_recompose(
+    place: Placed, writer: Writing, actor: Acting, session: Transaction
+) -> dict[str, Any]:
+    """Recompose the own estimate of a risk pruned; answer the structure, whole.
+
+    Refused by the first condition its command ``recompose`` lacks (409); nothing is written then.
+    The answer is built before the transaction ends, as the structure the recomposition left.
+    """
+    recompose_own_estimate(session, place, writer)
     view = read_cost_structure(
         session, place.project_id, place.revision_id, place.structure_id, viewer_of(actor)
     )

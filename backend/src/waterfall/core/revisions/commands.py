@@ -54,6 +54,8 @@ STRUCTURE_UP_TO_DATE = "structure_up_to_date"
 RISK_NOT_OCCURRED = "risk_not_occurred"
 OWN_ESTIMATE_WHOLE = "own_estimate_whole"
 OWN_ESTIMATE_UP_TO_DATE = "own_estimate_up_to_date"
+# What the recomposition lacks on a structure that is not an own estimate pruned (US-3070/L5).
+OWN_ESTIMATE_PRUNED = "own_estimate_pruned"
 # The merge of a differential (WF-REV-0050), a command of the revision; and whoever may create a
 # revision, which the merge of a differential of a marked revision does.
 MERGE_STRUCTURE = "merge_structure"
@@ -118,14 +120,18 @@ EXPORT_RULES: tuple[Rule, ...] = (
 # In the order of ``StructureCommand``: each guarded by the permission of the command of the same
 # name of the revision; the abandonment of a differential (``delete``, US-2550/L4) and its update
 # from the main structure (``rebase``, US-3050/L2) by that of the opening of one
-# (``create_structure``), listed on a differential that is not merged alone.
+# (``create_structure``), listed on a differential that is not merged alone; the recomposition of
+# the own estimate of a risk pruned (``recompose``, US-3070/L5) by that of the entry of the risks,
+# listed on such an own estimate alone.
 REBASE = "rebase"
+RECOMPOSE = "recompose"
 STRUCTURE_RULES: tuple[Rule, ...] = (
     Rule("edit_planning", "planning.write"),
     Rule("edit_estimate", "estimate.write"),
     Rule("edit_remaining", "remaining.write"),
     Rule("delete", "revisions.write"),
     Rule(REBASE, "revisions.write"),
+    Rule(RECOMPOSE, "risks.write"),
 )
 # The commands listed on a differential that is not merged alone.
 DIFFERENTIAL_COMMANDS = frozenset({"delete", REBASE})
@@ -329,7 +335,9 @@ def structure_commands_of(
     (WF-REV-0100). The update lacks, last, ``structure_out_of_date`` on a differential up to date,
     which has nothing to carry over (US-3050). The own estimate of a risk not consumed lists its
     update too, under the permission of the entry of the risks (``OWN_ESTIMATE_REBASE``), lacking
-    after the state conditions what ``own_estimate_update_conditions`` names.
+    after the state conditions what ``own_estimate_update_conditions`` names. The own estimate of a
+    risk pruned and not consumed lists its recomposition (``recompose``, US-3070/L5), lacking the
+    state conditions alone: no other structure would ever offer it.
     """
     main = nature == MAIN_NATURE
     if state in TERMINAL:
@@ -356,6 +364,7 @@ def structure_commands_of(
             or rule.command not in DIFFERENTIAL_COMMANDS
             or (rule.command == REBASE and own_estimate is not None)
         )
+        and (rule.command != RECOMPOSE or (own_estimate is not None and own_estimate.pruned))
     ]
 
 
@@ -462,4 +471,28 @@ def rebase_conditions(state: RebaseState) -> list[str]:
         missing.append(UNMERGED_AMENDMENT_EXISTS)
     elif not state.out_of_date:
         missing.append(STRUCTURE_OUT_OF_DATE)
+    return missing
+
+
+def recompose_conditions(state: RebaseState) -> list[str]:
+    """Name the conditions the recomposition of a structure lacks, in the order of ``recompose``.
+
+    The state conditions of its update, in its order — ``project_not_terminal``, then
+    ``revision_draft`` on a revision that is not the current one, which keeps the own estimate
+    pruned, ``no_background_task_running`` —, then ``risk_not_occurred`` for an own estimate its
+    occurrence consumed, and ``own_estimate_pruned`` for any structure that is not an own estimate
+    pruned — the main structure, a differential, an own estimate whole —, which has nothing to
+    recompose (``recomposeCostStructure``; EP-30, US-3070/L5). ``state.differential`` and
+    ``state.out_of_date`` are not read: a recomposition leaves the own estimate as up to date as it
+    was.
+    """
+    if state.terminal:
+        return [PROJECT_NOT_TERMINAL]
+    if not state.current:
+        return [REVISION_DRAFT]
+    missing = [] if state.no_task_running else [NO_BACKGROUND_TASK_RUNNING]
+    if state.own_estimate and state.consumed:
+        missing.append(RISK_NOT_OCCURRED)
+    elif not (state.own_estimate and state.pruned):
+        missing.append(OWN_ESTIMATE_PRUNED)
     return missing

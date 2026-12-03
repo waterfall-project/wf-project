@@ -171,6 +171,29 @@ def rebasing_of(
     the application locks them before (US-3050/L4).
     """
     project_id, revision_id, structure_id = structure
+    state, main, differential = judged_structure(session, structure)
+    missing = rebase_conditions(state)
+    if missing:
+        raise refuse(missing[0])
+    base_id = differential_base(session, project_id, structure_id)
+    if base_id is None:
+        raise NotFoundError(NOT_FOUND)
+    rebasing = StructureRebasing(
+        session, project_id, revision_id, main.id, structure_id, base_id, act, applying=applying
+    )
+    return rebasing, main, differential
+
+
+def judged_structure(
+    session: Session, structure: tuple[UUID, UUID, UUID]
+) -> tuple[RebaseState, CostStructure, CostStructure]:
+    """Read what the update or the recomposition of a structure judges; the main row, its row.
+
+    ``structure`` is the project, the revision and the structure the path names; 404 for a
+    revision or a structure that is not of them, a base included, which no operation serves. The
+    rows are read as they are, the caller's locks taken or not (US-3050/L4, US-3070/L5).
+    """
+    project_id, revision_id, structure_id = structure
     status = session.scalar(
         select(Revision.status).where(Revision.project_id == project_id, Revision.id == revision_id)
     )
@@ -202,16 +225,7 @@ def rebasing_of(
         consumed=own is not None and own.consumed,
         pruned=own is not None and own.pruned,
     )
-    missing = rebase_conditions(state)
-    if missing:
-        raise refuse(missing[0])
-    base_id = differential_base(session, project_id, structure_id)
-    if base_id is None:
-        raise NotFoundError(NOT_FOUND)
-    rebasing = StructureRebasing(
-        session, project_id, revision_id, main.id, structure_id, base_id, act, applying=applying
-    )
-    return rebasing, main, differential
+    return state, main, differential
 
 
 def rebase_report(session: Session, structure: tuple[UUID, UUID, UUID], act: Act) -> RebaseReport:

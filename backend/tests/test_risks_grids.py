@@ -104,6 +104,14 @@ def total(tree: Tree) -> Decimal:
     return Decimal(tree.read().json()["totals"]["reestimated_amount"]) - ESTIMATE
 
 
+def pruned_total(tree: Tree) -> Decimal:
+    """Read what an own estimate pruned by a marking adds: its totals, the nodes it holds alone.
+
+    Pruned, it holds what it designates and their ancestors, without its base (US-3070/L4).
+    """
+    return Decimal(tree.read().json()["totals"]["reestimated_amount"])
+
+
 # --- WF-RIS-0030-A -------------------------------------------------------------------------------
 
 
@@ -271,7 +279,8 @@ def test_the_own_estimate_of_a_risk_is_in_every_revision_marked_after_it(
     assert [(each["kind"], each["risk_id"]) for each in first if each["kind"] == "risk"] == [
         ("risk", risk["risk_id"])
     ]
-    second = risks.revision()
+    # The own estimate the marking pruned recomposed, as the screen does when it opens its grid.
+    second = risks.revision(whole=True)
     second_id = second["revision_id"]
     carried = risks.risk(risk, second_id)
     assert carried["structure_id"] != risk["structure_id"]
@@ -285,7 +294,7 @@ def test_the_own_estimate_of_a_risk_is_in_every_revision_marked_after_it(
     risks.repriced(risk, second_id, node_of(carried_tree, "Location"), "250.00")
     assert total(carried_tree) == Decimal("250.00")
     marked = own_tree(project, risk)
-    assert total(marked) == Decimal("200.00")
+    assert pruned_total(marked) == Decimal("200.00")
     mark(project.stage, second, "v2.0")
     marked_second = api.get(path, headers=project.stage.manager.headers).json()
     assert [each["risk_id"] for each in marked_second if each["kind"] == "risk"] == [

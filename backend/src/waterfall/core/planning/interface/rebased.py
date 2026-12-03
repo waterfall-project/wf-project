@@ -43,6 +43,7 @@ from waterfall.core.revisions.interface import (
     RebaseReport,
     aimed_structure,
     differential_base,
+    locking_order,
     rebase_parts,
     rebasing_of,
     structure_facts,
@@ -58,7 +59,6 @@ from waterfall.platform.errors import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -69,26 +69,6 @@ if TYPE_CHECKING:
 # How long the report of an update waits for each lock it needs, a reading that holds the locks of a
 # write: beyond, it is refused (503) rather than queued behind a write of the project.
 REPORT_WAIT = timedelta(seconds=5)
-
-
-def locking_order(
-    structure_id: UUID, base_id: UUID | None, main_id: UUID, *, own: bool
-) -> list[UUID]:
-    """Give the structures of an update in the order they are locked.
-
-    The own estimate of a risk, then its base, then the main structure: the order of every write of
-    its tree and of ``reviewRisk`` (``follow_own_estimate``, ``update_provision``), which a lock
-    taken by the order of the identifiers would cross, whichever of the two the smaller (40P01).
-    A differential, its base and the main structure by their identifiers, as every write that
-    prices the structures of a revision does.
-    """
-    held = {main_id, structure_id}
-    if base_id is not None:
-        held.add(base_id)
-    if not own:
-        return sorted(held)
-    own_first = [structure_id] if base_id is None else [structure_id, base_id]
-    return [*own_first, main_id]
 
 
 def _held(

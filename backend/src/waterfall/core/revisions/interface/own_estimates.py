@@ -217,6 +217,28 @@ def pruned_against(
     return None if main is None else (named, main)
 
 
+def locking_order(
+    structure_id: UUID, base_id: UUID | None, main_id: UUID, *, own: bool
+) -> list[UUID]:
+    """Give the structures of an update, a recomposition or a pruning in the order they are locked.
+
+    The own estimate of a risk, then its base, then the main structure: the order of every write of
+    its tree and of ``reviewRisk`` (``follow_own_estimate``, ``update_provision``), which a lock
+    taken by the order of the identifiers would cross, whichever of the two the smaller (40P01);
+    its update, its recomposition and its pruning at the marking take it too (US-3090/L1,
+    US-3070/L5). A differential, its base and the main structure by their identifiers, as every
+    write that prices the structures of a revision does. The planning offers it in its interface,
+    where it was written (US-3090/L1); moved here, where the pruning of the marking reads it.
+    """
+    held = {main_id, structure_id}
+    if base_id is not None:
+        held.add(base_id)
+    if not own:
+        return sorted(held)
+    own_first = [structure_id] if base_id is None else [structure_id, base_id]
+    return [*own_first, main_id]
+
+
 # --- What a change of the reference leaves to the update -----------------------------------------
 
 

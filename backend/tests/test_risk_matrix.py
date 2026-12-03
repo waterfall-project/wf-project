@@ -370,7 +370,7 @@ def test_a_probability_that_crosses_a_bound_changes_the_cell_and_the_zone(
     revision = f"{PROJECTS}/{matrixed.project.project_id}/revisions/{matrixed.project.revision_id}"
     mark(matrixed.project.stage, {"revision_id": str(matrixed.project.revision_id)})
     first = matrixed.api.get(revision, headers=matrixed.risks.headers).json()
-    second = matrixed.risks.revision()
+    second = matrixed.risks.revision(whole=True)
     reviewed = matrixed.risks.reviewed(matrixed.risks.risk(risk), probability="0.55")
     assert reviewed["matrix_cell"]["zone"] == "watch"
     assert matrixed.risks.risk(risk)["lock_version"] > risk["lock_version"]

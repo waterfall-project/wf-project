@@ -65,6 +65,12 @@ from waterfall.core.revisions.interface.closing import (
     register_closing,
 )
 
+# ``composing`` (US-3070/L5): the recomposition of an own estimate pruned, judged and opened.
+from waterfall.core.revisions.interface.composing import (
+    open_recomposition,
+    recomposition_judged,
+)
+
 # ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples.
 from waterfall.core.revisions.interface.inventory import (
     count_marked_revisions,
@@ -137,6 +143,7 @@ from waterfall.core.revisions.interface.own_estimates import (
     before_marking,
     compose_parts,
     left_to_update_in,
+    locking_order,
     own_estimate_lacks,
     own_estimate_missing,
     own_estimate_state,
@@ -372,6 +379,7 @@ __all__ = [
     "load_marking",
     "load_merge_at",
     "load_revision",
+    "locking_order",
     "main_structure_has_task",
     "main_structures_of",
     "mark_revision",
@@ -381,6 +389,7 @@ __all__ = [
     "merge_parts",
     "merge_report",
     "not_a_base",
+    "open_recomposition",
     "open_revision_by_task",
     "own_estimate_lacks",
     "own_estimate_missing",
@@ -402,6 +411,7 @@ __all__ = [
     "rebase_report",
     "rebased_structure",
     "rebasing_of",
+    "recomposition_judged",
     "record_abandonments",
     "reference_at_marking",
     "reference_correctable",

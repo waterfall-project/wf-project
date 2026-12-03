@@ -353,6 +353,11 @@ from waterfall.core.estimate.interface.rebasing import (
     rebase_lines as rebase_lines,
 )
 
+# ``recomposing`` (US-3070/L5): the part of the estimate in the recomposition of an own estimate.
+from waterfall.core.estimate.interface.recomposing import (
+    compose_lines,
+)
+
 # ``remaining`` (US-1580/L1; US-1580/L2): a line reestimated.
 from waterfall.core.estimate.interface.remaining import (
     LineRemaining as LineRemaining,
@@ -599,6 +604,7 @@ from waterfall.core.projects.interface import EstimateFacts, register_estimate_f
 from waterfall.core.resource_settings.interface import register_idle_task_guard
 from waterfall.core.revisions.interface import (
     register_closing,
+    register_compose,
     register_copy,
     register_designation,
     register_marking,
@@ -622,7 +628,8 @@ from waterfall.core.revisions.interface import (
 # the reading (US-1590/L1), and when they were set to nought, which a summary completed again reads
 # (US-1650/L2, #2803). Its part of the merge of a differential, after the planning's (US-2560/L1),
 # and of the update of a differential, likewise (US-3050/L3); its part of the pruning of an own
-# estimate, what it keeps after the planning's (US-3070/L4).
+# estimate, what it keeps after the planning's (US-3070/L4); its part of the recomposition of an own
+# estimate, the lines laid after the planning's tasks (US-3070/L5).
 register_facet("estimate_line", LINE_FACET)
 register_tasks_and_lines("lines", revision_has_lines)
 register_copy(copy_rates)
@@ -653,3 +660,4 @@ register_zeroed_at(zeroed_lines)
 register_merge(merge_lines)
 register_rebase(rebase_lines)
 register_prune("kept", prune_lines)
+register_compose("nodes", compose_lines)

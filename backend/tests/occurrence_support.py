@@ -5,7 +5,9 @@
 The project costed at 1 000 (``risks_support.costed``), a risk of severity 200 at 30 % declared in
 its first revision, whose provision of 60 is borne by ``Étude``, the first task of the first level;
 that revision marked and designated the reference, and the second opened, which copies the risk
-identified (WF-RIS-0060 asks for a reference). The own estimate, its planning started on a Monday:
+identified (WF-RIS-0060 asks for a reference), its own estimate, pruned by the marking, recomposed
+as the screen does when it opens its grid (US-3070/L5). The own estimate, its planning started on a
+Monday:
 
 - ``Diagnostic des défauts``, two days, no predecessor, bearing ``Recherche des défauts``, 120;
 - ``Reprise du câblage``, a summary, over ``Recâblage des armoires``, three days after the
@@ -196,7 +198,10 @@ def filled_again(ready: Occurring) -> None:
 
 
 def occurring(api: ContractClient, project: Costed) -> Occurring:
-    """Declare the risk and fill its own estimate, mark and designate, open the next revision."""
+    """Declare the risk and fill its own estimate, mark and designate, open the next revision.
+
+    The own estimate the marking pruned is recomposed in the revision opened.
+    """
     risks = Risks(api, project)
     risk = risks.declared()
     fill_own_estimate(risks, risk, project.revision_id)
@@ -204,7 +209,7 @@ def occurring(api: ContractClient, project: Costed) -> Occurring:
     mark(project.stage, {"revision_id": str(project.revision_id)})
     first = api.get(revision, headers=risks.headers).json()
     designate(api, project.stage, first)
-    second = risks.revision()
+    second = risks.revision(whole=True)
     return Occurring(api, project, risks, risks.risk(risk), first, second)
 
 

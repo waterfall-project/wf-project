@@ -23,16 +23,17 @@ pruned keeps the revision it names; one consumed, its risk occurred, is the occu
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 
 from waterfall.core.revisions.interface.bases import differential_base
 from waterfall.core.revisions.interface.own_estimates import (
     OwnEstimatePruning,
+    locking_order,
     own_estimate_states,
     prune_parts,
     record_abandonments,
 )
-from waterfall.core.revisions.interface.shared import BASE
+from waterfall.core.revisions.interface.shared import BASE, MAIN
 from waterfall.core.revisions.interface.structures import structure_facts
 from waterfall.core.revisions.tables import CostStructure
 
@@ -48,20 +49,28 @@ def prune_own_estimates(session: Session, project_id: UUID, revision_id: UUID, a
     """Prune each own estimate of a revision being marked that is whole and up to date.
 
     In the transaction of the marking, the revision locked and still current, before it is marked:
-    a marked revision refuses any write of its rows. Each own estimate is locked, then its base, in
-    the order of their identifiers, as a write of the tree takes a structure; the modules registered
+    a marked revision refuses any write of its rows. Each own estimate is locked, then its base,
+    then the main structure, the order of every write of its tree (``locking_order``,
+    US-3070/L5); the modules registered
     keep and delete their part (``prune_parts``), what it abandons is written, its base deleted, and
     it names the revision. Its counter is left as it is: nothing writes a marked revision again, and
     its copy starts at its own.
     """
+    main_id = session.scalar(
+        select(CostStructure.id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id == revision_id,
+            CostStructure.kind == MAIN,
+        )
+    )
     for state in own_estimate_states(session, project_id, revision_id):
-        if state.pruned or state.consumed or not state.up_to_date:
+        if state.pruned or state.consumed or not state.up_to_date or main_id is None:
             continue
         base_id = differential_base(session, project_id, state.structure_id)
         if base_id is None:
             continue
-        structure_facts(session, project_id, state.structure_id, lock=True)
-        structure_facts(session, project_id, base_id, lock=True, base=True)
+        for each in locking_order(state.structure_id, base_id, main_id, own=True):
+            structure_facts(session, project_id, each, lock=True, base=True)
         pruning = OwnEstimatePruning(
             session, project_id, revision_id, state.structure_id, base_id, act
         )

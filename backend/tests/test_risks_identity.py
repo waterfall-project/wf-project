@@ -137,8 +137,9 @@ def test_the_identity_is_written_without_a_revision_and_no_abandonment_undoes_it
 ) -> None:
     # Declared, then the revision marked: the project has no current revision, and the change of
     # the identity creates none. A revision opened and abandoned after does not bring it back, and
-    # the counter of the risk never goes back: the opening redates its own estimate, a copy of the
-    # main structure (EP-30), which advances it.
+    # the counter of the risk never goes back. The opening does not advance it: its own estimate,
+    # which designates nothing, was pruned to no node by the marking (US-3070/L4), and the copy has
+    # nothing of it to redate.
     risk = risks.declared()
     mark(project.stage, {"revision_id": str(project.revision_id)})
     before = revisions_of(project)
@@ -153,8 +154,8 @@ def test_the_identity_is_written_without_a_revision_and_no_abandonment_undoes_it
     assert revisions_of(project) == before
     opened = risks.revision()
     renamed = risks.update(risks.risk(risk), label="Grue indisponible").json()
-    # The opening advanced the risk once, the renaming once.
-    assert renamed["lock_version"] == changed["lock_version"] + 2
+    # The renaming advanced the risk once; the opening did not, nothing of it redated.
+    assert renamed["lock_version"] == changed["lock_version"] + 1
     risks.abandon(opened)
     after = risks.risk(risk)
     assert (after["label"], after["mitigation_notes"]) == (
@@ -214,7 +215,8 @@ def test_a_marked_revision_freezes_the_risk_and_the_copy_takes_it_up(
     marked = project.revision_id
     risks.costed_at(risk, marked, "200.00")
     mark(project.stage, {"revision_id": str(marked)})
-    current = UUID(risks.revision()["revision_id"])
+    # The own estimate the marking pruned recomposed, as the screen does when it opens its grid.
+    current = UUID(risks.revision(whole=True)["revision_id"])
     copied = risks.risk(risk)
     assert copied["structure_id"] != risk["structure_id"]
     assert copied["provision_node_id"] != risk["provision_node_id"]
@@ -245,8 +247,9 @@ def test_the_abandonment_takes_the_evaluations_of_its_revision_away_and_advances
     risks: Risks, project: Costed
 ) -> None:
     # A risk of the marked revision is read there again once the copy is abandoned, its counter
-    # advanced by the opening, which redates its own estimate, and by the abandonment; one the
-    # abandoned revision declared is read nowhere.
+    # advanced by the abandonment — not by the opening: its own estimate, which designates nothing,
+    # was pruned to no node by the marking (US-3070/L4), and the copy redates nothing of it —; one
+    # the abandoned revision declared is read nowhere.
     kept = risks.declared()
     mark(project.stage, {"revision_id": str(project.revision_id)})
     opened = risks.revision()
@@ -254,7 +257,7 @@ def test_the_abandonment_takes_the_evaluations_of_its_revision_away_and_advances
     risks.abandon(opened)
     after = risks.risk(kept)
     assert (after["lock_version"], after["structure_id"]) == (
-        kept["lock_version"] + 2,
+        kept["lock_version"] + 1,
         kept["structure_id"],
     )
     assert risks.read(gone).status_code == 404
@@ -362,8 +365,9 @@ def test_the_provision_line_is_never_projected_when_its_task_is_moved_in_the_mai
 def test_the_opening_of_a_revision_advances_the_counter_of_every_risk_it_takes_up(
     risks: Risks, project: Costed
 ) -> None:
-    # The copy redates the own estimates, which advances their risk: each holds the main structure
-    # copied since EP-30, whether it designates something or not; its base advances none.
+    # The copy redates the own estimates that hold a node, which advances their risk: pruned by the
+    # marking (US-3070/L4), an own estimate keeps what it designates, and one that designates
+    # nothing holds no node, which the copy does not redate; a base, none left, advances none.
     held = risks.declared()
     empty = risks.declared()
     risks.costed_at(held, project.revision_id, "200.00")
@@ -371,7 +375,7 @@ def test_the_opening_of_a_revision_advances_the_counter_of_every_risk_it_takes_u
     mark(project.stage, {"revision_id": str(project.revision_id)})
     risks.revision()
     assert risks.risk(held)["lock_version"] == counters[0] + 1
-    assert risks.risk(empty)["lock_version"] == counters[1] + 1
+    assert risks.risk(empty)["lock_version"] == counters[1]
 
 
 # --- The label, and the names it gives (#3980) ---------------------------------------------------
