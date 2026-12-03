@@ -501,3 +501,67 @@ test("shows the values entered after a link followed and the way back by « Pré
   await openHydrated(page, seeded.planning);
   await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
 });
+
+// [US-3920] (#5539, FPL-03 by another way): the search of the planning only changes the address,
+// by `router.push`, and the grid stays mounted on the way back by « Précédent » to the entry before
+// it, which the router of Next shows from what it read then.
+test("shows the values entered before and during a search after the way back by « Précédent » to the planning unfiltered, and the next entry is not refused as stale @shared [US-3920]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning recherché revenu");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const enter = async (
+    number: number,
+    label: string,
+    column: number,
+    field: string,
+    to: string,
+  ) => {
+    await row(number, label).getByRole("gridcell").nth(column).click();
+    await page.keyboard.press("F2");
+    await grid.getByRole("textbox", { name: field }).fill(to);
+    await page.keyboard.press("Enter");
+    await settled();
+  };
+
+  // An entry on the planning unfiltered, then a search that keeps the task, and an entry under it.
+  await enter(5, SEEDED[5], at.label, "Libellé", "Installation et essais");
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  const search = page.getByRole("searchbox", { name: "Rechercher un libellé" });
+  await search.fill("Installation");
+  await search.press("Enter");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toHaveCount(0, {
+    timeout: WORKING,
+  });
+  await enter(5, "Installation et essais", at.duration, "Durée", "4 j");
+
+  // « Précédent »: the planning unfiltered, showing both entries, not what it read before them.
+  await page.goBack();
+  await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toBeVisible({
+    timeout: WORKING,
+  });
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  await expect(
+    row(5, "Installation et essais").getByRole("gridcell").nth(at.duration),
+  ).toContainText("4");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
+
+  // The next entry is written from the counter the earlier ones advanced: the page read anew at the
+  // end shows the label only if the service wrote it.
+  await enter(5, "Installation et essais", at.label, "Libellé", "Installation finale");
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+});
