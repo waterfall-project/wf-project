@@ -2,27 +2,28 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The measure of the writes of the reference: what it writes, and what it leaves (US-3090/L4).
 
-``make measure-core`` writes the units of duration and a rate of the year of the current revision,
-each rolled back. The tool is no requirement's, and its tests cite none: they hold its promise to
-leave nothing written, on the database of the tests, by reading what the two writes touch.
+``make measure-core`` writes the units of duration, a rate of the year of the current revision, the
+default calendar designated again after another and the hours of the default, each rolled back. The
+tool is no requirement's, and its tests cite none: they hold its promise to leave nothing written,
+on the database of the tests, by reading what the writes touch.
 """
 
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from estimate_support import costing
+from estimate_support import add_role, costing
 from projects_support import scene as make_scene
 from risks_support import Costed, costed
 from sqlalchemy import Engine, select
 
 from measure.__main__ import PARTS
-from measure.reference import measure_reference, priced_category
+from measure.reference import calendars_measured, measure_reference, priced_category
 from measure.target import MeasureError, Target
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import Place
 from waterfall.core.planning.tables import Task
-from waterfall.core.resource_settings.tables import DurationUnit
+from waterfall.core.resource_settings.tables import Calendar, DurationUnit
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.logs import PLATFORM, logging_context
@@ -50,6 +51,11 @@ def _state(database: Database) -> dict[str, Any]:
     with database.transaction() as session:
         return {
             "rates": sorted(session.execute(select(HourlyRate.id, HourlyRate.amount)).all()),
+            "calendars": sorted(
+                session.execute(
+                    select(Calendar.id, Calendar.is_default, Calendar.monday, Calendar.lock_version)
+                ).all()
+            ),
             "units": session.execute(
                 select(DurationUnit.hours_per_day, DurationUnit.lock_version)
             ).all(),
@@ -79,6 +85,8 @@ def test_the_writes_of_the_reference_measured_leave_nothing_written(project: Cos
     )
     assert labour["nodes"][0]["estimate_line"]["base_amount"] == "650.00"
     database = project.stage.database
+    # Another active calendar, which the measure designates before it puts the default back.
+    add_role(database, "SOUD", (8, 8, 8, 8, 8, 0, 0))
     before = _state(database)
 
     with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
@@ -88,6 +96,8 @@ def test_the_writes_of_the_reference_measured_leave_nothing_written(project: Cos
     assert [each.name for each in measures] == [
         "write the units of duration",
         "write a rate of the year",
+        "designate the default calendar again",
+        "write the hours of the default calendar",
     ]
     assert all(each.summary is not None and each.summary.runs == 2 for each in measures)
 
@@ -100,3 +110,13 @@ def test_a_revision_without_labour_has_no_rate_to_measure(
         pytest.raises(MeasureError, match="no category of labour"),
     ):
         priced_category(session, _target(project))
+
+
+def test_a_reference_without_another_calendar_has_no_designation_to_measure(
+    project: Costed,
+) -> None:
+    with (
+        project.stage.database.transaction() as session,
+        pytest.raises(MeasureError, match="no default calendar and another"),
+    ):
+        calendars_measured(session)

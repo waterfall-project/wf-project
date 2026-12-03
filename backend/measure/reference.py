@@ -12,10 +12,10 @@ designated again once another one was, as the path of the resources puts it back
 (``setDefaultCalendar``), and the hours of the Monday of the default moved by half an hour
 (``updateCalendar``), each judged by the guards of the tasks left without an hour, then redating
 the structures of every current revision. Each is the call of its route, with the counter read, its
-transaction rolled back whole: the next measure, and the other parts, read the witness as it was. The own estimates of the risks are not replayed by them: they
-are put out of date, and their update prices them (#5083); no current revision of the witness that
-carries own estimates and keeps no rate is known, so the part that marks them out of date by a rate
-is not measured.
+transaction rolled back whole: the next measure, and the other parts, read the witness as it was.
+The own estimates of the risks are not replayed by them: they are put out of date, and their update
+prices them (#5083); no current revision of the witness that carries own estimates and keeps no rate
+is known, so the part that marks them out of date by a rate is not measured.
 """
 
 from dataclasses import replace

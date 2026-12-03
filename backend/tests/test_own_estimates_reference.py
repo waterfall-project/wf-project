@@ -431,7 +431,7 @@ def emptied(api: ContractClient, headers: dict[str, str], calendar: str) -> Any:
     return api.patch(f"{CALENDARS}/{calendar}", headers=headers, json=sent)
 
 
-def welding(api: ContractClient, project: Costed, risk: Declared | None) -> UUID:
+def welding(project: Costed, risk: Declared | None) -> UUID:
     """Give a role a calendar of its own, and a line of it to a task: of an own estimate, or main.
 
     Under a task the own estimate of ``risk`` adds, or, without a risk, under the study of the main
@@ -455,7 +455,7 @@ def test_the_guard_leaves_an_own_estimate_to_its_update_which_refuses_its_task_l
     # which the change does not replay: the guard does not judge it, and the change goes through;
     # the own estimate, out of date, refuses its update, the task named (#5083, US-3090/L4).
     risk = declared(api, project, "Soudure à reprendre")
-    role = welding(api, project, risk)
+    role = welding(project, risk)
     changing = settings_writer(project, realm)
     answer = emptied(api, changing, calendar_of(api, changing, role=role))
     assert answer.status_code == 200, answer.text
@@ -475,7 +475,7 @@ def test_the_guard_still_refuses_a_task_of_the_main_structure_or_of_a_consumed_o
     # The same calendar emptied, the task idle in the main structure, or in an own estimate
     # consumed, which the change replays: refused, the project named (WF-ADM-0110).
     risk = None if held == "main" else declared(api, project, "Soudure à reprendre")
-    role = welding(api, project, risk)
+    role = welding(project, risk)
     if risk is not None:
         consumed(project, risk)
     changing = settings_writer(project, realm)

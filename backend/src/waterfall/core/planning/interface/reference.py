@@ -74,8 +74,9 @@ def tasks_left_idle(session: Session, change: CalendarChange) -> tuple[IdleProje
 
     Only a default calendar without an hour in its week leaves one so, here: the projects are
     named by their label and their code, null without one, in the order of their label. The tasks
-    judged are those of the structures the change replays: an own estimate not consumed and its base
-    are left out, as the recalculation leaves them, and their update refuses, the task named (#5083).
+    judged are those of the structures the change replays: an own estimate not consumed and its
+    base are left out, as the recalculation leaves them, and their update refuses, the task named
+    (#5083).
     """
     if not change.default or sum(change.weekly_hours.values()) > 0:
         return ()
