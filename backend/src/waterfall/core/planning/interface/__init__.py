@@ -88,6 +88,11 @@ from waterfall.core.planning.interface.closing import (
     delete_structure_nodes as delete_structure_nodes,
 )
 
+# ``closing`` (US-3070/L5): some nodes of a structure, the copies a recomposition replaces.
+from waterfall.core.planning.interface.closing import (
+    delete_structure_nodes_among as delete_structure_nodes_among,
+)
+
 # ``closing`` (US-3070/L4): the nodes of an own estimate pruned at a marking, but those it keeps.
 from waterfall.core.planning.interface.closing import (
     delete_structure_nodes_but as delete_structure_nodes_but,

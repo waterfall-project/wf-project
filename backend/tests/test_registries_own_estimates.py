@@ -3,8 +3,8 @@
 """How the registries of the own estimates act (EP-30, US-3070/L1).
 
 Details of the realization which reprise no Vérif: the parts of a recomposition and of a pruning run
-stage by stage whatever the order of their registration, those of a pruning after the planning's
-and the estimate's (US-3070/L4); what is done before a marking — by the
+stage by stage whatever the order of their registration, after the planning's and the estimate's
+(US-3070/L4, L5); what is done before a marking — by the
 task ``revision_mark`` the worker runs, and by the loader of the witness —, and before the merge of
 an amendment by the worker, sees the revision the task marks still current — for a merge without a
 current revision, the one it opens — and stops the task, nothing written, when it refuses; the mode
@@ -29,9 +29,9 @@ from merges_support import (
     task_of,
 )
 from nodes_support import mark
-from own_estimates_support import risk_differential
+from own_estimates_support import pruned_risk, risk_differential
 from projects_support import PROJECTS
-from risks_support import MAKING
+from risks_support import MAKING, Risks
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -48,6 +48,7 @@ from waterfall.core.revisions.interface import (
     abandonments_of,
     compose_parts,
     load_marking,
+    open_recomposition,
     own_estimate_state_of,
     prune_parts,
     record_abandonments,
@@ -109,26 +110,50 @@ def project(api: ContractClient, owner: Engine, database: Database, realm: TestR
 FRAME: Any = object()
 
 
-def test_the_parts_of_a_recomposition_run_stage_by_stage() -> None:
-    # A part of the end registered before a part of the nodes runs after it, and the parts of a
-    # stage in the order of their registration. Withdrawn, a part runs no more.
-    ran: list[str] = []
+def test_the_parts_of_a_recomposition_run_stage_by_stage_after_those_of_the_modules(
+    api: ContractClient, project: Costed
+) -> None:
+    # The parts a test registers run after those of the planning and of the estimate (US-3070/L5),
+    # stage by stage whatever the order of their registration: a part of the end registered before
+    # a part of the nodes runs after it, and the parts of a stage in the order of their
+    # registration, the base already copied by the planning's. Withdrawn, a part runs no more.
+    risk = pruned_risk(project)
+    opened = UUID(Risks(api, project).revision()["revision_id"])
+    ran: list[tuple[str, int]] = []
 
     def composing(name: str) -> Callable[[OwnEstimateComposing], None]:
         def part(given: OwnEstimateComposing) -> None:
-            assert given is FRAME
-            ran.append(name)
+            copied = given.session.scalar(
+                select(func.count()).select_from(Node).where(Node.structure_id == given.base_id)
+            )
+            ran.append((name, copied or 0))
 
         return part
 
-    with ExitStack() as registered:
+    with ExitStack() as registered, Session(project.stage.owner) as session:
+        copy = session.scalar(
+            select(CostStructure.id).where(
+                CostStructure.revision_id == opened, CostStructure.risk_id == risk.risk_id
+            )
+        )
+        assert copy is not None
+        frame = open_recomposition(
+            session, (project.project_id, opened, copy), Act(None, utc_now())
+        )
         registered.callback(register_compose("end", composing("end")))
         registered.callback(register_compose("nodes", composing("tasks")))
         registered.callback(register_compose("nodes", composing("lines")))
-        compose_parts(FRAME)
-    assert ran == ["tasks", "lines", "end"]
+        compose_parts(frame)
+        assert [name for name, _ in ran] == ["tasks", "lines", "end"]
+        assert all(copied > 0 for _, copied in ran)
+        session.rollback()
     ran.clear()
-    compose_parts(FRAME)
+    with Session(project.stage.owner) as session:
+        frame = open_recomposition(
+            session, (project.project_id, opened, copy), Act(None, utc_now())
+        )
+        compose_parts(frame)
+        session.rollback()
     assert ran == []
 
 
