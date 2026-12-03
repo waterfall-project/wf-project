@@ -39,6 +39,8 @@ explicitly.
 # not the main one, lacks.
 from waterfall.core.revisions.commands import (
     MAIN_STRUCTURE,
+    OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
     UNMERGED_AMENDMENT_EXISTS,
 )
 
@@ -135,6 +137,8 @@ from waterfall.core.revisions.interface.own_estimates import (
     before_marking,
     compose_parts,
     left_to_update_in,
+    own_estimate_lacks,
+    own_estimate_missing,
     own_estimate_state,
     own_estimate_state_of,
     own_estimate_states,
@@ -278,6 +282,8 @@ __all__ = [
     "MERGE_MODES",
     "NEVER_BORNE",
     "OCCURRENCE_MERGE",
+    "OWN_ESTIMATE_UP_TO_DATE",
+    "OWN_ESTIMATE_WHOLE",
     "PRUNE_STAGES",
     "UNMERGED_AMENDMENT_EXISTS",
     "Abandonment",
@@ -372,6 +378,8 @@ __all__ = [
     "merge_report",
     "not_a_base",
     "open_revision_by_task",
+    "own_estimate_lacks",
+    "own_estimate_missing",
     "own_estimate_retained",
     "own_estimate_state",
     "own_estimate_state_of",

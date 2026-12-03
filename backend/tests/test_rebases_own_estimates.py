@@ -325,13 +325,14 @@ def test_a_task_added_after_a_task_the_project_pushed_a_year_is_priced_on_its_ne
 
 def a_loop(project: Costed, risk: Declared) -> None:
     """Make the update close a loop: Réalisation follows Étude in the main, the reverse in it."""
+    # The own estimate first: once the main structure is written, it waits for its update.
     manager = project.stage.manager
+    study = node_labelled(risk.own, STUDY)
+    assert link(risk.own, study, manager, node_labelled(risk.own, "Réalisation")).status_code == 200
     making = node_labelled(project.tree, "Réalisation")
     assert (
         link(project.tree, making, manager, node_labelled(project.tree, STUDY)).status_code == 200
     )
-    study = node_labelled(risk.own, STUDY)
-    assert link(risk.own, study, manager, node_labelled(risk.own, "Réalisation")).status_code == 200
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")
@@ -351,6 +352,8 @@ def test_an_update_that_would_leave_a_loop_is_refused_naming_it_and_goes_through
     answer = sent(project, risk.structure_id, confirmation(read))
     assert refusal(answer) == (422, "LINK_CYCLE", read["refusals"][0]["params"])
     assert held(api, project, risk) == before
+    # The link removed by the service: a retraction goes through on an own estimate out of date,
+    # the way out when the update is refused (US-3090/L2, #4595).
     study = node_labelled(risk.own, STUDY)
     assert link(risk.own, study, project.stage.manager).status_code == 200
     answer = rebased(api, project, risk.structure_id)

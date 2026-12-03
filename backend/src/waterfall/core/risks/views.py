@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 # ``RiskCommand``).
 type RiskState = Literal["identified", "occurred", "dismissed"]
 type RiskCommand = Literal["update", "update_provision", "review", "declare_occurrence", "delete"]
+# The trend of an identified risk since the marked revision before the one read (``RiskTrend``),
+# in the order the contract gives, which the sort on the trend follows (WF-RIS-0040).
+type RiskTrend = Literal["up", "down", "stable", "new"]
 
 
 class Omitted(Enum):
@@ -86,6 +89,7 @@ class RiskView:
     provision_task: ProvisionTask | None
     matrix_cell: RiskMatrixCell
     last_review_on: date | None
+    trend: RiskTrend | None
     commands: tuple[CommandAvailability, ...]
     created_at: datetime
     created_by: UUID | None
@@ -180,6 +184,7 @@ type RiskColumn = Literal[
     "occurred_reestimated_amount",
     "state",
     "last_review_on",
+    "trend",
 ]
 
 
@@ -201,6 +206,7 @@ class RiskFilters:
     revision_id: UUID | None = None
     states: tuple[RiskState, ...] | None = None
     zones: tuple[str, ...] | None = None
+    trends: tuple[RiskTrend, ...] | None = None
     search: str | None = None
     probability: Bounds[Decimal] = Bounds()
     severity: Bounds[Decimal] = Bounds()

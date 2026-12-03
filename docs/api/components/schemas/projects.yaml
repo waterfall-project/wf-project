@@ -428,7 +428,13 @@ CommandCondition:
     its entry, for the review that leaves or makes its risk identified, and for the report and
     the declaration of its occurrence, which wait for its update (`rebaseCostStructure`): an entry
     on an out of date own estimate would be priced on a project that no longer exists, and an
-    occurrence would merge a designation that has not been confronted with it.
+    occurrence would merge a designation that has not been confronted with it. The writes that
+    only take away go through on an out of date own estimate — `deleteNode`, and `setPredecessors`
+    whose new predecessors are all among the old, unchanged —: the way out of the project manager
+    when the update is refused, every other entry staying refused; `edit_planning` stays refused
+    beforehand. Known limit: an update refused for its horizon or for a task with no hour worked
+    is lifted only by deleting the task. A pruned own estimate refuses them all
+    (`own_estimate_whole`).
     `own_estimate_pruned` is missing on a structure that is not a pruned own estimate — the main
     structure, a differential, a whole own estimate —, for its recomposition
     (`StructureCommand.recompose`, `recomposeCostStructure`), which is listed on a pruned own

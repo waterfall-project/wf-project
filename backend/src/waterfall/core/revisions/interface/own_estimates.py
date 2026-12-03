@@ -49,6 +49,7 @@ from typing import TYPE_CHECKING, Literal
 from sqlalchemy import and_, insert, or_, select, update
 from sqlalchemy.orm import aliased
 
+from waterfall.core.revisions.commands import OwnEstimateUpdate, own_estimate_entry_conditions
 from waterfall.core.revisions.interface.shared import (
     BASE,
     NEVER_BORNE,
@@ -133,6 +134,39 @@ def own_estimate_state(session: Session, project_id: UUID, structure_id: UUID) -
     if row is None:
         raise NotFoundError(NOT_FOUND)
     return own_estimate_state_of(row, main_counter(session, project_id, row.revision_id))
+
+
+def own_estimate_missing(state: OwnEstimateState) -> tuple[str, ...]:
+    """Name what an entry on an own estimate, the review and the occurrence of its risk, lack.
+
+    ``own_estimate_whole`` on a pruned one, then ``own_estimate_up_to_date`` on one out of date;
+    nothing for an own estimate consumed, which its risk's occurrence took (EP-30, "Le contrat").
+    The one rule of the commands of the structure and of every 409 that waits for its update.
+    """
+    if state.consumed:
+        return ()
+    return tuple(own_estimate_entry_conditions(OwnEstimateUpdate(state.pruned, state.up_to_date)))
+
+
+def own_estimate_lacks(session: Session, project_id: UUID, structure_id: UUID) -> tuple[str, ...]:
+    """Name what an entry on a structure lacks of the state of its own estimate; none for another.
+
+    Read without a lock, so that a 409 is decided before the locks of its write: an own estimate
+    whole and up to date stays so until a write of the main structure, which the writer's locks
+    order after it.
+    """
+    row = session.scalars(
+        select(CostStructure).where(
+            CostStructure.project_id == project_id,
+            CostStructure.id == structure_id,
+            CostStructure.kind == RISK,
+        )
+    ).first()
+    if row is None or row.risk_id is None:
+        return ()
+    return own_estimate_missing(
+        own_estimate_state_of(row, main_counter(session, project_id, row.revision_id))
+    )
 
 
 def own_estimate_states(

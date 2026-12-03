@@ -29,7 +29,7 @@ from own_estimates_support import (
 )
 from projects_support import Scene
 from projects_support import scene as make_scene
-from risks_support import ESTIMATE, SEVERITY, STUDY, Costed, Risks, costed
+from risks_support import ESTIMATE, MAKING, SEVERITY, STUDY, Costed, Risks, costed
 from sqlalchemy import select, update
 
 from waterfall.core.planning.tables import Node
@@ -177,7 +177,7 @@ def test_an_own_estimate_stays_up_to_date_across_the_writes_of_a_provision_line(
     assert _counter_retained(project, consumed) == held
     assert (state(project, consumed).consumed, state(project, consumed).up_to_date) == (True, False)
     project.tree.made(MAIN_ADDED)
-    risks.costed_in(second, "100.00")
+    risks.provisioned(second, provision_task_id=str(project.tasks[MAKING]))
     with project.stage.database.transaction() as session:
         states = own_estimate_states(session, project.project_id, project.revision_id)
     assert [each.up_to_date for each in states] == [False, False, False]
