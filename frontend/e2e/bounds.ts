@@ -69,27 +69,6 @@ export const WORKING = 15_000;
 export const LOADED = 40_000;
 
 /**
- * How long the write of the default calendar and the write of the units of duration are waited for,
- * in milliseconds (`reference-resources.spec.ts`): both redate, in the request, every structure of
- * the revisions in progress (`reschedule_current_structures`). Nothing else uses it.
- *
- * Measured on 2026-11-24 by `make e2e-service` on a quiet slot: the write of the default calendar
- * took 14 to 18 s, that of the units of duration 18 to 19.5 s. Revision 102 of PRJ-001 holds nine
- * structures and about 54 000 nodes, the whole own estimate of each risk and its base, that of 752
- * included, occurred and not yet pruned. Forty seconds, twice the worst measure: the room of a
- * runner under load, which the queue gave to the reads of `LOADED` the same way, and under what
- * `test.slow` leaves of the budget of the path.
- *
- * A temporary bound, the last of those that the paths of revision 102 of PRJ-001 were given against
- * the service: US-3070/L3b (#4912) corrected the reads and removed the others, the decision of
- * 2026-11-26 keeping this one for the two paths of `reference-resources.spec.ts` that write the
- * default calendar and the units of duration, and for no other path. Those writes still redate
- * and price anew every own estimate kept whole (#4874, #4883), which US-3090/L4 (#5085) corrects,
- * by what #5083 decides of the rule; this bound goes with it.
- */
-export const REDATING = 40_000;
-
-/**
  * How long the worker is given to mark a revision: a task taken from the queue, one transaction.
  *
  * Measured on 2026-11-16 by `make measure-version MEASURE_VERSION=0.4.0` (US-2300, fifty users of
