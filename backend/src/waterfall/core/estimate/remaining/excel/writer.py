@@ -19,10 +19,12 @@ from typing import TYPE_CHECKING, Any
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
 
-from waterfall.core.estimate.excel.figures import reference_index, role_codes
+from waterfall.core.estimate.excel.figures import reference_index
 from waterfall.core.estimate.excel.model import KIND_NAMES, KIND_ORDER, LABOUR, PROVISION
+from waterfall.core.estimate.excel.role_tab import write_role_tab
 from waterfall.core.estimate.excel.writer import LOGO, PACKAGE
 from waterfall.core.estimate.remaining.excel import layout
+from waterfall.core.estimate.remaining.excel.days_tab import DaysSources, days_formats, days_tab
 from waterfall.core.estimate.remaining.excel.figures import (
     EMPTY,
     Indicators,
@@ -79,7 +81,6 @@ class _Context:
     tables: tuple[str, ...]
     fmt: dict[str, Format]
     labels: _Labels
-    role_codes: tuple[str, ...]  # the accounting codes of the roles, which the summary sums in days
     figures: tuple[TabFigures, ...]  # the value of each formula of a tab, in the order of the tabs
 
 
@@ -94,7 +95,7 @@ class _Cells:
     gap: str
     progress: str
     by_nature: tuple[str, ...]
-    days: tuple[str, ...]
+    days: str
     values: tuple[float | str, ...]  # what the formulas of the row give, from « Budget » on
 
 
@@ -481,10 +482,7 @@ def _cells_of(
         else f"SUMIFS({table}[[Reste à engager]],{table}[[Nature]],{quote(nature.name)})"
         for nature in ctx.book.natures
     )
-    days = tuple(
-        f"SUMIFS({table}[[Jours restants]],{table}[[Code comptable]],{quote(code)})"
-        for code in ctx.role_codes
-    )
+    days = f"SUM({table}[[Jours restants]])"
     keys = ("budget", "actual", "remaining", "projection", "gap", "progress")
     values = (
         *(indicator.values[key] for key in keys),
@@ -494,7 +492,7 @@ def _cells_of(
             else figures.remaining_of(nature.name)
             for nature in ctx.book.natures
         ),
-        *(figures.days_of(code) for code in ctx.role_codes),
+        figures.totals["Jours restants"],
     )
     return _Cells(
         read("budget"),
@@ -506,6 +504,18 @@ def _cells_of(
         by_nature,
         days,
         values,
+    )
+
+
+def _days_sources(ctx: _Context) -> DaysSources:
+    """Give « Jours » its tabs of lines: the subprojects, then the outside tab when there is one."""
+    book = ctx.book
+    return DaysSources(
+        tuple(_title(tab) for tab in book.subprojects),
+        book.outside is not None,
+        ctx.tables,
+        ctx.sheets,
+        ctx.figures,
     )
 
 
@@ -555,7 +565,7 @@ def _write_summary(sheet: Worksheet, ctx: _Context, cells: list[_Cells], mention
         "Écart au budget",
         "Avancement financier",
         *(f"Reste — {name}" for name in natures),
-        *(f"Jours {code}" for code in ctx.role_codes),
+        "Jours de main-d’œuvre",
     ]
     last = len(headers) - 1
     _write_band(
@@ -583,8 +593,7 @@ def _write_summary(sheet: Worksheet, ctx: _Context, cells: list[_Cells], mention
         )
         for column, source in enumerate(read.by_nature, layout.BREAKDOWN_COLUMN):
             sheet.write_formula(row, column, f"={source}", fmt["money"], read.values[column - 1])
-        for column, source in enumerate(read.days, layout.BREAKDOWN_COLUMN + len(natures)):
-            sheet.write_formula(row, column, f"={source}", fmt["days"], read.values[column - 1])
+        sheet.write_formula(row, last, f"={read.days}", fmt["days"], read.values[last - 1])
     total = top + 1 + len(ctx.tabs)
     sums = [0.0] + [
         0.0
@@ -600,11 +609,7 @@ def _write_summary(sheet: Worksheet, ctx: _Context, cells: list[_Cells], mention
             sheet.write_formula(total, column, progress, fmt["percent_bold"], shown)
             continue
         letter = xl_col_to_name(column)
-        style = (
-            fmt["days_bold"]
-            if column >= layout.BREAKDOWN_COLUMN + len(natures)
-            else fmt["money_bold"]
-        )
+        style = fmt["days_bold"] if column == last else fmt["money_bold"]
         sheet.write_formula(
             total, column, f"=SUM({letter}{top + 2}:{letter}{total})", style, sums[column]
         )
@@ -638,7 +643,6 @@ def _context(book: RemainingWorkbook, workbook: xlsxwriter.Workbook) -> _Context
         _table_names(tabs),
         layout.text_formats(workbook, book.currency),
         labels,
-        role_codes(book.roles),
         _tab_figures(book, labels),
     )
 
@@ -676,6 +680,7 @@ def write_workbook(book: RemainingWorkbook) -> bytes:
     workbook.define_name(layout.HOURS_PER_DAY, f"={layout.HOURS_PER_DAY_CELL}")
     ctx = _context(book, workbook)
     summary = workbook.add_worksheet(SUMMARY)
+    days = workbook.add_worksheet(layout.DAYS)
     sheets = [workbook.add_worksheet(name) for name in ctx.sheets]
     tasks = workbook.add_worksheet(TASKS)
     parameters = workbook.add_worksheet(PARAMETERS)
@@ -685,6 +690,7 @@ def write_workbook(book: RemainingWorkbook) -> bytes:
         _write_tab(sheet, ctx, position, roles_list, lists[position])
         for position, sheet in enumerate(sheets)
     ]
+    write_role_tab(days, days_tab(book, _days_sources(ctx)), days_formats(ctx.fmt))
     mention, footer = layout.footers(book)
     _write_summary(summary, ctx, cells, mention)
     for sheet in workbook.worksheets():

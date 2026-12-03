@@ -24,11 +24,16 @@ from typing import TYPE_CHECKING
 
 from xlsxwriter.utility import xl_rowcol_to_cell
 
+from waterfall.core.estimate.excel.figures import role_codes
+from waterfall.core.estimate.excel.names import list_entry
+
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable, Mapping
 
     from xlsxwriter.format import Format
     from xlsxwriter.worksheet import Worksheet
+
+    from waterfall.core.estimate.excel.model import Role
 
 # The rows from the top: title, note, blank, headers; the roles follow.
 HEADER_ROW = 3
@@ -49,6 +54,23 @@ class CodeBlock:
     code: str
     label: str
     roles: tuple[str, ...]
+
+
+def role_blocks(roles: Iterable[Role], labels: Mapping[str, str]) -> tuple[CodeBlock, ...]:
+    """Give a block per accounting code the roles carry, with its roles as typed in the lists.
+
+    ``labels`` gives the label of each accounting code. A code that no role carries has no block:
+    a figure of labour could never be read under it. The one rule of both tabs by role (#5600).
+    """
+    roles = tuple(roles)
+    return tuple(
+        CodeBlock(
+            code,
+            labels.get(code, ""),
+            tuple(list_entry(role.label, role.code) for role in roles if role.category == code),
+        )
+        for code in role_codes(roles)
+    )
 
 
 @dataclass(frozen=True)

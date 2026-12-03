@@ -12,9 +12,7 @@ what it needs comes in as parameters, so that the writer of the workbook does no
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from waterfall.core.estimate.excel.figures import role_codes
-from waterfall.core.estimate.excel.names import list_entry
-from waterfall.core.estimate.excel.role_tab import CodeBlock, RoleFormats, RoleTab
+from waterfall.core.estimate.excel.role_tab import RoleFormats, RoleTab, role_blocks
 
 if TYPE_CHECKING:
     from xlsxwriter.format import Format
@@ -50,18 +48,7 @@ def hours_tab(
         first += len(lot.tabs)
     groups.append(sources.outside)
     spans.append(range(first, first + (1 if estimate.outside_lot is not None else 0)))
-    blocks = tuple(
-        CodeBlock(
-            code,
-            sources.categories.get(code, ""),
-            tuple(
-                list_entry(role.label, role.code)
-                for role in estimate.roles
-                if role.category == code
-            ),
-        )
-        for code in role_codes(estimate.roles)
-    )
+    blocks = role_blocks(estimate.roles, sources.categories)
 
     def formula(member: int, criterion: str) -> str:
         # « Inclus » of the row of the tab in « Devis » keeps the tab out of the hours.
