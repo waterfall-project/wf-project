@@ -115,6 +115,24 @@ def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixt
     assert f"in {retried.ATTEMPTS} attempts" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("output", "said"),
+    [
+        (TIMEOUT, "ghcr.io did not answer"),
+        (NOT_FOUND, 'ghcr.io answered "not found" to a reference of the mirror'),
+    ],
+)
+def test_the_message_says_which_failure_was_recognised(
+    output: str, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Each cause has its own text, between the attempts and after the last."""
+    played = Played(*[(1, output)] * retried.ATTEMPTS)
+    assert retried.retried(COMMAND, played.run, played.wait) == 1
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[0] == f"wftools.retried: {said}; attempt 2 in {retried.PAUSE:g} s"
+    assert lines[-1] == f"wftools.retried: {said}, in {retried.ATTEMPTS} attempts"
+
+
 def test_a_failure_that_is_not_a_connection_is_not_tried_again() -> None:
     """A refusal, or an error of the build, ends the command at its first attempt, its code kept."""
     for output in (

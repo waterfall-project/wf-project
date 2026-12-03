@@ -11,7 +11,8 @@ after 60 s) and the job ``service / paths`` failed before any path ran. The comm
 streams of the tool; when it fails and what it printed says ghcr.io could not be reached, it is
 played again, ATTEMPTS times in all, with a pause that grows. It is played again too when ghcr.io
 answers "not found" to a reference of the mirror: the registry gives a transient 404 on a reference
-that exists (#5471).
+that exists (#5471). A true "not found" of the mirror (a wrong digest) is played again as well, and
+so fails only after the ATTEMPTS attempts: that is the price, wanted.
 
 The command is tried again whole rather than its images pulled beforehand, because BuildKit may ask
 the registry for the manifest of a base image though the image is held locally: only the command
@@ -62,9 +63,18 @@ NOT_FOUND = re.compile(
 )
 
 
+def cause(output: str) -> str | None:
+    """Say what ghcr.io did that a command printed, or None when it is not a failure to retry."""
+    if UNREACHABLE.search(output) is not None:
+        return f"{registry.REGISTRY} did not answer"
+    if NOT_FOUND.search(output) is not None:
+        return f'{registry.REGISTRY} answered "not found" to a reference of the mirror'
+    return None
+
+
 def unreachable(output: str) -> bool:
     """Say whether what a command printed is a failure to reach ghcr.io, or a transient 404."""
-    return UNREACHABLE.search(output) is not None or NOT_FOUND.search(output) is not None
+    return cause(output) is not None
 
 
 def retried(
@@ -79,19 +89,21 @@ def retried(
     seconds, then twice as long, and so on.
     """
     code = 1
+    reason = ""
     for attempt in range(1, ATTEMPTS + 1):
         code, output = run(command)
-        if code == 0 or not unreachable(output):
+        found = cause(output)
+        if code == 0 or found is None:
             return code
+        reason = found
         if attempt < ATTEMPTS:
             pause = PAUSE * attempt
             print(
-                f"{TOOL}: {registry.REGISTRY} did not answer or lost a reference; "
-                f"attempt {attempt + 1} in {pause:g} s",
+                f"{TOOL}: {reason}; attempt {attempt + 1} in {pause:g} s",
                 file=sys.stderr,
             )
             wait(pause)
-    print(f"{TOOL}: {registry.REGISTRY} did not answer, in {ATTEMPTS} attempts", file=sys.stderr)
+    print(f"{TOOL}: {reason}, in {ATTEMPTS} attempts", file=sys.stderr)
     return code
 
 
