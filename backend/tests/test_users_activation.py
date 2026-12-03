@@ -11,6 +11,7 @@ itself is tried against the platform (``test_keycloak_authentication.py``).
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -29,10 +30,9 @@ from waterfall.core.access_roles.tables import AccessRole
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import AuditEntry
 from waterfall.platform.database import Database, utc_now
+from waterfall.platform.keycloak_admin import ProviderAccount
 
 if TYPE_CHECKING:
-    from datetime import datetime
-
     from openapi_core import OpenAPI
 
     from waterfall.platform.keycloak import Keycloak
@@ -271,6 +271,213 @@ def test_roles_that_take_the_administration_from_the_last_administrator_are_refu
     assert more.json()["access_role_labels"] == ["Direction", "Pilote"]
     account(database, "Durand", "Paul", roles=(direction,))
     assert give(client, herself, jeanne_id, pilot).json()["access_role_labels"] == ["Pilote"]
+
+
+# The command of the deactivation of the last administrator, as an account read announces it.
+LAST_ONE = {
+    "command": "deactivate",
+    "is_available": False,
+    "missing_conditions": ["last_administrator"],
+}
+# The refusal of that deactivation, which names the condition the command announced.
+LAST_ONE_REFUSED = (409, "STATE_FORBIDS_OPERATION", {"missing_condition": "last_administrator"})
+ANNE = "kc-anne"
+
+
+def never_signed_in(database: Database, *roles: UUID) -> UUID:
+    """Write Anne Lefèvre's account, with the roles given, which never signed in (US-3550)."""
+    return account(
+        database, "Lefèvre", "Anne", roles=roles, idp_subject=ANNE, first_signed_in_at=None
+    )
+
+
+def first_signed_in(database: Database, user_id: UUID) -> tuple[datetime | None, int, datetime]:
+    """Read when an account first signed in, its version and the date of its last change."""
+    with database.transaction() as session:
+        written = session.get_one(UserAccount, user_id)
+        return written.first_signed_in_at, written.lock_version, written.updated_at
+
+
+@pytest.mark.story("US-3550")
+def test_the_first_request_of_an_account_notes_its_sign_in_once_and_nothing_else(
+    client: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # « ce que Waterfall sait d'une première connexion s'écrit à la connexion même » : the moment of
+    # the sign-in of the token, written once — a later sign-in does not move it —, as no change of
+    # the account: neither its version nor its date of change move. A request refused writes none.
+    anne = never_signed_in(database)
+    written_at = datetime(2026, 10, 1, tzinfo=UTC)
+    assert first_signed_in(database, anne) == (None, 0, written_at)
+    signed_in = int(time.time()) - 60
+    first = bearer(realm.token(ANNE, KEY, claims={"auth_time": signed_in}))
+    assert client.get(ME, headers=first).status_code == 200
+    noted = datetime.fromtimestamp(signed_in, UTC)
+    assert first_signed_in(database, anne) == (noted, 0, written_at)
+    later = bearer(realm.token(ANNE, KEY, claims={"auth_time": signed_in + 30}))
+    assert client.get(ME, headers=later).status_code == 200
+    assert first_signed_in(database, anne) == (noted, 0, written_at)
+    paul = account(
+        database,
+        "Durand",
+        "Paul",
+        idp_subject="kc-paul",
+        state="deactivated",
+        first_signed_in_at=None,
+    )
+    refused = client.get(ME, headers=bearer(realm.token("kc-paul", KEY)))
+    assert problem(refused)[:2] == (401, "ACCOUNT_DEACTIVATED")
+    assert first_signed_in(database, paul)[0] is None
+
+
+@pytest.mark.story("US-3550")
+def test_a_request_refused_as_revoked_notes_no_sign_in(
+    client: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # [US-3550] The sign-in is noted once the request is admitted: a token that precedes the
+    # closing of the sessions of the account is refused, SESSION_REVOKED, and writes nothing.
+    now = int(time.time())
+    anne = account(
+        database,
+        "Lefèvre",
+        "Anne",
+        idp_subject=ANNE,
+        first_signed_in_at=None,
+        sessions_closed_at=datetime.fromtimestamp(now - 30, UTC),
+    )
+    old = bearer(realm.token(ANNE, KEY, claims={"auth_time": now - 60}))
+    assert problem(client.get(ME, headers=old))[:2] == (401, "SESSION_REVOKED")
+    assert first_signed_in(database, anne)[0] is None
+
+
+@pytest.mark.story("US-3550")
+def test_an_account_the_provider_admits_at_its_first_request_has_its_sign_in_noted(
+    client: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    watching: Watching,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # [US-3550] A person unknown to Waterfall, admitted by the provider, signs in with that very
+    # request: the account created has its first sign-in noted, at the moment of its token's.
+
+    def read_account(subject: str) -> ProviderAccount:
+        return ProviderAccount(
+            subject,
+            "Annuaire",
+            "Dominique",
+            "dominique.annuaire@waterfall.test",
+            is_federated=True,
+            is_relayed=False,
+        )
+
+    monkeypatch.setattr(watching, "read_account", read_account)
+    signed_in = int(time.time()) - 60
+    token = bearer(realm.token("kc-new", KEY, claims={"auth_time": signed_in}))
+    assert client.get(ME, headers=token).status_code == 200
+    with database.transaction() as session:
+        noted = session.scalars(
+            select(UserAccount.first_signed_in_at).where(UserAccount.idp_subject == "kc-new")
+        ).one()
+    assert noted == datetime.fromtimestamp(signed_in, UTC)
+
+
+@pytest.mark.story("US-3550")
+def test_a_request_skips_the_sign_in_of_an_account_held_by_another_transaction(
+    client: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # [US-3550] Two sessions: one holds the row of the account ``FOR UPDATE``, as a reading of the
+    # accounts does. The request, authenticated, neither waits nor fails: it writes nothing, and
+    # the sign-in stays null. Once the row is released, the next request notes it.
+    anne = never_signed_in(database)
+    token = bearer(realm.token(ANNE, KEY))
+    with Session(database.engine) as holding:
+        holding.scalar(select(UserAccount.id).where(UserAccount.id == anne).with_for_update())
+        assert client.get(ME, headers=token).status_code == 200
+        assert first_signed_in(database, anne)[0] is None
+        holding.commit()
+    assert client.get(ME, headers=token).status_code == 200
+    assert first_signed_in(database, anne)[0] is not None
+
+
+@pytest.mark.requirement("WF-ADM-0120-A")
+def test_the_roles_of_the_only_signed_in_administrator_are_kept_for_a_successor_never_signed_in(
+    client: ContractClient, database: Database, realm: TestRealm, jeanne: tuple[UUID, UUID]
+) -> None:
+    # « Elle est acceptée dès qu'un second compte actif, qui s'est déjà connecté, porte ces
+    # permissions. » A second holder who never signed in does not count: the withdrawal of the role
+    # of the only administrator signed in is refused by setUserAccessRoles, and the deletion of that
+    # role by deleteAccessRole is refused too — a role an account holds is not deleted — leaving
+    # the administration with Jeanne.
+    jeanne_id, direction = jeanne
+    successor = role(database, "Administration", permissions=DIRECTION)
+    never_signed_in(database, successor)
+    herself = bearer(realm.token(JEANNE, KEY))
+    pilot = role(database, "Pilote", permissions=("planning.read",))
+    assert problem(give(client, herself, jeanne_id, pilot)) == (409, "LAST_ADMINISTRATOR", {})
+    deleted = client.delete(
+        f"/api/v1/access-roles/{direction}", headers=herself, params={"lock_version": 0}
+    )
+    assert problem(deleted)[:2] == (409, "ACCESS_ROLE_IN_USE")
+    assert (row(database, jeanne_id), journal(database)) == (("active", 0, None), [])
+    with database.transaction() as session:
+        assert session.get_one(AccessRole, direction).deleted_at is None
+
+
+@pytest.mark.requirement("WF-ADM-0120-A")
+def test_a_second_administrator_counts_once_signed_in(
+    client: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    headers: dict[str, str],
+    jeanne: tuple[UUID, UUID],
+) -> None:
+    # « Elle est acceptée dès qu'un second compte actif, qui s'est déjà connecté, porte ces
+    # permissions. » Anne holds them without having signed in: she does not suffice, and the
+    # deactivation is accepted after her first sign-in.
+    jeanne_id, direction = jeanne
+    never_signed_in(database, direction)
+    read = client.get(f"{USERS}/{jeanne_id}", headers=headers).json()
+    assert read["available_commands"][0] == LAST_ONE
+    assert problem(activate(client, headers, jeanne_id, is_active=False)) == LAST_ONE_REFUSED
+    assert (row(database, jeanne_id), journal(database)) == (("active", 0, None), [])
+    assert client.get(ME, headers=bearer(realm.token(ANNE, KEY))).status_code == 200
+    assert activate(client, headers, jeanne_id, is_active=False).status_code == 200
+    assert row(database, jeanne_id) == ("deactivated", 1, CALLER)
+
+
+@pytest.mark.requirement("WF-ADM-0120-A")
+def test_an_administrator_who_gave_her_role_to_an_account_never_signed_in_keeps_her_own(
+    client: ContractClient, database: Database, realm: TestRealm, jeanne: tuple[UUID, UUID]
+) -> None:
+    # « Un administrateur qui a donné son rôle à un compte qui ne s'est jamais connecté ne peut pas
+    # désactiver le sien. » Its command is presented unavailable, in the account read and in the
+    # table, and the deactivation refused, naming the condition.
+    jeanne_id, direction = jeanne
+    herself = bearer(realm.token(JEANNE, KEY))
+    anne = never_signed_in(database)
+    assert give(client, herself, anne, direction).json()["access_role_labels"] == ["Direction"]
+    read = client.get(f"{USERS}/{jeanne_id}", headers=herself).json()
+    assert read["available_commands"][0] == LAST_ONE
+    table = {each["user_id"]: each for each in client.get(USERS, headers=herself).json()["items"]}
+    assert table[str(jeanne_id)]["available_commands"][0] == LAST_ONE
+    assert table[str(anne)]["available_commands"][0]["is_available"] is True
+    assert problem(activate(client, herself, jeanne_id, is_active=False)) == LAST_ONE_REFUSED
+    assert row(database, jeanne_id) == ("active", 0, None)
+
+
+@pytest.mark.story("US-3550")
+def test_an_installation_with_no_administrator_signed_in_is_refused_nothing(
+    client: ContractClient, database: Database, headers: dict[str, str]
+) -> None:
+    # « une installation qui n'a encore aucun administrateur compté — avant la première connexion
+    # du compte de l'amorçage — n'est pas refusée pour n'en avoir aucun après » : its only
+    # administrator, who never signed in, is deactivated as any account.
+    direction = role(database, "Direction", permissions=DIRECTION)
+    alone = never_signed_in(database, direction)
+    read = client.get(f"{USERS}/{alone}", headers=headers).json()
+    assert read["available_commands"][0]["is_available"] is True
+    assert activate(client, headers, alone, is_active=False).status_code == 200
+    assert row(database, alone) == ("deactivated", 1, CALLER)
 
 
 def test_who_may_change_the_accounts_but_not_the_roles_does_not_give_himself_the_administration(

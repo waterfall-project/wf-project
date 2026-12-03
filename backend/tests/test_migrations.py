@@ -503,7 +503,7 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     "risk_evaluation": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "risk_review": {"SELECT", "INSERT", "DELETE"},
     "risk_reference_share": {"SELECT", "INSERT", "DELETE"},
-    # What an own estimate pruned abandons (EP-30, migration 0059): written once by the pruning,
+    # What an own estimate pruned abandons (EP-30, migration 0062): written once by the pruning,
     # copied with its revision, deleted with its structure; never changed.
     "own_estimate_abandonment": {"SELECT", "INSERT", "DELETE"},
     # The maintenance of a restoration and its state (EP-13, migration 0048), in the schema

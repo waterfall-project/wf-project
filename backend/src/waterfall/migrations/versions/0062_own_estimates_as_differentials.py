@@ -37,8 +37,8 @@ from alembic import op
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-revision: str = "0059"
-down_revision: str | None = "0058"
+revision: str = "0062"
+down_revision: str | None = "0061"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -63,13 +63,13 @@ BEGIN
 END
 $$
 """
-# The refusal of the descent over an own estimate of EP-30, which the tables of 0058 cannot hold.
+# The refusal of the descent over an own estimate of EP-30, which the tables of 0061 cannot hold.
 REFUSE_DESCENT = """
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM public.cost_structure WHERE kind = 'risk') THEN
         RAISE EXCEPTION 'an own estimate of a risk exists: no base that holds one is taken back '
-            'to 0058, make the database again (EP-30)'
+            'to 0061, make the database again (EP-30)'
             USING ERRCODE = 'object_not_in_prerequisite_state';
     END IF;
 END

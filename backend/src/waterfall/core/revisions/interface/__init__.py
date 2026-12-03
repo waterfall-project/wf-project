@@ -39,6 +39,8 @@ explicitly.
 # not the main one, lacks.
 from waterfall.core.revisions.commands import (
     MAIN_STRUCTURE,
+    OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
     UNMERGED_AMENDMENT_EXISTS,
 )
 
@@ -119,7 +121,8 @@ from waterfall.core.revisions.interface.own_estimate_birth import (
 )
 
 # ``own_estimates`` (US-3070/L1): the states of an own estimate, what it abandons, the registries of
-# its recomposition and of its pruning, and the one called before a marking or a merge.
+# its recomposition and of its pruning, and the one called before a marking or a merge; what a
+# change of the reference leaves to its update, and puts out of date (US-3090/L4).
 from waterfall.core.revisions.interface.own_estimates import (
     COMPOSE_STAGES,
     PRUNE_STAGES,
@@ -133,11 +136,15 @@ from waterfall.core.revisions.interface.own_estimates import (
     abandonments_of,
     before_marking,
     compose_parts,
+    left_to_update_in,
+    own_estimate_lacks,
+    own_estimate_missing,
     own_estimate_state,
     own_estimate_state_of,
     own_estimate_states,
     prune_parts,
     pruned_against,
+    put_out_of_date,
     record_abandonments,
     register_before_marking,
     register_compose,
@@ -169,6 +176,7 @@ from waterfall.core.revisions.interface.rebasing import (
     RebasePart,
     RebaseReport,
     StructureRebasing,
+    is_own_estimate,
     rebase_parts,
     rebase_report,
     rebased_structure,
@@ -231,13 +239,13 @@ from waterfall.core.revisions.interface.revisions import (
 # written, which keeps the own estimates up to date (US-3070/L1).
 from waterfall.core.revisions.interface.shared import (
     MAIN,
+    NEVER_BORNE,
     hold_current_revision,
     provision_written,
 )
 
 # ``structures`` (US-0960; the facts the planning reads, US-1380/L2; written, US-1390/L2).
 from waterfall.core.revisions.interface.structures import (
-    NEVER_BORNE,
     CurrentStructure,
     DifferentialName,
     OpenedDifferential,
@@ -278,6 +286,8 @@ __all__ = [
     "MERGE_MODES",
     "NEVER_BORNE",
     "OCCURRENCE_MERGE",
+    "OWN_ESTIMATE_UP_TO_DATE",
+    "OWN_ESTIMATE_WHOLE",
     "PRUNE_STAGES",
     "UNMERGED_AMENDMENT_EXISTS",
     "Abandonment",
@@ -351,10 +361,12 @@ __all__ = [
     "hold_current_revision",
     "holds_its_lineages",
     "in_no_base",
+    "is_own_estimate",
     "keep_project_ratios",
     "last_marked_at_instant",
     "last_marked_revision",
     "last_marked_revisions",
+    "left_to_update_in",
     "list_cost_structures",
     "list_revisions",
     "load_marking",
@@ -370,6 +382,8 @@ __all__ = [
     "merge_report",
     "not_a_base",
     "open_revision_by_task",
+    "own_estimate_lacks",
+    "own_estimate_missing",
     "own_estimate_retained",
     "own_estimate_state",
     "own_estimate_state_of",
@@ -378,6 +392,7 @@ __all__ = [
     "prune_own_estimates",
     "prune_parts",
     "pruned_against",
+    "put_out_of_date",
     "rate_update_available",
     "read_against_base",
     "read_cost_structure",

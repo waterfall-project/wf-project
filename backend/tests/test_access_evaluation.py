@@ -84,6 +84,7 @@ from waterfall.api.evaluation import (
     RequiresForInactive,
     RequiresProject,
 )
+from waterfall.api.rebases import RequiresByNature
 from waterfall.core.access_roles.interface import (
     PERMISSION_MISSING,
     Actor,
@@ -209,10 +210,10 @@ def test_a_permission_withdrawn_from_a_role_is_no_longer_effective_at_the_next_r
     # withdrawn leaves the list at the next request — the same token, no sign-in between. The
     # refusal of the operation it opened follows: the request is evaluated against that list. A
     # second administrator keeps the change clear of the guard of the last one.
-    first = person(role(database, "Administration", permissions=(CONSULT, *ADMINISTRATION)))
-    held = role(database, "Habilitations", permissions=(CONSULT, *ADMINISTRATION))
+    first = person(role(database, "Administration", permissions=ADMINISTRATION))
+    held = role(database, "Habilitations", permissions=ADMINISTRATION)
     headers = person(held)
-    assert me(api, headers)["permissions"] == ["users.write", CONSULT, CHANGE]
+    assert me(api, headers)["permissions"] == ["users.read", "users.write", CONSULT, CHANGE]
     withdrawn: dict[str, object] = {
         "label": "Habilitations",
         "permissions": [CONSULT, "users.write"],
@@ -632,7 +633,7 @@ BY_KIND = asked_imports.BY_KIND
 def asked(route: APIRoute) -> tuple[str, ...]:
     """Give the permissions a route asks for, by its dependencies, on a project or not.
 
-    Those one at least of which it asks for (``RequiresProject.one_of``) follow, in their order.
+    Those one at least of which it asks for (``one_of``) follow, in their order.
     """
     return tuple(
         permission
@@ -642,6 +643,20 @@ def asked(route: APIRoute) -> tuple[str, ...]:
             *depends.dependency.permissions,
             *getattr(depends.dependency, "one_of", ()),
         )
+    )
+
+
+def named(route: APIRoute) -> tuple[str, ...]:
+    """Give the permissions a refusal of a route may name, by its dependencies.
+
+    Of those one at least of which it asks for (``one_of``), the first alone: a caller who holds
+    none is refused by it (US-3500).
+    """
+    return tuple(
+        permission
+        for depends in route.dependencies
+        if isinstance(depends.dependency, Requires | RequiresProject)
+        for permission in (*depends.dependency.permissions, *depends.dependency.one_of[:1])
     )
 
 
@@ -727,7 +742,7 @@ def test_every_served_operation_asks_for_the_permission_the_contract_refuses_it_
         method, path = declared[name]
         relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
         responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
-        needed = {refused_without(code) for code in permissions}
+        needed = {refused_without(code) for code in named(routes[name])}
         if name in ON_PROJECT:
             needed |= {"404"} if ON_PROJECT[name] == "consultation" else {"403", "404"}
         assert needed <= responses, name
@@ -758,6 +773,32 @@ def test_the_quality_a_route_asks_for_on_its_project_follows_its_guard() -> None
     assert on_project(route(RequiresProject(READ))) == "consultation"
     assert on_project(route(RequiresProject(READ, WRITE))) == "contributor"
     assert on_project(route(RequiresProject(READ, manager=True))) == "project_manager"
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.story("US-3090")
+def test_an_operation_guarded_by_the_nature_of_its_structure_declares_the_own_estimates_permissions(
+    contract: OpenAPI, services: Services
+) -> None:
+    # The update of a structure asks for the permissions of the risks on an own estimate, those of
+    # the revisions on any other (``RequiresByNature``): both are declared, the quality on the
+    # project they ask for is the same, and the contract declares the refusals of both.
+    routes = served_routes(services)
+    held = {
+        name: depends.dependency.own_estimate
+        for name, route in routes.items()
+        for depends in route.dependencies
+        if isinstance(depends.dependency, RequiresByNature)
+    }
+    assert held == asked_rebases.OWN_ESTIMATE
+    declared = operations(contract)
+    for name, permissions in held.items():
+        writes = any(not CONSULTATION[each] for each in permissions)
+        assert ("contributor" if writes else "consultation") == ON_PROJECT[name], name
+        method, path = declared[name]
+        relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
+        responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
+        assert {refused_without(each) for each in permissions} <= responses, name
 
 
 @pytest.mark.requirement("WF-ADM-0100-A")

@@ -38,13 +38,28 @@ export async function columnsOf<K extends string>(
  * is closed after.
  */
 export async function showColumns(page: Page, labels: readonly string[]): Promise<void> {
+  await setColumns(page, labels, true);
+}
+
+/**
+ * Hide columns again by the same menu, each by the label it has there; a column already hidden
+ * stays. The menu is closed after. The preference of the grid is written once the user pauses:
+ * a journey that must leave it as it found it waits for that write.
+ */
+export async function hideColumns(page: Page, labels: readonly string[]): Promise<void> {
+  await setColumns(page, labels, false);
+}
+
+async function setColumns(page: Page, labels: readonly string[], shown: boolean): Promise<void> {
+  const wanted = shown ? "true" : "false";
+  const other = shown ? "false" : "true";
   await page.getByRole("button", { name: /^Colonnes/ }).click();
   for (const name of labels) {
     const item = page.getByRole("menuitemcheckbox", { name, exact: true });
-    if ((await item.getAttribute("aria-checked")) === "false") {
+    if ((await item.getAttribute("aria-checked")) === other) {
       await item.click();
     }
-    await expect(item).toHaveAttribute("aria-checked", "true");
+    await expect(item).toHaveAttribute("aria-checked", wanted);
   }
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();

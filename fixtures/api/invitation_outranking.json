@@ -1,0 +1,11 @@
+{
+  "summary": "Variante contrefactuelle : Noé Vidal, dont le rôle porterait la consultation et la modification des comptes (users.read, users.write) et rien d'autre, demande le renvoi du courriel de fixation du mot de passe de Camille Martin : refusé, Camille Martin portant des permissions qu'il n'a pas, la première dans l'ordre du catalogue nommée, la consultation des rôles d'habilitation (access_roles.read) : il prendrait le compte, et ses permissions avec lui ; aucun courriel ne part, rien n'est inscrit au journal, et la commande resend_invitation ne lui était pas listée (WF-ADM-0090 ; décision de l'auteur du 2026-11-21, #3342).",
+  "value": {
+    "code": "PERMISSION_MISSING",
+    "status": 403,
+    "params": {
+      "missing_permission": "access_roles.read"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-c2f0339d381b"
+  }
+}

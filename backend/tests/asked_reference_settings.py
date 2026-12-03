@@ -6,7 +6,8 @@
 """
 
 # The permissions each operation asks for, in the order they are evaluated. The settings are read
-# by any session; their writing asks for no permission of its own, but one per field it carries.
+# by any session, each field under the permission to consult its function (US-3500); their writing
+# asks for no permission of its own, but one per field it carries.
 ASKED: dict[str, tuple[str, ...]] = {
     "getReferenceSettings": (),
     "updateReferenceSettings": (),

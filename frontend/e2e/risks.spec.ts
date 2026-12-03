@@ -56,6 +56,7 @@ test("reads the risks of a revision: the register and its totals, the detail of 
     "Calculé Coût à la survenance",
     "État",
     "Dernier réexamen",
+    "Tendance",
   ]) {
     await expect(grid.getByRole("columnheader", { name })).toBeVisible();
   }
@@ -106,6 +107,32 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   await expect(menuButton(page, "Filtrer par état")).toContainText("Survenu");
 });
 
+test("shows the trend of a risk by an icon with its name, and sorts and filters the register on it, asked of the server [WF-RIS-0040-A] [WF-IHM-0070-A] [US-3160]", async ({
+  page,
+}) => {
+  // The fake back serves the register of its example, whatever the query: the risk of rewiring is
+  // up, the occurred and the dismissed ones have no trend.
+  test.skip(inService, "the fake back serves the register of its example, whatever the query");
+  test.slow();
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  const row = grid.getByRole("row").filter({ hasText: "Risque de reprise du câblage" });
+  await expect(row.getByRole("img", { name: "En hausse" })).toBeVisible();
+  await expect(
+    grid.getByRole("row").filter({ hasText: "Retard de livraison des armoires" }).getByRole("img", {
+      name: "En hausse",
+    }),
+  ).toHaveCount(0);
+  await grid.getByRole("columnheader", { name: "Tendance" }).getByRole("button").click();
+  const asked = () => Object.fromEntries(new URL(page.url()).searchParams);
+  await expect.poll(asked, { timeout: WORKING }).toEqual({ sort_by: "trend", sort_order: "asc" });
+  await openFilters(page);
+  await pick(page, "Filtrer par tendance", "En hausse");
+  await expect
+    .poll(asked, { timeout: WORKING })
+    .toEqual({ sort_by: "trend", sort_order: "asc", trends: "up" });
+});
+
 test("draws the matrix at once over the whole width between the cards and the grid, the count of each cell in a table under it, the page scrolling to the foot of the grid at 768 high @shared [WF-IHM-0070-A] [US-3810]", async ({
   page,
 }) => {
@@ -125,8 +152,10 @@ test("draws the matrix at once over the whole width between the cards and the gr
   expect(shown.y).toBeGreaterThan(cardsBox.y + cardsBox.height - 1);
   expect(shown.y + shown.height).toBeLessThan(registerBox.y + 1);
   // The drawing fills the card, within its padding (20 points each side, and its border): it is
-  // as wide as the register less that.
-  expect((await boxOf(drawing)).width).toBeGreaterThan(registerBox.width - CARD_FRAME - 1);
+  // as wide as the pane the register is shown in less that — not the register itself, which the
+  // columns of fixed width, the trend among them (US-3160), make wider than the pane: it scrolls.
+  const paneBox = await boxOf(grid.locator(".."));
+  expect((await boxOf(drawing)).width).toBeGreaterThan(paneBox.width - CARD_FRAME - 1);
   // At 768 high the page scrolls to reach the bottom of the grid: its total row is in view then.
   await page.setViewportSize({ width: 1366, height: 768 });
   // The page really scrolls at that height: its content is taller than the window.
@@ -314,7 +343,10 @@ test("walks the screens of the cycle of a risk: identify it, open an estimate, r
 test("shows the report of the occurrence in the marks before confirming, and abandons without writing @shared [WF-RIS-0060-A] [WF-IHM-0110-A]", async ({
   page,
 }) => {
-  test.skip(inService, WITNESS_MERGED);
+  test.skip(
+    inService,
+    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`); and ${WITNESS_MERGED}`,
+  );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
   await detail.getByRole("button", { name: "Déclarer survenu" }).click();

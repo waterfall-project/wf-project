@@ -47,6 +47,7 @@ from waterfall.core.exchanges.judgments import (
     Judge,
     Standing,
     judge_import,
+    judge_own_estimate_import,
     judge_state,
 )
 from waterfall.core.exchanges.records import (
@@ -327,13 +328,13 @@ def _judged(
         return target
     current = project_facts(session, project_id).current_revision_id
     if current is not None:
-        revision_draft(session, current)
+        revision_draft(session, project_id, current)
     facts = lock_project(session, project_id)
     if facts.current_revision_id != current:
         # A revision marked or opened between the two reads: judged as it stands under the lock.
         current = facts.current_revision_id
         if current is not None:
-            revision_draft(session, current)
+            revision_draft(session, project_id, current)
     # A format judged first sees the revision as it stands, possibly none: it reads the project.
     provisional = ImportTarget(project_id, current, None, task.task_id, import_id=row.id)
     judge_state(
@@ -358,6 +359,7 @@ def _judged(
         project_id, current, aimed_by(session, row, current), task.task_id, import_id=row.id
     )
     _judge_unchanged(session, row, None if opened else target.structure_id)
+    judge_own_estimate_import(session, target)
     if not form.judged_first:
         form.judge(session, target)
     return target

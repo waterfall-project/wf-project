@@ -136,7 +136,9 @@ def test_the_name_is_written_under_the_permission_of_the_installation() -> None:
 def test_the_name_is_required_read_optional_written_and_bounded_alike() -> None:
     text = (SCHEMAS / "reference.yaml").read_text(encoding="utf-8")
     read, write = _block(text, "ReferenceSettings"), _block(text, "ReferenceSettingsWrite")
-    assert "\n    - company_name\n" in read
+    # Read under `installation.read` alone, absent without it, and so no longer required
+    # (US-3630, « Le référentiel sous permission, la devise exceptée »).
+    assert "\n    - company_name\n" not in read
     assert "required: [lock_version]" in write
     for block in (read, write):
         found = re.search(r"\n    company_name:\n(?P<rest>(?:      .*\n)+)", block)
@@ -164,12 +166,17 @@ def test_the_pattern_of_the_name_refuses_blanks_and_the_bound_is_two_hundred() -
 
 def test_every_reading_of_the_settings_bears_the_name_of_the_company() -> None:
     # Every example of the schema of the settings, all but the name written, bears the name of the
-    # witness: the matrix and the thresholds written leave it as it was.
+    # witness: the matrix and the thresholds written leave it as it was. A session without the
+    # permission to consult the installation reads none (US-3630, reference_settings_without_role).
     named: dict[str, str] = {}
     for path in sorted(mockwitness.FIXTURES.glob("reference_settings*.json")):
         value: Entry = json.loads(path.read_text(encoding="utf-8"))["value"]
-        if "lock_version" in value:
+        if "lock_version" in value and path.stem != "reference_settings_without_role":
             named[path.stem] = value["company_name"]
+    without_role = json.loads(
+        (mockwitness.FIXTURES / "reference_settings_without_role.json").read_text(encoding="utf-8")
+    )
+    assert "company_name" not in without_role["value"]
     assert named == {
         "reference_settings": COMPANY,
         "reference_settings_company_updated": RENAMED,

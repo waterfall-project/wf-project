@@ -8,13 +8,19 @@
  * the provision line (`listNodes`). Read on the server when the screen offers a form, and handed to
  * it as data: an identifier and a label for each choice, in the order the API gives them.
  *
- * A session that may not read one of these (403) is offered none of them: the form does not ask for
- * it, and the server, which judges the declaration, says what the risk lacks.
+ * A session that may not read one of these (403, or 404 for the categories, which
+ * `cost_settings.read` gates: US-3500) is offered none of them: the form does not ask for it, and
+ * the server, which judges the declaration, says what the risk lacks.
  */
 import "server-only";
 
 import { readEveryPageUnlessRefused } from "@/api/every-page";
-import { readOrFail, readUnlessRefused, UnexpectedAnswer } from "@/api/problem";
+import {
+  OPTIONAL_READ_REFUSALS,
+  readOrFail,
+  readUnlessRefused,
+  UnexpectedAnswer,
+} from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { askSubprojects } from "@/components/context/reading";
 
@@ -25,8 +31,10 @@ import type { ProvisionOptions } from "./provision-choices";
  * them.
  */
 async function readCategories(): Promise<ProvisionOptions["categories"]> {
-  const read = await readEveryPageUnlessRefused("listCostCategories", [{ status: 403 }], (page) =>
-    serverClient().GET("/reference/cost-categories", { params: { query: page } }),
+  const read = await readEveryPageUnlessRefused(
+    "listCostCategories",
+    OPTIONAL_READ_REFUSALS,
+    (page) => serverClient().GET("/reference/cost-categories", { params: { query: page } }),
   );
   return (read ?? [])
     .filter(

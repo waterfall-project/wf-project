@@ -95,6 +95,7 @@ def test_reading_all_the_projects_missing_is_refused_as_an_unknown_object() -> N
 READ = "project_settings.read"
 WRITE = "project_settings.write"
 ALL = "all_projects_read"
+PLANNING = "planning.read"
 HIDDEN: tuple[object, ...] = (404, "NOT_FOUND", {})
 NOT_A_CONTRIBUTOR = (403, NOT_CONTRIBUTOR, {"missing_condition": "is_contributor"})
 NOT_A_MANAGER = (403, NOT_PROJECT_MANAGER, {"missing_condition": "is_project_manager"})
@@ -117,6 +118,12 @@ JUDGED: dict[str, Judged] = {
     "reading, no contributor": ((READ,), OUTSIDE, (READ,), False, HIDDEN),
     "reading, a contributor": ((READ,), CONTRIBUTING, (READ,), False, None),
     "reading all": ((READ, ALL), OUTSIDE, (READ,), False, None),
+    # Any of the nine consultations of a function opens the project (US-3520), and each function
+    # still asks for its own: the planning alone opens it, and does not read its settings.
+    "the planning, a contributor": ((PLANNING,), CONTRIBUTING, (PLANNING,), False, None),
+    "the planning, reading all": ((PLANNING, ALL), OUTSIDE, (PLANNING,), False, None),
+    "the planning, the settings asked": ((PLANNING,), CONTRIBUTING, (READ,), False, HIDDEN),
+    "the planning, not a contributor": ((PLANNING,), OUTSIDE, (PLANNING,), False, HIDDEN),
     # A write is refused alike to whom the project does not exist for, the permission held.
     "writing, no contributor": (BOTH, OUTSIDE, BOTH, False, HIDDEN),
     # To whom may consult it, the permission is named first, then the quality.

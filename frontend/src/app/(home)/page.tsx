@@ -26,9 +26,11 @@
  * its creation, the principal command of the card, filled at the right of its title
  * (`CreateProject`, WF-ADM-0100); no other session is.
  *
- * An account without `project_settings.read` cannot read the list: the home does not ask for it,
- * and says that the account opens no project, leading to the functions it holds, or to the role it
- * lacks (WF-IHM-0120, #2915).
+ * An account that reads none of the nine functions of a project (`revisions.read`,
+ * `project_settings.read`, `planning.read`, `estimate.read`, `remaining.read`, `risks.read`,
+ * `actual_costs.read`, `project_indicators.read`, `lifecycle.read`) cannot read the list: the home
+ * does not ask for it, and says that the account opens no project, leading to the functions it
+ * holds, or to the role it lacks (WF-IHM-0120, #2915, US-3520).
  *
  * The page reads what the service serves, the list (`listProjects`) and the readiness of the
  * reference data (`getReferenceReadiness`) as they are (US-0920, #1004): it shows no note of the
@@ -40,7 +42,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { ApiClient } from "@/api/client";
-import { readOrFail, readOrRefused } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readOrRefused, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { FilterFields } from "@/components/grid/filter-fields";
 import { PendingAddress } from "@/components/grid/pending-address";
@@ -73,6 +75,7 @@ import {
   readHomeStates,
   STATES_PARAMETER,
 } from "@/navigation/home";
+import { consultsAProject } from "@/navigation/functions";
 import { OFFSET_PARAMETER, offsetOf } from "@/navigation/pages";
 import { requestSession } from "@/session/request";
 
@@ -137,6 +140,22 @@ function ProjectsCard({
       <div className="flex min-w-0 flex-col gap-2">{children}</div>
     </SectionCard>
   );
+}
+
+/**
+ * The readiness of the reference data, or nothing for a session the service refuses it (404,
+ * US-3500): one that holds neither `project_create` nor a consultation of the reference data has
+ * no note of an incomplete reference to read, and the home shows none.
+ */
+function readReadiness(client: ApiClient) {
+  return readUnlessRefused("getReferenceReadiness", OPTIONAL_READ_REFUSALS, () =>
+    client.GET("/reference/readiness"),
+  );
+}
+
+/** Whether the creation of a project may be offered: nothing says the reference is incomplete. */
+function isReady(readiness: Awaited<ReturnType<typeof readReadiness>>): boolean {
+  return readiness === undefined || readiness.is_complete;
 }
 
 /** Read the page of the projects the address asks; or the refusal of its period (422). */
@@ -223,10 +242,8 @@ export default async function HomePage({
   // An account that cannot read any project is not refused: the list is not read (the API would
   // answer 404), and the home says so and leads to what the account holds (WF-IHM-0120, #2915).
   // Decided on the permission, never on the name of a role.
-  if (session !== undefined && !permissions.includes("project_settings.read")) {
-    const readiness = await readOrFail("getReferenceReadiness", () =>
-      client.GET("/reference/readiness"),
-    );
+  if (session !== undefined && !consultsAProject(permissions)) {
+    const readiness = await readReadiness(client);
     return (
       <NoOpenableProject
         permissions={permissions}
@@ -256,7 +273,7 @@ export default async function HomePage({
   };
   const [projects, readiness] = await Promise.all([
     readProjects(client, asked),
-    readOrFail("getReferenceReadiness", () => client.GET("/reference/readiness")),
+    readReadiness(client),
   ]);
   return (
     // The filters, the grid and its pages compose the changes they make to the address.
@@ -266,7 +283,7 @@ export default async function HomePage({
         <ReferenceIncomplete readiness={readiness} permissions={permissions} />
         <ProjectsCard
           creates={creates}
-          ready={readiness.is_complete}
+          ready={isReady(readiness)}
           configures={permissions.includes("project_settings.read")}
           mayLift={mayLift}
         >

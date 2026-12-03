@@ -289,6 +289,47 @@ Notés par l'auteur le 2026-11-30 et le 2026-12-01, depuis EP-13 et EP-37, sans 
   touche, dont `row-selection.tsx`, `structure-rules.ts` et `chart.tsx` ; la commande qui les
   relève est dans #5418.
 
+Question d'US-3070/L4 et bilan du pilote, tranchés par l'auteur le 2026-12-02 :
+
+- US-3070/L4 et L5 se livrent dans une seule PR, comme L3 et L3b (option A) : L5 part de la branche
+  de L4 et se fusionne avec elle. Les parcours qui écrivent un devis propre dans la révision qui
+  suit un marquage le recomposent d'abord, comme le veut la conception ; les compteurs de risque à
+  l'ouverture de `test_risks_identity` baissent, n'ayant plus de base à redater ;
+- #4693 — l'ouverture d'une révision (≈ 18 s contre 4,6 s de référence) quitte L4 : la règle « un
+  devis propre en retard reste entier » est tenue (limite connue, « Ce que la conception décide »).
+  La PR de L4 et L5 rejoue `make measure-core` et sépare le temps de la copie des devis propres
+  entiers du reste de l'ouverture ; l'auteur tranche ensuite, avec #5522 (`forget_subproject`) :
+  changer la chronologie du témoin, revoir la règle, accélérer la copie ou relever la référence ;
+- US-3070/L4b #5530 — #5528 et #5529 : la mesure rejouable (le fuseau des processus de la partie
+  `parallel`, la position 20 du planning), deux défauts d'EPIC déjà dans `main`, vus ici ; avant la
+  mesure de L4 et L5 ;
+- #5523 (`_named_fields`, un récapitulatif gardé comme extrémité de liaison) → US-3070/L4 ;
+  #5524, #5525 (deux tests de la mise à jour sous verrou) → US-3090/L3 ;
+- reportés sans lot : #5526 (le sens `removed` d'`ImportDifference`, contrat d'EP-08) et #5527
+  (`-0.00`, au prochain lot qui touche `api/wire.py`).
+
+Question d'US-3090/L2 et relevé du pilote, tranchés par l'auteur le 2026-12-03 :
+
+- #5557 — US-3090/L2 #4595, option 1 : sur un devis propre en retard, `deleteNode` et un
+  `setPredecessors` qui ne fait que retirer aboutissent ; le lot amende la description de
+  `own_estimate_up_to_date` et l'entrée #4623 de `DECISIONS.md` ; la Vérif de WF-RIS-0070-A est
+  reformulée par l'auteur ;
+- US-3140/L3 #4610 reçoit #5558 (le registre défile à 1366 px), #5559 (le volet visé par
+  `locator("..")`) et #5561 (l'infobulle des trois marques atteinte au clavier) ; US-3150/L1 #4614
+  reçoit #5560 (`down` et `stable` aux exemples de `Risk.trend`) ;
+- EP-29 est fusionné dans `main` (#5549) : `epic/EP-30` le reprend par un livreur de
+  synchronisation, après US-3090/L2 et US-3070/L4b, avant la relance d'US-3070/L4 et L5.
+
+Constats du relevé du pilote du 2026-12-03 au soir, tranchés par l'auteur le même jour :
+
+- US-3090/L3 #4597 reçoit #5622 (la course « élagué entre le jugement et le verrou » éprouvée pour
+  chaque écriture, pas seulement `deleteNode`), #5624 (l'annulation et le rétablissement jugent la
+  permission avant le devis propre : le 403 vient avant le 409, règle déjà posée par le contrat ; un
+  test et une phrase de `revisions.yaml`) et #5625 (`run_occurrence_task` rejuge le devis propre
+  sous verrou) ;
+- accepté sans code : #5623 (une branche inatteignable de `_refuse_addition`) ;
+- reporté sans lot : #5626 (trois mineurs de `e2e/measure/`, au prochain lot qui y touche).
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
@@ -508,6 +549,9 @@ au lot. Ses deux premières sections sont les décisions de l'auteur, qui s'impo
   qui ne signalent rien, et échoue en nommant les risques sinon, rien n'étant écrit. Écarté :
   l'écran enchaînant vingt recompositions avant un marquage, autant d'allers et retours de plusieurs
   secondes.
+  Le retrait d'une liaison ou d'une tâche, lui, aboutit sur un devis propre en retard : c'est ainsi
+  que le chef de projet lève ce qui fait refuser la mise à jour (une boucle, une liaison interdite ;
+  l'horizon et la tâche sans heure ne se lèvent qu'en supprimant la tâche) (#5557, 2026-12-03).
 - **Ce qu'un devis propre élagué garde reste dans les tables des nœuds** : les nœuds qu'il désigne,
   leurs ancêtres et les extrémités de ses liaisons, sous sa structure, et à part la liste de ce
   qu'il abandonne. Il suit ainsi les migrations du schéma et la copie d'une révision sans code à
@@ -936,7 +980,7 @@ la survenance (US-3100) ; les écrans (US-3140) ; le témoin (US-3150).
 
 ## US-3080 — La gravité d'un risque, écart net, la provision qui en est tirée, et l'opportunité
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0010-A`, `WF-RIS-0040-A`, `WF-RIS-0080-A`
 - **opérations** : `getRisk`, `listRisks`, `listRiskReviews`, `getProjectRiskMatrix`, `createRisk`,
   `reviewRisk`, `updateRiskProvision`, `listNodes` (la ligne de provision), `getEstimateIndicators`,
@@ -1062,7 +1106,7 @@ recalcule la gravité (US-3090) ; le portefeuille (US-3130) ; les écrans (US-31
 
 ## US-3090 — La mise à jour d'un devis propre, et ce qui l'exige : la saisie, le réexamen, la survenance, le marquage
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-RIS-0070-A` ; les règles de la mise à jour d'un différentiel (WF-REV-0110)
   et le réexamen (WF-RIS-0020), dont aucune phrase de Vérif ne change, restent closes par EP-08
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure` (étendues au devis propre), la
@@ -1135,7 +1179,9 @@ gravité d'un projet qui n'existe plus.
 - `WF-RIS-0070-A` — « Une mise à jour qui laisserait une boucle de liaisons dans le devis propre est
   refusée et nomme le motif. » : comme une liaison interdite, une date au-delà de l'horizon ou une
   tâche sans heure travaillée, le motif et la tâche nommés au compte rendu (`ReportRefusal`), rien
-  n'étant écrit ; le lien fautif retiré du devis propre, elle aboutit ;
+  n'étant écrit ; le lien fautif retiré du devis propre, elle aboutit : sur un devis propre en
+  retard, `deleteNode` et un `setPredecessors` qui ne fait que retirer des liaisons aboutissent,
+  seule sortie quand la mise à jour est refusée (#5557, décision de l'auteur du 2026-12-03) ;
 - propre à l'US : `getStructureRebaseReport` sur un devis propre est celui d'un différentiel, une
   lecture qui n'écrit rien : ce que la mise à jour reporte de la structure principale, ce que le
   devis propre garde contre elle (`kept`), les motifs qui la refusent, les compteurs lus, et en plus
@@ -1528,7 +1574,7 @@ question au sous-projet d'une ligne et aux gestes de structure.
 
 ## US-3160 — La tendance de chaque risque au registre, et l'opportunité dans le graphique
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getRisk`, `getProjectRiskMatrix`, `getPortfolioRisks`,
   `updateMyPreferences`

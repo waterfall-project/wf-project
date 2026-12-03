@@ -6,8 +6,8 @@ cite dans ses propres mots, résumé ou description ; les paramètres, les corps
 les réponses en citent d'autres, comptées dans la couverture ci-dessous mais pas
 dans le tableau.
 
-**175 opérations sur 135 chemins, dans 13 familles.**
-Le contrat cite **198 des 224 exigences** de la spécification.
+**176 opérations sur 136 chemins, dans 13 familles.**
+Le contrat cite **199 des 224 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -16,7 +16,7 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/health` | Liveness probe, and the maintenance of a restore | WF-ADM-0160 |
-| GET | `/installation` | What the front must know about the installation before any session | WF-EXP-0020, WF-INTF-0160, WF-PLA-0130 |
+| GET | `/installation` | What the front must know about the installation before any session | WF-ADM-0200, WF-EXP-0020, WF-INTF-0160, WF-PLA-0130 |
 | GET | `/health/ready` | Readiness probe | WF-EXP-0040 |
 | GET | `/metrics` | Metrics in Prometheus format | WF-ADM-0130, WF-OBS-0010, WF-SEC-0010 |
 | GET | `/system/status` | System status screen | WF-ADM-0100, WF-ADM-0130, WF-ADM-0170, WF-EXP-0030, WF-OBS-0030 |
@@ -42,15 +42,15 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| GET | `/users` | User accounts | WF-ADM-0030, WF-ADM-0050, WF-ADM-0060, WF-ADM-0120, WF-DAT-0070, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130 |
+| GET | `/users` | User accounts | WF-ADM-0030, WF-ADM-0050, WF-ADM-0060, WF-ADM-0090, WF-ADM-0120, WF-DAT-0070, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130 |
 | POST | `/users` | Create a local account | WF-ADM-0050, WF-ADM-0070, WF-ADM-0090, WF-ADM-0100, WF-ADM-0140, WF-ADM-0180 |
 | GET | `/users/{user_id}` | A user account | WF-ADM-0030, WF-ADM-0050 |
-| PATCH | `/users/{user_id}` | Modify an account | WF-ADM-0050, WF-ADM-0060, WF-ADM-0070 |
+| PATCH | `/users/{user_id}` | Modify an account | WF-ADM-0050, WF-ADM-0060, WF-ADM-0070, WF-ADM-0090 |
 | PUT | `/users/{user_id}/activation` | Deactivate or reactivate an account | WF-ADM-0060, WF-ADM-0120, WF-SEC-0020 |
 | POST | `/users/{user_id}/anonymization` | Anonymise a deactivated account | WF-ADM-0060, WF-ADM-0070, WF-ADM-0100, WF-SEC-0030 |
 | PUT | `/users/{user_id}/access-roles` | Assign the access roles of an account | WF-ADM-0090, WF-ADM-0120, WF-SEC-0020 |
-| POST | `/users/{user_id}/password-link` | Get the password setup link of an account | WF-ADM-0100, WF-ADM-0140, WF-CMP-0030, WF-EXP-0020, WF-SEC-0030 |
-| POST | `/users/{user_id}/invitation` | Resend the password setup email of an account | WF-ADM-0100, WF-ADM-0140, WF-CMP-0030, WF-EXP-0040, WF-SEC-0030 |
+| POST | `/users/{user_id}/password-link` | Get the password setup link of an account | WF-ADM-0090, WF-ADM-0100, WF-ADM-0140, WF-CMP-0030, WF-EXP-0020, WF-SEC-0030 |
+| POST | `/users/{user_id}/invitation` | Resend the password setup email of an account | WF-ADM-0090, WF-ADM-0100, WF-ADM-0140, WF-CMP-0030, WF-EXP-0040, WF-SEC-0030 |
 | GET | `/users/{user_id}/avatar` | Avatar of an account | WF-ADM-0080 |
 | POST | `/identity-syncs` | Read the identity provider's accounts | WF-ADM-0050, WF-ADM-0070, WF-ADM-0180, WF-ARC-0090 |
 | GET | `/identity-syncs/latest` | Report of the latest account read | WF-ADM-0070 |
@@ -95,29 +95,29 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| GET | `/reference/readiness` | Minimum reference data required to create a project | WF-CYC-0120, WF-EXP-0020, WF-RIS-0010 |
-| GET | `/reference/settings` | Currency, company name, language, risk matrix, thresholds and review interval | WF-EXP-0020, WF-REF-0140, WF-REF-0160, WF-REF-0170, WF-REF-0180 |
-| PATCH | `/reference/settings` | Set the common settings | WF-ADM-0100, WF-EXP-0020, WF-INTF-0160, WF-REF-0140, WF-REF-0160, WF-REF-0170, WF-REF-0180 |
-| GET | `/reference/org-nodes` | Organisation tree | WF-ADM-0100, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0070, WF-REF-0080, WF-REF-0150 |
+| GET | `/reference/readiness` | Minimum reference data required to create a project | WF-ADM-0020, WF-ADM-0110, WF-CYC-0120, WF-EXP-0020, WF-RIS-0010 |
+| GET | `/reference/settings` | Currency, company name, language, risk matrix, thresholds and review interval | WF-ADM-0020, WF-ADM-0110, WF-ADM-0200, WF-EXP-0020, WF-INTF-0160, WF-REF-0140, WF-REF-0160, WF-REF-0170, WF-REF-0180 |
+| PATCH | `/reference/settings` | Set the common settings | WF-ADM-0100, WF-ADM-0200, WF-EXP-0020, WF-INTF-0160, WF-REF-0140, WF-REF-0160, WF-REF-0170, WF-REF-0180 |
+| GET | `/reference/org-nodes` | Organisation tree | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0070, WF-REF-0080, WF-REF-0150 |
 | POST | `/reference/org-nodes` | Create an organisation node | WF-REF-0070, WF-REF-0080 |
 | PATCH | `/reference/org-nodes/{org_node_id}` | Modify an organisation node | WF-REF-0070, WF-REF-0080, WF-REF-0130 |
 | PUT | `/reference/org-nodes/{org_node_id}/activation` | Deactivate or reactivate a node | WF-ADM-0100, WF-REF-0010, WF-REF-0080 |
-| GET | `/reference/resource-roles` | Resource roles | WF-ADM-0100, WF-DEV-0020, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0080, WF-REF-0090, WF-REF-0100, WF-REF-0150 |
+| GET | `/reference/resource-roles` | Resource roles | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-DEV-0020, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0080, WF-REF-0090, WF-REF-0100, WF-REF-0150 |
 | POST | `/reference/resource-roles` | Create a resource role | WF-REF-0030, WF-REF-0040, WF-REF-0080, WF-REF-0090, WF-REF-0100 |
 | PATCH | `/reference/resource-roles/{resource_role_id}` | Modify a resource role | WF-REF-0030, WF-REF-0040, WF-REF-0080, WF-REF-0090, WF-REF-0100, WF-REF-0130 |
 | PUT | `/reference/resource-roles/{resource_role_id}/activation` | Deactivate or reactivate a resource role | WF-ADM-0100, WF-REF-0010, WF-REF-0020, WF-REF-0080 |
-| GET | `/reference/duration-units` | Conversion constants of the duration units | WF-PLA-0160 |
+| GET | `/reference/duration-units` | Conversion constants of the duration units | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-PLA-0160 |
 | PUT | `/reference/duration-units` | Set the conversion constants of the duration units | WF-ADM-0100, WF-PLA-0160, WF-REF-0130 |
-| GET | `/reference/calendars` | Calendars | WF-ADM-0100, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0110, WF-REF-0120, WF-REF-0150 |
+| GET | `/reference/calendars` | Calendars | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0110, WF-REF-0120, WF-REF-0150 |
 | POST | `/reference/calendars` | Create a calendar | WF-REF-0110 |
 | PATCH | `/reference/calendars/{calendar_id}` | Modify a calendar | WF-REF-0110, WF-REF-0130 |
 | PUT | `/reference/calendars/{calendar_id}/default` | Designate the default calendar | WF-ADM-0100, WF-PLA-0010, WF-REF-0120 |
 | PUT | `/reference/calendars/{calendar_id}/activation` | Deactivate or reactivate a calendar | WF-ADM-0100, WF-REF-0010, WF-REF-0120 |
-| GET | `/reference/cost-types` | Cost types | WF-ADM-0100, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0030, WF-REF-0150 |
+| GET | `/reference/cost-types` | Cost types | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0030, WF-REF-0150 |
 | POST | `/reference/cost-types` | Create a cost type | WF-REF-0030 |
 | PATCH | `/reference/cost-types/{cost_type_id}` | Modify a cost type | WF-REF-0030, WF-REF-0130 |
 | PUT | `/reference/cost-types/{cost_type_id}/activation` | Deactivate or reactivate a cost type | WF-ADM-0100, WF-CYC-0120, WF-REF-0010, WF-REF-0020, WF-REF-0030, WF-RIS-0010 |
-| GET | `/reference/cost-categories` | Cost categories | WF-ADM-0100, WF-DEV-0020, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0030, WF-REF-0040, WF-REF-0050, WF-REF-0090, WF-REF-0150 |
+| GET | `/reference/cost-categories` | Cost categories | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-DEV-0020, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0030, WF-REF-0040, WF-REF-0050, WF-REF-0090, WF-REF-0150 |
 | POST | `/reference/cost-categories` | Create a cost category | WF-REF-0040 |
 | PATCH | `/reference/cost-categories/{cost_category_id}` | Modify a cost category | WF-REF-0030, WF-REF-0040, WF-REF-0050, WF-REF-0130 |
 | PUT | `/reference/cost-categories/{cost_category_id}/activation` | Deactivate or reactivate a cost category | WF-ADM-0100, WF-CYC-0120, WF-REF-0010, WF-REF-0020, WF-REF-0030, WF-RIS-0010 |
@@ -129,13 +129,13 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 
 ## Projets, cycle de vie, lotissement, contributeurs
 
-`paths/projects.yaml` — 19 opérations
+`paths/projects.yaml` — 20 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects` | Projects | WF-ADM-0110, WF-IHM-0120, WF-IHM-0130, WF-PRJ-0060, WF-PTF-0030 |
 | POST | `/projects` | Create a project | WF-CYC-0010, WF-CYC-0120, WF-PRJ-0060 |
-| GET | `/projects/{project_id}` | A project | WF-CYC-0010, WF-PRJ-0010, WF-PRJ-0080 |
+| GET | `/projects/{project_id}` | A project | WF-ADM-0110, WF-CYC-0010, WF-PRJ-0010, WF-PRJ-0080 |
 | PATCH | `/projects/{project_id}` | Edit the settings of a project | WF-ADM-0110, WF-CYC-0100, WF-PRJ-0040, WF-PRJ-0060, WF-PRJ-0080, WF-PRJ-0090 |
 | GET | `/projects/{project_id}/state-transitions` | Dated history of the states | WF-CYC-0090, WF-CYC-0130, WF-PTF-0050 |
 | GET | `/projects/{project_id}/next-state` | Next state, trigger and remaining conditions | WF-CYC-0020, WF-CYC-0030, WF-CYC-0050, WF-CYC-0060, WF-PRJ-0010 |
@@ -147,8 +147,9 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 | PATCH | `/projects/{project_id}/subprojects/{subproject_id}` | Edit a subproject | WF-CRE-0020, WF-DAT-0060, WF-INTF-0140, WF-PRJ-0050 |
 | DELETE | `/projects/{project_id}/subprojects/{subproject_id}` | Delete a subproject | WF-DAT-0070, WF-DAT-0080, WF-IHM-0090, WF-IHM-0110, WF-PRJ-0050, WF-PRJ-0060, WF-RIS-0010 |
 | GET | `/projects/{project_id}/contributors` | Contributors of the project | WF-ADM-0060, WF-IHM-0060, WF-IHM-0110, WF-IHM-0130, WF-PRJ-0060 |
-| PUT | `/projects/{project_id}/contributors` | Register or remove contributors | WF-ADM-0060, WF-ADM-0110, WF-IHM-0110, WF-PRJ-0060, WF-SEC-0030 |
+| PUT | `/projects/{project_id}/contributors` | Register or remove contributors | WF-ADM-0060, WF-ADM-0110, WF-CYC-0100, WF-IHM-0110, WF-PRJ-0060, WF-SEC-0030 |
 | GET | `/projects/{project_id}/contributors/suggestions` | Suggested contributors | WF-ADM-0060, WF-PRJ-0070 |
+| GET | `/projects/{project_id}/contributor-candidates` | Accounts to register as contributors, searched by name | WF-CYC-0100, WF-PRJ-0060 |
 | GET | `/projects/{project_id}/timelines` | Timelines of the project | WF-PLA-0140 |
 | POST | `/projects/{project_id}/timelines` | Create a timeline | WF-CYC-0100, WF-PLA-0060, WF-PLA-0140 |
 | DELETE | `/projects/{project_id}/timelines/{timeline_id}` | Delete a timeline | WF-CYC-0100, WF-DAT-0080, WF-PLA-0140 |
@@ -228,7 +229,7 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 | GET | `/projects/{project_id}/risks/{risk_id}/reviews` | History of the reviews | WF-PLA-0150, WF-RIS-0010, WF-RIS-0030 |
 | POST | `/projects/{project_id}/risks/{risk_id}/reviews` | Review a risk | WF-IHM-0110, WF-RIS-0010, WF-RIS-0020, WF-RIS-0050 |
 | GET | `/projects/{project_id}/risks/{risk_id}/occurrence` | Preliminary report of the occurrence of a risk | WF-IHM-0110, WF-RIS-0060 |
-| POST | `/projects/{project_id}/risks/{risk_id}/occurrence` | Declare a risk occurred | WF-ARC-0090, WF-DEV-0020, WF-IHM-0110, WF-IND-0030, WF-IND-0140, WF-PLA-0170, WF-REV-0050, WF-RIS-0010, WF-RIS-0020, WF-RIS-0050, WF-RIS-0060, WF-SEC-0030 |
+| POST | `/projects/{project_id}/risks/{risk_id}/occurrence` | Declare a risk occurred | WF-ADM-0100, WF-ARC-0090, WF-DEV-0020, WF-IHM-0110, WF-IND-0030, WF-IND-0140, WF-PLA-0170, WF-PRJ-0060, WF-REV-0050, WF-RIS-0010, WF-RIS-0020, WF-RIS-0050, WF-RIS-0060, WF-SEC-0030 |
 | GET | `/projects/{project_id}/risks/coverage` | Risk coverage | WF-RAE-0020, WF-RIS-0050 |
 | GET | `/projects/{project_id}/risks/matrix` | Risk matrix of the project | WF-IHM-0070, WF-REF-0160, WF-RIS-0030, WF-RIS-0040, WF-RIS-0080 |
 
@@ -239,7 +240,7 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects/{project_id}/actual-costs` | Actual costs of the project | WF-CRE-0010, WF-CRE-0040 |
-| PUT | `/projects/{project_id}/actual-costs/{cost_line_id}/tracked-scope` | Exclude a line from the tracked scope, or reinstate it | WF-ADM-0100, WF-CRE-0030, WF-SEC-0030 |
+| PUT | `/projects/{project_id}/actual-costs/{cost_line_id}/tracked-scope` | Exclude a line from the tracked scope, or reinstate it | WF-ADM-0100, WF-CRE-0030, WF-PRJ-0060, WF-SEC-0030 |
 | GET | `/projects/{project_id}/cost-imports` | Log of the actual cost imports | WF-CRE-0050 |
 
 ## Échanges par fichier
@@ -277,12 +278,11 @@ Le contrat cite **198 des 224 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-26 sur 224. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+25 sur 224. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
 |---|---|---|
-| ADM | WF-ADM-0200 | Les réglages de l'installation (WF-ADM-0200), ajoutés par la spécification 1.0.7 : `getInstallation` et `getReferenceSettings` les servent déjà, et leur citation au contrat reste à écrire (#3993). |
 | ARC | WF-ARC-0010, WF-ARC-0070, WF-ARC-0080 | Choix d'architecture interne : noyau unique, rôles des composants de données, empaquetage, autorité du serveur, absence d'état. Ils se vérifient sur le dépôt et le déploiement. |
 | CMP | WF-CMP-0010 | Compatibilité des navigateurs et largeurs d'affichage : propriété du front. |
 | DAT | WF-DAT-0050, WF-DAT-0140, WF-DAT-0150 | Partitionnement et migrations : propriétés du schéma, invisibles du contrat. |

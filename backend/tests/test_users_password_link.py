@@ -22,7 +22,7 @@ from support import ContractClient, Logs, Watching, bearer, nowhere
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
-from waterfall.core.users.interface import inscribe_password_link
+from waterfall.core.users.interface import inscribe_password_link, no_judge
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.errors import ConflictError
 from waterfall.platform.logs import logging_context
@@ -189,7 +189,7 @@ def test_a_link_made_for_an_account_anonymized_meanwhile_is_neither_inscribed_no
 ) -> None:
     user_id = anonymized_account(database)
     with logging_context(correlation_id="link"), pytest.raises(ConflictError) as refused:
-        inscribe_password_link(session, user_id, Act(None, NOON))
+        inscribe_password_link(session, user_id, Act(None, NOON), no_judge)
     assert refused.value.params == {"missing_condition": "is_not_anonymized"}
     assert session.scalars(select(AuditEntry)).all() == []
 
@@ -241,7 +241,7 @@ def test_a_link_made_is_inscribed_by_its_author_without_anything_of_the_link(
     author = account(database, "Martin", "Camille")
     user_id = account(database, "Montgolfier", "Jeanne")
     with logging_context(correlation_id="link"):
-        inscribe_password_link(session, user_id, Act(author, NOON))
+        inscribe_password_link(session, user_id, Act(author, NOON), no_judge)
     entry = session.scalars(select(AuditEntry)).one()
     assert (entry.action, entry.object_id, entry.object_label) == (
         "password_link_create",
@@ -263,7 +263,7 @@ def test_a_link_made_for_an_account_deactivated_meanwhile_is_neither_inscribed_n
     # The account is read again under a lock once the provider made the link (#669).
     user_id = account(database, "Montgolfier", "Jeanne", state="deactivated")
     with logging_context(correlation_id="link"), pytest.raises(ConflictError) as refused:
-        inscribe_password_link(session, user_id, Act(None, NOON))
+        inscribe_password_link(session, user_id, Act(None, NOON), no_judge)
     assert refused.value.params == {"missing_condition": "is_active_account"}
     assert session.scalars(select(AuditEntry)).all() == []
 

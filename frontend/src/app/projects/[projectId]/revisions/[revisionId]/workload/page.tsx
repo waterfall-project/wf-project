@@ -24,7 +24,7 @@ import { useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
 import { readEveryPage } from "@/api/every-page";
-import { readOrFail, readOrRefused } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readOrRefused, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { ContextBanner } from "@/components/context/context-banner";
 import { type ProjectReading, readProjectContext } from "@/components/context/reading";
@@ -109,7 +109,10 @@ async function readWorkload({ revision }: GridAddress, asked: WorkloadAsked) {
     );
   const readOthers = () =>
     [
-      readOrFail("listOrgNodes", () => client.GET("/reference/org-nodes")),
+      // Read under `resource_settings.read` (US-3500): refused, the filter by node is not offered.
+      readUnlessRefused("listOrgNodes", OPTIONAL_READ_REFUSALS, () =>
+        client.GET("/reference/org-nodes"),
+      ),
       readEveryPage("listRevisions", (page) =>
         client.GET("/projects/{project_id}/revisions", {
           params: { path, query: { status: ["marked"], ...page } },

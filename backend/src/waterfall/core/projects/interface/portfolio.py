@@ -6,8 +6,8 @@ The projects a scope retains by the state each had at a date, that of its last t
 end of that day (WF-CYC-0130), with their probability of winning, the weight of an offer on the
 current day (EP-11, "La contribution d'un projet"); the offers that left Pricing in a period, by
 the instant of their transition, its bounds included, for the rate of conversion; and, of a list of
-projects, those the reader opens (``can_open``, WF-PTF-0030), which a reader who holds
-``all_projects_read`` opens all. Each in one query.
+projects, those the reader opens (``can_open``, WF-PTF-0030), by the rule of the list of the
+projects (``Viewer.opens``, US-3520). Each in one query.
 
 Declared by US-2670/L1, the socle of EP-11; filled by US-2670/L3.
 """
@@ -126,15 +126,16 @@ def offers_closed_between(session: Session, start: datetime, before: datetime) -
 
 
 def openable(session: Session, project_ids: Collection[UUID], viewer: Viewer) -> frozenset[UUID]:
-    """Give those of the projects the reader opens: contributor of, or reader of them all.
+    """Give those of the projects the reader opens, as the list of the projects keeps them.
 
-    A reader who holds ``all_projects_read`` (``Viewer.sees_all``, its one definition) opens every
-    one; another, those it is inscribed on, of any kind, as the list of the projects keeps them
-    (WF-PTF-0030, WF-PRJ-0060). One query, none for the first.
+    By ``Viewer.opens``, the one rule (WF-ADM-0110, US-3520): a reader who holds none of the nine
+    permissions to consult a function of a project opens none; one who holds ``all_projects_read``
+    besides opens every one; another, those it is inscribed on, of any kind (WF-PTF-0030,
+    WF-PRJ-0060). One query, none for the first two.
     """
-    if not project_ids:
+    if not project_ids or not viewer.opens(contributor=True):
         return frozenset()
-    if viewer.sees_all:
+    if viewer.opens(contributor=False):
         return frozenset(project_ids)
     inscribed = session.scalars(
         select(Contributor.project_id).where(

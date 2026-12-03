@@ -87,6 +87,7 @@ function UserFilterPanel({
   active,
   audit,
   authors,
+  attachable,
 }: {
   readonly origins: readonly UserOrigin[];
   readonly nodes: readonly NodeChoice[];
@@ -97,6 +98,8 @@ function UserFilterPanel({
   readonly active: boolean | undefined;
   readonly audit: AuditFilters;
   readonly authors: readonly AuthorChoice[];
+  /** Whether the session consults the resources: the node filter is offered with them alone. */
+  readonly attachable: boolean;
 }) {
   const t = useTranslations("admin.users");
   const named = useTranslations("enums.UserOrigin");
@@ -139,7 +142,9 @@ function UserFilterPanel({
         chosen={active === undefined ? [] : [active ? "true" : "false"]}
         page={OFFSET}
       />
-      <OrgNodeFilter name={ORG_NODE} nodes={nodes} chosen={orgNode} page={OFFSET} />
+      {attachable ? (
+        <OrgNodeFilter name={ORG_NODE} nodes={nodes} chosen={orgNode} page={OFFSET} />
+      ) : null}
       <AuditFilterBar filters={audit} authors={authors} searchable page={OFFSET} />
     </FilterFields>
   );
@@ -172,6 +177,7 @@ export function UserList({
   audit,
   authors,
   editable,
+  attachable,
 }: {
   readonly users: readonly User[];
   readonly page: UserPage;
@@ -202,6 +208,8 @@ export function UserList({
   readonly authors: readonly AuthorChoice[];
   /** Whether the session may modify the accounts (`platformOffer`). */
   readonly editable: boolean;
+  /** Whether the session may offer the attachment: it consults the resources (US-3510). */
+  readonly attachable: boolean;
 }) {
   const t = useTranslations("admin.users");
   const narrowed =
@@ -223,6 +231,7 @@ export function UserList({
       active={active}
       audit={audit}
       authors={authors}
+      attachable={attachable}
     />
   );
   const empty = page.total === 0 && !narrowed;
@@ -248,6 +257,7 @@ export function UserList({
           roles={roles}
           nodes={nodes}
           editable={editable}
+          attachable={attachable}
           filters={asked}
           panel={filters}
         />

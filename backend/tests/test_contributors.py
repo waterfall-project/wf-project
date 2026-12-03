@@ -500,6 +500,7 @@ def test_a_terminal_project_refuses_the_write_of_its_list(
     api: ContractClient, stage: Scene
 ) -> None:
     put_in_state(stage.owner, stage.project["project_id"], "completed")
+    # The participant withdrawn: anything but participants added is refused (#3990).
     refused = write(api, stage, stage.manager, [(stage.manager.user_id, MANAGER)], 0)
     assert refusal(refused) == (
         409,
@@ -652,6 +653,23 @@ def test_the_rescue_is_closed_to_the_holder_of_the_settings_without_every_projec
     lines = [(stage.participant.user_id, MANAGER)]
     # An outsider who holds the settings but not every project: the project does not exist for it.
     assert refusal(write(api, stage, stage.outsider, lines, 0)) == (404, "NOT_FOUND", {})
+
+
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_the_rescue_is_closed_to_the_holder_of_every_project_without_a_consultation(
+    api: ContractClient, owner: Engine, database: Database, realm: TestRealm, stage: Scene
+) -> None:
+    # Holding the settings and ``all_projects_read``, but none of the nine consultations, the
+    # project is not open to the reader (``Viewer.opens``): no project manager is active, yet it
+    # is refused as the evaluation does, 404, where it would have rescued it without that clause.
+    reader = person(database, realm, RESCUE[1], RESCUE[2], name="Dominique")
+    deactivate(owner, stage.manager.user_id)
+    lines = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, MANAGER)]
+    assert refusal(write(api, stage, reader, lines, 0)) == (404, "NOT_FOUND", {})
+    assert kinds_of(stage) == {
+        stage.manager.user_id: MANAGER,
+        stage.participant.user_id: CONTRIBUTOR,
+    }
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")

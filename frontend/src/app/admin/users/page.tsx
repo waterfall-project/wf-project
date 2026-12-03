@@ -35,7 +35,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { readOrFail, readOrRefused, readUnlessRefused } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readOrRefused, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { UserList } from "@/components/admin/account-lists";
 import { IdentitySync } from "@/components/admin/identity-sync";
@@ -60,9 +60,9 @@ import { CONTRACT_ADDRESS, readGridQuery } from "@/components/grid/query";
 import { identifierOf } from "@/components/reference/address";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { type PageSearchParams, pageSearch } from "@/navigation/context";
+import { type PageSearchParams, pageSearch, type SearchParameters } from "@/navigation/context";
 import { OFFSET_PARAMETER, offsetOf } from "@/navigation/pages";
-import { requestSession } from "@/session/request";
+import { type Account, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../title";
 import { readChosenAuthors } from "../chosen-authors";
@@ -83,7 +83,11 @@ function UsersHeader() {
  * ones, which any session reads (C-01, #1746).
  */
 async function readNodes() {
-  const nodes = await readOrFail("listOrgNodes", () => serverClient().GET("/reference/org-nodes"));
+  // Read under `resource_settings.read` (US-3500): without it, no node is offered, and no error.
+  const nodes =
+    (await readUnlessRefused("listOrgNodes", OPTIONAL_READ_REFUSALS, () =>
+      serverClient().GET("/reference/org-nodes"),
+    )) ?? [];
   return nodes.map((node) => ({
     id: node.org_node_id,
     code: node.code,
@@ -109,6 +113,19 @@ async function readRoles() {
  */
 const LIST_REFUSED = [{ status: 422, code: "VALIDATION_FAILED" }] as const;
 
+/** Whether the attachment is offered: its nodes need `resource_settings.read` (US-3510). */
+function mayAttach(session: Account | undefined): boolean {
+  return session?.permissions.includes("resource_settings.read") === true;
+}
+
+/**
+ * The node the address names, for a session that reads the nodes alone: without
+ * `resource_settings.read` the filter is not offered, and an address that names one is ignored.
+ */
+function readOrgNode(search: SearchParameters, attachable: boolean): string | undefined {
+  return attachable ? identifierOf(search, ORG_NODE) : undefined;
+}
+
 /** Render the accounts of the page the address asks for. */
 export default async function UsersPage({
   searchParams,
@@ -133,7 +150,8 @@ export default async function UsersPage({
     preferences?.page_size,
   );
   const origins = readValues(search, ORIGINS, USER_ORIGINS);
-  const orgNode = identifierOf(search, ORG_NODE);
+  const attachable = mayAttach(session);
+  const orgNode = readOrgNode(search, attachable);
   const active = readAccountState(search);
   const withoutRole = readWithoutRole(search);
   const audit = readAuditFilters(search);
@@ -201,6 +219,7 @@ export default async function UsersPage({
           audit={{ ...audit, refused, named }}
           authors={authors}
           editable={editable}
+          attachable={attachable}
         />
         <IdentitySync report={report} schedule={schedule} startable={editable} />
       </PendingAddress>

@@ -44,7 +44,11 @@ from waterfall.core.planning.interface import (
     task_of_lineage,
 )
 from waterfall.core.projects.interface import current_day
-from waterfall.core.revisions.interface import main_structure_has_task, marked_revisions_at
+from waterfall.core.revisions.interface import (
+    main_structure_has_task,
+    marked_revisions_at,
+    own_estimate_lacks,
+)
 from waterfall.core.risks.commands import (
     DISMISSED,
     IDENTIFIED,
@@ -103,6 +107,26 @@ def _judging(session: Session, project_id: UUID, entry: RiskReviewEntry) -> Judg
             raise refuse(AT_LEAST_ONE_TASK)
         if not provision_category_active(session):
             raise refuse(ACTIVE_PROVISION_CATEGORY)
+
+    return judge
+
+
+def _judging_own(session: Session, project_id: UUID, entry: RiskReviewEntry) -> Judge | None:
+    """Give what the review judges of the own estimate of its risk, last of its conditions (409).
+
+    A review that leaves or makes the risk identified waits for its own estimate: pruned by a
+    marking, ``own_estimate_whole``, then out of date, ``own_estimate_up_to_date``; the screen
+    recomposes and updates it first, the review not updating it itself, so that its undo gives
+    back the provision of before. A review that dismisses the risk requires neither, and is not
+    judged (WF-RIS-0070).
+    """
+    if entry.state != IDENTIFIED:
+        return None
+
+    def judge(evaluation: RiskEvaluation, _revision_id: UUID) -> None:
+        missing = own_estimate_lacks(session, project_id, evaluation.structure_id)
+        if missing:
+            raise refuse(missing[0])
 
     return judge
 
@@ -193,7 +217,13 @@ def review(
     """
     with recorded(session, project_id, writer, "risk_review") as recording:
         judge = _judging(session, project_id, entry)
-        held = Held(entry.risk_id, entry.lock_version, judge, opened=recording.open)
+        held = Held(
+            entry.risk_id,
+            entry.lock_version,
+            judge,
+            judge_own=_judging_own(session, project_id, entry),
+            opened=recording.open,
+        )
         entered = enter(session, project_id, held, writer, viewer)
         recording.before(entry.risk_id)
         _reviewed(session, entered, entry, writer)

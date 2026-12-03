@@ -43,7 +43,7 @@ from rebases_support import (
     rebased,
     state_of,
 )
-from risks_support import MAKING, STUDY, Costed, costed, declared
+from risks_support import MAKING, STUDY, Costed, costed
 from sqlalchemy import update
 
 from waterfall.core.revisions.tables import CostStructure
@@ -282,14 +282,13 @@ def test_a_structure_that_is_no_differential_out_of_date_is_refused_by_its_first
     # « rebaseCostStructure est refusé par 409 sur la structure principale, sur un devis propre, sur
     # un différentiel fusionné, sur une révision marquée, pendant un traitement de fond et sur un
     # différentiel à jour, la première condition qui manque nommée dans l'ordre du contrat »: the
-    # main structure, the own estimate of a risk and a merged differential lack
-    # unmerged_amendment_exists; a differential up to date, structure_out_of_date; nothing is
-    # written.
+    # main structure and a merged differential lack unmerged_amendment_exists; a differential up to
+    # date, structure_out_of_date; nothing is written. The own estimate of a risk, which US-3090
+    # admits, has its own conditions (``test_rebases_own_estimates.py``).
     project = late.project
-    risk = declared(project)
     lacking = {"missing_condition": "unmerged_amendment_exists"}
     held = written(api, late)
-    for structure_id in (project.tree.structure_id, str(risk.structure_id), merged(late)):
+    for structure_id in (project.tree.structure_id, merged(late)):
         assert refusal(sent(project, structure_id, ANY)) == (409, REFUSED, lacking)
     current = {"missing_condition": "structure_out_of_date"}
     assert refusal(sent(project, up_to_date(late), ANY)) == (409, REFUSED, current)

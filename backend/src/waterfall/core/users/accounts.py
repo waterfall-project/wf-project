@@ -217,6 +217,19 @@ def find_active_accounts(session: Session, user_ids: Collection[UUID]) -> list[U
     )
 
 
+def find_active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> list[UUID]:
+    """Give, of the accounts given, the identifiers of those active that already signed in."""
+    return list(
+        session.scalars(
+            select(UserAccount.id).where(
+                UserAccount.id.in_(user_ids),
+                UserAccount.state == "active",
+                UserAccount.first_signed_in_at.is_not(None),
+            )
+        )
+    )
+
+
 def find_account_of_subject(session: Session, subject: str) -> UserAccount | None:
     """Read the account the identity provider knows by ``subject``, or ``None`` if there is none."""
     return session.scalars(
@@ -273,6 +286,29 @@ def change_columns(
             raise NotFoundError(NOT_FOUND)
         raise PreconditionFailedError(STALE_LOCK_VERSION, {"expected_lock_version": current})
     return session.get_one(UserAccount, user_id, populate_existing=True)
+
+
+def note_first_sign_in(session: Session, user_id: UUID, at: datetime) -> None:
+    """Note that an account signed in at ``at``, unless it already had (WF-ADM-0120, US-3550).
+
+    Written once: the write that finds the moment already there changes nothing, a concurrent first
+    request's included. Not a change of the account, like the closing of its sessions: neither its
+    version nor its audit columns move. A row another transaction holds — a reading of the accounts
+    that follows it — is skipped rather than waited for: the request goes on, and the next one
+    writes it.
+    """
+    held = (
+        select(UserAccount.id)
+        .where(UserAccount.id == user_id, UserAccount.first_signed_in_at.is_(None))
+        .with_for_update(skip_locked=True)
+        .scalar_subquery()
+    )
+    session.execute(
+        update(UserAccount)
+        .where(UserAccount.id == held)
+        .values(first_signed_in_at=at)
+        .execution_options(synchronize_session=False)
+    )
 
 
 def note_sessions_closed(session: Session, user_id: UUID, at: datetime) -> None:

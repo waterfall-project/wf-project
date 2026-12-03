@@ -77,7 +77,7 @@ def occurrence_request(project_id: UUID, risk_id: UUID, body: RiskOccurrence) ->
 @router.post(
     "/projects/{project_id}/risks/{risk_id}/occurrence",
     operation_id="declareRiskOccurrence",
-    dependencies=[Depends(RequiresProject(CONSULT, OCCURRENCE))],
+    dependencies=[Depends(RequiresProject(CONSULT, OCCURRENCE, manager=True))],
     status_code=202,
     response_model=BackgroundTaskRef,
     response_model_exclude_unset=True,

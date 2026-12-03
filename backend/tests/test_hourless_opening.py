@@ -71,7 +71,7 @@ def change_week(
     api: ContractClient, stage: Scene, realm: TestRealm, calendar_id: UUID, hours: tuple[int, ...]
 ) -> None:
     """Change the hours of a calendar through the API, as a manager of the reference does."""
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     listed = api.get(f"{CALENDARS}?sort_by=is_default", headers=changing).json()["items"]
     calendar = next(each for each in listed if each["calendar_id"] == str(calendar_id))
     sent = {
@@ -173,7 +173,7 @@ def test_the_first_task_created_on_a_default_calendar_without_hours_is_refused_n
     # [US-3330] The default calendar passes to zero hours while no current revision has a task
     # (the guard of the change lets it through): the first automatic task created answers the same
     # 422, and nothing is written.
-    changing = holding(stage.database, realm, "resource_settings.write")
+    changing = holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
     listed = api.get(f"{CALENDARS}?sort_by=is_default", headers=changing).json()["items"]
     calendar = next(each for each in listed if each["is_default"])
     sent = {

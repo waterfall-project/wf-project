@@ -350,7 +350,8 @@ def test_a_reader_who_opens_no_project_still_sees_every_row_and_the_one_it_contr
     # « Un utilisateur habilité au portefeuille sans « consulter tous les projets », contributeur
     # d'un seul projet du périmètre, voit les totaux de tous et n'ouvre que le sien » : ``can_open``
     # est vrai pour son seul projet, les autres figurent sous leur libellé et leur code.
-    reading = person(database, realm, "portfolio_projects.read", name="Zoé")
+    # A consultation of a function of a project opens it to its contributor (US-3520).
+    reading = person(database, realm, "portfolio_projects.read", "planning.read", name="Zoé")
     query = f"{READ}&states={COUNTED}&{PERIOD}"
     contribute(database, str(fabrics.in_progress.project_id), reading, "contributor")
     body = served(api, reading, "projects", query)

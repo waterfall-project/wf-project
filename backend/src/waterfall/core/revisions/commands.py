@@ -49,6 +49,11 @@ MAY_CREATE_REVISION = "may_create_revision"
 MAIN_STRUCTURE = "main_structure"
 STRUCTURE_OUT_OF_DATE = "structure_out_of_date"
 STRUCTURE_UP_TO_DATE = "structure_up_to_date"
+# What the update of the own estimate of a risk lacks besides (EP-30): a risk not occurred, whose
+# own estimate its occurrence has not consumed, and an own estimate whole, not pruned by a marking.
+RISK_NOT_OCCURRED = "risk_not_occurred"
+OWN_ESTIMATE_WHOLE = "own_estimate_whole"
+OWN_ESTIMATE_UP_TO_DATE = "own_estimate_up_to_date"
 # The merge of a differential (WF-REV-0050), a command of the revision; and whoever may create a
 # revision, which the merge of a differential of a marked revision does.
 MERGE_STRUCTURE = "merge_structure"
@@ -114,15 +119,63 @@ EXPORT_RULES: tuple[Rule, ...] = (
 # name of the revision; the abandonment of a differential (``delete``, US-2550/L4) and its update
 # from the main structure (``rebase``, US-3050/L2) by that of the opening of one
 # (``create_structure``), listed on a differential that is not merged alone.
+REBASE = "rebase"
 STRUCTURE_RULES: tuple[Rule, ...] = (
     Rule("edit_planning", "planning.write"),
     Rule("edit_estimate", "estimate.write"),
     Rule("edit_remaining", "remaining.write"),
     Rule("delete", "revisions.write"),
-    Rule("rebase", "revisions.write"),
+    Rule(REBASE, "revisions.write"),
 )
 # The commands listed on a differential that is not merged alone.
-DIFFERENTIAL_COMMANDS = frozenset({"delete", "rebase"})
+DIFFERENTIAL_COMMANDS = frozenset({"delete", REBASE})
+# The entries of the tree that an own estimate not consumed holds back until it is recomposed and
+# updated: its planning and its estimate (the remaining to commit is the main structure's alone).
+OWN_ESTIMATE_ENTRIES = frozenset({"edit_planning", "edit_estimate"})
+# The update of the own estimate of a risk, listed in the place of the command of the same name of a
+# differential: an entry of the risks, under their permission, not under that of the opening of a
+# differential (``edit_risks``; EP-30, "La recomposition, la mise à jour et l'élagage").
+OWN_ESTIMATE_REBASE = Rule(REBASE, "risks.write")
+
+
+@dataclass(frozen=True, slots=True)
+class OwnEstimateUpdate:
+    """What the update of the own estimate of a risk not consumed reads of it (EP-30).
+
+    ``pruned`` whether a marking reduced it to what it designates, which the update does not reach
+    before its recomposition; ``up_to_date`` whether the main structure bears the counter it
+    retained, which leaves nothing to carry over.
+    """
+
+    pruned: bool
+    up_to_date: bool
+
+
+def own_estimate_update_conditions(own: OwnEstimateUpdate) -> list[str]:
+    """Name what the update of an own estimate not consumed lacks, after the state conditions.
+
+    ``own_estimate_whole`` on a pruned one, then ``structure_out_of_date`` on one up to date: the
+    one rule of the 409 of its update and of its command listed (``StructureCommand.rebase``).
+    """
+    return [
+        *([OWN_ESTIMATE_WHOLE] if own.pruned else []),
+        *([STRUCTURE_OUT_OF_DATE] if own.up_to_date else []),
+    ]
+
+
+def own_estimate_entry_conditions(own: OwnEstimateUpdate) -> list[str]:
+    """Name what an entry on an own estimate not consumed lacks, after the state conditions.
+
+    ``own_estimate_whole`` on a pruned one, which is first recomposed, then
+    ``own_estimate_up_to_date`` on one out of date, which is first updated: the one rule of the
+    409 of what writes the tree of an own estimate, of an import applied on it, of the review that
+    leaves or makes its risk identified and of its occurrence, and of the commands that say it
+    (``edit_planning``, ``edit_estimate``, ``review``, ``declare_occurrence``; WF-RIS-0070).
+    """
+    return [
+        *([OWN_ESTIMATE_WHOLE] if own.pruned else []),
+        *([] if own.up_to_date else [OWN_ESTIMATE_UP_TO_DATE]),
+    ]
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,21 +316,28 @@ def structure_commands_of(
     state: str,
     revision: RevisionState,
     *,
-    nature: StructureNature,
+    nature: StructureNature | OwnEstimateUpdate,
 ) -> list[tuple[str, tuple[str, ...]]]:
     """List the commands a caller holds on a structure, each with the conditions it lacks.
 
     ``nature`` is ``MAIN_NATURE``, ``DIFFERENTIAL_NATURE`` — a differential that is not merged —,
-    ``UP_TO_DATE_NATURE`` — one that is up to date besides — or the kind of the structure
+    ``UP_TO_DATE_NATURE`` — one that is up to date besides —, what the update of the own estimate
+    of a risk not consumed reads of it (``OwnEstimateUpdate``, EP-30), or the kind of the structure
     otherwise. Only the main structure has a remaining to commit
     (WF-RAE-0040): the other kinds, EP-08's, never list it. Only a differential not merged lists
     its abandonment and its update: they would never become available on another structure
     (WF-REV-0100). The update lacks, last, ``structure_out_of_date`` on a differential up to date,
-    which has nothing to carry over (US-3050).
+    which has nothing to carry over (US-3050). The own estimate of a risk not consumed lists its
+    update too, under the permission of the entry of the risks (``OWN_ESTIMATE_REBASE``), lacking
+    after the state conditions what ``own_estimate_update_conditions`` names.
     """
     main = nature == MAIN_NATURE
     if state in TERMINAL:
         return []
+    own_estimate = nature if isinstance(nature, OwnEstimateUpdate) else None
+    rules = STRUCTURE_RULES
+    if own_estimate is not None:
+        rules = tuple(OWN_ESTIMATE_REBASE if each.command == REBASE else each for each in rules)
     return [
         (
             rule.command,
@@ -285,18 +345,29 @@ def structure_commands_of(
                 *quality_conditions(kind, manager=rule.manager),
                 *phase_conditions(rule.command, state, main=main),
                 *revision_conditions(rule.command, revision),
-                *(
-                    [STRUCTURE_OUT_OF_DATE]
-                    if rule.command == "rebase" and nature == UP_TO_DATE_NATURE
-                    else []
-                ),
+                *_update_conditions(rule.command, nature),
             ),
         )
-        for rule in STRUCTURE_RULES
+        for rule in rules
         if rule.permission in permissions
         and (main or rule.command != "edit_remaining")
-        and (nature in DIFFERENTIAL_NATURES or rule.command not in DIFFERENTIAL_COMMANDS)
+        and (
+            nature in DIFFERENTIAL_NATURES
+            or rule.command not in DIFFERENTIAL_COMMANDS
+            or (rule.command == REBASE and own_estimate is not None)
+        )
     ]
+
+
+def _update_conditions(command: str, nature: StructureNature | OwnEstimateUpdate) -> list[str]:
+    """Name what the update of a structure lacks after the state conditions; nothing for another."""
+    if isinstance(nature, OwnEstimateUpdate) and command in OWN_ESTIMATE_ENTRIES:
+        return own_estimate_entry_conditions(nature)
+    if command != REBASE:
+        return []
+    if isinstance(nature, OwnEstimateUpdate):
+        return own_estimate_update_conditions(nature)
+    return [STRUCTURE_OUT_OF_DATE] if nature == UP_TO_DATE_NATURE else []
 
 
 @dataclass(frozen=True, slots=True)
@@ -350,7 +421,8 @@ class RebaseState:
 
     ``current`` whether the revision is the current one; ``differential`` whether the structure is
     a differential not merged; ``out_of_date`` whether the main structure has moved since its base
-    was taken (US-3050).
+    was taken (US-3050). ``own_estimate`` whether it is the own estimate of a risk, ``consumed``
+    whether its risk occurred, ``pruned`` whether a marking pruned it (EP-30).
     """
 
     terminal: bool
@@ -358,6 +430,9 @@ class RebaseState:
     no_task_running: bool
     differential: bool
     out_of_date: bool
+    own_estimate: bool = False
+    consumed: bool = False
+    pruned: bool = False
 
 
 def rebase_conditions(state: RebaseState) -> list[str]:
@@ -365,16 +440,25 @@ def rebase_conditions(state: RebaseState) -> list[str]:
 
     Those of the abandonment of a differential, in its order — ``project_not_terminal``, then
     ``revision_draft`` on a revision that is not the current one, ``no_background_task_running``,
-    ``unmerged_amendment_exists`` —, then ``structure_out_of_date`` for a differential up to date,
-    which has nothing to carry over (``rebaseCostStructure``, US-3050). The update is offered on
-    the current revision alone, as the opening of a differential is.
+    ``unmerged_amendment_exists`` for a structure that is neither a differential not merged nor the
+    own estimate of a risk —, then ``risk_not_occurred`` for an own estimate its occurrence
+    consumed, ``own_estimate_whole`` for one pruned (EP-30), and last ``structure_out_of_date`` for
+    a differential or an own estimate up to date, which has nothing to carry over
+    (``rebaseCostStructure``, US-3050). The update is offered on the current revision alone, as the
+    opening of a differential is.
     """
     if state.terminal:
         return [PROJECT_NOT_TERMINAL]
     if not state.current:
         return [REVISION_DRAFT]
     missing = [] if state.no_task_running else [NO_BACKGROUND_TASK_RUNNING]
-    if not state.differential:
+    if state.own_estimate:
+        if state.consumed:
+            missing.append(RISK_NOT_OCCURRED)
+        else:
+            own = OwnEstimateUpdate(pruned=state.pruned, up_to_date=not state.out_of_date)
+            missing += own_estimate_update_conditions(own)
+    elif not state.differential:
         missing.append(UNMERGED_AMENDMENT_EXISTS)
     elif not state.out_of_date:
         missing.append(STRUCTURE_OUT_OF_DATE)

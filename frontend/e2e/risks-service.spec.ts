@@ -137,3 +137,58 @@ test("declares a risk occurred against the service: the report, the task succeed
     await calls.dispose();
   }
 });
+
+test("shows the report of the occurrence before confirming, as the project manager of the project, and abandons without writing @shared [US-3540] [WF-RIS-0060-A] [WF-IHM-0110-A]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { risks } = await identifyRisk(
+      page,
+      browser,
+      calls,
+      manager,
+      "Risque abandonné",
+      "Grue abandonnée",
+    );
+    // The account of the run is the project manager of the project it created: the command is
+    // offered, and the report of the diff is read before anything is confirmed.
+    await openHydrated(page, risks);
+    await page.getByRole("link", { name: "Grue abandonnée" }).click();
+    const detail = page.getByRole("region", { name: "Grue abandonnée" });
+    await detail.getByRole("button", { name: "Déclarer survenu" }).click();
+    const declare = detail.getByRole("form", { name: "Déclarer survenu" });
+    // Its own estimate, born whole, designates nothing (US-3070): the report is read, with no
+    // difference.
+    const report = declare.getByRole("region", { name: "Compte rendu de la survenance" });
+    await expect(report).toBeVisible({ timeout: WORKING });
+    // The region is mounted at once: wait until the read is over, then see the report read and
+    // the confirmation offered (it stays disabled until the report is read).
+    await expect(report).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+    await expect(report.getByText("Lecture du compte rendu…")).toBeHidden();
+    await expect(report.getByRole("alert")).toBeHidden();
+    const confirm = declare.getByRole("button", { name: "Déclarer le risque survenu" });
+    await expect(confirm).toBeEnabled({ timeout: WORKING });
+    await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+    // Abandoned: the form closes and nothing is declared.
+    await declare.getByRole("button", { name: "Annuler" }).click();
+    await expect(declare).toBeHidden();
+    await expect(detail.getByText(/est confiée/)).toBeHidden();
+    // The state of the risk, read anew: the abandon wrote nothing, the risk is not occurred, and
+    // the command is still offered (#5498).
+    await page.reload();
+    const reread = page.getByRole("region", { name: "Grue abandonnée" });
+    await expect(reread).toBeVisible({ timeout: WORKING });
+    const again = reread.getByRole("button", { name: "Déclarer survenu" });
+    await expect(again).toBeVisible({ timeout: WORKING });
+    await expect(again).not.toHaveAttribute("aria-disabled", "true");
+    await expect(again).toBeEnabled();
+  } finally {
+    await calls.dispose();
+  }
+});

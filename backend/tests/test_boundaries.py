@@ -756,11 +756,11 @@ def test_the_package_itself_keeps_its_contracts() -> None:
 
 
 # A code, a condition, a set of states or a permission several modules judge by, and the one module
-# that declares it: the others import it from that module (its interface, for a module of the core),
-# never copy it (#2471, #2555, #2763); the permission to read every project, which the access roles
-# and the projects both judge by, below both (#3341).
+# that declares it, the others importing it (its interface, for a module of the core), never copying
+# it (#2471, #2555, #2763); what opens a project, below the two modules that judge by it (#3341).
 SHARED = {
     "ALL_PROJECTS_READ": "platform/permissions.py",
+    "PROJECT_CONSULTATIONS": "platform/permissions.py",
     "STATE_FORBIDS_OPERATION": "platform/errors.py",
     "NOT_FOUND": "platform/errors.py",
     "STALE_LOCK_VERSION": "platform/errors.py",

@@ -1,0 +1,8 @@
+{
+  "summary": "Les unités de durée lues par Sacha Lefèvre, de l'atelier de câblage, dont le compte ne porte encore aucun rôle d'habilitation (me_without_roles) : sans la permission de consulter les paramètres de ressources (resource_settings.read), dont elles font partie, elles sont refusées comme si elles n'existaient pas, sans rien nommer — sans rôle, aucune permission (WF-ADM-0020, WF-ADM-0110 ; #3349, #3962).",
+  "value": {
+    "code": "NOT_FOUND",
+    "status": 404,
+    "correlation_id": "01926f3a-7c00-7000-8000-174a850774de"
+  }
+}

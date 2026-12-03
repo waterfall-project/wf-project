@@ -88,6 +88,10 @@ class Entered:
 class Held:
     """A risk to enter at the counter its caller read, and what the command judges of it.
 
+    ``judge_own`` what the command judges of the state of its own estimate, last of its conditions:
+    after the permission to create the revision a creation asks (``may_create_revision``), as the
+    contract orders them (WF-RIS-0070).
+
     ``lock_own_estimate`` takes the own estimate of the risk before the main structure, for the
     write that deletes it. ``opened`` is told the revision written in once it is known — created
     if need be — and before any structure is locked: the entry of the history opens there, which
@@ -97,6 +101,7 @@ class Held:
     risk_id: UUID
     lock_version: int
     judge: Judge
+    judge_own: Judge | None = None
     lock_own_estimate: bool = False
     opened: Callable[[UUID], None] | None = None
 
@@ -123,6 +128,8 @@ def _read_before(session: Session, project_id: UUID, held: Held, viewer: Viewer)
     held.judge(found.evaluation, found.evaluation.revision_id)
     if REVISIONS_WRITE not in viewer.permissions:
         raise refuse(MAY_CREATE_REVISION)
+    if held.judge_own is not None:
+        held.judge_own(found.evaluation, found.evaluation.revision_id)
 
 
 def enter(
@@ -150,7 +157,7 @@ def enter(
         raise refuse(PROJECT_NOT_TERMINAL)
     revision_id = facts.current_revision_id
     if revision_id is not None:
-        revision_draft(session, revision_id)
+        revision_draft(session, project_id, revision_id)
     if not no_background_task_running(session, project_id, writer.running):
         raise refuse(NO_BACKGROUND_TASK_RUNNING)
     created = revision_id is None
@@ -179,4 +186,6 @@ def enter(
         # under the lock of the risk held since.
         _judge_held(risk, held.lock_version)
         held.judge(evaluation, revision_id)
+        if held.judge_own is not None:
+            held.judge_own(evaluation, revision_id)
     return Entered(revision_id, Place(project_id, revision_id, main), risk, evaluation, created)

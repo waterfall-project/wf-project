@@ -25,6 +25,8 @@ from nodes_support import Tree, mark
 from paste_support import apply, counter, planned
 from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
+from risk_own_estimate_support import rebased
+from risk_own_estimate_support import state as listed_state
 from risks_support import ESTIMATE, Costed, Risks, costed, material
 from sqlalchemy import select, update
 from test_amendments_base_counted import correct_rate, set_inflation
@@ -170,10 +172,15 @@ def test_every_operation_of_the_grids_serves_the_own_estimate_of_a_risk(
 def test_the_own_estimate_lists_its_commands_without_a_remaining_to_commit(
     api: ContractClient, project: Costed
 ) -> None:
+    # Its update, up to date at its declaration, has nothing to carry over (US-3090/L1).
     risk = Risks(api, project).declared()
     structures = {each["structure_id"]: each for each in listed(api, project)}
     own = commands_of(structures[risk["structure_id"]])
-    assert own == {"edit_planning": (True, []), "edit_estimate": (True, [])}
+    assert own == {
+        "edit_planning": (True, []),
+        "edit_estimate": (True, []),
+        "rebase": (False, ["structure_out_of_date"]),
+    }
 
 
 @pytest.mark.requirement("WF-RIS-0030-A")
@@ -352,13 +359,14 @@ def test_the_provision_line_keeps_its_amount_when_the_reference_year_changes_at_
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
-def test_a_rate_and_an_inflation_written_after_the_entry_record_the_severity_again(
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_a_rate_and_an_inflation_written_after_the_entry_record_the_severity_at_the_update(
     api: ContractClient, project: Costed, costs: Costing
 ) -> None:
-    # The rate of a role and the inflation price again the own estimate and its base, which the
-    # entries of a risk do not write: the severity is recorded again by that write too, from the
-    # amounts of the structures as they stand, and the provision with it (EP-30, "La gravité et la
-    # provision"; #1453).
+    # The rate of a role and the inflation leave the own estimate and its base as they are, out of
+    # date, its severity and its provision unchanged (#5083); its update prices them again, and
+    # records the severity from the amounts of the structures as they stand, and the provision
+    # with it (EP-30, "La gravité et la provision"; #1453).
     risks = Risks(api, project)
     risk = risks.declared("0.5")
     own = own_tree(project, risk)
@@ -386,6 +394,15 @@ def test_a_rate_and_an_inflation_written_after_the_entry_record_the_severity_aga
     assert Decimal(before["severity"]) == gap() > 0
     set_inflation(api, project.stage, "0.03")
     correct_rate(project.stage, costs, "70.00")
+    held = risks.risk(risk)
+    assert (held["severity"], held["provision_amount"]) == (
+        before["severity"],
+        before["provision_amount"],
+    )
+    assert Decimal(before["severity"]) == gap()
+    assert listed_state(api, project, str(risk["structure_id"]))["is_up_to_date"] is False
+    answer = rebased(api, project, str(risk["structure_id"]))
+    assert answer.status_code == 200, answer.text
     read = risks.risk(risk)
     assert Decimal(read["severity"]) == gap() != Decimal(before["severity"])
     assert node_of(own, "Câblage MO")["estimate_line"]["reestimated_amount"] == "700.00"

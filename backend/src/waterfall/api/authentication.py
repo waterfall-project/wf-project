@@ -41,6 +41,7 @@ from waterfall.core.users.interface import (
     Admission,
     NotAdmitted,
     add_account_of_provider,
+    note_first_sign_in,
     read_account_of_subject,
 )
 from waterfall.platform.cache import IndicatorsCache
@@ -151,6 +152,9 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
     holder's sign-out (#668), its deactivation (#835), the withdrawal of all its roles — is refused
     as revoked, ``SESSION_REVOKED``, on which alone the front asks for the identifiers again
     (#855).
+
+    The first request an account makes once admitted notes the moment of its sign-in, in a short
+    transaction of its own, once: an administrator is counted from then on (WF-ADM-0120, US-3550).
     """
     bearer = services.keycloak.validate(bearer_token(request))
     subject = bearer.subject
@@ -164,6 +168,9 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
         raise UnauthenticatedError(ACCOUNT_DEACTIVATED)
     if signed_in_before_sessions_closed(bearer, account.sessions_closed_at):
         raise UnauthenticatedError(SESSION_REVOKED)
+    if account.first_signed_in_at is None:
+        with services.database.transaction() as session:
+            note_first_sign_in(session, account.user_id, bearer.signed_in_at)
     return calling(account, bearer)
 
 

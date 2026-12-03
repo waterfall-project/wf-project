@@ -193,7 +193,8 @@ from waterfall.core.cost_settings.interface.readiness import (
     provision_category_active as provision_category_active,
 )
 
-# ``reference_settings`` (US-0810/L2): the settings the installation shares.
+# ``reference_settings`` (US-0810/L2, US-3500): the settings the installation shares, and the
+# fields a reading gives under the permission to consult.
 from waterfall.core.cost_settings.interface.reference_settings import (
     DELIVERED_MATRIX as DELIVERED_MATRIX,
 )
@@ -205,6 +206,9 @@ from waterfall.core.cost_settings.interface.reference_settings import (
 )
 from waterfall.core.cost_settings.interface.reference_settings import (
     FIELD_PERMISSIONS as FIELD_PERMISSIONS,
+)
+from waterfall.core.cost_settings.interface.reference_settings import (
+    FIELD_READ_PERMISSIONS as FIELD_READ_PERMISSIONS,
 )
 from waterfall.core.cost_settings.interface.reference_settings import (
     IndexThresholds as IndexThresholds,
@@ -220,6 +224,9 @@ from waterfall.core.cost_settings.interface.reference_settings import (
 )
 from waterfall.core.cost_settings.interface.reference_settings import (
     company_name_faults as company_name_faults,
+)
+from waterfall.core.cost_settings.interface.reference_settings import (
+    fields_consulted as fields_consulted,
 )
 from waterfall.core.cost_settings.interface.reference_settings import (
     install_reference_settings as install_reference_settings,

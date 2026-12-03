@@ -236,6 +236,44 @@ def test_an_installation_administrator_the_copy_would_not_keep_stops_it_before_a
     assert (held_by_table(owner), held_by_table(provider)) == before
 
 
+@pytest.mark.story("US-3550")
+@pytest.mark.usefixtures("copy")
+def test_an_installation_administrator_never_signed_in_is_kept_and_the_copy_not_refused(
+    owner: Engine,
+    database_url: str,
+    provider: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # [US-3550] The anonymisation is not the guard of WF-ADM-0120: it keeps every active account
+    # that holds the administration, signed in or not. An installation administrator whose
+    # ``first_signed_in_at`` is null — never signed in, or of a local origin the migration left
+    # null — is kept active, and the copy is not refused.
+    with owner.begin() as connection:
+        installed_at = connection.execute(
+            select(Installation.installed_at).where(Installation.id == THE_ROW)
+        ).scalar_one()
+        with session_in(connection) as session:
+            installer = read_installation_administrator(session, installed_at)
+        assert installer is not None
+        connection.execute(
+            update(UserAccount)
+            .where(UserAccount.id == installer.user_id)
+            .values(first_signed_in_at=None)
+        )
+    with Session(owner) as session:
+        assert installer.user_id not in administrators(session)
+        assert installer.user_id in administrators(session, signed_in_only=False)
+    capsys.readouterr()
+    assert anonymize_copy(monkeypatch, database_url, provider) == 0
+    assert "installation administrator is not" not in capsys.readouterr().err
+    with Session(owner) as session:
+        assert (
+            session.scalar(select(UserAccount.state).where(UserAccount.id == installer.user_id))
+            == "active"
+        )
+
+
 @pytest.mark.story("US-2960")
 def test_without_its_databases_the_command_stops_naming_them(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch

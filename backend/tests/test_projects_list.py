@@ -105,7 +105,9 @@ def test_a_contributor_of_two_projects_sees_them_and_lifting_the_filter_shows_wh
 def test_the_list_is_refused_as_an_unknown_object_to_a_session_that_may_not_consult(
     api: ContractClient, stage: Scene, realm: TestRealm
 ) -> None:
-    blind = person(stage.database, realm, "planning.read")
+    # None of the nine permissions to consult a function of a project, even contributor (US-3520).
+    blind = person(stage.database, realm, "planning.write", "all_projects_read")
+    contribute(stage.database, stage.project["project_id"], blind, "contributor")
     answer = api.get(PROJECTS, headers=blind.headers)
     assert (answer.status_code, answer.json()["code"]) == (404, "NOT_FOUND")
     assert api.get(PROJECTS).status_code == 401

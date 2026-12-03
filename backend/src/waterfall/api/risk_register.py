@@ -30,7 +30,7 @@ from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.projects import viewer_of
 from waterfall.api.queries import Search, read_list, refuse_query
 from waterfall.api.risks import authors_of, described
-from waterfall.api.wire import text_of
+from waterfall.api.wire import money_of, text_of
 from waterfall.core.cost_settings.interface import Page
 from waterfall.core.risks.interface import (
     Bounds,
@@ -41,6 +41,7 @@ from waterfall.core.risks.interface import (
     RiskPage,
     RiskSort,
     RiskState,
+    RiskTrend,
     list_risks,
     risk_matrix,
 )
@@ -65,6 +66,7 @@ class RegisterQuery(BaseModel):
     revision_id: UUID | None = None
     states: str | None = None
     zones: str | None = None
+    trends: str | None = None
     probability_min: str | None = None
     probability_max: str | None = None
     severity_min: str | None = None
@@ -142,6 +144,13 @@ def _state(text: str) -> RiskState:
     return text
 
 
+def _trend(text: str) -> RiskTrend:
+    """Read a trend of the query; ``ValueError`` for a text that is none."""
+    if text not in ("up", "down", "stable", "new"):
+        raise ValueError(text)
+    return text
+
+
 def register_filters(
     query: Annotated[RegisterQuery, Query()], search: Search = None
 ) -> RiskFilters:
@@ -150,6 +159,8 @@ def register_filters(
     states, wrong = read_list("states", query.states, _state)
     faults += wrong
     zones, wrong = read_list("zones", query.zones, lambda text: AlertZone(text).value)
+    faults += wrong
+    trends, wrong = read_list("trends", query.trends, _trend)
     faults += wrong
     columns: dict[str, Bounds[Decimal]] = {}
     for column, form in (
@@ -168,6 +179,7 @@ def register_filters(
         revision_id=query.revision_id,
         states=states,
         zones=zones,
+        trends=trends,
         search=search,
         probability=columns["probability"],
         severity=columns["severity"],
@@ -176,11 +188,6 @@ def register_filters(
         occurred_reestimated_amount=columns["occurred_reestimated_amount"],
         last_review_on=period,
     )
-
-
-def _money(value: Decimal) -> str:
-    """Give an amount as the contract writes it: to the cent."""
-    return f"{value:.2f}"
 
 
 def register_query(
@@ -216,11 +223,11 @@ def get_risks(
             for view in read.risks
         ],
         "totals": {
-            "identified": _money(totals.identified),
-            "occurred": _money(totals.occurred),
-            "dismissed": _money(totals.dismissed),
-            "total": _money(totals.total),
-            "reserve": _money(totals.reserve),
+            "identified": money_of(totals.identified),
+            "occurred": money_of(totals.occurred),
+            "dismissed": money_of(totals.dismissed),
+            "total": money_of(totals.total),
+            "reserve": money_of(totals.reserve),
         },
         "meta": PaginationMeta(limit=page.limit, offset=page.offset, total=read.total).model_dump(
             mode="json"
@@ -256,9 +263,9 @@ def _point(point: MatrixPoint) -> dict[str, object]:
         "risk_id": str(point.risk_id),
         "label": point.label,
         "probability": text_of(point.probability),
-        "severity_amount": _money(point.severity_amount),
+        "severity_amount": money_of(point.severity_amount),
         "severity_ratio": _ratio(point.severity_ratio),
-        "provision_amount": _money(point.provision_amount),
+        "provision_amount": money_of(point.provision_amount),
         "state": point.state,
         "zone": point.zone,
     }
@@ -293,10 +300,10 @@ def get_risk_matrix(
         ],
         "points": [_point(each) for each in read.points],
         "totals": {
-            "identified": _money(totals.identified),
-            "occurred": _money(totals.occurred),
-            "dismissed": _money(totals.dismissed),
-            "total": _money(totals.total),
-            "reserve": _money(totals.reserve),
+            "identified": money_of(totals.identified),
+            "occurred": money_of(totals.occurred),
+            "dismissed": money_of(totals.dismissed),
+            "total": money_of(totals.total),
+            "reserve": money_of(totals.reserve),
         },
     }

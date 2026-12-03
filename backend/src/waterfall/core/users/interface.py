@@ -17,7 +17,9 @@ roles it holds, which notes the change (``states``); a deactivated account anony
 every account of a copy of the production anonymised at once, before it is opened, its
 administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
-deactivation —, which refuses a token whose sign-in comes before it (#668, #835); what its holder
+deactivation —, which refuses a token whose sign-in comes before it (#668, #835); the moment it
+first signed in, and the active accounts that did, among which the administrators are counted
+(WF-ADM-0120, US-3550); the active accounts found by their displayed name (US-3590); what its holder
 sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of
 the readings of the accounts, read and written whole, and when a reading is due (``sync_schedule``,
 WF-ADM-0070, US-3040); and the
@@ -39,8 +41,10 @@ from waterfall.core.users.accounts import (
     find_account,
     find_account_of_subject,
     find_active_accounts,
+    find_active_signed_in_accounts,
     find_local_account_of_platform_at,
     lock_account_at,
+    note_first_sign_in,
     note_sessions_closed,
 )
 from waterfall.core.users.commands import (
@@ -50,10 +54,12 @@ from waterfall.core.users.commands import (
     account_commands,
 )
 from waterfall.core.users.identity import (
+    LOCAL,
     Identity,
     IdentityChange,
     attachment_faults,
     change,
+    changed_identity,
     create_local,
     display_name,
     identity_faults,
@@ -74,11 +80,16 @@ from waterfall.core.users.listing import (
     author_order,
     find_accounts,
 )
-from waterfall.core.users.password_link import inscribe_link, lock_link_holder, not_local
+from waterfall.core.users.password_link import (
+    inscribe_link,
+    lock_link_holder,
+    no_judge,
+    not_local,
+)
 from waterfall.core.users.personal import (
     Avatar,
     change_preferences,
-    image_type,
+    kept_avatar,
     put_avatar,
     read_avatar,
     shown_preferences,
@@ -127,10 +138,11 @@ from waterfall.core.users.sync_schedule import (
     write_sync_schedule,
 )
 from waterfall.core.users.tables import UserAccount
+from waterfall.platform.database import contains
 from waterfall.platform.errors import NOT_FOUND, ConflictError, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
     from datetime import datetime
     from uuid import UUID
 
@@ -158,6 +170,7 @@ __all__ = [
     "CommandAvailability",
     "CopyAnonymized",
     "Followed",
+    "FoundAccount",
     "HeldAccount",
     "Identity",
     "IdentityChange",
@@ -178,6 +191,7 @@ __all__ = [
     "account_commands",
     "active_accounts",
     "active_accounts_in_nodes",
+    "active_signed_in_accounts",
     "add_account_of_provider",
     "address_holder",
     "address_taken",
@@ -189,6 +203,7 @@ __all__ = [
     "author_order",
     "change_account",
     "change_preferences",
+    "changes_local_address",
     "check_account_anonymization",
     "check_account_change",
     "create_local_account",
@@ -198,17 +213,19 @@ __all__ = [
     "follow",
     "identity_faults",
     "identity_to_restore",
-    "image_type",
     "inscribe_password_link",
     "inscribed_actor",
     "inscribed_names",
     "is_address",
     "judged_sync_schedule",
+    "kept_avatar",
     "known_subjects",
     "latest_report",
     "list_accounts",
     "lock_account_for_change",
+    "no_judge",
     "note_account_change",
+    "note_first_sign_in",
     "note_sessions_closed",
     "origin_of",
     "password_link_holder",
@@ -225,6 +242,7 @@ __all__ = [
     "read_sync_schedule",
     "record_report",
     "refuse",
+    "search_active_accounts",
     "set_account_activation",
     "shown_preferences",
     "sync_is_due",
@@ -269,6 +287,14 @@ class AttachedAccount:
 
 
 @dataclass(frozen=True, slots=True)
+class FoundAccount:
+    """An active account a search found: its identifier and its displayed name, nothing else."""
+
+    user_id: UUID
+    display_name: str
+
+
+@dataclass(frozen=True, slots=True)
 class Account:
     """An account as it is read, by the person who holds it (``getMe``) or in the table."""
 
@@ -289,6 +315,8 @@ class Account:
     lock_version: int
     # When its sessions were last closed, ``None`` until they first are (#668, #835).
     sessions_closed_at: datetime | None
+    # When it first signed in, ``None`` until its first authenticated request (US-3550).
+    first_signed_in_at: datetime | None
     # The node of the organisation it is attached to, and its label, active or deactivated
     # (WF-ADM-0030, WF-REF-0150); the attachment gives no right.
     org_node_id: UUID | None = None
@@ -375,6 +403,17 @@ def active_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[U
     return frozenset(find_active_accounts(session, user_ids)) if user_ids else frozenset()
 
 
+def active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
+    """Keep, of the accounts given, those that are active and already signed in (WF-ADM-0120).
+
+    An account that never signed in — a successor given the administration, the administrator of
+    the bootstrap before its first request — is left out (US-3550).
+    """
+    if not user_ids:
+        return frozenset()
+    return frozenset(find_active_signed_in_accounts(session, user_ids))
+
+
 def active_accounts_in_nodes(
     session: Session, node_ids: Collection[UUID]
 ) -> tuple[AttachedAccount, ...]:
@@ -396,6 +435,35 @@ def active_accounts_in_nodes(
         AttachedAccount(user_id, display_name(first_name, last_name), node_id)
         for user_id, first_name, last_name, node_id in rows
         if node_id is not None
+    )
+
+
+def search_active_accounts(
+    session: Session, search: str, *, excluding: Collection[UUID], limit: int
+) -> tuple[FoundAccount, ...]:
+    """Find the active accounts whose displayed name holds the text, ``limit`` of them at most.
+
+    The displayed name is the first name then the name, compared whatever the case and the accents
+    as every search of the accounts is. An account that is deactivated, hence one that is
+    anonymised, is never found, nor is one of those ``excluding``. Sorted by name then first name,
+    as the table of the accounts is (US-3590); asking one more than needed says whether others
+    match.
+    """
+    shown = UserAccount.first_name + " " + UserAccount.last_name
+    found = session.execute(
+        select(UserAccount.id, UserAccount.first_name, UserAccount.last_name)
+        .where(
+            UserAccount.state == "active",
+            UserAccount.anonymized_at.is_(None),
+            UserAccount.id.not_in(set(excluding)),
+            contains(shown, search),
+        )
+        .order_by(UserAccount.last_name, UserAccount.first_name, UserAccount.id)
+        .limit(limit)
+    )
+    return tuple(
+        FoundAccount(user_id, f"{first_name} {last_name}")
+        for user_id, first_name, last_name in found
     )
 
 
@@ -455,6 +523,21 @@ def change_account(
 ) -> Account:
     """Change the identity of an account whose version is the one read (``identity``)."""
     return _account(session, change(session, user_id, sent, lock_version, act))
+
+
+def changes_local_address(session: Session, user_id: UUID, sent: IdentityChange) -> bool:
+    """Tell whether a change gives a local account another address, or refuse it if unknown (404).
+
+    The change that gives the account away: the provider mails the new address the link of a
+    forgotten password (US-3560, #3342); the names do not. The address compared as the change
+    compares it, by the same function (``changed_identity``): one sent unchanged changes nothing.
+    """
+    if sent.email is None:
+        return False
+    account = find_account(session, user_id)
+    if account is None:
+        raise NotFoundError(NOT_FOUND)
+    return account.origin == LOCAL and "email" in changed_identity(account, sent)
 
 
 def check_account_change(
@@ -589,6 +672,7 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
             updated_by=None if account.updated_by is None else authors[account.updated_by],
             lock_version=account.lock_version,
             sessions_closed_at=account.sessions_closed_at,
+            first_signed_in_at=account.first_signed_in_at,
             org_node_id=account.org_node_id,
             org_node_label=None if account.org_node_id is None else labels[account.org_node_id],
         )
@@ -596,12 +680,13 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
     ]
 
 
-def password_link_holder(session: Session, user_id: UUID) -> Account:
+def password_link_holder(session: Session, user_id: UUID, judge: Callable[[], object]) -> Account:
     """Read the account a link to set its password is asked for, or refuse (404, 409).
 
-    Only a local and active account has one (WF-ADM-0140, WF-ADM-0060).
+    Only a local and active account has one (WF-ADM-0140, WF-ADM-0060). ``judge`` refuses, once
+    the account is known and before its state, what the caller may not obtain of it (US-3560).
     """
-    return _account(session, lock_link_holder(session, user_id))
+    return _account(session, lock_link_holder(session, user_id, judge))
 
 
 def password_link_not_local() -> ConflictError:
@@ -609,9 +694,13 @@ def password_link_not_local() -> ConflictError:
     return not_local()
 
 
-def inscribe_password_link(session: Session, user_id: UUID, act: Act) -> None:
+def inscribe_password_link(
+    session: Session, user_id: UUID, act: Act, judge: Callable[[], object]
+) -> None:
     """Inscribe that a link was made for an account, refused if it may no longer have one (409).
 
-    Without the token of the link, which never reaches the base (WF-SEC-0030).
+    Without the token of the link, which never reaches the base (WF-SEC-0030). ``judge`` is run
+    again under the lock of the account, before its state: a refusal it raises now is the request's
+    (US-3560).
     """
-    inscribe_link(session, user_id, act)
+    inscribe_link(session, user_id, act, judge)

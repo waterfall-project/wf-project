@@ -8,7 +8,8 @@ directory whose address an account holds already is attached to that account —
 recognises a person by her address (motif of WF-ADM-0050) —, and the attachment is inscribed; one
 relayed by an external provider is not: a provider lax about addresses would open the account of
 another (#707). The reading follows besides the name, the first name and the address of the
-accounts the provider holds, and deactivates those it no longer holds. A local account is
+accounts the provider holds, and deactivates those it no longer holds — one it holds disabled, by
+its directory, is not held (#3986), and nothing reactivates it. A local account is
 Waterfall's, which the reading never changes: the identity the provider holds of it otherwise is the
 provider's to take back (WF-ADM-0050, #919). An anonymised one stays so: the reading finds it by the
 subject the anonymisation keeps, and neither renames it nor creates another (WF-ADM-0070). Each
@@ -78,6 +79,9 @@ class NotAdmitted(StrEnum):
     NAME_NOT_STORABLE = "name_not_storable"
     # The address is held by another account, and the person is not of the directory.
     ADDRESS_TAKEN = "address_taken"
+    # Disabled in the provider — by the directory, through its federation — and not local: not held
+    # (#3986, WF-ADM-0070).
+    DISABLED = "disabled"
 
 
 def origin_of(provider: ProviderAccount) -> str | None:
@@ -122,6 +126,8 @@ def admit(
     origin = origin_of(provider)
     if origin is None:
         return NotAdmitted.LOCAL_ACCOUNT
+    if not provider.is_enabled:
+        return NotAdmitted.DISABLED
     refusal = _refusal(provider)
     if refusal is not None:
         return refusal
@@ -150,7 +156,7 @@ def admit_all(session: Session, people: Sequence[ProviderAccount], at: datetime)
     """
     admissible: dict[str, ProviderAccount] = {}
     for person in people:
-        if origin_of(person) is not None and _refusal(person) is None:
+        if origin_of(person) is not None and person.is_enabled and _refusal(person) is None:
             # A subject twice: the first is created, as one by one, and ``follow`` updates it.
             admissible.setdefault(person.subject, person)
     if not admissible:
@@ -228,6 +234,9 @@ def follow(session: Session, provider: ProviderAccount, at: datetime) -> Followe
     address follow the provider's, refused if another account holds the address — unless it is
     local: Waterfall's identity is then the provider's to take back, if it holds another (#919),
     unless the provider holds it of its directory — then it is never written there, but logged.
+    A person the provider holds disabled is neither created nor followed: she is not held, and her
+    account is deactivated as if she were gone (#3986); ``enabled`` is never read of a local
+    account, which Waterfall deactivates itself (WF-ADM-0070).
     A person refused for her address another account bears is told with that account (#920).
     An account is locked only to be written, then read again under the lock: the reading holds no
     row it leaves as it was.
@@ -299,7 +308,8 @@ def _changes(
     """Give what of the identity of an account would follow the provider's, if anything.
 
     Waterfall's own (#919), anonymised for good (WF-ADM-0060), or attached meanwhile to another
-    subject: the reading changes none.
+    subject: the reading changes none. One the provider holds disabled is not held: it is not
+    followed, and its deactivation is ``deactivate_unheld``'s (#3986).
     """
     if (
         account.origin == LOCAL
@@ -307,6 +317,8 @@ def _changes(
         or account.idp_subject != provider.subject
     ):
         return "unchanged"
+    if not provider.is_enabled:
+        return NotAdmitted.DISABLED
     refusal = _refusal(provider)
     if refusal is not None:
         return refusal
@@ -331,7 +343,11 @@ def known_subjects(session: Session) -> frozenset[str]:
 
 
 def unheld_accounts(session: Session, held: Collection[str]) -> list[HeldAccount]:
-    """Give the active accounts of the directory or of a provider whose subject is not held."""
+    """Give the active accounts of the directory or of a provider whose subject is not held.
+
+    ``held`` leaves out the subjects the provider holds disabled (#3986): their accounts are as the
+    provider no longer held them, deactivated, and never reactivated by a reading.
+    """
     rows = session.execute(
         select(UserAccount.id, UserAccount.idp_subject).where(
             UserAccount.origin != LOCAL, UserAccount.state == "active"

@@ -63,14 +63,17 @@ from waterfall.core.revisions.commands import (
     DIFFERENTIAL_NATURE,
     MAIN_NATURE,
     UP_TO_DATE_NATURE,
+    OwnEstimateUpdate,
     StructureNature,
     phase_conditions,
     structure_commands_of,
 )
+from waterfall.core.revisions.interface.own_estimates import left_to_update, own_estimate_state_of
 from waterfall.core.revisions.interface.shared import (
     AMENDMENT,
     BASE,
     MAIN,
+    NEVER_BORNE,
     RISK,
     bears_main_counter,
     inscribe_structure,
@@ -104,9 +107,6 @@ MAIN_LABEL = "Structure principale"
 # The counter of a structure at its creation, its own or a copy's: every resource is born at 1
 # (``LockVersion`` of the contract; E-16, #2542).
 FIRST_VERSION = 1
-# The counter of the main structure a differential copied out of date keeps: below
-# ``FIRST_VERSION``, the main structure never bears it (US-3050).
-NEVER_BORNE = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -580,11 +580,13 @@ def _up_to_date(row: CostStructure, main_counter: int | None) -> bool | None:
     return bears_main_counter(row, main_counter)
 
 
-def _nature(row: CostStructure, main_counter: int | None) -> StructureNature:
+def _nature(row: CostStructure, main_counter: int | None) -> StructureNature | OwnEstimateUpdate:
     """Tell what the commands of a structure read of it: the main one, a differential not merged.
 
     ``main_counter`` that of the main structure of its revision: a differential up to date has
-    nothing to carry over (US-3050).
+    nothing to carry over (US-3050). Of the own estimate of a risk not consumed, whether it is
+    pruned and up to date, which its update reads; that of a risk occurred, consumed, has no
+    update left (EP-30).
     """
     if row.kind == MAIN:
         return MAIN_NATURE
@@ -592,6 +594,9 @@ def _nature(row: CostStructure, main_counter: int | None) -> StructureNature:
         if row.is_merged:
             return "amendment"
         return UP_TO_DATE_NATURE if _up_to_date(row, main_counter) else DIFFERENTIAL_NATURE
+    if row.kind == RISK and not row.is_merged:
+        state = own_estimate_state_of(row, main_counter)
+        return OwnEstimateUpdate(pruned=state.pruned, up_to_date=state.up_to_date)
     return "risk"
 
 
@@ -925,12 +930,14 @@ class CurrentStructure:
 
 
 def current_structures(
-    session: Session, *, lock: bool, reference_year: int | None = None
+    session: Session, *, lock: bool, reference_year: int | None = None, own_estimates: bool = True
 ) -> tuple[CurrentStructure, ...]:
     """Give the structures of the current revisions, in the order of (``project_id``, ``id``).
 
     ``reference_year`` keeps the revisions of that year of reference alone, before the lock: the
-    others are not shared (US-1500/L2).
+    others are not shared (US-1500/L2). ``own_estimates`` false leaves out the own estimates their
+    update prices and their bases (``left_to_update``), which a change of the reference does not
+    replay (#5083).
 
     ``lock`` reads their revisions ``FOR SHARE``: a revision marked or abandoned meanwhile is left
     out, and none is until the transaction ends — what a change of the reference takes before it
@@ -948,6 +955,8 @@ def current_structures(
     )
     if reference_year is not None:
         query = query.where(Revision.reference_year == reference_year)
+    if not own_estimates:
+        query = query.where(~left_to_update())
     if lock:
         query = query.with_for_update(read=True, of=Revision)
     return tuple(CurrentStructure(*row) for row in session.execute(query))

@@ -3,7 +3,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -19,6 +19,24 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => "/workload",
   useSearchParams: () => new URLSearchParams(),
 }));
+
+// The mock only records the detail of the export that the section hands to the chart: it draws
+// nothing of its own. The tests below prove what the section transmits; the drawing of that
+// detail belongs to the tests of the chart.
+const handed: string[] = [];
+beforeEach(() => {
+  handed.length = 0;
+});
+vi.mock("./workload-chart", async (original) => {
+  const actual = await original<typeof import("./workload-chart")>();
+  return {
+    ...actual,
+    WorkloadChart: (props: Parameters<typeof actual.WorkloadChart>[0]) => {
+      handed.push(props.provenance.detail ?? "");
+      return actual.WorkloadChart(props);
+    },
+  };
+});
 
 type Revision = components["schemas"]["Revision"];
 type OrgNode = components["schemas"]["OrgNode"];
@@ -132,6 +150,26 @@ describe("the workload section", () => {
     expect(page).toContain(
       "No role of the node “unknown node” or of its descendants has a load on this basis.",
     );
+  });
+
+  it("names no node, nor its identifier, when the nodes are not readable, in the sentence and in the detail of the export [US-3510] [WF-ADM-0110-A]", () => {
+    const asked = { basis: "marked_remaining", revision: undefined, orgNode: ORG_NODE } as const;
+    const none = section({ workload: EMPTY, asked, orgNodes: undefined });
+    expect(text(none)).toContain(
+      "No role of the node “an organisation node” or of its descendants has a load on this basis.",
+    );
+    expect(none).not.toContain(ORG_NODE);
+    const chart = section({ asked, orgNodes: undefined });
+    expect(chart).toContain("Load by role and by month");
+    // The detail of the export that the section hands to the chart says the node in words, which
+    // is what the absence of the identifier is a witness of (what the chart draws of it is for the
+    // tests of the chart).
+    expect(handed).toEqual([
+      "Basis: Remaining of a marked revision · Organisation node and its descendants: an organisation node",
+    ]);
+    expect(handed.join()).not.toContain(ORG_NODE);
+    expect(chart).not.toContain(ORG_NODE);
+    expect(chart).not.toContain("unknown node");
   });
 
   it("lists the nodes in the order of the tree the API gives, each set in by its depth, the root not at all", () => {
