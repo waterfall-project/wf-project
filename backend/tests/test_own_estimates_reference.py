@@ -23,7 +23,15 @@ from installed_reference import holding
 from nodes_support import mark
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
-from risk_own_estimate_support import consumed, declared, figures, rebased, refusal, state
+from rebases_support import rebase_path
+from risk_own_estimate_support import (
+    consumed,
+    declared,
+    figures,
+    rebased,
+    refusal,
+    state,
+)
 from risks_support import Costed, costed
 from sqlalchemy import select
 
@@ -431,6 +439,17 @@ def emptied(api: ContractClient, headers: dict[str, str], calendar: str) -> Any:
     return api.patch(f"{CALENDARS}/{calendar}", headers=headers, json=sent)
 
 
+def main_off_the_default(project: Costed) -> None:
+    """Give every task of the main structure a line of a role of its own calendar.
+
+    The default calendar emptied then leaves no task of the main structure on it, which refuses.
+    """
+    role = add_role(project.stage.database, "MAIN", (8, 8, 8, 8, 8, 0, 0))
+    for task in project.tasks.values():
+        line = {"label": "Main", "quantity": "1", "resource_role_id": str(role), "hours": "4"}
+        Lines(project.tree).made(str(task), **line)
+
+
 def welding(project: Costed, risk: Declared | None) -> UUID:
     """Give a role a calendar of its own, and a line of it to a task: of an own estimate, or main.
 
@@ -464,6 +483,51 @@ def test_the_guard_leaves_an_own_estimate_to_its_update_which_refuses_its_task_l
     assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
     assert [each["label"] for each in params["tasks"]] == ["Poste de soudure"]
     assert [each["resource_role_id"] for each in params["resource_roles"]] == [str(role)]
+
+
+@pytest.mark.requirement("WF-PLA-0010-A")
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_the_guard_leaves_an_own_estimate_to_its_update_when_the_default_calendar_is_emptied(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # The default calendar emptied leaves without an hour a task of an own estimate not consumed,
+    # on it for want of a line of labour: the guard does not judge it (``tasks_left_idle``), the
+    # change goes through; the own estimate, out of date, refuses its update, the task named.
+    main_off_the_default(project)
+    risk = declared(api, project, "Poste sans main-d'œuvre")
+    risk.own.made("Poste sans main-d'œuvre", task=TWO_DAYS)
+    changing = settings_writer(project, realm)
+    answer = emptied(api, changing, calendar_of(api, changing, role=None))
+    assert answer.status_code == 200, answer.text
+    assert own_state(api, project, risk)[1] is False
+    # The report itself refuses, a task on the default calendar being judged as it stands: the
+    # contract does not declare that 422 on the report, hence the client without its check.
+    headers = project.stage.manager.headers
+    asked = api.client.get(rebase_path(project, risk.structure_id), headers=headers)
+    status, code, params = refusal(asked)
+    assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
+    assert [each["label"] for each in params["tasks"]] == ["Poste sans main-d'œuvre"]
+
+
+@pytest.mark.parametrize("held", ["main", "consumed"])
+@pytest.mark.requirement("WF-PLA-0010-A")
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_the_guard_still_refuses_a_task_left_on_the_default_calendar_of_main_or_consumed(
+    api: ContractClient, project: Costed, realm: TestRealm, held: str
+) -> None:
+    # The default calendar emptied, a task on it for want of a line of labour, in the main structure
+    # or in an own estimate consumed, which the change replays: refused, the project named.
+    if held == "consumed":
+        risk = declared(api, project, "Poste sans main-d'œuvre")
+        risk.own.made("Poste sans main-d'œuvre", task=TWO_DAYS)
+        consumed(project, risk)
+    changing = settings_writer(project, realm)
+    status, code, params = refusal(emptied(api, changing, calendar_of(api, changing, role=None)))
+    assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
+    named = project.stage.project
+    assert params["projects"] == [
+        {"project_label": named["label"], "project_code": named.get("code")}
+    ]
 
 
 @pytest.mark.parametrize("held", ["main", "consumed"])
