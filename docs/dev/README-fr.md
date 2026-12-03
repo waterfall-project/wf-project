@@ -1451,7 +1451,7 @@ l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gard
 après une écriture perdue une fois partie — son champ ne peut pas rester ouvert —, est gardée puis
 envoyée au retour de la relecture (`keptWhileReading` de `grid-keyboard.ts`, #5607) ; si sa ligne a
 disparu entre-temps, ou si la grille se démonte, la valeur est perdue et son abandon est noté
-(`rowGone`). L'Entrée d'une composition (`isComposing`) ne valide ni un champ ni le sélecteur à
+(`rowGone`, ou `gridClosed` si c'est la grille qui se ferme). L'Entrée d'une composition (`isComposing`) ne valide ni un champ ni le sélecteur à
 recherche d'un choix (#5608). Un refus du
 serveur se dit à la cellule par son code — une boucle de liaisons, avec les tâches qu'elle traverse
 (`cycle`, `problemDetails`), une liaison entre une récapitulative et sa subordonnée, un projet qui

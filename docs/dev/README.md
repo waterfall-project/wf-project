@@ -1445,7 +1445,7 @@ the reason, is noted in the history of the messages, with the text typed and why
 (#4438). An entry left by a click while the grid is read anew after a write lost once sent — its
 field cannot stay open — is kept, and sent once the reading is back (`keptWhileReading` of
 `grid-keyboard.ts`, #5607); if its row is gone by then, or the grid unmounted meanwhile, the value
-is lost and its abandon is noted (`rowGone`). The Enter of a composition (`isComposing`) validates
+is lost and its abandon is noted (`rowGone`, or `gridClosed` for the unmount). The Enter of a composition (`isComposing`) validates
 neither a field nor the search selector of a picker (#5608). A refusal of the server is said at the cell by its code — a loop of links, with the tasks
 it crosses (`cycle`, `problemDetails`), a link between a summary task and its subordinate, a project
 that would exceed fifteen years —, and the rows written, with the tasks the server re-dates, take

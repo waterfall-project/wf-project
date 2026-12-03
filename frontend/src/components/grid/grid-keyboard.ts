@@ -699,7 +699,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       const kept = deferred.current;
       deferred.current = undefined;
       if (kept !== undefined) {
-        lost.current(kept.column, kept.text, "rowGone");
+        lost.current(kept.column, kept.text, "gridClosed");
       }
     },
     [],

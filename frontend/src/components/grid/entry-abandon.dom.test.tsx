@@ -244,7 +244,7 @@ describe("an entry left or composed", () => {
     const [message, ...others] = abandons();
     expect(others).toEqual([]);
     expect(message?.sentence).toContain("« 3 »");
-    expect(message?.detail).toBe("La ligne a disparu pendant la relecture de la grille.");
+    expect(message?.detail).toBe("La grille a été fermée pendant la relecture.");
   });
 
   it("notes no abandon of an entry refused at Enter, corrected, then left by a click: the corrected value is written [WF-IHM-0040-A] [US-3930]", async () => {

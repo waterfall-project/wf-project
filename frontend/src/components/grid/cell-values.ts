@@ -33,6 +33,7 @@ export type EntryProblem =
   | "notADuration"
   | "notADate"
   | "rowGone"
+  | "gridClosed"
   | PredecessorsProblem;
 
 /**

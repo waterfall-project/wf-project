@@ -293,6 +293,7 @@
       "unknownRow": "Aucune tâche de la structure ne porte l’un de ces numéros.",
       "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant.",
       "rowGone": "La ligne a disparu pendant la relecture de la grille.",
+      "gridClosed": "La grille a été fermée pendant la relecture.",
       "abandoned": "Saisie abandonnée dans « {label} » : « {text} » n’a pas été gardée, la cellule reprend sa valeur."
     },
     "resize": "Largeur de la colonne {column}",
