@@ -36,6 +36,9 @@ describe("the focus beside a chip lifted while a write is under way", () => {
   let release: () => void = () => undefined;
   beforeEach(() => {
     router.push.mockReset();
+    router.replace.mockReset();
+    router.refresh.mockReset();
+    page.search = "";
   });
   afterEach(() => {
     release();

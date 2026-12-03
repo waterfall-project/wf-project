@@ -239,10 +239,12 @@ export function FilterChips({
     const params = all ? [...every, ...liftedParams(gone)] : liftedParams(gone);
     startTransition(() => {
       request((query) => liftedHref(pathname, query, params, page, liftedInstead(gone)));
-      // Held behind a write, the navigation has no query yet: its streak is empty, and fills as it
-      // leaves; the effect takes the empty streak for a lift not arrived.
-      // An address that does not change is no navigation: nothing will arrive to give the focus
-      // for.
+      // A navigation held behind a write has no query yet: its streak is empty, and fills as it
+      // leaves; the effect takes the empty streak for a lift not arrived. An address that does not
+      // change is no navigation, and none is asked then: nothing will arrive to give the focus for.
+      // A lift whose held navigation never leaves (its write refused) stays posted with its empty
+      // streak, and a later change of address without the chip, by another way, may still move the
+      // focus: not guarded, to keep this small.
       const asked = underWay();
       lifted.current =
         asked === undefined

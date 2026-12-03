@@ -271,9 +271,14 @@ export function usePendingAddress() {
     const held: Holding = { known, last, streak };
     holdingRef.current = held;
     startTransition(async () => {
-      await last;
-      if (holdingRef.current === held) {
-        holdingRef.current = undefined;
+      try {
+        await last;
+      } finally {
+        // Whatever `last` does — it should not reject, but a write that breaks its type would make
+        // it — the hold is lifted: a navigation held for good would swallow every later click.
+        if (holdingRef.current === held) {
+          holdingRef.current = undefined;
+        }
       }
     });
   };

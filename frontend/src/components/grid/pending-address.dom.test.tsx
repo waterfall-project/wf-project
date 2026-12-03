@@ -375,6 +375,7 @@ describe("the navigations held while a write of the screen answers (FGR-04)", ()
       await userEvent.click(screen.getByRole("button", { name: "x" }));
       await userEvent.click(screen.getByRole("button", { name: "y" }));
       await answer(true);
+      expect(failures).toHaveLength(1);
       expect(router.push).toHaveBeenCalledTimes(2);
       expect(router.push).toHaveBeenLastCalledWith("/k?x=1&y=1", { scroll: false });
       router.push.mockClear();
