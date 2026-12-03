@@ -177,6 +177,7 @@ PRESENTED = {
 }
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_a_marked_revision_keeps_of_an_own_estimate_only_what_it_designates(
     api: ContractClient, project: Costed
 ) -> None:
@@ -203,6 +204,7 @@ def test_a_marked_revision_keeps_of_an_own_estimate_only_what_it_designates(
     assert _abandoned(project, copy.structure_id) == abandoned
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated(
     api: ContractClient, project: Costed
 ) -> None:
@@ -409,6 +411,7 @@ def _counted(project: Costed, structure_id: UUID) -> tuple[int, int]:
     return held.get("task", 0), held.get("estimate_line", 0)
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_a_thousand_tasks_and_five_thousand_lines_leave_only_what_a_risk_designates(
     api: ContractClient, project: Costed
 ) -> None:
@@ -451,6 +454,7 @@ def test_a_thousand_tasks_and_five_thousand_lines_leave_only_what_a_risk_designa
     assert {marks[each] for each in ("Tâche 2.7", "Lot 2", "Tâche 1.5", "Lot 1")} == {"unchanged"}
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_an_own_estimate_that_designates_nothing_keeps_nothing_once_pruned(
     api: ContractClient, project: Costed
 ) -> None:
@@ -471,6 +475,7 @@ def test_an_own_estimate_that_designates_nothing_keeps_nothing_once_pruned(
     assert on(project.tree, second["structure_id"]).items() == []
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_a_summary_kept_as_the_end_of_a_link_is_presented_unchanged_once_pruned(
     api: ContractClient, project: Costed
 ) -> None:
