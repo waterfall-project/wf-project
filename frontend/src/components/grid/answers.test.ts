@@ -67,6 +67,31 @@ describe("what a write answers, as a grid reads it", () => {
     expect(later?.lock_version).toBe(row(DESIGN_FILE).lock_version);
   });
 
+  // [US-3920] (#4434, FGR-06): a write that lengthens a task past the date a manual successor keeps
+  // answers the predecessor in `rescheduled` with the link it can no longer satisfy; the flag of
+  // the cell of the predecessors and that of the Gantt follow it without a reload. This proves the
+  // field reaches the row the grid shows; that the flags are drawn from the row's `link_conflicts`
+  // is the part of « names the link in conflict on the manual task and on its predecessor »
+  // (`planning.dom.test.tsx`) and « names the link in conflict in the bar of the manual task and in
+  // that of its predecessor » (`gantt/gantt.dom.test.tsx`). The row the schedule is laid over is a
+  // task of the witness: the example answers the schedule, not a read.
+  it("lays the conflicting links a write answered over the task it rescheduled, and keeps them from a grid that reads none [US-3920]", () => {
+    const conflicting = example("task_dates_conflicting") as NodesWritten;
+    const answered = conflicting.rescheduled.find((each) => each.link_conflicts.length > 0);
+    expect(answered?.link_conflicts).toHaveLength(1);
+
+    const part = nodesWritten(conflicting, PLANNING_FIELDS, true).parts.find(
+      (each) => each.key === answered?.node_id,
+    );
+    const laid = part?.change(row(DESIGN_FILE));
+    expect(laid?.task?.link_conflicts).toEqual(answered?.link_conflicts);
+    expect(laid?.task?.is_critical).toBe(true);
+
+    // A grid that reads no link, no date either: nothing of the schedule is laid.
+    const estimate = nodesWritten(conflicting, ESTIMATE_FIELDS, false);
+    expect(estimate.parts).toEqual([]);
+  });
+
   it("gives no schedule to a grid that reads no date, and no totals to a filtered one", () => {
     // Its schedule alone: the amounts moved in time are the next test's.
     const written = nodesWritten({ ...lengthened, reinflated: [] }, ESTIMATE_FIELDS, false);

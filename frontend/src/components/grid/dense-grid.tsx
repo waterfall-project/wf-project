@@ -133,6 +133,7 @@ import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning"
 import { useRootFontSize, useRowWindow } from "./row-window";
 import { restOf, stretchedColumn, tableWidth } from "./table-width";
 import { type GridQuery, type GridSort, searchHref, sortHref } from "./query";
+import { useReadOnReturn } from "./return-reading";
 import { SelectionNotes, useRowSelection } from "./row-selection";
 import {
   isBarOpen,
@@ -462,6 +463,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // Each write a cell or a paste sends is one the commands of the screen wait for (#1224).
   const writing = writingOf(commands);
   const reread = useComparedReread(config.comparing);
+  // Found again by « Précédent », the grid reads its screen anew (US-3920).
+  useReadOnReturn();
   const writes = useCellWrites<Row, Totals>(
     { address, rows, totals },
     { rowKey: config.rowKey, retotal: config.retotal, fresher: config.fresher, reread },

@@ -443,3 +443,61 @@ test("the account of the run, holding « Chef de projet » beside « Manager »,
   ).toContainText(["Planning MS Project"], { timeout: WORKING });
   await expect(exports.getByRole("button", { name: "Demander l’export" })).toBeVisible();
 });
+
+// [US-3920] (#4436, FPL-03): the way back by the history, on a grid whose page the router of Next
+// reuses: it showed the rows read before the entries until the grid read anew at the return.
+test("shows the values entered after a link followed and the way back by « Précédent », and the next entry is not refused as stale @shared [US-3920]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning revenu");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const enter = async (
+    number: number,
+    label: string,
+    column: number,
+    field: string,
+    to: string,
+  ) => {
+    await row(number, label).getByRole("gridcell").nth(column).click();
+    await page.keyboard.press("F2");
+    await grid.getByRole("textbox", { name: field }).fill(to);
+    await page.keyboard.press("Enter");
+    await settled();
+  };
+
+  // Two entries on the same task, then a link of the shell followed.
+  await enter(5, SEEDED[5], at.label, "Libellé", "Installation et essais");
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  await enter(5, "Installation et essais", at.duration, "Durée", "4 j");
+  await page.getByRole("link", { name: "Chiffrage et devis", exact: true }).click();
+  await expect(page).toHaveURL(/\/estimate/, { timeout: WORKING });
+
+  // « Précédent »: the grid shows what was entered, not what the page read before.
+  await page.goBack();
+  await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  await expect(grid).toBeVisible({ timeout: WORKING });
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  await expect(
+    row(5, "Installation et essais").getByRole("gridcell").nth(at.duration),
+  ).toContainText("4");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
+
+  // The next entry is written from the counter the earlier ones advanced: not refused as stale. The
+  // proof is the page read anew at the end, which shows the label only if the service wrote it: the
+  // server action answers 200 even when the API refused, and the absence of an alert says little.
+  await enter(5, "Installation et essais", at.label, "Libellé", "Installation finale");
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+});
