@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Tests of the refusals of a paste that follows what its grid shows (US-3950/L1, #5587).
+
+Each new code of a paste has its example, served by the fake back and cited by ``previewPaste``;
+they try the form the contract gives them, not a Vérif of their own: the rows shown and the copy
+are served by US-3950, US-3990 (WF-QUA-0010).
+"""
+
+import yaml
+
+from wftools import REPOSITORY, mockcorrelations, mockpasting, mockwrites
+from wftools.mockwitness import fixture
+
+PATHS = REPOSITORY / "docs" / "api" / "paths" / "revisions.yaml"
+PREVIEW = (
+    "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste-preview"
+)
+
+
+def test_a_row_past_the_rows_shown_of_a_partial_reading_is_refused_alone() -> None:
+    plan = fixture("paste_plan_partial_reading")
+    assert plan == mockpasting.paste_plan_partial_reading()
+    assert plan["accepted"] == mockpasting.SHOWN_ROWS
+    assert plan["rejected"] == [
+        {"row": row, "code": "PASTE_ROW_NOT_SHOWN"}
+        for row in range(mockpasting.SHOWN_ROWS, len(mockwrites.BLOCK))
+    ]
+    assert [each["column"] for each in plan["columns"]] == [
+        "label",
+        "cost_category",
+        "resource_role",
+        "quantity",
+    ]
+
+
+def test_lines_copied_alone_in_the_planning_are_each_refused_and_match_no_column() -> None:
+    plan = fixture("paste_plan_kind_not_shown")
+    assert (plan["accepted"], plan["created"], plan["columns"]) == (0, 0, [])
+    assert {each["code"] for each in plan["rejected"]} == {"PASTE_KIND_NOT_SHOWN"}
+    assert len(plan["rejected"]) == mockpasting.COPIED
+
+
+def test_a_source_the_project_does_not_hold_is_refused_whole() -> None:
+    refused = fixture("paste_source_unknown")
+    assert (refused["code"], refused["status"]) == ("PASTE_SOURCE_UNKNOWN", 422)
+    assert refused["correlation_id"] == mockcorrelations.correlation("paste_source_unknown")
+
+
+def test_previewpaste_cites_one_example_for_each_new_code() -> None:
+    preview = yaml.safe_load(PATHS.read_text(encoding="utf-8"))[PREVIEW]["post"]["responses"]
+    plans = preview["200"]["content"]["application/json"]["examples"]
+    refusals = preview["422"]["content"]["application/problem+json"]["examples"]
+    cited = {
+        plans["partial_reading"]["$ref"],
+        plans["kind_not_shown"]["$ref"],
+        refusals["source_unknown"]["$ref"],
+    }
+    assert {path.rsplit("/", 1)[-1] for path in cited} == {
+        "paste_plan_partial_reading.json",
+        "paste_plan_kind_not_shown.json",
+        "paste_source_unknown.json",
+    }

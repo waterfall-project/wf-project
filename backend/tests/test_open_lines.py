@@ -22,6 +22,7 @@ import pytest
 from estimate_support import Costing, Lines, costing
 from history_support import delete, redone, undone
 from nodes_support import Tree, entries, faults, put_risk, refusal, signed_in
+from paste_support import block
 from planning_support import DAY
 from projects_support import Scene
 from projects_support import scene as make_scene
@@ -662,7 +663,7 @@ def held_phase(api: ContractClient, stage: Scene, costs: Costing) -> Review:
 def pasted(tree: Tree, target: dict[str, Any], rows: list[list[str]]) -> dict[str, Any]:
     """Preview then confirm a block pasted from the label of a node; give what is answered."""
     headers = tree.stage.manager.headers
-    sent = {"target_node_id": target["node_id"], "target_column": "label", "rows": rows}
+    sent = block(target["node_id"], "label", rows)
     previewed = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=headers, json=sent)
     assert previewed.status_code == 200, previewed.text
     plan = previewed.json()

@@ -20,6 +20,7 @@ import pytest
 from estimate_support import Costing, Lines, add_role, costing
 from history_support import counter, plans, redone, undone
 from nodes_support import Tree, entries, opened, set_progress, signed_in
+from paste_support import block
 from projects_support import PROJECTS
 from projects_support import scene as make_scene
 from sqlalchemy import select, update
@@ -91,7 +92,7 @@ def preview(
     tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
 ) -> Any:
     """Preview a block pasted on a cell of a node; give the answer."""
-    sent = {"target_node_id": target["node_id"], "target_column": column, "rows": rows}
+    sent = block(target["node_id"], column, rows)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 

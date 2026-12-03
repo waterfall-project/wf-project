@@ -59,8 +59,7 @@ REASONS: dict[str, str] = {
     "DEV": "Le détail du plan de charge et la projection de dépenses, ajoutés par la "
     "spécification 1.0.6 : leur contrat reste à écrire, avec EP-10 (#3181, #3182).",
     "IHM": "Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent "
-    "dans le front. La copie de lignes d'une grille (WF-IHM-0180), ajoutée par la "
-    "spécification 1.0.8, attend son contrat (#4398).",
+    "dans le front.",
     "IND": "La marque d'une survenance sur les courbes de valeur acquise (WF-IND-0140), ajoutée "
     "par la spécification 1.0.9 : EP-30 écrit son contrat (US-3120), dont les issues s'ouvrent "
     "avec celles de ses lots.",

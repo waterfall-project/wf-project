@@ -297,17 +297,37 @@ def example(summary: str, value: JsonValue, examples: Collection[str] = ()) -> J
     return {"summary": summary, "description": DESCRIPTION, **cited, "value": value}
 
 
+LINE_BLOCK = ("label", "cost_category", "resource_role", "quantity")
+"""The columns a block of four columns fills from the label of a line: its label, its category,
+its role, its quantity."""
+
+
 def paste_plan_of(
-    paste_id: str, accepted: int, rejected: Sequence[JsonValue], created: int = 0
+    paste_id: str,
+    accepted: int,
+    rejected: Sequence[JsonValue],
+    created: int = 0,
+    *,
+    columns: Sequence[str],
 ) -> JsonObject:
     """Return what previewPaste answers: the rows accepted, those that create, and the refusals.
 
     The rows that create are counted among the rows accepted too; none, unless the block falls
-    past the last node of the structure (`PastePlan`, #2559).
+    past the last node of the structure (`PastePlan`, #2559). ``columns`` are the columns of the
+    grid the columns of the block fill, in its order; no first row read as headers, nothing a copy
+    leaves behind: the service reads neither headers nor a copy before US-3970 and US-3990 (#5586).
     """
     return {
         "paste_id": paste_id,
         "accepted": accepted,
         "created": created,
         "rejected": list(rejected),
+        "headers": False,
+        "columns": [{"column": column} for column in columns],
+        "dropped": {"links": 0, "provision_lines": 0},
     }
+
+
+def line_plan_of(paste_id: str, accepted: int, rejected: Sequence[JsonValue]) -> JsonObject:
+    """Return what previewPaste answers to a block of four columns pasted on the label of a line."""
+    return paste_plan_of(paste_id, accepted, rejected, columns=LINE_BLOCK)

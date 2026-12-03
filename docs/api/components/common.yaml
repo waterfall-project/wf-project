@@ -582,11 +582,24 @@ ErrorCode:
     # (`createNode`, `updateEstimateLine`), and the reason for the failure of a marking
     # (`BackgroundTaskRef.problem`, `markRevision`; WF-DEV-0010; J-06, US-0702/L1).
     - HOURLY_RATE_MISSING
+    # A block without headers wider than the columns its grid shows from the active cell:
+    # `params.max_columns` counts those columns (`PastePreview.shown_columns`, #5587).
     - PASTE_TOO_WIDE
     # The reason for a pasted block whose target cell is on a node that a differential removes,
     # which accepts no field: the block is refused whole, stated once on its first row and
     # the target column (`PasteRejection`, `PastePreview`, WF-IHM-0050; #1361).
     - PASTE_TARGET_REMOVED
+    # The reason for a row of a block pasted in replacing, under a sort, a search or a filter,
+    # past the rows the grid shows: the end of the structure is not on the screen, and the row
+    # creates nothing (`PastePreview.partial_reading`, `PasteRejection`; #5587).
+    - PASTE_ROW_NOT_SHOWN
+    # The reason for a row copied from a grid whose kind the grid that pastes does not show:
+    # estimate lines alone pasted in the planning (`PastePreview.source`, WF-IHM-0180; #5587).
+    - PASTE_KIND_NOT_SHOWN
+    # A copy whose revision or structure is not, or no longer, of the project (422 of
+    # `previewPaste`), or the reason for a row copied from a node the source no longer holds
+    # (`PastePreview.source`, `PasteRejection`, WF-IHM-0180; #5587).
+    - PASTE_SOURCE_UNKNOWN
     - FILE_FORMAT_UNREADABLE
     # A role or calendar entry that would leave a task without any working hour
     # in the week; also a reason for rejecting a pasted or imported line (WF-PLA-0010).

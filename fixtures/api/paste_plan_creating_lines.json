@@ -8,6 +8,12 @@
     "rejected": [
       {"row":3,"column":"label","code":"VALIDATION_FAILED"},
       {"row":4,"column":"cost_category","code":"UNKNOWN_COST_CATEGORY"}
-    ]
+    ],
+    "headers": false,
+    "columns": [
+      {"column":"label"},
+      {"column":"cost_category"}
+    ],
+    "dropped": {"links":0,"provision_lines":0}
   }
 }

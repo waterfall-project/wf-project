@@ -43,7 +43,9 @@ from waterfall.core.planning.attachments import Attached
 from waterfall.core.planning.entries import Facet
 from waterfall.core.planning.interface import (
     PasteBlock,
+    PasteShown,
     Place,
+    ShownColumn,
     Writer,
     apply_cell,
     preview_paste,
@@ -812,7 +814,8 @@ def test_a_plan_with_no_row_left_to_write_writes_nothing_leaves_the_counter_and_
 @pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_paste_is_the_act_of_an_account_never_of_the_platform(tree: Tree, stage: Scene) -> None:
     task = tree.made("Étude")
-    block = PasteBlock(UUID(task["node_id"]), "label", (("x",),))
+    shown = PasteShown("replace", "planning", "fr", (ShownColumn("label", "Libellé"),))
+    block = PasteBlock(UUID(task["node_id"]), "label", (("x",),), shown)
     project, revision = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
     where = Place(project, revision, UUID(tree.structure_id))
     with stage.database.transaction() as session, pytest.raises(RuntimeError):

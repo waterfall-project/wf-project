@@ -402,14 +402,35 @@ export interface PasteWritten<Row, Totals> {
 }
 
 /**
+ * What the grid shows a block is pasted against, which the server judges it on (`PastePreview`,
+ * #3339): the columns shown that the contract names, in their order on the screen, each with its
+ * header as displayed; the rows shown from that of the active cell, it first, as many as the block
+ * has rows at most; whether the reading is partial — a sort, a search, a filter —, its end not on
+ * the screen.
+ */
+export interface PasteShown<Row, Sort extends string> {
+  readonly columns: readonly { readonly column: Sort; readonly header: string }[];
+  readonly rows: readonly Row[];
+  readonly partial: boolean;
+}
+
+/**
  * How a block pasted from a spreadsheet is written in a grid, in two steps (WF-IHM-0050): the
  * server says what it would write and refuse — nothing is written yet —, then applies the plan
  * once the user confirmed it, in one operation, the valid rows written and the refused ones not.
  * The grid judges nothing of what is pasted.
  */
 export interface GridPaste<Row, Sort extends string = string, Totals = unknown> {
-  /** Ask the plan of a block pasted from the cell of a row, in a column, named by the contract. */
-  readonly preview: (row: Row, column: Sort, block: PastedBlock) => Promise<Outcome<PastePlan>>;
+  /**
+   * Ask the plan of a block pasted from the cell of a row, in a column, named by the contract,
+   * with what the grid shows.
+   */
+  readonly preview: (
+    row: Row,
+    column: Sort,
+    block: PastedBlock,
+    shown: PasteShown<Row, Sort>,
+  ) => Promise<Outcome<PastePlan>>;
   /** Apply a plan confirmed: what the server wrote, as the grid reads it, and what it refused. */
   readonly apply: (plan: PastePlan) => Promise<Outcome<PasteWritten<Row, Totals>>>;
   /**

@@ -20,6 +20,7 @@ import {
 } from "@/test/fixtures";
 import {
   APPLY,
+  asked,
   BLOCK,
   bodies,
   cell,
@@ -37,6 +38,7 @@ import {
   ROW,
   UNKNOWN,
 } from "@/test/paste-grid";
+import { SHOWN } from "@/test/grid-preferences";
 import { browserOffline } from "@/test/offline";
 
 import { ROW_NUMBER_KEY } from "./columns";
@@ -143,9 +145,7 @@ describe("a block pasted from a spreadsheet", () => {
 
     // The server is asked the plan of the block as copied, from the node and column of the cell.
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: BLOCK },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", BLOCK)]);
     expect(client.calls[0]?.path).toBe(`${NODES}/paste-preview`);
     // The report says what was pasted, from where, and what the server would write and refuse.
     expect(dialog).toHaveAccessibleDescription(
@@ -190,15 +190,45 @@ describe("a block pasted from a spreadsheet", () => {
     });
   });
 
+  it("tells the server what the grid shows: the columns in their order with their headers, the rows shown from the cell, a reading whole [US-3950]", async () => {
+    const client = serve();
+    // The role hidden: the server is not told of it.
+    renderGrid(true, { ...SHOWN, hidden_columns: ["resource_role"] });
+    await pasteOn(cell(FIRST, "label"), copied([["a"], ["b"]]));
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(bodies(client, PREVIEW)).toEqual([
+      {
+        mode: "replace",
+        grid: "estimate",
+        language: "fr",
+        shown_columns: [
+          { column: "label", header: "Libellé" },
+          { column: "cost_category", header: "Catégorie" },
+          { column: "quantity", header: "Qté" },
+          { column: "hours", header: "Charge (h)" },
+          { column: "unit_disbursement", header: "Débours unit." },
+          { column: "subproject", header: "Sous-projet" },
+          { column: "payment_delay_days", header: "Délai de paiement (j)" },
+          { column: "base_amount", header: "Montant (année de réf.)" },
+          { column: "reestimated_amount", header: "Montant réestimé" },
+        ],
+        // The rows shown from the cell, as many as the block has rows.
+        target_rows: [LINE_4, nodes.items[FIRST + 1]?.node_id],
+        partial_reading: false,
+        target_node_id: LINE_4,
+        target_column: "label",
+        rows: [["a"], ["b"]],
+      },
+    ]);
+  });
+
   it("whose cell names an unknown category signals that row, and modifies no row once abandoned [WF-IHM-0050-A]", async () => {
     const client = serve({ [PREVIEW]: "paste_plan_unknown_category" });
     renderGrid();
     await pasteOn(cell(FIRST, "label"), copied(UNKNOWN));
 
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: UNKNOWN },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", UNKNOWN)]);
     // The row refused, by its place in the block, its reason, and its cells as copied; the other
     // two to be written, the confirmation writing them alone (EP-14/L42q).
     expect(await within(dialog).findByText("2 lignes seront écrites.")).toBeVisible();
@@ -275,9 +305,7 @@ describe("a block pasted from a spreadsheet", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Les données collées ont plus de colonnes que la grille.");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "quantity", rows: [["2", "33"]] },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "quantity", [["2", "33"]])]);
     expect(bodies(client, APPLY)).toEqual([]);
   });
 
@@ -432,9 +460,7 @@ describe("a block pasted from a spreadsheet", () => {
     // The block of one column is asked.
     await pasteOn(cell(FIRST, "payment_delay_days"), copied([["12"]]));
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "payment_delay_days", rows: [["12"]] },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "payment_delay_days", [["12"]])]);
   });
 
   it("whose span crosses a hidden column is refused, naming it, and nothing is asked", async () => {
@@ -464,13 +490,11 @@ describe("a block pasted from a spreadsheet", () => {
     await userEvent.keyboard("{Escape}");
     await pasteOn(cell(commissioning - 1, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    // The search shows a part of the structure: the reading is partial (#3339).
+    const partial = { partial_reading: true };
     expect(bodies(client, PREVIEW)).toEqual([
-      {
-        target_node_id: retained.items[commissioning]?.node_id,
-        target_column: "label",
-        rows: [["a"]],
-      },
-      { target_node_id: LINE_4, target_column: "label", rows: [["a"], ["b"]] },
+      asked(retained.items[commissioning]?.node_id, "label", [["a"]], partial),
+      asked(LINE_4, "label", [["a"], ["b"]], partial),
     ]);
   });
 
@@ -499,9 +523,7 @@ describe("a block pasted from a spreadsheet", () => {
     // screen: asked.
     await pasteOn(cell(FIRST + 1, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: [["a"], ["b"]] },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", [["a"], ["b"]])]);
   });
 
   it("asks the plan of a block taller than the rows shown, which creates, unless a search narrows the rows [WF-IHM-0050-A]", async () => {
@@ -576,12 +598,14 @@ describe("a block pasted from a spreadsheet", () => {
     const blocks = hoursLine("Borniers");
     await pasteOn(cell(blocks, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    // The sort shows the structure in another order: the reading is partial, the rows shown from
+    // the cell those it writes (#3339).
+    const shown = estimateHours.items.slice(blocks, blocks + 2).map((node) => node.node_id);
     expect(bodies(client, PREVIEW)).toEqual([
-      {
-        target_node_id: estimateHours.items[blocks]?.node_id,
-        target_column: "label",
-        rows: [["a"], ["b"]],
-      },
+      asked(estimateHours.items[blocks]?.node_id, "label", [["a"], ["b"]], {
+        target_rows: shown,
+        partial_reading: true,
+      }),
     ]);
   });
 
@@ -602,9 +626,7 @@ describe("a block pasted from a spreadsheet", () => {
     renderGrid();
     await pasteOn(cell(FIRST, "row_number"), copied(BLOCK));
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: BLOCK },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", BLOCK)]);
   });
 
   it("is taken at the document, wherever the browser aims the event, the cell told by the focus", async () => {
@@ -614,9 +636,7 @@ describe("a block pasted from a spreadsheet", () => {
     const header = screen.getByRole("columnheader", { name: "Libellé" });
     fireEvent.paste(header, { clipboardData: { getData: () => copied(BLOCK) } });
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: BLOCK },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", BLOCK)]);
   });
 
   it("tells the API out of reach at the confirmation, the grid left as it was", async () => {

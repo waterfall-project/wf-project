@@ -22,7 +22,9 @@
  * #527). A block taller than the rows shown is no longer refused: the lines past the last node of
  * the structure create tasks, which the server says in the plan (`created`, #2559). Otherwise the
  * server says what it would write, create and refuse, with the reason of each refusal, and writes
- * nothing (`GridPaste.preview`);
+ * nothing (`GridPaste.preview`), told what the grid shows — its columns in their order with their
+ * headers, the rows shown from the cell, whether a sort, a search or a filter makes the reading
+ * partial (`pasteShown`, #3339) —;
  * the grid shows that plan, and applies it once confirmed, in one operation (`GridPaste.apply`),
  * what the server wrote taking the place of what was read (`CellWrites.applied`) and the tasks it
  * created entering the grid, which is read anew for them (`GridPaste.apply`), the navigations of
@@ -60,6 +62,7 @@ import {
   type PastedBlock,
   type PastePlan,
   type PasteRejection,
+  type PasteShown,
 } from "./columns";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 
@@ -356,6 +359,39 @@ function unshownRows<Row extends RowData, Sort extends string, Totals>(
   return read.narrowed ? "unretained" : undefined;
 }
 
+/** What a grid shows, as a paste tells it the server. */
+interface ShownGrid<Row extends RowData, Sort extends string, Totals> {
+  readonly config: GridConfig<Row, Sort, Totals>;
+  /** The keys of the columns shown, in their order on the screen. */
+  readonly columns: readonly string[];
+  readonly heading: (column: GridColumn<Row, Sort, Totals>) => string;
+  /** The rows shown, in their order. */
+  readonly rows: readonly Row[];
+  /** Whether a sort, a search or a filter shows a part of the structure, or in another order. */
+  readonly partial: boolean;
+}
+
+/**
+ * What the grid shows a block pasted on the row shown at an index is judged against (#3339): the
+ * columns shown that the contract names — not a drawing, a mark —, in their order on the screen,
+ * each with its header as displayed; the rows shown from that row, it first, as many as the block
+ * has rows at most; whether the reading is partial.
+ */
+function pasteShown<Row extends RowData, Sort extends string, Totals>(
+  grid: ShownGrid<Row, Sort, Totals>,
+  at: number,
+  height: number,
+): PasteShown<Row, Sort> {
+  const columns = grid.columns.flatMap((key) => {
+    const column = grid.config.columns.find((configured) => configured.key === key);
+    const named = column?.contract;
+    return column === undefined || named === undefined
+      ? []
+      : [{ column: named, header: grid.heading(column) }];
+  });
+  return { columns, rows: grid.rows.slice(at, at + height), partial: grid.partial };
+}
+
 /** What a paste works on. */
 export interface GridPasteOptions<Row extends RowData, Sort extends string, Totals> {
   readonly config: GridConfig<Row, Sort, Totals>;
@@ -372,6 +408,10 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
    * Whether the reading is narrowed by a search or a filter, which may leave rows of the plan out.
    */
   readonly narrowed?: boolean | undefined;
+  /** Whether the reading is sorted, its rows in another order than the plan's. */
+  readonly sorted?: boolean | undefined;
+  /** The header of a column as the grid displays it, which the server is told (#3339). */
+  readonly heading: (column: GridColumn<Row, Sort, Totals>) => string;
   /** Tell the screen a paste applied is under way, whose gestures wait for it (#1224). */
   readonly writing?: ((write: Promise<unknown>) => void) | undefined;
   /**
@@ -391,6 +431,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   scroller,
   answered,
   narrowed,
+  sorted,
+  heading,
   writing,
   busy = false,
 }: GridPasteOptions<Row, Sort, Totals>) {
@@ -429,8 +471,10 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
     refuse(undefined, undefined);
     setPasting({ block, width: widest(block), target, plan: undefined, applying: false });
+    const partial = narrowed === true || sorted === true;
+    const shown = pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
     void asking
-      .preview(row, named, block)
+      .preview(row, named, block, shown)
       .catch(rejectedRead)
       .then((answer) => {
         if (current.current !== asked) {

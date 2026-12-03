@@ -286,6 +286,8 @@ DATA = {
     "RiskMatrixPoint.label": "a label",
     "RiskMatrixPoint.project_label": "a label",
     "ProvisionTask.label": "a label",
+    # The header a pasted block gives a column, read back as the user wrote it (US-3950/L1).
+    "PasteColumn.header": "a header",
 }
 # The objects the answers hold whose properties the contract does not close: the parameters of a
 # refusal, and of each field it refuses, which name its condition by codes and values, the ones

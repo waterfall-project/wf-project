@@ -3341,6 +3341,9 @@
     "BACKUP_FROM_NEWER_VERSION": "This backup comes from a newer version than the one installed: it cannot be restored.",
     "TASK_INTERRUPTED_BY_RESTORE": "The restoration interrupted this task, under way when the restored backup was taken: it does not resume.",
     "PASTE_TARGET_REMOVED": "The target of the paste disappeared in the meantime: nothing was pasted.",
+    "PASTE_ROW_NOT_SHOWN": "This row of the block falls after the rows shown, under a sort, a search or a filter: the end of the structure is not on the screen, and no row is created for it.",
+    "PASTE_KIND_NOT_SHOWN": "This copied row is of a kind the grid does not show: estimate lines alone cannot be pasted in the planning.",
+    "PASTE_SOURCE_UNKNOWN": "What was copied is not, or no longer, in this project: it cannot be pasted.",
     "WBS_ELEMENT_OUTSIDE_PROJECT": "The WBS element of the line is neither the code of the project nor that of one of its subprojects.",
     "AMBIGUOUS_TASK_LABEL": "This label is carried by several tasks: the report does not say which one it targets.",
     "TASK_TREE_IMAGE_TOO_LARGE": "The image of the task tree would exceed one hundred million pixels: nothing was drawn. Choose a shallower level."
@@ -3933,6 +3936,20 @@
       "kind": {
         "amendment": "Amendment"
       }
+    },
+    "PasteMode": {
+      "replace": "Replace",
+      "insert": "Insert"
+    },
+    "PasteGrid": {
+      "planning": "Planning",
+      "estimate": "Estimate",
+      "remaining": "Remaining to commit"
+    },
+    "PasteIgnoredColumn": {
+      "unknown": "Unknown column",
+      "computed": "Computed column",
+      "not_carried": "Column the paste does not carry"
     },
     "UndoneKind": {
       "cell": "Cell edit",

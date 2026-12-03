@@ -505,6 +505,23 @@ from waterfall.core.planning.interface.paste import (
     preview_paste as preview_paste,
 )
 
+# ``paste_shown`` (US-3950/L1): what the grid of a paste shows, what its plan tells of the columns.
+from waterfall.core.planning.interface.paste_shown import (
+    CopiedRows as CopiedRows,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    MatchedColumn as MatchedColumn,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PasteMatching as PasteMatching,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PasteShown as PasteShown,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    ShownColumn as ShownColumn,
+)
+
 # ``physical_progress`` (US-1660/L3; US-1680): the physical progress of the summary tasks.
 from waterfall.core.planning.interface.physical_progress import (
     PhysicalProgress as PhysicalProgress,

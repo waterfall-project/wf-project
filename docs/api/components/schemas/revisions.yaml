@@ -1134,8 +1134,8 @@ EditableField:
 NodeColumn:
   type: string
   description: >-
-    Column of a grid of the structure, named as `sort_by` of `listNodes` and
-    `PastePreview.target_column` name it: the
+    Column of a grid of the structure, named as `sort_by` of `listNodes`,
+    `PastePreview.target_column` and `PastePreview.shown_columns` name it: the
     columns of the planning grid (WF-PLA-0080), then those of the estimate grid and of
     the remaining-to-commit grid (WF-DEV-0050, WF-RAE-0040), each in the order in which its
     grid presents them: from `label` to `work_breakdown`, the task's columns — after the
@@ -1150,8 +1150,9 @@ NodeColumn:
     the first and the re-estimated one (WF-DEV-0050), the remaining-to-commit grid the
     budgeted and the re-estimated, and, at the previous remaining to commit, the figures then
     the re-estimated amount (WF-RAE-0040).
-    It is in this order that a paste fills the columns that follow the targeted column
-    (`PastePreview.target_column`, WF-IHM-0050). Only the estimate and remaining-to-commit
+    It is the enumeration of the columns and the order of none of the grids a user arranges: a
+    paste fills the columns as its grid shows them (`PastePreview.shown_columns`, WF-IHM-0050,
+    #200, #5588). Only the estimate and remaining-to-commit
     grids sort, by the line's columns: the planning grid sorts none
     (`sort_by`, WF-IHM-0060).
   enum:
@@ -2550,20 +2551,25 @@ UndoneKind:
 
 PastePreview:
   type: object
-  required: [target_node_id, target_column, rows]
+  required: [mode, grid, language, shown_columns, target_node_id, target_column, rows]
   description: >-
-    Block pasted from a spreadsheet, on the targeted cell: the node and its column. The preview
-    tells what will be written and what will be refused, with the reason for each refusal;
-    nothing is written without confirmation, and the confirmation writes the valid rows, never
-    the refused rows (WF-IHM-0050).
+    Block pasted on the active cell of a grid — the node and its column —, with what the grid
+    shows: the service judges the block against it, never against an order the user does not see
+    (#3339, #5585). The preview tells what will be written and what will be refused, with the
+    reason for each refusal; nothing is written without confirmation, and the confirmation writes
+    the valid rows, never the refused rows (WF-IHM-0050). The cells are read in `language`, as
+    the same texts typed in the grid (WF-INTF-0180, #4435).
 
-    The first column of the block fills `target_column`; each of the following ones fills the
-    next column of the targeted node's facet, in the order of `NodeColumn` — for an
-    estimate line pasted on its label: the category, the role, the quantity, the effort,
-    the unit disbursement, the subproject, the payment delay; for a task: the
-    description, the mode, the duration, the start, the finish. Each row of the block writes the
-    grid row at the same distance below the targeted node, in outline order; a row that falls
-    beyond the last node of the structure creates one (below). On a differential,
+    In replacing (`mode` at `replace`), the first column of the block fills `target_column`, and
+    each of the following ones the next column of `shown_columns` — the order on the screen,
+    whatever the user has hidden or moved (WF-IHM-0060); a column the grid does not show is never
+    filled, and the order of `NodeColumn` decides nothing (#200). Each row of the block writes the
+    node of `target_rows` at the same distance from the active row, in the order shown: a node the
+    grid does not show — of another kind, folded, set aside by a search or a filter — is never
+    written. A row past the last of `target_rows` creates a node at the end of the structure
+    (below), unless `partial_reading` is true: the end of the structure is then not on the screen,
+    and the row is refused, alone, with `PASTE_ROW_NOT_SHOWN`, `column` absent (`PasteRejection`).
+    On a differential,
     the nodes it removes, which its read returns in their place as read-only (`NodeDifference`),
     do not count: the paste skips them, without refusal, and the block row that would have fallen
     on one of them writes the next node that is not removed, the following block rows the nodes
@@ -2584,33 +2590,90 @@ PastePreview:
     with `SUBPROJECT_HAS_ACTUAL_COSTS` (`PasteRejection`); any column of a line of
     the main structure whose task is completed, which accepts none, with
     `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `task_not_completed`, the line not
-    being written (WF-RAE-0040; F-01, #1766). A block wider than the
-    columns of the facet from the targeted column onwards is refused with 422 (`PASTE_TOO_WIDE`,
-    `params.max_columns`).
+    being written (WF-RAE-0040; F-01, #1766). A block without headers wider than the columns of
+    `shown_columns` from the targeted column onwards is refused with 422 (`PASTE_TOO_WIDE`,
+    `params.max_columns`). The plan says which column of the grid each column of the block fills
+    (`PastePlan.columns`).
 
-    The block has no limit of height but the size of the request (413): a row that falls beyond
-    the last node of the structure, in outline order, creates a node, which `PastePlan.created`
-    counts — a sibling of that last node, the anchor, whether its own row is written or refused:
-    under the same parent, ranked after it in the order of the block, of the kind of the targeted
-    node, a task pasted from a task, an estimate line pasted from a line (decision of the user of
-    2026-11-08, #2559; the creation of an estimate line by a paste is served once the estimate
-    exists (EP-07), the service creating tasks alone until then). Its label is required: a row
-    whose `label` cell is empty or absent — the
+    The block has no limit of height but the size of the request (413): in replacing, a row past
+    the last of `target_rows`, outside a partial reading, creates a node, which `PastePlan.created`
+    counts — a sibling of the last node of the structure, the anchor, whether its own row is
+    written or refused: under the same parent, ranked after it in the order of the block, of the
+    kind of the targeted node, a task pasted from a task, an estimate line pasted from a line
+    (decision of the user of 2026-11-08, #2559, kept by the author on 2026-12-03, as MS Project
+    does). Its label is required: a row whose `label` cell is empty or absent — the
     block not starting at the `label` column, the only one before the others — is refused with
     `VALIDATION_FAILED`, `column` at `label`, and nothing is created for it. Its other cells
     first take the values of a creation (`createNode`: for a task, the automatic mode, one day,
-    no predecessor; WF-DEV-0050), then are judged in the order of `NodeColumn` with the refusals
+    no predecessor; WF-DEV-0050), then are judged in the order of the block with the refusals
     of an entry, as the cells of an existing node are; a row one of whose cells is refused is
     refused whole, and nothing is created for it. An estimate line created is placed under the task
     that bears the last node (its parent): with no task to bear it, as when the last node is a
     task at the root, the whole row is refused with `UNKNOWN_TASK`, `column` null
     (`PasteRejection`). A task row whose anchor is under a milestone is
     refused with `MILESTONE_HAS_NO_SUBTASK` (`PasteRejection`).
+
+    In inserting (`mode` at `insert`), each row of the block creates a node below the active row,
+    of the kind the grid enters — tasks in `planning`, estimate lines in `estimate` and
+    `remaining` (decision of the author of 2026-12-03, which goes back on #2559 for the
+    insertion). A first row read as headers matches the columns of the block to those of the grid
+    by their headers, shown or of the export of the grid, a column unknown, computed or not
+    carried by the paste being ignored and named (`PastePlan.headers`, `PastePlan.columns`). Rows
+    copied from a grid (`source`) are copied whole, the nodes of the source and not their text:
+    subordinates, estimate lines and the links between the nodes copied; the links that leave the
+    block and the provision lines of a risk are not copied (`PastePlan.dropped`). A row copied
+    whose kind the grid does not show — estimate lines alone pasted in the planning — is refused
+    with `PASTE_KIND_NOT_SHOWN`, a node the source no longer holds with `PASTE_SOURCE_UNKNOWN`
+    (`PasteRejection`, `column` absent); a source that is not, or no longer, of the project, with
+    422 `PASTE_SOURCE_UNKNOWN`.
   properties:
-    target_node_id: { $ref: ../common.yaml#/Uuid }
+    mode:
+      allOf: [{ $ref: '#/PasteMode' }]
+      description: Replace the values of the rows shown from the active row, or insert below it.
+    grid:
+      allOf: [{ $ref: '#/PasteGrid' }]
+      description: >-
+        The grid that pastes: the kinds it shows, the export whose headers are recognised, and
+        what the columns of the quantities of a line are worth — the estimate in `estimate`, the
+        re-estimated remaining in `remaining`, which the same `NodeColumn` name.
+    language:
+      allOf: [{ $ref: ../common.yaml#/Language }]
+      description: >-
+        The language of the user as the front resolved it, in which the cells are read: by
+        exception to an API that localises nothing, for the reading of a paste alone (#4435).
+    shown_columns:
+      type: array
+      minItems: 1
+      description: >-
+        The columns the grid shows, in their order on the screen, each with its header as
+        displayed; the header of a hidden column is not known.
+      items: { $ref: '#/PasteShownColumn' }
+    target_rows:
+      type: array
+      description: >-
+        In replacing, the nodes shown from the active row, it first, in the order shown, as many
+        as the block has rows at most; absent in inserting.
+      items: { $ref: ../common.yaml#/Uuid }
+    partial_reading:
+      type: boolean
+      default: false
+      description: >-
+        The grid shows a part of the structure only, or in another order: a sort, a search, a
+        filter. Its end not being on the screen, a paste in replacing creates nothing.
+    source:
+      allOf: [{ $ref: '#/PasteSource' }]
+      description: >-
+        For rows copied from a grid of the same project: what was copied. `rows` then carries
+        their text, which the `replace` mode alone uses.
+    target_node_id:
+      allOf: [{ $ref: ../common.yaml#/Uuid }]
+      description: >-
+        The node of the active cell, from which a block without headers starts and below which a
+        block is inserted.
     target_column:
       allOf: [{ $ref: '#/NodeColumn' }]
-      description: The column of the targeted cell, which the first column of the block fills.
+      description: >-
+        The column of the active cell, which the first column of a block without headers fills.
     rows:
       type: array
       minItems: 1
@@ -2618,9 +2681,48 @@ PastePreview:
         type: array
         items: { type: string }
 
+PasteMode:
+  type: string
+  enum: [replace, insert]
+  description: >-
+    How a block is pasted (WF-IHM-0050): replacing the values of the rows shown from the active
+    row, or inserting new rows below it.
+
+PasteGrid:
+  type: string
+  enum: [planning, estimate, remaining]
+  description: >-
+    The grid a block is pasted in: the planning (WF-PLA-0080), the estimate (WF-DEV-0050), the
+    remaining to commit (WF-RAE-0040).
+
+PasteShownColumn:
+  type: object
+  required: [column, header]
+  description: A column a grid shows, with its header as displayed.
+  properties:
+    column: { $ref: '#/NodeColumn' }
+    header:
+      type: string
+      description: The header of the column as the grid displays it, in the language of the user.
+
+PasteSource:
+  type: object
+  required: [revision_id, structure_id, node_ids]
+  description: >-
+    The rows copied from a grid (WF-IHM-0180): the revision — any of the project, marked
+    included —, the structure — main, differential, own estimate of a risk —, and the nodes
+    copied, in the order of the copy. The nodes are read at the paste, not at the copy.
+  properties:
+    revision_id: { $ref: ../common.yaml#/Uuid }
+    structure_id: { $ref: ../common.yaml#/Uuid }
+    node_ids:
+      type: array
+      minItems: 1
+      items: { $ref: ../common.yaml#/Uuid }
+
 PastePlan:
   type: object
-  required: [paste_id, accepted, created, rejected]
+  required: [paste_id, accepted, created, rejected, headers, columns, dropped]
   description: >-
     What a paste will write and what it will refuse, each refusal with its reason and, when it
     concerns a cell, its column (WF-IHM-0050). A block row one of whose cells is
@@ -2643,6 +2745,8 @@ PastePlan:
         The number of accepted block rows (`accepted`) that fall beyond the last node of the
         structure, and for each of which the confirmation will create a node, a sibling of that
         last node (`PastePreview`, #2559); `0` when the block ends on the last node or above it.
+        In inserting, every accepted row creates its node, and `created` counts the nodes
+        created, the subordinates and the lines of rows copied from a grid included.
         A refused row is counted in neither.
     rejected:
       type: array
@@ -2650,6 +2754,60 @@ PastePlan:
         The refusals, in the order of the block rows then of the columns; a row refused by
         several cells appears for each of them.
       items: { $ref: '#/PasteRejection' }
+    headers:
+      type: boolean
+      description: >-
+        The first row of the block was read as headers, and is neither written nor counted: one
+        of its cells at least is a known header — shown, or of the export of the grid —, and none
+        reads as a number or a date, the comparison ignoring case and spaces (#5586).
+    columns:
+      type: array
+      description: >-
+        For each column of the block, in its order, the column of the grid it fills or the
+        reason it is set aside, which the preview tells before any write (WF-IHM-0050, #5586).
+        Empty for rows copied from a grid and pasted in inserting, which copy the nodes and not
+        their text (`PastePreview.source`).
+      items: { $ref: '#/PasteColumn' }
+    dropped:
+      allOf: [{ $ref: '#/PasteDropped' }]
+      description: What rows copied from a grid leave behind; zero for any other block.
+
+PasteColumn:
+  type: object
+  description: >-
+    A column of a pasted block (`PastePlan.columns`): the column of the grid it fills; or,
+    `ignored` saying why, the column its header names and that the paste does not fill —
+    computed, or not carried by the paste, like the predecessors and the actual start and
+    completion dates —, `column` absent for a header the grid does not know, that of a hidden
+    column included. A column set aside refuses no row: it is named, its cells written nowhere.
+  properties:
+    column: { $ref: '#/NodeColumn' }
+    header:
+      type: string
+      description: The header the first row of the block gives the column, when it was read so.
+    ignored: { $ref: '#/PasteIgnoredColumn' }
+
+PasteIgnoredColumn:
+  type: string
+  enum: [unknown, computed, not_carried]
+  description: >-
+    Why a column of a block is set aside: its header is no column the grid shows nor of its
+    export, the column is computed, or no write of a paste carries it (#5586).
+
+PasteDropped:
+  type: object
+  required: [links, provision_lines]
+  description: >-
+    What a copy of rows from a grid does not carry over (WF-IHM-0180, #5586).
+  properties:
+    links:
+      type: integer
+      minimum: 0
+      description: The links between a node copied and a node outside the copy, not recreated.
+    provision_lines:
+      type: integer
+      minimum: 0
+      description: The provision lines of a risk (WF-RIS-0010) the copy holds, not copied.
 
 PasteRejection:
   type: object
@@ -2697,6 +2855,10 @@ PasteRejection:
     being reopened first from the Kanban, and the line is not written; an empty cell writes
     nothing and is not refused. On a differential, such a line is pasted like any other,
     the amendment re-budgeting it (WF-RAE-0040, WF-REV-0050; F-01, #1766).
+    A row is refused whole, `column` absent, past the rows shown of a partial reading
+    (`PASTE_ROW_NOT_SHOWN`), copied from a grid with a kind the grid that pastes does not show
+    (`PASTE_KIND_NOT_SHOWN`), or copied from a node its source no longer holds
+    (`PASTE_SOURCE_UNKNOWN`) (`PastePreview`; #5587).
   properties:
     row:
       type: integer

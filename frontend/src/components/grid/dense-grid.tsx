@@ -593,6 +593,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     scroller,
     answered: writes.rows,
     narrowed: isNarrowed(narrowing),
+    sorted: query.sort !== undefined,
+    heading: (column) => headingOf(column, (key) => t(`columns.${key}`)),
     writing,
     // The confirmation waits for any other write of the screen, as its gestures do (#1224).
     busy: busyOf(commands, readingCells),

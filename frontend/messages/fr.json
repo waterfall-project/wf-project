@@ -3341,6 +3341,9 @@
     "BACKUP_FROM_NEWER_VERSION": "Cette sauvegarde vient d’une version plus récente que celle installée : elle ne se restaure pas.",
     "TASK_INTERRUPTED_BY_RESTORE": "La restauration a interrompu cette tâche, en cours au moment de la sauvegarde restaurée : elle ne reprend pas.",
     "PASTE_TARGET_REMOVED": "La cible du collage a disparu entre-temps : rien n’a été collé.",
+    "PASTE_ROW_NOT_SHOWN": "Cette ligne du bloc tombe après les lignes affichées, sous un tri, une recherche ou un filtre : la fin de la structure n’est pas à l’écran, et aucune ligne n’est créée pour elle.",
+    "PASTE_KIND_NOT_SHOWN": "Cette ligne copiée est d’un genre que la grille n’affiche pas : des lignes de devis seules ne se collent pas dans le planning.",
+    "PASTE_SOURCE_UNKNOWN": "Ce qui a été copié n’est pas, ou plus, dans ce projet : cela ne se colle pas.",
     "WBS_ELEMENT_OUTSIDE_PROJECT": "L’élément d’OTP de la ligne n’est ni le code du projet ni celui de l’un de ses sous-projets.",
     "AMBIGUOUS_TASK_LABEL": "Ce libellé est porté par plusieurs tâches : le compte rendu ne dit pas laquelle il vise.",
     "TASK_TREE_IMAGE_TOO_LARGE": "L’image de l’arborescence de tâches dépasserait cent millions de pixels : rien n’a été dessiné. Choisissez un niveau moins profond."
@@ -3933,6 +3936,20 @@
       "kind": {
         "amendment": "Avenant"
       }
+    },
+    "PasteMode": {
+      "replace": "Remplacer",
+      "insert": "Insérer"
+    },
+    "PasteGrid": {
+      "planning": "Planning",
+      "estimate": "Devis",
+      "remaining": "Reste à engager"
+    },
+    "PasteIgnoredColumn": {
+      "unknown": "Colonne inconnue",
+      "computed": "Colonne calculée",
+      "not_carried": "Colonne que le collage ne porte pas"
     },
     "UndoneKind": {
       "cell": "Cellule modifiée",
