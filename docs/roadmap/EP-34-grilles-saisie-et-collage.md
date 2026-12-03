@@ -156,6 +156,24 @@ ajouté) :
 - #5591 — l'e2e de « Précédent » vérifie une seconde fois que la grille est restée montée : par
   US-3920/L2 #5453 s'il touche `planning-service.spec.ts`, sinon clos comme accepté.
 
+Constats de la livraison tranchés par l'auteur le 2026-12-03, avant la fusion dans `main` (deux
+lots ajoutés) :
+
+- US-3910/L3b #5618 — #5605 (majeur) : après une relecture qui déplace la ligne focalisée, la
+  cellule active reste à l'ancien index et les touches agissent sur une autre ligne ; elle suit la
+  clé de la ligne qui a le focus. Le même lot garde une saisie valide quittée au clic pendant une
+  relecture (#5607), garde la composition dans le sélecteur (#5608), ajoute les tests de l'abandon
+  au flou (#5610), prouve que la structure relit les cartes avant de la corriger (#5612), reprend
+  les trois mineurs de #5613, fait citer `[US-3940]` aux tests de #3901 et #4777, et prouve contre
+  le service la saisie d'un frère décalé par un déplacement ;
+- US-3940b #5619 — l'instabilité #5471 (« not found » du miroir ghcr.io), vue une seconde fois dans
+  la file d'`epic/EP-34` : `wftools.retried` la rejoue aussi ;
+- acceptés sans code : #5602 (une levée de filtre jamais partie, rare, documentée dans `lift`) et
+  #5603 (une écriture qui viole le type `Promise<WriteAnswer>`).
+
+Ensuite, la reprise de `main`, un `make check BASE=origin/main` dont le code de sortie est gardé, et
+la PR d'`epic/EP-34` vers `main`, fusionnée par une personne.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration : la saisie en grille est du front,
@@ -350,7 +368,7 @@ retenue par `heldClick`).
 
 ## US-3910 — Un menu de cellule ou une saisie pendant une relecture n'agit jamais sur une autre ligne ni avec une version périmée
 
-- **statut** : fini
+- **statut** : en cours
 - **exigences** : aucune
 - **opérations** : `moveNodes`, `undoLastChange`, `redoLastUndo`, `updateTaskFacet`, `deleteNode`
 - **issue** : 5445
@@ -440,7 +458,7 @@ morte dépend de la plate-forme. La touche décimale du pavé est faite (EP-37, 
 
 ## US-3940 — Le repli et la recherche d'une grille ne bouclent pas, et l'infobulle de base reste ouverte
 
-- **statut** : fini
+- **statut** : en cours
 - **exigences** : aucune
 - **opérations** : `listNodes`
 - **issue** : 5448
