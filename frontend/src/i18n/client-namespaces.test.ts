@@ -9,7 +9,8 @@
  * What is read: every module that runs in the browser — a module `"use client"`, and every module
  * it imports, a value at least, or loads by `import()`, as far as the imports go —, tests and their
  * helpers left out. A module without directive that a client module imports runs in the browser
- * too; a server component, which reads the catalogue on the server (`request.ts`), is not read.
+ * too; a server component, which reads the catalogue on the server (`request.ts`), is not read, nor
+ * a module of server actions (`"use server"`), of which the browser gets references alone.
  *
  * In it, the namespace of each reading of the catalogue:
  * - `useTranslations("ns.sub")`, `createTranslator({ namespace })`: the first segment of the
@@ -93,17 +94,22 @@ function parsed(path: string): ts.SourceFile {
   return file;
 }
 
-/** Whether a module opens on `"use client"`, among the directives of its prologue. */
-function isClient(file: ts.SourceFile): boolean {
+/** Whether a module opens on a directive, among those of its prologue. */
+function opensOn(file: ts.SourceFile, directive: "use client" | "use server"): boolean {
   for (const statement of file.statements) {
     if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) {
       return false;
     }
-    if (statement.expression.text === "use client") {
+    if (statement.expression.text === directive) {
       return true;
     }
   }
   return false;
+}
+
+/** Whether a module opens on `"use client"`. */
+function isClient(file: ts.SourceFile): boolean {
+  return opensOn(file, "use client");
 }
 
 /** The module of the front a specifier names, if it names one: by `@/` or by a relative path. */
@@ -185,7 +191,9 @@ function clientModules(): string[] {
   for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
     for (const specifier of specifiers(parsed(path))) {
       const target = resolved(specifier, path);
-      if (target !== undefined && !reached.has(target)) {
+      // A module of server actions reaches the browser as references alone: what it renders, the
+      // cards of the indicators among them (US-3920), reads the catalogue on the server.
+      if (target !== undefined && !reached.has(target) && !opensOn(parsed(target), "use server")) {
         reached.add(target);
         pending.push(target);
       }
