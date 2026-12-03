@@ -126,7 +126,6 @@ import {
   useComparedReread,
 } from "./dense-grid-parts";
 import { useGridPaste } from "./paste";
-import { useReadOnReturn } from "./return-reading";
 import { PasteAppliedNotice, PasteDialog, UnshownNotice } from "./paste-dialog";
 import { TotalsRow } from "./totals-row";
 import { PendingAddress, usePendingAddress } from "./pending-address";
@@ -134,6 +133,7 @@ import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning"
 import { useRootFontSize, useRowWindow } from "./row-window";
 import { restOf, stretchedColumn, tableWidth } from "./table-width";
 import { type GridQuery, type GridSort, searchHref, sortHref } from "./query";
+import { useReadOnReturn } from "./return-reading";
 import { SelectionNotes, useRowSelection } from "./row-selection";
 import {
   isBarOpen,

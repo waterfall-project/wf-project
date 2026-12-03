@@ -492,7 +492,9 @@ test("shows the values entered after a link followed and the way back by « Pré
   ).toContainText("4");
   await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
 
-  // The next entry is written from the counter the earlier ones advanced: not refused as stale.
+  // The next entry is written from the counter the earlier ones advanced: not refused as stale. The
+  // proof is the page read anew at the end, which shows the label only if the service wrote it: the
+  // server action answers 200 even when the API refused, and the absence of an alert says little.
   await enter(5, "Installation et essais", at.label, "Libellé", "Installation finale");
   await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);

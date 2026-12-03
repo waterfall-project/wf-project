@@ -3,18 +3,25 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { forgetTraversals, useReadOnReturn } from "./return-reading";
-
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+/** The hook of a module read afresh: no traversal noted by an earlier test. */
+let useReadOnReturn: () => void;
 
 function Grid() {
   useReadOnReturn();
   return null;
 }
 
-/** The traversal of the history, as the browser tells it. */
-function traverse() {
+/** A link followed: an entry of its own, pushed. */
+function follow(address: string) {
+  window.history.pushState(null, "", address);
+}
+
+/** The traversal of the history to an address, as the browser tells it: moved, then told. */
+function traverse(address: string) {
+  window.history.replaceState(null, "", address);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
@@ -23,21 +30,34 @@ function endTask() {
   vi.runOnlyPendingTimers();
 }
 
+/** The Navigation API of the browser, on the entry of this key. */
+function onEntry(key: string) {
+  Object.defineProperty(window, "navigation", {
+    configurable: true,
+    value: { currentEntry: { key } },
+  });
+}
+
 describe("the grid found again by the history", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     router.refresh.mockClear();
-    forgetTraversals();
+    vi.resetModules();
+    ({ useReadOnReturn } = await import("./return-reading"));
+    follow("/projects/p/planning");
   });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    Reflect.deleteProperty(window, "navigation");
   });
 
   it("reads its screen anew once, at the address it is at, when it was mounted within the traversal, before it was told [US-3920]", () => {
+    follow("/projects/p/estimate");
     // As React renders the page the router restores: within the listener of Next, ahead of ours.
+    window.history.replaceState(null, "", "/projects/p/planning");
     render(<Grid />);
-    traverse();
+    window.dispatchEvent(new PopStateEvent("popstate"));
     expect(router.refresh).not.toHaveBeenCalled();
     endTask();
     expect(router.refresh).toHaveBeenCalledTimes(1);
@@ -50,27 +70,78 @@ describe("the grid found again by the history", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("reads its screen anew when it was mounted within the traversal, after it was told [US-3920]", () => {
-    traverse();
+  it("reads its screen anew when it was mounted after the traversal was told, in the same task [US-3920]", () => {
+    traverse("/projects/p/planning");
     render(<Grid />);
     endTask();
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("reads nothing anew when it was mounted by a link, nor in a task after the traversal [US-3920]", () => {
+  // What is held when React renders the page restored after the task of the traversal (a
+  // transition, its scheduler, another engine): the grid still reads anew, once.
+  it("reads its screen anew when it was mounted in a task after that of the traversal [US-3920]", () => {
+    traverse("/projects/p/planning");
+    endTask();
+    endTask();
+    render(<Grid />);
+    expect(router.refresh).not.toHaveBeenCalled();
+    endTask();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads anew once for the screen when two grids of it are mounted by the traversal [US-3920]", () => {
+    traverse("/projects/p/planning");
+    render(
+      <>
+        <Grid />
+        <Grid />
+      </>,
+    );
+    endTask();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing anew when it was mounted by a link [US-3920]", () => {
     render(<Grid />);
     endTask();
     cleanup();
-    traverse();
-    endTask();
-    // A page the router had to fetch on the way back: mounted later, read anew already.
+    follow("/projects/p/estimate");
     render(<Grid />);
     endTask();
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it("reads its screen anew when the browser shows its page again from its cache, not when it shows it for the first time [US-3920]", () => {
+  it("reads nothing anew when a link was followed after the traversal, in the same task, and its grid mounted [US-3920]", () => {
+    traverse("/projects/p/planning");
+    follow("/projects/p/estimate");
     render(<Grid />);
+    endTask();
+    expect(router.refresh).not.toHaveBeenCalled();
+    // The traversal is spent by that grid: a link back to its address reads nothing anew either.
+    cleanup();
+    follow("/projects/p/planning");
+    render(<Grid />);
+    endTask();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("tells the entry by the key of the Navigation API, where the browser gives one: a link to the same address reads nothing anew [US-3920]", () => {
+    onEntry("traversed");
+    traverse("/projects/p/planning");
+    onEntry("pushed");
+    window.history.pushState(null, "", "/projects/p/planning");
+    render(<Grid />);
+    endTask();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("reads its screen anew when the browser shows its page again from its cache, once for two grids, not when it shows it for the first time [US-3920]", () => {
+    render(
+      <>
+        <Grid />
+        <Grid />
+      </>,
+    );
     endTask();
     const show = (persisted: boolean) => {
       const event = new Event("pageshow");

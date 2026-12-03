@@ -69,8 +69,12 @@ describe("what a write answers, as a grid reads it", () => {
 
   // [US-3920] (#4434, FGR-06): a write that lengthens a task past the date a manual successor keeps
   // answers the predecessor in `rescheduled` with the link it can no longer satisfy; the flag of
-  // the cell of the predecessors and that of the Gantt follow it without a reload. The row the
-  // schedule is laid over is a task of the witness: the example answers the schedule, not a read.
+  // the cell of the predecessors and that of the Gantt follow it without a reload. This proves the
+  // field reaches the row the grid shows; that the flags are drawn from the row's `link_conflicts`
+  // is the part of « names the link in conflict on the manual task and on its predecessor »
+  // (`planning.dom.test.tsx`) and « names the link in conflict in the bar of the manual task and in
+  // that of its predecessor » (`gantt/gantt.dom.test.tsx`). The row the schedule is laid over is a
+  // task of the witness: the example answers the schedule, not a read.
   it("lays the conflicting links a write answered over the task it rescheduled, and keeps them from a grid that reads none [US-3920]", () => {
     const conflicting = example("task_dates_conflicting") as NodesWritten;
     const answered = conflicting.rescheduled.find((each) => each.link_conflicts.length > 0);
