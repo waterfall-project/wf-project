@@ -10,14 +10,14 @@ import type { Locale } from "@/i18n/locale";
 import { parsedEntry } from "./cell-values";
 import type { DurationUnit, EntryKind } from "./columns";
 
-type CorpusEntry = {
+interface CorpusEntry {
   readonly note: string;
   readonly text: string;
   readonly language: Locale;
   readonly kind: "decimal" | "money" | "integer" | "duration" | "date";
   readonly value?: string;
   readonly refused?: "notANumber" | "twoDecimals" | "notADuration" | "notADate";
-};
+}
 
 /** The corpus the back replays too (`backend/tests/test_cell_reading.py`). */
 const CORPUS = (
@@ -48,7 +48,8 @@ describe("the entries of the common corpus, read in the language of the user", (
 
   it.each(
     CORPUS.map(
-      (entry) => [`${entry.language} ${entry.kind} « ${entry.text} » (${entry.note})`, entry] as const,
+      (entry) =>
+        [`${entry.language} ${entry.kind} « ${entry.text} » (${entry.note})`, entry] as const,
     ),
   )("%s reads as the back reads it [WF-INTF-0180-A]", (_title, entry) => {
     const read = parsedEntry(kindOf(entry), entry.text, entry.language);
