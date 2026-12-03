@@ -481,6 +481,8 @@ export function useCellWrites<Row, Totals>(
       return;
     }
     done.current = false;
+    // The screen read anew brings the cards with it: none is left to ask once the comparison lifts.
+    cardsDone.current = false;
     if (latest.current.epoch !== at.epoch) {
       return;
     }

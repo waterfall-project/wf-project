@@ -1117,7 +1117,8 @@ par le rendu d'une action serveur, `readIndicatorCards`, qui lit `getEstimateInd
 `getRemainingIndicators` et rend les cartes comme la page (`indicatorCards`,
 `src/components/indicator-cards.tsx`) ; le curseur et les saisies en route restent. Ces cartes tiennent
 tant que la page montre la lecture sur laquelle elles ont été demandées (`anew` de `Streamed`) ; une
-action rejetée laisse les cartes telles qu'elles étaient. Une grille comparée relit son écran entier
+action rejetée laisse les cartes telles qu'elles étaient, sans trace : ce silence est voulu — la saisie
+suivante les redemande, et les écritures disent elles-mêmes leur issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
 (`router.refresh`), cartes comprises, et ne demande rien de plus. _Contrôle_ :
 `src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
 `e2e/remaining.spec.ts` contre le service.
@@ -6272,7 +6273,8 @@ arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
 deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
 `frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
-que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent), échoue
+que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent, hors un module d'actions serveur, `"use server"`,
+dont le navigateur ne reçoit que des références), échoue
 sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
 recensement.
 

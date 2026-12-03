@@ -13,7 +13,8 @@
  * The value of the context never changes: the grid tells the cards through a store of its own,
  * which nothing renders on (défaut n° 18 de `typescript.md`). The action leaves in the very call of
  * the grid, as the reading of its totals does, never in an effect after a render: a navigation
- * waiting for the writes then leaves after it, which it does not hold back (défaut n° 15).
+ * waiting for the writes then leaves after it, which it does not hold back (défaut n° 15; proved
+ * against the service by `e2e/entry.spec.ts`, a sort clicked after an entry, the action held).
  */
 "use client";
 
@@ -72,8 +73,9 @@ export function useAskCards(): (() => void) | undefined {
  * The cards of a screen: those the page streams (`Streamed`), and, once the grid asked, those the
  * server action renders, in their place as long as the page shows the reading they were asked
  * over. The last asked alone is taken. An action rejected — the API out of reach, a read refused
- * unexpectedly — leaves the cards as they were: the grid, which tells the outcome of its own
- * writes, asks again at the next write answered, and a page read anew brings them anyway.
+ * unexpectedly — leaves the cards as they were, without a trace, on purpose: the grid, which tells
+ * the outcome of its own writes, asks again at the next write answered, and a page read anew brings
+ * them anyway.
  */
 export function ReadCardsAnew({
   content,

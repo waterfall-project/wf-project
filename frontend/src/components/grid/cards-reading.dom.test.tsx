@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { type ReactElement, type ReactNode, Suspense } from "react";
@@ -10,7 +10,14 @@ import type { ApiClient } from "@/api/client";
 import { type EstimateIndicators, EstimateSummary } from "@/components/estimate/estimate-summary";
 import type { CardsSource } from "@/components/indicator-cards";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeClient, fakeClient, held } from "@/test/fixtures";
+import {
+  example,
+  type FakeClient,
+  fakeClient,
+  held,
+  type Problem,
+  unreachable,
+} from "@/test/fixtures";
 import { SHOWN } from "@/test/grid-preferences";
 import { estimateReference } from "@/test/reference";
 
@@ -37,6 +44,7 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const NO_QUERY: GridQuery<NodeSortColumn> = { sort: undefined, search: undefined, size: undefined };
+const NODES = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes";
 const LINE =
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/estimate-line";
 const STRUCTURE = {
@@ -204,6 +212,44 @@ describe("the cards of a screen read anew once the writes of its grid answered",
       expect(estimateCards()).toHaveTextContent(ANEW);
     });
     expect(action.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks the cards of a write the service refused no more than of one it could not send [US-3920]", async () => {
+    server.client = fakeClient({
+      [LINE]: { problem: example("estimate_line_without_hours") as Problem & { status: 422 } },
+    });
+    await mount(estimateScreen(Promise.resolve(cards("estimate_indicators"))));
+    cell(WIRING, "hours").focus();
+    await userEvent.keyboard("121{Enter}");
+    await screen.findByRole("alert");
+    expect(action.read).not.toHaveBeenCalled();
+  });
+
+  it("asks the cards of a write that is rejected no more [US-3920]", async () => {
+    server.client = unreachable();
+    await mount(estimateScreen(Promise.resolve(cards("estimate_indicators"))));
+    cell(WIRING, "hours").focus();
+    await userEvent.keyboard("121{Enter}");
+    await screen.findByRole("alert");
+    expect(action.read).not.toHaveBeenCalled();
+  });
+
+  it("asks the cards of a block pasted and applied [US-3920]", async () => {
+    server.client = fakeClient({
+      [`POST ${NODES}/paste-preview`]: "paste_plan",
+      [`POST ${NODES}/paste`]: "paste_applied",
+    });
+    await mount(estimateScreen(Promise.resolve(cards("estimate_indicators"))));
+    cell(WIRING, "label").focus();
+    await userEvent.paste("Étude\n");
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await userEvent.click(
+      await within(dialog).findByRole("button", { name: "Appliquer le collage" }),
+    );
+    await waitFor(() => {
+      expect(action.read).toHaveBeenCalledTimes(1);
+    });
+    expect(action.read).toHaveBeenCalledWith(SOURCE);
   });
 
   it("asks nothing of a grid compared to a base, which reads its whole screen anew, its cards with it [US-3920]", async () => {

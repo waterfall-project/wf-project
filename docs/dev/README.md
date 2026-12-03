@@ -1117,7 +1117,8 @@ are replaced by the rendering of a server action, `readIndicatorCards`, which re
 `getEstimateIndicators` or `getRemainingIndicators` and renders the cards as the page does
 (`indicatorCards`, `src/components/indicator-cards.tsx`); the cursor and the entries under way
 stay. These cards hold as long as the page shows the reading they were asked over (`anew` of
-`Streamed`); a rejected action leaves the cards as they were. A compared grid reads its whole
+`Streamed`); a rejected action leaves the cards as they were, without a trace: this silence is meant — the next
+entry asks them again, and the writes tell their own outcome, which the cards need not repeat. A compared grid reads its whole
 screen anew (`router.refresh`), cards included, and asks nothing more. _Check_:
 `src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
 `e2e/remaining.spec.ts` against the service.
@@ -6139,7 +6140,8 @@ no enumeration is written inline, apart from `sort_by` and the probes. It requir
 two catalogues, and names each key that is missing and the catalogue that carries it; `make
 test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
 TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
-import), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
+import, except a module of server actions, `"use server"`, of which the browser gets references
+alone), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
 not that census.
 
 ## Visual identity
