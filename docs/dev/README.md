@@ -2576,14 +2576,15 @@ answered: a gesture started in between would go from the neighbours of before (U
 set in the transition of the reading, which React commits with the tree read anew, lifts the count,
 whether the reading changes anything or not; and the version the structure reached
 (`written.structure_lock_version`) is told to the account for the next write; `remaining_depth` is
-said with the success, in an announced region (`grid.undo.done.undo` and `grid.undo.done.redo`:
-« Change undone. 3 changes left to undo. »). A refusal is said like any refusal, by `OutcomeNotice` above the grid, its sentence taken from the catalogue by its
-code and its parameters: `UNDO_CONFLICT` names the object taken up since (`conflicting_object_label`),
+said with the success, in an announced region (`grid.undo.done.undo` and `grid.undo.done.redo`: «
+Change undone. 3 changes left to undo. »). A refusal is said like any refusal, by `OutcomeNotice`
+above the grid, its sentence taken from the catalogue by its code and its parameters:
+`UNDO_CONFLICT` names the object taken up since (`conflicting_object_label`),
 `STATE_FORBIDS_OPERATION` the condition that is missing (`undo_history_not_empty`,
 `redo_history_not_empty`, `restored_subproject_exists`), `SESSION_ID_MISSING` a token without a
-sign-in session. It stays said until it is closed or the next command leaves. Success is played against the
-service (`e2e/undo.spec.ts`, fifty inputs undone then redone through the grid, `@shared`), refusals
-and the announcement of success on the examples (`undo-wired.dom.test.tsx`).
+sign-in session. It stays said until it is closed or the next command leaves. Success is played
+against the service (`e2e/undo.spec.ts`, fifty inputs undone then redone through the grid,
+`@shared`), refusals and the announcement of success on the examples (`undo-wired.dom.test.tsx`).
 
 **The estimate.** The estimate grid receives `undoable` like the planning grid, where the structure read
 lists `edit_estimate` available (EP-07, US-1450/L3): fifty inputs of a line are undone then redone
