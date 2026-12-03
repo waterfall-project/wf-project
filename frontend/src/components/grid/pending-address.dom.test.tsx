@@ -3,19 +3,22 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { gestureBegun, holdNavigation } from "@/navigation/held-writes";
+import { pick } from "@/test/check-menu";
 import { example, fakeClient } from "@/test/fixtures";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
+import { ListPages } from "./list-pages";
 import type { NodeList, NodeSortColumn } from "./nodes";
 import { PendingAddress, usePendingAddress } from "./pending-address";
 import type { GridQuery } from "./query";
+import { ValuesFilter } from "./values-filter";
 
 // The server of Next, as far as the grid needs it: the fake back behind serverClient, which the
 // server action recording the settings calls; the router, whose address a sort or a search
@@ -215,6 +218,10 @@ describe("the navigations held while a write of the screen answers (FGR-04)", ()
   });
 
   it("does not leave once « Précédent » showed another address meanwhile [US-3900]", async () => {
+    // The address is changed here at once, as « Précédent » ends; the router of Next 16.4 keeps the
+    // screen left shown while the navigation it awaits in a transition (`startTransition(async …)`)
+    // is held, and shows the entry traversed to only once it settles. This test proves the guard
+    // on the address shown, not that order, which no path of the browser plays.
     const answer = written();
     const { showAt } = choicesAt("old=1");
     await userEvent.click(screen.getByRole("button", { name: "x" }));
@@ -231,6 +238,123 @@ describe("the navigations held while a write of the screen answers (FGR-04)", ()
     await answer(true);
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it("leaves once the part that asked it is gone, the screen still there [US-3900]", async () => {
+    const answer = written();
+    page.search = "";
+    /** The filter in a menu that closes as a value is chosen, the screen sharing the address. */
+    function Menu() {
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <div
+          onClickCapture={() => {
+            queueMicrotask(() => {
+              setOpen(false);
+            });
+          }}
+        >
+          <Choices />
+        </div>
+      ) : (
+        <p>closed</p>
+      );
+    }
+    render(
+      <PendingAddress>
+        <Menu />
+      </PendingAddress>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "x" }));
+    expect(screen.getByText("closed")).toBeVisible();
+    await answer(true);
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/k?x=1", { scroll: false });
+  });
+
+  it("keeps an entry typed while the search sent is held, once the search leaves and arrives [US-3900]", async () => {
+    const answer = written();
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    await userEvent.type(field(), "ue");
+    expect(router.push).not.toHaveBeenCalled();
+    await answer(true);
+    expect(lastAsked()).toEqual({ search: "rev" });
+    showAt("search=rev");
+    expect(field()).toHaveValue("revue");
+  });
+
+  it("keeps an entry typed while a sort is held behind the search sent, once both arrive [US-3900]", async () => {
+    const answer = written();
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    await userEvent.click(
+      within(screen.getByRole("columnheader", { name: /réf\./ })).getByRole("button"),
+    );
+    await userEvent.type(field(), "ue");
+    await answer(true);
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(lastAsked()).toEqual({ search: "rev", sort_by: "base_amount", sort_order: "asc" });
+    showAt(new URLSearchParams(lastAsked()).toString());
+    expect(field()).toHaveValue("revue");
+  });
+
+  it("keeps nothing asked of a search held and refused: an entry typed meanwhile is forgotten once the address changes otherwise [US-3900]", async () => {
+    const answer = written();
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    await userEvent.type(field(), "ue");
+    await answer(false);
+    expect(router.push).not.toHaveBeenCalled();
+    // « Suivant » to an address of that same search, which no navigation of the screen brought:
+    // it shows its own search, not the entry.
+    showAt("search=rev");
+    expect(field()).toHaveValue("rev");
+  });
+
+  it.each([
+    {
+      gesture: "a filter",
+      control: () => (
+        <ValuesFilter
+          name="states"
+          label="État"
+          every="Tous les états"
+          values={["identified", "closed"].map((state) => ({ value: state, text: state }))}
+          chosen={[]}
+          exhaustive
+        />
+      ),
+      make: () => pick("État", "closed"),
+      asked: "/projects/p/revisions/r?states=closed",
+    },
+    {
+      gesture: "a change of page",
+      control: () => (
+        <ListPages
+          list={{ page: "offset", size: "limit", reads: ["offset", "limit"] }}
+          title="Lignes"
+          page={{ offset: 0, limit: 50, total: 120 }}
+          shown={50}
+        />
+      ),
+      make: () => userEvent.click(screen.getByRole("link", { name: "Suivant, Lignes" })),
+      asked: "/projects/p/revisions/r?offset=50",
+    },
+  ])(
+    "waits for the write under way before $gesture navigates [US-3900]",
+    async ({ control, make, asked }) => {
+      const answer = written();
+      page.search = "";
+      render(
+        <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+          <PendingAddress>{control()}</PendingAddress>
+        </NextIntlClientProvider>,
+      );
+      await make();
+      expect(router.push).not.toHaveBeenCalled();
+      await answer(true);
+      expect(router.push).toHaveBeenCalledExactlyOnceWith(asked, { scroll: false });
+    },
+  );
 
   it("goes at once when no write is under way [US-3900]", async () => {
     gestureBegun();

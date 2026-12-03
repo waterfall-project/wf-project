@@ -405,7 +405,7 @@ test("enters the cells of a line of the estimate against the service, the amount
   await expect(cellAt(again, 1, at.reference)).toHaveText(/4\s000,00\s€/);
 });
 
-test("sorts once the quantity entered is written, the line read sorted carrying the version of the write, so that the next entry of the line is not refused as stale @shared [US-3900]", async ({
+test("sorts once the quantity entered is written, the line read sorted carrying the version of the write, so that the next entry of the line is not refused as stale (FGR-04) @shared [US-3900]", async ({
   page,
   browser,
   request,
