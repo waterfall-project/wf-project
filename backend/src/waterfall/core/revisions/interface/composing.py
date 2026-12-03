@@ -53,21 +53,25 @@ if TYPE_CHECKING:
     from waterfall.platform.audit import Act
 
 
-def recomposition_judged(session: Session, structure: tuple[UUID, UUID, UUID]) -> None:
+def recomposition_judged(
+    session: Session, structure: tuple[UUID, UUID, UUID], running: UUID | None = None
+) -> None:
     """Refuse the recomposition of a structure by the first condition its command lacks.
 
     ``structure`` is the project, the revision and the structure the path names: 404 for a revision
     or a structure that is not of them, a base included; then 409, ``recompose_conditions``. Only
     the own estimate of a risk not occurred, pruned, in the current revision is recomposed.
+    ``running`` the background task that recomposes it, which is not counted: the occurrence that
+    opens the revision (EP-30, "La survenance").
     """
-    state, _, _ = judged_structure(session, structure)
+    state, _, _ = judged_structure(session, structure, running)
     missing = recompose_conditions(state)
     if missing:
         raise refuse(missing[0])
 
 
 def open_recomposition(
-    session: Session, structure: tuple[UUID, UUID, UUID], act: Act
+    session: Session, structure: tuple[UUID, UUID, UUID], act: Act, running: UUID | None = None
 ) -> OwnEstimateComposing:
     """Judge the recomposition again, create the base of the own estimate, make it whole; give it.
 
@@ -76,7 +80,7 @@ def open_recomposition(
     main structure of the current revision; what it abandoned is handed to the parts, and deleted.
     """
     project_id, revision_id, structure_id = structure
-    recomposition_judged(session, structure)
+    recomposition_judged(session, structure, running)
     source = pruned_against(session, project_id, structure_id)
     own = session.scalars(
         select(CostStructure).where(

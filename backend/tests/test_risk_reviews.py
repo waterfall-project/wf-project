@@ -441,9 +441,6 @@ def test_the_history_of_a_risk_read_in_a_marked_revision_stops_at_its_marking(
     risk = risks.declared_costed()
     first = risks.reviewed(risk, probability="0.4")
     mark(project.stage, {"revision_id": str(project.revision_id)})
-    # The revision that follows opened, its own estimate, pruned by the marking, recomposed as the
-    # screen does before a review: a review that would open it itself finds it pruned (US-3070/L5).
-    risks.revision(whole=True)
     second = risks.reviewed(risks.risk(risk), probability="0.7")
     assert [each["probability"] for each in risks.reviews(second)] == ["0.7", "0.4", "0.3"]
     assert [each["probability"] for each in risks.reviews(first, project.revision_id)] == [

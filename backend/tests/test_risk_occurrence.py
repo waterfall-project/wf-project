@@ -26,12 +26,13 @@ from occurrence_support import (
     WIRES,
     Occurring,
     fill_own_estimate,
+    follows,
     idle_diagnostic,
     occurring,
 )
 from projects_support import PROJECTS, Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
-from risks_support import STUDY, Costed, costed, material
+from risks_support import MAKING, STUDY, Costed, costed, material
 from sqlalchemy import func, select, update
 from support import ContractClient, nowhere
 
@@ -382,6 +383,73 @@ def test_without_a_current_revision_the_occurrence_creates_one_by_copy_and_merge
     assert held == "occurred"
     assert ready.risks.risk(ready.risk, ready.revision["revision_id"])["state"] == "identified"
     assert [each for each in labels(ready.main(str(current))) if each == DIAGNOSTIC] == [DIAGNOSTIC]
+
+
+def late_with_a_loop(ready: Occurring) -> None:
+    """Leave the own estimate out of date in the revision marked, its update closing a loop.
+
+    In the own estimate ``Étude`` follows ``Réalisation``; then, in the main structure,
+    ``Réalisation`` follows ``Étude``: the own estimate waits for its update, which the loop
+    refuses (``LINK_CYCLE``), and the marking leaves it whole and out of date (US-3070/L4).
+    """
+    stage, risks = ready.project.stage, ready.risks
+    own = risks.own(ready.risk, ready.revision["revision_id"])
+    held = {
+        each["task"]["label"]: each
+        for each in ready.api.get(own, headers=risks.headers).json()["items"]
+        if each["task"]
+    }
+    follows(risks, own, held[STUDY], held[MAKING])
+    main = f"{ready.main_path()}/nodes"
+    tasks = {each["task"]["label"]: each for each in ready.main() if each["task"]}
+    follows(risks, main, tasks[MAKING], tasks[STUDY])
+    mark(stage, ready.revision, "v2.0")
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_without_a_current_revision_an_update_refused_fails_the_whole_occurrence(
+    ready: Occurring, worker: Worker
+) -> None:
+    # Without a current revision, the occurrence updates the own estimate in the revision it opens
+    # before it merges (EP-30, "La survenance"): the report names the reason that refuses the
+    # update; the task, confirmed, fails with it, and writes nothing, not even the revision.
+    late_with_a_loop(ready)
+    report = ready.reported()
+    assert report["creates_current_revision"] is True
+    assert [each["code"] for each in report["refusals"]] == ["LINK_CYCLE"]
+    before = (ready.read(), counted(ready.project.stage))
+    answer = confirm(ready)
+    assert answer.status_code == 202, answer.text
+    assert worker.step()
+    task = ready.api.get(f"{TASKS}/{answer.json()['task_id']}", headers=ready.risks.headers).json()
+    assert task["status"] == "failed"
+    assert task["problem"]["code"] == "LINK_CYCLE"
+    assert (ready.read(), counted(ready.project.stage)) == before
+    with ready.project.stage.database.transaction() as session:
+        statuses = sorted(session.scalars(select(Revision.status)))
+        current = session.scalar(select(Project.current_revision_id))
+        written = list(
+            session.scalars(select(RiskReview.state).where(RiskReview.state == "occurred"))
+        )
+    assert (statuses, current, written) == (["marked", "marked"], None, [])
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_without_a_current_revision_a_review_that_keeps_the_risk_identified_is_refused_whole(
+    ready: Occurring,
+) -> None:
+    # The review that leaves the risk identified takes the same path (reviewRisk, EP-30): the
+    # update refused in the revision it would open, it is refused by its reason (422), and nothing
+    # is written, the revision included.
+    late_with_a_loop(ready)
+    before = (ready.read(), counted(ready.project.stage))
+    answer = ready.risks.review(ready.read(), probability="0.5")
+    assert answer.status_code == 422, answer.text
+    assert answer.json()["code"] == "LINK_CYCLE"
+    assert (ready.read(), counted(ready.project.stage)) == before
+    with ready.project.stage.database.transaction() as session:
+        assert session.scalar(select(Project.current_revision_id)) is None
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")

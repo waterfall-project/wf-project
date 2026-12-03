@@ -20,8 +20,9 @@ advances under it. The opening of a revision by the entry is the one exception: 
 shared, then the project, as every opening does, then the risk, then the stack and the main
 structure of the revision opened, which no other transaction sees before the commit. The current
 revision is created, if the project has none, a copy of the last marked one that copies the
-evaluation of the risk and its line; the counter and the state of the risk are judged under its
-lock, in both cases.
+evaluation of the risk and its line — and, for a command that waits for its own estimate, the own
+estimate recomposed and updated there (``prepare_own_estimate``); the counter and the state of the
+risk are judged under its lock, in both cases.
 """
 
 from dataclasses import dataclass
@@ -45,6 +46,7 @@ from waterfall.core.revisions.interface import (
 )
 from waterfall.core.risks.commands import MAY_CREATE_REVISION, REVISIONS_WRITE, is_terminal
 from waterfall.core.risks.declaring import refuse
+from waterfall.core.risks.preparing import prepare_own_estimate
 from waterfall.core.risks.reading import evaluation_of, found_risk, read_found
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -90,7 +92,8 @@ class Held:
 
     ``judge_own`` what the command judges of the state of its own estimate, last of its conditions:
     after the permission to create the revision a creation asks (``may_create_revision``), as the
-    contract orders them (WF-RIS-0070).
+    contract orders them (WF-RIS-0070). An entry that opens the revision does not judge it: it
+    recomposes and updates the own estimate there instead (``prepare_own_estimate``, EP-30).
 
     ``lock_own_estimate`` takes the own estimate of the risk before the main structure, for the
     write that deletes it. ``opened`` is told the revision written in once it is known — created
@@ -128,8 +131,6 @@ def _read_before(session: Session, project_id: UUID, held: Held, viewer: Viewer)
     held.judge(found.evaluation, found.evaluation.revision_id)
     if REVISIONS_WRITE not in viewer.permissions:
         raise refuse(MAY_CREATE_REVISION)
-    if held.judge_own is not None:
-        held.judge_own(found.evaluation, found.evaluation.revision_id)
 
 
 def enter(
@@ -166,6 +167,8 @@ def enter(
         revision_id = create_revision(session, project_id, writer.act, viewer).revision_id
     if held.opened is not None:
         held.opened(revision_id)
+    if created and held.judge_own is not None:
+        prepare_own_estimate(session, (project_id, risk_id, revision_id), writer)
     if not created and held.lock_own_estimate:
         # The structure of an evaluation never changes: read before the lock, it is the one the
         # evaluation read under the lock of the risk names.

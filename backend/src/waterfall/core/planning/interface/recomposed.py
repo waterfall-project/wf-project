@@ -52,14 +52,14 @@ def recompose_own_estimate(session: Session, place: Place, writer: Writer) -> No
     asked = (project_id, revision_id, structure_id)
     hold_before_lock(session)
     facts_of(session, place, lock=False)
-    recomposition_judged(session, asked)
+    recomposition_judged(session, asked, writer.running)
     judge_revision(session, project_id, revision_id, writer.running)
     lock_project(session, project_id)
     main_id = aimed_structure(session, project_id, revision_id, None)
     if main_id is None:
         raise NotFoundError(NOT_FOUND)
     structure_facts(session, project_id, structure_id, lock=True)
-    composing = open_recomposition(session, asked, writer.act)
+    composing = open_recomposition(session, asked, writer.act, writer.running)
     for each in locking_order(structure_id, composing.base_id, main_id, own=True):
         structure_facts(session, project_id, each, lock=True, base=True)
     compose_parts(composing)

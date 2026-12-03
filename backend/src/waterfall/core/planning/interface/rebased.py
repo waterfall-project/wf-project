@@ -91,7 +91,9 @@ def _held(
     for each in locking_order(place.structure_id, base_id, main_id, own=facts.is_own_estimate):
         structure_facts(session, project_id, each, lock=True, base=True)
     asked = (project_id, revision_id, place.structure_id)
-    rebasing, main, differential = rebasing_of(session, asked, writer.act, applying=False)
+    rebasing, main, differential = rebasing_of(
+        session, asked, writer.act, applying=False, running=writer.running
+    )
     return rebasing, (main.lock_version, differential.lock_version)
 
 

@@ -279,3 +279,34 @@ def test_tasks_the_own_estimate_adds_between_two_of_the_project_keep_their_place
     main, copy = _next(api, project, risk["structure_id"])
     recomposed(api, project, (main.revision["revision_id"], copy))
     assert list(_differences(_read(main, copy))) == before
+
+
+def test_the_recomposition_rebuilds_the_order_of_the_siblings_on_the_ranks_of_the_main_structure(
+    api: ContractClient, project: Costed
+) -> None:
+    # The pruning does not keep the rank of the siblings it removes: the recomposition places them
+    # on the ranks of the main structure, each addition after what preceded it (EP-30, "La
+    # recomposition", choice of US-3070/L5 accepted by the author on 2026-12-03). The own estimate
+    # adds ``Renfort`` last and moves ``Réalisation`` before ``Étude``: recomposed, ``Étude`` and
+    # ``Réalisation`` take back the order of the main structure, ``Renfort`` after them.
+    risk = Risks(api, project).declared("0.5")
+    own = on(project.tree, risk["structure_id"])
+    own.made(ADDED)
+    making = labelled(own.items())[MAKING]
+    sent = {
+        "node_ids": [making["node_id"]],
+        "parent_id": None,
+        "after_node_id": None,
+        "lock_version": counter(own),
+    }
+    moved = api.post(f"{own.path}/nodes/move", headers=project.stage.manager.headers, json=sent)
+    assert moved.status_code == 200, moved.text
+    assert _tasks(labelled(own.items())) == [MAKING, STUDY, ADDED]
+    main, copy = _next(api, project, risk["structure_id"])
+    recomposed(api, project, (main.revision["revision_id"], copy))
+    assert _tasks(_read(main, copy)) == [STUDY, MAKING, ADDED]
+
+
+def _tasks(read: dict[str, Any]) -> list[str]:
+    """Give the labels of the tasks read, in their order."""
+    return [label for label, each in read.items() if each["task"]]

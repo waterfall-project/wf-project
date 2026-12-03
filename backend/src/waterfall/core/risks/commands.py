@@ -77,7 +77,8 @@ class RiskStanding:
     project managers, reads (WF-ADM-0100, WF-PRJ-0060). ``own_estimate_missing`` what the own
     estimate of the risk lacks to be reviewed and to occur — ``own_estimate_whole``, then
     ``own_estimate_up_to_date`` (``own_estimate_missing``, EP-30) —, which only a risk identified
-    names: the review that dismisses requires neither.
+    names: the review that dismisses requires neither. Without a current revision, neither is
+    named: the write recomposes and updates it in the revision it opens (``prepare_own_estimate``).
     """
 
     state: RiskState
@@ -105,8 +106,13 @@ def risk_conditions(
     occurring = command == "declare_occurrence" and not standing.current
     if occurring and REVISIONS_WRITE not in permissions:
         missing.append(MAY_CREATE_REVISION)
-    if command in {"review", "declare_occurrence"} and standing.state == IDENTIFIED:
-        # Last: the screen recomposes and updates the own estimate first (WF-RIS-0070).
+    if (
+        command in {"review", "declare_occurrence"}
+        and standing.state == IDENTIFIED
+        and standing.current
+    ):
+        # Last: the screen recomposes and updates the own estimate first (WF-RIS-0070); without a
+        # current revision, the write recomposes and updates it in the one it opens (EP-30).
         missing.extend(standing.own_estimate_missing)
     return tuple(missing)
 
