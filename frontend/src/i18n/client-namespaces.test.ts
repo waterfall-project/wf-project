@@ -52,7 +52,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
 import ts from "typescript";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import fr from "../../messages/fr.json";
 
@@ -966,7 +966,11 @@ describe("the census of one module [US-3850]", () => {
 });
 
 describe("the modules that run in the browser [US-3920]", () => {
-  const folder = mkdtempSync(join(tmpdir(), "client-namespaces-"));
+  // Made before the tests, not at their collection: a filter that runs none of them leaves no folder.
+  let folder = "";
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), "client-namespaces-"));
+  });
   afterAll(() => {
     rmSync(folder, { recursive: true, force: true });
   });

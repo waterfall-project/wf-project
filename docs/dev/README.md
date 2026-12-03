@@ -1115,13 +1115,13 @@ grid; once every write of the grid has answered, and one at least was done — t
 `retotal` —, the grid says so (`useAskCards`, from `useCellWrites`), and the cards (`ReadCardsAnew`)
 are replaced by the rendering of a server action, `readIndicatorCards`, which reads
 `getEstimateIndicators` or `getRemainingIndicators` and renders the cards as the page does
-(`indicatorCards`, `src/components/indicator-cards.tsx`); the cursor and the entries under way
-stay. These cards hold as long as the page shows the reading they were asked over (`anew` of
-`Streamed`); a rejected action leaves the cards as they were, without a trace: this silence is meant — the next
-entry asks them again, and the writes tell their own outcome, which the cards need not repeat. A compared grid reads its whole
-screen anew (`router.refresh`), cards included, and asks nothing more. _Check_:
-`src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
-`e2e/remaining.spec.ts` against the service.
+(`indicatorCards`, `src/components/indicator-cards.tsx`); the cursor and the entries under way stay.
+These cards hold as long as the page shows the reading they were asked over (`anew` of `Streamed`);
+a rejected action leaves the cards as they were, without a trace: this silence is meant — the next
+entry asks them again, and the writes tell their own outcome, which the cards need not repeat. A
+compared grid reads its whole screen anew (`router.refresh`), cards included, and asks nothing more.
+_Check_: `src/components/grid/cards-reading.dom.test.tsx`,
+`src/api/actions/indicator-cards.test.tsx`, `e2e/remaining.spec.ts` against the service.
 
 ### Grids
 
@@ -1442,13 +1442,13 @@ or no node (404) — leaves the entry open, which says so, without sending anyth
 could not answer too, saying to validate again. Left by a click elsewhere during the request, the
 entry validates at the answer, or is abandoned — the abandon of an entry left by a click, whatever
 the reason, is noted in the history of the messages, with the text typed and why it was not kept
-(#4438). A refusal of the server is said at the cell by its
-code — a loop of links, with the tasks it crosses (`cycle`, `problemDetails`), a link between a
-summary task and its subordinate, a project that would exceed fifteen years —, and the rows written,
-with the tasks the server re-dates, take the place of the rows read, the Gantt following; the front
-dates nothing. Validating the last enterable cell of a row places the cursor on the next row, at the
-cell from which the row was started. Every cell write, of every grid, says a refusal per field by
-the reason of its field (`byField` of `cell-writes.ts`, #817.1); only a refusal of the value (422)
+(#4438). A refusal of the server is said at the cell by its code — a loop of links, with the tasks
+it crosses (`cycle`, `problemDetails`), a link between a summary task and its subordinate, a project
+that would exceed fifteen years —, and the rows written, with the tasks the server re-dates, take
+the place of the rows read, the Gantt following; the front dates nothing. Validating the last
+enterable cell of a row places the cursor on the next row, at the cell from which the row was
+started. Every cell write, of every grid, says a refusal per field by the reason of its field
+(`byField` of `cell-writes.ts`, #817.1); only a refusal of the value (422)
 marks the cell, the API out of reach, a stale version or a lost session saying nothing of what was
 entered (#819.2); a value the answered row already carries writes nothing, failing which the body
 would carry only the version (#819.8), and lifts the refusal of its cell, with the notice that says
@@ -2668,10 +2668,13 @@ the active cell follows them; a reload that no longer shows one of its ends — 
 lifts it. Folding a row that carries an end of the selection, its parent for instance, therefore
 lifts it, without saying so; folding rows under the selection, its ends staying shown, keeps it.
 The active cell also follows the row a gesture moved, selected or not (`RowCommands.moved`), at the
-arrival of the reload, which gives it back the focus if it was in the grid. Each row says whether
-it is selected (`aria-selected`), the grid that it takes several (`aria-multiselectable`), a status
-how many — the rows shown: the subordinates folded under a selected summary follow it without being
-counted. A selected computed cell keeps its shade. A move gesture bears on the selection when the
+arrival of the reload, which gives it back the focus if it was in the grid; and, without a gesture
+— an undo, a write of someone else read again —, the row of the focused cell that the reload moves:
+the focus follows its row, rendered by its key, and the keys, which act on the active cell, would
+otherwise bear on the row come to its former rank (#5605). Each row says whether it is selected
+(`aria-selected`), the grid that it takes several (`aria-multiselectable`), a status how many — the
+rows shown: the subordinates folded under a selected summary follow it without being counted. A
+selected computed cell keeps its shade. A move gesture bears on the selection when the
 row it starts from belongs to it, on that row alone otherwise, and on the nodes that carry the
 others (`topsOf`): a summary takes its subordinates along. Deletion only bears on a single row.
 

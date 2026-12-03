@@ -262,6 +262,30 @@ describe("the cards of a screen read anew once the writes of its grid answered",
     });
     expect(action.read).not.toHaveBeenCalled();
   });
+
+  it("asks no cards of a write done while the grid was compared, once the comparison is lifted [US-3920]", async () => {
+    // #5613: the screen read anew brought the cards with that write; a write refused next, the
+    // comparison lifted, has nothing to ask.
+    server.client = fakeClient({
+      [LINE]: [
+        "estimate_line_redated",
+        { problem: example("estimate_line_without_hours") as Problem & { status: 422 } },
+      ],
+    });
+    const { rerender } = await mount(
+      estimateScreen(Promise.resolve(cards("estimate_indicators")), true),
+    );
+    cell(WIRING, "hours").focus();
+    await userEvent.keyboard("121{Enter}");
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    await rerender(estimateScreen(Promise.resolve(cards("estimate_indicators"))));
+    cell(WIRING, "quantity").focus();
+    await userEvent.keyboard("2{Enter}");
+    await screen.findByRole("alert");
+    expect(action.read).not.toHaveBeenCalled();
+  });
 });
 
 /** A command that asks the cards of its screen to be read anew, as a grid does. */
