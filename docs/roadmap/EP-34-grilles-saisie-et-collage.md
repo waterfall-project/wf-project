@@ -305,7 +305,7 @@ la garde de la file (`cell-writes.ts`, #819.8) juge contre la ligne au moment o�
 
 ## US-3900 — Une écriture en route n'est pas perdue en silence quand la grille change d'adresse ou que l'onglet part
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `updateTaskFacet`, `updateEstimateLine`, `setLineRemaining`, `listNodes`
 - **issue** : 5444
