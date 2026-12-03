@@ -92,7 +92,7 @@ def preview(
     tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
 ) -> Any:
     """Preview a block pasted on a cell of a node; give the answer."""
-    sent = block(target["node_id"], column, rows)
+    sent = block(tree, target["node_id"], column, rows)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 

@@ -206,8 +206,9 @@ def test_a_cell_refused_is_named_by_its_row_and_its_column_and_its_row_is_not_wr
     tree: Tree, who: Person
 ) -> None:
     # Vérif : « Un bloc dont une cellule porte une catégorie inconnue signale cette ligne ;
-    # confirmé, il écrit les autres lignes et non celle-ci. » : here a value computed, a column that
-    # no write carries, a value that is no number, and the others written.
+    # confirmé, il écrit les autres lignes et non celle-ci. » : here a value computed, a value that
+    # is no number, and the others written; a column that no write carries, the date of actual
+    # start, is set aside and named, without refusing its row (US-3950/L2).
     first = tree.made("Étude", who=who)
     tree.made("Travaux", who=who)
     tree.made("Essais", who=who)
@@ -219,16 +220,17 @@ def test_a_cell_refused_is_named_by_its_row_and_its_column_and_its_row_is_not_wr
         ["Recette 2", "Finale"],
     ]
     plan = planned(tree, first, "label", block, who)
-    assert plan["accepted"] == 1
+    assert plan["accepted"] == 2
     assert reasons(plan) == [
         (0, "physical_progress", "COMPUTED_VALUE"),
-        (1, "started_on", "FIELD_NOT_ACCEPTED"),
         (2, "duration", "NUMBER_INVALID"),
     ]
+    assert plan["columns"][9] == {"column": "started_on", "ignored": "not_carried"}
     body = applied(tree, plan, who)
     assert body["rejected"] == plan["rejected"]
-    assert len(body["nodes"]) == 1
-    assert tree.labels() == ["Étude", "Travaux", "Essais", "Recette 2"]
+    assert len(body["nodes"]) == 2
+    assert tree.labels() == ["Étude", "Travaux 2", "Essais", "Recette 2"]
+    assert tree.node(first["node_id"])["task"]["started_on"] is None
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")

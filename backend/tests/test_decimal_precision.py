@@ -32,7 +32,7 @@ from paste_support import planned
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 
-from waterfall.core.planning.interface.paste import DURATION
+from waterfall.core.planning.paste_cells import DURATION
 from waterfall.platform.decimals import exceeds_precision
 
 if TYPE_CHECKING:
