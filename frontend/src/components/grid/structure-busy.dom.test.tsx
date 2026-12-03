@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,10 +18,24 @@ import {
   held,
   reached,
 } from "@/test/fixtures";
+import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { menuItemIn } from "@/test/menu";
-import { APPLY, BLOCK, cell, copied, FIRST, pasteOn, PREVIEW, renderGrid } from "@/test/paste-grid";
+import {
+  APPLY,
+  BLOCK,
+  cell,
+  copied,
+  FIRST,
+  LINE,
+  pasteOn,
+  PREVIEW,
+  renderGrid,
+} from "@/test/paste-grid";
+import { estimateReference } from "@/test/reference";
 
-import type { NodeList, NodeSortColumn } from "./nodes";
+import { ESTIMATE_GRID } from "./estimate";
+import { EstimateGrid } from "./estimate-grid";
+import type { NodeList, NodeSortColumn, NodesWritten } from "./nodes";
 import { breakdownItems, type WorkBreakdownReading } from "./planning-attachment";
 import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
@@ -46,6 +60,7 @@ const MOVE = `POST ${NODES}/move` as const;
 const TASK = `PATCH ${NODES}/{node_id}/task` as const;
 const PREDECESSORS = `PUT ${NODES}/{node_id}/predecessors` as const;
 const SKELETON = "POST /projects/{project_id}/revisions/{revision_id}/skeleton";
+const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo";
 // The main structure of the current revision of the witness project, and the amendment 2 prepared
 // beside it, as the examples name them.
 const STRUCTURE = {
@@ -394,5 +409,153 @@ describe("a grid busy with any of its writes", () => {
     expect(cellAt(MOUNTING - 1, "label")).toHaveTextContent("Montage des armoires sur site");
     expect(cellAt(MOUNTING - 1, "label")).toHaveAttribute("tabindex", "-1");
     expect(cellAt(MOUNTING, "label")).toHaveAttribute("tabindex", "0");
+  });
+});
+
+// The move of « Transport et manutention » up among the lines of « Revue 1.1.3 »
+// (`nodes_reordered`): the lines it passes, « Sous-traitance » and « Heures de supervision », go
+// down a rank, written by the server. The reading before it: the ancestors the answer gives, then
+// the three lines in their former order, Transport last, each one version short of the answer's,
+// each in the rank and the row the answer gives the line now in its place.
+const reordered = example("nodes_reordered") as NodesWritten;
+const [TRANSPORT, SUBCONTRACTING, SUPERVISION] = reordered.nodes;
+const beforeReorder: NodeList = {
+  ...nested,
+  items: [
+    ...reordered.ancestors,
+    ...[SUBCONTRACTING, SUPERVISION, TRANSPORT].flatMap((node, at) =>
+      node === undefined
+        ? []
+        : [
+            {
+              ...node,
+              lock_version: node.lock_version - 1,
+              row_number: reordered.nodes[at]?.row_number ?? node.row_number,
+              position: reordered.nodes[at]?.position ?? node.position,
+            },
+          ],
+    ),
+  ],
+};
+// The estimate shows the labels and the quantities alone.
+const LINES_PREFERENCES = {
+  hidden_columns: ESTIMATE_GRID.columns
+    .map((column) => column.key)
+    .filter((key) => key !== "label" && key !== "quantity"),
+  known_columns: ESTIMATE_GRID.columns.map((column) => column.key),
+};
+
+/** The grid of the estimate on the rows read, entered. */
+function estimate(nodes: NodeList) {
+  return (
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <EstimateGrid
+        filters={{}}
+        nodes={nodes}
+        structure={STRUCTURE}
+        structureVersion={VERSION}
+        reference={estimateReference()}
+        editable
+        tasksEditable
+        query={NO_QUERY}
+        preferences={LINES_PREFERENCES}
+      />
+    </NextIntlClientProvider>
+  );
+}
+
+/** The index of the row whose label cell reads a text. */
+function rowLabelled(text: string): number {
+  const found = [
+    ...screen.getByRole("treegrid").querySelectorAll<HTMLElement>('td[data-column="label"]'),
+  ].find((each) => each.textContent.includes(text));
+  if (found === undefined) {
+    throw new Error(`no row labelled ${text}`);
+  }
+  return Number(found.dataset.row);
+}
+
+/** The bodies a route of the fake back was called with. */
+function sentTo(client: FakeClient, route: string): unknown[] {
+  return client.calls.filter((call) => call.route === route).map((call) => call.body);
+}
+
+describe("a cell entered after a gesture, before the reading anew (FGR-05, #4433)", () => {
+  it("writes the node an indentation moved with the version the answer gave it, before the reading anew [US-3910]", async () => {
+    // The reading anew is asked, and never brings its rows: the grid shows those read before the
+    // gesture, as it does until the reading arrives.
+    const client = serve({ [MOVE]: "nodes_indented", [TASK]: "task_attached" });
+    render(grid());
+    await indent(MOUNTING);
+    await screen.findByText(/indentée\.$/);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    // « Installation sur site », which the answer wrote one version past the one read.
+    const [moved] = (example("nodes_indented") as NodesWritten).nodes;
+    const row = nested.items.findIndex((node) => node.node_id === moved?.node_id);
+    expect(nested.items[row]?.lock_version).toBeLessThan(moved?.lock_version ?? 0);
+    await activate(cellAt(row, "label"));
+    await userEvent.keyboard("Pose{Enter}");
+    await vi.waitFor(() => {
+      expect(sentTo(client, TASK)).toHaveLength(1);
+    });
+    expect(sentTo(client, TASK)[0]).toMatchObject({ lock_version: moved?.lock_version });
+  });
+
+  it("writes a sibling a move shifted with the version the answer gave it, before the reading anew [US-3910]", async () => {
+    // The reading anew is asked, and never brings its rows, as in the test above.
+    const client = serve({ [MOVE]: "nodes_reordered", [LINE]: "estimate_line_updated" });
+    render(estimate(beforeReorder));
+    await activate(cellAt(rowLabelled("Transport et manutention"), "label"));
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
+    await screen.findByText(/montée d’un rang\.$/);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    // « Sous-traitance », shifted down a rank by the move: the server wrote it one version on.
+    const shifted = rowLabelled("Sous-traitance");
+    await activate(cellAt(shifted, "quantity"));
+    await userEvent.keyboard("3{Enter}");
+    await vi.waitFor(() => {
+      expect(sentTo(client, LINE)).toHaveLength(1);
+    });
+    expect(SUBCONTRACTING?.lock_version).toBeGreaterThan(1);
+    expect(sentTo(client, LINE)[0]).toMatchObject({ lock_version: SUBCONTRACTING?.lock_version });
+  });
+});
+
+describe("a grid busy after an undo until the tree read anew (FGR-05, #4433)", () => {
+  it("stays busy once the undo answered, until the page read anew arrives, and moves from it [US-3910]", async () => {
+    const client = serve({ [UNDO]: "undo_task_renamed", [MOVE]: "nodes_indented" });
+    holdReading(router.refresh);
+    render(grid(), { wrapper: Reading });
+    const table = screen.getByRole("treegrid");
+    await activate(cellAt(MOUNTING, "label"));
+    await userEvent.keyboard("{Control>}z{/Control}");
+    // The action answered: the undo is said done, the page read anew is held.
+    await screen.findByText(/^Modification annulée\./);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(table).toHaveAttribute("aria-busy", "true");
+    // A gesture asked there leaves from no neighbour of before the undo: it is not sent. It is said
+    // refused, which renders while the reading suspends: it is awaited.
+    await act(async () => {
+      await indent(MOUNTING);
+    });
+    expect(moves(client)).toEqual([]);
+    // The tree read anew arrives, without « Réception usine »: the grid is no longer busy, and the
+    // next move goes from it, with the version the undo moved the structure on to.
+    act(() => {
+      releaseReading(grid(STRUCTURE, { nodes: withoutReception }));
+    });
+    await waitFor(() => {
+      expect(table).toHaveAttribute("aria-busy", "false");
+    });
+    await indent(MOUNTING - 1);
+    await vi.waitFor(() => {
+      expect(moves(client)).toHaveLength(1);
+    });
+    const undone = example("undo_task_renamed") as {
+      readonly written: { readonly structure_lock_version: number };
+    };
+    expect(moves(client)[0]).toMatchObject({
+      lock_version: undone.written.structure_lock_version,
+    });
   });
 });

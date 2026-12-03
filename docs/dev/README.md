@@ -2569,9 +2569,14 @@ account and by sign-in session, never a stack in the browser. The buttons, the m
 then available — neither `aria-disabled`, nor a reason to read. An undo is a write of the structure
 like any other: it is counted in the account of the structure (`useStructureVersion`), the gestures
 and the confirmation of a paste wait for it and it waits for them, the grid says it is busy, and a
-command given during a write has no effect. The action reads the page anew once the server has
-answered — the rows returned, created or deleted are the server's — and the version the structure
-reached (`written.structure_lock_version`) is told to the account for the next write;
+command given during a write has no effect. The grid reads the page anew once the server has
+answered (`router.refresh()` in a transition, no longer `refresh()` in the action) — the rows
+returned, created or deleted are the server's —, and the undo stays counted until the tree read
+anew is shown, not until the action answered: a gesture started in between would go from the
+neighbours of before (US-3910). A state set in the transition of the reading, which React commits
+with the tree read anew, lifts the count, whether the reading changes anything or not; and the
+version the structure reached (`written.structure_lock_version`) is told to the account for the
+next write;
 `remaining_depth` is said with the success, in an announced region (`grid.undo.done.undo` and
 `grid.undo.done.redo`: « Change undone. 3 changes left to undo. »). A refusal is said
 like any refusal, by `OutcomeNotice` above the grid, its sentence taken from the catalogue by its
@@ -2695,7 +2700,11 @@ addition, the focus given back to the grid if the reload removes the cell that h
 of a summary is confirmed, that of a leaf or a line is not, and the focus then returns to the
 active cell of the grid. The grid is reloaded after a write, the server's loading being
 authoritative for the numbers and the levels (#1160), and the version the structure reached is said
-to the grid, which the next paste carries. The task gestures of the estimate require
+to the grid, which the next paste carries. Before the reload, the answer of a move — menu, keys or
+drop — applies to the rows as a submenu's does (`applies` of a write of the engine, `applied` of the
+grid): the nodes moved, the siblings shifted and the ancestors take the version answered, and a cell
+entered before the reload leaves with it (US-3910); the order and the former ancestors wait for the
+reload. The task gestures of the estimate require
 `edit_planning` (`tasksEditable` of `estimate-grid.tsx`) in addition to `edit_estimate`: creating
 or deleting a task writes the planning, and an estimator who can only enter the estimate does not
 create one. A refusal — a finished task, for instance — is said above the grid naming the row at

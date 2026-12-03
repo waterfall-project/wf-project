@@ -287,9 +287,8 @@ export function EstimateGrid({
               subprojects: subprojects.map(({ id, label, code }) => ({ id, label, code })),
               current: (node) => node.estimate_line?.subproject_id ?? null,
             },
-            written: (written) => nodesWritten(written, ESTIMATE_FIELDS, whole),
           },
-    [editable, subprojects, whole],
+    [editable, subprojects],
   );
   // The tasks and the lines are created and deleted where the estimate may be entered; the tasks
   // where the planning may too. The version the structure moves on to is the next paste's.
@@ -308,6 +307,7 @@ export function EstimateGrid({
         }
       : undefined,
     account,
+    (written) => nodesWritten(written, ESTIMATE_FIELDS, whole),
     choices,
   );
   const read = useMemo(() => {

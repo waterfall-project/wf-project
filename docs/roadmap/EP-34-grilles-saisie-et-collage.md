@@ -348,7 +348,7 @@ retenue par `heldClick`).
 
 ## US-3910 — Un menu de cellule ou une saisie pendant une relecture n'agit jamais sur une autre ligne ni avec une version périmée
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `moveNodes`, `undoLastChange`, `redoLastUndo`, `updateTaskFacet`, `deleteNode`
 - **issue** : 5445

@@ -40,7 +40,7 @@ vi.mock("@/api/actions/history", async (original) => {
   const actual = await original<typeof import("@/api/actions/history")>();
   return { ...actual, undoLastChange: vi.fn(actual.undoLastChange) };
 });
-// A change undone reads the page anew from the server action (`history.ts`).
+// A server action that reads the page anew calls `refresh` of Next, out of a request here.
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
