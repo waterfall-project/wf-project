@@ -320,6 +320,16 @@ Question d'US-3090/L2 et relevé du pilote, tranchés par l'auteur le 2026-12-03
 - EP-29 est fusionné dans `main` (#5549) : `epic/EP-30` le reprend par un livreur de
   synchronisation, après US-3090/L2 et US-3070/L4b, avant la relance d'US-3070/L4 et L5.
 
+Constats du relevé du pilote du 2026-12-03 au soir, tranchés par l'auteur le même jour :
+
+- US-3090/L3 #4597 reçoit #5622 (la course « élagué entre le jugement et le verrou » éprouvée pour
+  chaque écriture, pas seulement `deleteNode`), #5624 (l'annulation et le rétablissement jugent la
+  permission avant le devis propre : le 403 vient avant le 409, règle déjà posée par le contrat ; un
+  test et une phrase de `revisions.yaml`) et #5625 (`run_occurrence_task` rejuge le devis propre
+  sous verrou) ;
+- accepté sans code : #5623 (une branche inatteignable de `_refuse_addition`) ;
+- reporté sans lot : #5626 (trois mineurs de `e2e/measure/`, au prochain lot qui y touche).
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
