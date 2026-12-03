@@ -245,6 +245,13 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+# How long a report that holds the locks of a write waits for each of them — the update of a
+# differential (``foreseen_rebase``), the occurrence of a risk that opens the revision
+# (``report_occurrence``) —: beyond, it is refused (503) rather than queued behind a write of the
+# project. One value for both, which their tests shorten where each module reads it.
+REPORT_WAIT = timedelta(seconds=5)
+
+
 def bound_lock_waits(session: Session, waited: timedelta) -> None:
     """Bound how long each statement of the transaction of a session waits for a lock.
 

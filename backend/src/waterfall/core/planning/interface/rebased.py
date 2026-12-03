@@ -27,7 +27,6 @@ the report presents is what is written, nothing kept (EP-30).
 """
 
 from dataclasses import replace
-from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from waterfall.core.planning.dating import TASK_WITHOUT_WORKING_HOURS
@@ -48,7 +47,7 @@ from waterfall.core.revisions.interface import (
     rebasing_of,
     structure_facts,
 )
-from waterfall.platform.database import bound_lock_waits
+from waterfall.platform.database import REPORT_WAIT, bound_lock_waits
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -64,11 +63,6 @@ if TYPE_CHECKING:
 
     from waterfall.core.revisions.interface import StructureRebasing
     from waterfall.platform.audit import Act
-
-
-# How long the report of an update waits for each lock it needs, a reading that holds the locks of a
-# write: beyond, it is refused (503) rather than queued behind a write of the project.
-REPORT_WAIT = timedelta(seconds=5)
 
 
 def _held(

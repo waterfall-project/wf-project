@@ -433,13 +433,15 @@ CommandCondition:
     WF-RIS-0030, WF-RIS-0070), in this order, the recomposition coming before the update:
     `own_estimate_whole` is missing on a pruned own estimate not consumed, which a marking has
     reduced to what it designates and which has no base — for its entry
-    (`StructureCommand.edit_planning`, `edit_estimate`; the writes of the tree, the paste and the application of an import on it) and
-    for its update (`StructureCommand.rebase`, `getStructureRebaseReport`,
-    `rebaseCostStructure`), the own estimate being first recomposed (`recomposeCostStructure`); and
-    for the review that leaves or makes its risk identified (`reviewRisk`), the preliminary report
-    of its occurrence and its declaration (`getRiskOccurrenceReport`, `declareRiskOccurrence`),
-    which require it whole — in the current revision: without one, these three recompose it, and
-    update it if need be, in the revision they create by copy, and name neither condition. `own_estimate_up_to_date` is missing on an out of date own estimate —
+    (`StructureCommand.edit_planning`, `edit_estimate`; the writes of the tree, the paste and the
+    application of an import on it) and for its update (`StructureCommand.rebase`,
+    `getStructureRebaseReport`, `rebaseCostStructure`), the own estimate being first recomposed
+    (`recomposeCostStructure`); and for the review that leaves or makes its risk identified
+    (`reviewRisk`), the preliminary report of its occurrence and its declaration
+    (`getRiskOccurrenceReport`, `declareRiskOccurrence`), which require it whole — in the current
+    revision: without one, these three recompose it, and update it if need be, in the revision
+    they create by copy, and name neither condition.
+    `own_estimate_up_to_date` is missing on an out of date own estimate —
     the main structure having changed since its base, the write of a provision line apart — for
     its entry, for the review that leaves or makes its risk identified, and for the report and
     the declaration of its occurrence, which wait for its update (`rebaseCostStructure`): an entry

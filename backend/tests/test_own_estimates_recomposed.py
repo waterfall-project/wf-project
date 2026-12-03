@@ -134,6 +134,7 @@ def _listed(main: Tree, structure_id: str) -> Any:
     return next(each for each in answer.json() if each["structure_id"] == structure_id)
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_the_recomposition_makes_an_own_estimate_pruned_whole_without_changing_what_it_designates(
     api: ContractClient, project: Costed
 ) -> None:
@@ -171,6 +172,7 @@ def test_the_recomposition_makes_an_own_estimate_pruned_whole_without_changing_w
     assert (len(entries(project.stage)), _journal(project)) == before
 
 
+@pytest.mark.requirement("WF-RIS-0070-A")
 def test_a_recomposition_leaves_the_own_estimate_out_of_date_when_the_main_structure_moved(
     api: ContractClient, project: Costed
 ) -> None:
@@ -190,6 +192,7 @@ def test_a_recomposition_leaves_the_own_estimate_out_of_date_when_the_main_struc
     assert {label: whole[label]["difference"] for label in DESIGNATED} == DESIGNATED
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_a_link_the_own_estimate_adds_is_laid_on_the_copy(
     api: ContractClient, project: Costed
 ) -> None:
@@ -257,6 +260,7 @@ def test_the_listed_structures_offer_the_recomposition_on_an_own_estimate_pruned
     assert "recompose" not in commands_of(_listed(main, main.structure_id))
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_tasks_the_own_estimate_adds_between_two_of_the_project_keep_their_place(
     api: ContractClient, project: Costed
 ) -> None:
@@ -281,6 +285,7 @@ def test_tasks_the_own_estimate_adds_between_two_of_the_project_keep_their_place
     assert list(_differences(_read(main, copy))) == before
 
 
+@pytest.mark.requirement("WF-RIS-0030-A")
 def test_the_recomposition_rebuilds_the_order_of_the_siblings_on_the_ranks_of_the_main_structure(
     api: ContractClient, project: Costed
 ) -> None:

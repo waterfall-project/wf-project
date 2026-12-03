@@ -10,7 +10,10 @@ marked merged; nothing marked, the reference where it was, nothing in the histor
 undone (WF-RIS-0060). Every answer is checked against the contract (``ContractClient``).
 """
 
+from datetime import timedelta
 from decimal import Decimal
+from threading import Event, Thread
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -36,10 +39,12 @@ from risks_support import MAKING, STUDY, Costed, costed, material
 from sqlalchemy import func, select, update
 from support import ContractClient, nowhere
 
+import waterfall.core.risks.occurring as reporting
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.projects.tables import Project
+from waterfall.core.revisions.interface import open_revision_by_task
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.interface import OccurrenceRequest, submit_occurrence
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
@@ -56,6 +61,7 @@ if TYPE_CHECKING:
     from openapi_core import OpenAPI
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
@@ -66,6 +72,8 @@ CONDITION = "STATE_FORBIDS_OPERATION"
 STALE = "STALE_LOCK_VERSION"
 TASKS = "/api/v1/tasks"
 AT_ONCE = Timing(claim_after=0, block=0.01, redeposit_every=0)
+# How long the copy of a revision is made to last, against the bound of the report.
+SLOW_COPY = timedelta(seconds=4)
 
 
 @pytest.fixture
@@ -450,6 +458,88 @@ def test_without_a_current_revision_a_review_that_keeps_the_risk_identified_is_r
     assert (ready.read(), counted(ready.project.stage)) == before
     with ready.project.stage.database.transaction() as session:
         assert session.scalar(select(Project.current_revision_id)) is None
+
+
+def project_locked(project_id: object) -> Any:
+    """Give the statement that locks the row of a project, as a writer of the project does."""
+    return select(Project.id).where(Project.id == project_id).with_for_update()
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_without_a_current_revision_the_report_waits_a_bounded_time_for_the_lock_of_the_project(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The report that opens the revision takes the lock of the project, as the occurrence does: a
+    # write that holds it refuses the report 503 once the wait is over, and the report answers
+    # once the lock is released.
+    stage = ready.project.stage
+    mark(stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_WAIT", timedelta(milliseconds=200))
+    with stage.owner.begin() as connection:
+        connection.execute(project_locked(ready.project.project_id))
+        refused = ready.report()
+    assert refusal(refused) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+    assert ready.reported()["creates_current_revision"] is True
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_writer_of_the_project_waits_for_the_report_that_opens_the_revision_a_bounded_time(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The report holds the lock of the project for the copy of a revision, a read: the copy made
+    # slow, the report is refused 503 at its bound, and a writer of the project that waited for it
+    # gets the lock well before the copy would have ended.
+    stage = ready.project.stage
+    mark(stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
+    holding = Event()
+    opening = reporting.open_revision_by_task
+
+    def slow_opening(session: Session, *args: Any) -> Any:
+        holding.set()
+        session.execute(select(func.pg_sleep(SLOW_COPY.total_seconds())))
+        return opening(session, *args)
+
+    monkeypatch.setattr(reporting, "open_revision_by_task", slow_opening)
+    answers: list[Any] = []
+    reader = Thread(target=lambda: answers.append(ready.report()))
+    reader.start()
+    try:
+        assert holding.wait(timeout=30)
+        with stage.owner.begin() as connection:
+            started = monotonic()
+            connection.execute(project_locked(ready.project.project_id))
+            waited = monotonic() - started
+    finally:
+        reader.join(timeout=30)
+    assert waited < SLOW_COPY.total_seconds() / 2
+    assert refusal(answers[0]) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_revision_born_before_the_report_locks_the_project_has_the_report_judged_in_it(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A current revision opened between the read of the facts and the lock of the project: the
+    # report reads them again under the lock, and is judged in that revision, as any report with a
+    # current revision — its own estimate pruned by the marking, it names `own_estimate_whole`.
+    stage = ready.project.stage
+    mark(stage, ready.revision, "v2.0")
+    locking = reporting.lock_project
+    born: list[UUID] = []
+
+    def opened_first(session: Session, project_id: UUID) -> Any:
+        if not born:
+            act = Act(stage.manager.user_id, utc_now())
+            with stage.database.transaction() as other:
+                born.append(open_revision_by_task(other, project_id, act, None))
+        return locking(session, project_id)
+
+    monkeypatch.setattr(reporting, "lock_project", opened_first)
+    answer = ready.report()
+    assert refusal(answer) == (409, CONDITION, {"missing_condition": "own_estimate_whole"})
+    with stage.database.transaction() as session:
+        assert session.scalar(select(Project.current_revision_id)) == born[0]
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
