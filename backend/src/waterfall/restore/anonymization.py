@@ -363,7 +363,8 @@ def anonymize(settings: AnonymizationSettings, out: IO[str], err: IO[str]) -> in
             # The administrators are read under the lock of their rule (WF-ADM-0120), held until
             # the accounts are written: nothing else may take the administration meanwhile.
             lock_administrators(session)
-            held = administrators(session)
+            # Signed in or not: the anonymisation keeps every active holder of the administration.
+            held = administrators(session, signed_in_only=False)
             installer = _installation_administrator(session)
             if installer is not None and installer not in held:
                 # Nothing is written yet: the transaction ends empty, the provider's not begun.

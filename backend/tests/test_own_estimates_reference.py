@@ -128,7 +128,9 @@ def test_a_change_of_the_units_of_duration_puts_the_own_estimate_out_of_date_its
     counter, up_to_date = own_state(api, project, risk)
     assert up_to_date is True
     assert figures(risk) == ("200.00", "60.00")
-    changing = holding(project.stage.database, realm, "resource_settings.write")
+    changing = holding(
+        project.stage.database, realm, "resource_settings.read", "resource_settings.write"
+    )
     units(api, changing, "4")
     assert own_state(api, project, risk) == (counter, False)
     assert node_of(risk, "Grue")["task"] == before

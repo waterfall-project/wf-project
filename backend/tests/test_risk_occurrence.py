@@ -37,13 +37,17 @@ from support import ContractClient, nowhere
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
+from waterfall.core.projects.interface import Viewer
 from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.tables import CostStructure, Revision
+from waterfall.core.risks.interface import OccurrenceRequest, submit_occurrence
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
-from waterfall.platform.audit import AuditEntry
+from waterfall.platform.audit import Act, AuditEntry
+from waterfall.platform.database import utc_now
+from waterfall.platform.errors import ForbiddenError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
-from waterfall.platform.tasks import submit
+from waterfall.platform.tasks import BackgroundTask, submit
 from waterfall.worker.occurrence import occur
 from waterfall.worker.runner import Timing, Worker
 
@@ -424,7 +428,7 @@ def test_no_undoing_takes_back_an_occurrence(
     # reviews the risk, an entry of their history, then declares its occurrence, which enters none.
     # Their undoing takes the review, the last entry of their history, which the occurrence wrote
     # over since: refused, the risk named, and the risk stays occurred.
-    who = signed_in(ready.project.stage, realm)
+    who = signed_in(ready.project.stage, realm, kind="project_manager")
     assert ready.risks.review(ready.read(), who).status_code == 201
     report = ready.reported()
     sent = {
@@ -693,12 +697,75 @@ def test_who_may_not_create_the_revision_is_refused_and_who_lacks_the_permission
     }
     path = f"{ready.path}/occurrence"
     keeper = person(stage.database, realm, "risks.read", "risk_occurrence", "planning.read")
-    contribute(stage.database, stage.project["project_id"], keeper, "contributor")
+    contribute(stage.database, stage.project["project_id"], keeper, "project_manager")
     answer = ready.api.post(path, headers=keeper.headers, json=sent)
     assert refusal(answer) == (409, CONDITION, {"missing_condition": "may_create_revision"})
     reader = person(stage.database, realm, "risks.read")
-    contribute(stage.database, stage.project["project_id"], reader, "contributor")
+    contribute(stage.database, stage.project["project_id"], reader, "project_manager")
     assert ready.api.post(path, headers=reader.headers, json=sent).status_code == 403
+
+
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_a_participant_holding_the_permission_does_not_declare_the_occurrence_but_reads_its_report(
+    ready: Occurring, realm: TestRealm
+) -> None:
+    # [US-3540] The occurrence is a structuring action of the project managers (WF-ADM-0100): a
+    # participant who holds ``risk_occurrence`` is refused (403 ``NOT_PROJECT_MANAGER``), nothing is
+    # deposited for the worker, and the risk lists it with ``is_project_manager`` missing; the
+    # report stays a read open to him, and the manager's confirmation goes through.
+    stage = ready.project.stage
+    participant = person(stage.database, realm, "risks.read", "risk_occurrence", "revisions.write")
+    contribute(stage.database, stage.project["project_id"], participant, "contributor")
+    report = ready.api.get(f"{ready.path}/occurrence", headers=participant.headers)
+    assert report.status_code == 200, report.text
+    sent = {
+        "confirmed": True,
+        "main_structure_lock_version": report.json()["main_structure_lock_version"],
+        "risk_lock_version": report.json()["risk_lock_version"],
+        "creates_current_revision": report.json()["creates_current_revision"],
+    }
+    before = counted(stage)
+    answer = ready.api.post(f"{ready.path}/occurrence", headers=participant.headers, json=sent)
+    assert refusal(answer) == (
+        403,
+        "NOT_PROJECT_MANAGER",
+        {"missing_condition": "is_project_manager"},
+    )
+    with stage.database.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BackgroundTask)) == 0
+    assert counted(stage) == before
+    seen = ready.api.get(ready.path, headers=participant.headers).json()
+    listed = {each["command"]: each["missing_conditions"] for each in seen["available_commands"]}
+    assert listed["declare_occurrence"] == ["is_project_manager"]
+    kept = ready.read()["available_commands"]
+    held = {each["command"]: each["missing_conditions"] for each in kept}
+    assert held["declare_occurrence"] == []
+    assert confirm(ready).status_code == 202
+
+
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_the_service_refuses_a_participant_by_itself_and_deposits_nothing(
+    ready: Occurring, queue: TaskQueue
+) -> None:
+    # [US-3540] The quality is judged under the lock, in the service: the dependence of the route
+    # (``manager=True``) does not stand in for it. A participant reaching the submission directly
+    # is refused (403 ``NOT_PROJECT_MANAGER``), no task deposited.
+    stage = ready.project.stage
+    viewer = Viewer(stage.participant.user_id, frozenset({"risk_occurrence", "risks.read"}))
+    report = ready.reported()
+    request = OccurrenceRequest(
+        UUID(stage.project["project_id"]),
+        UUID(ready.risk["risk_id"]),
+        report["main_structure_lock_version"],
+        report["risk_lock_version"],
+        report["creates_current_revision"],
+    )
+    with stage.database.transaction() as session, pytest.raises(ForbiddenError) as refused:
+        submit_occurrence(session, queue, request, Act(viewer.user_id, utc_now()), viewer)
+    assert refused.value.code == "NOT_PROJECT_MANAGER"
+    with stage.database.transaction() as session:
+        assert session.scalar(select(func.count()).select_from(BackgroundTask)) == 0
+    assert ready.read()["state"] == "identified"
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")

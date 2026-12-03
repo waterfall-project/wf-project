@@ -108,15 +108,17 @@
     tags: [actual-costs]
     summary: Exclude a line from the tracked scope, or reinstate it
     description: >-
-      An excluded line remains viewable and enters no indicator; the exclusion is kept
-      through later imports, even when the periods overlap (WF-CRE-0030). The exclusion is an
-      irreversible action in the sense of the audit log (WF-SEC-0030) and requires its own
-      permission (WF-ADM-0100). A write without a lock version, by exception to the
-      `lock_version` rule (README, "Conventions"): the idempotent `PUT` sets the target state,
-      excluded or tracked, without depending on any other value of the line, so that two
-      concurrent requests can only give the same state or the last one requested, and
-      replaying it changes nothing; it has neither `lock_version` nor 412 ("A state is a
-      resource", DECISIONS.md; author's decision of 2026-10-28, US-0702/L2).
+      An excluded line remains viewable and enters no indicator; the exclusion is kept through later
+      imports, even when the periods overlap (WF-CRE-0030). The exclusion is an irreversible action
+      in the sense of the audit log (WF-SEC-0030) and requires its own permission
+      (`cost_line_exclude`, WF-ADM-0100); a structuring action of the project, it is reserved to its
+      project managers, the reinstatement as well: a participant who holds the permission is refused
+      with 403 `NOT_PROJECT_MANAGER` (WF-PRJ-0060; #5404). A write without a lock version, by
+      exception to the `lock_version` rule (README, "Conventions"): the idempotent `PUT` sets the
+      target state, excluded or tracked, without depending on any other value of the line, so that
+      two concurrent requests can only give the same state or the last one requested, and replaying
+      it changes nothing; it has neither `lock_version` nor 412 ("A state is a resource",
+      DECISIONS.md; author's decision of 2026-10-28, US-0702/L2).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/CostLineId
@@ -136,7 +138,22 @@
               reinstated: { $ref: ../../../fixtures/api/actual_cost_reinstated.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
-      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '403':
+        description: >-
+          The permission missing (`PERMISSION_MISSING`, `params.missing_permission` at
+          `cost_line_exclude`); or the capacity of the caller on the project: `NOT_CONTRIBUTOR`,
+          `params.missing_condition` at `is_contributor`, for whoever is not a contributor of it;
+          `NOT_PROJECT_MANAGER`, `params.missing_condition` at `is_project_manager`, for a
+          participant, even one who holds `cost_line_exclude`: excluding a line from the tracked
+          scope, or reinstating it, is a structuring action of the project, reserved to its project
+          managers, as the marking and the merge are (WF-ADM-0100, WF-PRJ-0060; author's decision of
+          2026-11-21, #5404). Judged before the state of the project; nothing is written, and the
+          line keeps its scope.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_project_manager: { $ref: ../../../fixtures/api/actual_cost_scope_not_manager.json }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-

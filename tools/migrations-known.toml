@@ -82,7 +82,7 @@ cause = "établie : la commande du témoin de v0.3.0 échoue sur resource_role.m
 
 # Des tests de v0.3.0 qui figent son propre schéma : des contraintes que la branche a renommées,
 # remplacées ou retirées (les codes des sous-projets, spécification 1.0.7), les actions de ses clés
-# étrangères et leurs cibles (la révision marquée qu'un devis propre élagué nomme, EP-30, 0059), le
+# étrangères et leurs cibles (la révision marquée qu'un devis propre élagué nomme, EP-30, 0062), le
 # plan de ses index sur le journal, ses tables partitionnées. Le code de v0.3.0 n'y perd rien :
 # ces tests affirment le schéma de N, que N+1 a fait évoluer.
 [[known]]
@@ -168,6 +168,18 @@ tests = [
   "tests/test_access_roles.py::test_the_journal_of_audit_has_the_permission_to_read_alone",
 ]
 cause = "établie : 0030 et 0043 ajoutent au catalogue des permissions des codes hors de l'énumération du contrat de v0.3.0, dont GET /permissions répond 500"
+
+# #5512 : 0061 retire `lifecycle.write` et `project_indicators.write` du catalogue des permissions ;
+# les rôles prédéfinis de v0.3.0 les accordent encore, et sa création d'un rôle refuse un code inconnu.
+[[known]]
+version = "v0.3.0"
+part = "tests"
+issue = "#5512"
+tests = [
+  "tests/test_access_roles_guard.py::test_the_platform_creates_the_predefined_roles_and_inscribes_them_as_itself",
+]
+message = "VALIDATION_FAILED"
+cause = "établie : 0061 retire lifecycle.write et project_indicators.write du catalogue, que les rôles prédéfinis de v0.3.0 accordent encore : create_role répond VALIDATION_FAILED"
 
 # --- backup : une sauvegarde de v0.3.0 restaurée puis migrée par la branche --------------------
 

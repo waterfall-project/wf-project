@@ -210,7 +210,7 @@ def read_register(
     founds = found_in(session, project_id, revision_id, filters.search)
     views: list[RiskView] = []
     if founds:
-        context = read_context(session, project_id, founds, trended=True)
+        context = read_context(session, project_id, founds, viewer, trended=True)
         reference_id = context.facts.reference_revision_id
         views = [
             view

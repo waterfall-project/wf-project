@@ -184,6 +184,37 @@ def test_a_pod_replaced_or_restarted_by_the_passage_is_refused(
         chartload.check_untouched(before, after)
 
 
+def test_a_pod_whose_image_the_passage_changed_may_be_replaced_but_not_gone() -> None:
+    before = {"storage-0": ("s", 0), "postgres-0": ("p", 0)}
+    renewed = frozenset({"storage-0"})
+    chartload.check_untouched(before, {**before, "storage-0": ("s2", 1)}, renewed)
+    with pytest.raises(ProductionError, match="the pod storage-0 is gone"):
+        chartload.check_untouched(before, {"postgres-0": ("p", 0)}, renewed)
+    with pytest.raises(ProductionError, match="the pod postgres-0 was restarted"):
+        chartload.check_untouched(
+            before, {"storage-0": ("s2", 1), "postgres-0": ("p2", 0)}, renewed
+        )
+
+
+def test_the_images_of_the_pods_are_read_from_their_containers() -> None:
+    listing = {
+        "items": [
+            {
+                "metadata": {"name": "redis-1"},
+                "spec": {"containers": [{"image": "redis@sha256:a"}]},
+            },
+            {
+                "metadata": {"name": "api-1"},
+                "spec": {"containers": [{"image": "x"}, {"image": "y"}]},
+            },
+        ]
+    }
+    assert chartload.images_of(listing) == {
+        "redis-1": frozenset({"redis@sha256:a"}),
+        "api-1": frozenset({"x", "y"}),
+    }
+
+
 @pytest.mark.parametrize(
     ("done", "started", "passes"),
     [

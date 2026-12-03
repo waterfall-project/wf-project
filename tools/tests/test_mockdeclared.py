@@ -98,9 +98,9 @@ def _commands(holder: Entry) -> dict[str, list[str]]:
 def test_the_conditions_refused_are_the_ones_the_objects_say_beforehand() -> None:
     marked = _commands(fixture("revision_marked"))
     assert marked["mark"] == marked["abandon"] == marked["create_structure"] == ["revision_draft"]
-    # A terminal project lists no command, not even unavailable: none would ever become available
-    # (US-0702/L3); its refusals name `project_not_terminal` all the same.
-    assert _commands(fixture("project_completed")) == {}
+    # A terminal project lists no command but `manage_contributors`, available; none other would
+    # ever become available (US-0702/L3, #3990); its refusals name `project_not_terminal`.
+    assert _commands(fixture("project_completed")) == {"manage_contributors": []}
     assert "lose" not in _commands(fixture("project"))
 
 

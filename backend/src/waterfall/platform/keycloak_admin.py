@@ -105,11 +105,13 @@ class ProviderAccount:
     is_federated: bool
     # Linked to an external provider the realm relays to: the account has a federated identity.
     is_relayed: bool
+    # Not disabled in the realm: by its console, or by the directory that federates it (#3986).
+    is_enabled: bool = True
 
 
 @dataclass(frozen=True, slots=True)
 class RealmAccount:
-    """An account of the realm as its list describes it: who, and whether a directory holds it.
+    """An account of the realm as its list describes it: who, whether a directory holds it, enabled.
 
     Whether an external provider relays it is not listed: ``read_account`` tells.
     """
@@ -120,6 +122,8 @@ class RealmAccount:
     email: str
     is_federated: bool
     created_at: datetime
+    # Not disabled in the realm: by its console, or by the directory that federates it (#3986).
+    is_enabled: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,6 +153,15 @@ class LocalIdentity:
 def _text(document: Mapping[str, Any], name: str) -> str:
     value = document.get(name)
     return value if isinstance(value, str) else ""
+
+
+def _enabled(document: Mapping[str, Any]) -> bool:
+    """Tell whether the realm holds an account enabled.
+
+    Keycloak always writes ``enabled``; an account that would lack it is not taken for disabled:
+    the reading would deactivate it.
+    """
+    return document.get("enabled") is not False
 
 
 def _document(response: httpx2.Response) -> Mapping[str, Any]:
@@ -241,6 +254,7 @@ class KeycloakAdmin:
             email=_text(found, "email"),
             is_federated=is_federated,
             is_relayed=is_relayed,
+            is_enabled=_enabled(found),
         )
 
     def create_account(self, identity: LocalIdentity) -> str | None:
@@ -332,6 +346,7 @@ class KeycloakAdmin:
                     email=_text(user, "email"),
                     is_federated=bool(user.get("federationLink")),
                     created_at=datetime.fromtimestamp(user["createdTimestamp"] / 1000, UTC),
+                    is_enabled=_enabled(user),
                 )
                 for user in page
                 if not user.get("serviceAccountClientLink")

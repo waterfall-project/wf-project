@@ -343,7 +343,10 @@ test("walks the screens of the cycle of a risk: identify it, open an estimate, r
 test("shows the report of the occurrence in the marks before confirming, and abandons without writing @shared [WF-RIS-0060-A] [WF-IHM-0110-A]", async ({
   page,
 }) => {
-  test.skip(inService, WITNESS_MERGED);
+  test.skip(
+    inService,
+    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`); and ${WITNESS_MERGED}`,
+  );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
   await detail.getByRole("button", { name: "Déclarer survenu" }).click();

@@ -65,6 +65,9 @@ vi.mock("next/navigation", async (original) => ({
 
 const UPDATE = "PATCH /reference/settings";
 const witness = example("reference_settings") as ReferenceSettings;
+const witnessZones = witness.risk_matrix?.zones ?? [];
+if (witnessZones.length === 0) throw new Error("the example has a risk matrix");
+const withoutRole = example("reference_settings_without_role") as ReferenceSettings;
 const installation = example("installation") as components["schemas"]["Installation"];
 
 /** Serve the fake back, and give it back to read its calls. */
@@ -165,7 +168,7 @@ describe("the form of the risk matrix", () => {
           risk_matrix: {
             probability_bounds: ["0.1", "0.25", "0.5"],
             severity_bounds: ["0.02", "0.05", "0.1"],
-            zones: witness.risk_matrix.zones.with(3, "alert"),
+            zones: witnessZones.with(3, "alert"),
           },
           lock_version: 2,
         },
@@ -338,6 +341,32 @@ describe("the form of the risk matrix", () => {
       risk_matrix: { probability_bounds: ["0.1", "0.25", "0.5"] },
       lock_version: 3,
     });
+  });
+});
+
+describe("the forms of settings a role does not read [WF-REF-0140] [US-3630]", () => {
+  it("shows no matrix, and opens no field of it, for settings that carry none", () => {
+    const { container } = render(inFrench(<RiskSettings settings={withoutRole} />));
+    expect(container.querySelector("table")).toBeNull();
+    expect(container.textContent).not.toContain("Probabilité");
+    expect(container.textContent).not.toMatch(/undefined|NaN/);
+    // Its form has no field to draw: the command is not offered, rather than offered and inert.
+    expect(screen.queryByRole("button", { name: "Modifier la matrice de risques" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryAllByRole("combobox")).toEqual([]);
+    expect(document.body.textContent).not.toMatch(/undefined|NaN/);
+  });
+
+  it("shows no threshold nor delay, and opens no field of them, for settings that carry none", () => {
+    const { container } = render(inFrench(<IndicatorSettings settings={withoutRole} />));
+    expect(container.querySelector("table")).toBeNull();
+    expect(container.textContent).not.toContain("Seuils d’alerte des indices");
+    expect(container.textContent).not.toMatch(/undefined|NaN|semaines/);
+    // Its form has no field to draw: the command is not offered, rather than offered and inert.
+    expect(screen.queryByRole("button", { name: "Modifier les seuils et le délai" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryAllByRole("textbox")).toEqual([]);
+    expect(document.body.textContent).not.toMatch(/undefined|NaN/);
   });
 });
 

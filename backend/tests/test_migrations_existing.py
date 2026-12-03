@@ -161,7 +161,9 @@ def test_the_permissions_of_the_installation_arrive_by_a_migration_to_whoever_ad
                 [{"access_role_id": role_id, "permission_id": ids[code]} for code in codes],
             )
     before = catalogue_and_grants(empty_engine)
-    upgrade(empty_engine)
+    # To ``0030`` alone: ``0060`` gives the administrators besides the consultation of the
+    # resource settings (US-3500), which ``test_migration_administration_reads`` tries.
+    upgrade(empty_engine, "0030")
     catalogue, grants = catalogue_and_grants(empty_engine)
     after = catalogue.index(("audit_log.read", "FBS-1.5"))
     assert catalogue[after + 1 : after + 3] == [
@@ -178,8 +180,62 @@ def test_the_permissions_of_the_installation_arrive_by_a_migration_to_whoever_ad
     assert grants - added == before[1]
     downgrade(empty_engine, "0029")
     assert catalogue_and_grants(empty_engine) == before
-    # And up again: the catalogue and the grants of the first rise (0029, the head, 0029, the head).
-    upgrade(empty_engine)
+    # And up again: the catalogue and the grants of the first rise (0029, 0030, 0029, 0030).
+    upgrade(empty_engine, "0030")
+    assert catalogue_and_grants(empty_engine) == (catalogue, grants)
+
+
+@pytest.mark.requirement("WF-ADM-0010-A")
+def test_the_consultation_of_the_resource_settings_arrives_by_a_migration_to_whoever_administers(
+    empty_engine: Engine,
+) -> None:
+    # « Sur une installation neuve, les trois rôles existent et leurs permissions couvrent les
+    # usages des exigences citées. » : on an installation that exists, the role of administration
+    # receives ``resource_settings.read`` by a migration, by which it still attaches an account to
+    # a node (US-3500). Given to each role not deleted holding both permissions of administration
+    # (WF-ADM-0120) and not holding it already, to none other; the descent takes nothing back.
+    upgrade(empty_engine, "0059")
+    holding = {
+        "Administrateur": ("users.write", "access_roles.write", "installation.read"),
+        "Administrateur des ressources": (
+            "users.write",
+            "access_roles.write",
+            "resource_settings.read",
+        ),
+        "Comptes": ("users.write", "resource_settings.write"),
+        "Rôles": ("access_roles.write",),
+        "Supprimé": ("users.write", "access_roles.write"),
+    }
+    moment = datetime(2026, 12, 1, tzinfo=UTC)
+    with empty_engine.begin() as connection:
+        ids = dict(connection.execute(select(Permission.code, Permission.id)).all())
+        for label, codes in holding.items():
+            role_id = uuid4()
+            connection.execute(
+                insert(AccessRole).values(
+                    id=role_id,
+                    label=label,
+                    is_predefined=False,
+                    deleted_at=moment if label == "Supprimé" else None,
+                    created_at=moment,
+                    updated_at=moment,
+                )
+            )
+            connection.execute(
+                insert(AccessRolePermission),
+                [{"access_role_id": role_id, "permission_id": ids[code]} for code in codes],
+            )
+    before = catalogue_and_grants(empty_engine)
+    upgrade(empty_engine, "0060")
+    catalogue, grants = catalogue_and_grants(empty_engine)
+    # The catalogue does not change; the administrator without it receives it, and no other role.
+    assert catalogue == before[0]
+    assert grants - before[1] == {("Administrateur", "resource_settings.read")}
+    assert before[1] <= grants
+    # The descent takes nothing back: nothing says who held it before.
+    downgrade(empty_engine, "0059")
+    assert catalogue_and_grants(empty_engine) == (catalogue, grants)
+    upgrade(empty_engine, "0060")
     assert catalogue_and_grants(empty_engine) == (catalogue, grants)
 
 
@@ -300,11 +356,11 @@ def test_the_schedule_of_the_backups_that_exists_is_dated_by_its_last_writing_at
 def test_the_own_estimates_as_differentials_are_refused_over_an_own_estimate_of_ep_08(
     empty_engine: Engine,
 ) -> None:
-    # EP-30, US-3070/L1: 0059 takes up no own estimate of EP-08 and refuses, saying it, while one
+    # EP-30, US-3070/L1: 0062 takes up no own estimate of EP-08 and refuses, saying it, while one
     # exists, nothing applied; without one, it applies, and a project that exists receives its
     # partition of the abandonments. The descent refuses likewise over an own estimate, saying that
     # it is the descent that is refused.
-    upgrade(empty_engine, "0058")
+    upgrade(empty_engine, "0061")
     project_id, revision_id, risk_id, own = uuid4(), uuid4(), uuid4(), uuid4()
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=project_id))
@@ -322,12 +378,12 @@ def test_the_own_estimates_as_differentials_are_refused_over_an_own_estimate_of_
         )
     refused = "an own estimate of a risk exists: no base that holds one"
     with pytest.raises(DBAPIError, match=f"{refused} is migrated"):
-        upgrade(empty_engine, "0059")
+        upgrade(empty_engine, "0062")
     version = text("SELECT version_num FROM alembic_version")
     with empty_engine.begin() as connection:
-        assert connection.scalar(version) == "0058"
+        assert connection.scalar(version) == "0061"
         connection.execute(text("DELETE FROM cost_structure WHERE id = :id"), {"id": own})
-    upgrade(empty_engine, "0059")
+    upgrade(empty_engine, "0062")
     partition = text("SELECT to_regclass(:name)")
     with empty_engine.begin() as connection:
         name = f"own_estimate_abandonment_p_{project_id.hex}"
@@ -348,10 +404,10 @@ def test_the_own_estimates_as_differentials_are_refused_over_an_own_estimate_of_
                 updated_at=AT,
             )
         )
-    with pytest.raises(DBAPIError, match=f"{refused} is taken back to 0058"):
-        downgrade(empty_engine, "0058")
+    with pytest.raises(DBAPIError, match=f"{refused} is taken back to 0061"):
+        downgrade(empty_engine, "0061")
     with empty_engine.connect() as connection:
-        assert connection.scalar(version) == "0059"
+        assert connection.scalar(version) == "0062"
 
 
 def test_the_descent_of_the_abandonment_of_a_differential_fails_while_the_journal_holds_one(

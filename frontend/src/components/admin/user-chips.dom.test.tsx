@@ -80,6 +80,7 @@ function table(asked: Asked = {}) {
           audit={{ ...readAuditFilters(new URLSearchParams(page.search)), named: asked.named }}
           authors={asked.authors ?? authorsOf(users.items)}
           editable={false}
+          attachable={false}
         />
       </PendingAddress>
     </NextIntlClientProvider>

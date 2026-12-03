@@ -27,7 +27,7 @@ from waterfall.core.projects.interface import (
 from waterfall.core.revisions.interface import MAIN, list_cost_structures, read_revision
 from waterfall.platform.cache import IndicatorsCache
 from waterfall.platform.database import Database, create_database_engine
-from waterfall.platform.permissions import ALL_PROJECTS_READ
+from waterfall.platform.permissions import ALL_PROJECTS_READ, PROJECT_CONSULTATIONS
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -125,8 +125,9 @@ def locate(database: Database) -> Target:
     """Read from the database the structure of the current revision of the project measured."""
     with database.transaction() as session:
         # The one place a viewer is made out of nothing: before the manager is known, the project
-        # is listed by one that sees them all (the interface of the projects takes no other way).
-        everything = Viewer(uuid4(), (ALL_PROJECTS_READ,))
+        # is listed by one that sees them all (the interface of the projects takes no other way):
+        # the consultations of a project and the reading of them all (``Viewer.opens``, US-3520).
+        everything = Viewer(uuid4(), (*PROJECT_CONSULTATIONS, ALL_PROJECTS_READ))
         found = list_projects(
             session,
             everything,

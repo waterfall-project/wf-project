@@ -432,6 +432,19 @@ describe("the screen of the remaining to commit", () => {
     expect(handed[0]?.editable).toBe(true);
   });
 
+  it("hands the grid neither role nor category, and invents none, when the service answers 404 to both, as to a session that consults neither the resources nor the costs [US-3510] [WF-ADM-0110-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/resource-roles": { problem: { code: "NOT_FOUND", status: 404 } },
+      "GET /reference/cost-categories": { problem: { code: "NOT_FOUND", status: 404 } },
+    };
+    await remainingAt();
+    expect(handed).toHaveLength(1);
+    // The grid is rendered, editable, with no entry of lines to create: no role, no category.
+    expect(handed[0]?.entry).toBeUndefined();
+    expect(handed[0]?.editable).toBe(true);
+  });
+
   it("hands the grid no line to create when the API refuses the categories or the cost types, the grid still entered [WF-DEV-0020-A]", async () => {
     server.answers = {
       ...server.answers,

@@ -32,7 +32,9 @@ same through all, none replaced nor restarted:
   which Alembic stamps each migration it applies records every write to it, and there is none.
 
 The sessions live in Redis, whose restart would sign everyone out: no data component is restarted
-by an upgrade (the author's decision of 2026-11-26, #4089, option C). The supervision is not held
+by an upgrade (the author's decision of 2026-11-26, #4089, option C) — the chart's own changes,
+that is: a data component whose image a version changes is replaced by that change, which no chart
+could spare it, and it is the one pod the trial does not hold. The supervision is not held
 so: a version that changes its rules or its dashboards restarts it, by design, and no request of a
 user goes through it.
 
@@ -455,10 +457,39 @@ class Upgrade:
         )
         return chartload.pods_of(json.loads(listing))
 
-    def check_data_untouched(self, data: Mapping[str, tuple[str, int]], passage: str) -> None:
-        """Hold that the pods of the data components are those there were, none restarted."""
-        chartload.check_untouched(data, self.data())
-        print(f"  {passage} replaced and restarted no pod of {', '.join(DATA)}", flush=True)
+    def data_images(self) -> dict[str, frozenset[str]]:
+        """Return the images the pods of the data components run, by pod name."""
+        listing = self.output(
+            [*self.trial.kubectl, "get", "pods", "--selector", DATA_PODS, "-o", "json"],
+            "list the images of the data components",
+        )
+        return chartload.images_of(json.loads(listing))
+
+    def check_data_untouched(
+        self,
+        data: Mapping[str, tuple[str, int]],
+        images: Mapping[str, frozenset[str]],
+        passage: str,
+    ) -> tuple[dict[str, tuple[str, int]], dict[str, frozenset[str]]]:
+        """Hold that the pods of the data components are those there were, none restarted.
+
+        A pod whose image the passage changed is the one exception: the chart cannot change an
+        image without replacing its pod, and it is the change of the image that does. The chart
+        itself — its rules, its certificates, its values — restarts none. Return the pods and the
+        images as they are now, from which the next passage is held.
+        """
+        now, now_images = self.data(), self.data_images()
+        renewed = frozenset(name for name, was in images.items() if now_images.get(name) != was)
+        chartload.check_untouched(data, now, renewed)
+        if renewed:
+            print(
+                f"  {passage} replaced {', '.join(sorted(renewed))}, whose image it changed, "
+                f"and restarted no other pod of {', '.join(DATA)}",
+                flush=True,
+            )
+        else:
+            print(f"  {passage} replaced and restarted no pod of {', '.join(DATA)}", flush=True)
+        return now, now_images
 
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""
@@ -550,6 +581,7 @@ class Upgrade:
         if not (data := self.data()):
             message = f"no pod of {', '.join(DATA)} runs"
             raise UpgradeError(message)
+        images = self.data_images()
         self.sql(RECORD, "record the writes to the stamp of the migrations")
         installed = self.job()
         before = self.sql(SCHEMA, "read the schema of N")
@@ -565,7 +597,7 @@ class Upgrade:
         upgraded = self.job()
         check_migrated_anew(installed, upgraded, "the upgrade")
         check_serving(self.pods(), self.images, "the branch", upgraded.completed)
-        self.check_data_untouched(data, "the upgrade")
+        data, images = self.check_data_untouched(data, images, "the upgrade")
         applied = self.stamps()
         head = self.sql(SCHEMA, "read the schema of N+1")
         print(
@@ -579,7 +611,7 @@ class Upgrade:
 
         self.under_load(browser, rollback, f"the rollback to {self.version.name}")
         check_serving(self.pods(), self.images_n, self.version.name, tag=self.version.tag)
-        self.check_data_untouched(data, "the rollback")
+        data, images = self.check_data_untouched(data, images, "the rollback")
         check_none_stamped(self.stamps(), "the rollback")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the rollback")
         print(f"  {self.version.name} runs again on the schema of the branch, {head}", flush=True)
@@ -587,7 +619,7 @@ class Upgrade:
         again = self.job()
         check_migrated_anew(upgraded, again, "the second upgrade")
         check_serving(self.pods(), self.images, "the branch", again.completed)
-        self.check_data_untouched(data, "the second upgrade")
+        data, images = self.check_data_untouched(data, images, "the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the second upgrade")
         print(

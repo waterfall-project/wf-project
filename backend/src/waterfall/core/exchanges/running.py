@@ -328,13 +328,13 @@ def _judged(
         return target
     current = project_facts(session, project_id).current_revision_id
     if current is not None:
-        revision_draft(session, current)
+        revision_draft(session, project_id, current)
     facts = lock_project(session, project_id)
     if facts.current_revision_id != current:
         # A revision marked or opened between the two reads: judged as it stands under the lock.
         current = facts.current_revision_id
         if current is not None:
-            revision_draft(session, current)
+            revision_draft(session, project_id, current)
     # A format judged first sees the revision as it stands, possibly none: it reads the project.
     provisional = ImportTarget(project_id, current, None, task.task_id, import_id=row.id)
     judge_state(

@@ -822,23 +822,25 @@ ReferenceSettings:
   type: object
   required:
     - currency_code
-    - company_name
     - default_language
-    - risk_matrix
-    - index_thresholds
-    - max_weeks_between_reviews
-    - audit
     - lock_version
   description: >-
     Installation and indicator settings: single currency (WF-REF-0140), name of the user
     company (WF-EXP-0020), default language (WF-INTF-0160), risk matrix
     (WF-REF-0160), alert thresholds (WF-REF-0170) and maximum interval between two reviews
-    (WF-REF-0180).
+    (WF-REF-0180), the settings of the installation (WF-ADM-0200). Each field is returned only
+    to a session that consults its function, and is absent otherwise — never null, null saying
+    "not entered" elsewhere in the contract —: the currency, the default language and the lock
+    version are always returned, to any open session (WF-ADM-0020, WF-ADM-0110; author's
+    decision of 2026-11-21, EP-29).
   properties:
     currency_code:
       type: string
       pattern: '^[A-Z]{3}$'
-      description: Single currency, chosen at installation and not modifiable (WF-REF-0140).
+      description: >-
+        Single currency, chosen at installation and not modifiable (WF-REF-0140). Always
+        returned, to any open session, a session without a role included: every displayed
+        amount carries it (author's decision of 2026-11-21, an exception to #3349).
     company_name:
       type: string
       minLength: 1
@@ -846,16 +848,28 @@ ReferenceSettings:
       pattern: '\S'
       description: >-
         The name of the user company, entered at installation and modifiable afterwards, which
-        the exported files carry (WF-EXP-0020): from 1 to 200 characters, never blank.
+        the exported files carry (WF-EXP-0020): from 1 to 200 characters, never blank. Returned
+        under `installation.read`, the function of the installation (FBS-1.6, WF-ADM-0200);
+        absent without it.
     default_language: { $ref: ../common.yaml#/Language }
-    risk_matrix: { $ref: '#/RiskMatrixSettings' }
-    index_thresholds: { $ref: '#/IndexThresholds' }
-    max_weeks_between_reviews: { type: integer, minimum: 1, maximum: 104 }
+    risk_matrix:
+      allOf: [{ $ref: '#/RiskMatrixSettings' }]
+      description: Returned under `risk_settings.read` (WF-REF-0160); absent without it.
+    index_thresholds:
+      allOf: [{ $ref: '#/IndexThresholds' }]
+      description: Returned under `indicator_settings.read` (WF-REF-0170); absent without it.
+    max_weeks_between_reviews:
+      type: integer
+      minimum: 1
+      maximum: 104
+      description: Returned under `indicator_settings.read` (WF-REF-0180); absent without it.
     audit:
       allOf: [{ $ref: ../common.yaml#/Audit }]
       description: >-
         Who set the settings, and when: the platform at bootstrap (WF-EXP-0020), then
-        the author of each write, whatever field it carries (WF-DAT-0070).
+        the author of each write, whatever field it carries (WF-DAT-0070). Returned under any of
+        `risk_settings.read`, `indicator_settings.read` and `installation.read`; absent without
+        them.
     lock_version: { $ref: ../common.yaml#/LockVersion }
 
 ReferenceSettingsWrite:

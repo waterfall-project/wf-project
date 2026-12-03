@@ -385,10 +385,11 @@ def test_the_command_of_the_project_states_in_advance_what_the_opening_refuses_b
 
 @pytest.mark.requirement("WF-IHM-0090-A")
 def test_the_commands_of_the_actual_costs_and_of_the_remaining_name_their_conditions() -> None:
-    # Each listed under its permission, the quality of contributor first, then the conditions of
-    # the state in the order of the contract: the exclusion of a line asks In progress alone; the
-    # import of the remaining to commit, as the other imports of a revision, asks besides that no
-    # task writes and that who imports may create the revision it would create.
+    # Each listed under its permission, the quality first (the exclusion of a line is the project
+    # managers', WF-ADM-0100: ``is_project_manager`` for a contributor, US-3540), then the
+    # conditions of the state in the order of the contract: the exclusion asks In progress alone;
+    # the import of the remaining to commit, as the other imports of a revision, asks besides that
+    # no task writes and that who imports may create the revision it would create.
     held = {"actual_costs.write", "cost_line_exclude", "remaining.write"}
     idle = Running(no_task_running=True, mapping_complete=True)
     busy = Running(no_task_running=False, mapping_complete=False)
@@ -398,7 +399,7 @@ def test_the_commands_of_the_actual_costs_and_of_the_remaining_name_their_condit
             "no_background_task_running",
             "actual_cost_mapping_complete",
         ),
-        "exclude_cost_lines": ("project_in_progress",),
+        "exclude_cost_lines": ("is_project_manager", "project_in_progress"),
         "import_remaining": (
             "project_in_progress",
             "no_background_task_running",
@@ -407,7 +408,7 @@ def test_the_commands_of_the_actual_costs_and_of_the_remaining_name_their_condit
     }
     assert dict(commands_of(held, None, "in_progress", UUID(int=1), running=idle)) == {
         "import_actual_costs": ("is_contributor",),
-        "exclude_cost_lines": ("is_contributor",),
+        "exclude_cost_lines": ("is_contributor", "is_project_manager"),
         "import_remaining": ("is_contributor",),
     }
     assert commands_of({"remaining.write"}, "contributor", "completed", None, running=idle) == []

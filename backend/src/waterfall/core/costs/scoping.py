@@ -24,6 +24,7 @@ from waterfall.core.projects.interface import (
     lock_project,
     project_code,
     project_label,
+    require_project_manager,
 )
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import AuditObject, AuditProject, Inscription, record
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.projects.interface import Viewer
     from waterfall.platform.audit import Act
 
 PROJECT_IN_PROGRESS = "project_in_progress"
@@ -57,14 +59,17 @@ def _refused(condition: str) -> ConflictError:
     return ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": condition})
 
 
-def judge_exclusion(session: Session, project_id: UUID) -> None:
+def judge_exclusion(session: Session, project_id: UUID, viewer: Viewer) -> None:
     """Lock a project, then judge the conditions of its command ``exclude_cost_lines`` under it.
 
-    A terminal project first (``project_not_terminal``), then one that is not In progress
+    The caller first, judged a project manager of the project under its lock (403
+    ``NOT_PROJECT_MANAGER``, WF-PRJ-0060), nothing written. Then a terminal project
+    (``project_not_terminal``), then one that is not In progress
     (``project_in_progress``): 409, as the contract lists them, nothing written. The witness, which
     writes at the instant its chronology imposes, does not judge them.
     """
     facts = lock_project(session, project_id)
+    require_project_manager(session, project_id, viewer)
     if facts.state in TERMINAL:
         raise _refused(PROJECT_NOT_TERMINAL)
     if facts.state != IN_PROGRESS:

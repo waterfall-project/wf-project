@@ -453,14 +453,17 @@ def test_a_calendar_change_is_admissible_while_no_guard_names_a_project_left_idl
 
 
 @pytest.mark.requirement("WF-REF-0110-A")
-def test_the_active_calendars_are_read_by_any_session_and_their_commands_by_who_may_change(
+@pytest.mark.requirement("WF-ADM-0020-A")
+def test_the_active_calendars_are_read_under_the_permission_to_consult_and_commanded_by_a_changer(
     api: ContractClient, database: Database, sessions: PartSessions
 ) -> None:
+    # « un compte sans rôle reçoit 404 sur […] `listCalendars` » (US-3500).
     seed(database, "Semaine standard", default=True)
     seed(database, "Semaine de quatre jours", *FOUR_DAYS)
-    seen = [listing(api, headers)["items"] for headers in (sessions.without, sessions.reading)]
-    assert all(each["available_commands"] == [] for items in seen for each in items)
-    assert [each["label"] for each in seen[0]] == ["Semaine de quatre jours", "Semaine standard"]
+    assert refusal(api.get(CALENDARS, headers=sessions.without))[:2] == (404, "NOT_FOUND")
+    seen = listing(api, sessions.reading)["items"]
+    assert all(each["available_commands"] == [] for each in seen)
+    assert [each["label"] for each in seen] == ["Semaine de quatre jours", "Semaine standard"]
     managed = listing(api, sessions.changing)["items"]
     assert [len(each["available_commands"]) for each in managed] == [2, 1]
 
@@ -478,16 +481,18 @@ def test_the_deactivated_calendars_ask_for_the_permission_to_change_the_resource
     kept: list[str],
 ) -> None:
     # The `*_inactive_forbidden` example of the contract: 403, the permission to change named —
-    # the permission to read the part does not open the deactivated calendars (#2084).
+    # the permission to read the part does not open the deactivated calendars (#2084); a session
+    # that may not read them is refused first, as for a list that does not exist (US-3500).
     seed(database, "Actif", default=True)
     deactivate(database, seed(database, "Désactivé"))
-    for headers in (sessions.without, sessions.reading):
-        response = api.get(f"{CALENDARS}?{query}", headers=headers)
-        assert refusal(response)[:3] == (
-            403,
-            "PERMISSION_MISSING",
-            {"missing_permission": "resource_settings.write"},
-        )
+    hidden = api.get(f"{CALENDARS}?{query}", headers=sessions.without)
+    assert refusal(hidden)[:2] == (404, "NOT_FOUND")
+    response = api.get(f"{CALENDARS}?{query}", headers=sessions.reading)
+    assert refusal(response)[:3] == (
+        403,
+        "PERMISSION_MISSING",
+        {"missing_permission": "resource_settings.write"},
+    )
     assert labels(api, sessions.changing, query) == kept
     assert labels(api, sessions.changing) == ["Actif"]
 
@@ -563,7 +568,8 @@ def test_the_sum_of_the_week_sorts_and_the_pages_cut_the_order(
 
 
 @pytest.mark.requirement("WF-PLA-0160-A")
-def test_the_constants_are_read_by_any_session_at_eight_forty_and_twenty(
+@pytest.mark.requirement("WF-ADM-0020-A")
+def test_the_constants_are_read_under_the_permission_to_consult_at_eight_forty_and_twenty(
     api: ContractClient, database: Database, sessions: PartSessions
 ) -> None:
     # « …8, 40 et 20 à l'installation » : the bootstrap writes them; a second writing finds them.
@@ -572,7 +578,9 @@ def test_the_constants_are_read_by_any_session_at_eight_forty_and_twenty(
     with database.transaction() as session:
         assert not install_duration_units(session, PLATFORM)
         assert get_duration_units(session).lock_version == 1
-    for headers in (sessions.without, sessions.changing):
+    # « un compte sans rôle reçoit 404 sur […] `getDurationUnits` » (US-3500).
+    assert refusal(api.get(UNITS, headers=sessions.without))[:2] == (404, "NOT_FOUND")
+    for headers in (sessions.reading, sessions.changing):
         response = api.get(UNITS, headers=headers)
         assert response.status_code == 200
         assert constants(response.json()) == ["8", "40", "20"]
@@ -604,7 +612,7 @@ def test_setting_the_hours_per_day_to_seven_writes_the_three_constants_under_the
     assert body["audit"]["updated_at"] >= body["audit"]["created_at"]
     stale = api.put(UNITS, headers=sessions.changing, json=sent)
     assert refusal(stale)[:3] == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
-    assert api.get(UNITS, headers=sessions.without).json()["hours_per_day"] == "7"
+    assert api.get(UNITS, headers=sessions.reading).json()["hours_per_day"] == "7"
 
 
 @pytest.mark.requirement("WF-PLA-0160-A")

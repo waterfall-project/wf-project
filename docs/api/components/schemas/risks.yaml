@@ -206,7 +206,7 @@ Risk:
         — its state, its citation by a marked revision — and, for the occurrence, the revision
         that the occurrence would create; the conditions of the project and of the revision are
         on their commands (`ProjectCommand.declare_risk_occurrence`,
-        `RevisionCommand.edit_risks`). The risk of a terminal project lists none
+        `RevisionCommand.edit_risks`). The risk of a terminal project lists no command
         (US-0702/L3). A call sent despite the list is refused with its error code.
       items: { $ref: '#/RiskCommandAvailability' }
     trend:
@@ -288,8 +288,10 @@ RiskCommand:
     deletion unavailable, `risk_not_occurred` missing, no transition leaving it (WF-RIS-0020),
     and the deletion of a risk that a marked revision cites names `risk_not_cited`. The
     declaration of occurrence is guarded by the `risk_occurrence` permission alone — it
-    includes the merge that it triggers and does not require `structure_merge` (WF-ADM-0100) —;
-    unavailable for a risk that is not identified, `risk_identified` missing, and, when the
+    includes the merge that it triggers and does not require `structure_merge` (WF-ADM-0100) —,
+    and reserved to the project managers of the project, a structuring action: a participant has
+    it unavailable, `is_project_manager` missing, before its other conditions (WF-PRJ-0060;
+    #5404); unavailable for a risk that is not identified, `risk_identified` missing, and, when the
     project has no current revision, for whoever lacks `revisions.write`,
     `may_create_revision` missing: it would create it (WF-RIS-0060). The own estimate of an
     identified risk weighs last on `review` and `declare_occurrence`: pruned by a marking, it

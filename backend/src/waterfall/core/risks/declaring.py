@@ -249,7 +249,7 @@ def declare(
         raise refuse(PROJECT_NOT_TERMINAL)
     revision_id = facts.current_revision_id
     if revision_id is not None:
-        revision_draft(session, revision_id)
+        revision_draft(session, project_id, revision_id)
     judged = revision_id or last_marked_revision(session, project_id)
     _judge_state(session, project_id, judged, writer.running)
     if revision_id is None:

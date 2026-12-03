@@ -63,7 +63,19 @@ export function ActorCell({ actor }: { readonly actor: AuditEvent["actor"] }) {
  */
 type AuditParams = AuditEvent["params"];
 type PermissionCode = components["schemas"]["PermissionCode"];
+type RetiredPermissionCode = components["schemas"]["RetiredPermissionCode"];
 type AuditAccessRole = components["schemas"]["AuditAccessRole"];
+
+/** The permissions that left the catalogue, each once: the type holds the list to the contract. */
+const RETIRED: Readonly<Record<RetiredPermissionCode, true>> = {
+  "lifecycle.write": true,
+  "project_indicators.write": true,
+};
+
+/** Whether a code of an inscription is one the catalogue no longer holds. */
+function isRetired(code: PermissionCode | RetiredPermissionCode): code is RetiredPermissionCode {
+  return Object.hasOwn(RETIRED, code);
+}
 
 /**
  * What an action did to its object, in sentences of the language of the reader, composed from the
@@ -79,8 +91,14 @@ function useAuditDetails(action: AuditEvent["action"], params: AuditParams): str
   const said = useTranslations("admin.auditLog.details");
   const locale = useLocale();
   const listed = (items: readonly string[]) => formatConjunction(items, locale);
-  const permissions = (codes: readonly PermissionCode[]) =>
-    listed(codes.map((code) => t(`permissions.${code}`)));
+  // The inscriptions written before a permission left the catalogue still cite it: it is worded
+  // under `enums.RetiredPermissionCode`, by its own code, not under the permissions of the matrix.
+  const permissions = (codes: readonly (PermissionCode | RetiredPermissionCode)[]) =>
+    listed(
+      codes.map((code) =>
+        isRetired(code) ? t(`enums.RetiredPermissionCode.${code}`) : t(`permissions.${code}`),
+      ),
+    );
   const roles = (held: readonly AuditAccessRole[]) => listed(held.map((role) => role.label));
   // An account: its origin, the fields of its identity changed, its attachment to the directory.
   const account = ({ origin, fields = [], attached }: AuditParams): (string | false)[] => [

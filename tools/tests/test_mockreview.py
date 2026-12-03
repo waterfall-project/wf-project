@@ -148,17 +148,10 @@ def test_the_schedule_of_the_backups_is_refused_while_a_restoration_runs() -> No
     assert "`setBackupSchedule`" in _flat(_operations()["startRestore"]["description"])
 
 
-def test_the_active_objects_of_the_reference_are_read_by_any_session_but_the_rates() -> None:
-    # C-01, #1745: no 404 for the five lists of vocabulary; the grid of the rates under
-    # `cost_settings.read`, which the auditor does not hold.
-    for operation in (
-        "listOrgNodes",
-        "listResourceRoles",
-        "listCalendars",
-        "listCostTypes",
-        "listCostCategories",
-    ):
-        assert "404" not in _operations()[operation]["responses"], operation
+def test_the_rates_of_the_reference_are_read_under_the_permission_of_the_cost_settings() -> None:
+    # C-01, #1745, whose reading of the active objects by any session #3349 withdrew: the grid of
+    # the rates, and the rates of a category, under `cost_settings.read`, which the auditor does not
+    # hold; the five lists of vocabulary under theirs since (US-3630, `test_contractep29`).
     assert _cited("getHourlyRateGrid", "404") == ["hourly_rate_grid_not_readable"]
     # The complement of the author of 2026-11-01: the rates of a category follow the grid.
     assert _cited("listHourlyRates", "404") == ["hourly_rates_not_readable"]
@@ -438,8 +431,11 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
         "`task_without_lines`",
     ):
         assert said in _flat(entry), said
+    # The version stayed 1.0.0 for it; it has moved since, once, with the contract of EP-29, which
+    # makes required properties optional (US-3630, « La version 1.1.0 »).
     contract = cast("Entry", yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8")))
-    assert contract["info"]["version"] == "1.0.0"
+    assert contract["info"]["version"] == "1.1.0"
+    assert "La version 1.1.0 : le contrat d'EP-29" in text
 
 
 COMPLETED_REFUSED = {
@@ -641,7 +637,8 @@ def test_the_fields_always_rendered_are_required() -> None:
         ("indicators.yaml", "Computable"): {"value", "reason"},
         ("indicators.yaml", "ComputableMoney"): {"value", "reason"},
         ("indicators.yaml", "AmountByKey"): {"label"},
-        ("projects.yaml", "Project"): {"description", "code", "current_revision_id"},
+        # Not its description any more, absent without `project_settings.read` (US-3630, #3974).
+        ("projects.yaml", "Project"): {"code", "current_revision_id"},
         ("revisions.yaml", "Revision"): {"version_name", "description", "marked_at"},
         ("access.yaml", "Permission"): {"fbs_code"},
         ("platform.yaml", "OperationOutcome"): {"problem"},

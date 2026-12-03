@@ -101,7 +101,7 @@ def survey(session: Session, project_id: UUID, revision_id: UUID) -> PortfolioRi
     founds = found_in(session, project_id, revision_id, None)
     if not founds:
         return PortfolioRisks(risk_base(session, project_id, revision_id), ())
-    context = read_context(session, project_id, founds)
+    context = read_context(session, project_id, founds, NOBODY)
     risks: list[PortfolioRisk] = []
     for found in founds:
         view = risk_view(session, project_id, found, NOBODY, context)

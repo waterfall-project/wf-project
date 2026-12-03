@@ -70,6 +70,7 @@ function accounts(filters: AuditFilters = audit(), kept?: GridPreferences): Reac
           audit={filters}
           authors={authorsOf(users.items)}
           editable={false}
+          attachable={false}
         />
       </PendingAddress>
     </NextIntlClientProvider>
