@@ -144,6 +144,18 @@ Constats de la livraison tranchés par l'auteur le 2026-12-03 (un lot ajouté) :
 - acceptés sans code : #5534 (la valeur finale prouvée par le test du hook, le faux back servant
   les exemples du contrat) et #5540 (une relecture rare, documentée dans `return-reading.ts`).
 
+Constats de la revue d'US-3900 et d'US-3920/L1b, tranchés par l'auteur le 2026-12-03 au soir (un lot
+ajouté) :
+
+- US-3900b #5597 — #5593 : un filtre levé au clavier pendant une écriture en route ne rend pas le
+  focus, `filter-bar.tsx` lisant `underWay()` avant le départ retenu ; il lit `dating()`. Le même
+  lot éprouve les deux chemins de la navigation retenue de `pending-address.tsx` sans test (#5594) ;
+- #5564 — une traversée de l'historique avec une écriture en vol relit avant sa réponse : confié à
+  US-3920/L2 #5453, qui fait déjà attendre les écritures avant de relire les cartes (un test, et au
+  besoin la même attente avant la relecture de `useReadOnReturn`) ;
+- #5591 — l'e2e de « Précédent » vérifie une seconde fois que la grille est restée montée : par
+  US-3920/L2 #5453 s'il touche `planning-service.spec.ts`, sinon clos comme accepté.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration : la saisie en grille est du front,
