@@ -163,9 +163,10 @@ test("shows the report of the occurrence before confirming, as the project manag
     const detail = page.getByRole("region", { name: "Grue abandonnée" });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
-    await expect(declare.getByRole("table", { name: /écarts/i })).toBeVisible({
-      timeout: WORKING,
-    });
+    // Its own estimate, born whole, designates nothing (US-3070): the report is read, without a difference.
+    await expect(
+      declare.getByRole("region", { name: "Compte rendu de la survenance" }),
+    ).toBeVisible({ timeout: WORKING });
     // Abandoned: the form closes and nothing is declared.
     await declare.getByRole("button", { name: "Annuler" }).click();
     await expect(declare).toBeHidden();
