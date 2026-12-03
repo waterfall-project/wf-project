@@ -13,6 +13,7 @@ US-3970 (EP-31, "Modules touchés").
 
 from typing import TYPE_CHECKING
 
+from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.paste_shown import MatchedColumn, PasteMatching
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 
@@ -21,8 +22,6 @@ if TYPE_CHECKING:
 
     from waterfall.core.history.interface import JsonValue, NodeColumn
     from waterfall.core.planning.interface.paste_shown import PasteShown
-
-FIELD_NOT_ACCEPTED = "FIELD_NOT_ACCEPTED"
 
 
 def refuse_unserved(shown: PasteShown) -> None:
