@@ -22,6 +22,7 @@ import { PageHeader, Screen } from "@/components/shell/page-header";
 import { requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../title";
+import { consultOrNotFound } from "../../guard";
 
 /** Title the tab with the function. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,10 +37,11 @@ function MappingHeader() {
 
 /** Render the correspondence of the extraction of the actual costs. */
 export default async function ActualCostMappingPage() {
-  const [mapping, session] = await Promise.all([
-    readOrFail("getActualCostMapping", () => serverClient().GET("/reference/actual-cost-mapping")),
-    requestSession(),
-  ]);
+  const session = await requestSession();
+  consultOrNotFound(session, "/reference/costs/actual-cost-mapping");
+  const mapping = await readOrFail("getActualCostMapping", () =>
+    serverClient().GET("/reference/actual-cost-mapping"),
+  );
   const writes = platformOffer(session?.permissions, "cost_settings") !== undefined;
   return (
     <Screen density={LEAF_DENSITY["FBS-3.1.3"]}>

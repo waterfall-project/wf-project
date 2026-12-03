@@ -5,7 +5,8 @@
 The catalogue, delivered and not modifiable (WF-ADM-0100); the roles, composed, read, changed and
 deleted (WF-ADM-0090); the roles an account holds, its effective permissions and the evaluation
 of an action against them (WF-ADM-0110), and of an action on a project with the quality of the
-caller there besides; the first roles of the administrator the bootstrap creates — an account
+caller there besides; the accounts that hold a permission the caller lacks, which he may not take
+(``outranking``, US-3560); the first roles of the administrator the bootstrap creates — an account
 created by the API is born without a role (#1732) —, and the roles of an account set, under the
 guard (``attributions``); the description of the three predefined roles, for the bootstrap
 (WF-ADM-0010); the guard of the last administrator, which every write that may take the
@@ -42,7 +43,10 @@ from waterfall.core.access_roles.evaluation import (
     effective_permissions,
     holding,
     judge_project,
+    outranked,
+    outranking,
     require,
+    require_not_outranked,
     require_project,
 )
 from waterfall.core.access_roles.predefined import PredefinedRole, predefined_roles
@@ -106,9 +110,12 @@ __all__ = [
     "list_permissions",
     "list_roles",
     "lock_administrators",
+    "outranked",
+    "outranking",
     "predefined_roles",
     "read_role",
     "require",
+    "require_not_outranked",
     "require_project",
     "roles_held",
     "roles_held_by",

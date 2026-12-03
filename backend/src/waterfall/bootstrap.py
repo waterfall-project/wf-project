@@ -67,6 +67,7 @@ from waterfall.core.users.interface import (
     display_name,
     identity_faults,
     inscribe_password_link,
+    no_judge,
     read_installation_administrator,
 )
 from waterfall.migrations.runner import upgrade
@@ -417,5 +418,5 @@ def _link(database: Database, installer: KeycloakAdmin, administrator: Account) 
     if made is NoInstallationLink.UNKNOWN_USER:
         raise InstallationRefusedError(ADMINISTRATOR_NOT_IN_PROVIDER)
     with database.transaction() as session:
-        inscribe_password_link(session, administrator.user_id, Act(None, utc_now()))
+        inscribe_password_link(session, administrator.user_id, Act(None, utc_now()), no_judge)
     return made

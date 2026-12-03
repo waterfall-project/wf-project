@@ -519,6 +519,42 @@ describe("the outcome of a cell written, in any grid", () => {
     },
   );
 
+  it("marks the cell refused for a value already held, a 409 ALREADY_EXISTS, in any grid (US-3600)", async () => {
+    const { result } = writes(NODES, first);
+    const { entry, refuse } = heldEntry<EstimateNode, NodeTotals>();
+    await enter(result.current, LABOUR, "hours", entry);
+    await refuse(0, {
+      kind: "conflict",
+      problem: { code: "ALREADY_EXISTS", status: 409 },
+      conflictingObjectId: null,
+    });
+    expect(result.current.refused(keyOf(LABOUR), "hours")).toBe(true);
+  });
+
+  it("does not mark the cell for a 403 PERMISSION_MISSING, which says nothing of the value of a grid, unless its entry judges it so (US-3600)", async () => {
+    const forbidden = {
+      kind: "refused",
+      problem: { code: "PERMISSION_MISSING", status: 403 },
+      conflictingObjectId: null,
+    } as const;
+    const plain = writes(NODES, first);
+    const held = heldEntry<EstimateNode, NodeTotals>();
+    await enter(plain.result.current, LABOUR, "hours", held.entry);
+    await held.refuse(0, forbidden);
+    expect(plain.result.current.outcome).toEqual(forbidden);
+    expect(plain.result.current.refused(keyOf(LABOUR), "hours")).toBe(false);
+
+    const judged = writes(NODES, first);
+    const own = heldEntry<EstimateNode, NodeTotals>();
+    const entry = {
+      ...own.entry,
+      refuses: (problem: Problem) => problem.code === "PERMISSION_MISSING",
+    };
+    await enter(judged.result.current, LABOUR, "hours", entry);
+    await own.refuse(0, forbidden);
+    expect(judged.result.current.refused(keyOf(LABOUR), "hours")).toBe(true);
+  });
+
   it("writes nothing of a value the row answered already holds, which would carry its version alone (#819.8)", async () => {
     const { result } = writes(NODES, first);
     const { entry, answer, from } = heldEntry<EstimateNode, NodeTotals>();

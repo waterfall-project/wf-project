@@ -667,7 +667,10 @@
       its own estimate, which the report lists: an entry in the own estimate after the read
       therefore has the confirmation refused. It also sends back `creates_current_revision`,
       as the report read it: a current revision born since the read, or gone, has it refused
-      with 412.
+      with 412. Under the permission `risk_occurrence` (WF-ADM-0100), and reserved to the
+      project managers of the project, a structuring action: a participant who holds the
+      permission is refused with 403 `NOT_PROJECT_MANAGER`, and nothing is handed to the worker
+      (WF-PRJ-0060; #5404). The preliminary report remains a read, open to a participant.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RiskId
@@ -688,7 +691,21 @@
               queued: { $ref: ../../../fixtures/api/task_occurrence_queued.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
-      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '403':
+        description: >-
+          The permission missing (`PERMISSION_MISSING`, `params.missing_permission` at
+          `risk_occurrence`); or the capacity of the caller on the project: `NOT_CONTRIBUTOR`,
+          `params.missing_condition` at `is_contributor`, for whoever is not a contributor of it;
+          `NOT_PROJECT_MANAGER`, `params.missing_condition` at `is_project_manager`, for a
+          participant, even one who holds `risk_occurrence`: declaring a risk occurred is a
+          structuring action of the project, reserved to its project managers, as the marking and
+          the merge are (WF-ADM-0100, WF-PRJ-0060; author's decision of 2026-11-21, #5404). Judged
+          before the state of the project; nothing is written, and nothing is handed to the worker.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_project_manager: { $ref: ../../../fixtures/api/risk_occurrence_not_manager.json }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '409':
         description: >-

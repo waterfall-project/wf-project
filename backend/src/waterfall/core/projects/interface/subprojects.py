@@ -294,7 +294,8 @@ def _commands(
 
     ``held`` and ``quality`` are those of the reader on the project, computed once per list. None
     for a caller that does not hold ``update``, and none on a terminal project, which lists no
-    command; the quality on the project comes first among the conditions each lacks. ``delete``
+    command of its subprojects (``manage_contributors`` is the project's); the quality on the
+    project comes first among the conditions each lacks. ``delete``
     lacks those of the deletion (``_deletions``): ``subproject_not_cited`` for a marked revision
     that cites it by a line or by the risk that designates it for its provision (#4208); the
     designation of a risk of the current revision lacks nothing, the deletion sets it to null.

@@ -154,6 +154,27 @@ function functions(): readonly NavigationFunction[] {
 }
 
 /**
+ * The functions of a project the session reads, in the order of the table: the nine of FBS-4 —
+ * those of the project and of its revisions —, each with its own permission to read
+ * (`revisions.read`… `lifecycle.read`, US-3520).
+ */
+export function projectFunctionsRead(permissions: readonly PermissionCode[]): NavigationFunction[] {
+  const granted = new Set<string>(permissions);
+  return functions().filter(
+    (fn) => fn.scope !== "platform" && granted.has(`${fn.permission}.read`),
+  );
+}
+
+/**
+ * Whether the session reads one of the nine functions of a project: what lets it list the projects
+ * and open one, the settings of the project being one of the nine, not the only (WF-ADM-0110,
+ * US-3520).
+ */
+export function consultsAProject(permissions: readonly PermissionCode[]): boolean {
+  return projectFunctionsRead(permissions).length > 0;
+}
+
+/**
  * What the table has not where the front asked for something: a defect of the table or of the
  * code, never of the data — `functions.test.ts` holds the table against the catalogues and the FBS.
  *

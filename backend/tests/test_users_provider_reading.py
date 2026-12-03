@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import pytest
-from access_rows import ADMINISTRATION, role
+from access_rows import ADMINISTRATION, SIGNED_IN, role
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm
 from sqlalchemy import event, insert, select, text
@@ -85,8 +85,11 @@ def correlation() -> Iterator[None]:
 
 
 def held(session: Session, **overrides: Any) -> dict[str, Any]:
-    """Write an account of the directory by hand, with the changes asked for."""
-    row = raw_account(**{"origin": "directory", **overrides})
+    """Write an account of the directory by hand, with the changes asked for.
+
+    Signed in already: an administrator among them is counted (US-3550).
+    """
+    row = raw_account(**{"origin": "directory", "first_signed_in_at": SIGNED_IN, **overrides})
     session.execute(insert(UserAccount).values(**row))
     return row
 
@@ -420,6 +423,51 @@ def test_an_empty_directory_deactivates_the_others_at_once_and_the_administrator
             assert (account.lock_version, account.updated_at, account.updated_by) == (1, NOON, None)
         kept = session.get_one(UserAccount, last["id"], populate_existing=True)
         assert (kept.lock_version, kept.updated_at) == (0, datetime(2026, 10, 1, tzinfo=UTC))
+
+
+@pytest.mark.story("US-3550")
+def test_the_reading_keeps_the_last_administrator_signed_in_not_one_who_never_did(
+    database: Database,
+) -> None:
+    # « la lecture des comptes garde actif, et signale, le dernier administrateur au sens de cette
+    # même règle (WF-ADM-0070) » : of two administrators the directory no longer holds, the one who
+    # never signed in is not counted, and is deactivated; the one who did is the last, kept and
+    # reported.
+    with database.transaction() as session:
+        never = held(session, email="never@example.org", first_signed_in_at=None)
+        signed_in = held(session, email="signed@example.org")
+    holders = (never["id"], signed_in["id"])
+    role(database, "Administration", permissions=ADMINISTRATION, holders=holders)
+    unheld = [HeldAccount(row["id"], row["idp_subject"]) for row in (never, signed_in)]
+    with database.transaction() as session:
+        written = write_accounts(session, [], unheld, NOON)
+        assert written.counts["deactivated"] == 1
+        assert written.skipped == [SkippedAccount(signed_in["id"], "LAST_ADMINISTRATOR")]
+        states = [
+            session.get_one(UserAccount, row["id"], populate_existing=True).state
+            for row in (never, signed_in)
+        ]
+    assert states == ["deactivated", "active"]
+
+
+@pytest.mark.story("US-3550")
+def test_the_reading_refuses_nothing_to_an_installation_with_no_administrator_signed_in(
+    database: Database,
+) -> None:
+    # « une installation qui n'a encore aucun administrateur compté […] n'est pas refusée pour n'en
+    # avoir aucun après » : its only administrator, who never signed in, the directory no longer
+    # holds; the reading deactivates it, and reports nothing.
+    with database.transaction() as session:
+        alone = held(session, email="alone@example.org", first_signed_in_at=None)
+    role(database, "Administration", permissions=ADMINISTRATION, holders=(alone["id"],))
+    with database.transaction() as session:
+        written = write_accounts(
+            session, [], [HeldAccount(alone["id"], alone["idp_subject"])], NOON
+        )
+        assert (written.counts["deactivated"], written.skipped) == (1, [])
+        assert session.get_one(UserAccount, alone["id"], populate_existing=True).state == (
+            "deactivated"
+        )
 
 
 @pytest.mark.requirement("WF-ADM-0120-A")

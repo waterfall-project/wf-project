@@ -5,8 +5,9 @@
 ``listCostTypes``, ``createCostType``, ``updateCostType``, ``setCostTypeActivation`` and the
 same four for the categories.
 
-The active natures and categories are read by any open session: they are the vocabulary of the
-quotes of the projects (WF-DEV-0020). The deactivated ones — ``include_inactive``, ``is_active``
+The active natures and categories are read under the permission to consult the cost settings
+(``cost_settings.read``), a caller without it refused by 404 (WF-ADM-0020, US-3500): the roles that
+edit the quotes hold it (#3961). The deactivated ones — ``include_inactive``, ``is_active``
 false — and every write ask for the permission to change the cost settings (``cost_settings.write``,
 WF-REF-0150, WF-ADM-0100, decision of the author of 2026-11-06, #2084): a list so asked, without it,
 is refused by 403 before it reads. The commands of an object are those of a caller who may change
@@ -61,9 +62,12 @@ from waterfall.platform.database import utc_now
 
 router = APIRouter(tags=["reference"])
 
+CONSULT = "cost_settings.read"
 CHANGE = "cost_settings.write"
-# Any open session reads the active objects; the deactivated ones, and every write, ask for CHANGE.
-READ = [Depends(Requires()), Depends(RequiresForInactive(CHANGE))]
+# The active objects are read under the permission to consult the cost settings (WF-ADM-0020,
+# US-3500), a caller without it refused as for an object that does not exist (404); the deactivated
+# ones, after it, and every write, ask for CHANGE.
+READ = [Depends(Requires(CONSULT)), Depends(RequiresForInactive(CHANGE))]
 WRITE = [Depends(Requires(CHANGE))]
 # The size of a page the contract gives when none is asked for, and the largest it allows.
 DEFAULT_LIMIT = 50

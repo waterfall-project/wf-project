@@ -156,7 +156,12 @@ describe("the avatar of the account", () => {
     server.answers = {
       ...server.answers,
       "GET /me": "me_with_avatar",
-      [AVATAR]: { body: new Blob([PNG], { type: "image/png" }), type: "image/png", status: 200 },
+      [AVATAR]: {
+        body: new Blob([PNG], { type: "image/png" }),
+        type: "image/png",
+        status: 200,
+        headers: { "Cache-Control": "private" },
+      },
     };
     const screen = await AvatarPage();
     const page = html(screen);

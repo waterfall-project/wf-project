@@ -1200,6 +1200,7 @@
     "unnamedRevision": "Révision marquée sans nom",
     "orgNode": "Nœud d’organisation et ses descendants",
     "allOrgNodes": "Tous les nœuds",
+    "anOrgNode": "un nœud d’organisation",
     "unknownOrgNode": "nœud inconnu",
     "chooseMarkedRevision": "Choisir une révision marquée",
     "reading": "Base : {basis} — révision « {revision} »",
@@ -2392,6 +2393,7 @@
       "inactiveAccounts": "Comptes désactivés",
       "modify": "Modifier les contributeurs",
       "formHint": "Chaque contributeur est chef de projet ou simple contributeur ; un projet garde au moins un chef de projet. Rien n’est écrit avant l’enregistrement de la liste.",
+      "formHintTerminal": "Le projet est clos : la liste reste telle quelle, et l’on n’y inscrit que des participants. Rien n’est écrit avant l’enregistrement de la liste.",
       "draft": "Contributeurs à enregistrer",
       "kindOf": "Qualité de {name}",
       "withdraw": "Retirer {name}",
@@ -2400,6 +2402,18 @@
       "proposedFrom": "{node} : {count, plural, one {rôle} other {rôles}} {roles}",
       "inscribe": "Inscrire {name}",
       "suggested": "{count, plural, one {Proposé d’après les rôles du devis, à confirmer :} other {Proposés d’après les rôles du devis, à confirmer :}} {names}.",
+      "searchLabel": "Chercher un compte par son nom",
+      "searchHint": "À partir de deux caractères ; un compte déjà inscrit n’est pas proposé.",
+      "searchFound": "{count, plural, one {# compte trouvé} other {# comptes trouvés}}",
+      "searchNone": "Aucun compte trouvé.",
+      "searchAsking": "Recherche en cours…",
+      "searchNoOther": "Aucun autre compte à proposer.",
+      "searchMore": "D’autres comptes correspondent : précisez le nom cherché.",
+      "searchResults": "Comptes trouvés",
+      "inscribeParticipant": "Inscrire {name} comme participant",
+      "inscribeManager": "Inscrire {name} comme chef de projet",
+      "participant": "Participant",
+      "projectManager": "Chef de projet",
       "saved": "Liste des contributeurs enregistrée."
     },
     "workBreakdown": {
@@ -2566,7 +2580,7 @@
     "title": "Aucun projet à ouvrir",
     "withFunctions": "Votre compte ne peut ouvrir aucun projet. Il détient d’autres fonctions, auxquelles vous accédez d’ici ou par la navigation :",
     "withoutRole": "Votre compte n’a pas encore de rôle. Un administrateur doit vous en donner un avant que vous puissiez utiliser Waterfall.",
-    "inProjectOnly": "Votre compte détient des fonctions qui s’exercent dans un projet, mais il ne peut ouvrir aucun projet. Demandez à un administrateur de vous donner la lecture des projets.",
+    "inProjectOnly": "Votre compte détient des permissions, mais aucune qui lui permette d’ouvrir un projet. Demandez à un administrateur de vous donner la consultation d’une fonction d’un projet.",
     "functions": "Fonctions de votre compte"
   },
   "referenceReadiness": {
@@ -2880,6 +2894,7 @@
       "reactivated": "« {name} » réactivé.",
       "activeUser": "Compte de « {name} » actif",
       "attachUser": "Rattachement de « {name} »",
+      "attachUserTo": "Rattachement de « {name} » : {node}",
       "attached": "Rattachement de « {name} » enregistré.",
       "rolesOf": "Rôles de « {name} »",
       "rolesHeld": "Rôles de « {name} » : {roles}",
@@ -2902,6 +2917,7 @@
       "linkCopied": "Lien copié.",
       "linkSelected": "Lien sélectionné : copiez-le au clavier.",
       "renamed": "« {name} » renommé.",
+      "emailChanged": "Adresse de « {name} » changée : {email}.",
       "createdUninvited": "Compte « {name} » créé ; aucune invitation n’est partie : remettez-lui son lien de fixation.",
       "uninvited": "Le compte « {name} » est créé, mais aucune invitation ne lui est partie : remettez à son porteur son lien de fixation, par un autre canal.",
       "giveLink": "Remettre le lien",
@@ -3477,12 +3493,10 @@
       "write": "Modifier les coûts réels"
     },
     "project_indicators": {
-      "read": "Consulter les indicateurs projets",
-      "write": "Modifier les indicateurs projets"
+      "read": "Consulter les indicateurs projets"
     },
     "lifecycle": {
-      "read": "Consulter le cycle de vie du projet",
-      "write": "Modifier le cycle de vie du projet"
+      "read": "Consulter le cycle de vie du projet"
     },
     "project_create": "Créer un projet",
     "revision_mark": "Marquer une révision",
@@ -3525,6 +3539,9 @@
     "Language": {
       "fr": "Français",
       "en": "English"
+    },
+    "AvatarCacheControl": {
+      "private": "Privé"
     },
     "BackgroundTaskRef": {
       "kind": {
@@ -3584,6 +3601,14 @@
         "function_write": "Modification d’une fonction",
         "irreversible": "Action irréversible",
         "structuring": "Permission structurante"
+      }
+    },
+    "RetiredPermissionCode": {
+      "lifecycle": {
+        "write": "Modifier le cycle de vie du projet"
+      },
+      "project_indicators": {
+        "write": "Modifier les indicateurs projets"
       }
     },
     "Backup": {

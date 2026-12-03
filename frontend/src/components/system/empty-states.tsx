@@ -57,7 +57,8 @@ const PROVIDED_BY: Readonly<Record<Prerequisite, PlatformFunction>> = {
 
 /** The state of the reference data, and the permissions of the session that reads it. */
 export interface ReferenceIncompleteProps {
-  readonly readiness: components["schemas"]["ReferenceReadiness"];
+  /** Nothing when the service refuses the readiness to the session (US-3500): no note then. */
+  readonly readiness: components["schemas"]["ReferenceReadiness"] | undefined;
   readonly permissions: readonly components["schemas"]["PermissionCode"][];
 }
 
@@ -67,7 +68,7 @@ export interface ReferenceIncompleteProps {
  */
 export function ReferenceIncomplete({ readiness, permissions }: ReferenceIncompleteProps) {
   const t = useTranslations();
-  if (readiness.is_complete) {
+  if (readiness === undefined || readiness.is_complete) {
     return null;
   }
   return (

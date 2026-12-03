@@ -455,6 +455,11 @@ class _Walk:
         described = self.witness.read(PROJECT_FILE, Project)
         if described.project_id.root != project_id:
             return
+        # Read whole, the witness bears its settings; the contract leaves them out of a reading
+        # without ``project_settings.read`` alone (US-3630).
+        if described.inflation_rate is None or described.win_probability is None:
+            message = f"{PROJECT_FILE} describes the project without its settings"
+            raise ValueError(message)
         values = {
             "inflation_rate": described.inflation_rate.root,
             "win_probability": described.win_probability.root,

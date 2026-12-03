@@ -1,0 +1,8 @@
+{
+  "summary": "Les paramètres communs lus par Sacha Lefèvre, de l'atelier de câblage, dont le compte ne porte encore aucun rôle d'habilitation (me_without_roles) : la devise, l'euro, et la langue par défaut, le français, que toute session ouverte lit — chaque montant porte la devise —, avec la version des paramètres ; ni la matrice de risques, ni les seuils, ni le délai entre revues, ni le nom de l'entreprise, ni qui les a écrits, absents faute des permissions de consulter leurs fonctions (WF-REF-0140, WF-INTF-0160, WF-ADM-0020, WF-ADM-0110 ; décision de l'auteur du 2026-11-21, exception à #3349).",
+  "value": {
+    "currency_code": "EUR",
+    "default_language": "fr",
+    "lock_version": 2
+  }
+}

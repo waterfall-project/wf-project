@@ -203,7 +203,10 @@ def test_a_terminal_project_lists_no_manage_timelines_and_refuses_both_writes(
     inscribe(stage, created)
     put_in_state(stage.owner, stage.project["project_id"], "completed")
     project = api.get(f"{PROJECTS}/{stage.project['project_id']}", headers=stage.manager.headers)
-    assert project.json()["available_commands"] == []
+    # Only the registration of a participant stays listed (#3990).
+    assert [each["command"] for each in project.json()["available_commands"]] == [
+        "manage_contributors"
+    ]
     refused = (
         add(api, stage, "Réunion de chantier"),
         api.delete(path(stage, created), headers=stage.manager.headers),

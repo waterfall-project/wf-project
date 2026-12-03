@@ -164,12 +164,25 @@ interface SettingsFormProps<Settings extends Versioned = ReferenceSettings> {
   readonly onClosed: () => void;
 }
 
+/** Whether the settings carry the risk matrix: the form has a field only then. */
+function hasRiskFields(
+  settings: ReferenceSettings,
+): settings is ReferenceSettings & { risk_matrix: NonNullable<ReferenceSettings["risk_matrix"]> } {
+  return settings.risk_matrix !== undefined;
+}
+
+/** Whether the settings carry the thresholds of the indices: the form has a field only then. */
+function hasIndicatorFields(settings: ReferenceSettings): settings is ReferenceSettings & {
+  index_thresholds: NonNullable<ReferenceSettings["index_thresholds"]>;
+} {
+  return settings.index_thresholds !== undefined;
+}
+
 /** The form of the risk matrix: its six bounds, entered as percentages, and its sixteen zones. */
 function RiskForm({ settings, ...handlers }: SettingsFormProps) {
   const t = useTranslations("reference");
   const zone = useTranslations("enums.AlertZone");
   const locale = useLocale();
-  const matrix = settings.risk_matrix;
   const bounds = (axis: Axis, group: string): FormField[] =>
     BOUNDS.map(([rank, word]) => ({
       name: boundField(axis, rank),
@@ -189,6 +202,8 @@ function RiskForm({ settings, ...handlers }: SettingsFormProps) {
       group: t("riskZones.probability", { level: probability }),
     })),
   );
+  if (!hasRiskFields(settings)) return null;
+  const matrix = settings.risk_matrix;
   const initial: Draft = Object.fromEntries([
     ...matrix.probability_bounds.map(
       (bound, rank) =>
@@ -240,7 +255,6 @@ function RiskForm({ settings, ...handlers }: SettingsFormProps) {
 function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
   const t = useTranslations("reference");
   const locale = useLocale();
-  const thresholds = settings.index_thresholds;
   const fields: FormField[] = [
     ...INDICES.flatMap(([index, watch, alert]) =>
       (
@@ -265,6 +279,8 @@ function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
       invalid: t("indicatorForm.weeksInvalid"),
     },
   ];
+  if (!hasIndicatorFields(settings)) return null;
+  const thresholds = settings.index_thresholds;
   const initial: Draft = {
     ...Object.fromEntries(
       INDICES.flatMap(([, ...names]) =>
@@ -274,7 +290,7 @@ function IndicatorForm({ settings, ...handlers }: SettingsFormProps) {
         ]),
       ),
     ),
-    [WEEKS]: String(settings.max_weeks_between_reviews),
+    [WEEKS]: settings.max_weeks_between_reviews?.toString() ?? "",
   };
   const ask = (values: Draft) => {
     const threshold = (name: keyof typeof thresholds) => values[`index_thresholds/${name}`] ?? "";
@@ -326,7 +342,7 @@ function CompanyForm({ settings, ...handlers }: SettingsFormProps) {
       hint={t("hint")}
       creating={false}
       fields={[required(COMPANY, t("name"), COMPANY_LENGTH)]}
-      initial={{ [COMPANY]: settings.company_name }}
+      initial={{ [COMPANY]: settings.company_name ?? "" }}
       ask={ask}
       target="update company_name"
       answering={(answer) => answer}
@@ -395,6 +411,7 @@ function SettingsWriter<Settings extends Versioned>({
   saved,
   form: Form,
   place,
+  offered = () => true,
   children,
 }: {
   readonly settings: Settings;
@@ -410,6 +427,11 @@ function SettingsWriter<Settings extends Versioned>({
   readonly place?:
     | { readonly kind: "card"; readonly title: string; readonly icon: LucideIcon }
     | { readonly kind: "screen"; readonly screen: SettingsScreen };
+  /**
+   * Whether the form has a field to draw for the settings shown: when it has none (a document of a
+   * role that does not read them), the command is not offered rather than offered and inert.
+   */
+  readonly offered?: (settings: Settings) => boolean;
   readonly children: (shown: Settings) => ReactNode;
 }) {
   const [answered, setAnswered] = useState<Settings>();
@@ -426,29 +448,30 @@ function SettingsWriter<Settings extends Versioned>({
   const why = useId();
   const shown =
     answered !== undefined && answered.lock_version > settings.lock_version ? answered : settings;
-  const modify = (variant: "default" | "outline") => (
-    <Button
-      ref={trigger}
-      aria-haspopup="dialog"
-      type="button"
-      variant={variant}
-      size="sm"
-      aria-disabled={writing ? true : undefined}
-      aria-busy={writing}
-      aria-describedby={writing ? why : undefined}
-      className={UNAVAILABLE}
-      onClick={() => {
-        if (writing) {
-          return;
-        }
-        openings.current += 1;
-        setEditing({ settings: shown, opening: openings.current });
-      }}
-    >
-      <Pencil aria-hidden="true" />
-      {command}
-    </Button>
-  );
+  const modify = (variant: "default" | "outline") =>
+    !offered(shown) ? null : (
+      <Button
+        ref={trigger}
+        aria-haspopup="dialog"
+        type="button"
+        variant={variant}
+        size="sm"
+        aria-disabled={writing ? true : undefined}
+        aria-busy={writing}
+        aria-describedby={writing ? why : undefined}
+        className={UNAVAILABLE}
+        onClick={() => {
+          if (writing) {
+            return;
+          }
+          openings.current += 1;
+          setEditing({ settings: shown, opening: openings.current });
+        }}
+      >
+        <Pencil aria-hidden="true" />
+        {command}
+      </Button>
+    );
   // What the last write did, said beside the command, and the wait that holds it.
   const note = (
     <>
@@ -527,11 +550,16 @@ export function RiskSettings({ settings }: { readonly settings: ReferenceSetting
       saved={t("saved")}
       form={RiskForm}
       place={{ kind: "screen", screen: "risk_settings" }}
+      offered={hasRiskFields}
     >
       {(shown) => (
         <>
-          <RiskBoundsTable matrix={shown.risk_matrix} />
-          <RiskZonesTable matrix={shown.risk_matrix} />
+          {shown.risk_matrix !== undefined && (
+            <>
+              <RiskBoundsTable matrix={shown.risk_matrix} />
+              <RiskZonesTable matrix={shown.risk_matrix} />
+            </>
+          )}
         </>
       )}
     </SettingsWriter>
@@ -551,11 +579,16 @@ export function IndicatorSettings({ settings }: { readonly settings: ReferenceSe
       saved={t("saved")}
       form={IndicatorForm}
       place={{ kind: "screen", screen: "indicator_settings" }}
+      offered={hasIndicatorFields}
     >
       {(shown) => (
         <>
-          <IndexThresholdTable thresholds={shown.index_thresholds} />
-          <ReviewDelay weeks={shown.max_weeks_between_reviews} />
+          {shown.index_thresholds !== undefined && (
+            <IndexThresholdTable thresholds={shown.index_thresholds} />
+          )}
+          {shown.max_weeks_between_reviews !== undefined && (
+            <ReviewDelay weeks={shown.max_weeks_between_reviews} />
+          )}
         </>
       )}
     </SettingsWriter>
@@ -605,7 +638,7 @@ export function InstallationSettings({
     >
       {(shown) => (
         <InstallationFacts
-          name={shown.company_name}
+          name={shown.company_name ?? ""}
           currency={shown.currency_code}
           installation={installation}
         />
@@ -626,7 +659,7 @@ export function InstallationCard({
   return (
     <SectionCard title={title} icon={Building2}>
       <InstallationFacts
-        name={settings.company_name}
+        name={settings.company_name ?? ""}
         currency={settings.currency_code}
         installation={installation}
       />

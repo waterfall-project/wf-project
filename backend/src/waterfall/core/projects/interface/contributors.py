@@ -43,11 +43,13 @@ from waterfall.core.projects.tables import Contributor, Project
 from waterfall.core.resource_settings.interface import read_roles
 from waterfall.core.users.interface import (
     AccountLabel,
+    FoundAccount,
     active_accounts,
     active_accounts_in_nodes,
     inscribed_actor,
     inscribed_names,
     read_account_labels,
+    search_active_accounts,
 )
 from waterfall.platform.audit import AuditObject, AuditProject, Inscription, record_all
 from waterfall.platform.database import contains
@@ -65,7 +67,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -85,6 +87,8 @@ USER_INACTIVE = "USER_INACTIVE"
 # The permission of the settings of a project, which the rescue asks for besides.
 SETTINGS_WRITE = "project_settings.write"
 MANAGER: ContributorKind = "project_manager"
+# How many accounts a search of candidates gives at most.
+CANDIDATES = 20
 # The kinds in the order of the contract (``ContributorKind``): the project managers first.
 KIND_ORDER = {"project_manager": 0, "contributor": 1}
 
@@ -196,12 +200,12 @@ def refusal_to_non_manager(
     """Give the refusal of a write reserved to the project managers to who is not one.
 
     A participant is told so (403 ``NOT_PROJECT_MANAGER``). One who is no contributor is refused
-    as the evaluation does: 404 if it cannot consult the project (no ``all_projects_read``), 403
+    as the evaluation does: 404 if the project is not open to it (``Viewer.opens``), 403
     ``NOT_CONTRIBUTOR`` otherwise.
     """
     if kind is not None:
         return ForbiddenError(NOT_PROJECT_MANAGER, {"missing_condition": IS_PROJECT_MANAGER})
-    if not viewer.sees_all:
+    if not viewer.opens(contributor=False):
         return NotFoundError(NOT_FOUND)
     return ForbiddenError(NOT_CONTRIBUTOR, {"missing_condition": IS_CONTRIBUTOR})
 
@@ -352,6 +356,45 @@ def _locked(session: Session, project_id: UUID) -> Project:
     return project
 
 
+def _rescues(viewer: Viewer, kind: str | None, *, served: Callable[[], bool]) -> bool:
+    """Tell whether the reader rescues a project (WF-PRJ-0060): the one predicate of the rescue.
+
+    Read by the write of the list (``_check_writer``) and by the list of the commands
+    (``rescued_projects``). The reader is no contributor of the project, holds the permission of
+    the settings, and the project is open to it as to a non-contributor (``Viewer.opens``:
+    ``all_projects_read`` and one of the nine consultations); ``served`` tells that a project
+    manager of the project has an active account, which closes the rescue: it is read last, and
+    only when the rest of the predicate holds.
+    """
+    return (
+        kind is None
+        and SETTINGS_WRITE in viewer.permissions
+        and viewer.opens(contributor=False)
+        and not served()
+    )
+
+
+def rescued_projects(
+    session: Session, viewer: Viewer, project_ids: Collection[UUID], kinds: Mapping[UUID, str]
+) -> frozenset[UUID]:
+    """Keep, of the projects given, those the reader rescues (WF-PRJ-0060).
+
+    ``kinds`` gives the kind of the reader on each project it contributes to; those are left out,
+    as is every project that has a project manager with an active account (WF-PRJ-0060).
+    """
+    candidates = [project_id for project_id in project_ids if project_id not in kinds]
+    if not candidates or not _rescues(viewer, None, served=lambda: False):
+        return frozenset()
+    rows = session.execute(
+        select(Contributor.project_id, Contributor.user_account_id).where(
+            Contributor.project_id.in_(candidates), Contributor.kind == MANAGER
+        )
+    ).all()
+    active = active_accounts(session, {row[1] for row in rows})
+    served = {row[0] for row in rows if row[1] in active}
+    return frozenset(project_id for project_id in candidates if project_id not in served)
+
+
 def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewer: Viewer) -> bool:
     """Judge the writer under the lock; tell whether it writes as the rescue of the project.
 
@@ -363,10 +406,9 @@ def _check_writer(session: Session, kinds: Mapping[UUID, ContributorKind], viewe
     kind = kinds.get(viewer.user_id)
     if kind == MANAGER:
         return False
-    if kind is None and viewer.sees_all and SETTINGS_WRITE in viewer.permissions:
-        managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
-        if not active_accounts(session, managers):
-            return True
+    managers = [user_id for user_id, held in kinds.items() if held == MANAGER]
+    if _rescues(viewer, kind, served=lambda: bool(active_accounts(session, managers))):
+        return True
     raise refusal_to_non_manager(kind, viewer)
 
 
@@ -395,6 +437,22 @@ def _faults(
     return faults
 
 
+def _all_read_kept(
+    kinds: Mapping[UUID, ContributorKind],
+    wanted: Mapping[UUID, str],
+    *,
+    promoted: bool = False,
+) -> bool:
+    """Tell whether every line read is kept in the list written, as it is.
+
+    With ``promoted``, a line made project manager is kept too.
+    """
+    return all(
+        wanted.get(user_id) == kind or (promoted and wanted.get(user_id) == MANAGER)
+        for user_id, kind in kinds.items()
+    )
+
+
 def _beyond_rescue(
     kinds: Mapping[UUID, ContributorKind], entries: Iterable[ContributorEntry]
 ) -> bool:
@@ -405,8 +463,23 @@ def _beyond_rescue(
     participant registered goes beyond.
     """
     wanted = {entry.user_id: entry.kind for entry in entries}
-    return any(user_id not in wanted for user_id in kinds) or any(
-        kind != MANAGER and kinds.get(user_id) != kind for user_id, kind in wanted.items()
+    return not _all_read_kept(kinds, wanted, promoted=True) or any(
+        kind != MANAGER for user_id, kind in wanted.items() if user_id not in kinds
+    )
+
+
+def _only_participants_added(
+    kinds: Mapping[UUID, ContributorKind], entries: Iterable[ContributorEntry]
+) -> bool:
+    """Tell whether a list differs from the one read by participants added, and by nothing else.
+
+    The only write a terminal project accepts (WF-CYC-0100, #3990): every line read is kept as it
+    is, every line added is a participant. The list identical to the one read is accepted too
+    (nothing is added, nothing differs): it writes, and the counter goes up like any write.
+    """
+    wanted = {entry.user_id: entry.kind for entry in entries}
+    return _all_read_kept(kinds, wanted) and all(
+        kind != MANAGER for user_id, kind in wanted.items() if user_id not in kinds
     )
 
 
@@ -504,7 +577,8 @@ def set_contributors(
     """Write the whole list of the contributors at the counter read (``setContributors``).
 
     Under the lock of the project, the writer judged on the list as it stands (403, 404), then a
-    terminal project refused (409, ``project_not_terminal``), a counter that is not the list's
+    terminal project refused (409, ``project_not_terminal``) unless the list adds participants to
+    the one read and does nothing else (WF-CYC-0100, #3990), a counter that is not the list's
     (412), a rescue that does more than register project managers (403 ``NOT_CONTRIBUTOR``,
     #3988), each line whose account is unknown, deactivated or written twice (422,
     ``UNKNOWN_USER``, ``USER_INACTIVE``, ``VALIDATION_FAILED`` at the repeated line), and a list
@@ -521,7 +595,7 @@ def set_contributors(
     project = _locked(session, project_id)
     _, kinds = _stored(session, project_id)
     rescuing = _check_writer(session, kinds, viewer)
-    if project.state in TERMINAL:
+    if project.state in TERMINAL and not _only_participants_added(kinds, write.entries):
         raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_NOT_TERMINAL})
     if project.contributors_lock_version != write.lock_version:
         raise PreconditionFailedError(
@@ -579,6 +653,38 @@ def list_contributor_suggestions(
         for account in active_accounts_in_nodes(session, by_node)
         if account.user_id not in counted
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ContributorCandidates:
+    """The accounts a search found to register, ``CANDIDATES`` at most, and whether others match."""
+
+    items: tuple[FoundAccount, ...]
+    has_more: bool
+
+
+def search_contributor_candidates(
+    session: Session, project_id: UUID, search: str, viewer: Viewer
+) -> ContributorCandidates:
+    """Find the accounts to register, by their name (``searchContributorCandidates``).
+
+    Judged as the write of the list is, on the list as it stands: a project manager searches; who
+    is no contributor is refused as the evaluation does, but for the rescue of a project whose
+    project managers are all deactivated (403, 404; ``_check_writer``). The active accounts,
+    not anonymised, whose displayed name holds the text, those the list counts left out, sorted by
+    name; ``CANDIDATES`` at most, one more being read to say that others remain (#4487). A
+    terminal project is searched by its project managers alone, as the participants are registered
+    there (WF-CYC-0100): the rescue does not reach it, and is refused as ``setContributors``
+    refuses it a participant added (403 ``NOT_CONTRIBUTOR``). Refused if the project does not
+    exist (404).
+    """
+    _, kinds = _stored(session, project_id)
+    if _check_writer(session, kinds, viewer) and (
+        session.scalar(select(Project.state).where(Project.id == project_id)) in TERMINAL
+    ):
+        raise refusal_to_non_manager(None, viewer)
+    found = search_active_accounts(session, search, excluding=kinds, limit=CANDIDATES + 1)
+    return ContributorCandidates(found[:CANDIDATES], len(found) > CANDIDATES)
 
 
 def contributors_present(

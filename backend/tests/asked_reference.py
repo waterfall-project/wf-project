@@ -6,7 +6,16 @@
 """
 
 # The permissions each operation asks for, in the order they are evaluated: the minimal reference
-# is read by any session.
-ASKED: dict[str, tuple[str, ...]] = {"getReferenceReadiness": ()}
+# is read by whoever holds one at least of them (``one_of``), the first refused to whoever holds
+# none (US-3500).
+ASKED: dict[str, tuple[str, ...]] = {
+    "getReferenceReadiness": (
+        "cost_settings.read",
+        "resource_settings.read",
+        "risk_settings.read",
+        "indicator_settings.read",
+        "project_create",
+    )
+}
 # The permission a list asks for besides when it asks for deactivated objects.
 INACTIVE: dict[str, str] = {}

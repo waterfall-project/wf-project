@@ -792,27 +792,29 @@ def test_an_account_of_a_provider_is_refused_a_password_by_the_console(
 
 
 @contextmanager
-def directory_keeping_passwords() -> Generator[None]:
-    """Let the realm keep the passwords of the directory's accounts for a while, then read it only.
+def directory_unsynced() -> Generator[None]:
+    """Have the realm keep what is changed of the persons of the directory, then as it was.
 
     The directory of the platform is read only, which Keycloak says before any rule of the policy;
-    unsynchronized, it leaves a password to the realm, and to its policy.
+    ``UNSYNCED``, what the administration API changes of a person the realm keeps is not written to
+    the directory: a password is left to the realm, and to its policy. The mode is restored whatever
+    the body does.
     """
     with administering() as realm:
         (directory,) = realm.get(
             "/components", params={"type": "org.keycloak.storage.UserStorageProvider"}
         ).json()
 
-        def edit_mode(mode: str) -> None:
-            config = {**directory["config"], "editMode": [mode]}
+        def edit_mode(mode: list[str]) -> None:
+            config = {**directory["config"], "editMode": mode}
             done = realm.put(f"/components/{directory['id']}", json={**directory, "config": config})
             assert done.status_code == 204, done.text
 
-        edit_mode("UNSYNCED")
+        edit_mode(["UNSYNCED"])
         try:
             yield
         finally:
-            edit_mode(directory["config"]["editMode"][0])
+            edit_mode(directory["config"]["editMode"])
 
 
 def test_an_account_of_the_directory_is_refused_a_password_by_the_console(
@@ -821,7 +823,7 @@ def test_an_account_of_the_directory_is_refused_a_password_by_the_console(
     # The rule local-account-only of the extension (#650), not the read-only directory, refuses it.
     found = admin.get("/users", params={"email": DIRECTORY_EMAIL, "exact": "true"}).json()
     assert [user["email"] for user in found] == [DIRECTORY_EMAIL]
-    with directory_keeping_passwords():
+    with directory_unsynced():
         response = admin.put(
             f"/users/{found[0]['id']}/reset-password",
             json={"type": "password", "value": PASSWORD, "temporary": False},

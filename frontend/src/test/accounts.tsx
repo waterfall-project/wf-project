@@ -53,6 +53,7 @@ export function accounts(
   shown: readonly User[] = users.items,
   kept?: GridPreferences,
   nodes: readonly NodeChoice[] = [],
+  attachable = true,
 ): ReactNode {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
@@ -72,6 +73,7 @@ export function accounts(
           audit={NO_AUDIT}
           authors={[]}
           editable={editable}
+          attachable={attachable}
         />
       </PendingAddress>
     </NextIntlClientProvider>

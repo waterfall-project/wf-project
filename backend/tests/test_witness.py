@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from cost_settings_examples import LABOUR, NON_LABOUR, PROVISION, UNSHARED
-from installed_reference import install
+from installed_reference import holding, install
 from project_rows import (
     drop_partitions,
     empty_database,
@@ -59,6 +59,7 @@ from waterfall.witness.main import WITNESS_LOCK, load_witness, main
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from realm import TestRealm
     from sqlalchemy import Engine
     from sqlalchemy.orm import Session
     from support import ContractClient, Logs, ReferenceSessions
@@ -610,7 +611,6 @@ def item_id(item: dict[str, Any]) -> UUID:
         ("cost-categories?limit=500", "cost_settings", "volume/cost_categories"),
         ("hourly-rates?limit=500", "cost_settings", "volume/hourly_rate_grid"),
         ("duration-units", "resource_settings", "duration_units"),
-        ("settings", "cost_settings", "reference_settings"),
         ("actual-cost-mapping", "cost_settings", "actual_cost_mapping"),
     ],
 )
@@ -636,6 +636,18 @@ def test_the_lists_of_the_service_loaded_with_the_witness_are_the_examples_the_f
         }
         expected = {"items": expected["items"]}
     assert without_audit(read) == without_audit(expected)
+
+
+def test_the_settings_of_the_service_loaded_with_the_witness_are_the_example_the_faux_back_serves(
+    api: ContractClient, witness: Database, realm: TestRealm
+) -> None:
+    # Read whole by a session that consults the three functions they belong to (US-3500).
+    reader = holding(
+        witness, realm, "installation.read", "risk_settings.read", "indicator_settings.read"
+    )
+    response = api.get("/api/v1/reference/settings", headers=reader)
+    assert response.status_code == 200, response.text
+    assert without_audit(response.json()) == without_audit(example("reference_settings"))
 
 
 @pytest.mark.heavy

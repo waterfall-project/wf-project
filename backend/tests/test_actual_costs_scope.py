@@ -24,13 +24,14 @@ from sqlalchemy.orm import Session
 from support import wait_for_a_lock
 
 from waterfall.api.contract.models import AuditParams
-from waterfall.core.costs.interface import load_exclusion
+from waterfall.core.costs.interface import ScopeChange, load_exclusion, set_tracked_scope
 from waterfall.core.costs.tables import CostLine
 from waterfall.core.history.tables import UndoEntry
-from waterfall.core.projects.interface import lock_project
+from waterfall.core.projects.interface import Viewer, lock_project
 from waterfall.core.projects.tables import Project
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.database import utc_now
+from waterfall.platform.errors import ForbiddenError
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
@@ -259,9 +260,66 @@ def test_the_exclusion_asks_for_its_permission_and_the_quality_of_contributor(
         stage.database, realm, "actual_costs.read", "cost_line_exclude", "all_projects_read"
     )
     assert refusal(put(api, stage, "FA-1", seeing, **sent))[:2] == (403, "NOT_CONTRIBUTOR")
-    contributing = put(api, stage, "FA-1", stage.participant, **sent)
-    assert contributing.status_code == 200, contributing.text
-    assert journal(stage)[0].actor_user_id == stage.participant.user_id
+    managing = put(api, stage, "FA-1", stage.manager, **sent)
+    assert managing.status_code == 200, managing.text
+    assert journal(stage)[0].actor_user_id == stage.manager.user_id
+
+
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_a_participant_holding_the_permission_neither_excludes_nor_reinstates_a_line(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-3540] The exclusion is a structuring action of the project managers (WF-ADM-0100): a
+    # participant who holds ``cost_line_exclude`` is refused both ways, the line keeps its scope.
+    forbidden = (403, "NOT_PROJECT_MANAGER", {"missing_condition": "is_project_manager"})
+    excluding = put(api, stage, "FA-1", stage.participant, is_in_tracked_scope=False)
+    assert refusal(excluding) == forbidden
+    assert stored(stage, "FA-1").is_in_tracked_scope
+    assert put(api, stage, "FA-1", is_in_tracked_scope=False, reason=REASON).status_code == 200
+    reinstating = put(api, stage, "FA-1", stage.participant, is_in_tracked_scope=True)
+    assert refusal(reinstating) == forbidden
+    assert stored(stage, "FA-1").excluded_reason == REASON
+    assert [entry.action for entry in journal(stage)] == ["cost_line_exclude"]
+
+
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_the_service_refuses_a_participant_by_itself_and_writes_nothing(stage: Scene) -> None:
+    # [US-3540] The quality is judged under the lock, in the service: the dependence of the route
+    # (``manager=True``) does not stand in for it. A participant reaching ``set_tracked_scope``
+    # directly is refused (403 ``NOT_PROJECT_MANAGER``), the scope of the line unchanged.
+    viewer = Viewer(stage.participant.user_id, frozenset({"cost_line_exclude"}))
+    change = ScopeChange(is_in_tracked_scope=False, reason=REASON)
+    with stage.database.transaction() as session, pytest.raises(ForbiddenError) as refused:
+        set_tracked_scope(
+            session,
+            UUID(stage.project["project_id"]),
+            line_of(stage, "FA-1"),
+            change,
+            (Act(viewer.user_id, utc_now()), viewer),
+        )
+    assert refused.value.code == "NOT_PROJECT_MANAGER"
+    assert stored(stage, "FA-1").is_in_tracked_scope
+    assert stored(stage, "FA-1").excluded_reason is None
+    assert journal(stage) == []
+
+
+@pytest.mark.requirement("WF-PRJ-0060-A")
+def test_the_commands_of_a_project_present_the_exclusion_to_a_manager_alone(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-3540] ``getProject`` lists ``exclude_cost_lines`` to the participant with
+    # ``is_project_manager`` missing, as it lists the marking of a revision; to the manager, none.
+    path = f"{PROJECTS}/{stage.project['project_id']}"
+
+    def missing(who: Any) -> list[str]:
+        answer = api.get(path, headers=who.headers)
+        assert answer.status_code == 200, answer.text
+        listed = answer.json()["available_commands"]
+        [command] = [each for each in listed if each["command"] == "exclude_cost_lines"]
+        return command["missing_conditions"]
+
+    assert missing(stage.participant) == ["is_project_manager"]
+    assert missing(stage.manager) == []
 
 
 @pytest.mark.requirement("WF-CRE-0030-A")

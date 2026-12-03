@@ -100,7 +100,7 @@ def read_matrix(
     """
     read = revision_read(session, project_id, revision_id)
     founds = [] if read is None else found_in(session, project_id, read, None)
-    context = read_context(session, project_id, founds)
+    context = read_context(session, project_id, founds, viewer)
     views = [risk_view(session, project_id, found, viewer, context) for found in founds]
     totals = (
         ProvisionTotals(NOUGHT, NOUGHT, NOUGHT, NOUGHT, NOUGHT)

@@ -3,9 +3,9 @@
 """The categories of cost (US-0820, WF-REF-0040), through the service.
 
 The service is loaded with the witness by its command, and read by three sessions of the cost
-settings (``reference_sessions``): one holding nothing of them, one that reads them, one that
-changes them. Every answer is checked against the contract (``ContractClient``); the lists are the
-examples the faux back serves.
+settings (``reference_sessions``): one holding nothing of them, refused (US-3500), one that reads
+them, one that changes them. Every answer is checked against the contract (``ContractClient``);
+the lists are the examples the faux back serves.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -95,22 +95,24 @@ def category(api: ContractClient, headers: dict[str, str], code: str) -> dict[st
 
 
 @pytest.mark.requirement("WF-REF-0040-A")
+@pytest.mark.requirement("WF-ADM-0020-A")
 def test_the_witness_categories_are_listed_as_the_example_the_faux_back_serves(
     api: ContractClient, sessions: PartSessions
 ) -> None:
-    # The 200 categories of the volume, by a session that holds nothing of the cost settings: the
-    # active categories are the vocabulary of the lines of a quote (WF-DEV-0020).
+    # The 200 categories of the volume, by a session that reads the cost settings; one that holds
+    # nothing of them is refused as for a list that does not exist: « un compte sans rôle reçoit
+    # 404 sur […] `listCostCategories` » (US-3500).
+    assert refusal(api.get(CATEGORIES, headers=sessions.without))[:2] == (404, "NOT_FOUND")
     expected = [shown(item) for item in example("volume/cost_categories")["items"]]
-    for headers in (sessions.without, sessions.reading):
-        read = listed(api, headers, "limit=500")
-        # The category of provision the bootstrap wrote (#2143) is read beside the witness's.
-        kept = [item for item in read["items"] if item["code"] != "PROV-001"]
-        assert [shown(item) for item in kept] == expected
-        assert all(item["available_commands"] == [] for item in read["items"])
-        assert read["meta"] == {"limit": 500, "offset": 0, "total": 201}
+    read = listed(api, sessions.reading, "limit=500")
+    # The category of provision the bootstrap wrote (#2143) is read beside the witness's.
+    kept = [item for item in read["items"] if item["code"] != "PROV-001"]
+    assert [shown(item) for item in kept] == expected
+    assert all(item["available_commands"] == [] for item in read["items"])
+    assert read["meta"] == {"limit": 500, "offset": 0, "total": 201}
     # A page of fifty, the second, as the example of the page.
     page = example("volume/cost_categories_page")
-    second = listed(api, sessions.without, "limit=50&offset=50")
+    second = listed(api, sessions.reading, "limit=50&offset=50")
     assert [shown(item) for item in second["items"]] == [shown(item) for item in page["items"]]
     assert second["meta"] == {**page["meta"], "total": 201}
 
@@ -164,7 +166,7 @@ def test_the_commands_of_a_category_are_those_of_a_caller_who_changes_the_cost_s
 def test_the_categories_are_filtered_searched_sorted_and_paged_by_the_server(
     api: ContractClient, sessions: PartSessions
 ) -> None:
-    headers = sessions.without
+    headers = sessions.reading
     in_provision = listed(api, headers, f"cost_type_id={PROVISION}")
     assert [item["code"] for item in in_provision["items"]] == ["PRV-001"]
     assert in_provision["meta"]["total"] == 1
@@ -221,14 +223,16 @@ def test_the_deactivated_categories_are_read_by_the_permission_to_change_and_com
     changing = sessions.changing
     first = category(api, changing, "ACH-001")
     assert activation(api, changing, first, on=False).status_code == 200
-    assert "ACH-001" not in codes(api, sessions.without, "limit=500")
+    assert "ACH-001" not in codes(api, sessions.reading, "limit=500")
     assert codes(api, changing, "is_active=false") == ["ACH-001"]
     ordered = codes(api, changing, "include_inactive=true&sort_by=is_active&limit=500")
     assert (ordered[0], ordered[-1], len(ordered)) == ("ACH-002", "ACH-001", 201)
-    for headers in (sessions.without, sessions.reading):
-        for query in ("include_inactive=true", "is_active=false"):
-            response = api.get(f"{CATEGORIES}?{query}", headers=headers)
-            assert refusal(response) == (403, "PERMISSION_MISSING", {"missing_permission": CHANGE})
+    for query in ("include_inactive=true", "is_active=false"):
+        # Who may not read is refused first, as for a list that does not exist (US-3500).
+        hidden = api.get(f"{CATEGORIES}?{query}", headers=sessions.without)
+        assert refusal(hidden)[:2] == (404, "NOT_FOUND")
+        response = api.get(f"{CATEGORIES}?{query}", headers=sessions.reading)
+        assert refusal(response) == (403, "PERMISSION_MISSING", {"missing_permission": CHANGE})
 
 
 @pytest.mark.requirement("WF-REF-0040-A")
@@ -278,7 +282,7 @@ def test_a_category_under_an_unknown_or_a_deactivated_nature_is_refused_at_its_n
     inactive = api.post(CATEGORIES, headers=sessions.changing, json=sent("OFF", NON_LABOUR))
     assert inactive.status_code == 422
     assert pointers(inactive) == [("/cost_type_id", "INACTIVE_REFERENCE_OBJECT", {})]
-    assert codes(api, sessions.without, "search=OFF") == []
+    assert codes(api, sessions.reading, "search=OFF") == []
 
 
 def listed_types(api: ContractClient, headers: dict[str, str]) -> list[dict[str, Any]]:
@@ -593,7 +597,7 @@ def test_the_last_category_of_provision_is_deactivated_alone_without_refusal(
     )
     after = category(api, sessions.changing, "PRV-001")
     assert (after["is_active"], after["cost_type_is_active"]) == (False, True)
-    assert codes(api, sessions.without, "search=PRV-001") == []
+    assert codes(api, sessions.reading, "search=PRV-001") == []
 
 
 @pytest.mark.requirement("WF-REF-0030-A")
@@ -606,7 +610,7 @@ def test_the_deactivation_of_the_nature_of_provision_deactivates_its_last_catego
     assert deactivate(api, sessions.changing, prv).status_code == 200
     after = category(api, sessions.changing, "PRV-001")
     assert (after["is_active"], after["lock_version"]) == (False, before["lock_version"] + 1)
-    assert codes(api, sessions.without, "search=PRV-001") == []
+    assert codes(api, sessions.reading, "search=PRV-001") == []
 
 
 @pytest.mark.requirement("WF-REF-0040-A")
@@ -628,4 +632,4 @@ def test_two_simultaneous_creations_of_one_code_leave_one_category_and_one_refus
         ("/code", "ALREADY_EXISTS", {"conflicting_object_id": holder}),
         ("/accounting_code", "ALREADY_EXISTS", {"conflicting_object_id": holder}),
     ]
-    assert codes(api, sessions.without, "search=TWIN") == ["TWIN"]
+    assert codes(api, sessions.reading, "search=TWIN") == ["TWIN"]
