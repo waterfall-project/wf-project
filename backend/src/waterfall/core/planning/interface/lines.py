@@ -6,10 +6,11 @@ A line of estimate is a node of the structure, under the task that bears it (EP-
 cadrage décide"): the planning owns ``node``, and gives the estimate the lines of tasks
 (``lines_of``) and the task of lines (``bearers_of``, US-1500), the lineages of lines
 (``lineages_of``; ``lines_of_revision``, of the structures that hold their lineages alone), the
-lines of the structures of a revision, its bases' or not (``revision_lines``), the nodes no base
-holds (``outside_bases``, US-3050), the tasks of a structure that bear a line besides the
-provisions (``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and
-whether a revision bears one (``revision_bears``). It places a line it creates
+lines of the structures of a revision, its bases' or not (``revision_lines``), those of structures
+named, as a subquery (``structure_line_nodes``, #5083), the nodes no base holds
+(``outside_bases``, US-3050), the tasks of a structure that bear a line besides the provisions
+(``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and whether a
+revision bears one (``revision_bears``). It places a line it creates
 (``create_line_node``, from ``createNode``): under a task of the structure, a milestone included
 (``UNKNOWN_TASK`` otherwise, WF-PLA-0050), among its lines before its subtasks, after
 ``after_node_id`` or after the last line — after the last line too when the sibling named is a
@@ -243,16 +244,42 @@ def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> 
 
 
 def revision_lines(
-    session: Session, project_id: UUID, revision_id: UUID, *, bases: bool
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    *,
+    bases: bool,
+    leaving: Collection[UUID] = (),
 ) -> dict[UUID, UUID]:
     """Give the lines of the structures of a revision, each with its lineage, by node.
 
     ``bases`` keeps the lines of the bases of its differentials: what prices every structure of a
     revision writes them too (US-3050). Without, what counts the lines a revision holds leaves them
-    out, no operation serving a base.
+    out, no operation serving a base. ``leaving`` names structures whose lines are left out, in the
+    statement: the own estimates a change of the reference does not price, and their bases, each as
+    large as the project (#5083).
     """
     criteria = _lines_of(project_id, revision_id, bases=bases)
+    if leaving:
+        criteria.append(Node.structure_id.not_in(list(leaving)))
     return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+
+
+def structure_line_nodes(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery:
+    """Give the lines of structures named, as a subquery of their ``node_id`` and ``structure_id``.
+
+    What the estimate joins to its lines to tell which of these structures bear a line it prices,
+    in one statement, the nodes never leaving the database (#5083).
+    """
+    return (
+        select(Node.id.label("node_id"), Node.structure_id.label("structure_id"))
+        .where(
+            Node.project_id == project_id,
+            Node.structure_id.in_(list(structure_ids)),
+            Node.kind == LINE,
+        )
+        .subquery()
+    )
 
 
 def _lines_of(project_id: UUID, revision_id: UUID, *, bases: bool) -> list[ColumnElement[bool]]:

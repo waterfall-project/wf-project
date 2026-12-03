@@ -30,6 +30,7 @@ from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
+from waterfall.core.planning.dating import TASK_WITHOUT_WORKING_HOURS
 from waterfall.core.planning.writing import (
     Place,
     Writer,
@@ -161,12 +162,24 @@ def foreseen_rebase[T](
     with session.begin_nested() as nested:
         rebasing, read = _held(session, place, Writer(act, None))
         found = rebase_parts(rebasing)
-        report = RebaseReport(*read, found)
         seen: T | None = None
         if not found.refusals:
-            rebase_parts(replace(rebasing, applying=True))
-            session.expire_all()
-            seen = foresee()
+            try:
+                rebase_parts(replace(rebasing, applying=True))
+            except UnprocessableError as idle:
+                # A task without a labour line, on the default calendar emptied, is placed by
+                # the replay of the dates only: the refusal is the one the application gives,
+                # presented as a reason of the report, as for a task whose roles share no hour
+                # (WF-PLA-0010, US-3090).
+                if idle.code != TASK_WITHOUT_WORKING_HOURS:
+                    raise
+                found = replace(
+                    found, refusals=(*found.refusals, {"code": idle.code, "params": idle.params})
+                )
+            else:
+                session.expire_all()
+                seen = foresee()
+        report = RebaseReport(*read, found)
         nested.rollback()
     # What the savepoint wrote is gone: the rows the session read are read again.
     session.expire_all()

@@ -46,10 +46,17 @@ with nothing registered.
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import insert, select
+from sqlalchemy import and_, insert, or_, select, update
+from sqlalchemy.orm import aliased
 
 from waterfall.core.revisions.commands import OwnEstimateUpdate, own_estimate_entry_conditions
-from waterfall.core.revisions.interface.shared import RISK, bears_main_counter, main_counter
+from waterfall.core.revisions.interface.shared import (
+    BASE,
+    NEVER_BORNE,
+    RISK,
+    bears_main_counter,
+    main_counter,
+)
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
@@ -59,6 +66,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection
     from uuid import UUID
 
+    from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Session
 
     from waterfall.core.revisions.interface.revisions import RevisionCopy
@@ -176,6 +184,78 @@ def own_estimate_states(
     ).all()
     counter = main_counter(session, project_id, revision_id)
     return tuple(own_estimate_state_of(row, counter) for row in rows)
+
+
+# --- What a change of the reference leaves to the update -----------------------------------------
+
+
+def left_to_update() -> ColumnElement[bool]:
+    """Say of the rows of structures that they are an own estimate its update prices, or its base.
+
+    An own estimate not consumed and the base of one: what a change of the reference that redates
+    or prices the current revision again — the units of duration, a calendar, a rate, the rate of
+    inflation — does not replay; it puts the own estimate out of date, as a re-estimate of the main
+    structure does, and its update prices it again (WF-PRJ-0040, WF-RIS-0070, #5083). A consumed
+    one has no update left: it is priced again with the main structure.
+    """
+    own = aliased(CostStructure)
+    owned_base = (
+        select(own.id)
+        .where(
+            own.project_id == CostStructure.project_id,
+            own.id == CostStructure.differential_id,
+            own.kind == RISK,
+            own.is_merged.is_(False),
+        )
+        .exists()
+    )
+    return or_(
+        and_(CostStructure.kind == RISK, CostStructure.is_merged.is_(False)),
+        and_(CostStructure.kind == BASE, owned_base),
+    )
+
+
+def left_to_update_in(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, UUID]:
+    """Give the own estimates of a revision a change of the reference leaves, and their bases.
+
+    Each by its structure, mapped to its own estimate — itself, or the own estimate whose base it
+    is (``left_to_update``).
+    """
+    rows = session.execute(
+        select(CostStructure.id, CostStructure.differential_id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id == revision_id,
+            left_to_update(),
+        )
+    ).all()
+    return {structure_id: owner or structure_id for structure_id, owner in rows}
+
+
+def put_out_of_date(session: Session, project_id: UUID, own_estimates: Collection[UUID]) -> None:
+    """Put own estimates out of date: each retains a counter the main structure never bears.
+
+    What a change of the reference does of an own estimate that holds a line it prices, when it
+    does not write the main structure, which would put it out of date by its counter: a rate of a
+    category only the own estimate employs (WF-PRJ-0040, #5083). To be called under the lock of
+    each; its own counter does not advance, nothing of it being written but its state.
+    """
+    if not own_estimates:
+        return
+    session.execute(
+        update(CostStructure)
+        .where(
+            CostStructure.project_id == project_id,
+            CostStructure.id.in_(list(own_estimates)),
+            CostStructure.kind == RISK,
+        )
+        .values(main_lock_version=NEVER_BORNE)
+        .execution_options(synchronize_session=False)
+    )
+    # The statement does not synchronize the session: an own estimate it holds reads its counter
+    # again, as ``rename_own_estimates`` does of a label (#4041).
+    for held in tuple(session.identity_map.values()):
+        if isinstance(held, CostStructure) and held.id in own_estimates:
+            session.expire(held, ["main_lock_version"])
 
 
 # --- What an own estimate pruned abandons --------------------------------------------------------
@@ -429,5 +509,5 @@ def before_marking(before: BeforeMarking) -> None:
 
     Nothing is caught: a refusal rises to the worker, which fails the task with its code.
     """
-    for update in _BEFORE_MARKINGS.entries():
-        update(before)
+    for updating in _BEFORE_MARKINGS.entries():
+        updating(before)
