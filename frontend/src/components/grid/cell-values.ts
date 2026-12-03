@@ -22,7 +22,8 @@ import type { PredecessorsProblem } from "./predecessors-entry";
 /**
  * Why an entry is not validated: a cell that may not be emptied left blank, a text too long, no
  * number of the language, an amount with more than two decimals, no duration with a unit, no date,
- * no predecessors (`predecessors-entry.ts`).
+ * no predecessors (`predecessors-entry.ts`), or the row gone while the grid was read anew, the
+ * value of an entry left by a click kept for the reading back (#5607).
  */
 export type EntryProblem =
   | "required"
@@ -31,6 +32,7 @@ export type EntryProblem =
   | "twoDecimals"
   | "notADuration"
   | "notADate"
+  | "rowGone"
   | PredecessorsProblem;
 
 /**

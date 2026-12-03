@@ -128,7 +128,7 @@ describe("an entry left or composed", () => {
     render(grid());
     cell(DISBURSEMENT, "unit_disbursement").focus();
     await userEvent.keyboard("3,456");
-    // The reading suspends the grid: the focus given elsewhere, as a click gives it, is awaited.
+    // No reading here: the focus given elsewhere, as a click gives it, closes the field at once.
     await act(async () => {
       cell(0, "label").focus();
       await Promise.resolve();
@@ -166,16 +166,19 @@ describe("an entry left or composed", () => {
     expect(field).toHaveValue("");
   });
 
-  it("keeps a valid entry left by a click while the grid is read anew, and sends it once the reading is back [WF-IHM-0040-A] [US-3910]", async () => {
-    // #5607: a write lost once sent has the grid read anew; an entry open then, left by a click,
-    // was abandoned without a word, where Enter kept it.
+  /**
+   * A write lost once sent has the grid read anew, held; an entry of the days of payment is then
+   * left by a click. `focus()` gives the focus as the click does: a click of `userEvent` waits for
+   * the render that the reading held suspends.
+   */
+  async function leftWhileReading() {
     const lost = held();
     server.client = createApiClient({
       address: "http://fake.invalid",
       fetch: () => lost.until.then(() => Promise.reject(new TypeError("fetch failed"))),
     });
     holdReading(router.refresh);
-    render(grid(), { wrapper: Reading });
+    const view = render(grid(), { wrapper: Reading });
     cell(LABOUR, "hours").focus();
     await userEvent.keyboard("15{Tab}3");
     const client = serve();
@@ -186,14 +189,18 @@ describe("an entry left or composed", () => {
     await vi.waitFor(() => {
       expect(router.refresh).toHaveBeenCalled();
     });
-    // Left by a click during the reading: the field closes, and nothing leaves yet.
-    // The reading suspends the grid: the focus given elsewhere, as a click gives it, is awaited.
     await act(async () => {
       cell(0, "label").focus();
       await Promise.resolve();
     });
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(written(client)).toEqual([]);
+    return { client, view };
+  }
+
+  it("keeps a valid entry left by a click while the grid is read anew, and sends it once the reading is back [WF-IHM-0040-A] [US-3910]", async () => {
+    // #5607: it was abandoned without a word, where Enter kept it.
+    const { client } = await leftWhileReading();
     await act(async () => {
       releaseReading();
       await Promise.resolve();
@@ -206,6 +213,38 @@ describe("an entry left or composed", () => {
     expect(readMessages().messages.filter((message) => message.sentence.includes("« 3 »"))).toEqual(
       [],
     );
+  });
+
+  /** The abandons the history of the messages notes (the connection lost is another message). */
+  const abandons = () =>
+    readMessages().messages.filter((message) => message.sentence.startsWith("Saisie abandonnée"));
+
+  it("notes the abandon of a value kept while the grid is read anew, the row gone when the reading is back [WF-IHM-0040-A] [US-3910] [#4438]", async () => {
+    const { client, view } = await leftWhileReading();
+    const without = { ...estimate, items: estimate.items.filter((_, index) => index !== LABOUR) };
+    await act(async () => {
+      view.rerender(grid(without));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      releaseReading();
+      await Promise.resolve();
+    });
+    expect(written(client)).toEqual([]);
+    const [message, ...others] = abandons();
+    expect(others).toEqual([]);
+    expect(message?.sentence).toContain("« 3 »");
+    expect(message?.detail).toBe("La ligne a disparu pendant la relecture de la grille.");
+  });
+
+  it("notes the abandon of a value kept while the grid is read anew, the grid unmounted meanwhile [WF-IHM-0040-A] [US-3910] [#4438]", async () => {
+    const { client, view } = await leftWhileReading();
+    view.unmount();
+    expect(written(client)).toEqual([]);
+    const [message, ...others] = abandons();
+    expect(others).toEqual([]);
+    expect(message?.sentence).toContain("« 3 »");
+    expect(message?.detail).toBe("La ligne a disparu pendant la relecture de la grille.");
   });
 
   it("notes no abandon of an entry refused at Enter, corrected, then left by a click: the corrected value is written [WF-IHM-0040-A] [US-3930]", async () => {
@@ -273,6 +312,26 @@ describe("an entry left or composed", () => {
     expect(message?.tone).toBe("refusal");
     expect(message?.sentence).toContain("Catégorie");
     expect(message?.detail).toBe("Cette cellule ne peut pas rester vide.");
+  });
+
+  it("writes an entry open to the row it was typed in when a reading moves the row, at Enter [WF-IHM-0040-A] [US-3910] [#5605]", async () => {
+    const client = serve();
+    const view = render(grid());
+    const id = estimate.items[LABOUR]?.node_id;
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("15");
+    // A reading anew takes a row before away: the row of the entry moves up, the field stays open.
+    const without = { ...estimate, items: estimate.items.filter((_, index) => index !== 0) };
+    view.rerender(grid(without));
+    expect(screen.getByRole("textbox", { name: "Charge (h)" })).toHaveValue("15");
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    expect(written(client)[0]?.path).toContain(id);
+    expect(written(client)[0]?.body).toEqual(expect.objectContaining({ hours: "15" }));
+    // Enter goes down from the row the entry is in now, one up from where it was typed.
+    expect(cell(LABOUR, "hours")).toHaveAttribute("tabindex", "0");
   });
 
   it("does not validate an entry on the Enter of a composition [WF-IHM-0040-A] [US-3930]", async () => {

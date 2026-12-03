@@ -1447,7 +1447,12 @@ numéro qu'aucune tâche ne porte — une ligne de devis, ou aucun nœud (404) �
 ouverte, qui le dit, sans rien envoyer ; un serveur qui n'a pu répondre aussi, en disant de valider
 à nouveau. Quittée par un clic ailleurs pendant la demande, la saisie se valide à la réponse, ou
 s'abandonne — l'abandon d'une saisie quittée au clic, quelle qu'en soit la raison, est noté dans
-l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gardé (#4438). Un refus du
+l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gardé (#4438). Une saisie quittée au clic pendant que la grille est relue,
+après une écriture perdue une fois partie — son champ ne peut pas rester ouvert —, est gardée puis
+envoyée au retour de la relecture (`keptWhileReading` de `grid-keyboard.ts`, #5607) ; si sa ligne a
+disparu entre-temps, ou si la grille se démonte, la valeur est perdue et son abandon est noté
+(`rowGone`). L'Entrée d'une composition (`isComposing`) ne valide ni un champ ni le sélecteur à
+recherche d'un choix (#5608). Un refus du
 serveur se dit à la cellule par son code — une boucle de liaisons, avec les tâches qu'elle traverse
 (`cycle`, `problemDetails`), une liaison entre une récapitulative et sa subordonnée, un projet qui
 dépasserait quinze ans —, et les lignes écrites, avec les tâches que le serveur redate, prennent la
