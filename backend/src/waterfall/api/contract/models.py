@@ -1019,9 +1019,7 @@ class PermissionCode(StrEnum):
     actual_costs_read = "actual_costs.read"
     actual_costs_write = "actual_costs.write"
     project_indicators_read = "project_indicators.read"
-    project_indicators_write = "project_indicators.write"
     lifecycle_read = "lifecycle.read"
-    lifecycle_write = "lifecycle.write"
     revision_mark = "revision_mark"
     revision_abandon = "revision_abandon"
     reference_designate = "reference_designate"
@@ -1216,7 +1214,7 @@ class UserRolesWrite(ContractModel):
     access_role_ids: Annotated[
         list[Uuid],
         Field(
-            description="The full list of the account's roles, which replaces the one it held; empty, the account holds no role (WF-ADM-0180). A role the installation does not have, or a deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove the administration permissions from the last active account holding them, 409 `LAST_ADMINISTRATOR` (WF-ADM-0120)."
+            description="The full list of the account's roles, which replaces the one it held; empty, the account holds no role (WF-ADM-0180). A role the installation does not have, or a deleted one, `UNKNOWN_ACCESS_ROLE`; roles that would remove one of the four administration permissions from the last administrator — the last active account that has already signed in and holds them —, 409 `LAST_ADMINISTRATOR` (WF-ADM-0120)."
         ),
     ]
     lock_version: LockVersion
@@ -1230,6 +1228,10 @@ class PasswordSetupLink(ContractModel):
             description="When the link ceases to be valid, one hour after its creation (WF-ADM-0140)."
         ),
     ]
+
+
+class AvatarCacheControl(StrEnum):
+    private = "private"
 
 
 class Kind2(StrEnum):
@@ -1371,7 +1373,7 @@ class Permission(ContractModel):
     kind: Annotated[
         Kind3,
         Field(
-            description="Viewing or modifying a function, irreversible action, or structuring permission — create a project, view all projects (WF-ADM-0100)."
+            description="Viewing or modifying a function, irreversible action, or structuring permission — create a project, view all projects (WF-ADM-0100). The kind arranges the matrix of the roles, the titles under which its screen groups the permissions, and decides no authorisation: what a permission opens is said by its code (`PermissionCode`), and the reservation of a project's structuring actions to its project managers — marking a revision, abandoning one, designating the reference, merging a differential, declaring an exit, declaring an occurred risk, excluding or reinstating a cost line — by the capacity of the caller on the project (WF-ADM-0100, WF-PRJ-0060; author's decision of 2026-11-21, #5404)."
         ),
     ]
     fbs_code: Annotated[
@@ -1762,6 +1764,11 @@ class AuditUserField(StrEnum):
     org_node_id = "org_node_id"
 
 
+class RetiredPermissionCode(StrEnum):
+    project_indicators_write = "project_indicators.write"
+    lifecycle_write = "lifecycle.write"
+
+
 class AuditAccessRole(ContractModel):
     access_role_id: Uuid
     label: str
@@ -1820,19 +1827,19 @@ class AuditParams(ContractModel):
         ),
     ] = None
     permissions: Annotated[
-        list[PermissionCode] | None,
+        list[PermissionCode | RetiredPermissionCode] | None,
         Field(
-            description="`access_role_create`: the permissions of the role created, in the order of the catalogue."
+            description="`access_role_create`: the permissions of the role created, in the order of the catalogue. An inscription written before version 1.1.0 may cite a code withdrawn since (`RetiredPermissionCode`), as may the two lists of a modification: the journal is not rewritten (WF-SEC-0030, #3975)."
         ),
     ] = None
     permissions_granted: Annotated[
-        list[PermissionCode] | None,
+        list[PermissionCode | RetiredPermissionCode] | None,
         Field(
             description="`access_role_update`: the permissions that the modification granted to the role, in the order of the catalogue; empty if it granted none."
         ),
     ] = None
     permissions_withdrawn: Annotated[
-        list[PermissionCode] | None,
+        list[PermissionCode | RetiredPermissionCode] | None,
         Field(
             description="`access_role_update`: the permissions that the modification withdrew from the role, in the order of the catalogue; empty if it withdrew none."
         ),
@@ -1982,29 +1989,44 @@ class ReferenceSettings(ContractModel):
     currency_code: Annotated[
         str,
         Field(
-            description="Single currency, chosen at installation and not modifiable (WF-REF-0140).",
+            description="Single currency, chosen at installation and not modifiable (WF-REF-0140). Always returned, to any open session, a session without a role included: every displayed amount carries it (author's decision of 2026-11-21, an exception to #3349).",
             pattern="^[A-Z]{3}$",
         ),
     ]
     company_name: Annotated[
-        str,
+        str | None,
         Field(
-            description="The name of the user company, entered at installation and modifiable afterwards, which the exported files carry (WF-EXP-0020): from 1 to 200 characters, never blank.",
+            description="The name of the user company, entered at installation and modifiable afterwards, which the exported files carry (WF-EXP-0020): from 1 to 200 characters, never blank. Returned under `installation.read`, the function of the installation (FBS-1.6, WF-ADM-0200); absent without it.",
             max_length=200,
             min_length=1,
             pattern="\\S",
         ),
-    ]
+    ] = None
     default_language: Language
-    risk_matrix: RiskMatrixSettings
-    index_thresholds: IndexThresholds
-    max_weeks_between_reviews: Annotated[int, Field(ge=1, le=104)]
-    audit: Annotated[
-        Audit,
+    risk_matrix: Annotated[
+        RiskMatrixSettings | None,
+        Field(description="Returned under `risk_settings.read` (WF-REF-0160); absent without it."),
+    ] = None
+    index_thresholds: Annotated[
+        IndexThresholds | None,
         Field(
-            description="Who set the settings, and when: the platform at bootstrap (WF-EXP-0020), then the author of each write, whatever field it carries (WF-DAT-0070)."
+            description="Returned under `indicator_settings.read` (WF-REF-0170); absent without it."
         ),
-    ]
+    ] = None
+    max_weeks_between_reviews: Annotated[
+        int | None,
+        Field(
+            description="Returned under `indicator_settings.read` (WF-REF-0180); absent without it.",
+            ge=1,
+            le=104,
+        ),
+    ] = None
+    audit: Annotated[
+        Audit | None,
+        Field(
+            description="Who set the settings, and when: the platform at bootstrap (WF-EXP-0020), then the author of each write, whatever field it carries (WF-DAT-0070). Returned under any of `risk_settings.read`, `indicator_settings.read` and `installation.read`; absent without them."
+        ),
+    ] = None
     lock_version: LockVersion
 
 
@@ -2695,13 +2717,18 @@ class ProjectCommandAvailability(ContractModel):
 class Project(ContractModel):
     project_id: Uuid
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[str | None, Field(description="Null when none is entered.")]
+    description: Annotated[
+        str | None,
+        Field(
+            description="Null when none is entered. Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
+        ),
+    ] = None
     client: Annotated[
         ProjectClient | None,
         Field(
-            description="The name of the project's client (WF-PRJ-0080): optional, null as long as it is not entered, required by no transition. `createProject` and `updateProject` write it (EP-16/US-0610)."
+            description="The name of the project's client (WF-PRJ-0080): optional, null as long as it is not entered, required by no transition. `createProject` and `updateProject` write it (EP-16/US-0610). Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
         ),
-    ]
+    ] = None
     code: Annotated[
         ProjectCode | None,
         Field(
@@ -2710,20 +2737,23 @@ class Project(ContractModel):
     ]
     state: ProjectState
     inflation_rate: Annotated[
-        ProjectRatio,
+        ProjectRatio | None,
         Field(
-            description="Annual inflation rate, 0 by default, modifiable at any time (WF-PRJ-0040): a ratio, from `0` to `1` inclusive — `0.03` for 3% —, outside of which `updateProject` refuses the value (`VALUE_OUT_OF_RANGE`), at four decimals, a hundredth of a percent (`ProjectRatio`)."
+            description="Annual inflation rate, 0 by default, modifiable at any time (WF-PRJ-0040): a ratio, from `0` to `1` inclusive — `0.03` for 3% —, outside of which `updateProject` refuses the value (`VALUE_OUT_OF_RANGE`), at four decimals, a hundredth of a percent (`ProjectRatio`). Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
         ),
-    ]
+    ] = None
     win_probability: Annotated[
-        ProjectRatio,
+        ProjectRatio | None,
         Field(
-            description="Win probability, 0 by default, with no effect on any calculation of the project (WF-PRJ-0090): a ratio, from `0` to `1` inclusive, outside of which `updateProject` refuses the value (`VALUE_OUT_OF_RANGE`), at four decimals (`ProjectRatio`). Modifiable in the Created and Pricing states, frozen from In progress onwards: the `update_win_probability` command states it in advance, and a value sent regardless is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_before_in_progress`."
+            description="Win probability, 0 by default, with no effect on any calculation of the project (WF-PRJ-0090): a ratio, from `0` to `1` inclusive, outside of which `updateProject` refuses the value (`VALUE_OUT_OF_RANGE`), at four decimals (`ProjectRatio`). Modifiable in the Created and Pricing states, frozen from In progress onwards: the `update_win_probability` command states it in advance, and a value sent regardless is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_before_in_progress`. Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
         ),
-    ]
+    ] = None
     order_received_on: Annotated[
-        PlanningDate | None, Field(description="Null as long as it is not entered.")
-    ]
+        PlanningDate | None,
+        Field(
+            description="Null as long as it is not entered. Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
+        ),
+    ] = None
     reference_revision_id: Annotated[
         Uuid | None,
         Field(
@@ -2739,7 +2769,7 @@ class Project(ContractModel):
     available_commands: Annotated[
         list[ProjectCommandAvailability],
         Field(
-            description='Commands of the project that the caller has the permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090). A command absent from the list is not presented. Sole exception, decided by the user on 2026-10-05: without a current revision, the import of a planning, an estimate or a remaining to commit is listed to whoever has the import permission but not the permission to create a revision, unavailable, `may_create_revision` missing; the generation of the planning skeleton (`generate_skeleton`) is likewise listed to whoever has the planning permission (EP-15/US-0490/L4). A command that the caller\'s permission would give them, but that their capacity on the project does not allow, is listed unavailable, naming that capacity (WF-IHM-0090): `is_contributor` to whoever opens the project through "view every project" without being a contributor of it, and `is_project_manager` in addition for a command reserved to project managers; `is_project_manager` alone to a participant (`project_participant`). The capacity comes before the state conditions. A single command opens to a non-contributor: `manage_contributors`, when no project manager of the project has an active account, to whoever holds the permission for the project settings and "view every project" (WF-PRJ-0060; `project_rescue`). A terminal project — Completed, Lost or Abandoned — lists none: nothing modifies it any more, and none will become available again, whereas WF-IHM-0090 presents as unavailable only what a state makes "momentarily" impossible (WF-CYC-0080, WF-CYC-0100; `project_completed`, US-0702/L3). A call sent regardless of the list is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`.'
+            description='Commands of the project that the caller has the permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090). A command absent from the list is not presented. Sole exception, decided by the user on 2026-10-05: without a current revision, the import of a planning, an estimate or a remaining to commit is listed to whoever has the import permission but not the permission to create a revision, unavailable, `may_create_revision` missing; the generation of the planning skeleton (`generate_skeleton`) is likewise listed to whoever has the planning permission (EP-15/US-0490/L4). A command that the caller\'s permission would give them, but that their capacity on the project does not allow, is listed unavailable, naming that capacity (WF-IHM-0090): `is_contributor` to whoever opens the project through "view every project" without being a contributor of it, and `is_project_manager` in addition for a command reserved to project managers; `is_project_manager` alone to a participant (`project_participant`). The capacity comes before the state conditions. A single command opens to a non-contributor: `manage_contributors`, when no project manager of the project has an active account, to whoever holds the permission for the project settings and "view every project" (WF-PRJ-0060; `project_rescue`). A terminal project — Completed, Lost or Abandoned — lists none but `manage_contributors`: nothing else modifies it any more, and none will become available again, whereas WF-IHM-0090 presents as unavailable only what a state makes "momentarily" impossible (WF-CYC-0080, WF-CYC-0100; `project_completed`, US-0702/L3). A call sent regardless of the list is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_not_terminal`. The registration of a participant alone stays open on a terminal project, so that they consult it (WF-CYC-0100, WF-PRJ-0060): `manage_contributors` is listed there to its project managers, available, and `setContributors` refuses any other change of the list (author\'s decision of 2026-11-18, #3990).'
         ),
     ]
     audit: Audit
@@ -3113,6 +3143,27 @@ class ContributorSuggestion(ContractModel):
         Field(
             description="The labels of the roles, in the order of `resource_role_ids`.",
             min_length=1,
+        ),
+    ]
+
+
+class ContributorCandidate(ContractModel):
+    user_id: Uuid
+    display_name: Annotated[
+        str,
+        Field(
+            description="The displayed name of the account, the first name followed by the last name, as `Contributor.display_name` gives it; never null, an anonymised account being never found (WF-ADM-0060).",
+            min_length=1,
+        ),
+    ]
+
+
+class ContributorCandidates(ContractModel):
+    items: Annotated[list[ContributorCandidate], Field(max_length=20)]
+    has_more: Annotated[
+        bool,
+        Field(
+            description="True when more than twenty accounts match: the screen says that others remain, and that the search narrows."
         ),
     ]
 
@@ -6113,7 +6164,7 @@ class Risk(ContractModel):
     available_commands: Annotated[
         list[RiskCommandAvailability],
         Field(
-            description="Commands of the risk that the caller has permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090), in the order of `RiskCommand`. A command absent from the list is not presented. The risk names only what depends on it — its state, its citation by a marked revision — and, for the occurrence, the revision that the occurrence would create; the conditions of the project and of the revision are on their commands (`ProjectCommand.declare_risk_occurrence`, `RevisionCommand.edit_risks`). The risk of a terminal project lists none (US-0702/L3). A call sent despite the list is refused with its error code."
+            description="Commands of the risk that the caller has permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090), in the order of `RiskCommand`. A command absent from the list is not presented. The risk names only what depends on it — its state, its citation by a marked revision — and, for the occurrence, the revision that the occurrence would create; the conditions of the project and of the revision are on their commands (`ProjectCommand.declare_risk_occurrence`, `RevisionCommand.edit_risks`). The risk of a terminal project lists no command (US-0702/L3). A call sent despite the list is refused with its error code."
         ),
     ]
     audit: Audit

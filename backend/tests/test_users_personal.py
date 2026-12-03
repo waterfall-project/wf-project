@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from access_rows import account, role
+from avatar_images import JPEG, PNG
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm
 from sqlalchemy import Engine, insert, select, update
@@ -21,7 +22,6 @@ from support import ContractClient, bearer, nowhere, wait_for_a_lock
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
-from waterfall.core.users.interface import image_type
 from waterfall.core.users.personal import merged
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.database import Database, utc_now
@@ -40,9 +40,7 @@ PREFERENCES = "/api/v1/me/preferences"
 AVATAR = "/api/v1/me/avatar"
 INSTALLATION = "/api/v1/installation"
 # The bound of an avatar the installation of these tests sets, in bytes.
-BOUND = 64
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
-JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 24
+BOUND = 1024
 # The settings of the table of the accounts, as its grid keeps them (WF-IHM-0060).
 USERS_GRID = {"hidden_columns": ["origin"], "column_widths": {"email": 240}, "sort": None}
 ROLES_GRID = {"column_widths": {"label": 180}, "filters": {"is_predefined": "true"}}
@@ -906,11 +904,6 @@ def test_an_image_is_kept_with_the_type_its_content_shows_whatever_its_request_s
     assert avatar_of(database, user_id) == (JPEG, "image/jpeg")
     served = api.get(f"/api/v1/users/{user_id}/avatar", headers=headers)
     assert served.headers["content-type"] == "image/jpeg"
-    assert (image_type(PNG), image_type(JPEG), image_type(b"GIF89a")) == (
-        "image/png",
-        "image/jpeg",
-        None,
-    )
 
 
 # An image an avatar cannot be, said to be of a type, and its refusal.
@@ -951,7 +944,8 @@ def test_an_image_of_the_bound_of_the_installation_is_admitted(
     user_id, headers = person(database, realm)
     image = PNG + b"\x00" * (BOUND - len(PNG))
     assert put(api, headers, image, "image/png").status_code == 204
-    assert avatar_of(database, user_id) == (image, "image/png")
+    # Written again, without what followed its end (US-3620).
+    assert avatar_of(database, user_id) == (PNG, "image/png")
 
 
 @pytest.mark.usefixtures("database", "installation")

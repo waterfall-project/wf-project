@@ -241,7 +241,7 @@ def post_exit(
         request = replace(request, moved=1)
     # The tasks are read again under the lock of the project, by the exit itself (#2220).
     exit_project(session, project_id, replace(request, tasks_under_lock=True), act, viewer)
-    project = described(session, [read_project(session, project_id, viewer)])[0]
+    project = described(session, [read_project(session, project_id, viewer)], viewer)[0]
     return project.model_dump(mode="json", exclude_unset=True)
 
 
@@ -270,4 +270,4 @@ def put_reference_revision(
     viewer = viewer_of(actor)
     designated = ReferenceToDesignate(body.revision_id.root, body.lock_version.root)
     designate_reference(session, project_id, designated, act, viewer)
-    return described(session, [read_project(session, project_id, viewer)])[0]
+    return described(session, [read_project(session, project_id, viewer)], viewer)[0]

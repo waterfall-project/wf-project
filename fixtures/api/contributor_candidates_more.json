@@ -1,0 +1,88 @@
+{
+  "summary": "Les comptes que Camille Martin, cheffe de projet du projet témoin, trouve en cherchant « an » (search=an) dans un annuaire plus fourni que celui du témoin : vingt comptes actifs, triés par nom, et d'autres qui correspondent encore (`has_more` vrai) : la recherche se resserre, elle ne se feuillette pas (WF-PRJ-0060 ; #4487).",
+  "value": {
+    "items": [
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000320",
+        "display_name": "Alix Armand"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000321",
+        "display_name": "Basile Bastian"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000322",
+        "display_name": "Chloé Blanchard"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000323",
+        "display_name": "Dorian Brandon"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000324",
+        "display_name": "Élise Chanel"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000325",
+        "display_name": "Florent Duplan"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000326",
+        "display_name": "Gaëlle Durand"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000327",
+        "display_name": "Hugo Fontanet"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000328",
+        "display_name": "Inès Granger"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000329",
+        "display_name": "Julien Hanouna"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000330",
+        "display_name": "Karim Jouanne"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000331",
+        "display_name": "Léa Lemanceau"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000332",
+        "display_name": "Mathis Mandel"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000333",
+        "display_name": "Nadia Planchon"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000334",
+        "display_name": "Olivier Rancourt"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000335",
+        "display_name": "Pauline Sandoz"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000336",
+        "display_name": "Quentin Tanguy"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000337",
+        "display_name": "Rose Vandenberghe"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000338",
+        "display_name": "Samuel Wanner"
+      },
+      {
+        "user_id": "01926f3a-7c00-7000-8000-000000000339",
+        "display_name": "Thaïs Zanetti"
+      }
+    ],
+    "has_more": true
+  }
+}

@@ -55,6 +55,7 @@ export function UserGrid({
   roles,
   nodes,
   editable,
+  attachable,
   filters,
   panel,
 }: {
@@ -68,6 +69,8 @@ export function UserGrid({
   readonly nodes: readonly NodeChoice[];
   /** Whether the session may modify the accounts (`platformOffer`). */
   readonly editable: boolean;
+  /** Whether the attachment is offered, cell and bar: the session consults the resources. */
+  readonly attachable: boolean;
   /** What the address filters the accounts on, told as chips under the bar. */
   readonly filters: UserFilters;
   /** The filters of the screen, which the bar folds into its panel. */
@@ -85,20 +88,26 @@ export function UserGrid({
         editable
           ? {
               roles: () => roles,
-              nodes,
+              nodes: attachable ? nodes : undefined,
               // A name entered waits for the writes of its row, and is said once answered.
               rename:
                 queue === undefined
                   ? undefined
-                  : (shown, send) =>
+                  : (shown, send, field) =>
                       queue(shown, {
                         send,
-                        said: (renamed) => t("renamed", { name: naming.person(renamed) }),
+                        said: (renamed) =>
+                          field === "email"
+                            ? t("emailChanged", {
+                                name: naming.person(renamed),
+                                email: renamed.email ?? "",
+                              })
+                            : t("renamed", { name: naming.person(renamed) }),
                       }),
             }
           : undefined,
       ),
-    [editable, roles, nodes, queue, t, naming],
+    [editable, attachable, roles, nodes, queue, t, naming],
   );
   const shown = useMemo(
     () =>
@@ -120,7 +129,9 @@ export function UserGrid({
       selecting={{
         label: (count) => t("selected", { count }),
         commands: editable
-          ? (rows) => <UserBulkCommands rows={rows} roles={roles} nodes={nodes} />
+          ? (rows) => (
+              <UserBulkCommands rows={rows} roles={roles} nodes={attachable ? nodes : undefined} />
+            )
           : undefined,
       }}
     />

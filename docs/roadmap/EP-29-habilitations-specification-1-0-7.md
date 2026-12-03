@@ -248,6 +248,45 @@ dans le tableau de l'issue de l'EPIC ; #3961 est fermée par sa décision. Ouver
 issues de contrat, une par modification qui n'en avait pas (#5404 à #5407), et le constat de
 spécification de BAC-04 (#5408).
 
+Constats tranchés par l'auteur le 2026-12-01 (un lot ajouté) :
+
+- US-3620b #5432 — #5426, un avatar PNG très compressé décodé en entier sous la limite de Pillow :
+  une borne de 25 Mpx pour un PNG, quatre décodages à la fois au plus ; le JPEG garde la limite ;
+- #5425 — WF-ADM-0070 : un OpenLDAP fédéré en lecture seule ne porte pas l'état d'un compte. Le
+  code d'US-3570 suit `enabled` et reste tel quel ; la Vérif est à reformuler par l'auteur
+  (#5431, spécification, sans lot).
+
+Constats tranchés par l'auteur le 2026-12-02 (un lot ajouté) :
+
+- US-3510/L2b #5502 — #5493 : le 409 de `getMilestoneTracking` sur un projet qui n'est pas en cours
+  est voulu par le contrat (WF-IND-0010). Le front le tient pour un refus, comme celui de
+  `getProjectIndicators`, et l'écran revient dans le parcours `no-reference-reader.spec.ts` ;
+  #5491 : « Modifier » n'est pas offerte sans champ à présenter ; #5494 : des témoins positifs.
+
+Constats tranchés par l'auteur le 2026-12-02, au soir (deux lots ajoutés, les autres fusionnés) :
+
+- US-3580b #5518 — #5472 : `manage_contributors` est listée disponible au sauveteur d'un projet
+  (WF-PRJ-0060, exemple `project_rescue`), comme l'écriture le laisse déjà ; avec les suites de
+  test #5488, #5437 et #5482, et la note de v0.4.0 de #5512 ;
+- US-3520/L2b #5519 — #5500 : un exemple `planning_only` de `listProjects` et le test d'accueil
+  qui le sert ; avec les suites front #5501, #5509, #5513 et #5498 ;
+- #5512 : l'écart de la migration 0061 avec la v0.3.0 est accepté, comme #5142 : la montée de 0.3.0
+  vers 0.4.0 se fait avec un arrêt, sans retour au code de 0.3.0 ; l'entrée reste dans
+  `tools/migrations-known.toml`, et les notes de v0.4.0 le disent (US-3580b) ;
+- #5499 : l'entrée d'un projet garde la révision en cours d'abord ; la conception est précisée
+  (« Le front ») ;
+- acceptés sans code : #5434 (l'attente au sémaphore d'avatar), #5474 (l'ordre de la qualité et de
+  l'état reste libre hors de la liste des commandes), #5508 (le critère reste porté par les tests
+  de pages).
+- joints ensuite : #5484 à US-3580b (un seul prédicat du sauveteur, lu par l'écriture et par la
+  liste des commandes, sur `Viewer.opens`) ; #5483, #5487 et #5489 à US-3520/L2b (l'écran des
+  comptes) ;
+- #5471 (un `not found` du miroir ghcr.io) : vu une fois, reconnu par `tools/queue-known.toml` ; vu
+  deux fois, un lot rejoue aussi ce `not found` dans `wftools.retried` ;
+- #5408 (BAC-04) : lecture 1 retenue, « rejugée au service » — ce qui se sert après avoir été
+  demandé est évalué de nouveau quand il est servi ; la spécification à reformuler par l'auteur, le
+  code dans un EPIC à cadrer, hors d'EP-29.
+
 ## Conception
 
 Écrite le 2026-11-21, contre `main` (32ba45b09) et les branches `epic/EP-08` (5568efc89),
@@ -291,7 +330,7 @@ Et ce que la conception tranche elle-même :
 | `enabled` d'un compte local | non lu : la lecture ne désactive jamais un compte local, elle le rétablit | le désactiver : Waterfall crée et administre les comptes locaux, la console du fournisseur n'en est pas le lieu |
 | un projet terminal et ses commandes | `manage_contributors` y devient disponible aux chefs de projet ; l'écran lit l'état, le service refuse tout autre changement | une commande `add_participants` : une valeur d'énumération de plus pour ce que l'état dit déjà |
 | la recherche de comptes | deux caractères au moins, vingt comptes au plus, et un témoin qu'il en reste | des pages : une recherche se resserre, elle ne se feuillette pas |
-| les dimensions d'un avatar | réduit à 512 pixels de côté au plus, réécrit dans son format | refuser une grande image : une photo de téléphone en fait douze millions ; garder la taille : 8 Mio relus à chaque affichage |
+| les dimensions d'un avatar | réduit à 512 pixels de côté au plus, réécrit dans son format ; un PNG au-delà de 25 Mpx refusé avant d'être décodé, quatre décodages à la fois au plus (#5426, US-3620b) | refuser une grande image : une photo de téléphone en fait douze millions, et un JPEG se décode à petite échelle ; garder la taille : 8 Mio relus à chaque affichage |
 | les avatars déjà posés | laissés tels quels jusqu'à leur remplacement | une migration qui les réécrit : une migration de schéma n'appelle pas le noyau ni Pillow |
 | le clavier du rattachement | la liste native remplacée par le `Popover` des rôles de la même ligne | élargir `followLink` et ouvrir la liste native par `showPicker()` : un second chemin dans le clavier de la grille, que tous les écrans partagent |
 
@@ -343,9 +382,13 @@ se déclare à côté de `FIELD_PERMISSIONS`, qui tient celle d'écriture (`core
 `updateReferenceSettings` rend le même document, borné de même.
 
 **`core/projects`, qui ouvre un projet (US-3520).** `Viewer` porte la règle entière : `opens` —
-l'une des neuf consultations, et contributeur ou `sees_all`. `list_projects` et `judge_project`
-la lisent ; `can_open` du portefeuille aussi, qui disait ouvrable par `sees_all` et la qualité
-seules. Les neuf codes se déclarent une fois, à côté de `CONSULTATION`. `read_project` et
+l'une des neuf consultations, et contributeur ou `sees_all`. `list_projects` et `judge_project` la
+lisent ; `can_open` du portefeuille aussi, qui disait ouvrable par `sees_all` et la qualité seules.
+Les neuf codes se déclarent une fois, `PROJECT_CONSULTATIONS` de `platform/permissions.py`, et non à
+côté de `CONSULTATION` : les couches interdisent à `projects` d'importer `access_roles` ; un test
+vérifie que chacun est une consultation du catalogue. Les routes que `RequiresProject()` garde sans
+permission (dépôt d'import, demande d'export, périmètre suivi des coûts réels) suivent la règle :
+elles répondent 404 au contributeur qui ne porte aucune des neuf, et c'est voulu. `read_project` et
 `list_projects` rendent la vue entière ; c'est la route (`described`) qui omet le client, la
 description, le taux d'inflation, la probabilité de gain et la date de commande sans
 `project_settings.read`. Le tri (`label`, `code`, `state`, `updated_at`) et la recherche (libellé,
@@ -376,7 +419,10 @@ lui-même. `createPasswordSetupLink`, `resendInvitation` et `updateUser` — qua
 l'adresse d'un compte local — la lisent après leurs permissions et avant l'état du compte, et
 refusent par 403 `PERMISSION_MISSING`, cette permission nommée, sans appeler le fournisseur ni
 rien inscrire. Elle se relit sous le verrou du compte à l'inscription du lien (`inscribe_link`) :
-un rôle donné à la cible pendant que le fournisseur forge le lien le fait refuser. `listUsers` et
+un rôle donné à la cible pendant que le fournisseur forge le lien le fait refuser. `updateUser`
+rejuge la règle dans sa transaction d'écriture et rend l'identité au fournisseur en cas de refus ;
+un renvoi d'invitation refusé à la relecture après l'envoi répond 403, comme le 409 existant
+qu'accepte la conception. `listUsers` et
 `getUser` ne listent pas les deux commandes pour un tel compte ; la liste lit les permissions des
 comptes de sa page en une requête.
 
@@ -408,6 +454,10 @@ connaissent le projet. `_turned` ne change pas.
 **`core/users/personal.py` (US-3620).** `image_type` devient un décodage : Pillow ouvre l'image —
 sa limite de pixels refuse une image démesurée avant de la décoder —, vérifie qu'elle est un PNG ou
 un JPEG, la réduit à 512 pixels de côté au plus et la réécrit dans son format, sans métadonnées.
+La limite de Pillow (≈ 89 Mpx) laisse décoder en entier un PNG très compressé, ≈ 713 Mo pour
+9000×9000 : un PNG au-delà de 25 Mpx est refusé avant d'être décodé, et un sémaphore tient quatre
+décodages à la fois au plus ; un JPEG, décodé à petite échelle, garde la limite de Pillow
+(US-3620b, #5426).
 Un contenu qui ne se décode pas est refusé par le 422 d'aujourd'hui. `api/avatars.py` pose
 `Cache-Control: private`, sans durée : la durée et le validateur viennent avec la version de
 l'avatar (#4322).
@@ -494,9 +544,12 @@ Deux décisions du plan de lots (2026-11-30), contre ce qui précède :
   pour les seuls comptes locaux ; le 409 `ALREADY_EXISTS` et le 403 d'US-3560 se disent à la
   cellule. Trois `aria-haspopup="dialog"`.
 - **Un projet (US-3520).** La page d'accueil et « aucun projet ouvrable » lisent l'une des neuf
-  consultations, non `project_settings.read`. L'entrée d'un projet mène à la première fonction que
-  la session consulte, dans l'ordre de `navigation/functions.json` ; l'en-tête du projet ne montre
-  que ce que `getProject` rend.
+  consultations, non `project_settings.read`. Une session qui consulte au moins une fonction de
+  révision entre comme avant : la révision en cours, puis sa première fonction de révision, dans
+  l'ordre de `navigation/functions.json`. Une session qui n'en consulte aucune entre sur la première
+  fonction du projet qu'elle consulte, dans l'ordre de la table (révisions, paramétrage, cycle de
+  vie), sinon 404 (#5499, décision de l'auteur du 2026-12-02). L'en-tête du projet ne montre que ce
+  que `getProject` rend.
 - **Les rôles (US-3530).** La matrice suit `listPermissions` : elle ne change que par ses tests et
   ses exemples.
 - **Les contributeurs (US-3580, US-3590).** Le dialogue reçoit, sous les propositions, un champ de
@@ -559,7 +612,7 @@ Deux décisions du plan de lots (2026-11-30), contre ce qui précède :
 
 ## US-3500 — Le référentiel ne se lit que sous la permission de consulter sa fonction, la devise exceptée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0020-A`, `WF-ADM-0010-A`
 - **opérations** : `listOrgNodes`, `listResourceRoles`, `listCalendars`, `getDurationUnits`,
   `listCostTypes`, `listCostCategories`, `getReferenceSettings`, `getReferenceReadiness`,
@@ -614,7 +667,7 @@ catalogue lui-même, qui garde ses quatre permissions de consultation du référ
 
 ## US-3510 — Les écrans du référentiel sont introuvables sans la permission de les consulter, et ceux d'un projet s'ouvrent sans elle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `getReferenceSettings`, `listOrgNodes`, `listResourceRoles`, `listCalendars`,
   `getDurationUnits`, `listCostTypes`, `listCostCategories`, `getMe`
@@ -652,7 +705,7 @@ chaque écran d'un projet montre à la place d'un libellé illisible est à la c
 
 ## US-3520 — Un projet se liste et s'ouvre pour qui consulte l'une de ses fonctions
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`, `WF-ADM-0020-A`
 - **opérations** : `listProjects`, `getProject`, `getMe`
 - **issue** : #5394
@@ -701,7 +754,7 @@ La règle « qui voit le projet » est celle de `Viewer.sees_all` et de `can_ope
 
 ## US-3530 — Le catalogue ne porte plus `lifecycle.write` ni `project_indicators.write`
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0100-A`
 - **opérations** : `listPermissions`, `listAccessRoles`, `getAccessRole`, `createAccessRole`,
   `updateAccessRole`, `getMe`
@@ -730,7 +783,12 @@ spécification 1.0.7, WF-ADM-0100).
 
 **Notes de réalisation.** Aucune route ne lit ces deux codes. `core/access_roles/predefined.py`
 (`PROJECT_MANAGER`, `CONSULTATION`) et le test qui tient cette déclaration au catalogue des
-migrations changent ensemble.
+migrations changent ensemble. Le journal d'audit garde ses inscriptions passées (WF-SEC-0030) :
+les deux codes retirés passent dans une énumération `RetiredPermissionCode`, que seules les trois
+listes d'`AuditParams` admettent avec `PermissionCode`, et le front garde leurs libellés (#5481,
+gardé par l'auteur le 2026-12-02 ; `docs/api/DECISIONS.md`). Sa PR ajoute aussi l'entrée de
+`no-reference-reader.spec.ts` dans `tools/e2e-service-durations.json`, qu'US-3510/L2 avait omise
+(#5506).
 
 **Hors périmètre.** Le reste du catalogue.
 
@@ -738,7 +796,7 @@ migrations changent ensemble.
 
 ## US-3540 — L'exclusion d'une ligne de coût et la survenance d'un risque sont réservées aux chefs de projet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0060-A`
 - **opérations** : `setActualCostTrackedScope`, `declareRiskOccurrence`, `getProject`, `listRisks`
 - **issue** : #5397
@@ -784,7 +842,7 @@ conception. EP-30, qui fait de la survenance une fusion, reprend cette garde en 
 
 ## US-3550 — La garde du dernier administrateur ne compte que les comptes déjà connectés, et les quatre permissions de l'administration
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0120-A`
 - **opérations** : `setUserActivation`, `setUserAccessRoles`, `updateAccessRole`,
   `deleteAccessRole`, `listUsers`, `getUser`, `startIdentitySync`
@@ -826,7 +884,7 @@ le sens des 404 partout.
 
 ## US-3560 — Le lien de mot de passe, le renvoi d'invitation et le changement d'adresse d'un compte plus habilité que l'appelant sont refusés
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0090-A`
 - **opérations** : `createPasswordSetupLink`, `resendInvitation`, `updateUser`, `listUsers`,
   `getUser`
@@ -874,7 +932,7 @@ Keycloak), qui reste voulu : c'est la réinitialisation. La garde du dernier adm
 
 ## US-3570 — Un compte que l'annuaire désactive est désactivé à la lecture suivante
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0070-A`
 - **opérations** : `startIdentitySync`, `getLatestIdentitySync`, `listUsers`
 - **issue** : #5388
@@ -912,7 +970,7 @@ compte local, que Waterfall désactive lui-même, est à la conception.
 
 ## US-3580 — Un chef de projet inscrit un participant sur un projet terminal
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-CYC-0100-A`
 - **opérations** : `setContributors`, `listContributors`, `getProject`
 - **issue** : #5399
@@ -944,9 +1002,9 @@ par un non-contributeur, qui ne vaut que pour un projet non terminal.
 
 ## US-3590 — Un chef de projet cherche par son nom le compte qu'il inscrit
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0060-A`
-- **opérations** : `listContributorSuggestions`, `setContributors`, `listContributors`
+- **opérations** : `listContributorSuggestions`, `searchContributorCandidates`, `setContributors`, `listContributors`
 - **issue** : #5400
 
 **En tant que** chef de projet, **je veux** inscrire sur mon projet un compte que le serveur ne me
@@ -986,7 +1044,7 @@ sont à la conception.
 
 ## US-3600 — L'écran des comptes : le rattachement au clavier, les dialogues annoncés, « Ajouter un rôle » à qui peut l'attribuer, l'adresse d'un compte local corrigée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`, `WF-IHM-0090-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `updateUser`, `setUserAccessRoles`, `listOrgNodes`
 - **issue** : #5403
@@ -1030,7 +1088,7 @@ conception.
 
 ## US-3610 — Annuler et rétablir sur la révision d'un autre projet répondent 404
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0110-A`
 - **opérations** : `undoLastChange`, `redoLastUndo`
 - **issue** : #5385
@@ -1061,7 +1119,7 @@ constat de spécification, sans code dans cet EPIC (décision de l'auteur du 202
 
 ## US-3620 — Un avatar est décodé à sa pose, débarrassé de ses métadonnées, et servi en cache privé
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `putMyAvatar`, `getUserAvatar`
 - **issue** : #5386
@@ -1091,7 +1149,7 @@ Helm (EP-13).
 
 ## US-3630 — Les opérations qui servent les réglages de l'installation citent WF-ADM-0200
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0200-A`
 - **opérations** : `getInstallation`, `getReferenceSettings`, `updateReferenceSettings`
 - **issue** : #5384

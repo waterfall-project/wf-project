@@ -444,6 +444,35 @@ describe("the modification of a project", () => {
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent("ClientNon renseigné");
   });
 
+  it("opens the form on empty fields when the service omits the optional attributes [US-3630]", async () => {
+    serve();
+    // Defence of the component, not an example of the contract: the schema makes these attributes
+    // optional, so a response may omit them; the form must not show undefined nor NaN.
+    const planning = Object.fromEntries(
+      Object.entries(witness).filter(
+        ([key]) =>
+          ![
+            "client",
+            "description",
+            "order_received_on",
+            "inflation_rate",
+            "win_probability",
+          ].includes(key),
+      ),
+    ) as unknown as Project;
+    const form = await openModification(planning);
+    for (const name of [
+      "Client",
+      "Description",
+      "Taux d’inflation annuel (%)",
+      "Probabilité de gain (%)",
+    ]) {
+      expect(within(form).getByLabelText(name)).toHaveValue("");
+    }
+    expect(within(form).getByLabelText("Commande reçue le")).toHaveValue("");
+    expect(form.innerHTML).not.toMatch(/undefined|NaN/);
+  });
+
   it("refuses a date half entered before asking anything, rather than sending none", async () => {
     // A date control half entered gives an empty text, which it says is no date (`badInput`).
     const client = serve();

@@ -168,8 +168,15 @@
       bound, beyond which the image is refused with 413, `FILE_TOO_LARGE`; it never exceeds
       8 MiB. A declared type (`Content-Type`) other than `image/png` or `image/jpeg`, or an
       empty body, is refused with 400 `MALFORMED_REQUEST`; a content that is neither a PNG nor
-      a JPEG, with 422 `VALIDATION_FAILED` at the pointer `""`, the whole body. Only the
-      signature of the content determines the type kept: a JPEG declared as PNG is saved as
+      a JPEG, with 422 `VALIDATION_FAILED` at the pointer `""`, the whole body. The image is
+      decoded, not only recognised by its signature: a content that carries the signature of a
+      PNG or a JPEG but does not decode as one — an image whose size in pixels is beyond what
+      the decoder accepts included — is refused by the same 422, and the avatar of the account
+      is not touched. The image kept is the decoded one, reduced to 512 pixels on its longer
+      side at most, its proportions kept, and rewritten in its format without its metadata — a
+      position that a phone wrote in it is not served (WF-ADM-0080; author's decision of
+      2026-11-21, #4491, #5407); an avatar uploaded before is kept as it is until it is replaced.
+      Only the decoded content determines the type kept: a JPEG declared as PNG is saved as
       `image/jpeg`. Before the bootstrap of the installation (WF-EXP-0020), the operation
       returns 503 `COMPONENT_UNAVAILABLE`, `component` at `database`.
     requestBody:
@@ -203,9 +210,9 @@
               too_large: { $ref: ../../../fixtures/api/avatar_too_large.json }
       '422':
         description: >-
-          A content that is neither a PNG nor a JPEG, whatever its declared type:
-          `VALIDATION_FAILED`, `fields` designating the whole body (pointer `""`); the avatar of
-          the account is not touched (WF-ADM-0080).
+          A content that is neither a PNG nor a JPEG, whatever its declared type, or that does not
+          decode as one: `VALIDATION_FAILED`, `fields` designating the whole body (pointer `""`);
+          the avatar of the account is not touched (WF-ADM-0080).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

@@ -6,7 +6,8 @@ dizaines d'opérations : c'est pourquoi elles sont écrites ici plutôt que déc
 
 ## La règle d'après le gel
 
-Le contrat est figé : `info.version` vaut `1.0.0` depuis la livraison d'EP-16 (US-0640/L5, #1333).
+Le contrat est figé : `info.version` vaut `1.0.0` depuis la livraison d'EP-16 (US-0640/L5, #1333),
+et `1.1.0` depuis le contrat d'EP-29 (US-3630, « La version 1.1.0 : le contrat d'EP-29 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -6304,6 +6305,10 @@ sans que l'auteur l'ait voulu ; relever `maxProperties`, le contrat étant figé
 
 ## Attribuer un rôle, et l'invitation d'un compte créé (EP-03/US-0360/L2b, #834, #816)
 
+> Amendée par « Un compte plus habilité que l'appelant » (US-3630, #3342) : la comparaison écartée
+> ici pour l'attribution des rôles est retenue pour le lien de mot de passe, le renvoi de
+> l'invitation et l'adresse d'un compte.
+
 **Attribuer un rôle exige la permission de modifier les rôles** (#834 ; décision de l'auteur du
 2026-10-11). `setUserAccessRoles` n'exigeait que `users.write` : qui la portait sans
 `access_roles.write` lisait l'identifiant du rôle administrateur dans les `access_role_ids` d'un
@@ -10616,6 +10621,7 @@ Le service, qui réalisera la planification avec EP-13, le suit par #1743.
 
 > Retirée par la décision de l'auteur du 2026-11-18 (« Le tri des constats de spécification », #3349),
 > hors ce qu'elle dit de la grille des taux, des taux d'une catégorie et de la correspondance.
+> Remplacée par « Le référentiel sous permission, la devise exceptée » (US-3630, #3960, #3962).
 
 Décision de l'auteur du 2026-11-01, sur la question qu'US-0702/L2 laissait ouverte (« qui lit les
 objets actifs »). Six lectures du référentiel déclaraient un 404 : deux sans cause possible, trois
@@ -13486,6 +13492,209 @@ L'auteur a confié la correction à ce lot le 2026-11-24 ; la forme retenue :
   tête, ses deux lignes rejetées.
 
 La version reste `1.0.0` : un paramètre ajouté, qu'un client qui l'ignore lit comme avant.
+
+### La version 1.1.0 : le contrat d'EP-29 (US-3630, #5384)
+
+Décision de l'auteur du 2026-11-30, au plan de lots d'EP-29 : `info.version` passe de `1.0.0` à
+`1.1.0`. Pour la première fois depuis le gel, des propriétés exigées d'une réponse deviennent
+facultatives (`Project`, `ReferenceSettings`) et des lectures ouvertes à toute session se ferment ;
+les entrées qui suivent, une par modification de la conception d'EP-29 (« Le contrat »), le disent
+chacune. Écartés : `1.0.0`, que les précédents gardaient en disant qu'aucune forme n'était retirée ;
+`2.0.0`, quand le front et le service se livrent ensemble et que le contrat n'a aucun client
+extérieur. Le contrat est posé d'un bloc, avant le code qui le sert : chaque US d'EP-29 tient
+ensuite au service ce qu'il dit (US-3500, US-3520, US-3540, US-3550, US-3560, US-3580, US-3590,
+US-3620), et le front suit par ses lots. La troisième modification de la conception,
+`PermissionCode` sans `lifecycle.write` ni `project_indicators.write`, part avec US-3530 et sa
+migration : retirés du contrat avant la base, les deux codes feraient répondre 500 à
+`listPermissions` (#5142).
+
+### Le référentiel sous permission, la devise exceptée (US-3630, #3960, #3962 ; remplace #1745)
+
+Décisions de l'auteur du 2026-11-18 (#3349) et du 2026-11-21 (cadrage d'EP-29). Elle remplace
+l'entrée « Les objets actifs du référentiel se lisent par toute session » (#1745), déjà retirée par
+« Le tri des constats de spécification » : sans rôle, un compte n'a aucune permission
+(WF-ADM-0020, WF-ADM-0090).
+
+- **Les six lectures du vocabulaire** déclarent leur permission et leur 404, chacune avec un
+  exemple de refus lu par Sacha Lefèvre, compte sans rôle : `listOrgNodes`, `listResourceRoles`,
+  `listCalendars` et `getDurationUnits` sous `resource_settings.read` ; `listCostTypes` et
+  `listCostCategories` sous `cost_settings.read` (`*_not_readable`). Les désactivés et les écritures
+  restent sous la permission de modifier ; la grille des taux, les taux d'une catégorie et la
+  correspondance, sous `cost_settings.read`, ne changent pas. Les phrases « readable by any open
+  session » tombent, et les exemples `*_reader` disent une session qui consulte sans modifier.
+- **`getReferenceReadiness`** se lit sous `project_create` ou l'une des quatre consultations du
+  référentiel, et déclare son 404 (`reference_readiness_not_readable`).
+- **`getReferenceSettings`** reste une seule opération, que toute session ouverte lit, et ne rend
+  que ce que la session consulte : la devise, la langue par défaut et `lock_version` toujours ;
+  `risk_matrix` sous `risk_settings.read` ; `index_thresholds` et `max_weeks_between_reviews` sous
+  `indicator_settings.read` ; `company_name` sous `installation.read` ; `audit` sous l'une des
+  trois. `ReferenceSettings` n'exige plus que les trois premiers ; un champ non rendu est
+  **absent**, jamais nul — nul dit déjà « non saisi » ailleurs. `updateReferenceSettings` rend le
+  même document, borné de même. Exemple `reference_settings_without_role`, la devise, la langue et
+  la version seules. Écartés : la devise dans `getInstallation`, lisible sans session, et deux
+  lectures à tenir d'accord ; trois opérations, une par fonction, trois chemins de plus après le
+  gel.
+- **L'exception de la devise** (décision de l'auteur du 2026-11-21) : la devise, et la langue par
+  défaut avec elle, restent lisibles par toute session ouverte, compte sans rôle compris — les
+  montants gardent leur devise sur tous les écrans. Écarté : la devise sous permission comme le
+  reste, que perdrait un rôle composé sur tous les écrans.
+- **`PermissionCode`** redit ce que chaque permission de consultation ouvre, celles du référentiel
+  et celles d'un projet (« La visibilité d'un projet »).
+- Aucune lecture nouvelle ne sert le vocabulaire aux formulaires des projets (#3961) : ce sont les
+  rôles qui portent les consultations — « chef de projet » et « manager » portent déjà les quatre
+  —, et un écran de projet lu sans elles n'offre pas les listes de choix qui en dépendent (US-3510).
+
+Le rôle d'administration livré reçoit `resource_settings.read` par la migration d'US-3500 ; les
+exemples `access_roles` et `permissions` changent avec elle, non ici.
+
+### La visibilité d'un projet (US-3630, #3974)
+
+Décision de l'auteur du 2026-11-18 (#3354) et du 2026-11-21. `listProjects` et `getProject`
+s'ouvrent à qui porte l'une des neuf permissions de consulter une fonction d'un projet (FBS-4.1 à
+FBS-4.9 : `revisions.read`, `project_settings.read`, `planning.read`, `estimate.read`,
+`remaining.read`, `risks.read`, `actual_costs.read`, `project_indicators.read`,
+`lifecycle.read`), contributeur ou porteur de « consulter tous les projets » ; 404 sans aucune,
+même pour un contributeur (`projects_not_readable`, Noé Vidal, auditeur). Sans
+`project_settings.read`, `Project` ne porte que l'identité du projet — libellé, code, état,
+révisions, commandes, `audit`, `lock_version` — : `description`, `client`, `order_received_on`,
+`inflation_rate` et `win_probability` ne sont plus exigés, **absents** sans elle ; la liste suit la
+même règle pour ses colonnes, et son tri et sa recherche n'en lisent aucun. Exemple
+`project_planning_only`, variante contrefactuelle déclarée : Inès Roux, si son rôle ne portait que
+`planning.read` et `planning.write`, lit le projet témoin, son identité et les deux commandes que
+le planning garde. La règle est dite une fois, sur le schéma `Project`, et vaut pour toute réponse
+qui le porte — `createProject`, `updateProject`, `exitProject`, la désignation de la révision de
+référence, comme `listProjects` et `getProject`. Chaque fonction du projet exige toujours sa propre
+permission de consulter.
+Écarté : le projet entier, `project_settings.read` ne gardant plus que trois écrans, contre
+« chaque fonction du projet exige sa propre permission de consulter » (WF-ADM-0110).
+
+### Les actions structurantes réservées aux chefs de projet (US-3630, #5404, #3973)
+
+Décision de l'auteur du 2026-11-21. `setActualCostTrackedScope` — l'exclusion comme la
+réintégration — et `declareRiskOccurrence` déclarent leur 403 `NOT_PROJECT_MANAGER`,
+`missing_condition` à `is_project_manager`, pour un participant qui porte la permission
+(`actual_cost_scope_not_manager`, `risk_occurrence_not_manager`, Inès Roux), comme le marquage et
+la fusion ; `ProjectCommand` et `RiskCommand` disent les deux commandes réservées. Le compte rendu
+préalable de la survenance reste une lecture, ouverte au participant. La description de
+`Permission.kind` dit que le classement `irreversible` / `structuring` range la matrice des rôles
+et ne décide d'aucune habilitation. Écarté : reclasser les sept actions structurantes de
+WF-ADM-0100, deux valeurs d'une énumération figée à redéfinir, une migration et les titres de la
+matrice, sans effet sur aucune autorisation. Le service suit par US-3540.
+
+### Le dernier administrateur : déjà connecté, les quatre permissions (US-3630, #5405)
+
+Décision de l'auteur du 2026-11-21 (spécification 1.0.7, WF-ADM-0120 ; BAC-02, CTA-02). Le
+dernier administrateur est le dernier compte **actif, déjà connecté, porteur des quatre
+permissions** de l'administration : `users.read`, `users.write`, `access_roles.read`,
+`access_roles.write`. Un compte qui les porte sans s'être jamais connecté ne compte pas. Les
+descriptions seules changent — `UserCommand`, `CommandCondition` (`last_administrator`),
+`AccessRole`, `UserRolesWrite`, `listUsers`, et les 409 de `setUserAccessRoles`,
+`updateAccessRole` (une permission de consulter retirée comprise), `deleteAccessRole` (le rôle du
+dernier administrateur, porté, est refusé par `ACCESS_ROLE_IN_USE`) et `setUserActivation` — ;
+aucune forme ne change, et les exemples redisent la règle. Écartés : montrer « jamais connecté »
+dans `UserAccount`, une forme de plus pour ce que le refus dit déjà ; les deux permissions de
+modifier seules, qui laisseraient retirer la consultation sans laquelle les écrans de
+l'administrateur répondent 404. Le service suit par US-3550.
+
+### Un compte plus habilité que l'appelant (US-3630, #5406, #3342 ; amende #834)
+
+Décision de l'auteur du 2026-11-21. `createPasswordSetupLink`, `resendInvitation` et `updateUser`
+quand elle change l'adresse d'un compte local refusent par 403 `PERMISSION_MISSING` un compte qui
+porte une permission que l'appelant n'a pas, l'appelant agissant sur lui-même excepté ;
+`missing_permission` nomme la première dans l'ordre du catalogue. Le refus est jugé après les
+permissions de l'appelant et avant l'état du compte ; rien n'est inscrit, le fournisseur n'est pas
+appelé. Exemples `password_link_outranking`, `invitation_outranking` et `user_email_outranking` :
+variante contrefactuelle où Noé Vidal ne porterait que `users.read` et `users.write`, contre
+Camille Martin, `access_roles.read` nommée. `UserCommand` dit que `create_password_link` et
+`resend_invitation` ne se listent pas pour un tel compte : c'est une permission qui manque, non un
+état (WF-IHM-0090). `updateUser` ne garde que l'adresse : le nom et le prénom ne donnent pas le
+compte, et se corrigent.
+
+Elle **amende « Attribuer un rôle »** (#834), qui écartait « refuser seulement un rôle qui porte une
+permission que l'appelant n'a pas » : la même comparaison est retenue ici pour la prise d'un compte
+— le lien, le renvoi, l'adresse —, l'attribution des rôles restant sous `access_roles.write`. Écarté
+: ne refuser que la cible qui porte `access_roles.write`, qui laisserait prendre le compte d'un
+manager ou d'un chef de projet. Le service suit par US-3560.
+
+### L'inscription d'un participant sur un projet terminal (US-3630, #3990)
+
+Décision de l'auteur du 2026-11-18 (#3363 ; spécification 1.0.7, WF-CYC-0100). Sur un projet
+terminé, perdu ou abandonné, `setContributors` accepte, d'un chef de projet du projet, la liste lue
+augmentée de participants ; toute autre différence — une ligne retirée, une qualité changée, un chef
+de projet inscrit — reste refusée par 409 `STATE_FORBIDS_OPERATION`, `project_not_terminal`.
+`manage_contributors` est la seule commande qu'un projet terminal liste, disponible à ses chefs de
+projet (`Project.available_commands`, `ProjectCommand`). Écarté : une commande `add_participants`,
+une valeur d'énumération de plus pour ce que l'état dit déjà. Les exemples d'un projet terminal lu
+par sa cheffe de projet (`project_completed`) et les refus engendrés qui disent « le projet clos ne
+liste plus aucune commande » (`contributors_set_terminal` et les autres de `wftools.mockrefusals`)
+suivent avec le service, par US-3580, dont les tests les lisent. Le service suit par US-3580.
+
+### La recherche des comptes à inscrire (US-3630, #4487)
+
+Décision de l'auteur du 2026-11-21 (FPL-02). Une opération nouvelle, `searchContributorCandidates`,
+`GET /projects/{project_id}/contributor-candidates` : `search` requis, de 2 à 100 caractères (422 à
+`/query/search` sinon : `VALUE_REQUIRED`, `VALIDATION_FAILED`, `VALUE_TOO_LONG`) ; la réponse,
+`ContributorCandidates`, porte `items` — vingt au plus, triés par nom, chacun `user_id` et
+`display_name` seuls (`ContributorCandidate`) — et `has_more`. Elle rend les comptes actifs, non
+anonymisés, dont le nom contient le texte cherché, hors les contributeurs du projet. Gardée comme
+`setContributors`, sauvetage du dernier chef de projet compris ; 404 et 403 dans les mêmes termes.
+Exemples sur le témoin : `contributor_candidates` (« le », Sacha Lefèvre, Camille Martin écartée,
+déjà contributrice), `contributor_candidates_empty`, `contributor_candidates_more` (« an »,
+vingt comptes et `has_more` vrai), `contributor_candidates_not_manager`,
+`contributor_candidates_search_too_short`. Écartés : la liste des comptes actifs, qui ferait lire le
+personnel entier à tout chef de projet ; des pages — une recherche se resserre, elle ne se
+feuillette pas. L'opération est déclarée avant d'être servie : le service vient avec US-3590/L1,
+l'écran avec US-3590/L2.
+
+### L'avatar décodé, servi en cache privé (US-3630, #5407, #4491)
+
+Décision de l'auteur du 2026-11-21 (BAC-05). `putMyAvatar` dit que l'image est décodée, réduite à
+512 pixels de côté au plus et réécrite dans son format sans ses métadonnées ; un contenu qui ne se
+décode pas est refusé par le 422 d'aujourd'hui, et les avatars déjà posés restent tels qu'ils sont
+jusqu'à leur remplacement. `getUserAvatar` déclare l'en-tête `Cache-Control`, `private`, sans durée
+: la durée et le validateur viennent avec la version de l'avatar (#4322). L'en-tête est déclaré sans
+être exigé (`required` absent) : le service ne le pose pas encore, et le contrôle de conformité des
+réponses refuserait toute lecture d'un avatar ; US-3620, qui le pose, le rend exigé du même geste.
+Écartés : refuser une grande image, quand une photo de téléphone fait douze millions de pixels ;
+garder la taille, 8 Mio relus à chaque affichage.
+
+### Les réglages de l'installation citent WF-ADM-0200 (US-3630, #3993)
+
+La spécification 1.0.7 écrit WF-ADM-0200, « Réglages de l'installation » (FBS-1.6), qu'US-2120
+d'EP-25 avait réalisée d'avance. Les descriptions de `getInstallation`, `getReferenceSettings` et
+`updateReferenceSettings` la citent ; aucune forme ne change. `INVENTORY.md` est régénéré, et la
+raison déclarée `REASONS["ADM"]` de `docs/api/tools/inventory.py` retirée : l'inventaire ne tait
+plus aucune exigence d'ADM.
+
+### Le catalogue sans `lifecycle.write` ni `project_indicators.write` (US-3530, #3975)
+
+La spécification 1.0.7 donne aux indicateurs d'un projet (FBS-4.8) et à son cycle de vie (FBS-4.9)
+la seule permission de consulter (WF-ADM-0100) : `project_indicators.write` n'ouvrait rien, et
+`lifecycle.write` rien non plus, la sortie du cycle de vie se déclarant sous `project_exit`, qui ne
+change pas. Troisième modification de la conception d'EP-29, détachée du lot du contrat (« La
+version 1.1.0 ») pour partir avec la migration qui retire les deux codes du catalogue, `0061` :
+retirés du contrat avant la base, ils feraient répondre 500 à `listPermissions` (#5142).
+
+- **`PermissionCode`** perd les deux valeurs ; sa description range FBS-4.8 et FBS-4.9 parmi les
+  fonctions en lecture seule. `createAccessRole` et `updateAccessRole` les refusent comme tout code
+  inconnu du catalogue (422 `VALIDATION_FAILED` au code), sans forme nouvelle.
+- **Les inscriptions passées.** Le journal d'audit n'est pas réécrit (WF-SEC-0030) : une création
+  ou une modification de rôle inscrite avant la migration peut citer l'un des deux codes. Sans
+  autre changement, `listAuditEvents` ne les rendrait plus, `AuditParams` étant un objet fermé dont
+  les listes de permissions lisaient `PermissionCode`. Les trois listes (`permissions`,
+  `permissions_granted`, `permissions_withdrawn`) admettent donc aussi `RetiredPermissionCode`,
+  énumération des codes que le catalogue a portés et ne porte plus, qu'aucune autre opération
+  n'accepte ni ne rend. Écartés : réécrire les inscriptions dans la migration, contre
+  WF-SEC-0030 ; écarter les codes à la lecture, qui ferait dire au journal un rôle autre que celui
+  créé ; des chaînes libres, qui laisseraient le front sans libellé à montrer.
+- **Les exemples** suivent : `permissions`, les rôles (`access_roles*`, le chef de projet livré et
+  « Direction de projet », « Pilotage de projet » de l'univers témoin) et leurs lectures du journal
+  engendrées, et `me*` (Camille Martin, cheffe de projet). Aucun exemple ne cite un code retiré : le
+  témoin est un univers d'après la migration.
+
+La version reste `1.1.0`, posée par US-3630 pour les retraits d'EP-29. La migration retire les deux
+codes de tous les rôles, rôle « chef de projet » livré compris, puis du catalogue, les positions
+suivantes remontant ; sa descente les remet au catalogue sans les rendre à aucun rôle.
 
 ## Collage et annulation
 

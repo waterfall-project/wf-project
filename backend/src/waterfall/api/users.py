@@ -18,7 +18,11 @@ provider has created it, and withdrawn from the provider if Waterfall refuses it
 address taken meanwhile. An account deactivated, or withdrawn all its roles, has its sessions
 closed by the provider once the write is committed (WF-SEC-0020). A local account to anonymise is
 removed from it before the anonymisation is written, once checked: while the provider does not
-answer, nothing is written (WF-ADM-0060).
+answer, nothing is written (WF-ADM-0060). What gives an account away — its password link, its
+invitation, a new address for a local one — is refused to a caller it outranks, holding a
+permission he lacks, his own account excepted (403, US-3560, #3342): judged after his permissions
+and before the state of the account, before the provider is asked, and again under the lock once
+it has answered; such an account does not list its link nor its invitation to him.
 
 Every transaction of a route of this module that changes an account (``updateUser``,
 ``anonymizeUser``, ``createPasswordSetupLink``, ``resendInvitation``, ``createUser``) takes first
@@ -33,7 +37,7 @@ the account of the other thus queue on the lock of the rule, and never lock the 
 accounts in opposite orders (#930).
 """
 
-from collections.abc import Generator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from functools import partial
@@ -78,11 +82,14 @@ from waterfall.api.queries import (
 from waterfall.core.access_roles.interface import (
     Actor,
     HeldRole,
+    actor_of,
     guard_deactivation,
     holding_none,
     holding_one_of,
     labels_held,
     lock_administrators,
+    outranked,
+    require_not_outranked,
     roles_held_by,
     set_access_roles,
     sole_administrator,
@@ -103,6 +110,7 @@ from waterfall.core.users.interface import (
     anonymize_account,
     attachment_faults,
     change_account,
+    changes_local_address,
     check_account_anonymization,
     check_account_change,
     create_local_account,
@@ -209,11 +217,17 @@ def account_fields(account: Account, roles: Sequence[HeldRole]) -> dict[str, obj
 
 
 def users(session: Session, actor: Actor, accounts: Sequence[Account]) -> list[User]:
-    """Describe accounts for the table, each with its roles and the commands its reader may use."""
-    held = roles_held_by(session, [account.user_id for account in accounts])
+    """Describe accounts for the table, each with its roles and the commands its reader may use.
+
+    The link and the invitation of an account that holds a permission its reader lacks are not
+    listed (US-3560): the permissions of the accounts are read at once, not one account at a time.
+    """
+    user_ids = [account.user_id for account in accounts]
+    held = roles_held_by(session, user_ids)
     may_change = CHANGE in actor.permissions
     may_attribute = may_change and ROLES_CHANGE in actor.permissions
     last = sole_administrator(session) if may_change else None
+    outranking = outranked(session, actor, user_ids) if may_change else {}
     described: list[User] = []
     for account in accounts:
         state = AccountState(
@@ -222,7 +236,12 @@ def users(session: Session, actor: Actor, accounts: Sequence[Account]) -> list[U
             is_last_administrator=account.user_id == last,
             is_local=account.origin == LOCAL,
         )
-        commands = account_commands(state, may_change=may_change, may_attribute=may_attribute)
+        commands = account_commands(
+            state,
+            may_change=may_change,
+            may_attribute=may_attribute,
+            may_take=account.user_id not in outranking,
+        )
         fields = account_fields(account, held[account.user_id])
         fields["available_commands"] = [
             {
@@ -489,15 +508,17 @@ def patch_user(
 
     For a local account Waterfall is the authority (WF-ADM-0050): its new identity is carried to
     the provider, which signs it in and mails it by its address (#810), out of any transaction
-    (#669) — checked first, carried, then written; a write refused after all gives the provider
-    back the identity Waterfall holds then, read again in a short transaction. It gives back the
-    one read before the change if the account cannot be read again, which is logged
-    (``account.identity_not_reread``), or if it is no longer the local account the provider knows
-    by that subject (#707).
+    (#669) — checked first, carried, then written. Its address is not changed by a caller it
+    outranks (``guard_address``), judged at the check and again at the write; a write refused
+    after all gives the provider back the identity Waterfall holds then, read again in a short
+    transaction. It gives back the one read before the change if the account cannot be read again,
+    which is logged (``account.identity_not_reread``), or if it is no longer the local account the
+    provider knows by that subject (#707).
     """
     sent = identity_change(body)
     lock_version = body.lock_version.root
     with account_transaction(services) as session:
+        guard_address(session, actor, user_id, sent)
         held, changed = check_account_change(session, user_id, sent, lock_version)
     carried = held.origin == "local" and bool(changed)
     if carried:
@@ -505,12 +526,26 @@ def patch_user(
     act = Act(account.user_id, utc_now())
     try:
         with account_transaction(services) as session:
+            guard_address(session, actor_of(session, actor.user_id), user_id, sent)
             done = change_account(session, user_id, sent, lock_version, act)
             return users(session, actor, [done])[0]
     except Exception:
         if carried:
             restore_identity(services, held)
         raise
+
+
+def guard_address(session: Session, actor: Actor, user_id: UUID, sent: IdentityChange) -> None:
+    """Refuse the change of the address of a local account that holds a permission the actor lacks.
+
+    The new address would receive the provider's link of a forgotten password, and the account
+    with it (US-3560, #3342): 403 ``PERMISSION_MISSING``, the first of them named, before the
+    state of the account is judged and before the provider is told. The names, which do not give
+    the account, are not guarded; the actor's own account is not either. Run under the lock of the
+    rule, which every write of the roles an account holds takes (``account_transaction``).
+    """
+    if changes_local_address(session, user_id, sent):
+        require_not_outranked(session, actor, user_id)
 
 
 def local_identity(held: Account, changed: Mapping[str, str]) -> LocalIdentity:
@@ -681,13 +716,32 @@ def put_user_access_roles(
     return described
 
 
+def outranking_judge(session: Session, actor: Actor, user_id: UUID) -> Callable[[], None]:
+    """Give the judge that refuses the link of an account that outranks the actor (US-3560).
+
+    Run by the accounts once the account is locked, before its state is judged.
+    """
+    return partial(require_not_outranked, session, actor, user_id)
+
+
+def reread_judge(session: Session, actor: Actor, user_id: UUID) -> Callable[[], None]:
+    """Give the judge of the inscription of a link, the actor's permissions read again (US-3560).
+
+    Under the lock of the rule and of the account: a role given to the account, or withdrawn from
+    the actor, while the provider made the link, refuses it all the same.
+    """
+    return lambda: require_not_outranked(session, actor_of(session, actor.user_id), user_id)
+
+
 @router.post(
     "/users/{user_id}/password-link",
     operation_id="createPasswordSetupLink",
     dependencies=WRITE,
     status_code=201,
 )
-def post_password_link(user_id: UUID, account: Caller, services: ServicesOf) -> PasswordSetupLink:
+def post_password_link(
+    user_id: UUID, account: Caller, actor: Acting, services: ServicesOf
+) -> PasswordSetupLink:
     """Give the link that sets the password of a local account, to hand it over (WF-ADM-0140).
 
     Made by the extension of Keycloak, valid one hour and once, the link made before it ceasing to
@@ -695,17 +749,19 @@ def post_password_link(user_id: UUID, account: Caller, services: ServicesOf) -> 
     inscribed in the journal of audit once the link is made, without its token (WF-SEC-0030): a
     link the journal does not keep is never given. The account is read, the link made outside of
     any transaction (#669), then the account read again under a lock: one deactivated meanwhile is
-    refused, and its link not given.
+    refused, and its link not given. An account that holds a permission the caller lacks has none
+    for him (403, US-3560), judged before its state, and again under the lock of the inscription
+    (``reread_judge``): one given a role while the provider made the link is refused too.
     """
     with account_transaction(services) as session:
-        holder = password_link_holder(session, user_id)
+        holder = password_link_holder(session, user_id, outranking_judge(session, actor, user_id))
     link = services.keycloak_admin.make_password_link(holder.subject)
     if link is None:
         raise password_link_not_local()
     act = Act(account.user_id, utc_now())
     given = PasswordSetupLink.model_validate({"url": link.url, "expires_at": link.expires_at})
     with account_transaction(services) as session:
-        inscribe_password_link(session, user_id, act)
+        inscribe_password_link(session, user_id, act, reread_judge(session, actor, user_id))
     logger.info("account.password_link_made", user_id=str(user_id))
     return given
 
@@ -716,7 +772,9 @@ def post_password_link(user_id: UUID, account: Caller, services: ServicesOf) -> 
     dependencies=WRITE,
     status_code=204,
 )
-def post_invitation(user_id: UUID, account: Caller, services: ServicesOf) -> Response:
+def post_invitation(
+    user_id: UUID, account: Caller, actor: Acting, services: ServicesOf
+) -> Response:
     """Have the provider send again the mail that carries the link of a local account (WF-ADM-0140).
 
     Judged as the link is: an account that is not local, anonymised or deactivated has none (409),
@@ -727,10 +785,12 @@ def post_invitation(user_id: UUID, account: Caller, services: ServicesOf) -> Res
     inscribed as the request of a link is, once the mail has left, the account read again under a
     lock (#669). An account anonymised or deactivated between the sending and that inscription is
     answered 409 though the mail has left: the defect of the request of a link, which the design
-    accepts.
+    accepts. An account that holds a permission the caller lacks is refused as its link is (403,
+    US-3560), before any mail leaves; one given a role between the sending and the inscription is
+    answered 403 though the mail has left, by the same defect.
     """
     with account_transaction(services) as session:
-        holder = password_link_holder(session, user_id)
+        holder = password_link_holder(session, user_id, outranking_judge(session, actor, user_id))
     invited = invite(services.keycloak_admin, holder.subject, user_id)
     if invited == "not_local":
         raise password_link_not_local()
@@ -738,6 +798,6 @@ def post_invitation(user_id: UUID, account: Caller, services: ServicesOf) -> Res
         raise unavailable()
     act = Act(account.user_id, utc_now())
     with account_transaction(services) as session:
-        inscribe_password_link(session, user_id, act)
+        inscribe_password_link(session, user_id, act, reread_judge(session, actor, user_id))
     logger.info("account.invitation_sent", user_id=str(user_id))
     return Response(status_code=204)

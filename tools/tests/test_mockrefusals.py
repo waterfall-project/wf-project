@@ -50,9 +50,10 @@ def _commands(holder: Entry) -> dict[str, list[str]]:
 
 
 def test_a_terminal_project_refuses_its_timelines_by_the_condition_it_misses() -> None:
-    # It lists no command any more, `manage_timelines` included (US-0702/L3): the call sent all
-    # the same is refused by the condition, as any write of a terminal project.
-    assert _commands(fixture("project_completed")) == {}
+    # It lists no command any more but `manage_contributors`, `manage_timelines` not included
+    # (US-0702/L3, #3990): the call sent all the same is refused by the condition, as any write of
+    # a terminal project.
+    assert _commands(fixture("project_completed")) == {"manage_contributors": []}
     for operation, name in (
         ("createTimeline", "timeline_create_terminal"),
         ("deleteTimeline", "timeline_delete_terminal"),

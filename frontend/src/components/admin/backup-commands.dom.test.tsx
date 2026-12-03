@@ -143,6 +143,12 @@ describe("the commands of the backups", () => {
         name: `Restaurer la plateforme depuis la sauvegarde du ${dated(KEPT)}`,
       }),
     ).toBeVisible();
+    // « Restaurer » opens a confirmation: it says so [US-3600].
+    expect(
+      within(row(KEPT)).getByRole("button", {
+        name: `Restaurer la plateforme depuis la sauvegarde du ${dated(KEPT)}`,
+      }),
+    ).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.queryByRole("button", { name: /Supprimer/ })).toBeNull();
   });
 

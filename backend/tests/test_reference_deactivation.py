@@ -9,9 +9,10 @@ story says: one holding nothing of the reference, one that reads it, one that ch
 and reactivated by the API, every answer checked against the contract (``ContractClient``). The
 story adds no operation: it observes what the stories of the objects built.
 
-``include_inactive`` and ``is_active`` false are read under the permission to change the part, as
-the frozen contract says (decision of the author of 2026-11-06, #2084, option A), not under the
-permission to read it.
+The active objects are read under the permission to read their part, a session without it refused
+by 404 (US-3500). ``include_inactive`` and ``is_active`` false are read under the permission to
+change the part, as the frozen contract says (decision of the author of 2026-11-06, #2084, option
+A), not under the permission to read it.
 """
 
 from dataclasses import dataclass
@@ -181,23 +182,26 @@ def moment(text: str) -> datetime:
 
 
 @pytest.mark.requirement("WF-REF-0150-A")
+@pytest.mark.requirement("WF-ADM-0020-A")
 @EACH_LIST
-def test_every_open_session_reads_the_active_objects_of_a_list_and_no_other(
+def test_the_active_objects_of_a_list_are_read_by_who_consults_its_part_and_no_other(
     api: ContractClient, world: World, kind: Kind
 ) -> None:
-    # Constat #1746: the active objects are the vocabulary of the forms, read by any session that
-    # is open, whatever it holds of the reference; the anonymous caller is not open (401).
+    # The active objects are read under the permission to consult their part, the session that
+    # holds nothing of it refused as for a list that does not exist: « un compte sans rôle reçoit
+    # 404 » (US-3500, which turns constat #1746 back); the anonymous caller is not open (401).
     created = kind.make(api, world, "ACT")[kind.key]
     off = kind.make(api, world, "OFF")[kind.key]
     switch(api, world, kind, off, active=False)
-    seen = [read(api, headers, kind) for headers in sessions_of(world, kind)]
+    without, reading, changing = sessions_of(world, kind)
+    assert refused(api.get(kind.url, headers=without))[:2] == (404, "NOT_FOUND")
+    seen = [read(api, headers, kind) for headers in (reading, changing)]
     for items in seen:
         assert created in [each[kind.key] for each in items]
         assert off not in [each[kind.key] for each in items]
         assert all(each["is_active"] for each in items)
     assert len({tuple(each[kind.key] for each in items) for items in seen}) == 1
-    for items in seen[:2]:
-        assert all(each["available_commands"] == [] for each in items)
+    assert all(each["available_commands"] == [] for each in seen[0])
     assert api.get(kind.url).status_code == 401
 
 
@@ -225,18 +229,20 @@ def test_a_deactivated_object_leaves_the_default_list_and_is_listed_to_who_may_c
     identifier = kind.make(api, world, "OFF")[kind.key]
     switch(api, world, kind, identifier, active=False)
     without, reading, changing = sessions_of(world, kind)
-    for headers in (without, reading, changing):
+    for headers in (reading, changing):
         assert identifier not in identifiers(api, headers, kind)
     # The permission to read the part does not open the deactivated objects (#2084): the
-    # `*_inactive_forbidden` examples of the contract name the permission to change.
+    # `*_inactive_forbidden` examples of the contract name the permission to change. Who may not
+    # read the part is refused first, as for a list that does not exist (US-3500).
     for query in INACTIVE:
-        for headers in (without, reading):
-            response = api.get(f"{kind.url}?{query}", headers=headers)
-            assert refused(response) == (
-                403,
-                "PERMISSION_MISSING",
-                {"missing_permission": f"{kind.part}.write"},
-            )
+        hidden = api.get(f"{kind.url}?{query}", headers=without)
+        assert refused(hidden)[:2] == (404, "NOT_FOUND")
+        response = api.get(f"{kind.url}?{query}", headers=reading)
+        assert refused(response) == (
+            403,
+            "PERMISSION_MISSING",
+            {"missing_permission": f"{kind.part}.write"},
+        )
     assert identifier in identifiers(api, changing, kind, "include_inactive=true")
     assert identifier in identifiers(api, changing, kind, "is_active=false")
     assert identifier not in identifiers(
@@ -308,10 +314,10 @@ def test_an_object_is_reactivated_by_its_command_under_the_permission_to_change_
     # Nothing was written, and the object is still not proposed.
     still = find(api, world, kind, identifier)
     assert (still["is_active"], still["lock_version"]) == (False, version)
-    assert identifier not in identifiers(api, without, kind)
+    assert identifier not in identifiers(api, reading, kind)
     back = switch(api, world, kind, identifier, active=True)
     assert back["is_active"] is True
-    for headers in (without, reading, changing):
+    for headers in (reading, changing):
         assert identifier in identifiers(api, headers, kind)
 
 
@@ -381,7 +387,7 @@ def test_a_deactivated_object_stays_named_where_it_is_employed_and_is_not_propos
     switch(api, world, calendar, created["calendar_id"], active=False)
     switch(api, world, category, created["cost_category_id"], active=False)
     resource = world["resource_settings"]
-    for headers in (resource.without, resource.reading, resource.changing):
+    for headers in (resource.reading, resource.changing):
         # The role is active, and names its category and its calendar deactivated; the lists of
         # choice of its form propose neither.
         (employing,) = [
@@ -393,7 +399,7 @@ def test_a_deactivated_object_stays_named_where_it_is_employed_and_is_not_propos
         assert employing["calendar_label"] == created["calendar_label"]
         assert created["calendar_id"] not in identifiers(api, headers, calendar)
     assert created["cost_category_id"] not in identifiers(
-        api, world["cost_settings"].without, category
+        api, world["cost_settings"].reading, category
     )
     # A node deactivated takes its roles with it; it is named by the role, and by the account
     # attached to it, which a reader of the accounts sees with the node's label.
@@ -402,7 +408,7 @@ def test_a_deactivated_object_stays_named_where_it_is_employed_and_is_not_propos
     account(database, "Lectrice", "Alix", roles=(held,), idp_subject=subject)
     attached = account(database, "Attachee", "Camille", org_node_id=created["org_node_id"])
     switch(api, world, node, created["org_node_id"], active=False)
-    assert created["org_node_id"] not in identifiers(api, resource.without, node)
+    assert created["org_node_id"] not in identifiers(api, resource.reading, node)
     off = find(api, world, BY_NAME["resource_role"], role_id)
     assert off["is_active"] is False
     assert off["org_node_label"] == created["org_node_label"]
@@ -430,8 +436,8 @@ def test_a_deactivated_nature_stays_named_by_its_categories_which_are_deactivate
     posted = api.post(CATEGORIES, headers=cost.changing, json=sent)
     assert posted.status_code == 201
     switch(api, world, nature, created["cost_type_id"], active=False)
-    assert created["cost_type_id"] not in identifiers(api, cost.without, nature)
-    assert posted.json()["cost_category_id"] not in identifiers(api, cost.without, category)
+    assert created["cost_type_id"] not in identifiers(api, cost.reading, nature)
+    assert posted.json()["cost_category_id"] not in identifiers(api, cost.reading, category)
     held = find(api, world, category, posted.json()["cost_category_id"])
     assert held["is_active"] is False
     assert held["cost_type_label"] == created["label"]

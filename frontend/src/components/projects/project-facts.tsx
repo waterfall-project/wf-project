@@ -58,25 +58,44 @@ function Facts({ label, children }: { readonly label: string; readonly children:
   );
 }
 
-/** The date the order of a project was received, and its description, or that it has none. */
-function OrderAndDescription({ project }: { readonly project: Project }) {
+/**
+ * The date the order of a project was received, and its description, or that it has none. On the
+ * header of a project, a fact the service does not serve — absent, as for a session that does not
+ * read the settings of the project (`project_settings.read`, US-3520) — is not said at all, neither
+ * missing nor invented; on the settings, which that session never opens, an absent fact is said
+ * missing, as the others.
+ */
+function OrderAndDescription({
+  project,
+  omitAbsent,
+}: {
+  readonly project: Project;
+  readonly omitAbsent: boolean;
+}) {
   const t = useTranslations("projectFacts");
   const locale = useLocale();
   return (
     <>
-      <Fact icon={CalendarCheck} term={t("orderReceivedOn")}>
-        {project.order_received_on == null
-          ? t("missing")
-          : formatPlanningDate(project.order_received_on, locale)}
-      </Fact>
-      <Fact icon={FileText} term={t("description")}>
-        {project.description ?? t("missing")}
-      </Fact>
+      {omitAbsent && project.order_received_on === undefined ? null : (
+        <Fact icon={CalendarCheck} term={t("orderReceivedOn")}>
+          {project.order_received_on == null
+            ? t("missing")
+            : formatPlanningDate(project.order_received_on, locale)}
+        </Fact>
+      )}
+      {omitAbsent && project.description === undefined ? null : (
+        <Fact icon={FileText} term={t("description")}>
+          {project.description ?? t("missing")}
+        </Fact>
+      )}
     </>
   );
 }
 
-/** The code, the state, the order and the description of a project. */
+/**
+ * The code, the state, the order and the description of a project — the identity alone, for a
+ * project served without its settings.
+ */
 export function ProjectFacts({ project }: { readonly project: Project }) {
   const t = useTranslations("projectFacts");
   return (
@@ -87,7 +106,7 @@ export function ProjectFacts({ project }: { readonly project: Project }) {
       <Fact icon={Workflow} term={t("state")}>
         <ProjectStateBadge state={project.state} />
       </Fact>
-      <OrderAndDescription project={project} />
+      <OrderAndDescription project={project} omitAbsent />
     </Facts>
   );
 }
@@ -110,12 +129,16 @@ export function SettingsFacts({ project }: { readonly project: Project }) {
       <Fact icon={Building2} term={t("client")}>
         {project.client ?? t("missing")}
       </Fact>
-      <OrderAndDescription project={project} />
+      <OrderAndDescription project={project} omitAbsent={false} />
       <Fact icon={Percent} term={t("inflationRate")}>
-        {formatPercent(project.inflation_rate, locale)}
+        {project.inflation_rate === undefined
+          ? t("missing")
+          : formatPercent(project.inflation_rate, locale)}
       </Fact>
       <Fact icon={Target} term={t("winProbability")}>
-        {formatPercent(project.win_probability, locale)}
+        {project.win_probability === undefined
+          ? t("missing")
+          : formatPercent(project.win_probability, locale)}
       </Fact>
     </Facts>
   );

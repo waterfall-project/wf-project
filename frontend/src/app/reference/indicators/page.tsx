@@ -19,6 +19,7 @@ import { Screen } from "@/components/shell/page-header";
 import { requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../title";
+import { consultOrNotFound } from "../guard";
 import { readReferenceSettings } from "../settings";
 
 /** Title the tab with the function. */
@@ -28,7 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Render the settings of the indicators. */
 export default async function IndicatorSettingsPage() {
-  const [settings, session] = await Promise.all([readReferenceSettings(), requestSession()]);
+  const session = await requestSession();
+  consultOrNotFound(session, "/reference/indicators");
+  const settings = await readReferenceSettings();
   const writes = platformOffer(session?.permissions, "indicator_settings") !== undefined;
   return (
     <Screen density={FUNCTION_DENSITY.indicator_settings}>
@@ -37,8 +40,12 @@ export default async function IndicatorSettingsPage() {
       ) : (
         <>
           <SettingsHeader screen="indicator_settings" />
-          <IndexThresholdTable thresholds={settings.index_thresholds} />
-          <ReviewDelay weeks={settings.max_weeks_between_reviews} />
+          {settings.index_thresholds !== undefined && (
+            <IndexThresholdTable thresholds={settings.index_thresholds} />
+          )}
+          {settings.max_weeks_between_reviews !== undefined && (
+            <ReviewDelay weeks={settings.max_weeks_between_reviews} />
+          )}
         </>
       )}
     </Screen>

@@ -38,6 +38,7 @@ from waterfall.core.projects.interface.attachments import (
 
 # ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors.
 from waterfall.core.projects.interface.contributors import (
+    ContributorCandidates,
     ContributorColumn,
     ContributorEntry,
     ContributorFilters,
@@ -55,6 +56,7 @@ from waterfall.core.projects.interface.contributors import (
     load_contributors,
     project_exists,
     require_project_manager,
+    search_contributor_candidates,
     set_contributors,
 )
 
@@ -227,6 +229,7 @@ __all__ = [
     "Attachments",
     "ClosedOffer",
     "CommandAvailability",
+    "ContributorCandidates",
     "ContributorColumn",
     "ContributorEntry",
     "ContributorFilters",
@@ -334,6 +337,7 @@ __all__ = [
     "register_opening_main_question",
     "register_risk_designations",
     "require_project_manager",
+    "search_contributor_candidates",
     "set_contributors",
     "set_current_revision",
     "set_reference_revision",

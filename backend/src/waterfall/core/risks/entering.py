@@ -150,7 +150,7 @@ def enter(
         raise refuse(PROJECT_NOT_TERMINAL)
     revision_id = facts.current_revision_id
     if revision_id is not None:
-        revision_draft(session, revision_id)
+        revision_draft(session, project_id, revision_id)
     if not no_background_task_running(session, project_id, writer.running):
         raise refuse(NO_BACKGROUND_TASK_RUNNING)
     created = revision_id is None

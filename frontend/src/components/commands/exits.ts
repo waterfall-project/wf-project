@@ -39,3 +39,8 @@ export const EVERY_EXIT_STATE_REACHED: [Unreached] extends [never] ? true : Unre
 export function isExit(command: string): command is ExitCommandName {
   return Object.hasOwn(EXIT_STATES, command);
 }
+
+/** Whether a state of a project is terminal — one an exit leads to (WF-CYC-0080, WF-CYC-0100). */
+export function isTerminalState(state: string): boolean {
+  return Object.values<string>(EXIT_STATES).includes(state);
+}
