@@ -143,6 +143,8 @@ export function ContributorSearch({
   // nothing may be asked meanwhile (#5513). The text stays, its answer is not applied; the state
   // is adjusted in the render, not in an effect (react.dev, « storing information from previous
   // renders »).
+  // Should the sending fail and the dialog stay open, the text stays in the field with no search
+  // nor status: typing it again asks anew (accepted, no automatic relaunch).
   if (busy && asking) {
     setAsking(false);
   }

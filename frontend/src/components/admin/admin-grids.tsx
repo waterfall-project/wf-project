@@ -160,6 +160,8 @@ function naming(
     // An address an account more entitled than the session would take (403, US-3560) is refused
     // for its value, as an address already held is, when the permission missing is another than
     // `users.write`: that one, lost in the course of the session, says nothing of the value.
+    // The rule rests on `params.missing_permission`, which the generated client does not type: the
+    // contract imposes the parameter, and a `params` absent reads as a refusal for the value.
     // For a name, a 403 says nothing of it.
     refuses:
       field === "email"

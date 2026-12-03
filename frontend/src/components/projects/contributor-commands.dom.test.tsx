@@ -852,6 +852,41 @@ describe("the modification of the contributors of a project", () => {
       gate.release();
     });
 
+    it("ignores the answer of a search in flight when the list starts to be sent: no result, no found status [US-3590] #5513", async () => {
+      const search = held();
+      const send = held();
+      const fake = serve(
+        { [SEARCH]: "contributor_candidates" },
+        {
+          hold: (route) =>
+            route === SEARCH ? search.until : route === SET ? send.until : undefined,
+        },
+      );
+      render(list(AVAILABLE, ALONE, ALONE, false, []));
+      const form = await modify();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        fireEvent.change(within(form).getByRole("searchbox"), { target: { value: "le" } });
+        // The pause over, the search leaves, and its answer is held by the fake back.
+        await vi.advanceTimersByTimeAsync(400);
+        await vi.waitFor(() => {
+          expect(fake.calls.filter((call) => call.route === SEARCH)).toHaveLength(1);
+        });
+        // The list starts to be sent while the answer is on its way.
+        fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(within(form).getByRole("searchbox")).toHaveAttribute("readonly");
+        search.release();
+        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(50);
+        expect(within(form).queryByRole("list", { name: "Comptes trouvés" })).toBeNull();
+        expect(within(form).queryByText(/trouvé/i)).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+      send.release();
+    });
+
     it("keeps the field read-only, never disabled, while the list is sent, and read-write once it is refused [US-3590]", async () => {
       const gate = held();
       const fake = serve(
