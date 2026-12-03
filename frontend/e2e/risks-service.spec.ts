@@ -165,9 +165,16 @@ test("shows the report of the occurrence before confirming, as the project manag
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
     // Its own estimate, born whole, designates nothing (US-3070): the report is read, with no
     // difference.
-    await expect(
-      declare.getByRole("region", { name: "Compte rendu de la survenance" }),
-    ).toBeVisible({ timeout: WORKING });
+    const report = declare.getByRole("region", { name: "Compte rendu de la survenance" });
+    await expect(report).toBeVisible({ timeout: WORKING });
+    // The region is mounted at once: wait until the read is over, then see the report read and
+    // the confirmation offered (it stays disabled until the report is read).
+    await expect(report).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+    await expect(report.getByText("Lecture du compte rendu…")).toBeHidden();
+    await expect(report.getByRole("alert")).toBeHidden();
+    const confirm = declare.getByRole("button", { name: "Déclarer le risque survenu" });
+    await expect(confirm).toBeEnabled({ timeout: WORKING });
+    await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
     // Abandoned: the form closes and nothing is declared.
     await declare.getByRole("button", { name: "Annuler" }).click();
     await expect(declare).toBeHidden();
