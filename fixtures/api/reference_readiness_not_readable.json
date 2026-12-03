@@ -1,0 +1,8 @@
+{
+  "summary": "Les prérequis du référentiel lus par Sacha Lefèvre, de l'atelier de câblage, dont le compte ne porte encore aucun rôle d'habilitation (me_without_roles) : ni la permission de créer un projet (project_create) ni aucune des quatre permissions de consulter le référentiel ; refusés comme s'ils n'existaient pas, sans rien nommer (WF-ADM-0110, WF-ADM-0020 ; décision de l'auteur du 2026-11-21).",
+  "value": {
+    "code": "NOT_FOUND",
+    "status": 404,
+    "correlation_id": "01926f3a-7c00-7000-8000-1155a487600e"
+  }
+}

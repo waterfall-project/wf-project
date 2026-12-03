@@ -39,6 +39,7 @@ if TYPE_CHECKING:
         CostLineSort,
         CostLineView,
     )
+    from waterfall.core.projects.interface import Viewer
     from waterfall.platform.audit import Act
 
 
@@ -78,16 +79,23 @@ def list_actual_costs(
 
 
 def set_tracked_scope(
-    session: Session, project_id: UUID, cost_line_id: UUID, change: ScopeChange, act: Act
+    session: Session,
+    project_id: UUID,
+    cost_line_id: UUID,
+    change: ScopeChange,
+    by: tuple[Act, Viewer],
 ) -> CostLineView:
     """Exclude a line from the scope tracked, or reinstate it (``setActualCostTrackedScope``).
 
     Idempotent, under the lock of the project, once its command ``exclude_cost_lines`` is judged:
-    409 ``project_not_terminal``, then ``project_in_progress``. The change is inscribed in the
-    journal of audit (``cost_line_exclude``, ``cost_line_reinstate``); a line already in the state
-    aimed at, with the same reason, is left as it is and inscribes nothing (WF-CRE-0030).
+    the caller a project manager of it (403 ``NOT_PROJECT_MANAGER``), then 409
+    ``project_not_terminal``, then ``project_in_progress``. ``by`` the act and who performs it. The
+    change is inscribed in the journal of audit (``cost_line_exclude``, ``cost_line_reinstate``); a
+    line already in the state aimed at, with the same reason, is left as it is and inscribes
+    nothing (WF-CRE-0030).
     """
-    judge_exclusion(session, project_id)
+    act, viewer = by
+    judge_exclusion(session, project_id, viewer)
     return set_scope(session, project_id, cost_line_id, change, act)
 
 

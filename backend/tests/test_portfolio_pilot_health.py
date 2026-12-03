@@ -423,8 +423,10 @@ def test_a_signal_says_whether_its_project_opens_for_the_caller_as_the_list_does
 ) -> None:
     # « Chaque signal nomme son projet et dit s'il s'ouvre » : an account that holds the permission
     # of the view alone, contributor of no project, reads the signal under its label without a
-    # link; once it contributes to the project it opens it, as the list's ``can_open`` does.
-    reading = person(database, realm, "portfolio_pilot_health.read", name="Zoé")
+    # link; once it contributes to the project it opens it, as the list's ``can_open`` does — a
+    # consultation of a function of a project held besides, without which none opens (US-3520).
+    held = ("portfolio_pilot_health.read", "project_indicators.read")
+    reading = person(database, realm, *held, name="Zoé")
     assert [each["can_open"] for each in served(api, reading, "pilot-health", READ)["signals"]] == [
         False,
         False,

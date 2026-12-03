@@ -110,9 +110,9 @@ export function CreateProject({
   readonly ready: boolean;
   /**
    * Whether the session reads the settings of a project (`project_settings.read`), where a
-   * creation leads (US-3760). The home sets it only to true today: a session without
-   * `project_settings.read` gets `NoOpenableProject` there before `ProjectsCard`. The fallback
-   * keeps the component right should another way into the creation appear.
+   * creation leads (US-3760). False for a session that creates projects and reads one of the
+   * other functions of a project, a role that only plans for one: the creation then leads to the
+   * screen of the project, which leads on to the first function it reads (US-3520).
    */
   readonly configures: boolean;
   readonly variant: PrincipalVariant;
@@ -228,8 +228,10 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
     client: project.client ?? "",
     description: project.description ?? "",
     order_received_on: project.order_received_on ?? "",
-    inflation_rate: editablePercent(project.inflation_rate, locale),
-    win_probability: editablePercent(project.win_probability, locale),
+    inflation_rate:
+      project.inflation_rate === undefined ? "" : editablePercent(project.inflation_rate, locale),
+    win_probability:
+      project.win_probability === undefined ? "" : editablePercent(project.win_probability, locale),
   };
 }
 

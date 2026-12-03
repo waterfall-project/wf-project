@@ -68,7 +68,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import type { Outcome } from "@/api/problem";
+import type { Outcome, Problem } from "@/api/problem";
 import { useHeldWrites } from "@/components/commands/held";
 import { useNoteRefusal } from "@/components/commands/outcome-notice";
 import { rejectedRead, rejectedWrite } from "@/components/commands/rejection";
@@ -243,12 +243,26 @@ export function byField<T>(outcome: Outcome<T>): Outcome<T> {
 
 /**
  * Whether an outcome refuses the value written (#819.2): a 422, which judges what was entered — its
- * field, a date the server computes, a project that would outlast its horizon. The API out of
- * reach, a version gone stale, a session lost, a state that forbids the write say nothing of the
- * value: the notice tells them, and the cell is not marked invalid.
+ * field, a date the server computes, a project that would outlast its horizon —, or a 409
+ * `ALREADY_EXISTS`, a value already held (the address of an account, US-3600); an entry may judge
+ * another refusal its own (`CellEntry.refuses`: a 403 `PERMISSION_MISSING` is the refusal of the
+ * value only for the address of an account more entitled than the session, US-3560). The API out
+ * of reach, a version gone stale, a session lost, a state that forbids the write say nothing of
+ * the value: the notice tells them, and the cell is not marked invalid.
  */
-function refusesValue(answer: Outcome<unknown>): boolean {
-  return answer.kind === "refused" && answer.problem.status === 422;
+function refusesValue(
+  answer: Outcome<unknown>,
+  refuses: ((problem: Problem) => boolean) | undefined,
+): boolean {
+  if (answer.kind === "done" || answer.kind === "unreachable") {
+    return false;
+  }
+  const { status, code } = answer.problem;
+  return (
+    status === 422 ||
+    (status === 409 && code === "ALREADY_EXISTS") ||
+    (refuses?.(answer.problem) ?? false)
+  );
 }
 
 /**
@@ -262,12 +276,13 @@ function refusedAfter(
   cell: string,
   before: string | undefined,
   stale: boolean,
+  refuses: ((problem: Problem) => boolean) | undefined,
 ): string | undefined {
   if (stale) {
     return before;
   }
   if (answer.kind !== "done") {
-    return refusesValue(answer) ? cell : undefined;
+    return refusesValue(answer, refuses) ? cell : undefined;
   }
   return before === cell ? undefined : before;
 }
@@ -610,7 +625,7 @@ export function useCellWrites<Row, Totals>(
           ...(show === undefined ? before : show(before)),
           pending: answeredOne(before.pending, cell),
           outcome: kept ? before.outcome : answer,
-          refused: refusedAfter(answer, cell, before.refused, stale),
+          refused: refusedAfter(answer, cell, before.refused, stale, entry.refuses),
         };
       });
       settle(at, screen);

@@ -1,0 +1,11 @@
+{
+  "summary": "Les comptes cherchés sur le projet témoin par Inès Roux, participante pour le pilotage, qui porte la permission du paramétrage du projet mais n'est pas cheffe de projet : refusée, la qualité nommée, comme setContributors la lui refuse et comme la commande manage_contributors le lui disait d'avance (project_participant) ; aucun compte n'est rendu (WF-PRJ-0060, WF-ADM-0110 ; #4487).",
+  "value": {
+    "code": "NOT_PROJECT_MANAGER",
+    "status": 403,
+    "params": {
+      "missing_condition": "is_project_manager"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-60a2c03cf356"
+  }
+}

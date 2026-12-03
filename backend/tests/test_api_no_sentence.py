@@ -52,6 +52,7 @@ DATA = {
     "AuditActorFacet.display_name": "a name",
     # The name of a contributor, as its account holds it, and what names its node and its roles.
     "Contributor.display_name": "a name",
+    "ContributorCandidate.display_name": "a name",
     "ContributorSuggestion.display_name": "a name",
     "ContributorSuggestion.org_node_label": "a label",
     "ContributorSuggestion.resource_role_labels": "labels",

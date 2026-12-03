@@ -105,6 +105,7 @@ import { offsetOf } from "@/navigation/pages";
 import { type Permission, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../title";
+import { consultOrNotFound } from "../guard";
 
 /** Title the tab with the function. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -330,6 +331,7 @@ export default async function ResourceSettingsPage({
     searchParams.then((asked) => pageSearch(asked)),
     requestSession(),
   ]);
+  consultOrNotFound(session, "/reference/resources");
   const permissions = session?.permissions ?? [];
   const grids = session?.display_preferences?.grids ?? undefined;
   const queries = readQueries(search, grids, permissions);

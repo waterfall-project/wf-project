@@ -100,14 +100,12 @@ describe("the home of an account that opens no project [WF-IHM-0120-A] #2915", (
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("does not say a role is missing to an account that holds functions of a project only", async () => {
+  it("does not say a role is missing to an account that holds a command and no function of a project", async () => {
     const { container } = inLanguage(
-      <NoOpenableProject permissions={["planning.read"]} hasRole readiness={COMPLETE} />,
+      <NoOpenableProject permissions={["all_projects_read"]} hasRole readiness={COMPLETE} />,
       "en",
     );
-    expect(
-      screen.getByText(/exercised in a project, but it cannot open any project/),
-    ).toBeVisible();
+    expect(screen.getByText(/none that lets it open a project/)).toBeVisible();
     expect(screen.queryByText(/no role yet/)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
     await expectAccessible(container);

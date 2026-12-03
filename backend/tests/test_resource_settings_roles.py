@@ -202,15 +202,17 @@ def test_the_witness_loaded_twice_writes_its_roles_once(
 
 
 @pytest.mark.requirement("WF-REF-0150-A")
-def test_the_active_roles_are_read_by_any_open_session_without_commands(
+@pytest.mark.requirement("WF-ADM-0020-A")
+def test_the_active_roles_are_read_under_the_permission_to_consult_without_commands(
     api: ContractClient, sessions: PartSessions
 ) -> None:
-    # WF-DEV-0020: whoever reads a project chooses the role of a line of a quote.
+    # « un compte sans rôle reçoit 404 sur […] `listResourceRoles` » (US-3500): the roles that edit
+    # the quotes hold the permission to consult (#3961).
+    assert refusal(api.get(ROLES, headers=sessions.without)) == (404, "NOT_FOUND", [])
     expected = example("resource_roles_reader")
-    for headers in (sessions.without, sessions.reading):
-        read = listed(api, headers)
-        assert shape(read["items"]) == shape(expected["items"])
-        assert read["meta"] == expected["meta"]
+    read = listed(api, sessions.reading)
+    assert shape(read["items"]) == shape(expected["items"])
+    assert read["meta"] == expected["meta"]
     assert api.get(ROLES).status_code == 401
 
 
@@ -219,11 +221,12 @@ def test_the_active_roles_are_read_by_any_open_session_without_commands(
 def test_the_deactivated_roles_ask_for_the_permission_to_change_the_resource_settings(
     api: ContractClient, sessions: PartSessions, query: str
 ) -> None:
-    # The decision of the author (#2084): reading the part is not enough.
-    for headers in (sessions.without, sessions.reading):
-        refused = api.get(f"{ROLES}?{query}", headers=headers)
-        assert refusal(refused) == (403, "PERMISSION_MISSING", [])
-        assert refused.json()["params"] == {"missing_permission": WRITE}
+    # The decision of the author (#2084): reading the part is not enough; a session that may not
+    # read it is refused first, as for a list that does not exist (US-3500).
+    assert refusal(api.get(f"{ROLES}?{query}", headers=sessions.without)) == (404, "NOT_FOUND", [])
+    refused = api.get(f"{ROLES}?{query}", headers=sessions.reading)
+    assert refusal(refused) == (403, "PERMISSION_MISSING", [])
+    assert refused.json()["params"] == {"missing_permission": WRITE}
     assert codes(api, sessions.changing, "is_active=false") == ["AUTOM", "PROG-AUTO"]
 
 
@@ -348,7 +351,7 @@ def test_a_role_is_created_with_its_three_attachments_and_its_single_capacity(
     assert set(created.json()["capacity"]) == {"monthly_hours", "headcount"}
     assert created.json()["lock_version"] == 1
     assert created.json()["audit"]["created_by"]["kind"] == "user"
-    assert "DESS-ELEC" in codes(api, sessions.without)
+    assert "DESS-ELEC" in codes(api, sessions.reading)
 
 
 @pytest.mark.requirement("WF-REF-0090-A")

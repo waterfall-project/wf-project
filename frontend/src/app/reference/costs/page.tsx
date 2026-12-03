@@ -108,6 +108,7 @@ import { offsetOf } from "@/navigation/pages";
 import { type Permission, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../title";
+import { consultOrNotFound } from "../guard";
 import { readReferenceSettings } from "../settings";
 
 type ReferenceSettings = components["schemas"]["ReferenceSettings"];
@@ -346,6 +347,7 @@ export default async function CostSettingsPage({
     searchParams.then((asked) => pageSearch(asked)),
     requestSession(),
   ]);
+  consultOrNotFound(session, "/reference/costs");
   const permissions = session?.permissions ?? [];
   const grids = session?.display_preferences?.grids ?? undefined;
   const queries = readQueries(search, grids, permissions);

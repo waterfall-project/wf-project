@@ -8,13 +8,17 @@
  */
 import "server-only";
 
-import { readOrFail } from "@/api/problem";
+import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import type { NodeChoice } from "@/components/portfolio/perimeter";
 
 /** Read the active nodes of organisation, as the server names them. */
 export async function readNodes(): Promise<NodeChoice[]> {
-  const nodes = await readOrFail("listOrgNodes", () => serverClient().GET("/reference/org-nodes"));
+  // Read under `resource_settings.read` (US-3500): without it, no node is offered, and no error.
+  const nodes =
+    (await readUnlessRefused("listOrgNodes", OPTIONAL_READ_REFUSALS, () =>
+      serverClient().GET("/reference/org-nodes"),
+    )) ?? [];
   return nodes.map((node) => ({
     id: node.org_node_id,
     code: node.code,

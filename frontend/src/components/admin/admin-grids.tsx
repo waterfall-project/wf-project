@@ -67,7 +67,7 @@ import {
   SetupLinkCommand,
   StateSwitch,
 } from "./user-cells";
-import { NAME_LENGTH, USER_FILTERS } from "./user-address";
+import { EMAIL_LENGTH, NAME_LENGTH, USER_FILTERS } from "./user-address";
 
 /** An account, as the contract gives it. */
 export type User = components["schemas"]["User"];
@@ -130,6 +130,7 @@ export interface RoleChoice {
 export type Renaming = (
   shown: User,
   send: (user: User) => Promise<Outcome<User>>,
+  field: "last_name" | "first_name" | "email",
 ) => Promise<Outcome<User>>;
 
 /** The origin of an account, in words. */
@@ -142,28 +143,42 @@ function Origin({ user }: { readonly user: User }) {
 const COMMAND_WIDTH = 120;
 
 /**
- * The entry of a name of a local account in its cell — the last name or the first name, never blank
- * —, written after the writes of its row under way, from the version they leave of the account
- * (`updateUser`, `Renaming`): the name of an account of the directory or of an identity provider is
- * theirs, and is not entered (WF-ADM-0050); an anonymised account has none to enter (WF-ADM-0060).
+ * The entry of a name or of the address of a local account in its cell — the last name, the first
+ * name or the address, never blank —, written after the writes of its row under way, from the
+ * version they leave of the account (`updateUser`, `Renaming`): the name of an account of the
+ * directory or of an identity provider is theirs, and is not entered, nor is their address
+ * (WF-ADM-0050); an anonymised account has none to enter (WF-ADM-0060).
  */
 function naming(
-  field: "last_name" | "first_name",
+  field: "last_name" | "first_name" | "email",
   rename: Renaming | undefined,
 ): CellEntry<User, UserPage> {
   let answered = 0;
   return {
-    kind: { type: "text", maxLength: NAME_LENGTH },
+    kind: { type: "text", maxLength: field === "email" ? EMAIL_LENGTH : NAME_LENGTH },
     in: (user) => user.origin === "local" && user.anonymized_at === null,
+    // An address an account more entitled than the session would take (403, US-3560) is refused
+    // for its value, as an address already held is, when the permission missing is another than
+    // `users.write`: that one, lost in the course of the session, says nothing of the value.
+    // The rule rests on `params.missing_permission`, which the generated client does not type: the
+    // contract imposes the parameter, and a `params` absent reads as a refusal for the value.
+    // For a name, a 403 says nothing of it.
+    refuses:
+      field === "email"
+        ? (problem) =>
+            problem.status === 403 &&
+            problem.code === "PERMISSION_MISSING" &&
+            problem.params?.missing_permission !== "users.write"
+        : undefined,
     value: (user) => user[field],
     write: async (shown, name): Promise<Outcome<RowsWritten<User, UserPage>>> => {
       if (name === null) {
         // A text entered is never emptied (`cell-values.ts`): a defect of the front.
-        throw new Error("an account is never left without a name");
+        throw new Error("an account is never left without a name or an address");
       }
       const send = (user: User) =>
         updateUser(user.user_id, { [field]: name, lock_version: user.lock_version });
-      const outcome = await (rename === undefined ? send(shown) : rename(shown, send));
+      const outcome = await (rename === undefined ? send(shown) : rename(shown, send, field));
       if (outcome.kind !== "done") {
         return outcome;
       }
@@ -224,9 +239,9 @@ export interface UserEntry {
   readonly roles: () => readonly RoleChoice[];
   /**
    * The active nodes of the organisation chart an account may be attached to, in the order of the
-   * tree.
+   * tree; none when the session may not read them, and the attachment is not offered (US-3510).
    */
-  readonly nodes: readonly NodeChoice[];
+  readonly nodes: readonly NodeChoice[] | undefined;
   /** The writing of a name entered within the writes of its row (`UserWrites.queue`). */
   readonly rename: Renaming | undefined;
 }
@@ -287,6 +302,7 @@ export function userGrid(entry?: UserEntry): GridConfig<User, UserSort, UserPage
         width: 260,
         contract: "email",
         value: (user) => user.email,
+        entry: entry === undefined ? undefined : naming("email", entry.rename),
       },
       {
         key: "origin",
@@ -307,7 +323,7 @@ export function userGrid(entry?: UserEntry): GridConfig<User, UserSort, UserPage
         contract: "org_node",
         value: (user) => user.org_node_label,
         render: (user) =>
-          entry === undefined ? (
+          entry?.nodes === undefined ? (
             <Attachment user={user} />
           ) : (
             <AttachmentCell user={user} nodes={entry.nodes} />

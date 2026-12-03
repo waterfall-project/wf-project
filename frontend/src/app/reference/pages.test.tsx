@@ -575,15 +575,45 @@ describe("the settings of the risks and of the indicators", () => {
     ]);
   });
 
+  it("show neither the matrix nor a cell of it to a session whose role reads none of it, the title and the help alone [WF-REF-0140] [US-3630]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/settings": "reference_settings_without_role",
+    };
+    const page = rendered(await RiskSettingsPage());
+    // The screen opens, under its title, and says nothing of the matrix (which the same screen
+    // shows, as « Probabilité, niveau 1 », to a session that reads it).
+    expect(text(page)).toContain("Paramètres de risques");
+    expect(page).not.toContain("<table");
+    expect(text(page)).not.toContain("Probabilité");
+    expect(text(page)).not.toMatch(/undefined|NaN/);
+  });
+
   it("place each zone by probability then severity, never the transposed cell", () => {
     // The matrix of the example is symmetric: one zone changed, at the rank of the lowest
     // probability and the highest severity, tells the order from its transposition.
     const settings = example("reference_settings") as components["schemas"]["ReferenceSettings"];
-    const matrix = { ...settings.risk_matrix, zones: settings.risk_matrix.zones.with(3, "alert") };
+    const read = settings.risk_matrix;
+    if (read === undefined) throw new Error("the example has a risk matrix");
+    const matrix = { ...read, zones: read.zones.with(3, "alert") };
     const page = rendered(<RiskZonesTable matrix={matrix} />);
     const [, highest, , , lowest] = rows(page, "Zones de la matrice de risques");
     expect(lowest).toBe("Probabilité, niveau 1 Nominal Nominal Nominal Alerte");
     expect(highest).toBe("Probabilité, niveau 4 Vigilance Vigilance Alerte Alerte");
+  });
+
+  it("show neither the thresholds nor the delay to a session whose role reads none of them [WF-REF-0140] [US-3630]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/settings": "reference_settings_without_role",
+    };
+    const page = rendered(await IndicatorSettingsPage());
+    expect(text(page)).toContain("Paramètres d’indicateurs");
+    expect(page).not.toContain("<table");
+    expect(text(page)).not.toContain("Seuils d’alerte des indices");
+    expect(text(page)).not.toContain("Rythme des revues");
+    expect(text(page)).not.toContain("semaines");
+    expect(text(page)).not.toMatch(/undefined|NaN/);
   });
 
   it("present the thresholds of the two indices and the delay between two reviews", async () => {

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The settings of a project (FBS-4.2, US-0210), under the banner of its reading context
- * (WF-IHM-0020): the state of the project, by its badge, in its header; its inflation rate and its
- * probability of winning, its work breakdown, its sub-projects and its contributors, each list a
+ * (WF-IHM-0020), not found to a session that does not read them (`project_settings.read`, US-3520):
+ * the state of the project, by its badge, in its header; its inflation rate and its probability of
+ * winning, its work breakdown, its sub-projects and its contributors, each list a
  * section of the screen under its own title — the ergonomics gathers the leaves of the function on
  * one screen —, and a dense grid (#301), each with its settings and its own names in the address,
  * asked under the names of the contract: the sub-projects searched, sorted and filtered on their
@@ -27,11 +28,13 @@
  * page read anew.
  */
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { readOrFail } from "@/api/problem";
 import { serverClient } from "@/api/server";
+import { isTerminalState } from "@/components/commands/exits";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
 import type { Project, ProjectReading } from "@/components/context/reading";
@@ -108,6 +111,11 @@ function SettingsHeader({ project }: { readonly project: Project }) {
       }
     />
   );
+}
+
+/** Whether the project is terminal — completed, lost or abandoned (WF-CYC-0080, WF-CYC-0100). */
+function isTerminal(project: Project): boolean {
+  return isTerminalState(project.state);
 }
 
 /**
@@ -209,6 +217,16 @@ async function readGeneration(read: ProjectReading, fromStart: boolean): Promise
   );
 }
 
+/**
+ * A session that does not read the settings of a project (`project_settings.read`) finds the screen
+ * as it finds an object that does not exist (WF-ADM-0110, US-3520), before anything is read.
+ */
+function refuseWithoutSettings(session: Awaited<ReturnType<typeof requestSession>>): void {
+  if (session !== undefined && !session.permissions.includes("project_settings.read")) {
+    notFound();
+  }
+}
+
 /** Render the settings of a project, its work breakdown, its sub-projects and its contributors. */
 export default async function SettingsPage(props: ProjectPageProps) {
   // An address that names no project is not found before anything is asked.
@@ -217,6 +235,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
     props.searchParams.then((asked) => pageSearch(asked)),
     requestSession(),
   ]);
+  refuseWithoutSettings(session);
   const grids = session?.display_preferences?.grids ?? undefined;
   const breakdownQuery = readGridQuery<never>(search, [], undefined, BREAKDOWN_ADDRESS);
   const breakdownKinds = readValues(search, BREAKDOWN_KIND_FILTER, BREAKDOWN_KINDS);
@@ -329,6 +348,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
             counter: contributors.lock_version,
             whole,
             suggestions,
+            terminal: isTerminal(read.project),
           }}
           shown={{
             query: contributorQuery,

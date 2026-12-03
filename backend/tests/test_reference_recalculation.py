@@ -83,7 +83,7 @@ def tree(api: ContractClient, stage: Scene) -> Tree:
 @pytest.fixture
 def changing(stage: Scene, realm: TestRealm) -> dict[str, str]:
     """Give the session of who changes the resource settings, a contributor of no project."""
-    return holding(stage.database, realm, "resource_settings.write")
+    return holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
 
 
 def week(*hours: str) -> dict[str, str]:

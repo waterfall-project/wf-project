@@ -1200,6 +1200,7 @@
     "unnamedRevision": "Unnamed marked revision",
     "orgNode": "Organisation node and its descendants",
     "allOrgNodes": "All nodes",
+    "anOrgNode": "an organisation node",
     "unknownOrgNode": "unknown node",
     "chooseMarkedRevision": "Choose a marked revision",
     "reading": "Basis: {basis} — revision “{revision}”",
@@ -2392,6 +2393,7 @@
       "inactiveAccounts": "Deactivated accounts",
       "modify": "Modify the contributors",
       "formHint": "Each contributor is a project manager or a contributor; a project keeps at least one project manager. Nothing is written until the list is saved.",
+      "formHintTerminal": "The project is closed: the list is kept as it is, and only participants may be inscribed. Nothing is written until the list is saved.",
       "draft": "Contributors to save",
       "kindOf": "Capacity of {name}",
       "withdraw": "Withdraw {name}",
@@ -2400,6 +2402,18 @@
       "proposedFrom": "{node}: {count, plural, one {role} other {roles}} {roles}",
       "inscribe": "Inscribe {name}",
       "suggested": "{count, plural, one {Proposed from the roles of the estimate, to be confirmed:} other {Proposed from the roles of the estimate, to be confirmed:}} {names}.",
+      "searchLabel": "Search an account by its name",
+      "searchHint": "From two characters; an account already inscribed is not proposed.",
+      "searchFound": "{count, plural, one {# account found} other {# accounts found}}",
+      "searchNone": "No account found.",
+      "searchAsking": "Searching…",
+      "searchNoOther": "No other account to propose.",
+      "searchMore": "Other accounts match: narrow the name searched for.",
+      "searchResults": "Accounts found",
+      "inscribeParticipant": "Inscribe {name} as a participant",
+      "inscribeManager": "Inscribe {name} as a project manager",
+      "participant": "Participant",
+      "projectManager": "Project manager",
       "saved": "List of the contributors saved."
     },
     "workBreakdown": {
@@ -2566,7 +2580,7 @@
     "title": "No project to open",
     "withFunctions": "Your account cannot open any project. It holds other functions, which you reach from here or from the navigation:",
     "withoutRole": "Your account has no role yet. An administrator must give you one before you can use Waterfall.",
-    "inProjectOnly": "Your account holds functions that are exercised in a project, but it cannot open any project. Ask an administrator to give you the reading of the projects.",
+    "inProjectOnly": "Your account holds permissions, but none that lets it open a project. Ask an administrator to give you the reading of a function of a project.",
     "functions": "Functions of your account"
   },
   "referenceReadiness": {
@@ -2880,6 +2894,7 @@
       "reactivated": "“{name}” reactivated.",
       "activeUser": "Account of “{name}” active",
       "attachUser": "Attachment of “{name}”",
+      "attachUserTo": "Attachment of “{name}”: {node}",
       "attached": "Attachment of “{name}” saved.",
       "rolesOf": "Roles of “{name}”",
       "rolesHeld": "Roles of “{name}”: {roles}",
@@ -2902,6 +2917,7 @@
       "linkCopied": "Link copied.",
       "linkSelected": "Link selected: copy it with the keyboard.",
       "renamed": "“{name}” renamed.",
+      "emailChanged": "Address of “{name}” changed: {email}.",
       "createdUninvited": "Account “{name}” created; no invitation went: hand over its setup link.",
       "uninvited": "The account “{name}” is created, but no invitation went to it: hand over its setup link to its holder, by another channel.",
       "giveLink": "Hand over the link",
@@ -3477,12 +3493,10 @@
       "write": "Edit actual costs"
     },
     "project_indicators": {
-      "read": "View project indicators",
-      "write": "Edit project indicators"
+      "read": "View project indicators"
     },
     "lifecycle": {
-      "read": "View the project lifecycle",
-      "write": "Edit the project lifecycle"
+      "read": "View the project lifecycle"
     },
     "project_create": "Create a project",
     "revision_mark": "Mark a revision",
@@ -3525,6 +3539,9 @@
     "Language": {
       "fr": "Français",
       "en": "English"
+    },
+    "AvatarCacheControl": {
+      "private": "Private"
     },
     "BackgroundTaskRef": {
       "kind": {
@@ -3584,6 +3601,14 @@
         "function_write": "Edit a function",
         "irreversible": "Irreversible action",
         "structuring": "Structuring permission"
+      }
+    },
+    "RetiredPermissionCode": {
+      "lifecycle": {
+        "write": "Edit the project lifecycle"
+      },
+      "project_indicators": {
+        "write": "Edit project indicators"
       }
     },
     "Backup": {

@@ -209,10 +209,10 @@ def test_a_permission_withdrawn_from_a_role_is_no_longer_effective_at_the_next_r
     # withdrawn leaves the list at the next request — the same token, no sign-in between. The
     # refusal of the operation it opened follows: the request is evaluated against that list. A
     # second administrator keeps the change clear of the guard of the last one.
-    first = person(role(database, "Administration", permissions=(CONSULT, *ADMINISTRATION)))
-    held = role(database, "Habilitations", permissions=(CONSULT, *ADMINISTRATION))
+    first = person(role(database, "Administration", permissions=ADMINISTRATION))
+    held = role(database, "Habilitations", permissions=ADMINISTRATION)
     headers = person(held)
-    assert me(api, headers)["permissions"] == ["users.write", CONSULT, CHANGE]
+    assert me(api, headers)["permissions"] == ["users.read", "users.write", CONSULT, CHANGE]
     withdrawn: dict[str, object] = {
         "label": "Habilitations",
         "permissions": [CONSULT, "users.write"],
@@ -632,7 +632,7 @@ BY_KIND = asked_imports.BY_KIND
 def asked(route: APIRoute) -> tuple[str, ...]:
     """Give the permissions a route asks for, by its dependencies, on a project or not.
 
-    Those one at least of which it asks for (``RequiresProject.one_of``) follow, in their order.
+    Those one at least of which it asks for (``one_of``) follow, in their order.
     """
     return tuple(
         permission
@@ -642,6 +642,20 @@ def asked(route: APIRoute) -> tuple[str, ...]:
             *depends.dependency.permissions,
             *getattr(depends.dependency, "one_of", ()),
         )
+    )
+
+
+def named(route: APIRoute) -> tuple[str, ...]:
+    """Give the permissions a refusal of a route may name, by its dependencies.
+
+    Of those one at least of which it asks for (``one_of``), the first alone: a caller who holds
+    none is refused by it (US-3500).
+    """
+    return tuple(
+        permission
+        for depends in route.dependencies
+        if isinstance(depends.dependency, Requires | RequiresProject)
+        for permission in (*depends.dependency.permissions, *depends.dependency.one_of[:1])
     )
 
 
@@ -727,7 +741,7 @@ def test_every_served_operation_asks_for_the_permission_the_contract_refuses_it_
         method, path = declared[name]
         relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
         responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
-        needed = {refused_without(code) for code in permissions}
+        needed = {refused_without(code) for code in named(routes[name])}
         if name in ON_PROJECT:
             needed |= {"404"} if ON_PROJECT[name] == "consultation" else {"403", "404"}
         assert needed <= responses, name

@@ -1,0 +1,38 @@
+{
+  "summary": "Variante contrefactuelle : Inès Roux, participante du projet témoin pour le pilotage, dont le rôle ne porterait que la consultation et la modification du planning (planning.read, planning.write), un rôle « planning seul » que rien n'interdit de composer. Elle ouvre le projet, l'une de ses fonctions consultée, sans la permission de consulter son paramétrage : son identité seule — libellé, code, état, révisions en cours et de référence —, ni sa description, ni son client, ni son taux d'inflation, ni sa probabilité de gain, ni sa date de commande, absents ; et les seules commandes que le planning garde, ses chronologies et l'import d'un planning (WF-ADM-0110, WF-ADM-0020, WF-IHM-0090 ; décision de l'auteur du 2026-11-21, #3974).",
+  "value": {
+    "project_id": "01926f3a-7c00-7000-8000-000000000001",
+    "label": "Modernisation du poste de commande",
+    "code": "PRJ-001",
+    "state": "in_progress",
+    "reference_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+    "current_revision_id": "01926f3a-7c00-7000-8000-000000000102",
+    "available_commands": [
+      {
+        "command": "manage_timelines",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "import_planning",
+        "is_available": true,
+        "missing_conditions": []
+      }
+    ],
+    "audit": {
+      "created_at": "2025-10-06T09:00:00Z",
+      "created_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      },
+      "updated_at": "2026-02-02T09:00:00Z",
+      "updated_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      }
+    },
+    "lock_version": 7
+  }
+}

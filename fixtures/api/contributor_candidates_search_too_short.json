@@ -1,0 +1,14 @@
+{
+  "summary": "Les comptes cherchés sur le projet témoin par Camille Martin avec un seul caractère (search=s) : refusée, le paramètre désigné, la recherche demandant deux caractères au moins ; rien n'est cherché (WF-PRJ-0060 ; #4487).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/query/search",
+        "code": "VALIDATION_FAILED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-96a18ffec7fd"
+  }
+}

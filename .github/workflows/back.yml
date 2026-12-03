@@ -144,7 +144,7 @@ jobs:
           --env GARAGE_RPC_SECRET=c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
           --env GARAGE_DEFAULT_ACCESS_KEY=GK000000000000000000000001
           --env GARAGE_DEFAULT_SECRET_KEY=chain-only-storage-secret
-          ghcr.io/waterfall-project/mirror/dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+          ghcr.io/waterfall-project/mirror/dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
           /garage server --single-node --default-access-key
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:

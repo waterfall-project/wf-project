@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { forgetMessages } from "@/components/notices/message-history";
-import { account, accounts, grid, told, users, writes } from "@/test/accounts";
+import { account, accounts, grid, holdRoute, told, users, writes } from "@/test/accounts";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, fakeClient, type Problem } from "@/test/fixtures";
 
@@ -42,7 +42,6 @@ if (inactive === undefined) {
   throw new Error("the example holds a deactivated node");
 }
 const ACHATS = "01926f3a-7c00-7000-8000-000000000473";
-const MOREAU_NODE = "01926f3a-7c00-7000-8000-000000000471";
 
 function serve(answers: FakeAnswers = {}) {
   const client = fakeClient({ "PATCH /me/preferences": "preferences", ...answers });
@@ -61,32 +60,139 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The list of the attachment of an account, by the name the account bears. */
+/** The button of the attachment of an account, by the name the account bears. */
 function listOf(name: string): HTMLElement {
-  return within(grid()).getByRole("combobox", {
-    name: `Rattachement de «\u00A0${name}\u00A0»`,
+  return within(grid()).getByRole("button", {
+    name: new RegExp(`^Rattachement de «\u00A0${name}\u00A0» : `),
   });
 }
 
+/** Open the list of the attachment of an account with the keyboard, as Enter on its cell does. */
+async function open(name: string): Promise<HTMLElement> {
+  const button = listOf(name);
+  const cell = button.closest<HTMLElement>("td");
+  cell?.focus();
+  await userEvent.keyboard("{Enter}");
+  return screen.findByRole("listbox", { name: `Rattachement de «\u00A0${name}\u00A0»` });
+}
+
+/** Choose a node in the open list by its text, with a click. */
+async function choose(list: HTMLElement, text: string | RegExp) {
+  await userEvent.click(within(list).getByRole("option", { name: text }));
+}
+
 describe("the attachment of an account, in its cell", () => {
-  it("offers the active nodes of the chart in the order of the tree, and none, to a session that may modify the accounts, and breaks no rule of accessibility", async () => {
-    const { container } = render(accounts(true, users.items, undefined, active));
-    const list = listOf("Alix Moreau");
-    expect(list).toHaveValue(MOREAU_NODE);
+  it("opens, on Enter on its cell, the list of the active nodes of the chart in the order of the tree, and none, which the arrows walk and Enter chooses once [WF-IHM-0100-A] [US-3600]", async () => {
+    const client = serve({ "PATCH /users/{user_id}": "user_renamed" });
+    render(accounts(true, users.items, undefined, active));
+    const list = await open("Lucas Petit");
     const options = within(list).getAllByRole("option");
     expect(options).toHaveLength(active.length + 1);
     expect(options[0]).toHaveTextContent("Aucun");
     active.forEach((node, at) => {
       expect(options[at + 1]).toHaveTextContent(node.label);
     });
-    expect(listOf("Lucas Petit")).toHaveValue("");
+    // The focus is on the node held — none for this account — and the arrows walk from there.
+    expect(options[0]).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(options[1]).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}{End}");
+    expect(options.at(-1)).toHaveFocus();
+    await userEvent.keyboard("{Home}{ArrowDown}");
+    // Walking writes nothing.
+    expect(writes(client)).toHaveLength(0);
+    const node = active[0];
+    await userEvent.keyboard("{Enter}");
+    const petit = account("Petit");
+    await waitFor(() => {
+      expect(writes(client)).toEqual([
+        [
+          "PATCH /users/{user_id}",
+          `/users/${petit.user_id}`,
+          { org_node_id: node?.id, lock_version: petit.lock_version },
+        ],
+      ]);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("listbox")).toBeNull();
+    });
+  });
+
+  it("leaves the cell where it is when Tab or Escape is pressed in the list, Escape closing it [WF-IHM-0100-A] [US-3600]", async () => {
+    render(accounts(true, users.items, undefined, active));
+    const stops = () => [...grid().querySelectorAll("td[tabindex='0']")];
+    for (const key of ["{Escape}", "{Tab}"]) {
+      await open("Lucas Petit");
+      const cell = listOf("Lucas Petit").closest<HTMLElement>("td");
+      const before = stops();
+      expect(before).toEqual([cell]);
+      await userEvent.keyboard(key);
+      // The active cell of the grid stays the cell of the list: the key moves nothing there.
+      expect(stops()).toEqual(before);
+      if (key === "{Escape}") {
+        await waitFor(() => {
+          expect(screen.queryByRole("listbox")).toBeNull();
+        });
+        expect(cell).toHaveFocus();
+      }
+    }
+  });
+
+  it("marks the button unavailable while a write of the row is under way, a choice asking nothing more [WF-IHM-0100-A]", async () => {
+    const held = holdRoute("PATCH /users/{user_id}");
+    const client = fakeClient(
+      { "PATCH /me/preferences": "preferences", "PATCH /users/{user_id}": "user_renamed" },
+      held.timing,
+    );
+    server.client = client;
+    render(accounts(true, users.items, undefined, active));
+    const button = listOf("Lucas Petit");
+    expect(button).not.toHaveAttribute("aria-disabled");
+    await choose(await open("Lucas Petit"), /Service des achats/);
+    await waitFor(() => {
+      expect(button).toHaveAttribute("aria-busy", "true");
+    });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await choose(await open("Lucas Petit"), "Aucun");
+    expect(writes(client)).toHaveLength(1);
+    held.release();
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute("aria-disabled");
+    });
+  });
+
+  it("shows the node by its label, announces its list, and breaks no rule of accessibility", async () => {
+    const { container } = render(accounts(true, users.items, undefined, active));
+    expect(listOf("Alix Moreau")).toHaveTextContent(account("Moreau").org_node_label ?? "");
+    expect(listOf("Alix Moreau")).toHaveAttribute("aria-haspopup", "listbox");
+    expect(listOf("Lucas Petit")).toHaveTextContent("Aucun");
     await expectAccessible(container);
+  });
+
+  it("names its button by the account and the node it bears, or none [WF-IHM-0100-A] [US-3600]", () => {
+    render(accounts(true, users.items, undefined, active));
+    const label = account("Moreau").org_node_label ?? "";
+    expect(label).not.toBe("");
+    expect(listOf("Alix Moreau")).toHaveAccessibleName(
+      `Rattachement de «\u00A0Alix Moreau\u00A0» : ${label}`,
+    );
+    expect(listOf("Lucas Petit")).toHaveAccessibleName(
+      "Rattachement de «\u00A0Lucas Petit\u00A0» : Aucun",
+    );
+  });
+
+  it("shows the node by its label, with no list, to a session that may not read the resources [US-3510]", () => {
+    render(accounts(true, users.items, undefined, active, false));
+    expect(within(grid()).queryByRole("button", { name: /^Rattachement de/ })).toBeNull();
+    expect(within(grid()).getByText(account("Moreau").org_node_label ?? "")).toBeVisible();
   });
 
   it("writes the node chosen with the counter read, and says it", async () => {
     const client = serve({ "PATCH /users/{user_id}": "user_renamed" });
     render(accounts(true, users.items, undefined, active));
-    await userEvent.selectOptions(listOf("Lucas Petit"), ACHATS);
+    await userEvent.click(listOf("Lucas Petit"));
+    const list = await screen.findByRole("listbox");
+    await choose(list, /Service des achats/);
     const petit = account("Petit");
     await waitFor(() => {
       expect(told().textContent).toContain("Rattachement de");
@@ -100,10 +206,15 @@ describe("the attachment of an account, in its cell", () => {
     ]);
   });
 
-  it("removes the attachment by choosing none, which writes a null node", async () => {
+  it("removes the attachment by choosing none, which writes a null node, and writes nothing for the node already held", async () => {
     const client = serve({ "PATCH /users/{user_id}": "user_renamed" });
     render(accounts(true, users.items, undefined, active));
-    await userEvent.selectOptions(listOf("Alix Moreau"), "");
+    let list = await open("Alix Moreau");
+    expect(within(list).getByRole("option", { selected: true })).toHaveFocus();
+    await choose(list, /Bureau d'études électricité/);
+    expect(writes(client)).toHaveLength(0);
+    list = await open("Alix Moreau");
+    await choose(list, "Aucun");
     const moreau = account("Moreau");
     await waitFor(() => {
       expect(writes(client)).toHaveLength(1);
@@ -115,7 +226,7 @@ describe("the attachment of an account, in its cell", () => {
     ]);
   });
 
-  it("shows a deactivated node the account stays attached to by its label, and does not offer it to the others [WF-REF-0010-A]", () => {
+  it("shows a deactivated node the account stays attached to by its label, and does not offer it to the others [WF-REF-0010-A]", async () => {
     // Variant of the account of Lucas Petit: attached to a node deactivated since.
     const attached: User = {
       ...account("Petit"),
@@ -130,13 +241,19 @@ describe("the attachment of an account, in its cell", () => {
         active,
       ),
     );
-    const list = listOf("Lucas Petit");
-    expect(list).toHaveValue(inactive.org_node_id);
-    expect(within(list).getByRole("option", { name: inactive.label })).toBeDisabled();
-    expect(within(listOf("Alix Moreau")).queryByText(inactive.label)).toBeNull();
+    expect(listOf("Lucas Petit")).toHaveTextContent(inactive.label);
+    const list = await open("Lucas Petit");
+    expect(within(list).getByRole("option", { name: inactive.label })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(within(list).getByRole("option", { selected: true })).toHaveTextContent(inactive.label);
+    await userEvent.keyboard("{Escape}");
+    const other = await open("Alix Moreau");
+    expect(within(other).queryByText(inactive.label)).toBeNull();
   });
 
-  it("offers the node to every account once it is reactivated, the account attached to it choosing it among the active ones [WF-REF-0150-A]", () => {
+  it("offers the node to every account once it is reactivated, the account attached to it choosing it among the active ones [WF-REF-0150-A]", async () => {
     const attached: User = {
       ...account("Petit"),
       org_node_id: inactive.org_node_id,
@@ -159,14 +276,15 @@ describe("the attachment of an account, in its cell", () => {
         reactivated,
       ),
     );
-    expect(listOf("Lucas Petit")).toHaveValue(inactive.org_node_id);
     for (const name of ["Lucas Petit", "Alix Moreau"]) {
+      const list = await open(name);
       // A string name matches the whole text of the option, where a pattern made of a code could
       // hold a special sign.
-      const option = within(listOf(name)).getByRole("option", {
+      const option = within(list).getByRole("option", {
         name: `${inactive.code} · ${inactive.label}`,
       });
-      expect(option).toBeEnabled();
+      expect(option).not.toHaveAttribute("aria-disabled");
+      await userEvent.keyboard("{Escape}");
     }
   });
 
@@ -191,12 +309,12 @@ describe("the attachment of an account, in its cell", () => {
       const client = serve({ "PATCH /users/{user_id}": { problem } });
       render(accounts(true, users.items, undefined, active));
       const list = listOf("Lucas Petit");
-      await userEvent.selectOptions(list, ACHATS);
+      await choose(await open("Lucas Petit"), /Service des achats/);
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).toContain(said);
       expect(alert.textContent).not.toContain("Les données saisies ne sont pas valides.");
       expect(writes(client)).toHaveLength(1);
-      expect(list).toHaveValue("");
+      expect(list).toHaveTextContent("Aucun");
       expect(list).not.toHaveAttribute("aria-busy", "true");
       expect(told().textContent).toBe("");
       const cell = list.closest("td");
@@ -212,13 +330,13 @@ describe("the attachment of an account, in its cell", () => {
       throw new Error("the example holds an anonymised account attached to a node");
     }
     render(accounts(true, [anonymised], undefined, active));
-    expect(screen.queryByRole("combobox", { name: /^Rattachement de/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Rattachement de/ })).toBeNull();
     expect(within(grid()).getByText(anonymised.org_node_label)).toBeInTheDocument();
   });
 
   it("reads the attachment only for a session that may not modify the accounts", () => {
     render(accounts(false, users.items, undefined, active));
-    expect(screen.queryByRole("combobox", { name: /^Rattachement de/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Rattachement de/ })).toBeNull();
     expect(within(grid()).getByText("Bureau d'études électricité")).toBeInTheDocument();
   });
 });

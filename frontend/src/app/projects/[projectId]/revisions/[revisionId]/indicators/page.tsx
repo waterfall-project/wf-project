@@ -175,14 +175,19 @@ async function readIndicators({ revision, context, address }: GridAddress) {
 }
 
 /**
- * The tracking of the milestones, which the API gives whatever the state of the project, for the
- * project alone: a sub-project has no milestones (WF-IND-0020).
+ * The tracking of the milestones for the project alone — a sub-project has no milestones
+ * (WF-IND-0020) —, or nothing before the state In progress: like the indicators, the API refuses it
+ * then (409, `STATE_FORBIDS_OPERATION`, WF-IND-0010), and the screen says the state of the project
+ * through the indicators it does not have, with no chart of the milestones.
  */
 async function readMilestones({ revision }: GridAddress) {
-  return readOrFail("getMilestoneTracking", () =>
-    serverClient().GET("/projects/{project_id}/indicators/milestone-tracking", {
-      params: { path: { project_id: revision.projectId } },
-    }),
+  return readUnlessRefused(
+    "getMilestoneTracking",
+    [{ status: 409, code: "STATE_FORBIDS_OPERATION" }],
+    () =>
+      serverClient().GET("/projects/{project_id}/indicators/milestone-tracking", {
+        params: { path: { project_id: revision.projectId } },
+      }),
   );
 }
 
@@ -306,7 +311,7 @@ function Sections({
 }: {
   readonly reading: ProjectReading;
   readonly figures: Figures | undefined;
-  readonly milestones: MilestoneTracking;
+  readonly milestones: MilestoneTracking | undefined;
   readonly address: ScreenAddress;
   readonly nameOf: RevisionName;
 }) {
@@ -331,11 +336,13 @@ function Sections({
   });
   return (
     <>
-      <MilestoneSection
-        tracking={milestones}
-        provenance={provenance(milestones.context.revision_id, false)}
-        wholeProject={filtered !== undefined}
-      />
+      {milestones === undefined ? null : (
+        <MilestoneSection
+          tracking={milestones}
+          provenance={provenance(milestones.context.revision_id, false)}
+          wholeProject={filtered !== undefined}
+        />
+      )}
       {figures === undefined ? null : (
         <>
           <CostCurveSection
@@ -361,6 +368,16 @@ function IndicatorsHeader() {
   );
 }
 
+/** The revisions the charts are computed on: the milestones, when tracked, and the curves. */
+function chartedRevisions(milestones: MilestoneTracking | undefined, figures: Figures | undefined) {
+  return [
+    ...(milestones === undefined ? [] : [milestones.context.revision_id]),
+    ...(figures === undefined
+      ? []
+      : [figures.costs.context.revision_id, figures.earnedValue.context.revision_id]),
+  ];
+}
+
 /** Render the indicators of a project, its curves and its milestones. */
 export default async function IndicatorsPage({
   params,
@@ -384,12 +401,7 @@ export default async function IndicatorsPage({
   const shown = reading.revision;
   const computedOn = figures?.indicators.context.revision_id;
   const history = figures?.history.context.revision_id;
-  const charted = [
-    milestones.context.revision_id,
-    ...(figures === undefined
-      ? []
-      : [figures.costs.context.revision_id, figures.earnedValue.context.revision_id]),
-  ];
+  const charted = chartedRevisions(milestones, figures);
   const named = await readRevisionsOf(revision.projectId, shown?.revision_id, [
     ...(computedOn === undefined ? [] : [computedOn]),
     ...(history === undefined ? [] : [history]),

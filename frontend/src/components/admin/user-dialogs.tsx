@@ -285,6 +285,7 @@ export function UserCreation({
             <Button
               ref={linkCommand}
               type="button"
+              aria-haspopup="dialog"
               aria-busy={linking}
               aria-disabled={linking ? true : undefined}
               className={UNAVAILABLE}

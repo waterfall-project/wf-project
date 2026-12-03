@@ -239,6 +239,19 @@ def create_local(
     return account
 
 
+def changed_identity(account: UserAccount, sent: IdentityChange) -> dict[str, str]:
+    """Give the names and the address a change sends that differ from the ones the account holds.
+
+    The one comparison of the change and of the guard of the address (``changes_local_address``):
+    a value is compared as sent, so an address that differs by its case is another.
+    """
+    return {
+        name: value
+        for name in IDENTITY_FIELDS
+        if (value := getattr(sent, name)) is not None and value != getattr(account, name)
+    }
+
+
 def planned_change(
     session: Session, user_id: UUID, sent: IdentityChange, lock_version: int
 ) -> tuple[UserAccount, dict[str, str]]:
@@ -250,11 +263,7 @@ def planned_change(
     an account the provider holds changed included, the node unknown or deactivated (422).
     """
     account = lock_account_at(session, user_id, lock_version)
-    changed = {
-        name: value
-        for name in IDENTITY_FIELDS
-        if (value := getattr(sent, name)) is not None and value != getattr(account, name)
-    }
+    changed = changed_identity(account, sent)
     if changed and account.anonymized_at is not None:
         raise anonymized()
     # An address sent unchanged is the one held, whatever form the provider gave it.

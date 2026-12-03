@@ -124,4 +124,23 @@ describe("the settings of a project, rendered", () => {
     const modify = within(card).getByRole("button", { name: "Modify the contributors" });
     expect(modify.closest('[data-slot="section-card-principal"]')).not.toBeNull();
   });
+
+  it("opens the contributors of a terminal project on the inscription of a participant alone [US-3580]", async () => {
+    server.answers = { ...server.answers, "GET /projects/{project_id}": "project_completed" };
+    const page = await SettingsPage({
+      params: Promise.resolve({ projectId: PROJECT }),
+      searchParams: Promise.resolve({}),
+    });
+    render(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+        {page}
+      </NextIntlClientProvider>,
+    );
+    const card = screen.getByRole("region", { name: "Contributors" });
+    await userEvent.click(within(card).getByRole("button", { name: "Modify the contributors" }));
+    const dialog = screen.getByRole("dialog", { name: "Modify the contributors" });
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /^Withdraw/ })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: /^Inscribe/ })).toBeInTheDocument();
+  });
 });
