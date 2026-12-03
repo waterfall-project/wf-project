@@ -35,6 +35,12 @@ from waterfall.core.estimate.excel.model import (
     Tab,
 )
 from waterfall.core.estimate.excel.names import sheet_name
+from waterfall.core.estimate.excel.role_tab import (
+    CodeBlock,
+    RoleFormats,
+    RoleTab,
+    write_role_tab,
+)
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -48,10 +54,11 @@ FORMAT_NAME = "Devis"
 FORMAT_VERSION = 1
 PRESENTATION = "Présentation"
 SUMMARY = "Devis"
+HOURS = "Heures"
 TASKS = "Tâches"
 PARAMETERS = "Paramètres"
 NO_LOT = "Hors lot"
-FIXED_TABS = (PRESENTATION, SUMMARY, TASKS, PARAMETERS)
+FIXED_TABS = (PRESENTATION, SUMMARY, HOURS, TASKS, PARAMETERS)
 # The empty rows prepared under the lines exported, with their lists and their formulas.
 PREPARED = 30
 # The lists of choice hold for far more rows than the table, which grows as one types.
@@ -164,6 +171,8 @@ def _text_formats(book: xlsxwriter.Workbook, currency: str) -> dict[str, Format]
         "hours": {"num_format": HOURS_FORMAT},
         "hours_bold": {"num_format": HOURS_FORMAT, "bold": True, "top": 1},
         "percent": {"num_format": "0.0 %"},
+        "percent_bold": {"num_format": "0.0 %", "bold": True, "top": 1},
+        "lot_percent": {"bold": True, "bg_color": "#DDEBF7", "num_format": "0.0 %"},
         "grey": GREY,
         "grey_money": {**GREY, "num_format": money},
         "grey_hours": {**GREY, "num_format": HOURS_FORMAT},
@@ -600,15 +609,18 @@ def _write_lines_tab(sheet: Worksheet, ctx: _Context, position: int, lists: _Lis
 def _summary_columns(estimate: Estimate) -> list[tuple[str, str, str]]:
     """Give the columns after « Niveau »: (header, kind, key)."""
     columns = [("nature", nature.name, nature.name) for nature in estimate.natures]
-    columns += [("hours", code, f"Heures {code}") for code in role_codes(estimate.roles)]
-    columns += [("total", "", "Total"), ("waterfall", "", "Montant Waterfall")]
+    columns += [
+        ("total", "", "Total"),
+        ("hours", "", "Heures de main-d’œuvre"),
+        ("waterfall", "", "Montant Waterfall"),
+    ]
     return [(header, kind, key) for kind, key, header in columns]
 
 
 def _tab_formula(kind: str, key: str, table: str) -> str:
     """Give the formula of a tab for one column of the summary, without « Inclus »."""
     if kind == "hours":
-        return f"SUMIFS({table}[[Heures totales]],{table}[[Code comptable]],{_quote(key)})"
+        return f"SUM({table}[[Heures totales]])"
     if kind == "total":
         return f"SUM({table}[[Montant]])"
     if kind == "waterfall":
@@ -621,7 +633,7 @@ def _tab_values(columns: list[tuple[str, str, str]], figures: TabFigures) -> tup
     values: list[float] = []
     for _, kind, key in columns:
         if kind == "hours":
-            values.append(figures.hours_of(key))
+            values.append(figures.total("Heures totales"))
         elif kind == "total":
             values.append(figures.total("Montant"))
         elif kind == "waterfall":
@@ -679,6 +691,7 @@ class _Summary:
     total_row: int
     columns: list[tuple[str, str, str]]
     totals: list[float]
+    tab_rows: tuple[int, ...]  # the row of each tab of lines in « Devis », in the order of the tabs
 
 
 def _write_summary(sheet: Worksheet, ctx: _Context) -> _Summary:
@@ -735,7 +748,10 @@ def _write_summary(sheet: Worksheet, ctx: _Context) -> _Summary:
     sheet.set_column(3, 3, 7, None, {"hidden": True})
     sheet.set_column(4, len(header) - 1, 14)
     sheet.freeze_panes(top + 1, 2)
-    return _Summary(total, columns, totals)
+    tab_rows = tuple(
+        SUMMARY_FIRST_ROW + offset for offset, each in enumerate(plan) if isinstance(each, _TabRow)
+    )
+    return _Summary(total, columns, totals, tab_rows)
 
 
 def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, mention: str) -> None:
@@ -807,6 +823,17 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
         part = 0 if grand_total == 0 else amounts[offset] / grand_total
         sheet.write_formula(row, 2, share, fmt["percent"], part)
     sheet.write(total_line, 0, "Total", fmt["bold"])
+    hours = next(
+        position for position, column in enumerate(columns, start=4) if column[1] == "hours"
+    )
+    sheet.write(total_line + 1, 0, "Heures de main-d’œuvre", fmt["bold"])
+    sheet.write_formula(
+        total_line + 1,
+        1,
+        f"={SUMMARY}!{xl_rowcol_to_cell(total_row, hours)}",
+        fmt["hours"],
+        totals[hours - 4],
+    )
     total_formula = (
         f"=SUM({xl_rowcol_to_cell(base + 2, 1)}:{xl_rowcol_to_cell(total_line - 1, 1)})"
         if natures
@@ -816,7 +843,7 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
     waterfall = next(
         position for position, column in enumerate(columns, start=4) if column[1] == "waterfall"
     )
-    end = total_line + 2
+    end = total_line + 3
     sheet.write(end, 0, "Montant Waterfall, inflation comprise", fmt["bold"])
     sheet.write_formula(
         end,
@@ -839,6 +866,68 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
     sheet.set_column(3, 3, 34)  # the logo
     sheet.print_area(0, 0, end + 3, 3)
     sheet.fit_to_pages(1, 1)
+
+
+def _hours_tab(ctx: _Context, summary: _Summary) -> RoleTab:
+    """Describe « Heures »: a column per lot and for « Hors lot », a row per role under its code."""
+    estimate = ctx.estimate
+    groups: list[tuple[str, range]] = []
+    first = 0
+    for lot in estimate.lots:
+        groups.append((f"{lot.number} {lot.label}".strip(), range(first, first + len(lot.tabs))))
+        first += len(lot.tabs)
+    outside = range(first, first + (1 if estimate.outside_lot is not None else 0))
+    groups.append((NO_LOT, outside))
+    blocks = tuple(
+        CodeBlock(
+            code,
+            ctx.labels.categories.get(code, ""),
+            tuple(
+                _entry(role.label, role.code) for role in estimate.roles if role.category == code
+            ),
+        )
+        for code in role_codes(estimate.roles)
+    )
+
+    def formula(group: int, criterion: str) -> str:
+        # « Inclus » of the row of each tab in « Devis » keeps the tab out of the hours.
+        terms = [
+            f'IF({SUMMARY}!$C${summary.tab_rows[tab] + 1}="Oui",'
+            f"SUMIFS({ctx.tables[tab]}[[Heures totales]],"
+            f"{ctx.tables[tab]}[[Rôle ou catégorie]],{criterion}),0)"
+            for tab in groups[group][1]
+        ]
+        return "+".join(terms) or "0"
+
+    def value(group: int, entry: str) -> float:
+        return sum(ctx.figures[tab].hours_of_entry(entry) for tab in groups[group][1])
+
+    return RoleTab(
+        f"Heures de main-d’œuvre — {estimate.project}",
+        "Par rôle, sous son code comptable, selon la case « Inclus » de « Devis ». Un filtre "
+        "masque les rôles et les codes sans heures : le lever les montre tous. Ni lu à l’import.",
+        "Code comptable ou rôle",
+        tuple(header for header, _ in groups),
+        blocks,
+        formula,
+        value,
+    )
+
+
+def _hours_formats(fmt: dict[str, Format]) -> RoleFormats:
+    return RoleFormats(
+        fmt["title"],
+        fmt["italic"],
+        fmt["head"],
+        fmt["left"],
+        fmt["lot"],
+        fmt["hours"],
+        fmt["lot_hours"],
+        fmt["hours_bold"],
+        fmt["percent"],
+        fmt["lot_percent"],
+        fmt["percent_bold"],
+    )
 
 
 def write_workbook(estimate: Estimate) -> bytes:
@@ -883,6 +972,7 @@ def write_workbook(estimate: Estimate) -> bytes:
     )
     presentation = book.add_worksheet(PRESENTATION)
     summary = book.add_worksheet(SUMMARY)
+    hours = book.add_worksheet(HOURS)
     sheets = [book.add_worksheet(name) for name in sheet_names]
     tasks = book.add_worksheet(TASKS)
     parameters = book.add_worksheet(PARAMETERS)
@@ -892,6 +982,7 @@ def write_workbook(estimate: Estimate) -> bytes:
     for position, sheet in enumerate(sheets):
         _write_lines_tab(sheet, ctx, position, lists)
     shown = _write_summary(summary, ctx)
+    write_role_tab(hours, _hours_tab(ctx, shown), _hours_formats(ctx.fmt))
     mention, footer = footer_text(estimate.company, estimate.exported_at)
     _write_presentation(presentation, ctx, shown, mention)
     for sheet in book.worksheets():

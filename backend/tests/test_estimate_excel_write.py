@@ -268,6 +268,7 @@ def test_the_tabs_are_the_fixed_ones_around_a_tab_per_package_lot_and_outside_lo
     assert book.sheetnames == [
         "Présentation",
         "Devis",
+        "Heures",
         "1.1 Centrale et logiciel",
         "1 Contrôle d’accès",
         "Hors lot",
@@ -484,8 +485,8 @@ def test_the_summary_has_a_row_per_lot_and_per_tab_summed_from_their_tables() ->
     package = str(sheet["E7"].value)
     assert package.startswith('=IF($C$7="Oui",SUMIFS(Lignes_1_1[[Montant]],Lignes_1_1[[Nature]],')
     hours = [str(cell.value) for cell in sheet[5] if cell.value is not None]
-    assert "Heures I810" in hours
-    assert "Heures I329" in hours
+    assert hours[-3:] == ["Total", "Heures de main-d’œuvre", "Montant Waterfall"]
+    assert not any(header.startswith("Heures I") for header in hours)
     assert sheet["C7"].value == "Oui"
     assert sheet.data_validations.dataValidation[0].formula1 == '"Oui,Non"'
     assert str(sheet["E10"].value).startswith("=SUMIFS(E6:E9,$D$6:$D$9,")
@@ -525,7 +526,14 @@ def test_a_structure_without_a_line_gives_the_blank_model() -> None:
     )
     content = write_workbook(bare)
     book = _open(content)
-    assert book.sheetnames == ["Présentation", "Devis", "Hors lot", "Tâches", "Paramètres"]
+    assert book.sheetnames == [
+        "Présentation",
+        "Devis",
+        "Heures",
+        "Hors lot",
+        "Tâches",
+        "Paramètres",
+    ]
     assert [cell.value for cell in book["Hors lot"][1]] == EXPECTED_LINE_HEADERS
     assert _problems(content) == []
 
@@ -533,7 +541,7 @@ def test_a_structure_without_a_line_gives_the_blank_model() -> None:
 def test_a_structure_of_tasks_without_a_line_keeps_its_tabs_and_tasks() -> None:
     empty = Tab("1.1", "Centrale", "Centrale", (_task("1.1", "Centrale"),))
     book = _open(write_workbook(_estimate(lots=(Lot("1", "Lot", (empty,)),), outside_lot=None)))
-    assert book.sheetnames[2] == "1.1 Centrale"
+    assert book.sheetnames[3] == "1.1 Centrale"
     assert book["1.1 Centrale"]["A2"].value is None
     sheet: Worksheet = book["Tâches"]
     assert sheet["A4"].value == "1.1 Centrale"
@@ -573,15 +581,15 @@ def test_tabs_whose_names_collide_without_regard_to_case_are_suffixed() -> None:
     book = _open(
         write_workbook(_estimate(lots=(Lot("1", "Lot", (first, second)),), outside_lot=None))
     )
-    assert book.sheetnames[2:4] == ["1.1 Essais", "1.1 ESSAIS (2)"]
+    assert book.sheetnames[3:5] == ["1.1 Essais", "1.1 ESSAIS (2)"]
 
 
 def test_a_label_with_refused_characters_and_a_long_one_name_valid_tabs() -> None:
     odd = Tab("2.1", "Études: [A/B]?", "Études", ())
     long = Tab("2.2", "x" * 80, "Long", ())
     book = _open(write_workbook(_estimate(lots=(Lot("2", "Lot", (odd, long)),), outside_lot=None)))
-    assert book.sheetnames[2] == "2.1 Études_ _A_B__"
-    assert len(book.sheetnames[3]) == 31
+    assert book.sheetnames[3] == "2.1 Études_ _A_B__"
+    assert len(book.sheetnames[4]) == 31
 
 
 def test_a_currency_is_the_installations_in_the_amount_format() -> None:
@@ -747,17 +755,16 @@ TOTALS = ("Heures totales", "Main-d’œuvre", "Débours", "Montant", "Montant W
 @pytest.mark.story("US-3640")
 def test_the_summary_and_the_presentation_carry_their_values_without_a_recalculation() -> None:
     content = write_workbook(_estimate())
-    # Nature columns (E, F, G), the hours of the codes of the roles (I329, I810), the two totals.
+    # Nature columns (E, F, G), the total, the hours of labour in one column, the amount Waterfall.
     package = _cached_summary(content, "Devis", 7)[4:]
-    assert package == [pytest.approx(3700), 100, 1500, 0, pytest.approx(37), 5300, 5300]
+    assert package == [pytest.approx(3700), 100, 1500, 5300, pytest.approx(37), 5300]
     lot = _cached_summary(content, "Devis", 6)[4:]
     assert lot == [
         pytest.approx(3700 + 1776),
         100,
         1500,
-        pytest.approx(22.2),
-        pytest.approx(37),
         pytest.approx(5300 + 1776),
+        pytest.approx(37 + 22.2),
         5300 + 1776,
     ]
     total = _cached_summary(content, "Devis", 10)[4:]
@@ -765,9 +772,8 @@ def test_the_summary_and_the_presentation_carry_their_values_without_a_recalcula
         pytest.approx(3700 + 1776 + 14800),
         100,
         1500,
-        pytest.approx(22.2),
-        pytest.approx(37 + 148),
         pytest.approx(21876),
+        pytest.approx(37 + 22.2 + 148),
         pytest.approx(7076),
     ]
     presentation = {
@@ -799,12 +805,17 @@ def test_the_formulas_stay_beside_the_values_they_cache() -> None:
 
 
 @pytest.mark.story("US-3640")
+@pytest.mark.story("US-4020")
 def test_a_prepared_row_holds_a_value_for_each_formula_of_the_lines() -> None:
     sheet = load_workbook(BytesIO(write_workbook(_estimate())))["1 Contrôle d’accès"]
     headers = [str(cell.value) for cell in sheet[1]]
+    # The prepared row is found by its content, not by its rank (#4889): the first row no line
+    # was written on, which carries formulas and no role or category.
+    entry = headers.index("Rôle ou catégorie")
+    prepared = next(row for row in sheet.iter_rows(min_row=2) if row[entry].value is None)
     formulas = {
         header
-        for header, cell in zip(headers, sheet[2], strict=True)
+        for header, cell in zip(headers, prepared, strict=True)
         if str(cell.value).startswith("=")
     }
     assert formulas
@@ -827,8 +838,9 @@ def test_a_line_of_an_unknown_type_has_no_wages_and_no_disbursement() -> None:
     assert (figures["Main-d’œuvre"], figures["Débours"], figures["Montant"]) == (0, 0, 0)
 
 
-@pytest.mark.story("US-3640")
-def test_the_summary_has_a_column_of_hours_per_code_of_the_roles_and_no_other() -> None:
+@pytest.mark.story("US-4020")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_the_summary_width_does_not_depend_on_the_reference_of_codes() -> None:
     labour = tuple(
         Category(f"641{number:03d}", f"Catégorie {number}", "Main-d’œuvre", D(50))
         for number in range(1, 151)
@@ -839,33 +851,24 @@ def test_the_summary_has_a_column_of_hours_per_code_of_the_roles_and_no_other() 
     )
     roles = tuple(
         Role(code, f"Rôle {code}", "Service", accounting)
-        for code, accounting in (
-            ("RA-A1", "641002"),
-            ("ARCH-LOG", "641001"),
-            ("DEV", "641001"),
-            ("TEST", "641002"),
-            ("DOC", "641001"),
-        )
+        for code, accounting in (("RA-A1", "641002"), ("ARCH-LOG", "641001"), ("DEV", "641001"))
     )
     content = write_workbook(_estimate(categories=(*labour, *others), roles=roles))
     headers = [str(cell.value) for cell in _open(content)["Devis"][5] if cell.value is not None]
-    assert [header for header in headers if header.startswith("Heures")] == [
-        "Heures 641001",
-        "Heures 641002",
-    ]
-    assert len(headers) == 4 + 3 + 2 + 2
-    assert _cached_summary(content, "Devis", 10)[7:9] == [pytest.approx(22.2), pytest.approx(185)]
-
-
-@pytest.mark.story("US-3640")
-def test_a_code_no_role_carries_has_no_column_of_hours() -> None:
-    purchase = _task("3", "Achats", _line("l-1", category="fo-AINT", disbursement=D(10)))
-    outside = Tab("", "Hors lot", "Hors lot", (purchase,))
-    content = write_workbook(_estimate(roles=(), lots=(), outside_lot=outside))
-    headers = [str(cell.value) for cell in _open(content)["Devis"][5] if cell.value is not None]
-    assert not any(header.startswith("Heures") for header in headers)
+    assert len(headers) == 4 + 3 + 3
+    assert headers[-2] == "Heures de main-d’œuvre"
+    assert _cached_summary(content, "Devis", 10)[8] == pytest.approx(37 + 22.2 + 148)
 
 
 def test_sheet_name_avoids_the_name_excel_reserves() -> None:
     assert sheet_name("history") == "history (2)"
     assert sheet_name("History") == "History (2)"
+
+
+# The helpers other test files of the workbook read with (test_estimate_excel_hours.py).
+cached_summary = _cached_summary
+make_estimate = _estimate
+make_line = _line
+make_task = _task
+open_workbook = _open
+workbook_problems = _problems

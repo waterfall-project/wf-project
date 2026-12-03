@@ -710,7 +710,7 @@ reste à engager (WF-INTF-0120) et le Kanban.
 
 ## US-4020 — L'export du devis suit l'annexe B : « Devis » allégé, onglet « Heures », heures dans « Présentation »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0110-A`
 - **opérations** : `requestExport`
 - **issue** : 5569

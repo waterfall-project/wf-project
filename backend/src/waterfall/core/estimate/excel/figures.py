@@ -95,6 +95,7 @@ class TabFigures:
 
     lines: tuple[dict[str, Any], ...]
     waterfall: float
+    entries: tuple[str, ...] = ()  # the role or category each line names, as typed in the list
 
     def total(self, header: str) -> float:
         """Give the total of a column, as the row of totals of the table sums it."""
@@ -102,10 +103,12 @@ class TabFigures:
             return self.waterfall
         return sum(float(line[header]) for line in self.lines)
 
-    def hours_of(self, code: str) -> float:
-        """Give the hours of the lines of an accounting code (``SUMIFS``)."""
+    def hours_of_entry(self, entry: str) -> float:
+        """Give the hours of the lines that name a role or a category (``SUMIFS``, « Heures »)."""
         return sum(
-            float(line["Heures totales"]) for line in self.lines if line["Code comptable"] == code
+            float(line["Heures totales"])
+            for line, named in zip(self.lines, self.entries, strict=False)
+            if named == entry
         )
 
     def amount_of(self, nature: str) -> float:
@@ -120,9 +123,11 @@ def tab_figures(
 ) -> TabFigures:
     """Give the figures of a tab from its lines, each with its task and its entry in the list."""
     lines: list[dict[str, Any]] = []
+    entries: list[str] = []
     waterfall = 0.0
     for task_entry, entry, line in rows:
+        entries.append(entry)
         found = looked_up(reference, entry)
         lines.append(_line_figures(found, descriptions.get(task_entry, ""), line))
         waterfall += float(line.amount or 0)
-    return TabFigures(tuple(lines), waterfall)
+    return TabFigures(tuple(lines), waterfall, tuple(entries))
