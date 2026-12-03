@@ -157,6 +157,7 @@ import {
   busyOf,
   CellMenu,
   hasCellMenu,
+  type MenuRows,
   onRows,
   type RowCommands,
   UndoAnnouncer,
@@ -662,6 +663,16 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       keptWrites.applied({ ...written, totals: undefined });
     },
   );
+  const menuRows: MenuRows = {
+    keyOf: (index) => {
+      const row = model[index]?.original;
+      return row === undefined ? undefined : config.rowKey(row);
+    },
+    indexOf: (key) => {
+      const found = model.findIndex((each) => config.rowKey(each.original) === key);
+      return found < 0 ? undefined : found;
+    },
+  };
   const cells: CellStates<Row, Sort, Totals> = {
     cursor: cursor.active,
     draft: keyboard.draft,
@@ -881,6 +892,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           offered={undoable}
           control={keptUndo}
           commands={screenCommands.menu}
+          rows={menuRows}
           folding={
             folding.menu === undefined
               ? undefined

@@ -476,6 +476,36 @@ function ScreenMenuItems({
   return commands(opened);
 }
 
+/** How a menu finds the row it opened on again, by its key (`CellMenu.rows`). */
+export interface MenuRows {
+  /** The key of the row at an index, none for the header or past the last row. */
+  readonly keyOf: (index: number) => string | undefined;
+  /** The index of the row of a key, none when it is no longer shown. */
+  readonly indexOf: (key: string) => number | undefined;
+}
+
+/**
+ * The cell a menu opened on, where it is now: the row found again by its key, none if it is gone;
+ * the cell as it opened for a header or a menu with no way to find a row again; none while it is
+ * closed, so a closed menu searches no row at each rendering of the grid.
+ */
+function positionFound(
+  open: boolean,
+  opened:
+    | { readonly rowKey: string | undefined; readonly row: number; readonly column: string }
+    | undefined,
+  rows: MenuRows | undefined,
+): CellPosition | undefined {
+  if (!open || opened === undefined) {
+    return undefined;
+  }
+  if (opened.rowKey === undefined || rows === undefined) {
+    return { row: opened.row, column: opened.column };
+  }
+  const row = rows.indexOf(opened.rowKey);
+  return row === undefined ? undefined : { row, column: opened.column };
+}
+
 /**
  * Give the cells of a grid their menu — by a right click, Shift+F10 or the Menu key —, which holds
  * the commands its screen gives it (`MenuCommands`); undo and redo, unavailable and saying why, on
@@ -489,6 +519,7 @@ export function CellMenu({
   control,
   folding,
   commands,
+  rows,
   disabled,
   children,
 }: {
@@ -499,6 +530,12 @@ export function CellMenu({
   readonly commands?: MenuCommands | undefined;
   /** The folding of a tree grid; none for a grid that is no tree. */
   readonly folding?: { readonly menu: CellFolding; readonly refocus: () => void } | undefined;
+  /**
+   * How the menu finds a row again: the key of the row at an index, when it opens, and the index of
+   * the row of a key, at each rendering after — a reading anew moves the rows under an open menu.
+   * None, and the menu keeps the index it opened on.
+   */
+  readonly rows?: MenuRows | undefined;
   /**
    * Whether a cell is being entered: the menu then opens on nothing, and the browser's — paste,
    * spelling — stays the field's, whose entry a menu taking the focus would validate.
@@ -512,8 +549,21 @@ export function CellMenu({
   const keyed = useRef(Number.NEGATIVE_INFINITY);
   // The cell the menu opened on, whose row it folds; whether it folded one, or a command of the
   // screen took the focus elsewhere.
-  const [at, setAt] = useState<CellPosition>();
+  // Its row by key, not by index: a reading anew while the menu is open (a leaf deleted, a command
+  // busy) shifts the indices, and the command would act on the neighbour (#4431).
+  const [opened, setOpened] = useState<{
+    readonly rowKey: string | undefined;
+    readonly row: number;
+    readonly column: string;
+  }>();
+  const [open, setOpen] = useState(false);
   const [cell, setCell] = useState<HTMLElement>();
+  // Found only while the menu is open: no search of a row at each rendering of a closed menu.
+  const at = positionFound(open, opened, rows);
+  if (open && opened?.rowKey !== undefined && at === undefined) {
+    // The row is gone: no command of the menu has a row to act on.
+    setOpen(false);
+  }
   const folded = useRef(false);
   const took = useRef(false);
   if (offered !== true && folding === undefined && commands === undefined) {
@@ -534,12 +584,15 @@ export function CellMenu({
     // nothing would otherwise leave it set for the menu after.
     took.current = false;
     const { target } = event;
-    const opened = target instanceof Element ? target.closest("td[data-column]") : null;
-    setAt(positionOf(opened));
-    setCell(opened instanceof HTMLElement ? opened : undefined);
+    const under = target instanceof Element ? target.closest("td[data-column]") : null;
+    const position = positionOf(under);
+    setOpened(
+      position === undefined ? undefined : { ...position, rowKey: rows?.keyOf(position.row) },
+    );
+    setCell(under instanceof HTMLElement ? under : undefined);
   };
   return (
-    <ContextMenu>
+    <ContextMenu open={open} onOpenChange={setOpen}>
       <ContextMenuTrigger
         asChild
         disabled={disabled}
