@@ -1109,6 +1109,19 @@ it, risks included: the chart of their matrix, always drawn between the cards an
 (US-3810), makes the page scroll to the grid, and the totals stay in the window once it is reached
 (#1252). _Check_: review; `src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
 
+The cards of the estimate and of the remaining to commit follow the entries of their grid without
+the page being read anew (US-3920, FCO-01): the page puts `CardsReading` around its cards and its
+grid; once every write of the grid has answered, and one at least was done — the condition of
+`retotal` —, the grid says so (`useAskCards`, from `useCellWrites`), and the cards (`ReadCardsAnew`)
+are replaced by the rendering of a server action, `readIndicatorCards`, which reads
+`getEstimateIndicators` or `getRemainingIndicators` and renders the cards as the page does
+(`indicatorCards`, `src/components/indicator-cards.tsx`); the cursor and the entries under way
+stay. These cards hold as long as the page shows the reading they were asked over (`anew` of
+`Streamed`); a rejected action leaves the cards as they were. A compared grid reads its whole
+screen anew (`router.refresh`), cards included, and asks nothing more. _Check_:
+`src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
+`e2e/remaining.spec.ts` against the service.
+
 ### Grids
 
 The tree of the organisation has a « N° » column for an account that modifies it: the number of a node is its place among the nodes shown, which the screen supplies by `rowNumber` since the API numbers none; it is the handle of the drag and drop (US-3710).

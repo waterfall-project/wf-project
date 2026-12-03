@@ -28,11 +28,20 @@
  * back reads once more, needlessly; and a grid mounted later on the entry the history led to,
  * without any link followed, reads anew once, if no grid was there to spend the note — and, without
  * the Navigation API, a link to the very address the history led to, if no grid spent it.
+ *
+ * A traversal holds back no write, as a link does (`held-writes.ts`): a cell written as the history
+ * is traversed back to a search of the grid, which stays mounted, is still under way. The reading
+ * anew waits until no write is (`writesHeld`), as the cards of the screen wait for the writes of
+ * their grid (`useAskCards`): read before the answer, it would bring the row before the write, the
+ * answer dropped with the address it was written at, and the next entry of the row would be
+ * refused as stale (#5564). The grid unmounted meanwhile reads nothing.
  */
 "use client";
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+
+import { onWritesHeld, writesHeld } from "@/navigation/held-writes";
 
 /** The entry of the history the browser is on: its key where the Navigation API gives one. */
 function currentEntry(): string {
@@ -52,15 +61,40 @@ if (typeof window !== "undefined") {
   });
 }
 
+/**
+ * Do something once no write is under way — at once when none is —; gives back how to give it up.
+ */
+function onceNoneHeld(then: () => void): () => void {
+  if (!writesHeld()) {
+    then();
+    return () => undefined;
+  }
+  const stop = onWritesHeld(() => {
+    if (!writesHeld()) {
+      stop();
+      then();
+    }
+  });
+  return stop;
+}
+
 /** Make the grid mounted read its screen anew when it comes of the history, once. */
 export function useReadOnReturn(): void {
   const router = useRouter();
   useEffect(() => {
+    // The reading anew waiting for the writes under way, given up as the grid goes.
+    let waiting: () => void = () => undefined;
+    const readAnew = () => {
+      waiting();
+      waiting = onceNoneHeld(() => {
+        router.refresh();
+      });
+    };
     const decide = () => {
       const traversed = traversedTo;
       traversedTo = undefined;
       if (traversed !== undefined && traversed === currentEntry()) {
-        router.refresh();
+        readAnew();
       }
     };
     // Out of the task it mounted in: the traversal it may come of has been told by then.
@@ -80,11 +114,12 @@ export function useReadOnReturn(): void {
       if (event.persisted && event !== shownAgain) {
         shownAgain = event;
         traversedTo = undefined;
-        router.refresh();
+        readAnew();
       }
     };
     window.addEventListener("pageshow", shown);
     return () => {
+      waiting();
       clearTimeout(decided);
       window.removeEventListener("popstate", traversed);
       window.removeEventListener("pageshow", shown);

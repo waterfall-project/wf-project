@@ -30,17 +30,17 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, Suspense } from "react";
 
 import { readEveryPageUnlessRefused } from "@/api/every-page";
-import { OPTIONAL_READ_REFUSALS, readOrFail, readUnlessRefused } from "@/api/problem";
-import { requestCurrency } from "@/currency/request";
+import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import type { ProjectReading } from "@/components/context/reading";
+import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
 import { startReading } from "@/components/start-reading";
-import { Streamed } from "@/components/streamed";
-import { EstimateSummary, EstimateSummaryLoading } from "@/components/estimate/estimate-summary";
+import { EstimateSummaryLoading } from "@/components/estimate/estimate-summary";
 import { ExchangesLink } from "@/components/exchanges/exchanges-link";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
+import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
 import { originNames } from "@/components/grid/origin-filter";
 import {
@@ -64,7 +64,7 @@ import { type Permission, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
 import { entryReferenceOf, readEntryExtras } from "../entry-reference";
-import { type GridAddress, gridAddress, readGridScreen } from "../grid-screen";
+import { gridAddress, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
 
@@ -76,78 +76,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { projectId } = await params;
   return screenMetadata("functions.estimate", projectId);
-}
-
-/**
- * The refusals of the indicators the screen does without: not found, or refused for a missing
- * hourly rate — what #159 foresaw while the contract did not say it.
- */
-const INDICATOR_REFUSALS = [
-  { status: 404 },
-  { status: 409, code: "HOURLY_RATE_MISSING" },
-  { status: 422, code: "HOURLY_RATE_MISSING" },
-] as const;
-
-/**
- * The indicators of the estimate of the revision, for the sub-project the address filters —
- * the whole project otherwise —; none when the API refuses them as expected, not found or for
- * a missing hourly rate: the rest of the screen stays, and says the indicators unavailable,
- * rather than coming down. Any other answer follows the rule of the reads (`readUnlessRefused`).
- */
-async function readIndicators({ revision, context }: GridAddress) {
-  const subproject = context.parameters.get("subproject_id");
-  return readUnlessRefused("getEstimateIndicators", INDICATOR_REFUSALS, () =>
-    serverClient().GET("/projects/{project_id}/estimate-indicators", {
-      params: {
-        path: { project_id: revision.projectId },
-        query: {
-          revision_id: revision.revisionId,
-          ...(subproject === null ? {} : { scope: subproject }),
-        },
-      },
-    }),
-  );
-}
-
-/**
- * The indicators of the estimate of the revision, if the API gives them, and the hourly rates
- * its calculation lacks, which the screen cannot do without.
- */
-async function readEstimateFigures(at: GridAddress) {
-  const { revision } = at;
-  const client = serverClient();
-  const path = { project_id: revision.projectId };
-  return Promise.all([
-    readIndicators(at),
-    readOrFail("getMissingRates", () =>
-      client.GET("/projects/{project_id}/estimate-indicators/missing-rates", {
-        params: { path, query: { revision_id: revision.revisionId } },
-      }),
-    ),
-  ]);
-}
-
-/**
- * What the screen says above its grid — the rates its calculation lacks, its indicators —, read
- * and rendered on their own: the grid does not wait for them, nor the address of a filter that
- * leaves them as they are (#3630). `Streamed` shows them, so that the transition of a filter is
- * not retained until they are read again. `requestSession()` and `requestCurrency()` are those
- * the page calls too: React's `cache()` answers them once per request.
- */
-async function summaryOf(at: GridAddress): Promise<ReactNode> {
-  const [[indicators, missingRates], session, currency] = await Promise.all([
-    readEstimateFigures(at),
-    requestSession(),
-    requestCurrency(),
-  ]);
-  return (
-    <EstimateSummary
-      indicators={indicators}
-      missingRates={missingRates}
-      permissions={session?.permissions ?? []}
-      currency={currency}
-    />
-  );
 }
 
 /**
@@ -331,7 +259,17 @@ export default async function EstimatePage({
 }) {
   const [revision, search] = await Promise.all([params, searchParams]);
   const at = gridAddress(revision, search, "estimate");
-  const summary = startReading(summaryOf(at));
+  // What the screen says above its grid — the rates its calculation lacks, its indicators, for the
+  // sub-project the address filters —, read and rendered on their own: the grid does not wait for
+  // them, nor the address of a filter that leaves them as they are (#3630); `ReadCardsAnew` shows
+  // them, read anew once the writes of the grid answered (US-3920).
+  const cards: CardsSource = {
+    kind: "estimate",
+    projectId: revision.projectId,
+    revisionId: revision.revisionId,
+    scope: at.context.parameters.get("subproject_id") ?? null,
+  };
+  const summary = startReading(indicatorCards(cards));
   const read = readGridScreen(at, {
     key: ESTIMATE_GRID.key,
     sortable: ESTIMATE_SORT_COLUMNS,
@@ -360,66 +298,72 @@ export default async function EstimatePage({
   // filter of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
   return (
     <PendingAddress>
-      <ContextBanner
-        reading={screen.reading}
-        restricts={RESTRICTS}
-        structure={screen.structures}
-        base={screen.base}
-        breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
-        difference={screen.difference}
-      />
-      <Screen density={FUNCTION_DENSITY.estimate} fill>
-        <EstimateHeader
-          label={screen.label}
-          totals={screen.nodes.totals}
-          workload={onBasis(
-            functionHref(WORKLOAD, at.context),
-            estimateBasis(screen.reading.project),
-          )}
-          spending={onBasis(
-            functionHref(SPENDING, at.context),
-            estimateBasis(screen.reading.project),
-          )}
-          exchanges={
-            <ExchangesLink project={screen.reading.project} kind="estimate" context={at.context} />
-          }
+      <CardsReading>
+        <ContextBanner
+          reading={screen.reading}
+          restricts={RESTRICTS}
+          structure={screen.structures}
+          base={screen.base}
+          breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
+          difference={screen.difference}
         />
-        <AmendmentLateNote structure={screen.read} />
-        {/* The indicators take the sub-project the address filters: another one is a new boundary,
-            which says them loading rather than keeping the figures of the other. */}
-        <Suspense
-          key={at.context.parameters.get("subproject_id") ?? ""}
-          fallback={<EstimateSummaryLoading />}
-        >
-          <Streamed content={summary} />
-        </Suspense>
-        <GridCard fill>
-          <EstimateGrid
-            key={screen.structure.structure_id}
-            nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
-            structure={screen.structure}
-            structureVersion={screen.structureVersion}
-            filters={screen.filters}
-            reference={reference}
-            editable={editable}
-            tasksEditable={screen.commands.has("edit_planning")}
-            query={screen.query}
-            preferences={screen.preferences}
-            differential={screen.kind === "amendment"}
-            comparing={screen.base?.chosen !== undefined}
-            origins={originNames(screen.origin)}
-            treeFilters={
-              <TreeFilters
-                breakdown={screen.breakdown}
-                difference={screen.difference}
-                differential={screen.kind === "amendment"}
-                origin={screen.origin}
+        <Screen density={FUNCTION_DENSITY.estimate} fill>
+          <EstimateHeader
+            label={screen.label}
+            totals={screen.nodes.totals}
+            workload={onBasis(
+              functionHref(WORKLOAD, at.context),
+              estimateBasis(screen.reading.project),
+            )}
+            spending={onBasis(
+              functionHref(SPENDING, at.context),
+              estimateBasis(screen.reading.project),
+            )}
+            exchanges={
+              <ExchangesLink
+                project={screen.reading.project}
+                kind="estimate"
+                context={at.context}
               />
             }
-            inflation={inflationOf(screen.reading)}
           />
-        </GridCard>
-      </Screen>
+          <AmendmentLateNote structure={screen.read} />
+          {/* The indicators take the sub-project the address filters: another one is a new
+              boundary, which says them loading rather than keeping the figures of the other. */}
+          <Suspense
+            key={at.context.parameters.get("subproject_id") ?? ""}
+            fallback={<EstimateSummaryLoading />}
+          >
+            <ReadCardsAnew content={summary} source={cards} />
+          </Suspense>
+          <GridCard fill>
+            <EstimateGrid
+              key={screen.structure.structure_id}
+              nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
+              structure={screen.structure}
+              structureVersion={screen.structureVersion}
+              filters={screen.filters}
+              reference={reference}
+              editable={editable}
+              tasksEditable={screen.commands.has("edit_planning")}
+              query={screen.query}
+              preferences={screen.preferences}
+              differential={screen.kind === "amendment"}
+              comparing={screen.base?.chosen !== undefined}
+              origins={originNames(screen.origin)}
+              treeFilters={
+                <TreeFilters
+                  breakdown={screen.breakdown}
+                  difference={screen.difference}
+                  differential={screen.kind === "amendment"}
+                  origin={screen.origin}
+                />
+              }
+              inflation={inflationOf(screen.reading)}
+            />
+          </GridCard>
+        </Screen>
+      </CardsReading>
     </PendingAddress>
   );
 }
