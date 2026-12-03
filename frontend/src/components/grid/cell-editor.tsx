@@ -21,13 +21,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 
 import { useCurrency } from "@/currency/context";
-import { noteMessage } from "@/components/notices/message-history";
-import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { typePadDecimal } from "@/i18n/format";
 
-import { type EntryProblem, firstChoice, parsedEntry, takesPadDecimal } from "./cell-values";
+import { type EntryProblem, firstChoice, takesPadDecimal } from "./cell-values";
 import { type Choice, type EntryKind, formatCell } from "./columns";
 import type { CellDraft } from "./grid-keyboard";
 import { PickerEditor } from "./picker-editor";
@@ -41,7 +39,9 @@ export type EntryMove = "down" | "next" | "previous" | "none";
 /** What a key asks of an entry: to validate it and go somewhere, to abandon it, or nothing. */
 function keyMove(event: KeyboardEvent): EntryMove | "abandon" | undefined {
   // The Enter that ends a composition of characters (a dead key, an input method) validates
-  // nothing: the browser reports it as composing.
+  // nothing: the browser reports it as composing. Only Enter is guarded: Safari ends the
+  // composition before the keydown of that Enter (`isComposing` false), and no keyCode check tells
+  // them apart without the deprecated API.
   if (event.key === "Enter" && event.nativeEvent.isComposing) {
     return undefined;
   }
@@ -99,7 +99,7 @@ function inputModeOf(kind: EntryKind): "numeric" | "decimal" | undefined {
  * Why the text of an entry was not validated, as a sentence — with an example of the form, for a
  * number — : what the field names as its description, and what the history notes of an abandon.
  */
-function useProblemText(): (problem: EntryProblem, kind: EntryKind) => string {
+export function useProblemText(): (problem: EntryProblem, kind: EntryKind) => string {
   const t = useTranslations("grid.entry");
   const locale = useLocale();
   const currency = useCurrency();
@@ -139,8 +139,6 @@ export function CellEditor({
 }: CellEditorProps) {
   const t = useTranslations("grid.entry");
   const locale = useLocale();
-  const problemText = useProblemText();
-  const project = useShownProjectLabel();
   const field = useRef<HTMLInputElement | HTMLSelectElement>(null);
   // What was typed in a list, which picks the first choice whose name starts with it; forgotten
   // after a pause, as a list of the browser forgets it.
@@ -229,24 +227,8 @@ export function CellEditor({
     onBlur: (event: { readonly currentTarget: HTMLInputElement | HTMLSelectElement }) => {
       if (!done.current && document.activeElement !== event.currentTarget) {
         done.current = true;
-        const typedText = event.currentTarget.value;
-        if (!onValidate(typedText, "none")) {
-          // What cannot be validated goes back to its value, and says so: the text typed is
-          // kept in the history, which the field no longer holds. Sent by the effect of no
-          // component — this one is gone with the abandon —, once.
-          const parsed = parsedEntry(kind, typedText, locale);
-          if ("problem" in parsed) {
-            noteMessage(
-              {},
-              {
-                tone: "refusal",
-                sentence: t("abandoned", { label, text: typedText }),
-                detail: problemText(parsed.problem, kind),
-                object: label,
-              },
-              project(),
-            );
-          }
+        if (!onValidate(event.currentTarget.value, "none")) {
+          // What cannot be validated goes back to its value; the grid notes why (`abandon`).
           onAbandon(false);
         }
       }

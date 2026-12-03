@@ -6,14 +6,18 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
+import type { components } from "@/api/generated/schema";
 import { forgetMessages, readMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import { example, type FakeClient, fakeClient, type Problem } from "@/test/fixtures";
 import { SHOWN } from "@/test/grid-preferences";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
 import type { NodeList } from "./nodes";
+import { PLANNING_GRID } from "./planning";
+import { breakdownItems, type WorkBreakdownReading } from "./planning-attachment";
+import { PlanningGrid } from "./planning-grid";
 
 // The entry of a cell left, or composed (US-3930): the server of Next, as far as the grid needs
 // it, as for the other tests of the grid.
@@ -143,20 +147,19 @@ describe("an entry left or composed", () => {
     expect(readMessages().messages).toEqual([]);
   });
 
-  it("opens an entry on a dead key without a character, and goes on with the character composed [US-3930]", async () => {
+  it("opens an empty entry on a dead key, takes the focus, and prevents nothing of the key [WF-IHM-0040-A] [US-3930]", () => {
     serve();
     render(grid());
     cell(LABOUR, "label").focus();
-    // The browser composes « ê » from « ^ » and « e » in the field the dead key opened.
+    // The composition itself — « ^ » then « e » making « ê » — is the browser's: jsdom does not
+    // replay it (noted in the file of the EPIC); this proves what the grid does of the key.
     expect(fireEvent.keyDown(cell(LABOUR, "label"), { key: "Dead" })).toBe(true);
     const field = screen.getByRole("textbox", { name: "Libellé" });
     expect(field).toHaveFocus();
     expect(field).toHaveValue("");
-    await userEvent.keyboard("ê");
-    expect(field).toHaveValue("ê");
   });
 
-  it("does not validate an entry on the Enter of a composition [US-3930]", async () => {
+  it("does not validate an entry on the Enter of a composition [WF-IHM-0040-A] [US-3930]", async () => {
     const client = serve();
     render(grid());
     cell(LABOUR, "label").focus();
@@ -170,4 +173,70 @@ describe("an entry left or composed", () => {
       expect(written(client)).toHaveLength(1);
     });
   });
+});
+
+// The row of a number, which the grid asks of the server when it does not know it.
+const ROW =
+  "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rows/{row_number}";
+const NO_ROW = { problem: example("row_number_unknown") as Problem & { readonly status: 404 } };
+const UNAVAILABLE = (
+  example("system_status_backup_failed") as components["schemas"]["SystemStatus"]
+).last_backup?.problem as Problem & { readonly status: 503 };
+const nested = example("nodes_nested") as NodeList;
+const breakdown = breakdownItems(example("work_breakdown") as WorkBreakdownReading);
+
+describe("an entry of predecessors left by a click", () => {
+  /** The grid of the planning, and the row of the task « Montage des armoires sur site ». */
+  function planning(): number {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PlanningGrid
+          nodes={nested}
+          structure={STRUCTURE}
+          structureVersion={1}
+          filters={{ kinds: ["task"] }}
+          query={{ sort: undefined, search: undefined, size: undefined }}
+          preferences={{
+            hidden_columns: ["timelines", "gantt"],
+            known_columns: PLANNING_GRID.columns.map((column) => column.key),
+          }}
+          undoable
+          editable
+          breakdown={breakdown}
+        />
+      </NextIntlClientProvider>,
+    );
+    return nested.items.findIndex((node) => node.task?.label === "Montage des armoires sur site");
+  }
+
+  it.each([
+    {
+      name: "a row the server says does not exist",
+      answers: { [ROW]: NO_ROW },
+      detail: /Aucune tâche de la structure ne porte l’un de ces numéros/u,
+    },
+    {
+      name: "a row the server could not be asked for",
+      answers: { [ROW]: { problem: UNAVAILABLE } },
+      detail: /n’a pu être vérifié/u,
+    },
+  ])(
+    "notes the abandon of « 999 » with its reason, $name [WF-IHM-0040-A] [US-3930]",
+    async ({ answers, detail }) => {
+      server.client = fakeClient(answers);
+      const row = planning();
+      cell(row, "predecessors").focus();
+      await userEvent.keyboard("999");
+      await userEvent.click(cell(0, "label"));
+      await vi.waitFor(() => {
+        expect(readMessages().messages).toHaveLength(1);
+      });
+      expect(screen.queryByRole("textbox")).toBeNull();
+      const [message] = readMessages().messages;
+      expect(message?.tone).toBe("refusal");
+      expect(message?.sentence).toContain("« 999 »");
+      expect(message?.sentence).toContain("Prédécesseurs");
+      expect(message?.detail).toMatch(detail);
+    },
+  );
 });

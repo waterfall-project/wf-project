@@ -582,7 +582,7 @@ describe("a key that tries an entry", () => {
     expect(triesEntry(key("c", { alt: true }))).toBe(false);
   });
 
-  it("is a dead key, which types nothing yet [US-3930]", () => {
+  it("is a dead key, which types nothing yet [WF-IHM-0040-A] [US-3930]", () => {
     expect(triesEntry(key("Dead"))).toBe(true);
   });
 

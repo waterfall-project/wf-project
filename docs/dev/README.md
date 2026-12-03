@@ -1426,7 +1426,9 @@ read); a number they do not know is asked of the server, in the numbering of the
 (`EntryKind.ask`, `useRowNames`), then validated again. A number no task carries — an estimate line,
 or no node (404) — leaves the entry open, which says so, without sending anything; a server that
 could not answer too, saying to validate again. Left by a click elsewhere during the request, the
-entry validates at the answer, or is abandoned. A refusal of the server is said at the cell by its
+entry validates at the answer, or is abandoned — the abandon of an entry left by a click, whatever
+the reason, is noted in the history of the messages, with the text typed and why it was not kept
+(#4438). A refusal of the server is said at the cell by its
 code — a loop of links, with the tasks it crosses (`cycle`, `problemDetails`), a link between a
 summary task and its subordinate, a project that would exceed fifteen years —, and the rows written,
 with the tasks the server re-dates, take the place of the rows read, the Gantt following; the front
