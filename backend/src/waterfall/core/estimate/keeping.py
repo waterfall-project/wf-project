@@ -383,6 +383,11 @@ def apply_update(session: Session, project_id: UUID, update: RateUpdate, act: Ac
     projected, and proposed still (#2619). A line priced again past the digits of its amounts is
     refused at the categories accepted, which carry the change (422, ``/cost_category_ids``,
     #3401), nothing written.
+
+    The own estimates not consumed are priced again at once, their severity and their provision
+    with them, not put out of date as a write of the reference puts them (US-3090/L4): the
+    acceptance of a proposal is the project manager's on his revision, and extending the rule to it
+    awaits the decision of the author (US-3090/L3 and the examples of the witness).
     """
 
     def write(rating: RevisionRating) -> None:

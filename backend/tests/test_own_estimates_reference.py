@@ -11,16 +11,26 @@ of a risk whose line alone a rate prices, the main structure not written, is put
 the same. Every answer is checked against the contract (``ContractClient``).
 """
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 import pytest
+from amendments_support import opened_amendment
 from estimate_support import YEAR, Costing, Lines, costing
 from installed_reference import holding
-from projects_support import Scene
+from nodes_support import mark
+from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
-from risk_own_estimate_support import declared, figures, rebased, state
+from risk_own_estimate_support import consumed, declared, figures, rebased, state
 from risks_support import Costed, costed
+from sqlalchemy import select
+
+from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.revisions.tables import CostStructure
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -32,6 +42,9 @@ if TYPE_CHECKING:
 
 UNITS = "/api/v1/reference/duration-units"
 RATES = "/api/v1/reference/cost-categories"
+CALENDARS = "/api/v1/reference/calendars"
+ROLES = "/api/v1/reference/resource-roles"
+DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 TWO_DAYS = {"duration": {"value": "2", "unit": "d"}}
 
 
@@ -164,3 +177,283 @@ def test_a_rate_neither_structure_employs_leaves_the_own_estimate_up_to_date(
     assert raised.status_code == 200, raised.text
     assert own_state(api, project, risk)[1] is True
     assert figures(risk) == ("200.00", "60.00")
+
+
+def calendar_of(api: ContractClient, headers: dict[str, str], *, role: UUID | None) -> str:
+    """Give the identifier of the default calendar, or of the calendar of a role."""
+    if role is not None:
+        roles = api.get(f"{ROLES}?include_inactive=true", headers=headers).json()["items"]
+        held = next(each for each in roles if each["resource_role_id"] == str(role))
+        return str(held["calendar_id"])
+    found = api.get(f"{CALENDARS}?include_inactive=true", headers=headers).json()["items"]
+    return str(next(each for each in found if each["is_default"])["calendar_id"])
+
+
+def halved(api: ContractClient, headers: dict[str, str], calendar: str) -> None:
+    """Set the hours of a calendar to four a day, from Monday to Friday."""
+    found = api.get(f"{CALENDARS}?include_inactive=true", headers=headers).json()["items"]
+    read = next(each for each in found if each["calendar_id"] == calendar)
+    hours = dict(zip(DAYS, ("4", "4", "4", "4", "4", "0", "0"), strict=True))
+    sent = {"label": read["label"], "weekly_hours": hours, "lock_version": read["lock_version"]}
+    answer = api.patch(f"{CALENDARS}/{calendar}", headers=headers, json=sent)
+    assert answer.status_code == 200, answer.text
+
+
+def settings_writer(project: Costed, realm: TestRealm) -> dict[str, str]:
+    """Give the header of a session that writes the resource settings."""
+    return holding(
+        project.stage.database, realm, "resource_settings.read", "resource_settings.write"
+    )
+
+
+def dated_at(project: Costed, structure_id: str | UUID) -> tuple[datetime | None, int]:
+    """Read the instant the dates of a structure were computed, and its counter."""
+    with project.stage.owner.connect() as connection:
+        row = connection.execute(
+            select(CostStructure.scheduled_at, CostStructure.lock_version).where(
+                CostStructure.id == UUID(str(structure_id))
+            )
+        ).one()
+    return row.scheduled_at, row.lock_version
+
+
+def base_of(project: Costed, structure_id: str) -> UUID:
+    """Give the identifier of the base of a differential, an own estimate or an amendment."""
+    with project.stage.owner.connect() as connection:
+        return connection.execute(
+            select(CostStructure.id).where(
+                CostStructure.differential_id == UUID(structure_id), CostStructure.kind == "base"
+            )
+        ).scalar_one()
+
+
+def set_inflation(api: ContractClient, project: Costed, rate: str) -> None:
+    """Give the project an inflation rate, as its manager does."""
+    path = f"{PROJECTS}/{project.project_id}"
+    headers = project.stage.manager.headers
+    counter = api.get(path, headers=headers).json()["lock_version"]
+    sent = {"inflation_rate": rate, "lock_version": counter}
+    answer = api.patch(path, headers=headers, json=sent)
+    assert answer.status_code == 200, answer.text
+
+
+def dates(risk: Declared, label: str) -> tuple[Any, Any]:
+    """Read the start and the finish of a task of the own estimate of a risk, by its label."""
+    task = node_of(risk, label)["task"]
+    return task["start"], task["finish"]
+
+
+def amount_of(risk: Declared, label: str) -> str:
+    """Read the re-estimated amount of a line of the own estimate of a risk, by its label."""
+    return str(node_of(risk, label)["estimate_line"]["reestimated_amount"])
+
+
+# --- The calendars -------------------------------------------------------------------------------
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_a_default_calendar_changed_puts_the_own_estimate_out_of_date_its_update_redates_it(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # The own estimate adds a task of two days, on the default calendar: halved, the hours of its
+    # days redate the main structure, and leave the own estimate as it was, out of date, its
+    # provision unchanged; its update moves the finish of the task.
+    risk = declared(api, project, "Grue indisponible")
+    crane = risk.own.made("Grue", task=TWO_DAYS)
+    Lines(risk.own).made(crane, label="Location", **material_of(project, "200.00"))
+    before = dates(risk, "Grue")
+    study = str(project.tasks["Étude"])
+    main_before = project.tree.node(study)["task"]
+    counter, _ = own_state(api, project, risk)
+    changing = settings_writer(project, realm)
+    halved(api, changing, calendar_of(api, changing, role=None))
+    assert project.tree.node(study)["task"] != main_before
+    assert own_state(api, project, risk) == (counter, False)
+    assert dates(risk, "Grue") == before
+    assert figures(risk) == ("200.00", "60.00")
+    answer = rebased(api, project, risk.structure_id)
+    assert answer.status_code == 200, answer.text
+    assert dates(risk, "Grue")[1] != before[1]
+    assert (own_state(api, project, risk)[1], figures(risk)) == (True, ("200.00", "60.00"))
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_the_calendar_of_a_role_changed_puts_the_own_estimate_out_of_date_its_update_redates_it(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # A task of sixteen hours bearing ten hours of labour of the role, whose calendar of eight hours
+    # a day is halved: the own estimate is not redated, it is out of date, its severity and its
+    # provision unchanged (650, 195); its update moves the finish of the task.
+    risk = declared(api, project, "Renfort")
+    task = risk.own.made("Renfort", task={"duration": {"value": "16", "unit": "h"}})
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(risk.own).made(task, **labour, hours="10")
+    before = dates(risk, "Renfort")
+    counter, _ = own_state(api, project, risk)
+    changing = settings_writer(project, realm)
+    halved(api, changing, calendar_of(api, changing, role=costs.role))
+    assert own_state(api, project, risk) == (counter, False)
+    assert dates(risk, "Renfort") == before
+    assert figures(risk) == ("650.00", "195.00")
+    answer = rebased(api, project, risk.structure_id)
+    assert answer.status_code == 200, answer.text
+    assert dates(risk, "Renfort")[1] != before[1]
+    assert (own_state(api, project, risk)[1], figures(risk)) == (True, ("650.00", "195.00"))
+
+
+# --- What is replayed all the same ---------------------------------------------------------------
+
+
+def two_risks(api: ContractClient, project: Costed, costs: Costing) -> tuple[Declared, Declared]:
+    """Declare two risks of the same own estimate, the second consumed, as its occurrence does.
+
+    A task placed in the second year after the revision, which the inflation of the project
+    prices, bearing ten hours of labour at 65.00 and a line of material of 200.00.
+    """
+    pair: list[Declared] = []
+    for label in ("Renfort", "Renfort consommé"):
+        risk = declared(api, project, label)
+        task = risk.own.made(
+            "Pose",
+            task={
+                "scheduling_mode": "manual",
+                "start": {"date": f"{YEAR + 2}-11-06"},
+                "finish": {"date": f"{YEAR + 2}-11-07"},
+            },
+        )
+        lines = Lines(risk.own)
+        labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+        lines.made(task, **labour, hours="10")
+        lines.made(task, label="Location", **material_of(project, "200.00"))
+        pair.append(risk)
+    consumed(project, pair[1])
+    return pair[0], pair[1]
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_a_consumed_own_estimate_is_redated_with_the_main_structure_by_the_units_of_duration(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # Two own estimates alike, the second consumed: the units of duration moved redate the consumed
+    # one with the main structure, the other is left as it was.
+    left, taken = two_risks(api, project, costs)
+    changing = settings_writer(project, realm)
+    at_left, at_taken = dated_at(project, left.structure_id), dated_at(project, taken.structure_id)
+    units(api, changing, "4")
+    assert dated_at(project, left.structure_id) == at_left
+    moved = dated_at(project, taken.structure_id)
+    assert moved[0] != at_taken[0]
+    assert moved[0] == dated_at(project, project.structure_id)[0]
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_a_consumed_own_estimate_is_redated_with_the_main_structure_by_a_calendar(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # The same two, the calendar of the role halved: the consumed one is redated, the other not.
+    left, taken = two_risks(api, project, costs)
+    changing = settings_writer(project, realm)
+    at_left, at_taken = dated_at(project, left.structure_id), dated_at(project, taken.structure_id)
+    halved(api, changing, calendar_of(api, changing, role=costs.role))
+    assert dated_at(project, left.structure_id) == at_left
+    assert dated_at(project, taken.structure_id)[0] != at_taken[0]
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_a_consumed_own_estimate_is_priced_again_by_a_rate_the_other_waits_for_its_update(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # Ten hours at 65.00: the rate of the year raised to 75.00 prices the consumed one again, 750;
+    # the other keeps 650 and is out of date.
+    left, taken = two_risks(api, project, costs)
+    assert (amount_of(left, "Monteurs"), amount_of(taken, "Monteurs")) == ("650.00", "650.00")
+    changing = holding(project.stage.database, realm, "cost_settings.read", "cost_settings.write")
+    url = f"{RATES}/{costs.labour}/hourly-rates/{YEAR}"
+    raised = api.put(url, headers=changing, json={"amount": "75.00", "lock_version": 1})
+    assert raised.status_code == 200, raised.text
+    assert (amount_of(left, "Monteurs"), amount_of(taken, "Monteurs")) == ("650.00", "750.00")
+    assert own_state(api, project, left)[1] is False
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_a_consumed_own_estimate_is_priced_again_by_the_inflation_the_other_waits_for_its_update(
+    api: ContractClient, project: Costed, costs: Costing
+) -> None:
+    # A line of 200.00 two years after the revision: the inflation of the project at 3 % prices the
+    # consumed one again, the other keeps 200.00 and is out of date.
+    left, taken = two_risks(api, project, costs)
+    set_inflation(api, project, "0.03")
+    assert amount_of(left, "Location") == "200.00"
+    assert Decimal(amount_of(taken, "Location")) > Decimal("200.00")
+    assert own_state(api, project, left)[1] is False
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_the_base_of_an_own_estimate_is_not_replayed_the_base_of_an_amendment_is(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # The units of duration moved replay the main structure, an amendment and its base, and leave
+    # an own estimate and its base as they were: the instant of their dates and their counter.
+    risk = declared(api, project, "Grue indisponible")
+    risk.risks.costed_in(risk.risk, "200.00")
+    amendment = opened_amendment(api, project)
+    held = {
+        "own": risk.structure_id,
+        "own base": str(base_of(project, risk.structure_id)),
+        "amendment": amendment,
+        "amendment base": str(base_of(project, amendment)),
+        "main": str(project.structure_id),
+    }
+    before = {name: dated_at(project, each) for name, each in held.items()}
+    changing = settings_writer(project, realm)
+    units(api, changing, "4")
+    after = {name: dated_at(project, each) for name, each in held.items()}
+    assert {name for name in held if after[name] == before[name]} == {"own", "own base"}
+    replayed = {after[name][0] for name in ("main", "amendment", "amendment base")}
+    assert replayed == {after["main"][0]}
+
+
+# --- What this story leaves as it is -------------------------------------------------------------
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once(
+    api: ContractClient,
+    project: Costed,
+    costs: Costing,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The behaviour kept while the author decides (a finding of US-3090/L4): ``applyRateUpdate``
+    # is the acceptance, by the project manager, of a proposal on his own revision, not a write of
+    # the reference; it does not put the own estimate out of date, it prices it again at once —
+    # its line, its severity and its provision follow (``reprice_revision`` with the own
+    # estimates). Extending the rule to it asks for the marking of US-3090/L3 and the examples of
+    # the witness taken up again; this test keeps what is until then.
+    risk = declared(api, project, "Renfort")
+    task = risk.own.made("Renfort")
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(risk.own).made(task, **labour, hours="10")
+    assert figures(risk) == ("650.00", "195.00")
+    mark(project.stage, {"revision_id": str(project.revision_id)})
+    later = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
+    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: later)
+    monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: later)
+    with project.stage.database.transaction() as session:
+        set_hourly_rate(
+            session, (costs.labour, YEAR + 1), Decimal("75.00"), None, Act(None, utc_now())
+        )
+    base = f"{PROJECTS}/{project.project_id}/revisions"
+    headers = project.stage.manager.headers
+    opened = api.post(base, headers=headers, json={"apply_rate_update": False})
+    assert opened.status_code == 201, opened.text
+    revision = opened.json()
+    current = risk.risks.risk(risk.risk, revision["revision_id"])
+    assert (current["severity"], current["provision_amount"]) == ("650.00", "195.00")
+    sent = {"cost_category_ids": [str(costs.labour)], "lock_version": revision["lock_version"]}
+    accepted = api.post(f"{base}/{revision['revision_id']}/rate-update", headers=headers, json=sent)
+    assert accepted.status_code == 200, accepted.text
+    current = risk.risks.risk(risk.risk, revision["revision_id"])
+    assert (current["severity"], current["provision_amount"]) == ("750.00", "225.00")
