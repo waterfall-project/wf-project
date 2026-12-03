@@ -674,7 +674,10 @@ le marquage et la fusion doivent savoir des devis propres passe par un registre.
   conflit, ses écarts étant exacts contre cette structure principale, et laisse le devis propre en
   retard si la structure principale de la révision en cours a changé depuis. Elle ne change rien de
   ce qu'il désigne : ni compte rendu, ni confirmation, ni historique annulable, ni journal. C'est
-  une opération nouvelle du contrat.
+  une opération nouvelle du contrat. L'élagage ne garde pas le rang des frères qu'il supprime : la
+  recomposition les replace sur les rangs de la structure principale, chaque ajout après ce qui le
+  précédait, et la gravité et la provision sont réenregistrées au rejeu (choix d'US-3070/L5, validé
+  par l'auteur le 2026-12-03 ; un test épingle l'ordre reconstruit).
 - **La mise à jour** est celle d'EP-08, étendue à la nature `risk` : mêmes trois structures, mêmes
   règles, même compte rendu, mêmes refus (`rebasing_of`, `register_rebase`, `register_rebase_end`).
   Elle enregistre en plus la gravité et la provision, que son compte rendu annonce. Elle demande un
@@ -723,6 +726,13 @@ le marquage et la fusion doivent savoir des devis propres passe par un registre.
 ### La survenance
 
 - **Elle demande un devis propre entier et à jour** ; l'écran le recompose et le met à jour d'abord.
+  Sans révision en cours, le devis propre est forcément élagué ou en retard, et la recomposition
+  est refusée sur une révision marquée : la survenance recompose alors elle-même le devis propre,
+  et le met à jour s'il le faut, dans la révision qu'elle crée par copie, avant de fusionner ; son
+  compte rendu se juge sur ce devis propre recomposé. Une mise à jour refusée fait échouer la
+  survenance entière, qui n'écrit rien, pas même la révision. Le retour d'un risque à l'état
+  identifié par `reviewRisk`, sans révision en cours, suit le même chemin (US-3070/L5, décision de
+  l'auteur du 2026-12-03 sur #4587).
 - **Son compte rendu et son application sont ceux de la fusion** (`merge_parts`), dans le mode «
   survenance » : les ajouts créés à budgété nul et marqués du risque, les lignes désignées recevant
   leurs grandeurs courantes seules, les tâches retirées gardées et terminées quel que soit leur
