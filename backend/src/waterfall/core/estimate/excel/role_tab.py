@@ -7,8 +7,11 @@ its roles; one column per group (a lot, a subproject, the lines outside any of t
 total and the share of each row in the total of the tab; a row of totals; a filter that hides the
 roles and the codes without a figure, which the user lifts or applies again (#4318, US-4020).
 
-The tab does not know what it counts. The caller gives, for a group and a role, the formula that
-reads its own tables and the value that formula gives, and the tab writes both (#4317). Pure: a
+The tab does not know what it counts. A group gathers members (the tabs of lines of a lot), and
+the caller gives, for a member and a role, the formula that reads its own table and the value that
+formula gives; the tab writes both (#4317). A member has a hidden column of its own, after the
+share, and a group sums the contiguous columns of its members: the formula of a cell stays short
+whatever the size of the group, Excel refusing a formula of more than 8 192 characters. Pure: a
 worksheet in, cells out, no database. The rules of fabrication of the annex hold: the formulas
 use ``SUMIFS``, ``SUM``, ``IF`` only; the row of totals sums the rows above it, never its own
 cell; the criterion of a role is a cell of the tab, escaped, so that a label that holds ``*``,
@@ -69,17 +72,20 @@ class RoleFormats:
 class RoleTab:
     """What a tab by role holds: its words, its groups, its roles, and how a figure is read.
 
-    ``formula(group, criterion)`` gives, without ``=``, what a role holds in a group, ``criterion``
-    being the cell, such as ``$D6``, that holds the text to compare; ``value(group, entry)`` gives
-    what that formula gives, the groups being all included.
+    ``spans[group]`` gives the members of a group, as indexes into ``members`` (the headers of
+    their hidden columns); ``formula(member, criterion)`` gives, without ``=``, what a role holds in
+    a member, ``criterion`` being the cell, such as ``$D6``, that holds the text to compare;
+    ``value(member, entry)`` gives what that formula gives, the members being all included.
     """
 
     title: str
     note: str
     first_header: str
     groups: tuple[str, ...]
+    spans: tuple[range, ...]
+    members: tuple[str, ...]
     blocks: tuple[CodeBlock, ...]
-    formula: Callable[[int, str], str]
+    formula: Callable[[int, str], str]  # (member, criterion)
     value: Callable[[int, str], float]
 
 
@@ -96,13 +102,17 @@ def criterion(entry: str) -> str:
     return "=" + OPERATORS.sub(r"~\1", entry)
 
 
+def _group_value(spec: RoleTab, group: int, entry: str) -> float:
+    return sum(spec.value(member, entry) for member in spec.spans[group])
+
+
 def _rows(spec: RoleTab) -> list[_Row]:
     """Lay out the rows: a code, then its roles, with what each gives per group."""
     span = range(len(spec.groups))
     rows: list[_Row] = []
     for block in spec.blocks:
         roles = [
-            _Row(LEVEL_ROLE, entry, "", tuple(spec.value(group, entry) for group in span))
+            _Row(LEVEL_ROLE, entry, "", tuple(_group_value(spec, group, entry) for group in span))
             for entry in block.roles
         ]
         sums = tuple(sum(role.figures[group] for role in roles) for group in span)
@@ -114,8 +124,13 @@ def _rows(spec: RoleTab) -> list[_Row]:
 def _group_formula(spec: RoleTab, rows: list[_Row], offset: int, group: int) -> str:
     """Give what a row holds in a group: the sum of its roles for a code, the formula for a role."""
     if rows[offset].level == LEVEL_ROLE:
-        cell = xl_rowcol_to_cell(FIRST_ROW + offset, CRITERION_COLUMN, col_abs=True)
-        return "=" + spec.formula(group, cell)
+        span = spec.spans[group]
+        if not span:
+            return "=0"
+        first = FIRST_GROUP + len(spec.groups) + 2 + span.start
+        top = xl_rowcol_to_cell(FIRST_ROW + offset, first)
+        bottom = xl_rowcol_to_cell(FIRST_ROW + offset, first + len(span) - 1)
+        return f"=SUM({top}:{bottom})"
     count = 0
     while offset + 1 + count < len(rows) and rows[offset + 1 + count].level == LEVEL_ROLE:
         count += 1
@@ -125,6 +140,22 @@ def _group_formula(spec: RoleTab, rows: list[_Row], offset: int, group: int) -> 
     top = xl_rowcol_to_cell(FIRST_ROW + offset + 1, column)
     bottom = xl_rowcol_to_cell(FIRST_ROW + offset + count, column)
     return f"=SUM({top}:{bottom})"
+
+
+def _write_members(
+    sheet: Worksheet, spec: RoleTab, position: int, entry: str, where: tuple[int, Format]
+) -> None:
+    """Write what a role holds in each member: a formula and its value, in a hidden column."""
+    first, number = where
+    cell = xl_rowcol_to_cell(position, CRITERION_COLUMN, col_abs=True)
+    for member in range(len(spec.members)):
+        sheet.write_formula(
+            position,
+            first + member,
+            "=" + spec.formula(member, cell),
+            number,
+            spec.value(member, entry),
+        )
 
 
 def write_role_tab(sheet: Worksheet, spec: RoleTab, fmt: RoleFormats) -> None:
@@ -138,7 +169,7 @@ def write_role_tab(sheet: Worksheet, spec: RoleTab, fmt: RoleFormats) -> None:
     sheet.write(0, 0, spec.title, fmt.title)
     sheet.write(1, 0, spec.note, fmt.note)
     header = [spec.first_header, "Libellé", "Niveau", "Critère", *spec.groups]
-    sheet.write_row(HEADER_ROW, 0, [*header, TOTAL_HEADER, SHARE_HEADER], fmt.head)
+    sheet.write_row(HEADER_ROW, 0, [*header, TOTAL_HEADER, SHARE_HEADER, *spec.members], fmt.head)
     sheet.set_row(HEADER_ROW, 32)
     roles = [row for row in rows if row.level == LEVEL_ROLE]
     grand = sum(sum(row.figures) for row in roles)
@@ -159,6 +190,8 @@ def write_role_tab(sheet: Worksheet, spec: RoleTab, fmt: RoleFormats) -> None:
         for group in range(groups):
             formula = _group_formula(spec, rows, offset, group)
             sheet.write_formula(position, FIRST_GROUP + group, formula, figure, row.figures[group])
+        if not is_code:
+            _write_members(sheet, spec, position, row.text, (total_col + 2, fmt.number))
         total = sum(row.figures)
         span = (
             f"{xl_rowcol_to_cell(position, FIRST_GROUP)}:"
@@ -194,4 +227,6 @@ def write_role_tab(sheet: Worksheet, spec: RoleTab, fmt: RoleFormats) -> None:
     sheet.set_column(LABEL_COLUMN, LABEL_COLUMN, 26)
     sheet.set_column(LEVEL_COLUMN, CRITERION_COLUMN, 7, None, {"hidden": True})
     sheet.set_column(FIRST_GROUP, share_col, 14)
+    if spec.members:
+        sheet.set_column(share_col + 1, share_col + len(spec.members), 14, None, {"hidden": True})
     sheet.freeze_panes(FIRST_ROW, 1)

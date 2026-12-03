@@ -23,9 +23,9 @@ from waterfall.core.estimate.excel.figures import (
     EMPTY,
     TabFigures,
     reference_index,
-    role_codes,
     tab_figures,
 )
+from waterfall.core.estimate.excel.hours_tab import HoursSources, hours_formats, hours_tab
 from waterfall.core.estimate.excel.model import (
     DISBURSEMENT,
     KIND_NAMES,
@@ -34,13 +34,8 @@ from waterfall.core.estimate.excel.model import (
     PROVISION,
     Tab,
 )
-from waterfall.core.estimate.excel.names import sheet_name
-from waterfall.core.estimate.excel.role_tab import (
-    CodeBlock,
-    RoleFormats,
-    RoleTab,
-    write_role_tab,
-)
+from waterfall.core.estimate.excel.names import list_entry, sheet_name
+from waterfall.core.estimate.excel.role_tab import write_role_tab
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -131,11 +126,6 @@ def _quote(text: str) -> str:
 
 def _this(table: str, column: str) -> str:
     return f"{table}[[#This Row],[{column}]]"
-
-
-def _entry(label: str, code: str) -> str:
-    """Write the text of the list of choice for a role or a category."""
-    return f"{label} ({code})"
 
 
 def amount_format(currency: str) -> str:
@@ -272,7 +262,7 @@ def _reference_rows(estimate: Estimate) -> list[list[Any]]:
         rate = category.hourly_rate
         rows.append(
             [
-                _entry(role.label, role.code),
+                list_entry(role.label, role.code),
                 "Rôle",
                 role.code,
                 role.label,
@@ -288,7 +278,7 @@ def _reference_rows(estimate: Estimate) -> list[list[Any]]:
         if kind != LABOUR:
             rows.append(
                 [
-                    _entry(category.label, category.code),
+                    list_entry(category.label, category.code),
                     "Catégorie",
                     category.code,
                     category.label,
@@ -465,9 +455,9 @@ def _table_names(tabs: tuple[Tab, ...]) -> tuple[str, ...]:
 def _line_entry(labels: _Labels, line: Line) -> str:
     """Give the text of the list of choice that designates the role or the category of a line."""
     if line.role is not None:
-        return _entry(labels.roles[line.role], line.role)
+        return list_entry(labels.roles[line.role], line.role)
     code = line.category or ""
-    return _entry(labels.categories[code], code)
+    return list_entry(labels.categories[code], code)
 
 
 def _tab_figures(
@@ -868,68 +858,6 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
     sheet.fit_to_pages(1, 1)
 
 
-def _hours_tab(ctx: _Context, summary: _Summary) -> RoleTab:
-    """Describe « Heures »: a column per lot and for « Hors lot », a row per role under its code."""
-    estimate = ctx.estimate
-    groups: list[tuple[str, range]] = []
-    first = 0
-    for lot in estimate.lots:
-        groups.append((f"{lot.number} {lot.label}".strip(), range(first, first + len(lot.tabs))))
-        first += len(lot.tabs)
-    outside = range(first, first + (1 if estimate.outside_lot is not None else 0))
-    groups.append((NO_LOT, outside))
-    blocks = tuple(
-        CodeBlock(
-            code,
-            ctx.labels.categories.get(code, ""),
-            tuple(
-                _entry(role.label, role.code) for role in estimate.roles if role.category == code
-            ),
-        )
-        for code in role_codes(estimate.roles)
-    )
-
-    def formula(group: int, criterion: str) -> str:
-        # « Inclus » of the row of each tab in « Devis » keeps the tab out of the hours.
-        terms = [
-            f'IF({SUMMARY}!$C${summary.tab_rows[tab] + 1}="Oui",'
-            f"SUMIFS({ctx.tables[tab]}[[Heures totales]],"
-            f"{ctx.tables[tab]}[[Rôle ou catégorie]],{criterion}),0)"
-            for tab in groups[group][1]
-        ]
-        return "+".join(terms) or "0"
-
-    def value(group: int, entry: str) -> float:
-        return sum(ctx.figures[tab].hours_of_entry(entry) for tab in groups[group][1])
-
-    return RoleTab(
-        f"Heures de main-d’œuvre — {estimate.project}",
-        "Par rôle, sous son code comptable, selon la case « Inclus » de « Devis ». Un filtre "
-        "masque les rôles et les codes sans heures : le lever les montre tous. Ni lu à l’import.",
-        "Code comptable ou rôle",
-        tuple(header for header, _ in groups),
-        blocks,
-        formula,
-        value,
-    )
-
-
-def _hours_formats(fmt: dict[str, Format]) -> RoleFormats:
-    return RoleFormats(
-        fmt["title"],
-        fmt["italic"],
-        fmt["head"],
-        fmt["left"],
-        fmt["lot"],
-        fmt["hours"],
-        fmt["lot_hours"],
-        fmt["hours_bold"],
-        fmt["percent"],
-        fmt["lot_percent"],
-        fmt["percent_bold"],
-    )
-
-
 def write_workbook(estimate: Estimate) -> bytes:
     """Write the workbook « Devis » of an estimate; no line at all gives the blank model.
 
@@ -982,7 +910,17 @@ def write_workbook(estimate: Estimate) -> bytes:
     for position, sheet in enumerate(sheets):
         _write_lines_tab(sheet, ctx, position, lists)
     shown = _write_summary(summary, ctx)
-    write_role_tab(hours, _hours_tab(ctx, shown), _hours_formats(ctx.fmt))
+    write_role_tab(
+        hours,
+        hours_tab(
+            estimate,
+            ctx.tables,
+            ctx.figures,
+            ctx.sheets,
+            HoursSources(SUMMARY, NO_LOT, shown.tab_rows, ctx.labels.categories),
+        ),
+        hours_formats(ctx.fmt),
+    )
     mention, footer = footer_text(estimate.company, estimate.exported_at)
     _write_presentation(presentation, ctx, shown, mention)
     for sheet in book.worksheets():

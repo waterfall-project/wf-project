@@ -95,7 +95,7 @@ class TabFigures:
 
     lines: tuple[dict[str, Any], ...]
     waterfall: float
-    entries: tuple[str, ...] = ()  # the role or category each line names, as typed in the list
+    entries: tuple[str, ...]  # the role or category each line names, as typed in the list
 
     def total(self, header: str) -> float:
         """Give the total of a column, as the row of totals of the table sums it."""
@@ -104,10 +104,13 @@ class TabFigures:
         return sum(float(line[header]) for line in self.lines)
 
     def hours_of_entry(self, entry: str) -> float:
-        """Give the hours of the lines that name a role or a category (``SUMIFS``, « Heures »)."""
+        """Give the hours of the lines that name a role or a category (``SUMIFS``, « Heures »).
+
+        Raises ``ValueError`` when a line has no entry or an entry no line: the hours would drift.
+        """
         return sum(
             float(line["Heures totales"])
-            for line, named in zip(self.lines, self.entries, strict=False)
+            for line, named in zip(self.lines, self.entries, strict=True)
             if named == entry
         )
 

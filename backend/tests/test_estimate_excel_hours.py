@@ -10,13 +10,13 @@ workbook is read back with openpyxl, with and without a recalculation.
 
 import re
 import zipfile
+from dataclasses import replace
 from decimal import Decimal
 from io import BytesIO
 from typing import Any
 
 import pytest
-from openpyxl import load_workbook
-from test_estimate_excel_write import (
+from estimate_workbook_support import (
     cached_summary,
     make_estimate,
     make_line,
@@ -24,7 +24,9 @@ from test_estimate_excel_write import (
     open_workbook,
     workbook_problems,
 )
+from openpyxl import load_workbook
 
+from waterfall.core.estimate.excel.figures import tab_figures
 from waterfall.core.estimate.excel.model import Category, Lot, Role, Tab
 from waterfall.core.estimate.excel.reader import read_workbook
 from waterfall.core.estimate.excel.role_tab import criterion
@@ -33,13 +35,17 @@ from waterfall.core.estimate.interface import sheet_name
 
 D = Decimal
 HEADER = 4
+MAX_FORMULA = 8192  # the longest formula Excel opens without repair
 RA, ARCH = "Responsable d’affaire A1 (RA-A1)", "Architecte logiciel (ARCH-LOG)"
 
 
 def _rows(content: bytes) -> list[list[Any]]:
     """Read « Heures » from its header row down, as a viewer that does not recalculate shows it."""
     sheet = load_workbook(BytesIO(content), data_only=True)["Heures"]
-    return [[cell.value for cell in row] for row in sheet.iter_rows(min_row=HEADER)]
+    rows = [[cell.value for cell in row] for row in sheet.iter_rows(min_row=HEADER)]
+    # The columns after « Part » are the hidden ones, a column of hours per tab.
+    shown = rows[0].index("Part") + 1
+    return [row[:shown] for row in rows]
 
 
 @pytest.mark.story("US-4020")
@@ -119,15 +125,19 @@ def test_presentation_gives_the_hours_under_the_breakdown_by_nature_and_no_chart
 @pytest.mark.requirement("WF-INTF-0110-A")
 def test_heures_formulas_read_the_tables_and_the_inclus_case_of_devis() -> None:
     sheet = open_workbook(write_workbook(make_estimate()))["Heures"]
-    # The first role row is ARCH-LOG; its lot column sums the two tabs of the lot.
-    formula = str(sheet["E6"].value)
-    assert formula == (
+    # The first role row is ARCH-LOG; its lot column sums its two tabs, whose hidden columns
+    # (after « Part ») read each its table and the case « Inclus » of its row in « Devis ».
+    assert sheet["E6"].value == "=SUM(I6:J6)"
+    assert sheet["F6"].value == "=SUM(K6:K6)"
+    assert sheet["I6"].value == (
         '=IF(Devis!$C$7="Oui",SUMIFS(Lignes_1_1[[Heures totales]],'
         "Lignes_1_1[[Rôle ou catégorie]],$D6),0)"
-        '+IF(Devis!$C$8="Oui",SUMIFS(Lignes_1[[Heures totales]],'
+    )
+    assert sheet["J6"].value == (
+        '=IF(Devis!$C$8="Oui",SUMIFS(Lignes_1[[Heures totales]],'
         "Lignes_1[[Rôle ou catégorie]],$D6),0)"
     )
-    assert str(sheet["F6"].value).startswith('=IF(Devis!$C$9="Oui",SUMIFS(Lignes_hors_lot[[')
+    assert str(sheet["K6"].value).startswith('=IF(Devis!$C$9="Oui",SUMIFS(Lignes_hors_lot[[')
     assert sheet["E5"].value == "=SUM(E6:E6)"
     assert sheet["E9"].value == '=SUMIFS(E5:E8,$C$5:$C$8,"rôle")'
     assert sheet["D6"].value == "=" + ARCH
@@ -135,12 +145,21 @@ def test_heures_formulas_read_the_tables_and_the_inclus_case_of_devis() -> None:
 
 @pytest.mark.story("US-4020")
 @pytest.mark.requirement("WF-INTF-0110-A")
-def test_heures_follows_the_inclus_case_by_its_formulas_not_by_a_fixed_value() -> None:
+def test_heures_follows_the_inclus_case_every_figure_being_a_formula_that_reads_it() -> None:
     sheet = open_workbook(write_workbook(make_estimate()))["Heures"]
     # Every figure of a role, of a code and of the total is a formula: nothing is a constant.
     for row in range(5, 10):
         for column in range(5, 9):
             assert sheet.cell(row, column).data_type == "f"
+    assert sheet.column_dimensions["I"].hidden
+    assert not sheet.column_dimensions["H"].hidden
+    # The hidden column of each tab reads the case « Inclus » of its row of « Devis », one tab
+    # after the other: switching a tab to « Non » there takes its hours out of its lot.
+    assert [str(sheet.cell(6, column).value).split(",")[0] for column in (9, 10, 11)] == [
+        '=IF(Devis!$C$7="Oui"',
+        '=IF(Devis!$C$8="Oui"',
+        '=IF(Devis!$C$9="Oui"',
+    ]
 
 
 @pytest.mark.story("US-4020")
@@ -169,7 +188,7 @@ def test_roles_and_codes_without_hours_are_hidden_by_a_filter_the_user_lifts() -
 
 @pytest.mark.story("US-4020")
 @pytest.mark.requirement("WF-INTF-0110-A")
-def test_every_role_of_parameters_has_a_row_even_without_amake_line() -> None:
+def test_every_role_of_parameters_has_a_row_even_without_a_line_of_labour() -> None:
     purchase = make_task("3", "Achats", make_line("l-1", category="fo-AINT", disbursement=D(10)))
     outside = Tab("", "Hors lot", "Hors lot", (purchase,))
     content = write_workbook(make_estimate(lots=(), outside_lot=outside))
@@ -267,3 +286,45 @@ def test_the_format_version_stays_one_and_the_import_does_not_read_heures() -> N
     assert "Heures" not in {line.sheet for line in read.lines}
     assert "Heures" not in read.unread_sheets
     assert read.rejected == ()
+
+
+@pytest.mark.story("US-4020")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_no_formula_exceeds_the_limit_of_excel_whatever_the_size_of_a_lot() -> None:
+    tabs = tuple(
+        Tab(
+            f"1.{number}",
+            f"Poste {number}",
+            f"Poste {number}",
+            (
+                make_task(
+                    f"1.{number}", "Gestion", make_line(f"l-{number}", role="RA-A1", hours=D(2))
+                ),
+            ),
+        )
+        for number in range(1, 101)
+    )
+    content = write_workbook(make_estimate(lots=(Lot("1", "Gros lot", tabs),)))
+    book = open_workbook(content)
+    longest = max(
+        len(str(cell.value))
+        for sheet in book.worksheets
+        for row in sheet.iter_rows()
+        for cell in row
+        if cell.data_type == "f"
+    )
+    assert longest < MAX_FORMULA
+    sheet = book["Heures"]
+    assert sheet["E6"].value == "=SUM(I6:DD6)"
+    assert _rows(content)[-1][4] == pytest.approx(200)
+    assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4020")
+def test_the_hours_of_an_entry_refuse_lines_and_entries_of_different_lengths() -> None:
+    line = make_line("l-1", role="RA-A1", hours=D(2))
+    figures = tab_figures({}, {}, [("", RA, line)])
+    assert figures.hours_of_entry(RA) == 0
+    drifted = replace(figures, entries=())
+    with pytest.raises(ValueError, match="zip"):
+        drifted.hours_of_entry(RA)
