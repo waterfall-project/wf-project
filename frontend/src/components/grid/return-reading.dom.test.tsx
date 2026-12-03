@@ -8,6 +8,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 /** The hook of a module read afresh: no traversal noted by an earlier test. */
 let useReadOnReturn: () => void;
+/** The store of the writes under way the hook reads, read afresh with it. */
+let holdNavigation: (write: Promise<boolean>) => () => void;
 
 function Grid() {
   useReadOnReturn();
@@ -44,6 +46,7 @@ describe("the grid found again by the history", () => {
     router.refresh.mockClear();
     vi.resetModules();
     ({ useReadOnReturn } = await import("./return-reading"));
+    ({ holdNavigation } = await import("@/navigation/held-writes"));
     follow("/projects/p/planning");
   });
   afterEach(() => {
@@ -201,4 +204,48 @@ describe("the grid found again by the history", () => {
     show(true);
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
+
+  // #5564: the history traversed back to a search of its own while a cell is written — a traversal
+  // holds no write back, as a link does —: the reading anew waits for the answer, or it would read
+  // the row before the write, and its next entry would be refused as stale.
+  it("reads its screen anew once the write under way as the history is traversed has answered, never before (#5564) [US-3920]", async () => {
+    render(<Grid />);
+    endTask();
+    follow("/projects/p/planning?q=Installation");
+    const answer = underWay();
+    traverse("/projects/p/planning");
+    endTask();
+    expect(router.refresh).not.toHaveBeenCalled();
+    await answer();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing anew once unmounted while it waited for a write under way (#5564) [US-3920]", async () => {
+    render(<Grid />);
+    endTask();
+    follow("/projects/p/planning?q=Installation");
+    const answer = underWay();
+    traverse("/projects/p/planning");
+    endTask();
+    cleanup();
+    await answer();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
 });
+
+/**
+ * A write under way, as a grid holds the navigations for it; gives back its answer, applied, once
+ * the promises it settles have run.
+ */
+function underWay(): () => Promise<void> {
+  let answer: (applied: boolean) => void = () => undefined;
+  holdNavigation(
+    new Promise<boolean>((resolve) => {
+      answer = resolve;
+    }),
+  );
+  return async () => {
+    answer(true);
+    await vi.advanceTimersByTimeAsync(0);
+  };
+}

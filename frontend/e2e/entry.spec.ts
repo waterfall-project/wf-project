@@ -142,10 +142,11 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   page,
 }) => {
   const { grid, at } = await tabIntoGrid(page, AMENDMENT_SCREEN);
-  // Each cell validated leaves by a server action of its own.
+  // Each cell validated leaves by a server action of its own; the one that renders the cards anew
+  // after the writes (`readIndicatorCards`, US-3920) is not a write.
   const writes: string[] = [];
   page.on("request", (request) => {
-    if (isServerAction(request)) {
+    if (isServerAction(request) && request.postData()?.includes('"kind":"estimate"') !== true) {
       writes.push(request.url());
     }
   });
@@ -457,6 +458,42 @@ test("sorts once the quantity entered is written, the line read sorted carrying 
   await idle(grid);
   await expect(cellAt(grid, 3, at.label)).toHaveText("Câbles triés", { timeout: WORKING });
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+});
+
+test("leaves for the sort clicked right after an entry although the server action of the cards is held, which leaves in the call of the grid and holds nothing back (défaut n° 15) @shared [US-3920]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, "the service keeps what is written, which the fake back does not");
+  test.slow();
+  const seeded = await seedEstimate(page, browser, request, manager, "Cartes retenues");
+  const { grid, at } = await tabIntoGrid(page, { ...OWN_SCREEN, path: seeded.estimate });
+  // The first server action of the screen is the write of the cell; the next one, which renders the
+  // cards anew (`readIndicatorCards`), is held until the end of the path.
+  const actions: string[] = [];
+  const held = await holdRoute(page, `**${seeded.estimate}*`, async (route, released) => {
+    if (isServerAction(route.request())) {
+      actions.push(route.request().url());
+      if (actions.length > 1) {
+        await pause(WORKING * 2, released);
+      }
+    }
+  });
+  try {
+    await press(page, ...times("ArrowDown", 2), ...times("ArrowRight", at.quantity - at.label));
+    await expect(cellAt(grid, 3, at.quantity)).toBeFocused();
+    await page.keyboard.type("4");
+    const header = grid.getByRole("columnheader", { name: "Calculé Montant (année de réf.)" });
+    await header.getByRole("button").click();
+    // The cards were asked, and are held: the address of the sort still appears.
+    await expect.poll(() => actions.length, { timeout: WORKING }).toBeGreaterThan(1);
+    await expect(page).toHaveURL(/[?&]sort_by=base_amount&sort_order=asc$/, { timeout: WORKING });
+    await expect(header).toHaveAttribute("aria-sort", "ascending");
+  } finally {
+    await held.release();
+  }
 });
 
 // What the service lets be proved of the provision of a risk: its label, like every cell of its

@@ -16,15 +16,18 @@
  * answered, and one at least was done, it reads its screen anew, once (`CellRules.reread`,
  * `router.refresh`), as `retotal` reads the totals; the answers taken before it asked give way to
  * that reading, those given since stay laid over it, and the cursor and the cells under way are
- * kept, the state of the grid with them. Out of a comparison, nothing is read anew. Until the
- * server answers, the cell shows what was validated, as pending; a refusal leaves the row as it
- * was, and is told as every screen tells one (`OutcomeNotice`) — a session lost among them, which
- * leads to the sign-in page and back to the screen (WF-SEC-0020) —, the cell it refused named with
- * it, which the grid marks and has it describe (EP-14/L44d). A refusal by field is told by the
- * reason of its field (`byField`, #817.1), and only a refusal of the value marks the cell: the API
- * out of reach, a version gone stale or a session lost say nothing of what was entered (#819.2). A
- * value the row answered already holds writes nothing (#819.8). Each write is told the screen
- * (`writing`), whose gestures wait for it (#1224).
+ * kept, the state of the grid with them. Out of a comparison, the page is not read anew: only the
+ * cards of the indicators of its screen are, at the same condition — every write answered, one at
+ * least done —, by a server action that renders them alone (`useAskCards`, US-3920, decision of
+ * 2026-12-01), the cursor and the cells under way kept; a grid compared reads them with its screen,
+ * and asks nothing more. Until the server answers, the cell shows what was validated, as pending; a
+ * refusal leaves the row as it was, and is told as every screen tells one (`OutcomeNotice`) — a
+ * session lost among them, which leads to the sign-in page and back to the screen (WF-SEC-0020) —,
+ * the cell it refused named with it, which the grid marks and has it describe (EP-14/L44d). A
+ * refusal by field is told by the reason of its field (`byField`, #817.1), and only a refusal of
+ * the value marks the cell: the API out of reach, a version gone stale or a session lost say
+ * nothing of what was entered (#819.2). A value the row answered already holds writes nothing
+ * (#819.8). Each write is told the screen (`writing`), whose gestures wait for it (#1224).
  *
  * A cell keeps the raw value of its last write under way (`latest`), which an entry of it starts
  * from and is judged against, and counts its writes under way: written twice before the first
@@ -86,6 +89,7 @@ import {
   shownRows,
   take,
 } from "./answers";
+import { useAskCards } from "./cards-reading";
 import type { CellEntry, GridConfig, RowsWritten } from "./columns";
 
 /**
@@ -405,6 +409,10 @@ export function useCellWrites<Row, Totals>(
   const underWay = useRef(0);
   const done = useRef(false);
   const retotals = useRef(0);
+  // How the cards of the screen are read anew, if it has some, and whether a write was done since
+  // they were last asked — whatever the reading the answer was taken over: the service changed.
+  const askCards = useAskCards();
+  const cardsDone = useRef(false);
   const rows = useMemo(
     () =>
       answered.size === 0
@@ -473,12 +481,26 @@ export function useCellWrites<Row, Totals>(
       return;
     }
     done.current = false;
+    // The screen read anew brings the cards with it: none is left to ask once the comparison lifts.
+    cardsDone.current = false;
     if (latest.current.epoch !== at.epoch) {
       return;
     }
     askedAnew(at.answers);
     current(at.epoch, showing(at));
     read();
+  };
+  /**
+   * Once every write answered, and one at least was done since they were last asked, ask the cards
+   * of the screen to be read anew — whatever address the grid is at: the cards do not take the
+   * filters of the grid.
+   */
+  const rereadCards = () => {
+    if (askCards === undefined || underWay.current > 0 || !cardsDone.current) {
+      return;
+    }
+    cardsDone.current = false;
+    askCards();
   };
   /**
    * Once every write answered, and one at least was done, read the totals anew — for a reading
@@ -491,6 +513,7 @@ export function useCellWrites<Row, Totals>(
       rereadScreen(at, readAnew);
       return;
     }
+    rereadCards();
     if (retotal === undefined || underWay.current > 0 || !done.current) {
       return;
     }
@@ -562,6 +585,9 @@ export function useCellWrites<Row, Totals>(
         return true;
       }
       const answer = answering(key, byField(await entry.write(from, value).catch(rejectedWrite())));
+      if (answer.kind === "done") {
+        cardsDone.current = true;
+      }
       const stale = answer.kind !== "done" && born !== (pasted.current.get(key) ?? 0);
       const data =
         answer.kind === "done" && newer(answer.data, key, first, readRow(memory, rowKey, key))
@@ -605,6 +631,7 @@ export function useCellWrites<Row, Totals>(
     const at = kept();
     take(at.answers, together, rowKey);
     done.current = true;
+    cardsDone.current = true;
     current(at.epoch, showing(at));
     settle(at, shownScreen(project()));
   };

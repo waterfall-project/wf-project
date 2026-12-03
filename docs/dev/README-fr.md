@@ -1109,6 +1109,20 @@ la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois cell
 (#1252). _Contrôle_ : la revue ; `src/components/figures-card.dom.test.tsx`,
 `e2e/accessibility.spec.ts`.
 
+Les cartes du devis et du reste à engager suivent les saisies de leur grille sans que la page se
+relise (US-3920, FCO-01) : la page pose `CardsReading` autour de ses cartes et de sa grille ; une fois
+toutes les écritures de la grille répondues, et l'une au moins faite — la condition de `retotal` —, la
+grille le dit (`useAskCards`, depuis `useCellWrites`), et les cartes (`ReadCardsAnew`) se remplacent
+par le rendu d'une action serveur, `readIndicatorCards`, qui lit `getEstimateIndicators` ou
+`getRemainingIndicators` et rend les cartes comme la page (`indicatorCards`,
+`src/components/indicator-cards.tsx`) ; le curseur et les saisies en route restent. Ces cartes tiennent
+tant que la page montre la lecture sur laquelle elles ont été demandées (`anew` de `Streamed`) ; une
+action rejetée laisse les cartes telles qu'elles étaient, sans trace : ce silence est voulu — la saisie
+suivante les redemande, et les écritures disent elles-mêmes leur issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
+(`router.refresh`), cartes comprises, et ne demande rien de plus. _Contrôle_ :
+`src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
+`e2e/remaining.spec.ts` contre le service.
+
 ### Les grilles
 
 L'arbre de l'organisation a une colonne « N° » pour un compte qui le modifie : le numéro d'un nœud est sa place parmi les nœuds montrés, que l'écran fournit par `rowNumber` puisque l'API n'en numérote aucun ; c'est la poignée du glisser-déposer (US-3710).
@@ -6260,7 +6274,8 @@ arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
 deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
 `frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
-que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent), échoue
+que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent, hors un module d'actions serveur, `"use server"`,
+dont le navigateur ne reçoit que des références), échoue
 sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
 recensement.
 
