@@ -293,8 +293,14 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
   });
 
   it("draws no stretch in a run at the head of the rows, nor in a run at the end of them [WF-PLA-0090-A]", async () => {
-    // Only « Revue de conception » is shown: a run before it, a run after it, no link between rows.
-    render(planningGrid(compared({ [REVIEW]: "modified" }, linking(DESIGN, UNCHANGED[1] ?? ""))));
+    // Only « Revue de conception » is shown: a run before it, a run after it. The link goes from a
+    // row of the run before to a row of the run after, across the row shown: it is drawn on the
+    // rows it crosses that are shown, in neither run (#4777).
+    render(
+      planningGrid(
+        compared({ [REVIEW]: "modified" }, linking(UNCHANGED[3] ?? "", UNCHANGED[1] ?? "")),
+      ),
+    );
     await userEvent.click(differencesOnly());
     const rows = runs();
     expect(rows).toHaveLength(2);
@@ -304,7 +310,7 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     }
   });
 
-  it("acts from the cell of the run with its span reduced: the arrows, Enter and Space [WF-PLA-0090-A]", async () => {
+  it("keeps the colSpan of the cell of the run reduced, and acts from it: the arrows, Enter and Space — non-regression of the span [WF-PLA-0090-A]", async () => {
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();
@@ -318,11 +324,13 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     expect(labels()).toEqual([SUMMARY, ...UNCHANGED, DESIGN]);
   });
 
-  it("unfolds from the cell of the run with Space, its span reduced [WF-PLA-0090-A]", async () => {
+  it("keeps the colSpan of the cell of the run reduced, and unfolds from it with Space — non-regression of the span [WF-PLA-0090-A]", async () => {
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();
-    await userEvent.keyboard("{ArrowDown} ");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toHaveAttribute("colspan", (visibleColumns() - 1).toString());
+    await userEvent.keyboard(" ");
     expect(labels()).toEqual([SUMMARY, ...UNCHANGED, DESIGN]);
   });
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -153,6 +153,40 @@ describe("the grid of the planning on a comparison", () => {
       finish.focus();
     });
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
+    act(() => {
+      finish.blur();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+  });
+
+  it("keeps the tooltip of the base open through the scroll of the grid, and closes it at Escape or when the focus leaves [WF-IHM-0150-A] [US-3940]", async () => {
+    render(planningGrid(true));
+    const finish = cellOf(DESIGN, "finish");
+    act(() => {
+      finish.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
+    // The scroll that brought the cell into view, as the browser tells it: on the grid.
+    act(() => {
+      fireEvent.scroll(screen.getByRole("treegrid").parentElement ?? document.body);
+      fireEvent.scroll(window);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+    // Left and reached again, it opens again, and the focus leaving closes it.
+    act(() => {
+      finish.blur();
+    });
+    act(() => {
+      finish.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
     act(() => {
       finish.blur();
     });
