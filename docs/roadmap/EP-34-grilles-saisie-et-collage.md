@@ -317,7 +317,7 @@ la garde de la file (`cell-writes.ts`, #819.8) juge contre la ligne au moment o�
 
 ## US-3900 — Une écriture en route n'est pas perdue en silence quand la grille change d'adresse ou que l'onglet part
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `updateTaskFacet`, `updateEstimateLine`, `setLineRemaining`, `listNodes`
 - **issue** : 5444
@@ -341,7 +341,9 @@ parties, **afin de** ne jamais voir une saisie refusée disparaître sans un mot
   répondues, ni quand la grille est démontée.
 
 **Notes de réalisation.** Le planning ne trie pas, mais sa recherche et ses filtres valent ; le devis
-trie. `heldClick` (`navigation-hold.ts`) n'a qu'un appelant, la retenue des clics sur les liens.
+trie. `heldClick` (`navigation/held-writes.ts`) a deux appelants : la retenue des clics sur les
+liens (`useNavigationHold`, `components/shell/navigation-hold.ts`) et `request` de
+`usePendingAddress`, par où passent tris, recherches, filtres et pages.
 
 **Hors périmètre.** Une écriture partie quand l'écran change pour une autre page que la grille (déjà
 retenue par `heldClick`).

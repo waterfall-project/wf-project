@@ -144,11 +144,13 @@ export interface UnderWay {
 }
 
 /**
- * A cell under way: what it shows and the raw value it writes, those of its last write, and how
- * many of its writes have not answered yet.
+ * A cell under way: what it shows and the raw value it writes, those of its last write — the same
+ * object as long as that write is under way, whatever answers before it —, and how many of its
+ * writes have not answered yet.
  */
-interface Pending extends UnderWay {
+interface Pending {
   readonly shown: string;
+  readonly last: UnderWay;
   readonly count: number;
 }
 
@@ -285,7 +287,7 @@ function sent(
   shown: string,
 ): ReadonlyMap<string, Pending> {
   const count = (pending.get(cell)?.count ?? 0) + 1;
-  return changed(pending, cell, { shown, value, count });
+  return changed(pending, cell, { shown, last: { value }, count });
 }
 
 /**
@@ -610,11 +612,8 @@ export function useCellWrites<Row, Totals>(
     rows,
     totals,
     pending: (row, column) => pending.get(cellKey(row, column))?.shown,
-    latest: (row, column) => {
-      const under = pending.get(cellKey(row, column));
-      // The entry kept itself: the same reference as long as the write stays under way.
-      return under;
-    },
+    // The same object as long as the last write of the cell stays under way (#5535).
+    latest: (row, column) => pending.get(cellKey(row, column))?.last,
     outcome,
     refused: (row, column) => refused === cellKey(row, column),
     clear: () => {

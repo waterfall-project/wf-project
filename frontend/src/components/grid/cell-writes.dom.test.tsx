@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Outcome, Problem } from "@/api/problem";
 import type { components } from "@/api/generated/schema";
+import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { useNavigationHold } from "@/components/shell/navigation-hold";
 import {
   type HourlyRate,
   rateWritten,
@@ -21,6 +24,15 @@ import { type CellReading, type CellRules, type CellWrites, useCellWrites } from
 import type { CellEntry, RowsWritten } from "./columns";
 import { ESTIMATE_FIELDS, type EstimateNode } from "./estimate";
 import { type NodeList, nodeFresher, nodeKey, type NodeTotals, projectNodes } from "./nodes";
+import { usePendingAddress } from "./pending-address";
+
+// The router of Next, whose address a sort or a search changes, and the address of the page.
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(""),
+}));
 
 // The grid of the rates of the volumes, and the rates the server answers for the mechanical
 // engineering (MO-003): the first of 2015, which it has none of yet — the cell of the path of
@@ -582,6 +594,115 @@ describe("the outcome of a cell written, in any grid", () => {
     expect(result.current.pending(keyOf(LABOUR), "hours")).toBeUndefined();
     expect(result.current.latest(keyOf(LABOUR), "hours")).toBeUndefined();
     expect(result.current.rows[LABOUR]?.estimate_line?.hours).toBe("12.5");
+  });
+
+  it("keeps the same raw value of a cell as long as its last write is under way, whatever answers before it (#5535) [US-3900]", async () => {
+    const { result } = writes(NODES, first);
+    const { entry, answer } = heldEntry<EstimateNode, NodeTotals>();
+    await enter(result.current, LABOUR, "hours", entry, "100");
+    await enter(result.current, LABOUR, "hours", entry, "14");
+    const last = result.current.latest(keyOf(LABOUR), "hours");
+    expect(result.current.latest(keyOf(LABOUR), "hours")).toBe(last);
+    // The first write answered: the last, under way still, is the same object.
+    await answer(0, (row) => nodeAnswered(row, { hours: "100" }, undefined, 1));
+    expect(result.current.latest(keyOf(LABOUR), "hours")).toBe(last);
+    expect(last?.value).toBe("14");
+  });
+});
+
+describe("a navigation of the grid while a cell is written (FGR-04)", () => {
+  const first = { address: ADDRESS, rows: nodes.items, totals: nodes.totals };
+  const refusedDate = example("task_date_computed_refused") as Problem;
+  const sorted = (query: URLSearchParams) => {
+    const next = new URLSearchParams(query);
+    next.set("sort_by", "label");
+    return `/estimate?${next.toString()}`;
+  };
+  const searched = (query: URLSearchParams) => {
+    const next = new URLSearchParams(query);
+    next.set("search", "revue");
+    return `/estimate?${next.toString()}`;
+  };
+
+  /**
+   * The grid of the estimate as a screen holds it: its cells written, its refusal told by its
+   * notice, a heading of a sort whose pointer going down validates the effort of the line of
+   * labour, and a search.
+   */
+  function Sorting({ entry }: { readonly entry: CellEntry<EstimateNode, NodeTotals> }) {
+    const writer = useCellWrites<EstimateNode, NodeTotals>(first, NODES);
+    const { request } = usePendingAddress();
+    const row = writer.rows[LABOUR];
+    return (
+      <>
+        <OutcomeNotice outcome={writer.outcome} onClear={writer.clear} />
+        <button
+          type="button"
+          onPointerDown={() => {
+            if (row !== undefined) {
+              writer.write({ row, column: "hours", entry, value: "14", shown: "14" });
+            }
+          }}
+          onClick={() => {
+            request(sorted);
+          }}
+        >
+          sort
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            request(searched);
+          }}
+        >
+          search
+        </button>
+      </>
+    );
+  }
+
+  /** The screen in its shell, which begins a gesture as the pointer goes down. */
+  function shown(entry: CellEntry<EstimateNode, NodeTotals>) {
+    renderHook(() => {
+      useNavigationHold();
+    });
+    render(
+      <French>
+        <Sorting entry={entry} />
+      </French>,
+    );
+  }
+
+  beforeEach(() => {
+    router.push.mockReset();
+    forgetMessages();
+  });
+
+  it("sorts once the write of the cell validated by its gesture is answered, from the row it wrote [US-3900]", async () => {
+    const { entry, answer } = heldEntry<EstimateNode, NodeTotals>();
+    shown(entry);
+    await userEvent.click(screen.getByRole("button", { name: "sort" }));
+    expect(router.push).not.toHaveBeenCalled();
+    await answer(0, (row) => nodeAnswered(row, { hours: "14" }, undefined, 1));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/estimate?sort_by=label", {
+      scroll: false,
+    });
+  });
+
+  it("does not sort when the write is refused: the notice tells it, the history notes it, and the sort is not kept as asked [US-3900]", async () => {
+    const { entry, refuse } = heldEntry<EstimateNode, NodeTotals>();
+    shown(entry);
+    await userEvent.click(screen.getByRole("button", { name: "sort" }));
+    await refuse(0, { kind: "refused", problem: refusedDate, conflictingObjectId: null });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(readMessages().messages).toHaveLength(1);
+    // The person decides: a search sent next goes on from the address shown, not from the sort
+    // that never left.
+    await userEvent.click(screen.getByRole("button", { name: "search" }));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/estimate?search=revue", {
+      scroll: false,
+    });
   });
 });
 
