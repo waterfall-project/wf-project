@@ -426,7 +426,7 @@ morte dépend de la plate-forme. La touche décimale du pavé est faite (EP-37, 
 
 ## US-3940 — Le repli et la recherche d'une grille ne bouclent pas, et l'infobulle de base reste ouverte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `listNodes`
 - **issue** : 5448

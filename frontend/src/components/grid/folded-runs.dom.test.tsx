@@ -6,6 +6,7 @@ import {
   createEvent,
   fireEvent,
   render,
+  renderHook,
   screen,
   within,
 } from "@testing-library/react";
@@ -22,6 +23,7 @@ import { estimateReference } from "@/test/reference";
 import { ESTIMATE_FIELDS, type EstimateNode } from "./estimate";
 import { EstimateGrid } from "./estimate-grid";
 import { FOLD_STORAGE_PREFIX } from "./fold";
+import { useRunSlots } from "./folded-runs";
 import { type NodeList, type NodeRows, type NodesWritten, projectNodes } from "./nodes";
 import type { FoldReach } from "./fold";
 import { PLANNING_FIELDS, PLANNING_KINDS, type PlanningNode } from "./planning";
@@ -292,9 +294,16 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     expect(second?.querySelectorAll("g[data-link] line")).toHaveLength(0);
   });
 
-  it("draws no stretch in a run at the head of the rows, nor in a run at the end of them [WF-PLA-0090-A]", async () => {
-    // Only « Revue de conception » is shown: a run before it, a run after it, no link between rows.
-    render(planningGrid(compared({ [REVIEW]: "modified" }, linking(DESIGN, UNCHANGED[1] ?? ""))));
+  it("draws no stretch in a run at the head of the rows, nor in a run at the end of them, for a link whose two ends are folded [WF-PLA-0090-A]", async () => {
+    // Only « Revue de conception » is shown: a run before it, a run after it. The link goes from a
+    // row of the run before to a row of the run after, across the row shown. Both its ends are
+    // folded, so the Gantt, laid out over the rows shown, has no link to draw: neither run
+    // stretches one (#4777).
+    render(
+      planningGrid(
+        compared({ [REVIEW]: "modified" }, linking(UNCHANGED[3] ?? "", UNCHANGED[1] ?? "")),
+      ),
+    );
     await userEvent.click(differencesOnly());
     const rows = runs();
     expect(rows).toHaveLength(2);
@@ -304,7 +313,18 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     }
   });
 
-  it("acts from the cell of the run with its span reduced: the arrows, Enter and Space [WF-PLA-0090-A]", async () => {
+  it("keeps the identity of the places and of the focused run while nothing changes [WF-IHM-0040-A] [US-3940]", () => {
+    const fold = {
+      shown: [{}, {}],
+      runs: [undefined, undefined, undefined],
+    } as unknown as Parameters<typeof useRunSlots>[0];
+    const { result, rerender } = renderHook(() => useRunSlots(fold));
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
+  });
+
+  it("keeps the colSpan of the cell of the run reduced, and acts from it: the arrows, Enter and Space — non-regression of the span [WF-PLA-0090-A]", async () => {
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();
@@ -318,11 +338,13 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     expect(labels()).toEqual([SUMMARY, ...UNCHANGED, DESIGN]);
   });
 
-  it("unfolds from the cell of the run with Space, its span reduced [WF-PLA-0090-A]", async () => {
+  it("keeps the colSpan of the cell of the run reduced, and unfolds from it with Space — non-regression of the span [WF-PLA-0090-A]", async () => {
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();
-    await userEvent.keyboard("{ArrowDown} ");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toHaveAttribute("colspan", (visibleColumns() - 1).toString());
+    await userEvent.keyboard(" ");
     expect(labels()).toEqual([SUMMARY, ...UNCHANGED, DESIGN]);
   });
 
