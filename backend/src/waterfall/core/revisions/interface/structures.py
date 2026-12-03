@@ -68,11 +68,12 @@ from waterfall.core.revisions.commands import (
     phase_conditions,
     structure_commands_of,
 )
-from waterfall.core.revisions.interface.own_estimates import own_estimate_state_of
+from waterfall.core.revisions.interface.own_estimates import left_to_update, own_estimate_state_of
 from waterfall.core.revisions.interface.shared import (
     AMENDMENT,
     BASE,
     MAIN,
+    NEVER_BORNE,
     RISK,
     bears_main_counter,
     inscribe_structure,
@@ -106,9 +107,6 @@ MAIN_LABEL = "Structure principale"
 # The counter of a structure at its creation, its own or a copy's: every resource is born at 1
 # (``LockVersion`` of the contract; E-16, #2542).
 FIRST_VERSION = 1
-# The counter of the main structure a differential copied out of date keeps: below
-# ``FIRST_VERSION``, the main structure never bears it (US-3050).
-NEVER_BORNE = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -932,12 +930,14 @@ class CurrentStructure:
 
 
 def current_structures(
-    session: Session, *, lock: bool, reference_year: int | None = None
+    session: Session, *, lock: bool, reference_year: int | None = None, own_estimates: bool = True
 ) -> tuple[CurrentStructure, ...]:
     """Give the structures of the current revisions, in the order of (``project_id``, ``id``).
 
     ``reference_year`` keeps the revisions of that year of reference alone, before the lock: the
-    others are not shared (US-1500/L2).
+    others are not shared (US-1500/L2). ``own_estimates`` false leaves out the own estimates their
+    update prices and their bases (``left_to_update``), which a change of the reference does not
+    replay (#5083).
 
     ``lock`` reads their revisions ``FOR SHARE``: a revision marked or abandoned meanwhile is left
     out, and none is until the transaction ends — what a change of the reference takes before it
@@ -955,6 +955,8 @@ def current_structures(
     )
     if reference_year is not None:
         query = query.where(Revision.reference_year == reference_year)
+    if not own_estimates:
+        query = query.where(~left_to_update())
     if lock:
         query = query.with_for_update(read=True, of=Revision)
     return tuple(CurrentStructure(*row) for row in session.execute(query))

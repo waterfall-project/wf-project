@@ -23,6 +23,7 @@ from measure.reading import (
     measure_threads,
     measure_whole,
 )
+from measure.reference import measure_reference
 from measure.report import Measure, Report, render_json, render_text
 from measure.risks import measure_merge, measure_occurrence
 from measure.target import (
@@ -60,6 +61,7 @@ PARTS = (
     "indicators",
     "merge",
     "occurrence",
+    "reference",
 )
 
 
@@ -131,6 +133,7 @@ def _passage(address: str, target: Target, runs: int, parts: Sequence[str]) -> t
         "current": lambda: measure_current(database, target, runs),
         "merge": lambda: (measure_merge(database, target, runs),),
         "occurrence": lambda: (measure_occurrence(database, target, runs),),
+        "reference": lambda: measure_reference(database, target, runs),
     }
     return tuple(measure for part in PARTS if part in parts for measure in plan[part]())
 

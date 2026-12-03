@@ -31,6 +31,10 @@ the change takes: the change sees the revision opened, or the opening the refere
 recalculation never locks a project: the opening, which may hold the lock of its project when it
 waits for the reference, is never awaited by it.
 
+The own estimates of the risks and their bases are not replayed: the main structure, replayed,
+puts them out of date, and their update redates and prices them (#5083, US-3090/L4). Nor are they
+judged by the guard: their update refuses a task left without an hour, naming it.
+
 Filled by US-1390/L2; US-3320 prices again every task of the structures it replays (BCH-07).
 """
 
@@ -69,11 +73,15 @@ def tasks_left_idle(session: Session, change: CalendarChange) -> tuple[IdleProje
     """Name the projects whose task of a current revision the change would leave without an hour.
 
     Only a default calendar without an hour in its week leaves one so, here: the projects are
-    named by their label and their code, null without one, in the order of their label.
+    named by their label and their code, null without one, in the order of their label. The tasks
+    judged are those of the structures the change replays: an own estimate not consumed and its
+    base are left out, as the recalculation leaves them, and their update refuses, the task named
+    (#5083).
     """
     if not change.default or sum(change.weekly_hours.values()) > 0:
         return ()
-    structures = {each.structure_id for each in current_structures(session, lock=False)}
+    replayed = current_structures(session, lock=False, own_estimates=False)
+    structures = {each.structure_id for each in replayed}
     if not structures:
         return ()
     tasks: dict[UUID, list[UUID]] = {}
@@ -98,16 +106,19 @@ def reschedule_current_structures(
     Their revisions read ``FOR SHARE``, then each structure locked and replayed in the order of
     (``project_id``, ``id``), its dates' instant moved on to ``at``, the lines of every task of it
     priced again, moved or not (``_repriced_whole``): the calendar of a role, the default one and
-    the constants of the units of duration all pass here (US-3320). Beyond fifteen years, the
-    change is refused naming each project carried so, by its label and its code, nothing else
-    (422 ``PROJECT_HORIZON_EXCEEDED``, ``params.projects``, WF-ADM-0110): the author of the change
-    may consult none of them. A line priced again past its column refuses the change at
-    ``entered``, the fields of the request that carry it, or without a field (``refused_at``,
-    #3401). That refusal is raised at once, whereas the horizon's is gathered and raised at the end:
-    the first wins, whatever the order of the structures.
+    the constants of the units of duration all pass here (US-3320). The own estimates of the risks
+    and their bases are left as they are (``own_estimates``): the main structure replayed, its
+    counter advanced, puts each out of date, as a re-estimate does, its severity and its provision
+    unchanged, and its update redates and prices it (WF-PRJ-0040, WF-RIS-0070, #5083). Beyond
+    fifteen years, the change is refused naming each project carried so, by its label and its
+    code, nothing else (422 ``PROJECT_HORIZON_EXCEEDED``, ``params.projects``, WF-ADM-0110): the
+    author of the change may consult none of them. A line priced again past its column refuses the
+    change at ``entered``, the fields of the request that carry it, or without a field
+    (``refused_at``, #3401). That refusal is raised at once, whereas the horizon's is gathered and
+    raised at the end: the first wins, whatever the order of the structures.
     """
     beyond: set[UUID] = set()
-    for each in current_structures(session, lock=True):
+    for each in current_structures(session, lock=True, own_estimates=False):
         try:
             with refused_at(entered):
                 _repriced_whole(session, each.project_id, each.structure_id, at)

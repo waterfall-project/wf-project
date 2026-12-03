@@ -13,7 +13,9 @@ EP-06). A task without a labour line is on the default calendar, which the plann
 (``tasks_left_idle``).
 
 Read without a lock, as the guard of the planning reads the tasks: the change of the reference
-holds its own.
+holds its own. The structures judged are those the change replays: the own estimates of the risks
+not consumed and their bases are left out (``left_to_update``), as the recalculation leaves them;
+their update judges the hours of their tasks then, and refuses, the task named (#5083, US-3090/L4).
 
 Declared by US-1490/L1 and registered without effect; filled by US-1500/L2.
 """
@@ -24,13 +26,13 @@ from sqlalchemy import select
 
 from waterfall.core.estimate.costing import DAYS, calendar_hours
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import bearers_of, lines_of, node_revisions
+from waterfall.core.planning.interface import bearers_of, lines_of, structure_line_nodes
 from waterfall.core.projects.interface import projects_named
 from waterfall.core.resource_settings.interface import IdleProject, role_calendars
 from waterfall.core.revisions.interface import current_structures
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -51,25 +53,41 @@ def _roles_changed(session: Session, change: CalendarChange) -> frozenset[UUID]:
     return frozenset(role for role, calendar in calendars.items() if calendar == change.calendar_id)
 
 
+def _replayed(session: Session) -> dict[UUID, list[UUID]]:
+    """Give, by project, the structures of the current revisions a change of the reference replays.
+
+    The own estimates of the risks not consumed and their bases are left out (``left_to_update``):
+    the change does not replay them, and their update judges their tasks (#5083).
+    """
+    found: dict[UUID, list[UUID]] = {}
+    for each in current_structures(session, lock=False, own_estimates=False):
+        found.setdefault(each.project_id, []).append(each.structure_id)
+    return found
+
+
 def _lines_of_roles(
-    session: Session, roles: Collection[UUID], current: Collection[UUID]
+    session: Session, roles: Collection[UUID], replayed: Mapping[UUID, Collection[UUID]]
 ) -> dict[UUID, set[UUID]]:
-    """Give, by project, the labour lines of the roles named that a current revision holds."""
+    """Give, by project, the labour lines of the roles named that a structure replayed holds.
+
+    One statement a project, the lines of its structures joined in the database: an own estimate,
+    as large as its project, never sends its nodes back (#4912).
+    """
     found: dict[UUID, set[UUID]] = {}
-    rows = session.execute(
-        select(EstimateLine.project_id, EstimateLine.node_id).where(
-            EstimateLine.resource_role_id.in_(list(roles))
+    for project_id, structures in replayed.items():
+        held = structure_line_nodes(project_id, structures)
+        nodes = set(
+            session.scalars(
+                select(EstimateLine.node_id)
+                .join(held, held.c.node_id == EstimateLine.node_id)
+                .where(
+                    EstimateLine.project_id == project_id,
+                    EstimateLine.resource_role_id.in_(list(roles)),
+                )
+            )
         )
-    )
-    for project_id, node_id in rows:
-        found.setdefault(project_id, set()).add(node_id)
-    for project_id, nodes in list(found.items()):
-        revisions = node_revisions(session, project_id, nodes)
-        kept = {node for node in nodes if revisions.get(node) in current}
-        if kept:
-            found[project_id] = kept
-        else:
-            del found[project_id]
+        if nodes:
+            found[project_id] = nodes
     return found
 
 
@@ -110,14 +128,14 @@ def idle_tasks_for_role_calendar(
 ) -> tuple[IdleProject, ...]:
     """Name the projects a change of a calendar of a role would leave with an idle task.
 
-    Each by its label and its code, in the order of its label, with the roles of its idle tasks.
+    Each by its label and its code, in the order of its label, with the roles of its idle tasks;
+    judged on the structures the change replays (``_replayed``).
     """
     roles = _roles_changed(session, change)
     if not roles:
         return ()
-    current = {each.revision_id for each in current_structures(session, lock=False)}
     idle: dict[UUID, set[UUID]] = {}
-    for project_id, lines in _lines_of_roles(session, roles, current).items():
+    for project_id, lines in _lines_of_roles(session, roles, _replayed(session)).items():
         found = _idle_roles(session, (project_id, lines), change)
         if found:
             idle[project_id] = found

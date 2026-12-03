@@ -65,6 +65,10 @@ if TYPE_CHECKING:
 # package that cannot import ``structures``, which imports them (#4003); the kinds all derive from
 # ``STRUCTURE_KINDS``, the list the table constrains, so that no declaration can drift (#4033).
 MAIN, AMENDMENT, RISK, BASE = STRUCTURE_KINDS
+# The counter of the main structure a differential copied out of date keeps, and an own estimate
+# a change of the reference puts out of date (``put_out_of_date``): below the first version of a
+# structure, the main structure never bears it (US-3050).
+NEVER_BORNE = 0
 # The key of the session telling that the writes of the main structure under way are those of a
 # provision line (``provision_written``).
 _PROVISION_WRITTEN = "waterfall.revisions.provision_written"
