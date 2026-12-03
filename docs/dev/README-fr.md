@@ -2593,10 +2593,14 @@ révision, par compte et par session de connexion, jamais une pile dans le navig
 le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison à lire. Une annulation
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
-la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. L'action lit la
-page à nouveau une fois le serveur répondu — les lignes rendues, créées ou supprimées, sont celles du
-serveur — et la version que la structure a atteinte (`written.structure_lock_version`) est dite au
-compte pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
+la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
+lit la page à nouveau une fois le serveur répondu (`router.refresh()` dans une transition) — les
+lignes rendues, créées ou supprimées, sont celles du serveur —, et l'annulation reste comptée
+jusqu'à ce que l'arbre relu soit montré, non jusqu'à la réponse de l'action : un geste lancé entre
+les deux partirait des voisines d'avant (US-3910). Un état posé dans la transition de la relecture,
+que React engage avec l'arbre relu, lève le compte, que la relecture change quelque chose ou non ;
+et la version que la structure a atteinte (`written.structure_lock_version`) est dite au compte
+pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
 (`grid.undo.done.undo` et `grid.undo.done.redo` : « Modification annulée. 3 modifications restent à
 annuler. »). Un refus se dit comme tout refus, par `OutcomeNotice` au-dessus de la grille,
 sa phrase tirée du catalogue d'après son code et ses paramètres : `UNDO_CONFLICT` nomme l'objet repris
@@ -2725,7 +2729,11 @@ outre la grille, le focus rendu à la grille si la relecture retire la cellule q
 suppression d'une récapitulative est confirmée, celle d'une feuille ou d'une ligne ne l'est pas, et
 le focus revient alors à la cellule active de la grille. La grille est relue après une écriture, la
 lecture du serveur faisant foi pour les numéros et les niveaux (#1160), et la version que la
-structure a atteinte est dite à la grille, que porte le collage suivant. Les gestes de tâche du
+structure a atteinte est dite à la grille, que porte le collage suivant. Avant la relecture, la
+réponse d'un déplacement — menu, touches ou dépôt — s'applique aux lignes comme celle d'un sous-menu
+(`applies` d'une écriture du moteur, `applied` de la grille) : les nœuds déplacés, les frères
+décalés et les ancêtres prennent la version répondue, et une cellule saisie avant la relecture part
+avec elle (US-3910) ; l'ordre et les anciens ancêtres attendent la relecture. Les gestes de tâche du
 devis exigent `edit_planning` (`tasksEditable` de `estimate-grid.tsx`) en plus de `edit_estimate` :
 créer ou supprimer une tâche écrit le planning, et un chiffreur qui ne peut que saisir le devis n'en
 crée pas. Un refus — tâche terminée, par exemple — est dit au-dessus de la grille en nommant la

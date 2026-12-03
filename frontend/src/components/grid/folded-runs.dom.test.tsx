@@ -38,8 +38,6 @@ import { RemainingGrid } from "./remaining-grid";
 const server = vi.hoisted((): { client: FakeClient | undefined } => ({ client: undefined }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
-// A change undone reads the page anew from the server action (`history.ts`).
-vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,

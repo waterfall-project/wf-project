@@ -360,10 +360,16 @@ interface RowCommandsOf<Row> {
   ) => ReactNode;
   /**
    * The keys of the commands, on the row of the active cell: whether the key pressed is one of
-   * them, in which case the grid takes it. None, and the screen has no key.
+   * them, in which case the grid takes it; the rows a write answered are shown by `applied`, if
+   * given, as from the menu. None, and the screen has no key.
    */
   readonly keys?:
-    | ((row: Row | undefined, event: KeyboardEvent<HTMLElement>, rows: readonly Row[]) => boolean)
+    | ((
+        row: Row | undefined,
+        event: KeyboardEvent<HTMLElement>,
+        rows: readonly Row[],
+        applied?: (written: RowsApplied<Row>) => void,
+      ) => boolean)
     | undefined;
   /** What the commands put around the grid: the dialogs they open, what they answered. */
   readonly around?: ReactNode;
@@ -433,7 +439,7 @@ export function onRows<Row>(
         rows: at === undefined ? [] : acted(at.row),
         applied,
       }),
-    keys: (index, event) => commands.keys?.(rowAt(index), event, acted(index)) ?? false,
+    keys: (index, event) => commands.keys?.(rowAt(index), event, acted(index), applied) ?? false,
   };
 }
 

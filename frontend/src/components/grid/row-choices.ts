@@ -11,7 +11,7 @@ import type { components } from "@/api/generated/schema";
 import type { CommandOffer } from "@/components/commands/offer";
 
 import type { RowsWritten } from "./columns";
-import type { GridNode, NodesWritten } from "./nodes";
+import type { GridNode } from "./nodes";
 
 /** An inscription of a task: to a timeline, or to the time/time tracking of a milestone. */
 export type TrackingEntry = components["schemas"]["TrackingEntry"];
@@ -55,8 +55,6 @@ export interface SubprojectChoices<Row extends GridNode> {
 export interface RowChoices<Row extends GridNode> {
   readonly tracking?: TrackingChoices<Row> | undefined;
   readonly subproject?: SubprojectChoices<Row> | undefined;
-  /** What a write answered, as the grid reads it: the rows written in place of the rows read. */
-  readonly written: (written: NodesWritten) => RowsApplied<Row>;
 }
 
 /** What a choice changes of the rows it acts on. */

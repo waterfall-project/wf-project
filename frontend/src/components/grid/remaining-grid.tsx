@@ -179,7 +179,6 @@ export function RemainingGrid({
               subprojects,
               current: (node) => node.estimate_line?.subproject_id ?? null,
             },
-            written: (written) => nodesWritten(written, REMAINING_FIELDS, false),
           },
     [editable, subprojects],
   );
@@ -198,6 +197,7 @@ export function RemainingGrid({
         }
       : undefined,
     account,
+    (written) => nodesWritten(written, REMAINING_FIELDS, false),
     choices,
   );
   // The dates a re-estimation that completes a task asks, one dialog at a time, in the order asked:
