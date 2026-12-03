@@ -305,14 +305,13 @@ def test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the
 
 @pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occurring) -> None:
-    # One of the three values changed since the read: the counter of the main structure (a task
-    # added), of the risk (an entry in its own estimate), or the revision created that the report
-    # read as not to be.
+    # One of the three values changed since the read: the counter of the main structure (a
+    # provision line written), of the risk (an entry in its own estimate), or the revision created
+    # that the report read as not to be.
     report = ready.reported()
-    ready.risks.made(
-        f"{ready.main_path()}/nodes",
-        {"kind": "task", "parent_id": None, "task": {"label": "Ajout", "duration": None}},
-    )
+    # A provision line written in the main structure moves its counter and leaves the own estimate
+    # up to date, which a task added would not (``own_estimate_up_to_date``, WF-RIS-0070).
+    ready.risks.declared(label="Autre risque")
     answer = ready.api.post(
         f"{ready.path}/occurrence",
         headers=ready.risks.headers,

@@ -41,7 +41,12 @@ from waterfall.core.planning.interface import (
     load_progress,
     task_of_lineage,
 )
-from waterfall.core.revisions.interface import aimed_structure
+from waterfall.core.revisions.interface import (
+    aimed_structure,
+    own_estimate_lacks,
+    own_estimate_retained,
+    structure_facts,
+)
 from waterfall.core.risks.interface import (
     OccurrenceLoad,
     RiskEntry,
@@ -212,8 +217,28 @@ def _reviewed(
     """Review a risk in the revision in progress, at its counter read there."""
     probability, state = retained
     read = read_risk(session, made.project_id, risk_id, made.revision[0], made.manager)
+    if state == "identified":
+        _retained(session, made, read.structure_id)
     entry = RiskReviewEntry(risk_id, probability, state, read.lock_version)
     review_risk(session, made.project_id, entry, made.writer, made.manager)
+
+
+def _retained(session: Session, made: RiskWrite, structure_id: UUID) -> None:
+    """Make the own estimate a review leaves identified up to date, as the loader does it.
+
+    The service refuses the review of a risk whose own estimate is out of date, or pruned, until
+    its update (``own_estimate_up_to_date``, WF-RIS-0070); the witness keeps the own estimate it
+    describes, which the main structure moved on from, and retains the counter it bears now, as
+    ``load_own_estimate_again`` does, until the examples are served by the update (US-3150).
+    """
+    if not own_estimate_lacks(session, made.project_id, structure_id):
+        return
+    main = aimed_structure(session, made.project_id, made.revision[0], None)
+    if main is None:
+        message = f"revision {made.revision[1]} holds no main structure"
+        raise ValueError(message)
+    structure_facts(session, made.project_id, main, lock=True)
+    own_estimate_retained(session, made.project_id, structure_id)
 
 
 def occur(

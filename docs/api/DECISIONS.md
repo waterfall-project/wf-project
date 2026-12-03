@@ -13028,6 +13028,19 @@ plus. Les autres modifications du contrat d'EP-30 — `Risk`, `RiskReview`, `lis
   propre non consommé. Le nom dit le devis propre, non la structure : `structure_up_to_date` est la
   condition de la fusion d'un différentiel. Écartée : `structure_up_to_date` reprise pour le devis
   propre, que le constat veut distincte.
+  **Exception, décidée le 2026-12-03 (#4595)** : sur un devis propre **en retard**,
+  `own_estimate_up_to_date` ne manque pas aux écritures qui ne font que retirer — `deleteNode`, et
+  `setPredecessors` dont le nouvel ensemble de prédécesseurs est inclus dans l'ancien, liaisons
+  inchangées : c'est la sortie du chef de projet quand la mise à jour est refusée (boucle de
+  liaisons, par exemple). Toute autre saisie de l'arbre, le collage et l'application d'un import
+  restent refusés ; `edit_planning` reste refusé d'avance. Sur un devis propre **élagué**,
+  `own_estimate_whole` les refuse toutes, sans exception. Limite connue : un refus de la mise à
+  jour pour cause d'horizon ou de tâche sans heure travaillée ne se lève qu'en supprimant la tâche.
+  L'annulation et le rétablissement, qui ne sont pas des retraits, restent refusés sur un devis
+  propre en retard (`own_estimate_up_to_date`) comme sur un élagué (`own_estimate_whole`), sous le
+  verrou de la structure : rien n'est restauré, même d'une suppression faite quand le devis était à
+  jour.
+  Le contrat change dans ses textes, non dans sa forme.
 - **L'échec nommé du marquage et de la fusion** (#4625) : le code **`OWN_ESTIMATES_OUT_OF_DATE`**,
   motif de l'échec des tâches `revision_mark` et `structure_merge`, `params.risks` (`ProblemRisk`,
   déjà employé par `deleteNode`) les risques dont la mise à jour garde une valeur ou est refusée,

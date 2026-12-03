@@ -61,7 +61,13 @@ from waterfall.core.planning.entries import (
 from waterfall.core.planning.paste_columns import EXECUTION_COLUMNS
 from waterfall.core.planning.restoring import bring_back, read_objects, structure_of
 from waterfall.core.planning.snapshotting import taken
-from waterfall.core.planning.writing import Place, facts_of, hold_before_lock, judge_revision
+from waterfall.core.planning.writing import (
+    Place,
+    facts_of,
+    hold_before_lock,
+    judge_own_estimate_write,
+    judge_revision,
+)
 from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
@@ -254,6 +260,9 @@ def _turned(
         """Lock the structure the objects of the entry name, and read it under that lock."""
         place = Place(project_id, revision_id, structure_of(states))
         held.append((place, facts_of(session, place, lock=True)))
+        # An own estimate that waits for its update takes no undoing nor redoing: judged under the
+        # lock as any entry, not as a retraction (WF-RIS-0070, #4595).
+        judge_own_estimate_write(session, place)
 
     def read(object_ids: tuple[UUID, ...]) -> Snapshot:
         return read_objects(session, project_id, object_ids)

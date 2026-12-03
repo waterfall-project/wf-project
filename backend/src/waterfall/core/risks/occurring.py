@@ -9,7 +9,9 @@ de la survenance d'un risque", #1453). It is judged in the order of the 409 of t
 background task that writes in it (``no_background_task_running``) —, then, the risk read (404),
 those of the risk, as its command ``declare_occurrence`` names them: a risk that is not identified
 (``risk_identified``), and, without a current revision, the permission to create it
-(``may_create_revision``).
+(``may_create_revision``), then, last, what its own estimate lacks: ``own_estimate_whole`` on one
+a marking pruned, ``own_estimate_up_to_date`` on one out of date, the occurrence merging what it
+designates only once it is recomposed and updated (WF-RIS-0070).
 
 The report is the merge of the own estimate into the main structure, in the mode ``occurrence``,
 computed without being written (``merge_parts``, EP-30, "La survenance"): what the own estimate
@@ -42,6 +44,7 @@ from waterfall.core.revisions.interface import (
     StructureMerging,
     aimed_structure,
     merge_parts,
+    own_estimate_lacks,
     structure_facts,
 )
 from waterfall.core.risks.commands import (
@@ -109,13 +112,19 @@ def judge_risk(session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer
     """Read the risk (404) and refuse the occurrence by the first condition of the risk it lacks.
 
     After those of the project: a risk that is not identified (``risk_identified``), and, without a
-    current revision, the permission to create it (``may_create_revision``). Give the risk read in
+    current revision, the permission to create it (``may_create_revision``), and last the state of
+    its own estimate (``own_estimate_whole``, ``own_estimate_up_to_date``). Give the risk read in
     the revision the occurrence is judged in.
     """
     found = read_found(session, project_id, risk_id, None)
     current = project_facts(session, project_id).current_revision_id is not None
+    own = own_estimate_lacks(session, project_id, found.evaluation.structure_id)
     standing = RiskStanding(
-        state_named(found.evaluation.state), cited=False, terminal=False, current=current
+        state_named(found.evaluation.state),
+        cited=False,
+        terminal=False,
+        current=current,
+        own_estimate_missing=own,
     )
     missing = risk_conditions(DECLARE_OCCURRENCE, standing, viewer.permissions)
     if missing:
