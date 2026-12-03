@@ -261,6 +261,19 @@ describe("the accounts", () => {
     expect(page).not.toContain("Rattacher à");
   });
 
+  it("ignores the node an address names without resource_settings.read: not asked of the server, no chip built from it [US-3600] [WF-ADM-0020-A]", async () => {
+    const node = "01926f3a-7c00-7000-8000-000000000471";
+    const offered = text(rendered(await UsersPage(searched({ org_node_id: node }))));
+    expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true", org_node_id: node }]);
+    expect(offered).toContain("DT · Direction technique");
+
+    server.clients = [];
+    withdrawn.permissions = ["resource_settings.read"];
+    const page = text(rendered(await UsersPage(searched({ org_node_id: node }))));
+    expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true" }]);
+    expect(page).not.toContain("Nœud d’organisation");
+  });
+
   it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A]", async () => {
     const manager = "01926f3a-7c00-7000-8000-000000000702";
     const chief = "01926f3a-7c00-7000-8000-000000000703";

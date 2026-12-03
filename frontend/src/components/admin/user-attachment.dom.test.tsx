@@ -169,6 +169,18 @@ describe("the attachment of an account, in its cell", () => {
     await expectAccessible(container);
   });
 
+  it("names its button by the account and the node it bears, or none [WF-IHM-0100-A] [US-3600]", () => {
+    render(accounts(true, users.items, undefined, active));
+    const label = account("Moreau").org_node_label ?? "";
+    expect(label).not.toBe("");
+    expect(listOf("Alix Moreau")).toHaveAccessibleName(
+      `Rattachement de «\u00A0Alix Moreau\u00A0» : ${label}`,
+    );
+    expect(listOf("Lucas Petit")).toHaveAccessibleName(
+      "Rattachement de «\u00A0Lucas Petit\u00A0» : Aucun",
+    );
+  });
+
   it("shows the node by its label, with no list, to a session that may not read the resources [US-3510]", () => {
     render(accounts(true, users.items, undefined, active, false));
     expect(within(grid()).queryByRole("button", { name: /^Rattachement de/ })).toBeNull();
