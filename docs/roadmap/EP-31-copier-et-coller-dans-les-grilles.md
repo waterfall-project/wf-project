@@ -1,7 +1,7 @@
 ---
 id: EP-31
 titre: Copier des lignes d'une grille et les coller en insérant ou en remplaçant, les colonnes rapprochées par ce que l'utilisateur voit, le collage livré corrigé, et les exports que l'annexe B décrit
-statut: à planifier
+statut: prêt
 depend_de: EP-08
 famille: front, back
 issue:
@@ -106,8 +106,9 @@ EP-34 change les mêmes fichiers de `frontend/src/components/grid/` — `dense-g
 `grid-keyboard.ts`, `structure-gestures.tsx`, `cell-writes.ts` — et le contrat de `NodesWritten`, qui
 rend les nœuds dont une écriture a déplacé le rang : le collage en insérant s'y appuie. EP-30
 réécrit les grilles du devis propre d'un risque (`estimate-grid.tsx`, `planning-grid.tsx`,
-`structure-gestures.tsx`, `frontend/e2e/paste.spec.ts`). La conception dit ce que cet EPIC attend de
-l'un et de l'autre dans `main`.
+`structure-gestures.tsx`, `frontend/e2e/paste.spec.ts`), et retire la greffe d'EP-08, dont la copie
+de tâches reprend les règles. La branche se tire de `main` sans les attendre ; la conception, « Ordre
+de construction », dit quelles US attendent l'un ou l'autre dans `main`.
 
 Le collage passe en tête : la modification du contrat de `previewPaste` et `applyPaste`, puis le
 collage du planning qui n'écrit que ce que la grille montre (#3339), avant la copie, le mode
@@ -171,7 +172,187 @@ Constat de spécification que le cadrage relève, à ouvrir avec les issues de l
 
 ## Conception
 
-À écrire à l'étape 2 du cadrage, une fois les US validées.
+**Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
+`previewPaste` puis `applyPaste` : le service juge, garde un plan une heure (`paste_plan`,
+`core/history`), le rejuge et l'écrit en une opération et une entrée de l'historique. La grille ne
+juge rien de ce qui est collé : elle dit ce qu'elle montre, et présente ce que le service répond.
+Les refus d'une cellule restent ceux de sa saisie (`judge_cell`, `judge_line_cell`), ceux d'une
+création ceux de `createNode`. Le format des fichiers Excel garde sa version 1, et aucun lecteur
+d'import n'est touché.
+
+### Contrat
+
+Le contrat est figé : chaque modification passe par une issue « contrat » que l'auteur tranche, et
+s'inscrit dans `docs/api/DECISIONS.md` (« La règle d'après le gel »). Elles sont faites en tête,
+par le premier lot d'US-3950, avant tout code qui les consomme ; la version du contrat monte d'un
+cran mineur. Aucune opération nouvelle.
+
+`PastePreview` (`docs/api/components/schemas/revisions.yaml`) dit ce que la grille montre :
+
+- `mode` — `replace` ou `insert` ;
+- `grid` — `planning`, `estimate` ou `remaining` : la grille qui colle. Elle dit les genres qu'elle
+  montre, le format d'export dont les en-têtes sont reconnus, et ce que valent les colonnes des
+  grandeurs d'une ligne — le devis dans `estimate`, le reste réestimé dans `remaining`, que les
+  mêmes `NodeColumn` nomment ;
+- `language` — la langue de l'utilisateur telle que le front l'a résolue (`Language`), dans
+  laquelle les cellules se lisent ;
+- `shown_columns` — les colonnes affichées, dans leur ordre à l'écran, chacune avec son en-tête
+  tel qu'il est affiché ;
+- `target_rows` — en remplaçant, les nœuds montrés à partir de la ligne active, dans l'ordre
+  montré, autant que le bloc a de lignes au plus ; `partial_reading` dit que la grille ne montre
+  qu'une part de la structure ou dans un autre ordre — un tri, une recherche, un filtre ;
+- `source` — pour des lignes copiées d'une grille : la révision, la structure et les nœuds copiés,
+  du même projet ; `rows` porte alors leur texte, que le mode `replace` emploie seul ;
+- `target_node_id` et `target_column` restent : la cellule active, d'où part un bloc sans en-têtes
+  et sous laquelle un bloc s'insère.
+
+`PastePlan` rend ce que l'aperçu doit dire : `headers`, si la première ligne a été lue comme des
+en-têtes ; `columns`, pour chaque colonne du bloc, la colonne de la grille qu'elle remplit ou la
+raison de son abandon — inconnue, calculée, non portée par le collage — ; `dropped`, le nombre de
+liaisons abandonnées et de lignes de provision non copiées. `accepted`, `created` et `rejected`
+gardent leur sens ; `PasteApply` et `PasteApplied` leur forme.
+
+Trois codes s'ajoutent à `ErrorCode` : une ligne du bloc au-delà des lignes montrées d'une lecture
+partielle ; des lignes copiées dont la grille ne montre pas le genre ; une source que le projet ne
+porte pas ou plus. `PASTE_TOO_WIDE` compte les colonnes affichées. La description de `NodeColumn`
+ne dit plus l'ordre d'un collage, et celles de `previewPaste` et `applyPaste` se récrivent ; les
+dix-neuf exemples du collage (`fixtures/api/paste_*.json`) et les modules du faux back qui servent
+le collage (`tools/src/wftools/mock*.py`) suivent, avec un exemple par critère nouveau.
+
+### Modules touchés
+
+Back :
+
+- `core/planning/interface/paste.py`, `core/planning/paste_columns.py` — le plan se bâtit sur les
+  colonnes et les lignes que la requête nomme, non plus sur `NodeColumn` et `tree.order` ; le mode
+  insérer place ses créations après la ligne active (US-3950, US-3970). Le fichier a mille lignes :
+  le rapprochement des colonnes sort dans un module privé, `core/planning/paste_matching.py` ;
+- `core/planning/cell_reading.py`, nouveau et privé — la lecture d'une cellule dans une langue :
+  nombre, date, durée, libellé d'un choix. `core/estimate/pasting.py` la consomme par les hooks de
+  facette, qui reçoivent la langue (`CellsPasted`) (US-3960) ;
+- `core/planning/duplicating.py`, nouveau et privé, et `core/planning/interface/duplication.py` —
+  la copie d'un sous-arbre dans une structure : tâches, liaisons internes, lignées nouvelles ; un
+  hook de facette nouveau, `duplicate`, que `core/estimate` remplit pour ses lignes (US-3990) ;
+- `core/estimate/pasting.py`, `core/estimate/remaining/` — les grandeurs d'une ligne collées dans
+  `remaining` passent par les règles de `setLineRemaining` ; les en-têtes des deux exports et leur
+  sens d'import (« Rôle ou catégorie », « Désignation », « Jours restants ») sont lus des modules
+  d'export, qui les portent déjà (`excel/writer.py`, `remaining/excel/layout.py`) (US-3970,
+  US-4010) ;
+- `core/history/interface/plans.py` — le plan gardé porte dans son JSON (`rows`) le mode, la
+  grille, le rapprochement et la source ; `api/history.py` passe les champs nouveaux ;
+- `core/estimate/excel/role_tab.py`, nouveau — la fabrique d'un onglet « par rôle » : une ligne par
+  rôle sous son code comptable, une colonne par groupe, total, part, filtre. `excel/writer.py`
+  l'emploie pour « Heures », `remaining/excel/writer.py` pour « Jours » (US-4020, US-4030) ;
+- `api/problems.py`, `core/costs/extraction.py` — les motifs `\d` (US-3960).
+
+Aucun module du noyau ne lit les tables d'un autre : `core/planning` appelle `core/estimate` par les
+hooks de facette, comme aujourd'hui.
+
+Front, `frontend/src/components/grid/` :
+
+- `paste.ts`, `paste-dialog.tsx` — la requête dit ce que la grille montre ; les gardes locales
+  (`hidden`, `unshownRows`, `span`) disparaissent ; le dialogue offre les deux modes, dit le
+  rapprochement des colonnes, les créations, les refus et les abandons (US-3950, US-3970) ;
+- `copy.ts`, nouveau — les deux formes du presse-papiers et leur lecture (US-3980) ;
+- `row-selection.tsx` — la sélection d'une grille en lecture seule (US-3980) ;
+- `structure-rules.ts`, `structure-gestures.tsx`, `grid-keyboard.ts`, `dense-grid.tsx` — les
+  entrées « Copier », « Coller en insérant », « Coller en remplaçant », « Dupliquer », Ctrl+C et
+  Ctrl+D (US-3970, US-3980, US-4000) ;
+- `planning-grid.tsx`, `estimate-grid.tsx`, `remaining.tsx` et la grille du reste à engager — la
+  configuration du collage de chaque grille (US-3950, US-4010) ;
+- `i18n/format.ts`, `cell-values.ts` — inchangés ; leurs tests rejouent le corpus commun (US-3960).
+
+### Décisions
+
+1. **La requête dit ce que la grille montre, le service juge** (US-3950, #3339). Colonnes
+   affichées et lignes montrées voyagent dans `PastePreview`. *Écarté* : faire porter au collage les
+   genres que la grille lit, le service sautant les autres (première voie de #3339) — elle ne règle
+   ni le tri, ni la recherche, ni le repli ; *écarté* : rendre à l'aperçu les rangs écrits, que le
+   dialogue nommerait (seconde voie) — elle dit le dégât sans l'empêcher ; *écarté* : garder les
+   gardes du front — c'est d'elles que vient le bloquant.
+2. **Le service rapproche les en-têtes** (US-3970). Le front envoie les en-têtes affichés ; le
+   service les compare à la première ligne du bloc, avec ceux de l'export de la grille, et rend le
+   rapprochement. *Écarté* : le rapprochement dans le front — les en-têtes de l'export ont un sens
+   d'import que le back porte seul : une colonne « Rôle ou catégorie » pour deux champs, des jours
+   pour des heures, un libellé composé.
+3. **Une première ligne est lue comme des en-têtes** quand l'une de ses cellules au moins est un
+   en-tête connu — affiché, ou de l'export — et qu'aucune ne se lit comme un nombre ou une date ; la
+   comparaison ignore la casse et les espaces. L'aperçu le dit. *Écarté* : une case « la première
+   ligne porte des en-têtes » à chaque collage — une question de plus pour un cas que la règle
+   tranche. Seuls les en-têtes des colonnes affichées et ceux de l'export sont connus : l'en-tête
+   d'une colonne masquée est une colonne inconnue, ignorée et nommée.
+4. **Le service lit les cellules, dans la langue que la requête porte** (US-3960). C'est trancher
+   contre « l'API ne localise rien » (`access.yaml`, `language`) pour la seule lecture d'un collage :
+   le front ne peut pas lire une cellule avant de savoir sur quelle colonne elle tombe, ce que le
+   service décide (décision 2). Un corpus commun, `fixtures/entries.json` — un texte, une langue, un
+   genre de cellule, la valeur lue ou le refus —, est rejoué par les tests de la saisie du front
+   (`parsedEntry`) et par ceux de la lecture du back : deux lectures du même texte ne divergent pas
+   sans qu'un test le dise. *Écarté* : le front normalise les cellules avant l'envoi ; *écarté* : le
+   service lit la langue du compte — elle peut valoir « celle du navigateur », que seul le front
+   connaît.
+5. **Remplacer déborde en créant, sauf sous une lecture partielle** (US-3950 ; décision de l'auteur
+   du 2026-12-03, contre le Vérif lu à la lettre). Le genre créé reste celui de la ligne visée
+   (#2559). *Écarté* : refuser le débordement — MS Project crée.
+6. **Insérer crée le genre que la grille saisit** (US-3970 ; décision de l'auteur du 2026-12-03,
+   qui revient sur #2559 pour l'insertion) : des tâches dans `planning`, des lignes dans `estimate`
+   et `remaining`. Les créations passent par les fonctions de #2559 (`_creating`, `_creating_line`),
+   ancrées sur la ligne active au lieu du dernier nœud.
+7. **Le presse-papiers porte un texte tabulé et un tableau HTML** (US-3980). Le tableau, que les
+   tableurs préfèrent, porte en attribut la source — projet, révision, structure, nœuds — ; le
+   collage dans une grille la lit, un tableur l'ignore. Ctrl+C l'écrit à l'événement `copy`, le menu
+   par `navigator.clipboard`, qui demande un contexte sûr : sans lui, l'entrée le dit et nomme le
+   raccourci. *Écarté* : un type propre (`application/x-waterfall-rows`) — le menu ne l'écrit pas
+   dans tous les navigateurs ; *écarté* : une copie gardée par le service — un état pour un geste
+   qui n'écrit rien ; *écarté* : une copie en mémoire de la page — elle ne passe pas d'un onglet à
+   l'autre, d'une révision marquée à la révision en cours.
+8. **Le service copie les nœuds, de la source nommée** (US-3990). Le plan garde les identifiants,
+   non le contenu : l'aperçu et la confirmation lisent la source, et la confirmation rejuge. La
+   copie reprend les règles de la greffe d'EP-08 (`core/planning/grafting.py` : lignée nouvelle,
+   sans lotissement ni identifiant MS Project, liaisons internes) dans un module à elle : EP-30
+   retire la greffe (US-3120), et la copie ne s'écrit qu'après lui. *Écarté* : le front envoie le
+   contenu des lignes — il ne lit ni les lignes de devis du planning, ni les subordonnées repliées.
+9. **« Dupliquer » enchaîne `previewPaste` et `applyPaste`** (US-4000) : la source est la sélection,
+   la cible sa dernière ligne ; le front confirme sans dialogue quand `rejected` est vide. *Écarté* :
+   une opération `duplicateNodes` — un second chemin vers la même écriture, avec ses refus et ses
+   exemples, pour une requête de moins.
+10. **Le plan gardé ne change pas de table** : le mode, la grille, le rapprochement et la source
+    entrent dans son JSON. *Écarté* : des colonnes — une migration à chaîner avec celles d'EP-30
+    pour des valeurs que rien ne requête. Un plan vit une heure : ceux d'avant la livraison sont
+    refusés à leur confirmation, sans conversion.
+11. **Un onglet « par rôle », une fabrique** (US-4020, US-4030). *Écarté* : deux écritures voisines
+    dans les deux modules d'export, qui dupliquent déjà leurs aides.
+
+### Ordre de construction
+
+1. **Le contrat, puis le back du collage en remplaçant** (US-3950), et son front : `paste.ts`, le
+   dialogue, la configuration des grilles. Le bloquant #3339 se ferme là.
+2. **La lecture des cellules** (US-3960), après le contrat ; **les en-têtes et le mode insérer**
+   (US-3970), après US-3950.
+3. **Les deux exports** (US-4020 puis US-4030, qui partage sa fabrique), que rien n'attend : ils
+   partent avec le contrat.
+4. **La copie vers un tableur** (US-3980), puis **vers une grille** (US-3990), puis **« Dupliquer »**
+   (US-4000).
+5. **La grille du reste à engager** (US-4010), en dernier : elle reprend tout ce qui précède.
+
+**Ce que l'EPIC attend des EPIC en cours.** `epic/EP-31` se tire de `main` dès le premier lot :
+EP-08 est livré. Deux parts attendent, chacune, un EPIC dans `main`, que la branche reprend alors :
+
+- **EP-34** — les lots qui écrivent `grid-keyboard.ts`, `structure-gestures.tsx`, `dense-grid.tsx`
+  ou `row-selection.tsx` : le menu et les raccourcis d'US-3970, US-3980, US-4000. EP-34 réécrit ces
+  fichiers, et sa réponse des frères décalés (US-3910) sert l'insertion ;
+- **EP-30** — la copie de nœuds du back (US-3990), donc US-4000 et US-4010 : EP-30 retire la greffe
+  et son hook, et réécrit les grilles du devis propre d'un risque.
+
+Le reste — le contrat, le back et le front du collage en remplaçant, la lecture des cellules, le
+back de l'insertion, les exports — ne les attend pas. Les conflits avec EP-30 dans
+`estimate-grid.tsx`, `planning-grid.tsx`, `frontend/e2e/paste.spec.ts` et le contrat se règlent à
+la reprise de `main`.
+
+**Ce que le cadrage laisse ouvert, et que le lot tranche.** Le nom des trois codes et des champs,
+dans l'issue de contrat. La borne d'une copie — mille tâches et leurs lignes — et sa voie
+d'écriture, ligne à ligne ou par `INSERT … SELECT` comme `copying.py` : le lot mesure avant de
+choisir. Le rendu des valeurs copiées vers un tableur, nombre par nombre. La façon de masquer les
+lignes sans heures d'un onglet « par rôle », qu'Excel et LibreOffice doivent ouvrir de même.
 
 ---
 
