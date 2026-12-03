@@ -80,6 +80,7 @@
               search_code: { $ref: ../../../fixtures/api/projects_search_code.json }
               period: { $ref: ../../../fixtures/api/projects_period.json }
               with_created: { $ref: ../../../fixtures/api/projects_with_created.json }
+              planning_only: { $ref: ../../../fixtures/api/projects_planning_only.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404':
         description: >-

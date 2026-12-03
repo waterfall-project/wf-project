@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { forgetMessages } from "@/components/notices/message-history";
 import { account, accounts, grid, told, writes } from "@/test/accounts";
-import { type FakeAnswers, fakeClient, type Problem } from "@/test/fixtures";
+import { example, type FakeAnswers, fakeClient, type Problem } from "@/test/fixtures";
 
 // The address of a local account, entered in its cell as its names are (US-3600, #4492, FAR-08):
 // the server of Next as far as the screen needs it, the fake back answering with the examples.
@@ -109,11 +109,7 @@ describe("the address of a local account, in its cell", () => {
     ],
     [
       "an account that holds a permission the session does not (403 PERMISSION_MISSING, US-3560)",
-      {
-        code: "PERMISSION_MISSING",
-        status: 403,
-        params: { missing_permission: "access_roles.read" },
-      } satisfies Problem & { status: 403 },
+      example("user_email_outranking") as Problem & { status: 403 },
     ],
   ])(
     "tells %s in the region of the accounts, naming the cell, the address left as it was [US-3600]",
@@ -135,4 +131,21 @@ describe("the address of a local account, in its cell", () => {
       expect(within(grid()).getByText("lucas.petit@example.com")).toBeInTheDocument();
     },
   );
+
+  it("does not mark the cell refused for its value when the permission missing is users.write, lost in the course of the session, but tells the refusal in the region [US-3600]", async () => {
+    // The example of the contract, the permission it names being the one the session lost.
+    const lost = {
+      ...(example("user_email_outranking") as Problem & { status: 403 }),
+      params: { missing_permission: "users.write" },
+    } satisfies Problem & { status: 403 };
+    const client = serve({ "PATCH /users/{user_id}": { problem: lost } });
+    render(accounts());
+    cellOf("lucas.petit@example.com").focus();
+    await userEvent.keyboard("camille.martin@example.com{Enter}");
+    await screen.findByRole("alert");
+    expect(writes(client)).toHaveLength(1);
+    expect(
+      cellOf("lucas.petit@example.com").closest("td")?.getAttribute("aria-describedby"),
+    ).toBeNull();
+  });
 });

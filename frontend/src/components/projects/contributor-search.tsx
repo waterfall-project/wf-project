@@ -82,6 +82,25 @@ function moveFocus(
   (next < 0 ? field : all[next])?.focus();
 }
 
+/** What the status line says: a search under way, or what the answer found. */
+function status(
+  t: ReturnType<typeof useTranslations<"projectLists.contributors">>,
+  asking: boolean,
+  current: Outcome<Candidates> | undefined,
+  counts: { readonly found: number; readonly total: number; readonly more: boolean },
+): string | null {
+  if (asking) {
+    return t("searchAsking");
+  }
+  if (current?.kind !== "done") {
+    return null;
+  }
+  if (counts.found > 0) {
+    return t("searchFound", { count: counts.found });
+  }
+  return counts.total > 0 || counts.more ? t("searchNoOther") : t("searchNone");
+}
+
 /**
  * The search of the accounts to inscribe. `taken` is the list the dialog holds, whose accounts are
  * not proposed; `inscribe` adds one found, with its capacity; `busy`, the list being sent, the
@@ -119,6 +138,22 @@ export function ContributorSearch({
     },
     [],
   );
+
+  // The list being sent, a search armed and not yet asked is dropped: the field is read-only and
+  // nothing may be asked meanwhile (#5513). The text stays, its answer is not applied; the state
+  // is adjusted in the render, not in an effect (react.dev, « storing information from previous
+  // renders »).
+  // Should the sending fail and the dialog stay open, the text stays in the field with no search
+  // nor status: typing it again asks anew (accepted, no automatic relaunch).
+  if (busy && asking) {
+    setAsking(false);
+  }
+  useEffect(() => {
+    if (busy) {
+      latest.current = "";
+      clearTimeout(timer.current);
+    }
+  }, [busy]);
 
   const type = (typed: string) => {
     const searched = typed.trim();
@@ -184,15 +219,7 @@ export function ContributorSearch({
         {t("searchHint")}
       </p>
       <p role="status" aria-live="polite" className="text-sm text-muted-foreground empty:sr-only">
-        {asking
-          ? t("searchAsking")
-          : current?.kind !== "done"
-            ? null
-            : items.length > 0
-              ? t("searchFound", { count: items.length })
-              : total > 0 || more
-                ? t("searchNoOther")
-                : t("searchNone")}
+        {status(t, asking, current, { found: items.length, total, more })}
       </p>
       {current === undefined || current.kind === "done" ? null : (
         <OutcomeNotice

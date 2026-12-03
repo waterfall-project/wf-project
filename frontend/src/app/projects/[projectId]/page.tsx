@@ -154,7 +154,9 @@ function leadToFirstFunction(
  * The revisions the screen of a project goes on with — none for a project that has none —, or the
  * way out of it: to the first function the session reads when it may not list the revisions (the
  * service refuses them, 404, to a session that reads none of the revisions, the planning, the
- * estimate nor the remaining, US-3520), to the revision the project opens on, or to the revisions.
+ * estimate nor the remaining, US-3520) or when it lists them without reading any function of a
+ * revision (the revision would lead to a planning it may not read), to the revision the project
+ * opens on, or to the revisions.
  */
 async function leadAway(
   address: ProjectAddress,

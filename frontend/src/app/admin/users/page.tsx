@@ -60,7 +60,7 @@ import { CONTRACT_ADDRESS, readGridQuery } from "@/components/grid/query";
 import { identifierOf } from "@/components/reference/address";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { type PageSearchParams, pageSearch } from "@/navigation/context";
+import { type PageSearchParams, pageSearch, type SearchParameters } from "@/navigation/context";
 import { OFFSET_PARAMETER, offsetOf } from "@/navigation/pages";
 import { type Account, requestSession } from "@/session/request";
 
@@ -118,6 +118,14 @@ function mayAttach(session: Account | undefined): boolean {
   return session?.permissions.includes("resource_settings.read") === true;
 }
 
+/**
+ * The node the address names, for a session that reads the nodes alone: without
+ * `resource_settings.read` the filter is not offered, and an address that names one is ignored.
+ */
+function readOrgNode(search: SearchParameters, attachable: boolean): string | undefined {
+  return attachable ? identifierOf(search, ORG_NODE) : undefined;
+}
+
 /** Render the accounts of the page the address asks for. */
 export default async function UsersPage({
   searchParams,
@@ -142,12 +150,12 @@ export default async function UsersPage({
     preferences?.page_size,
   );
   const origins = readValues(search, ORIGINS, USER_ORIGINS);
-  const orgNode = identifierOf(search, ORG_NODE);
+  const attachable = mayAttach(session);
+  const orgNode = readOrgNode(search, attachable);
   const active = readAccountState(search);
   const withoutRole = readWithoutRole(search);
   const audit = readAuditFilters(search);
   const editable = platformOffer(session?.permissions, "users") !== undefined;
-  const attachable = mayAttach(session);
   const offset = offsetOf(search.get(OFFSET_PARAMETER));
   // The roles the address names among those the server gives: an identifier of none is not asked.
   const roles = await readRoles();
