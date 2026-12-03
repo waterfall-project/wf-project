@@ -32,7 +32,8 @@ recalculation never locks a project: the opening, which may hold the lock of its
 waits for the reference, is never awaited by it.
 
 The own estimates of the risks and their bases are not replayed: the main structure, replayed,
-puts them out of date, and their update redates and prices them (#5083, US-3090/L4).
+puts them out of date, and their update redates and prices them (#5083, US-3090/L4). Nor are they
+judged by the guard: their update refuses a task left without an hour, naming it.
 
 Filled by US-1390/L2; US-3320 prices again every task of the structures it replays (BCH-07).
 """
@@ -72,11 +73,14 @@ def tasks_left_idle(session: Session, change: CalendarChange) -> tuple[IdleProje
     """Name the projects whose task of a current revision the change would leave without an hour.
 
     Only a default calendar without an hour in its week leaves one so, here: the projects are
-    named by their label and their code, null without one, in the order of their label.
+    named by their label and their code, null without one, in the order of their label. The tasks
+    judged are those of the structures the change replays: an own estimate not consumed and its base
+    are left out, as the recalculation leaves them, and their update refuses, the task named (#5083).
     """
     if not change.default or sum(change.weekly_hours.values()) > 0:
         return ()
-    structures = {each.structure_id for each in current_structures(session, lock=False)}
+    replayed = current_structures(session, lock=False, own_estimates=False)
+    structures = {each.structure_id for each in replayed}
     if not structures:
         return ()
     tasks: dict[UUID, list[UUID]] = {}

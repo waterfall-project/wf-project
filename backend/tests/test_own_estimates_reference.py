@@ -18,12 +18,12 @@ from uuid import UUID
 
 import pytest
 from amendments_support import opened_amendment
-from estimate_support import YEAR, Costing, Lines, costing
+from estimate_support import YEAR, Costing, Lines, add_role, costing
 from installed_reference import holding
 from nodes_support import mark
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
-from risk_own_estimate_support import consumed, declared, figures, rebased, state
+from risk_own_estimate_support import consumed, declared, figures, rebased, refusal, state
 from risks_support import Costed, costed
 from sqlalchemy import select
 
@@ -414,6 +414,77 @@ def test_the_base_of_an_own_estimate_is_not_replayed_the_base_of_an_amendment_is
     assert {name for name in held if after[name] == before[name]} == {"own", "own base"}
     replayed = {after[name][0] for name in ("main", "amendment", "amendment base")}
     assert replayed == {after["main"][0]}
+
+
+# --- The guard of the tasks left without an hour -------------------------------------------------
+
+
+def emptied(api: ContractClient, headers: dict[str, str], calendar: str) -> Any:
+    """Empty a calendar of its hours, every day at zero; give the answer."""
+    found = api.get(f"{CALENDARS}?include_inactive=true", headers=headers).json()["items"]
+    read = next(each for each in found if each["calendar_id"] == calendar)
+    sent = {
+        "label": read["label"],
+        "weekly_hours": dict.fromkeys(DAYS, "0"),
+        "lock_version": read["lock_version"],
+    }
+    return api.patch(f"{CALENDARS}/{calendar}", headers=headers, json=sent)
+
+
+def welding(api: ContractClient, project: Costed, risk: Declared | None) -> UUID:
+    """Give a role a calendar of its own, and a line of it to a task: of an own estimate, or main.
+
+    Under a task the own estimate of ``risk`` adds, or, without a risk, under the study of the main
+    structure. The role is the only one of its task: its calendar emptied leaves the task idle.
+    """
+    role = add_role(project.stage.database, "SOUD", (8, 8, 8, 8, 8, 0, 0))
+    line = {"label": "Soudure", "quantity": "1", "resource_role_id": str(role), "hours": "4"}
+    if risk is None:
+        Lines(project.tree).made(str(project.tasks["Étude"]), **line)
+    else:
+        Lines(risk.own).made(risk.own.made("Poste de soudure", task=TWO_DAYS), **line)
+    return role
+
+
+@pytest.mark.requirement("WF-PLA-0010-A")
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_the_guard_leaves_an_own_estimate_to_its_update_which_refuses_its_task_left_idle(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # The calendar of a role emptied leaves without an hour a task of an own estimate not consumed,
+    # which the change does not replay: the guard does not judge it, and the change goes through;
+    # the own estimate, out of date, refuses its update, the task named (#5083, US-3090/L4).
+    risk = declared(api, project, "Soudure à reprendre")
+    role = welding(api, project, risk)
+    changing = settings_writer(project, realm)
+    answer = emptied(api, changing, calendar_of(api, changing, role=role))
+    assert answer.status_code == 200, answer.text
+    assert own_state(api, project, risk)[1] is False
+    status, code, params = refusal(rebased(api, project, risk.structure_id))
+    assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
+    assert [each["label"] for each in params["tasks"]] == ["Poste de soudure"]
+    assert [each["resource_role_id"] for each in params["resource_roles"]] == [str(role)]
+
+
+@pytest.mark.parametrize("held", ["main", "consumed"])
+@pytest.mark.requirement("WF-PLA-0010-A")
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_the_guard_still_refuses_a_task_of_the_main_structure_or_of_a_consumed_own_estimate(
+    api: ContractClient, project: Costed, realm: TestRealm, held: str
+) -> None:
+    # The same calendar emptied, the task idle in the main structure, or in an own estimate
+    # consumed, which the change replays: refused, the project named (WF-ADM-0110).
+    risk = None if held == "main" else declared(api, project, "Soudure à reprendre")
+    role = welding(api, project, risk)
+    if risk is not None:
+        consumed(project, risk)
+    changing = settings_writer(project, realm)
+    status, code, params = refusal(emptied(api, changing, calendar_of(api, changing, role=role)))
+    assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
+    named = project.stage.project
+    assert params["projects"] == [
+        {"project_label": named["label"], "project_code": named.get("code")}
+    ]
 
 
 # --- What this story leaves as it is -------------------------------------------------------------
