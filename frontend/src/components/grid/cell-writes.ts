@@ -24,10 +24,10 @@
  * refusal leaves the row as it was, and is told as every screen tells one (`OutcomeNotice`) — a
  * session lost among them, which leads to the sign-in page and back to the screen (WF-SEC-0020) —,
  * the cell it refused named with it, which the grid marks and has it describe (EP-14/L44d). A
- * refusal by field is told by the reason of its field (`byField`, #817.1), and only a refusal of the
- * value marks the cell: the API out of reach, a version gone stale or a session lost say nothing of
- * what was entered (#819.2). A value the row answered already holds writes nothing (#819.8). Each
- * write is told the screen (`writing`), whose gestures wait for it (#1224).
+ * refusal by field is told by the reason of its field (`byField`, #817.1), and only a refusal of
+ * the value marks the cell: the API out of reach, a version gone stale or a session lost say
+ * nothing of what was entered (#819.2). A value the row answered already holds writes nothing
+ * (#819.8). Each write is told the screen (`writing`), whose gestures wait for it (#1224).
  *
  * A cell keeps the raw value of its last write under way (`latest`), which an entry of it starts
  * from and is judged against, and counts its writes under way: written twice before the first
