@@ -54,6 +54,7 @@ def test_a_plan_names_the_columns_of_the_facet_a_block_fills_and_reads_no_header
 def test_the_plan_keeps_what_the_grid_showed_in_its_json(tree: Tree, stage: Scene) -> None:
     task = tree.made("Étude")
     sent = block(
+        tree,
         task["node_id"],
         "duration",
         [["3 j"]],
@@ -79,6 +80,12 @@ def test_the_plan_keeps_what_the_grid_showed_in_its_json(tree: Tree, stage: Scen
         "source": None,
     }
     assert rows["columns"] == [{"column": "duration", "header": None, "ignored": None}]
+    # The columns and the rows shown, and the reading, which a plan without them predates (#5614).
+    assert rows["shown_columns"] == [
+        {"column": "duration", "header": "Duration"},
+        {"column": "label", "header": "Name"},
+    ]
+    assert (rows["target_rows"], rows["partial_reading"]) == ([task["node_id"]], True)
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
@@ -100,7 +107,7 @@ def test_a_paste_in_inserting_or_of_copied_rows_is_refused_until_served(
         "node_ids": [task["node_id"]],
     }
     shown = {key: copy if value == "copy" else value for key, value in asked.items()}
-    answer = _preview(tree, block(task["node_id"], "label", [["Étude amont"]], **shown))
+    answer = _preview(tree, block(tree, task["node_id"], "label", [["Étude amont"]], **shown))
     assert answer.json()["code"] == "VALIDATION_FAILED"
     assert faults(answer) == [(pointer, "FIELD_NOT_ACCEPTED", {}) for pointer in pointers]
     assert plans(stage) == []
@@ -118,7 +125,13 @@ def test_a_block_without_what_its_grid_shows_is_refused(tree: Tree) -> None:
 
 @pytest.mark.requirement("WF-IHM-0050-A")
 def test_the_columns_a_block_fills_are_as_many_as_its_widest_row() -> None:
-    matching = matched(("label", "description", "duration"), (("a",), ("b", "c")))
+    shown = PasteShown(
+        "replace",
+        "planning",
+        "fr",
+        tuple(ShownColumn(each, each) for each in ("label", "description", "duration")),
+    )
+    matching = matched(shown, "label", ("label", "description", "duration"), (("a",), ("b", "c")))
     assert matching.headers is False
     assert matching.columns == (MatchedColumn("label"), MatchedColumn("description"))
     assert (matching.dropped_links, matching.dropped_provisions) == (0, 0)
@@ -129,7 +142,7 @@ def test_what_the_plan_keeps_names_the_rows_copied() -> None:
     revision, structure, node = uuid4(), uuid4(), uuid4()
     copied = CopiedRows(revision, structure, (node,))
     shown = PasteShown("insert", "planning", "fr", SHOWN.columns, source=copied)
-    kept = told(shown, matched(("label",), (("a",),)))
+    kept = told(shown, matched(shown, "label", ("label",), (("a",),)))
     assert kept["source"] == {
         "revision_id": str(revision),
         "structure_id": str(structure),

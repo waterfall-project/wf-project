@@ -12,7 +12,7 @@ from waterfall.core.planning.tree import LINE, TASK
 from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection
 
     from waterfall.core.history.interface import NodeColumn
 
@@ -79,10 +79,3 @@ def refuse_written(written: set[str], permissions: Collection[str]) -> None:
     for permission, needed in asked:
         if needed and permission not in permissions:
             raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": permission})
-
-
-def given_cells(
-    columns: tuple[NodeColumn, ...], cells: Sequence[str]
-) -> tuple[tuple[NodeColumn, str], ...]:
-    """Give the cells of a row of a block that hold a text, with the column each falls on."""
-    return tuple((columns[at], text) for at, text in enumerate(cells) if text.strip())

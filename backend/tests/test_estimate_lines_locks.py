@@ -129,7 +129,7 @@ def test_a_write_of_a_line_waits_for_a_change_of_a_nature_before_it_locks_its_st
         previewed = tree.api.post(
             f"{tree.path}/nodes/paste-preview",
             headers=stage.manager.headers,
-            json=block(node["node_id"], "label", [["Fils"]]),
+            json=block(tree, node["node_id"], "label", [["Fils"]]),
         )
         assert previewed.status_code == 200, previewed.text
         plan = previewed.json()

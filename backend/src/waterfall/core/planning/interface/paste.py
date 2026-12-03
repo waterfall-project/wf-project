@@ -2,26 +2,31 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The paste of a block of cells into the planning: its plan previewed, then applied.
 
-``previewPaste`` judges each cell of the block on the facet task in the order of ``NodeColumn``, by
-the very functions of the entry of a cell (``judge_cell``), and keeps the plan with the counter of
-the structure (``history.keep_plan``); ``applyPaste`` reads the plan again, refuses a structure that
-moved (412), judges again and writes the rows accepted in one operation and one entry of the history
-(EP-06, "L'historique annulable et le collage").
+``previewPaste`` judges each cell of the block against what its grid shows, by the very functions
+of the entry of a cell (``judge_cell``), and keeps the plan with the counter of the structure
+(``history.keep_plan``); ``applyPaste`` reads the plan again, refuses a structure that moved (412),
+judges again and writes the rows accepted in one operation and one entry of the history (EP-06,
+"L'historique annulable et le collage").
 
-The block fills, from the targeted column, the columns of the facet task — ``label`` to
-``work_breakdown`` —, each row writing the node at the same distance below the targeted one, in the
-order of the plan; a row falling past the last node creates one (below). An empty cell writes
-nothing. A cell is refused by its reason, named by its row and its column: a computed value
-(``COMPUTED_VALUE``), a column that no write carries — the dates of start and completion, which
-only the Kanban writes, and the predecessors, which ``setPredecessors`` writes
-(``FIELD_NOT_ACCEPTED``) —, a value that is no number, no date, no mode, no element of the work
-breakdown, and what the entry of a cell refuses (a non-working day, a summary's dates, an
-attachment already borne). A row one of whose cells is refused is refused whole.
+In replacing, the block fills, from the active cell, the columns its grid shows, in their order on
+the screen (``paste_matching``), never one the grid hides, nor in the order of ``NodeColumn``
+(#200); each row writes the node of the rows shown at the same distance from the active row, in the
+order shown (``PasteShown.rows``), never a node the grid does not show — of another kind, folded,
+set aside by a search or a filter (#3339). An empty cell writes nothing, and a column no write of
+a paste carries — the dates of start and completion, which only the Kanban writes, and the
+predecessors, which ``setPredecessors`` writes — is set aside and named, refusing no row. A cell is
+refused by its reason, named by its row and its column: a computed value (``COMPUTED_VALUE``), a
+column its node does not bear (``FIELD_NOT_ACCEPTED``), a value that is no number, no date, no
+mode, no element of the work breakdown, and what the entry of a cell refuses (a non-working day, a
+summary's dates, an attachment already borne). A row one of whose cells is refused is refused whole.
+The refusals follow the rows of the block, then its columns.
 
-A row of the block past the last node of the structure, in the order of the plan, creates a node
-(#2559) of the kind of the node the block is aimed at: a sibling of that last node — the anchor,
-whether its own row is written or refused —, under the same parent, ranked after it in the order
-of the block. A task is created by the function of the creation of ``createNode``
+A row of the block past the rows shown creates a node at the end of the structure (#2559, kept by
+the author on 2026-12-03), unless the reading is partial — a sort, a search, a filter —: its end
+is not on the screen, and the row is refused alone (``PASTE_ROW_NOT_SHOWN``). The node created is
+of the kind of the node the block is aimed at: a sibling of the last node of the structure — the
+anchor, whether its own row is written or refused —, under the same parent, ranked after it in the
+order of the block. A task is created by the function of the creation of ``createNode``
 (``judge_creation``), which refuses a parent that is a milestone (``MILESTONE_HAS_NO_SUBTASK``, the
 milestone named, #1772). Its label is required (``VALIDATION_FAILED`` on ``label``). Its other cells
 take first the values of a creation — an automatic task of a day, without predecessor
@@ -30,15 +35,15 @@ whether it creates, and the node it creates; the confirmation creates them in it
 its entry of the history has none of them before: undone, they are deleted, redone, created again,
 as those of ``createNode``.
 
-The columns of a line of another kind than the task — the estimate line's, EP-07 — follow the
-label in the order of ``NodeColumn``: the hooks of its kind judge its cells (``judge_cell``) by the
-very functions of the entry of a cell, and write them (``write_cell``), or create the line
-(``write_line_node``, the hook ``create``). A cell on a column the node does not bear is refused
-(``FIELD_NOT_ACCEPTED``); on the main structure, every non-empty cell of a line of a completed
-task is refused (``STATE_FORBIDS_OPERATION``, ``task_not_completed``, #1767), a line created under
-one too. A row for a line is judged on the base and on the rows accepted before it under the same
-task: the entries of those rows are handed to the hook (``CellsPasted.earlier``), so that the
-preview and the confirmation reach the same verdict.
+A row on a node of another kind than the task — the estimate line, EP-07 — is judged by the hooks
+of its kind (``judge_cell``), by the very functions of the entry of a cell, and written by them
+(``write_cell``), or creates the line (``write_line_node``, the hook ``create``). A cell on a
+column the node does not bear is refused (``FIELD_NOT_ACCEPTED``); on the main structure, every
+non-empty cell of a line of a completed task is refused (``STATE_FORBIDS_OPERATION``,
+``task_not_completed``, #1767), a line created under one too. A row for a line is judged on the
+base and on the rows accepted before it under the same task: the entries of those rows are handed
+to the hook (``CellsPasted.earlier``), so that the preview and the confirmation reach the same
+verdict.
 
 A paste is asked for by whoever may write one at least of the three grids (#2601), but the columns
 of a task's own are the planning's (#2775): a block one of whose rows writes a cell of a task — any
@@ -51,18 +56,15 @@ Kanban's ``setTaskProgress`` writes them — are the remaining to commit's (#280
 for ``remaining.write`` instead, and a block that writes both kinds asks for both, the planning's
 named first when neither is held.
 
-The block comes with what its grid shows (``PasteShown``, US-3950/L1): the plan keeps it in its JSON
-and tells the columns the block fills (``PasteMatching``); the block still fills the facet's
-columns, and a paste in inserting or of copied rows is refused until its lot (``paste_matching``).
+The plan keeps what the grid showed in its JSON and tells the columns the block fills
+(``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). A paste
+in inserting or of copied rows is refused until its lot (``paste_matching``).
 
 Declared by US-1380/L1; filled by US-1450/L2, L5; the lines by US-1560/L1; the permission of the
-columns of a task by US-1570/L7.
+columns of a task by US-1570/L7; what the grid shows by US-3950/L1, L2.
 """
 
-import re
 from dataclasses import dataclass, field
-from datetime import date
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
@@ -84,7 +86,6 @@ from waterfall.core.planning.interface.lines import (
 from waterfall.core.planning.interface.nodes import (
     Defaults,
     Ground,
-    InstantSent,
     NodeCreation,
     TaskEntry,
     apply_cell,
@@ -96,28 +97,31 @@ from waterfall.core.planning.interface.nodes import (
     write_cell,
     write_creation,
 )
+from waterfall.core.planning.paste_cells import CellFault, items_by_label, read_cell
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
-    TASK_COLUMNS,
-    given_cells,
     own_columns,
     refuse_written,
 )
-from waterfall.core.planning.paste_matching import matched, refuse_unserved, told
+from waterfall.core.planning.paste_matching import (
+    filled,
+    kept_columns,
+    matched,
+    refuse_unserved,
+    refuse_untold,
+    told,
+)
 from waterfall.core.planning.rescheduling import Named
-from waterfall.core.planning.scheduling import Duration
 from waterfall.core.planning.shaping import stamp
-from waterfall.core.planning.tables import DURATION_UNITS, Node
+from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tree import TASK, Tree, read_tree
 from waterfall.core.planning.views import COMPLETED, state_of
 from waterfall.core.planning.writing import NodesWritten, facts_of, judge_revision, writing
-from waterfall.core.projects.interface import work_breakdown_items
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
     VALIDATION_FAILED,
-    FieldError,
     NotFoundError,
     PreconditionFailedError,
     UnprocessableError,
@@ -125,7 +129,8 @@ from waterfall.platform.errors import (
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping, Sequence
+    from datetime import date
 
     from sqlalchemy.orm import Session
 
@@ -141,19 +146,9 @@ if TYPE_CHECKING:
     from waterfall.core.revisions.interface import StructureFacts
     from waterfall.platform.audit import Act
 
-COMPUTED_VALUE = "COMPUTED_VALUE"
 FIELD_NOT_ACCEPTED = "FIELD_NOT_ACCEPTED"
-PASTE_TOO_WIDE = "PASTE_TOO_WIDE"
 PASTE_TARGET_REMOVED = "PASTE_TARGET_REMOVED"
-NUMBER_INVALID = "NUMBER_INVALID"
-DATE_INVALID = "DATE_INVALID"
-VALUE_TOO_LONG = "VALUE_TOO_LONG"
-UNKNOWN_WORK_BREAKDOWN_ITEM = "UNKNOWN_WORK_BREAKDOWN_ITEM"
-LABEL_LENGTH = 300
-# The columns the server computes for a task; those that no write of the facet carries.
-COMPUTED = frozenset({"physical_progress", "total_float", "is_critical"})
-NOT_CARRIED = frozenset({"started_on", "completed_on", "predecessors"})
-MODES = ("automatic", "manual")
+PASTE_ROW_NOT_SHOWN = "PASTE_ROW_NOT_SHOWN"
 # The column that holds the property of the entry a pointer of a refusal designates.
 COLUMN_OF: dict[str, NodeColumn] = {
     "label": "label",
@@ -165,8 +160,6 @@ COLUMN_OF: dict[str, NodeColumn] = {
     "work_package_id": "work_breakdown",
     "order_item_id": "work_breakdown",
 }
-DURATION = re.compile(r"([0-9]+(?:[.,][0-9]+)?)\s*([a-z]+)?")
-DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,14 +232,6 @@ class _Row:
 
 
 @dataclass(frozen=True, slots=True)
-class _Fault:
-    """Why a cell is refused, before the entry of a cell judges what it sends."""
-
-    code: str
-    params: Mapping[str, Any]
-
-
-@dataclass(frozen=True, slots=True)
 class _Outcome:
     """A row judged: what it sends and how the entry of a cell judged it, or why it is refused.
 
@@ -268,9 +253,11 @@ class _Board:
 
     The ground the rows accepted before leave (``traced``), the elements of the work breakdown by
     label, the structure, act and planning start a task is created at, and the node a row past the
-    last node is created after: the anchor, then the task the row before created; and the node the
-    block is aimed at, whose kind is the kind of what the block creates. ``defaults`` are the
-    default calendar and the constants of the units, read once for the whole block (#2605).
+    rows shown is created after: the anchor, the last node of the structure, then the node the row
+    before created; and the node the block is aimed at, whose kind is the kind of what the block
+    creates. ``defaults`` are the default calendar and the constants of the units, read once for
+    the whole block (#2605); ``columns`` those of the grid the block fills, in its order, which
+    orders the refusals.
     """
 
     ground: Ground
@@ -279,6 +266,7 @@ class _Board:
     after: UUID
     target: UUID
     defaults: Defaults
+    columns: tuple[NodeColumn, ...]
     lines: dict[UUID, dict[UUID, object]] = field(default_factory=dict[UUID, dict[UUID, object]])
 
 
@@ -298,80 +286,27 @@ def _author(writer: Writer) -> UUID:
     return writer.act.author
 
 
-def _duration(text: str, unit: str) -> Duration | _Fault:
-    """Read a duration: a number, then its unit if it names one, the task's own by default."""
-    found = DURATION.fullmatch(text)
-    if found is None:
-        return _Fault(NUMBER_INVALID, {})
-    named = found.group(2) or unit
-    if named not in DURATION_UNITS:
-        return _Fault(VALIDATION_FAILED, {})
-    return Duration(Decimal(found.group(1).replace(",", ".")), named)
-
-
-def _day(text: str) -> InstantSent | _Fault:
-    """Read a day written ``YYYY-MM-DD``; the hours are the calendar's to complete."""
-    if DAY.fullmatch(text) is not None:
-        try:
-            return InstantSent(date.fromisoformat(text))
-        except ValueError:
-            pass
-    return _Fault(DATE_INVALID, {})
-
-
-def _plain(column: NodeColumn, text: str) -> dict[str, Any] | _Fault | None:
-    """Read the cell of a column of text: the label, the description, the mode; none for another."""
-    if column == "label":
-        if len(text) > LABEL_LENGTH:
-            return _Fault(VALUE_TOO_LONG, {"max_length": LABEL_LENGTH})
-        return {"label": text}
-    if column == "description":
-        return {"description": text}
-    if column == "scheduling_mode":
-        if text.lower() not in MODES:
-            return _Fault(VALIDATION_FAILED, {})
-        return {"scheduling_mode": text.lower()}
-    return None
-
-
-def _read(
-    column: NodeColumn, text: str, unit: str, items: Mapping[str, list[WorkBreakdownItem]]
-) -> dict[str, Any] | _Fault:
-    """Read the cell of a column into what the entry of a cell sends, or say why it is refused."""
-    if column not in TASK_COLUMNS or column in NOT_CARRIED:
-        return _Fault(FIELD_NOT_ACCEPTED, {})
-    if column in COMPUTED:
-        return _Fault(COMPUTED_VALUE, {})
-    plain = _plain(column, text)
-    if plain is not None:
-        return plain
-    if column == "work_breakdown":
-        found = items.get(text, [])
-        if len(found) != 1:
-            return _Fault(UNKNOWN_WORK_BREAKDOWN_ITEM, {})
-        return {f"{found[0].kind}_id": found[0].item_id}
-    read = _duration(text, unit) if column == "duration" else _day(text)
-    return read if isinstance(read, _Fault) else {column: read}
-
-
-def _items(session: Session, project_id: UUID) -> dict[str, list[WorkBreakdownItem]]:
-    """Give the elements of the work breakdown not marked deleted, by label."""
-    named: dict[str, list[WorkBreakdownItem]] = {}
-    for item in work_breakdown_items(session, project_id).values():
-        if not item.deleted:
-            named.setdefault(item.label, []).append(item)
-    return named
-
-
 def _entry(sent: dict[str, Any]) -> TaskEntry:
     """Give the entry of a cell that a row sends: what it names, ``sent`` naming it."""
     return TaskEntry(**sent, sent=frozenset(sent))
 
 
-def _order(refusal: PasteRefusal) -> tuple[int, int]:
-    """Order the refusals by the row of the block, then by the column; a whole row first."""
-    column = -1 if refusal.column is None else ALL_COLUMNS.index(refusal.column)
-    return refusal.row, column
+def _ordered(refusals: Iterable[PasteRefusal], columns: Sequence[NodeColumn]) -> list[PasteRefusal]:
+    """Order refusals by the row of the block, then by the column of the block they fall on.
+
+    A whole row first, then a column the block does not fill — the label a row that creates
+    requires —, then the columns of the block in its order, that of the grid on the screen.
+    """
+
+    def place(refusal: PasteRefusal) -> tuple[int, int, int]:
+        column = refusal.column
+        if column is None:
+            return refusal.row, 0, 0
+        if column not in columns:
+            return refusal.row, 1, ALL_COLUMNS.index(column)
+        return refusal.row, 2, columns.index(column)
+
+    return sorted(refusals, key=place)
 
 
 def _mapped(row: int, refused: UnprocessableError) -> list[PasteRefusal]:
@@ -391,8 +326,8 @@ def _cells(
     sent: dict[str, Any] = {}
     refusals: list[PasteRefusal] = []
     for column, text in row.cells:
-        read = _read(column, text, unit, items)
-        if isinstance(read, _Fault):
+        read = read_cell(column, text, unit, items)
+        if isinstance(read, CellFault):
             refusals.append(PasteRefusal(row.row, column, read.code, read.params))
         else:
             sent.update(read)
@@ -448,7 +383,7 @@ def _judged_line(board: _Board, row: _Row) -> _Outcome:
     if node.parent_id is None:
         return _Outcome(None, None, (PasteRefusal(row.row, None, FIELD_NOT_ACCEPTED, {}),))
     judged, refusals = _line_cells(board, (node.kind, row.node_id, node.parent_id), row)
-    refusals.sort(key=_order)
+    refusals = _ordered(refusals, board.columns)
     if not refusals and judged is not None:
         board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
     return _Outcome(None, None, tuple(refusals), cells=None if refusals else judged)
@@ -501,7 +436,7 @@ def _creating_line(board: _Board, row: _Row, kind: str) -> _Outcome:
     if all(column != "label" for column, _ in row.cells):
         refusals.append(PasteRefusal(row.row, "label", VALIDATION_FAILED, {}))
     if refusals or placed is None:
-        return _Outcome(None, None, tuple(sorted(refusals, key=_order)))
+        return _Outcome(None, None, tuple(_ordered(refusals, board.columns)))
     board.ground, board.after = _traced_line(board.ground, board.held, placed), row.node_id
     if judged is not None:
         board.lines.setdefault(placed.parent_id, {})[row.node_id] = judged.entry
@@ -526,7 +461,7 @@ def _judged(board: _Board, row: _Row) -> _Outcome:
             judged = judge_cell(ground, row.node_id, entry, board.defaults)
         except UnprocessableError as refused:
             refusals += _mapped(row.row, refused)
-    refusals.sort(key=_order)
+    refusals = _ordered(refusals, board.columns)
     return _Outcome(entry, None if refusals else judged, tuple(refusals))
 
 
@@ -547,7 +482,7 @@ def _creating(board: _Board, row: _Row) -> _Outcome:
     if label is None:
         if all(each.column != "label" for each in refusals):
             refusals.append(PasteRefusal(row.row, "label", VALIDATION_FAILED, {}))
-        return _Outcome(None, None, tuple(sorted(refusals, key=_order)))
+        return _Outcome(None, None, tuple(_ordered(refusals, board.columns)))
     parent = board.ground.tree.nodes[board.after].parent_id
     creation = NodeCreation(
         parent_id=parent, after_node_id=board.after, after_given=True, task=TaskEntry(label=label)
@@ -556,7 +491,7 @@ def _creating(board: _Board, row: _Row) -> _Outcome:
         created = judge_creation(board.ground, creation, row.node_id, board.defaults)
     except UnprocessableError as refused:
         refusals += _mapped(row.row, refused)
-        return _Outcome(None, None, tuple(sorted(refusals, key=_order)))
+        return _Outcome(None, None, tuple(_ordered(refusals, board.columns)))
     ground = traced_creation(board.ground, board.held, created)
     entry = _entry(sent) if sent else None
     judged = None
@@ -566,7 +501,7 @@ def _creating(board: _Board, row: _Row) -> _Outcome:
         except UnprocessableError as refused:
             refusals += _mapped(row.row, refused)
     if refusals:
-        return _Outcome(entry, None, tuple(sorted(refusals, key=_order)))
+        return _Outcome(entry, None, tuple(_ordered(refusals, board.columns)))
     if entry is not None and judged is not None:
         apply_cell(ground.tree.tasks[row.node_id], entry, judged)
     board.ground, board.after = ground, row.node_id
@@ -629,13 +564,48 @@ def _decoded(kept: JsonValue) -> tuple[list[_Row], list[PasteRefusal]]:
     return rows, rejected
 
 
-def _row_at(
-    tree_order: list[UUID], at: int, index: int, given: tuple[tuple[NodeColumn, str], ...]
-) -> _Row:
-    """Give the row of the block at a place in the order of the plan; past its end, one creating."""
-    if at < len(tree_order):
-        return _Row(index, tree_order[at], given)
-    return _Row(index, new_id(), given, creates=True)
+def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
+    """Give the nodes the rows of a block write, in their order: the rows shown from the active one.
+
+    The active row first, whether the grid names it so or not; a node a differential removes,
+    shown read-only, is skipped without refusal, the next row shown taking its place (#1278); a node
+    named twice is written once. A
+    node the structure does not hold is unknown (404): the grid read another structure, or an
+    older one.
+    """
+    rows = [block.target_node_id]
+    for each in block.shown.rows:
+        if each in rows or each in block.removed:
+            continue
+        if each not in tree.nodes:
+            raise NotFoundError(NOT_FOUND)
+        rows.append(each)
+    return rows
+
+
+def _placed(
+    block: PasteBlock, matching: PasteMatching, shown: list[UUID]
+) -> tuple[list[_Row], list[PasteRefusal]]:
+    """Give the rows of a block that write something, each on its node, and those refused at once.
+
+    A row writes the row shown at the same distance from the active row; past the rows shown, it
+    creates a node at the end of the structure, under the identifier the plan keeps for it, unless
+    the reading is partial: refused then, alone (``PASTE_ROW_NOT_SHOWN``). A row without any cell
+    to write is none of them.
+    """
+    rows: list[_Row] = []
+    refused: list[PasteRefusal] = []
+    for index, cells in enumerate(block.rows):
+        given = filled(matching, cells)
+        if not given:
+            continue
+        if index < len(shown):
+            rows.append(_Row(index, shown[index], given))
+        elif block.shown.partial:
+            refused.append(PasteRefusal(index, None, PASTE_ROW_NOT_SHOWN, {}))
+        else:
+            rows.append(_Row(index, new_id(), given, creates=True))
+    return rows, refused
 
 
 def _task_columns(tree: Tree, target: UUID, row: _Row) -> set[str]:
@@ -661,11 +631,11 @@ def _refuse_task_columns(
     The planning's for the columns of a task's own, the remaining to commit's for those of its
     execution (#2805); whoever holds both writes both, a block that mixes them asks for both.
 
-    The ``REMAINING_WRITE`` branch is defensive: the paste refuses the three columns of the
-    execution cell by cell, so no plan kept holds one and the replay at the confirmation never
-    asks for it. It stays so that the day the paste writes them, the permission is already asked
-    on both paths; no test carries it, a plan holding such a cell being buildable only by hand
-    in the database.
+    The ``REMAINING_WRITE`` branch is defensive: the paste refuses the progress cell by cell and
+    sets aside the days of execution, so no plan kept holds one of the three columns and the
+    replay at the confirmation never asks for it. It stays so that the day the paste writes them,
+    the permission is already asked on both paths; no test carries it, a plan holding such a cell
+    being buildable only by hand in the database.
     """
     written: set[str] = set()
     for each in rows:
@@ -683,24 +653,24 @@ def preview_paste(
     """Judge a block of cells, and keep its plan (``previewPaste``).
 
     Refused first in inserting or with rows copied (422 ``FIELD_NOT_ACCEPTED`` on ``/mode``,
-    ``/source``), then if the structure or the target node is unknown (404), the column is none of
-    the facet's (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or the block is wider than the
-    columns from the targeted one (422 ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then.
-    The plan keeps what the grid showed and the columns the block fills (``told``). The counter
-    of the structure is read before its tree: a write between the two makes the plan stale, never
-    the counter newer than the tree it judged. Each row is judged on the tree the rows accepted
-    before it leave — written on a copy, never in the session —, as the confirmation judges it; a
-    row past the last node creates a task there, under the identifier the plan keeps for it. A
-    block that writes the columns of a task is refused first to whoever does not hold
-    ``permissions`` ``planning.write`` — ``remaining.write`` for the columns of its execution
-    (403, #2775, #2805).
+    ``/source``), then if the structure, the target node or a row shown is unknown (404), the
+    column is none of the node's or of the columns shown (422 ``FIELD_NOT_ACCEPTED`` on
+    ``/target_column``), or the block is wider than the columns shown from the targeted one (422
+    ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then. The plan keeps what the grid showed
+    and the columns the block fills (``told``). The counter of the structure is read before its
+    tree: a write between the two makes the plan stale, never the counter newer than the tree it
+    judged. Each row is judged on the tree the rows accepted before it leave — written on a copy,
+    never in the session —, as the confirmation judges it; a row past the rows shown creates a node
+    at the end of the structure, or is refused under a partial reading (``_placed``). A block that
+    writes the columns of a task is refused first to whoever does not hold ``permissions``
+    ``planning.write`` — ``remaining.write`` for the columns of its execution (403, #2775, #2805).
 
     A block aimed at a node ``block.removed`` names, one a differential removes and returns in its
     place, is refused whole (``PASTE_TARGET_REMOVED``, one
     refusal, row 0, no row judged), its plan kept all the same — confirmed, it writes nothing and
     states the refusal again — and the anchor is not carried over to the next node (#1361). A block
-    that covers one without being aimed at it never meets it: the tree it is written on does not
-    hold it (#1278).
+    that covers one without being aimed at it never writes it: the row shown after it takes its
+    place (#1278).
     """
     refuse_unserved(block.shown)
     facts = facts_of(session, place, lock=False)
@@ -709,25 +679,19 @@ def preview_paste(
     tree = read_tree(session, place.project_id, place.structure_id)
     if block.target_node_id not in tree.nodes:
         raise NotFoundError(NOT_FOUND)
-    columns = _columns_from(tree.nodes[block.target_node_id].kind, block)
-    matching = matched(columns, block.rows)
-    ground = traced(Ground(session, place.project_id, tree, facts.is_main))
-    held = (place, writer.act, facts.planning_start_on)
-    board = _Board(
-        ground,
-        _items(session, place.project_id),
-        held,
-        tree.order[-1],
-        block.target_node_id,
-        read_defaults(session),
-    )
-    start = tree.order.index(block.target_node_id)
-    given_rows: list[_Row] = []
-    for index, cells in enumerate(block.rows):
-        given = given_cells(columns, cells)
-        if given:
-            given_rows.append(_row_at(tree.order, start + index, index, given))
+    borne = COLUMNS_OF.get(tree.nodes[block.target_node_id].kind, ())
+    matching = matched(block.shown, block.target_column, borne, block.rows)
+    given_rows, beyond = _placed(block, matching, _shown_rows(tree, block))
     _refuse_task_columns(tree, block.target_node_id, given_rows, permissions)
+    board = _Board(
+        traced(Ground(session, place.project_id, tree, facts.is_main)),
+        items_by_label(session, place.project_id),
+        (place, writer.act, facts.planning_start_on),
+        after=tree.order[-1],
+        target=block.target_node_id,
+        defaults=read_defaults(session),
+        columns=tuple(each.column for each in matching.columns if each.column is not None),
+    )
     accepted: list[_Row] = []
     rejected: list[PasteRefusal] = []
     for row in given_rows:
@@ -736,6 +700,7 @@ def preview_paste(
             rejected += outcome.refusals
         else:
             accepted.append(row)
+    rejected += beyond
     plan = PlanToKeep(
         project_id=place.project_id,
         revision_id=facts.revision_id,
@@ -749,22 +714,6 @@ def preview_paste(
     kept = keep_plan(session, plan, writer.act.at)
     created = sum(each.creates for each in accepted)
     return PastePlanned(kept.plan_id, len(accepted), created, tuple(rejected), matching)
-
-
-def _columns_from(kind: str, block: PasteBlock) -> tuple[NodeColumn, ...]:
-    """Give the columns a block covers from the one it targets, those of its node's kind.
-
-    Refused if the column is none of the node's (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``)
-    or the block is wider than the columns from it (422 ``PASTE_TOO_WIDE``).
-    """
-    borne = COLUMNS_OF.get(kind, ())
-    if block.target_column not in borne:
-        fault = FieldError("/target_column", FIELD_NOT_ACCEPTED)
-        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
-    columns: tuple[NodeColumn, ...] = borne[borne.index(block.target_column) :]
-    if max(map(len, block.rows)) > len(columns):
-        raise UnprocessableError(PASTE_TOO_WIDE, {"max_columns": len(columns)})
-    return columns
 
 
 def _refused_whole(
@@ -791,14 +740,13 @@ def _refused_whole(
     )
     if kind is None:
         raise NotFoundError(NOT_FOUND)
-    columns = _columns_from(kind, block)
+    matching = matched(block.shown, block.target_column, COLUMNS_OF.get(kind, ()), block.rows)
     written: set[str] = set()
     for cells in block.rows:
-        given = {column for column, _ in given_cells(columns, cells)}
+        given = {column for column, _ in filled(matching, cells)}
         written |= own_columns(given, is_task=kind == TASK)
     refuse_written(written, permissions)
     refusal = PasteRefusal(0, block.target_column, PASTE_TARGET_REMOVED, {})
-    matching = matched(columns, block.rows)
     plan = PlanToKeep(
         project_id=place.project_id,
         revision_id=facts.revision_id,
@@ -936,10 +884,11 @@ def apply_paste(
     """Apply the plan of a paste, and give the nodes written (``applyPaste``).
 
     Judged as a write of the tree: the revision (409), the plan (404 if unknown, of another
-    structure or account, abandoned or past its hour), the counter of the structure, the one sent
+    structure or account, abandoned, past its hour, or kept before it said what its grid showed,
+    #5614), the counter of the structure, the one sent
     and the one the plan was judged on (412), its rows judged again under the lock — a row refused
-    now is added to the refusals of the preview, and not written —, the others written, the tasks
-    of the rows past the last node created, in one operation, redated once, and one entry of the
+    now is added to the refusals of the preview, and not written —, the others written, the nodes
+    of the rows past the rows shown created, in one operation, redated once, and one entry of the
     history, ``paste``, which names them all and holds none of those created before it. Without
     any row to write, nothing is written: no entry, the counter as it was. A plan that writes the
     columns of a task is refused, under the lock, to whoever no longer holds ``planning.write``
@@ -954,7 +903,9 @@ def apply_paste(
     )
     if kept is None:
         raise NotFoundError(NOT_FOUND)
+    refuse_untold(kept.plan.rows)
     rows, refused = _decoded(kept.plan.rows)
+    columns = kept_columns(kept.plan.rows)
     _stale(facts.lock_version, kept, confirmation)
     result: NodesWritten | None = None
     try:
@@ -963,15 +914,16 @@ def apply_paste(
             _refuse_task_columns(write.tree, kept.plan.target_node_id, rows, permissions)
             ground = Ground(session, place.project_id, write.tree, write.facts.is_main)
             held = (place, writer.act, write.facts.planning_start_on)
-            items = _items(session, place.project_id)
+            items = items_by_label(session, place.project_id)
             defaults = read_defaults(session)
             board = _Board(
                 traced(ground),
                 items,
                 held,
-                write.tree.order[-1],
-                kept.plan.target_node_id,
-                defaults,
+                after=write.tree.order[-1],
+                target=kept.plan.target_node_id,
+                defaults=defaults,
+                columns=columns,
             )
             judged = _rejudged(board, rows, refused)
             _some(judged, refused)
@@ -997,4 +949,4 @@ def apply_paste(
         count = len(read_tree(session, place.project_id, place.structure_id).tasks)
         result = NodesWritten((), (), (), count, facts.lock_version)
     drop_plan(session, kept.plan_id)
-    return PasteApplied(result, tuple(sorted(refused, key=_order)))
+    return PasteApplied(result, tuple(_ordered(refused, columns)))

@@ -663,7 +663,7 @@ def held_phase(api: ContractClient, stage: Scene, costs: Costing) -> Review:
 def pasted(tree: Tree, target: dict[str, Any], rows: list[list[str]]) -> dict[str, Any]:
     """Preview then confirm a block pasted from the label of a node; give what is answered."""
     headers = tree.stage.manager.headers
-    sent = block(target["node_id"], "label", rows)
+    sent = block(tree, target["node_id"], "label", rows)
     previewed = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=headers, json=sent)
     assert previewed.status_code == 200, previewed.text
     plan = previewed.json()
