@@ -258,8 +258,9 @@ export function usePendingAddress() {
     const known = before?.known ?? new Set([current(), ...(underWay()?.streak ?? [])]);
     const streak = before?.streak ?? underWay()?.streak ?? new Set<string>();
     const last = (async () => {
-      // The one before failed to leave: its own transition tells it, and this one is judged alone.
-      const [applied] = await Promise.all([waited ?? true, before?.last.catch(() => undefined)]);
+      // Neither rejects: a write answers false when it fails, and `navigate` runs in a transition,
+      // where React reports what `router.push` throws instead of rethrowing it.
+      const [applied] = await Promise.all([waited ?? true, before?.last]);
       if (applied && present.current && known.has(current())) {
         // Past an await, out of the transition it was asked in: in one of its own.
         startTransition(() => {
@@ -270,12 +271,9 @@ export function usePendingAddress() {
     const held: Holding = { known, last, streak };
     holdingRef.current = held;
     startTransition(async () => {
-      try {
-        await last;
-      } finally {
-        if (holdingRef.current === held) {
-          holdingRef.current = undefined;
-        }
+      await last;
+      if (holdingRef.current === held) {
+        holdingRef.current = undefined;
       }
     });
   };

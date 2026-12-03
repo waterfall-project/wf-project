@@ -30,7 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 import { type FilterChip, liftedHref, liftedInstead, liftedParams } from "./filter-chips";
-import { type Asked, usePendingAddress } from "./pending-address";
+import { type Asked, useAskedArrival, usePendingAddress } from "./pending-address";
 import { CONTRACT_ADDRESS, type GridAddress } from "./query";
 
 /** What the bar of a flat table offers of its filters. */
@@ -194,7 +194,9 @@ export function FilterChips({
   const t = useTranslations("grid.filtering");
   const pathname = usePathname();
   const shown = useSearchParams().toString();
-  const { request, underWay } = usePendingAddress();
+  const { request } = usePendingAddress();
+  // The navigation under way, or held behind a write: `request` asks it once the write answered.
+  const { underWay } = useAskedArrival();
   const [, startTransition] = useTransition();
   const crosses = useRef(new Map<string, HTMLButtonElement>());
   const lifted = useRef<Lifted>(undefined);
@@ -237,6 +239,8 @@ export function FilterChips({
     const params = all ? [...every, ...liftedParams(gone)] : liftedParams(gone);
     startTransition(() => {
       request((query) => liftedHref(pathname, query, params, page, liftedInstead(gone)));
+      // Held behind a write, the navigation has no query yet: its streak is empty, and fills as it
+      // leaves; the effect takes the empty streak for a lift not arrived.
       // An address that does not change is no navigation: nothing will arrive to give the focus
       // for.
       const asked = underWay();
