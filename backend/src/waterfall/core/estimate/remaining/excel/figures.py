@@ -62,7 +62,7 @@ class TabFigures:
 
     lines: tuple[dict[str, Any], ...]
     totals: dict[str, float]
-    entries: tuple[str, ...] = ()  # the role or category each line names, as typed in the list
+    entries: tuple[str, ...]  # the role or category each line names, as typed in the list
 
     def remaining_of(self, nature: str) -> float:
         """Give the remaining of the lines of a nature (``SUMIFS``)."""

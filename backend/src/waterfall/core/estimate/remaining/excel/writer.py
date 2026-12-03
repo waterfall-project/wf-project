@@ -482,6 +482,8 @@ def _cells_of(
         else f"SUMIFS({table}[[Reste à engager]],{table}[[Nature]],{quote(nature.name)})"
         for nature in ctx.book.natures
     )
+    # Days exist on role lines only (a category line has none, see figures.py), so this sum equals
+    # the total of « Jours », which counts the lines whose entry is a role.
     days = f"SUM({table}[[Jours restants]])"
     keys = ("budget", "actual", "remaining", "projection", "gap", "progress")
     values = (
