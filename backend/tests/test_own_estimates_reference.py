@@ -500,13 +500,18 @@ def test_the_guard_leaves_an_own_estimate_to_its_update_when_the_default_calenda
     answer = emptied(api, changing, calendar_of(api, changing, role=None))
     assert answer.status_code == 200, answer.text
     assert own_state(api, project, risk)[1] is False
-    # The report itself refuses, a task on the default calendar being judged as it stands: the
-    # contract does not declare that 422 on the report, hence the client without its check.
+    # The report is a reading: it answers, and names the refusal of the update, the task named;
+    # the update itself is refused (422), nothing written.
     headers = project.stage.manager.headers
-    asked = api.client.get(rebase_path(project, risk.structure_id), headers=headers)
-    status, code, params = refusal(asked)
+    asked = api.get(rebase_path(project, risk.structure_id), headers=headers)
+    assert asked.status_code == 200, asked.text
+    refusals = asked.json()["refusals"]
+    assert [each["code"] for each in refusals] == ["TASK_WITHOUT_WORKING_HOURS"]
+    assert [each["params"]["tasks"][0]["label"] for each in refusals] == ["Poste sans main-d'œuvre"]
+    status, code, params = refusal(rebased(api, project, risk.structure_id))
     assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
     assert [each["label"] for each in params["tasks"]] == ["Poste sans main-d'œuvre"]
+    assert own_state(api, project, risk)[1] is False
 
 
 @pytest.mark.parametrize("held", ["main", "consumed"])
