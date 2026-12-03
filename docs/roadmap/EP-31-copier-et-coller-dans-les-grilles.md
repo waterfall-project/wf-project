@@ -756,7 +756,7 @@ retire. La fabrique de l'onglet « Heures » se partage avec celle de l'onglet �
 
 ## US-4030 — L'export du reste à engager suit l'annexe B : les jours en une colonne dans « Synthèse », un onglet « Jours » par rôle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0130-A`
 - **opérations** : `requestExport`
 - **issue** : 5570

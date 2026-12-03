@@ -25,11 +25,18 @@ from estimate_workbook_support import (
     workbook_problems,
 )
 from openpyxl import load_workbook
+from xlsxwriter import Workbook
 
 from waterfall.core.estimate.excel.figures import tab_figures
 from waterfall.core.estimate.excel.model import Category, Lot, Role, Tab
 from waterfall.core.estimate.excel.reader import read_workbook
-from waterfall.core.estimate.excel.role_tab import criterion
+from waterfall.core.estimate.excel.role_tab import (
+    CodeBlock,
+    RoleFormats,
+    RoleTab,
+    criterion,
+    write_role_tab,
+)
 from waterfall.core.estimate.excel.writer import write_workbook
 from waterfall.core.estimate.interface import sheet_name
 
@@ -274,6 +281,41 @@ def test_a_lot_without_a_tab_holds_no_hour_in_heures() -> None:
     sheet = open_workbook(content)["Heures"]
     assert sheet["E6"].value == "=0"
     assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_outside_lot_holds_no_hour_when_the_lines_of_no_lot_have_no_tab() -> None:
+    # #5601: a group without a member, « Hors lot » without lines, is written « =0 ».
+    content = write_workbook(make_estimate(outside_lot=None))
+    sheet = open_workbook(content)["Heures"]
+    assert sheet["F6"].value == "=0"
+    assert sheet["E6"].value == "=SUM(I6:J6)"
+    assert _rows(content)[-1][4:] == [pytest.approx(59.2), 0, pytest.approx(59.2), 1]
+    assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4030")
+def test_a_code_without_a_role_holds_zero_in_a_tab_by_role() -> None:
+    buffer = BytesIO()
+    book = Workbook(buffer, {"in_memory": True})
+    sheet = book.add_worksheet("Rôles")
+    plain = book.add_format()
+    fmt = RoleFormats(*([plain] * 11))
+    spec = RoleTab(
+        "Titre",
+        "Note",
+        "Code",
+        ("Groupe",),
+        (range(1),),
+        ("Onglet",),
+        (CodeBlock("I000", "Sans rôle", ()),),
+        lambda _member, criterion: f"LEN({criterion})",
+        lambda _member, _entry: 0.0,
+    )
+    write_role_tab(sheet, spec, fmt)
+    book.close()
+    assert load_workbook(buffer)["Rôles"]["E5"].value == "=0"
 
 
 @pytest.mark.story("US-4020")
