@@ -31,6 +31,7 @@ eu lieu. Il reste à cadrer : ses US, sa conception et ses lots se décident à 
 - la mise en page : cartes de même hauteur, boutons des en-têtes, histogramme de la charge agrégée, édition du mode de
   planification dans sa colonne étroite ;
 - la couleur des tâches et des jalons d'une chronologie ;
+- le panneau des raccourcis clavier ;
 - les comptes : le lien de fixation d'un compte inconnu de Keycloak, la commande « Lien » absente
   sans explication ;
 - la supervision : la version du stockage à l'écran d'état, le tableau de bord de Grafana, les
@@ -89,3 +90,4 @@ Issues ouvertes aux essais manuels, rattachées à cet EPIC par le label `EP-42`
 - #5678 — spec : WF-REV-0070-A, l'historique des révisions présente le parcours des différentiels
 - #5680 — front : dans la grille du planning, la liste du mode automatique ou manuel est bornée par sa colonne étroite, son texte illisible
 - #5681 — front : les boutons de l'en-tête du chiffrage et du reste à engager mêlent texte long, icône et texte, et icône seule
+- #5682 — front : les raccourcis clavier n'ont aucune vue d'ensemble, et ceux qui n'ont pas de bouton ne sont montrés nulle part
