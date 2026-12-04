@@ -581,20 +581,21 @@ runs = [45972023627]
 frequency = "1 passage, le 2026-11-27 (45972023627, file d'`epic/EP-13`, pr-5117, service / paths (1/4))"
 cause = "hypothèse : `docker pull` depuis ghcr.io reste suspendu sans rendre d'erreur ; les quatre essais de l'étape ne jouent que sur un pull qui échoue"
 
-# Le test du témoin qui charge deux plateformes, au-delà du délai de 900 s de pytest-timeout dans la
+# Les tests du témoin qui chargent deux plateformes, au-delà du délai de 900 s de pytest-timeout dans la
 # file chargée (#5629) : le chargement du modèle témoin y prend de 300 à 606 s selon le job, le test
 # passe en 254 s sur le poste. Le délai coupe le test au milieu d'une requête, d'où le second message
 # de psycopg. Décision de l'auteur du 2026-12-03 : vu une fois, une entrée ; vu deux fois, un lot
-# d'EP-30 le corrige.
+# d'EP-30 le corrige. Vu deux fois : le 2026-12-03 (test_witness_lines) et le 2026-12-04
+# (test_witness_projects, le témoin rechargé sur une plateforme neuve).
 [[known]]
 class = "infrastructure"
-family = "témoin chargé deux fois, le délai de pytest-timeout dépassé dans la file"
+family = "le témoin rechargé, le délai de pytest-timeout dépassé dans la file"
 issue = "#5629"
 job = '^back / tests(?: \(\d+/\d+\))?$'
-test = 'tests/test_witness_lines\.py.*test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts'
+test = 'tests/test_witness_lines\.py.*test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts|tests/test_witness_projects\.py.*test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data'
 message = 'Timeout \(>900\.0s\) from pytest-timeout|cannot exit pipeline mode while busy'
-runs = [47147569575]
-frequency = "1 passage : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`), le test passé en 254 s sur le poste"
+runs = [47147569575, 47284741926]
+frequency = "2 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`), le test passé en 254 s sur le poste ; le 2026-12-04 (47284741926, file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s)"
 cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par le test, prend de 300 à 606 s par plateforme et le test dépasse le délai de 900 s de pytest-timeout"
 
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
@@ -605,8 +606,8 @@ family = "délai de back / tests"
 issue = "#5155"
 job = "^back / tests"
 message = 'The operation was canceled\.'
-runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904]
-frequency = "5 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219)"
+runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926]
+frequency = "6 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
