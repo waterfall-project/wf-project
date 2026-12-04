@@ -32,7 +32,8 @@ eu lieu. Il reste à cadrer : ses US, sa conception et ses lots se décident à 
   planification dans sa colonne étroite ;
 - la couleur des tâches et des jalons d'une chronologie ;
 - le panneau des raccourcis clavier ;
-- le nuage des risques sur une échelle par niveaux, avec sa légende ;
+- le nuage des risques sur une échelle par niveaux, avec sa légende, et le détail d'un risque en
+  panneau glissant ;
 - les comptes : le lien de fixation d'un compte inconnu de Keycloak, la commande « Lien » absente
   sans explication ;
 - la supervision : la version du stockage à l'écran d'état, le tableau de bord de Grafana, les
@@ -93,3 +94,4 @@ Issues ouvertes aux essais manuels, rattachées à cet EPIC par le label `EP-42`
 - #5681 — front : les boutons de l'en-tête du chiffrage et du reste à engager mêlent texte long, icône et texte, et icône seule
 - #5682 — front : les raccourcis clavier n'ont aucune vue d'ensemble, et ceux qui n'ont pas de bouton ne sont montrés nulle part
 - #5684 — front : dans le nuage des risques, les axes linéaires tassent les bulles dans les petites cases — une échelle par niveaux et une légende
+- #5685 — front : le détail d'un risque s'ouvre à côté de la table et lui prend sa largeur — un panneau glissant
