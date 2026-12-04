@@ -248,8 +248,8 @@ describe("an entry left or composed", () => {
   });
 
   it("keeps open at Tab an invalid entry, says why, and writes nothing, as at Enter [FGR-11] [WF-IHM-0040-A] [US-3930]", async () => {
-    // « Entrée et Tab gardent la saisie et disent pourquoi » (#4438): only a click, or a focus given
-    // elsewhere, abandons an entry.
+    // « Entrée et Tab gardent la saisie et disent pourquoi » (#4438): only a click, or a focus
+    // given elsewhere, abandons an entry.
     const client = serve();
     render(grid());
     cell(LABOUR, "hours").focus();
