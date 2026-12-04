@@ -169,6 +169,14 @@ from waterfall.core.risks.stamping import (
     RisksStamp as RisksStamp,
 )
 
+# ``stepping``, beside the interface (US-3120): what the occurred risks did to the earned value.
+from waterfall.core.risks.stepping import (
+    OccurrenceStep as OccurrenceStep,
+)
+from waterfall.core.risks.stepping import (
+    occurrence_steps as occurrence_steps,
+)
+
 # ``surveying``, beside the interface (EP-11, US-2680/L3): what ``portfolio`` gives.
 from waterfall.core.risks.surveying import (
     PortfolioRisk as PortfolioRisk,
