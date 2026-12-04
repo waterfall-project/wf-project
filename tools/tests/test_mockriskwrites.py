@@ -323,15 +323,6 @@ def _bearer_label() -> str:
     return rows[cast("int", line.parent)].label
 
 
-def _redated(differences: list[dict[str, Any]], bearer: str) -> list[dict[str, Any]]:
-    """Give the tasks the graft redates: the `updated` tasks other than the bearer, in order."""
-    return [
-        each
-        for each in differences
-        if (each["change"], each["target"]) == ("updated", "task") and each["label"] != bearer
-    ]
-
-
 def test_the_report_adds_the_own_estimate_modifies_the_bearer_and_removes_the_provision() -> None:
     report = example("risk_occurrence_report")["value"]
     items = cast("list[dict[str, Any]]", mockriskwrites.nodes_risk_estimate()["items"])
@@ -349,27 +340,11 @@ def test_the_report_adds_the_own_estimate_modifies_the_bearer_and_removes_the_pr
     removed = _difference(differences, ("removed", "estimate_line", line.label))
     assert updated["lineage_id"] == bearer.node["lineage_id"]
     assert removed["lineage_id"] == line.node["lineage_id"]
-    redated = _redated(differences, bearer.label)
-    assert len(differences) == len(added) + 2 + len(redated)
+    # Neither the tasks the engine redates nor the start of the own estimate past are told any
+    # more (#4133, #4134; US-3100/L3).
+    assert len(differences) == len(added) + 2
+    assert "own_estimate_past_planning_start_on" not in report
     assert report["refusals"] == []
-
-
-def test_the_report_names_the_tasks_the_graft_redates_by_their_dates_after_the_bearer() -> None:
-    # #4134: each task of the main structure the engine redates, an `updated` task difference
-    # naming `start` and `finish`, after the bearer and in the order of the plan.
-    report = example("risk_occurrence_report")["value"]
-    redated = _redated(report["differences"], _bearer_label())
-    assert redated
-    assert {(each["change"], each["target"]) for each in redated} == {("updated", "task")}
-    assert all(each["fields"] in (["finish"], ["start", "finish"]) for each in redated)
-    rows = {row.number: row for row in mockcore.current()}
-    plan = [row.node["lineage_id"] for row in mockcore.current() if row.kind == "task"]
-    named = [each["lineage_id"] for each in redated]
-    assert named == sorted(named, key=plan.index)
-    assert len(set(named)) == len(named)
-    successor = rows[N.FACTORY_ACCEPTANCE]
-    assert successor.node["lineage_id"] in named
-    assert report["own_estimate_past_planning_start_on"] == "2026-01-12"
 
 
 @pytest.mark.story("US-3060")

@@ -4,16 +4,17 @@
 
 The report tells, before anything is written, what the occurrence would do to the main structure
 of the current revision — or of the last marked one, which the occurrence would copy first —: the
-tasks and the lines of the own estimate grafted (``graft`` of the planning), the provision line
-removed, the reasons that refuse it, and the counters read. The confirmation sends them back, and
-the occurrence runs as a background task, one operation, on the model of the marking: the very
-computation of the report, applied under the locks; the provision line removed, the cost at
-occurrence frozen, a review of occurrence written, the own estimate marked merged (WF-RIS-0060).
-It marks nothing.
+tasks and the lines the own estimate adds, modifies and abandons, merged (``merge_parts``), the
+provision line removed, the reasons that refuse it, and the counters read. The confirmation sends
+them back, and the occurrence runs as a background task, one operation, on the model of the
+marking: the very computation of the report, applied under the locks; the provision line removed,
+the cost at occurrence frozen, a review of occurrence written, the own estimate marked merged
+(WF-RIS-0060). It marks nothing.
 
 Declared by US-2550/L1, the socle of EP-08; filled by US-2620/L1 (the report) and US-2620/L2 (the
-application, ``applying``). ``load_occurrence`` applies the occurrence of a risk of the witness at
-the instant it imposes, under the identifiers it imposes on the nodes grafted (US-2650/L1).
+application, ``applying``); the graft replaced by the merge by US-3070/L3, and withdrawn by
+US-3100/L3. ``load_occurrence`` applies the occurrence of a risk of the witness at the instant it
+imposes, under the identifiers it imposes on the nodes it adds (US-2650/L1).
 """
 
 from typing import TYPE_CHECKING, Any
