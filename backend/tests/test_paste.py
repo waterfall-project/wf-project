@@ -34,7 +34,7 @@ from nodes_support import (
     signed_in,
     work_breakdown,
 )
-from paste_support import applied, apply, planned, preview
+from paste_support import applied, apply, block, planned, preview
 from planning_support import DAY, node_row
 from sqlalchemy import insert, inspect, update
 from test_inert_writes import Statement, listened, trees_read, unkept
@@ -675,13 +675,33 @@ def test_a_task_pasted_past_a_milestone_that_bears_a_line_is_its_sibling_never_i
     # site in a paste in replacing (it stays for the insertion, US-3970).
     milestone = tree.made("Livraison", who=who, task=MILESTONE)
     estimate_line(stage, tree, milestone)
-    plan = planned(tree, milestone, "label", [["Livraison finale"], [""], ["Pose"]], who)
+    plan = planned(tree, milestone, "label", [["Livraison finale"], ["Pose"]], who)
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
     applied(tree, plan, who)
     items = tree.items()
     [made] = [each for each in items if each["kind"] == "task" and each["task"]["label"] == "Pose"]
     assert made["parent_id"] is None
     assert all(each["parent_id"] != made["node_id"] for each in items)
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_row_of_the_estimate_the_planning_does_not_show_is_never_written_the_next_task_is(
+    tree: Tree, stage: Scene, who: Person
+) -> None:
+    # #3339: « une ligne que la grille ne montre pas n'est jamais écrite » ; la requête nomme la
+    # ligne de devis, le service la saute comme un nœud qu'un différentiel retire (#1278).
+    first = tree.made("Étude", who=who)
+    line = estimate_line(stage, tree, first)
+    second = tree.made("Pose", who=who)
+    named = [first["node_id"], str(line), second["node_id"]]
+    sent = block(tree, first["node_id"], "label", [["Études"], ["Poses"]], target_rows=named)
+    answer = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 0, [])
+    applied(tree, plan, who)
+    tasks = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
+    assert tasks == ["Études", "Poses"]
 
 
 # --- What a block may not be -------------------------------------------------------------------

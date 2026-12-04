@@ -55,13 +55,22 @@ def _listed(tree: Tree) -> list[dict[str, Any]]:
     return answer.json()["items"]
 
 
-def shown_rows(tree: Tree, node_id: str, height: int) -> list[str]:
+def grid_of(tree: Tree, node_id: str) -> str:
+    """Give the grid that pastes on a node: the estimate on a line, the planning on a task."""
+    kind = next((item["kind"] for item in _listed(tree) if item["node_id"] == node_id), "task")
+    return "planning" if kind == "task" else "estimate"
+
+
+def shown_rows(tree: Tree, node_id: str, height: int, grid: str | None = None) -> list[str]:
     """Give the nodes a grid that shows the whole structure shows from a node, for a block's rows.
 
     Every node, in the order of the plan, from the node on, until ``height`` of them can be
-    written: a node a differential removes is shown read-only, and the block skips it (#1278). A
-    node the structure does not hold is shown alone.
+    written: a node a differential removes is shown read-only, and the block skips it (#1278). The
+    planning shows the tasks only (a line of the estimate is not sent, as the grid does not, #5633),
+    the estimate every node; ``grid`` defaults to the one that pastes on the node (``grid_of``).
+    A node the structure does not hold is shown alone.
     """
+    grid = grid or grid_of(tree, node_id)
     items = _listed(tree)
     start = next((at for at, item in enumerate(items) if item["node_id"] == node_id), None)
     if start is None:
@@ -69,6 +78,8 @@ def shown_rows(tree: Tree, node_id: str, height: int) -> list[str]:
     shown: list[str] = []
     written = 0
     for item in items[start:]:
+        if grid == "planning" and item["kind"] != "task":
+            continue
         if written == height:
             break
         shown.append(item["node_id"])
@@ -93,8 +104,9 @@ def block(
     """
     told = {
         "shown_columns": facet_columns(tree, node_id),
-        "target_rows": shown_rows(tree, node_id, len(rows)),
+        "target_rows": shown_rows(tree, node_id, len(rows), shown.get("grid")),
         **SHOWN,
+        "grid": grid_of(tree, node_id),
         **shown,
     }
     return {**told, "target_node_id": node_id, "target_column": column, "rows": rows}
@@ -106,9 +118,10 @@ def preview(
     column: str,
     rows: list[list[str]],
     who: Person | None = None,
+    **shown: Any,
 ) -> Any:
     """Preview a block pasted on a cell of a task; give the answer."""
-    sent = block(tree, target["node_id"], column, rows)
+    sent = block(tree, target["node_id"], column, rows, **shown)
     headers = (who or tree.stage.manager).headers
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=headers, json=sent)
 
@@ -119,9 +132,10 @@ def planned(
     column: str,
     rows: list[list[str]],
     who: Person | None = None,
+    **shown: Any,
 ) -> dict[str, Any]:
     """Preview a block that must be previewed; give the plan."""
-    answer = preview(tree, target, column, rows, who)
+    answer = preview(tree, target, column, rows, who, **shown)
     assert answer.status_code == 200, answer.text
     return answer.json()
 

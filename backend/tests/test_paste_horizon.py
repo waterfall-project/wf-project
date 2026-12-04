@@ -139,7 +139,7 @@ def test_a_task_named_by_two_rows_of_a_paste_is_named_by_the_first_of_them(
     sent = {"quantity": "1", "cost_category_id": str(material), "unit_disbursement": "350.00"}
     Lines(tree).made(task, who, label="Câble", **sent)
     block = [["Étude", "", "", "9000"], ["Câble 5 m"]]
-    plan = planned(tree, task, "label", block, who)
+    plan = planned(tree, task, "label", block, who, grid="estimate")
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 0, [])
     answer = apply(tree, plan, who)
     assert refusal(answer) == (

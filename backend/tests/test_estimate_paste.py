@@ -91,18 +91,28 @@ def material(costs: Costing, **line: Any) -> dict[str, Any]:
 
 
 def preview(
-    tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
+    tree: Tree,
+    target: dict[str, Any],
+    column: str,
+    rows: list[list[str]],
+    who: Person,
+    **shown: Any,
 ) -> Any:
     """Preview a block pasted on a cell of a node; give the answer."""
-    sent = block(tree, target["node_id"], column, rows)
+    sent = block(tree, target["node_id"], column, rows, **shown)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 
 def planned(
-    tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
+    tree: Tree,
+    target: dict[str, Any],
+    column: str,
+    rows: list[list[str]],
+    who: Person,
+    **shown: Any,
 ) -> dict[str, Any]:
     """Preview a block that must be previewed; give the plan."""
-    answer = preview(tree, target, column, rows, who)
+    answer = preview(tree, target, column, rows, who, **shown)
     assert answer.status_code == 200, answer.text
     return answer.json()
 
@@ -677,7 +687,9 @@ def test_a_cell_on_a_column_the_node_under_it_does_not_bear_is_refused(
         1,
         [(1, "cost_category", "FIELD_NOT_ACCEPTED")],
     )
-    from_task = planned(tree, study, "label", [["Étude 2", "x"], ["Câble 3", "x"]], who)
+    from_task = planned(
+        tree, study, "label", [["Étude 2", "x"], ["Câble 3", "x"]], who, grid="estimate"
+    )
     assert (from_task["accepted"], reasons(from_task)) == (
         1,
         [(1, "description", "FIELD_NOT_ACCEPTED")],

@@ -587,8 +587,9 @@ def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
     """Give the nodes the rows of a block write, in their order: the rows shown from the active one.
 
     The active row first, whether the grid names it so or not; a node a differential removes,
-    shown read-only, is skipped without refusal, the next row shown taking its place (#1278); a node
-    named twice is written once. A
+    shown read-only, is skipped without refusal, the next row shown taking its place (#1278), and so
+    is a node of a kind the grid does not show, a line of the estimate under ``planning`` (#3339); a
+    node named twice is written once. A
     node the structure does not hold is unknown (404): the grid read another structure, or an
     older one.
     """
@@ -598,6 +599,8 @@ def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
             continue
         if each not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
+        if block.shown.grid == "planning" and tree.nodes[each].kind != TASK:
+            continue
         rows.append(each)
     return rows
 
