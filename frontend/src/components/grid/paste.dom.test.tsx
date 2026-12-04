@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
+import { forgetMessages, readMessages } from "@/components/notices/message-history";
 import { useNavigationHold } from "@/components/shell/navigation-hold";
 import { formatMoney } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
@@ -31,6 +32,7 @@ import {
   labels,
   NODES,
   nodes,
+  gridOf,
   pasteOn,
   PREVIEW,
   READ,
@@ -42,7 +44,7 @@ import { SHOWN } from "@/test/grid-preferences";
 import { browserOffline } from "@/test/offline";
 
 import { ROW_NUMBER_KEY } from "./columns";
-import type { NodeList } from "./nodes";
+import type { NodeList, NodesWritten } from "./nodes";
 
 // The server of Next, as far as the grid needs it, as for the other tests of the grid.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -227,6 +229,8 @@ describe("a block pasted from a spreadsheet", () => {
     await within(dialog).findByText("2 lignes seront écrites.");
     await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
     await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    // Inserting says its creation once: no sentence of the rows written beside it.
+    expect(within(dialog).queryByText("2 lignes seront écrites.")).toBeNull();
     const asks = bodies(client, PREVIEW) as {
       mode: string;
       rows: unknown;
@@ -242,6 +246,152 @@ describe("a block pasted from a spreadsheet", () => {
     // Nothing is written by choosing: no confirmation was sent, the rows are as they were.
     expect(client.calls.some((call) => call.route === APPLY)).toBe(false);
     expect(labels()).toEqual(READ);
+  });
+
+  it("keeps the rows it was pasted on when the mode changes after the grid was read anew, never the row an index kept now names [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve({
+      [PREVIEW]: ["paste_plan", "paste_plan_inserting_reordered", "paste_plan"],
+    });
+    const view = renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("3 lignes seront écrites.");
+    const pasted = (bodies(client, PREVIEW)[0] as { target_rows: string[] }).target_rows;
+    expect(pasted[0]).toBe(LINE_4);
+
+    // The page is read anew with a row inserted above: the row of the paste is now one further.
+    const [above] = nodes.items;
+    if (above === undefined) {
+      throw new Error("no row above");
+    }
+    const inserted = {
+      ...above,
+      node_id: "01926f3a-7c00-7000-8000-00000000ffff",
+      lineage_id: "01926f3a-7c00-7000-8000-00000000fffe",
+    };
+    view.rerender(
+      gridOf(true, undefined, {
+        nodes: { ...nodes, items: [inserted, ...nodes.items.slice(0, 11)] },
+      }),
+    );
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Remplacer/ }));
+    await within(dialog).findByText("3 lignes seront écrites.");
+
+    // Judged again in replacing, the request names the node of the paste and the rows shown then,
+    // not the rows an index kept would name in the page read since.
+    const asks = bodies(client, PREVIEW) as { target_node_id: string; target_rows: string[] }[];
+    expect(asks).toHaveLength(3);
+    expect(asks[2]?.target_node_id).toBe(LINE_4);
+    expect(asks[2]?.target_rows).toEqual(pasted);
+  });
+
+  it("shows the plan of the mode chosen last, whichever answer comes last, and holds the modes while it is applied [WF-IHM-0050-A] [US-3970]", async () => {
+    const first = held();
+    const apply = held();
+    const client = fakeClient(
+      {
+        [PREVIEW]: ["paste_plan", "paste_plan_inserting_reordered", "paste_plan"],
+        [APPLY]: "paste_applied",
+      },
+      {
+        hold: (route, index) =>
+          route === PREVIEW && index === 1
+            ? first.until
+            : route === APPLY
+              ? apply.until
+              : undefined,
+      },
+    );
+    server.client = client;
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("3 lignes seront écrites.");
+    // Inserting is asked, its answer held; replacing is chosen again before it comes.
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Lecture du compte rendu…");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Remplacer/ }));
+    await within(dialog).findByText("3 lignes seront écrites.");
+    await act(async () => {
+      first.release();
+      await first.until;
+    });
+    // The answer of inserting, late, is dropped: the plan shown is the current mode's.
+    expect(within(dialog).getByText("3 lignes seront écrites.")).toBeVisible();
+    expect(within(dialog).queryByText(/seront créées après la ligne active/)).toBeNull();
+    expect(within(dialog).getByRole("radio", { name: /Remplacer/ })).toBeChecked();
+
+    // Applied, the modes are held until the server answers.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Appliquer le collage" }));
+    await vi.waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    for (const radio of within(dialog).getAllByRole("radio")) {
+      expect(radio).toBeDisabled();
+    }
+    await act(async () => {
+      apply.release();
+      await apply.until;
+    });
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("tells the rows the paste wrote when inserting, not the neighbours the server shifted a rank [WF-IHM-0050-A] [US-3970]", async () => {
+    forgetMessages();
+    // Two nodes created, at their first version, and two of their neighbours shifted by a rank,
+    // which `NodesWritten.nodes` returns alike.
+    const answer = example("paste_applied") as NodesWritten & { rejected: unknown[] };
+    const [one, two] = answer.nodes;
+    const [shifted, shiftedToo] = nodes.items.slice(FIRST + 3);
+    if (
+      one === undefined ||
+      two === undefined ||
+      shifted === undefined ||
+      shiftedToo === undefined
+    ) {
+      throw new Error("not enough nodes");
+    }
+    const written = {
+      ...answer,
+      nodes: [
+        { ...one, lock_version: 1 },
+        { ...two, lock_version: 1 },
+        { ...shifted, lock_version: 2 },
+        { ...shiftedToo, lock_version: 2 },
+      ],
+      rejected: [],
+    };
+    // The contract has no example of an insertion applied: the answer is written here, as the
+    // service gives it, which the typed fake does not take but as a body.
+    const answered = {
+      body: JSON.stringify(written),
+      type: "application/json",
+      status: 200,
+    } as unknown as NonNullable<FakeAnswers[typeof APPLY]>;
+    const client = serve({
+      [PREVIEW]: "paste_plan_inserting_reordered",
+      [APPLY]: answered,
+    });
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("2 lignes seront écrites.");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    // Inserting says its creation once, not that and the rows written.
+    await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    expect(within(dialog).queryByText("2 lignes seront écrites.")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Appliquer le collage" }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(bodies(client, APPLY)).toHaveLength(1);
+    const [said, ...others] = readMessages().messages;
+    expect(others).toEqual([]);
+    expect(said?.sentence).toMatch(/2 lignes ont été écrites\.$/);
   });
 
   it("says that the first row was read as headers, which column of the grid each fills, and names the column it ignores [WF-IHM-0050-A] [US-3970]", async () => {

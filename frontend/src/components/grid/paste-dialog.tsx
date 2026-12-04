@@ -51,8 +51,8 @@ import {
   type PasteMode,
   type PastePlan,
   type PasteRejection,
+  numberTypeOf,
 } from "./columns";
-import { numberTypeOf } from "./estimate";
 import type { Pasting, PasteReport } from "./paste";
 
 /** A column of the contract a block is pasted on. */
@@ -205,7 +205,9 @@ function Report({
 }) {
   const t = useTranslations("grid.paste");
   const refused = plan.rejected.length > 0;
-  // Inserting creates after the active row; replacing creates only past the rows shown.
+  // Inserting creates after the active row, each row its node: that sentence says it all, and
+  // the count of rows written would repeat it. Replacing creates only past the rows shown.
+  const inserting = mode === "insert" && plan.created > 0;
   const created =
     mode === "insert"
       ? lines
@@ -217,7 +219,7 @@ function Report({
   return (
     <>
       <Columns plan={plan} shown={shown} />
-      <p>{t("accepted", { count: plan.accepted })}</p>
+      {inserting ? null : <p>{t("accepted", { count: plan.accepted })}</p>}
       {plan.created > 0 ? <p>{t(created, { count: plan.created })}</p> : null}
       {refused ? (
         <>

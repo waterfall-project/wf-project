@@ -80,8 +80,13 @@ export interface Reading {
  * the rows a reading answered, searched or sorted.
  */
 export function renderGrid(editable = true, preferences?: GridPreferences, reading?: Reading) {
+  return render(gridOf(editable, preferences, reading));
+}
+
+/** The element of that grid, to render again with another reading: the page read anew. */
+export function gridOf(editable = true, preferences?: GridPreferences, reading?: Reading) {
   const search = reading?.search;
-  return render(
+  return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <EstimateGrid
         filters={{
@@ -97,7 +102,7 @@ export function renderGrid(editable = true, preferences?: GridPreferences, readi
         query={{ sort: reading?.sort, search, size: undefined }}
         preferences={preferences ?? SHOWN}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 }
 

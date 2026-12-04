@@ -567,6 +567,13 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
         code: "NUMBER_INVALID",
         params: { motive: "notANumber" },
       },
+      {
+        ...refusal,
+        row: 2,
+        column: "unit_disbursement",
+        code: "NUMBER_INVALID",
+        params: { motive: "notANumber" },
+      },
     ] as PasteRejection[];
     inLanguage(
       <PasteAppliedNotice
@@ -580,8 +587,14 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
     expect(items[0]).toHaveTextContent(
       "Ligne 1 du bloc — Ce n’est pas un nombre : saisissez-le comme 1 234,5.",
     );
-    expect(items[1]).toHaveTextContent("Un montant a deux décimales au plus : saisissez-le comme");
+    expect(items[1]).toHaveTextContent(
+      /^Ligne 2 du bloc — Un montant a deux décimales au plus : saisissez-le comme 1\s234,56/,
+    );
     expect(items[1]).not.toHaveTextContent("Nombre invalide");
     expect(items[2]).toHaveTextContent("saisissez-le comme 30.");
+    // A text that is no amount shows the example of an amount, as the entry of the column reads it.
+    expect(items[3]).toHaveTextContent(
+      /^Ligne 3 du bloc — Ce n’est pas un nombre : saisissez-le comme 1\s234,56/,
+    );
   });
 });

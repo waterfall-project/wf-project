@@ -43,6 +43,7 @@ import {
   type GridColumn,
   type GridConfig,
   type GridPaste,
+  NUMBER_KINDS,
   type RowsWritten,
   sortColumns,
 } from "./columns";
@@ -342,25 +343,6 @@ function listEntered(
       return id === null || id === undefined || ids.has(id);
     },
   };
-}
-
-/**
- * The columns of a line whose entry is a number, and the kind of each: the entry reads it, and the
- * report of a paste takes from it the example of a number not read (`numberTypeOf`, #5694).
- */
-const NUMBER_KINDS = {
-  quantity: { type: "decimal", nullable: false },
-  hours: { type: "decimal", nullable: true },
-  unit_disbursement: { type: "money", nullable: true },
-  // A whole number of days, which the entry validates as such: the contract takes an integer.
-  payment_delay_days: { type: "integer", nullable: true },
-} as const satisfies Readonly<Record<string, EntryKind>>;
-
-/** The type of the entry of a column of a line that takes a number; none for any other column. */
-export function numberTypeOf(column: string): EntryKind["type"] | undefined {
-  return Object.hasOwn(NUMBER_KINDS, column)
-    ? NUMBER_KINDS[column as keyof typeof NUMBER_KINDS].type
-    : undefined;
 }
 
 /**

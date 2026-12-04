@@ -507,19 +507,23 @@ test("a block pasted in the own estimate of a risk the run identifies is refused
   }
 });
 
-/** The lines of the estimate of a structure as the service holds them: what a paste leaves. */
-async function linesOf(
-  calls: APIRequestContext,
-  seeded: SeededEstimate,
-): Promise<readonly { readonly node_id: string; readonly lock_version: number }[]> {
+/** The nodes of a structure as the service holds them, whole. */
+async function nodesOf(calls: APIRequestContext, seeded: SeededEstimate) {
   const { project, revision, structure } = seeded.ids;
   const read = await calls.get(
     `${API}/projects/${project}/revisions/${revision}/structures/${structure}/nodes`,
     { headers: seeded.headers },
   );
   expect(read.status(), "GET nodes").toBe(200);
-  const items = ((await read.json()) as Answer<"listNodes">).items;
-  return items
+  return ((await read.json()) as Answer<"listNodes">).items;
+}
+
+/** The lines of the estimate of a structure as the service holds them: what a paste leaves. */
+async function linesOf(
+  calls: APIRequestContext,
+  seeded: SeededEstimate,
+): Promise<readonly { readonly node_id: string; readonly lock_version: number }[]> {
+  return (await nodesOf(calls, seeded))
     .filter((node) => node.kind === "estimate_line")
     .map(({ node_id, lock_version }) => ({ node_id, lock_version }));
 }
@@ -645,6 +649,7 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   await expect(dialog).toContainText("Colonne 1 du bloc → colonne « Qté »");
   await expect(dialog).toContainText("Colonne 2 du bloc, « Couleur » : ignorée — Colonne inconnue");
   await expect(dialog).toContainText("Colonne 3 du bloc → colonne « Libellé »");
+  await expect(dialog).toContainText("Colonne 4 du bloc → colonne « Catégorie »");
   await expect(dialog).toContainText("Aucune ligne n’est refusée.");
   expect(await linesOf(request, seeded)).toEqual(before);
 
@@ -656,5 +661,22 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   await expect(cell(4, at.quantity)).toHaveText("2");
   await expect(cell(5, at.quantity)).toHaveText("3");
   await expect(cell(3, at.label)).toContainText(TASK);
-  expect(await linesOf(request, seeded)).toHaveLength(before.length + 2);
+  const after = await linesOf(request, seeded);
+  expect(after).toHaveLength(before.length + 2);
+
+  // The category of the fourth column is the one the lines created carry, as the service holds
+  // it; the colours of the column unknown are written nowhere.
+  const known = new Set(before.map((line) => line.node_id));
+  const items = await nodesOf(request, seeded);
+  const lines = items.filter((node) => node.kind === "estimate_line");
+  const seededCategory = lines.find((node) => known.has(node.node_id))?.estimate_line
+    ?.cost_category_id;
+  expect(seededCategory, "the category of the line seeded").toBeTruthy();
+  const created = lines.filter((node) => !known.has(node.node_id));
+  expect(created.map((node) => node.estimate_line?.label)).toEqual(["Câbles A", "Câbles B"]);
+  expect(created.map((node) => node.estimate_line?.cost_category_id)).toEqual([
+    seededCategory,
+    seededCategory,
+  ]);
+  expect(JSON.stringify(items)).not.toMatch(/bleu|rouge/);
 });

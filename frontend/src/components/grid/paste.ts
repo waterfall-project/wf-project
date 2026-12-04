@@ -180,8 +180,15 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
 }
 
 /** Where a block landed and the block: what a paste asks the plan of, in any mode. */
-type Landing<Row, Sort extends string, Totals> = Landed<Row, Sort, Totals> & {
+type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sort, Totals> & {
   readonly block: PastedBlock;
+  /**
+   * What the grid showed when the block was pasted, kept to ask the plan again in another mode:
+   * the rows shown at that moment, not those of a later reading — a grid read anew meanwhile may
+   * have reordered or inserted rows, and an index kept would name another row than the one pasted
+   * on. None before the first question.
+   */
+  readonly shown?: PasteShown<Row, Sort>;
 };
 
 /** What a grid shows, as a paste tells it the server. */
@@ -226,6 +233,20 @@ export function pasteShown<Row extends RowData, Sort extends string, Totals>(
     }
   }
   return { columns, rows, partial: grid.partial };
+}
+
+/**
+ * How many block rows a confirmation wrote: those the plan accepted, less the rows the confirmation
+ * refused in turn by judging them again (`PasteApplied.rejected`, `PasteRejection`). The nodes of
+ * the answer are not counted: an insertion returns, with the nodes it creates, the neighbours it
+ * shifts by a rank (`NodesWritten.nodes`), which it did not write.
+ */
+function rowsWritten(plan: PastePlan, refused: readonly PasteRejection[]): number {
+  const rowsOf = (rejections: readonly PasteRejection[]) =>
+    new Set(rejections.map((rejection) => rejection.row));
+  const before = rowsOf(plan.rejected);
+  const added = [...rowsOf(refused)].filter((row) => !before.has(row)).length;
+  return Math.max(0, plan.accepted - added);
 }
 
 /**
@@ -311,13 +332,14 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     mode: PasteMode,
   ) => {
     const { row, at, column, named, block } = from;
-    landing.current = from;
     current.current += 1;
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
     forget();
     const partial = narrowed === true || sorted === true || endHidden(answered, rows);
-    const shown = pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+    const shown =
+      from.shown ?? pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+    landing.current = { ...from, shown };
     setPasting({
       block,
       mode,
@@ -408,7 +430,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         // Told on the grid when rows were refused; noted in the history of the messages either way.
         setApplied({
           target: pasting.target,
-          written: written.rows.length,
+          written: rowsWritten(plan, refused),
           rejected: refused,
           block: pasting.block,
         });
