@@ -28,7 +28,7 @@ eu lieu. Il reste à cadrer : ses US, sa conception et ses lots se décident à 
 - la page des révisions : la description saisie au marquage, le panneau « Ce qui dépend du projet »,
   la mise à jour d'office qui ne signale rien, le graphe des avenants dans l'historique ;
 - l'accès uniforme aux imports et aux exports, et le réglage de la date de début de planning ;
-- la mise en page : cartes de même hauteur, histogramme de la charge agrégée, édition du mode de
+- la mise en page : cartes de même hauteur, boutons des en-têtes, histogramme de la charge agrégée, édition du mode de
   planification dans sa colonne étroite ;
 - la couleur des tâches et des jalons d'une chronologie ;
 - les comptes : le lien de fixation d'un compte inconnu de Keycloak, la commande « Lien » absente
@@ -88,3 +88,4 @@ Issues ouvertes aux essais manuels, rattachées à cet EPIC par le label `EP-42`
 - #5677 — spec : WF-REV-0110-A, WF-REV-0050-A et WF-RIS-0070-A, « en retard » devient « à actualiser » pour un différentiel et un devis propre
 - #5678 — spec : WF-REV-0070-A, l'historique des révisions présente le parcours des différentiels
 - #5680 — front : dans la grille du planning, la liste du mode automatique ou manuel est bornée par sa colonne étroite, son texte illisible
+- #5681 — front : les boutons de l'en-tête du chiffrage et du reste à engager mêlent texte long, icône et texte, et icône seule
