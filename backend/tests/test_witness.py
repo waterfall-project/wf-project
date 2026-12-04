@@ -650,20 +650,6 @@ def test_the_settings_of_the_service_loaded_with_the_witness_are_the_example_the
     assert without_audit(response.json()) == without_audit(example("reference_settings"))
 
 
-@pytest.mark.heavy
-def test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    # Two loadings, each on a platform neuve (the rows emptied, the bootstrap done again): the
-    # identifiers, the codes and the labels are the same; only what the platform engenders differs.
-    first = identifying(witness)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert identifying(witness) == first
-    assert len(first["cost_category"]) == 200
-
-
 def test_a_second_loading_on_the_same_platform_writes_nothing_and_says_the_witness_is_there(
     witness: Database, service_database_url: str, logs: Logs
 ) -> None:

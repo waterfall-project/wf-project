@@ -4794,8 +4794,9 @@ lui-même, sur la base du processus (`witness_loaded`).
 Un test qui se fige échoue au bout de quinze minutes, nommé, sa trace là où il s'est arrêté
 (`pytest-timeout`, `timeout` de `backend/pyproject.toml`, par `SIGALRM`) : son processus passe au
 suivant, au lieu de figer sa part de la chaîne jusqu'à l'annulation du travail (#4653). Le plus
-long test qui ne se fige pas charge le témoin lui-même, deux fois : 167 secondes sur un poste
-(EP-30). Le chargement du modèle a son échéance, treize minutes (`LOADING_TIMEOUT`) : depuis que
+long test qui ne se fige pas recharge le témoin, une seule fois, sur la base du processus et en
+parallèle du gabarit (`test_witness_two_platforms.py`) : 142 secondes sur un poste, et son délai
+propre est de 1000 secondes, au lieu des quinze minutes (EP-30). Le chargement du modèle a son échéance, treize minutes (`LOADING_TIMEOUT`) : depuis que
 les devis propres des risques naissent entiers, il prend 130 à 140 secondes sur un poste et 280 à
 570 sur un runner (passage 45209389445), ce qu'il dit à la fin de la sortie de sa part (« the
 loading took N s »). Cette échéance laisse au test qui attend deux minutes pour son propre
