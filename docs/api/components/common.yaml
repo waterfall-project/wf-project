@@ -988,7 +988,6 @@ ProblemParams:
       items: { $ref: '#/ProblemMissingColumn' }
     motive:
       type: string
-      enum: [notANumber, twoDecimals, notADuration, notADate]
       description: >-
         Why a pasted cell was not read (`PasteRejection.params`, `NUMBER_INVALID`,
         `VALIDATION_FAILED`; WF-IHM-0050, US-3960): `notANumber`, a text that is no number of

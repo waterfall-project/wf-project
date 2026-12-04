@@ -256,13 +256,6 @@ class ProblemMissingColumn(RootModel[ProblemMissingColumn1 | ProblemMissingColum
     ]
 
 
-class Motive(StrEnum):
-    notANumber = "notANumber"
-    twoDecimals = "twoDecimals"
-    notADuration = "notADuration"
-    notADate = "notADate"
-
-
 class ProblemParams(ContractModel):
     model_config = ConfigDict(
         extra="allow",
@@ -338,7 +331,7 @@ class ProblemParams(ContractModel):
         ),
     ] = None
     motive: Annotated[
-        Motive | None,
+        str | None,
         Field(
             description="Why a pasted cell was not read (`PasteRejection.params`, `NUMBER_INVALID`, `VALIDATION_FAILED`; WF-IHM-0050, US-3960): `notANumber`, a text that is no number of the language of the request; `twoDecimals`, an amount of more than two decimals; `notADuration`, a text that is no duration, or a number followed by a word that is no unit of the language; `notADate`, a text that is no date of the short form or ISO. The reasons of an entry, which the grid names itself, carry none."
         ),

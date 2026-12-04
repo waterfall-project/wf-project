@@ -2987,11 +2987,8 @@ export interface components {
             columns?: components["schemas"]["ActualCostSourceColumn"][];
             /** @description The required columns that an actual cost extraction does not carry under any of their labels, in the order of the mapping (`FILE_FORMAT_UNREADABLE`, `openImport`, WF-REF-0190); or the columns read that a sheet of lines of an estimate or of a remaining to commit lacks, each with its sheet, sheet by sheet in the order of the file, then in the order of the format (WF-INTF-0070; #4421). */
             missing_columns?: components["schemas"]["ProblemMissingColumn"][];
-            /**
-             * @description Why a pasted cell was not read (`PasteRejection.params`, `NUMBER_INVALID`, `VALIDATION_FAILED`; WF-IHM-0050, US-3960): `notANumber`, a text that is no number of the language of the request; `twoDecimals`, an amount of more than two decimals; `notADuration`, a text that is no duration, or a number followed by a word that is no unit of the language; `notADate`, a text that is no date of the short form or ISO. The reasons of an entry, which the grid names itself, carry none.
-             * @enum {string}
-             */
-            motive?: "notANumber" | "twoDecimals" | "notADuration" | "notADate";
+            /** @description Why a pasted cell was not read (`PasteRejection.params`, `NUMBER_INVALID`, `VALIDATION_FAILED`; WF-IHM-0050, US-3960): `notANumber`, a text that is no number of the language of the request; `twoDecimals`, an amount of more than two decimals; `notADuration`, a text that is no duration, or a number followed by a word that is no unit of the language; `notADate`, a text that is no date of the short form or ISO. The reasons of an entry, which the grid names itself, carry none. */
+            motive?: string;
         } & {
             [key: string]: unknown;
         };
