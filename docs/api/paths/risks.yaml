@@ -636,7 +636,11 @@
       it. The read that computes the revision the occurrence would create holds the lock of the
       project, as the occurrence does, for a bounded time: a lock not obtained in time, or a copy
       that outlasts the bound, is refused with 503 rather than make the writers of the project
-      wait.
+      wait. Without a current revision, a project whose copy outlasts the bound — the copy of a
+      project of the size of the witness takes longer than the bound (#4693) — is therefore
+      always answered 503 (`COMPONENT_UNAVAILABLE`, component `database`); it obtains its
+      report once a revision is opened (`revisions.write`), the report then being judged in
+      that revision, without any copy.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RiskId

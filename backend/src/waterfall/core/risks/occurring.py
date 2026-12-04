@@ -96,8 +96,9 @@ REFERENCE_DESIGNATED = "reference_revision_designated"
 DECLARE_OCCURRENCE = "declare_occurrence"
 # How long the report of an occurrence that opens the revision holds the lock of the project, a
 # read, which a writer of the project waits for: beyond, it is refused (503). Ten seconds, the
-# opening of a revision the measure keeps under (#4693); a larger project is reported once a
-# revision is opened, without this copy.
+# opening of a revision the measure keeps under (#4693: the copy of the project of the witness
+# lasts about 18 s, so such a project without a current revision is always refused here); a larger
+# project is reported once a revision is opened, without this copy.
 REPORT_HOLD = timedelta(seconds=10)
 
 

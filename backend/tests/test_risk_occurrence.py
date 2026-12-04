@@ -517,6 +517,31 @@ def test_a_writer_of_the_project_waits_for_the_report_that_opens_the_revision_a_
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_project_whose_copy_outlasts_the_bound_is_reported_once_a_revision_is_opened(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Without a current revision, the copy that opens one outlasts the bound (#4693): the report is
+    # refused 503; a revision opened by who may, its pruned own estimate recomposed, the report is
+    # a 200 judged in it, without copy.
+    mark(ready.project.stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
+    opening = reporting.open_revision_by_task
+
+    def slow_opening(session: Session, *args: Any) -> Any:
+        session.execute(select(func.pg_sleep(SLOW_COPY.total_seconds())))
+        return opening(session, *args)
+
+    monkeypatch.setattr(reporting, "open_revision_by_task", slow_opening)
+    assert refusal(ready.report()) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+    opened = ready.risks.revision(whole=True)
+    answer = ready.report()
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["creates_current_revision"] is False
+    with ready.project.stage.database.transaction() as session:
+        assert session.scalar(select(Project.current_revision_id)) == UUID(opened["revision_id"])
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_revision_born_before_the_report_locks_the_project_has_the_report_judged_in_it(
     ready: Occurring, monkeypatch: pytest.MonkeyPatch
 ) -> None:
