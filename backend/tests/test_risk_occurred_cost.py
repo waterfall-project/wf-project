@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from amendments_support import on
-from estimate_support import Costing, Lines, costing
+from estimate_support import YEAR, Costing, Lines, costing
 from history_support import delete
 from merges_support import client
 from nodes_support import mark
@@ -26,6 +26,7 @@ from occurrence_support import Occurring
 from projects_support import PROJECTS, designate
 from projects_support import scene as make_scene
 from risks_support import Costed, Risks, costed, material
+from test_amendments_base_counted import set_inflation
 from test_risk_coverage_merged import in_current, line_named, occurred
 from test_risk_severity import OPTION, added, labelled, with_an_option
 
@@ -220,6 +221,19 @@ def adding_150_modifying_100(project: Costed, own: Any) -> None:
     Lines(own).changed(labelled(own)["Câble"], unit_disbursement="200.00")
 
 
+def adding_1000_in_the_next_year(project: Costed, own: Any) -> None:
+    """Write an own estimate that adds a line of 1 000 under a task scheduled in the next year."""
+    task = own.made(
+        "Ajout",
+        task={
+            "scheduling_mode": "manual",
+            "start": {"date": f"{YEAR + 1}-01-05"},
+            "finish": {"date": f"{YEAR + 1}-01-15"},
+        },
+    )
+    Lines(own).made(task, **material(project.costs, "Ajout 0", "1000.00"))
+
+
 def adding_200(project: Costed, own: Any) -> None:
     """Write an own estimate that adds two lines of 120 and 80."""
     added(project, own, "Ajout", "120.00", "80.00")
@@ -346,6 +360,11 @@ def test_the_coverage_the_remaining_and_the_register_give_the_same_figures_besid
     )
     assert figures(remaining_coverage(ready)) == figures(body)
     assert register(ready)["totals"]["reserve"] == body["reserve"]
+    # ``occurred`` of the totals is the share of provision the risk held in the reference (30 % of
+    # 250), not its cost at occurrence; with the 40 left it makes the reserve.
+    totals = register(ready)["totals"]
+    assert (totals["identified"], totals["occurred"]) == ("40.00", "75.00")
+    assert totals["total"] == totals["reserve"]
 
 
 @pytest.mark.requirement("WF-DAT-0040-A")
@@ -377,3 +396,31 @@ def test_a_marked_revision_keeps_the_signed_cost_of_an_opportunity_and_its_figur
     assert figures(kept) == figures(marked)
     assert figures(remaining_coverage(ready, revisions[1]["revision_id"])) == figures(marked)
     assert coverage(ready, following["revision_id"])[2:4] == before[2:4]
+
+
+@pytest.mark.requirement("WF-RIS-0050-A")
+def test_a_line_added_in_the_next_year_at_3_percent_is_followed_with_its_inflation_both_ways(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # « Inflation incluse » : the share the occurrence freezes (the cost less the re-estimated sum
+    # of the lines it added) and what the lines give back when read (their re-estimated amount) are
+    # of the same amount, the inflation of the year of the line in both; what the risk costs today
+    # is then its cost at occurrence, and the variance counts that cost.
+    set_inflation(api, project.stage, "0.03")
+    ready = one_risk(api, project, adding_1000_in_the_next_year)
+    occurred(ready, worker)
+    cost = ready.read()["occurrence_cost"]
+    added_line = line_named(in_current(ready), "Ajout 0")
+    assert added_line["estimate_line"]["reestimated_amount"] == "1030.00"
+    assert cost == "1030.00"
+    assert today(ready) == cost
+    body = coverage_body(ready)
+    assert body["occurred_cost"] == cost
+    assert body["occurred_reestimated"] == cost
+    assert Decimal(body["coverage_variance"]) == Decimal(body["reserve"]) - (
+        Decimal(body["remaining_provisions"]) + Decimal(cost)
+    )
+    reestimate(ready, "Ajout 0", "2000.00")
+    assert today(ready) == "2060.00"
+    assert coverage_body(ready)["occurred_reestimated"] == "2060.00"
+    assert coverage_body(ready)["occurred_cost"] == cost
