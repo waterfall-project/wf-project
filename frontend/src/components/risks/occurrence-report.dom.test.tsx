@@ -96,6 +96,19 @@ describe("le compte rendu de la survenance", () => {
     expect(screen.queryByText(/redat/i)).toBeNull();
   });
 
+  it("n'affiche pas non plus le champ retiré s'il arrive encore dans le compte rendu (#4133, #4134) [US-3100] [WF-RIS-0060-A]", () => {
+    // The removed field, still present on the wire: the component must not read it.
+    const withRemovedField = {
+      ...REPORT,
+      own_estimate_past_planning_start_on: "2026-03-02",
+    } as unknown as OccurrenceReport;
+    shown(withRemovedField);
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.queryByText(/commence le/)).toBeNull();
+    expect(screen.queryByText(/redat/i)).toBeNull();
+    expect(screen.queryByText(/2026-03-02|2 mars 2026|02\/03\/2026/)).toBeNull();
+  });
+
   it("dit que la survenance crée la révision en cours, quand elle n'en trouve pas [US-3140]", () => {
     shown({ ...ABANDONED, creates_current_revision: true });
     expect(screen.getByRole("note")).toHaveTextContent(/crée d’abord par copie/);
