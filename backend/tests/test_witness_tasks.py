@@ -592,7 +592,7 @@ def test_the_comparison_reads_the_overdue_finish_at_the_day_of_the_reading() -> 
 
 
 def identifying(database: Database) -> dict[int, dict[UUID, dict[str, object]]]:
-    """Give the identifiers, lineages, places, dates and states of the tasks, which it draws none of."""
+    """Give the identifiers, lineages, places, dates and states of the tasks: none is drawn."""
     with database.transaction() as session:
         return {
             number: lineage_of_facets(session, revision) for number, revision in REVISIONS.items()
