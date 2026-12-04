@@ -591,10 +591,10 @@ class = "infrastructure"
 family = "témoin chargé deux fois, le délai de pytest-timeout dépassé dans la file"
 issue = "#5629"
 job = '^back / tests(?: \(\d+/\d+\))?$'
-test = 'tests/test_witness_lines\.py.*test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts|tests/test_witness\.py.*test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data'
+test = 'tests/test_witness_lines\.py.*test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts|tests/test_witness\.py.*test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data|tests/test_witness_indicators\.py.*test_two_platforms_loaded_with_the_witness_keep_the_same_documents_for_the_101_to_the_cent'
 message = 'Timeout \(>900\.0s\) from pytest-timeout|cannot exit pipeline mode while busy'
-runs = [47147569575, 47301581940]
-frequency = "2 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, test_witness_lines.py) ; le 2026-12-04 (47301581940, palier rapide de la PR #5688, `back / tests (1/6)`, test_witness.py, morceau de 1312 tests en 1287,67 s) ; hors file, test_witness.py passe en 257 s (base) et 274 s (lot)"
+runs = [47147569575, 47301581940, 47309576933]
+frequency = "3 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, test_witness_lines.py) ; le 2026-12-04 (47301581940, palier rapide de la PR #5688, `back / tests (1/6)`, test_witness.py, morceau de 1312 tests en 1287,67 s) ; le 2026-12-04 (47309576933, palier rapide de la PR #5688, `back / tests (3/6)` test_witness_indicators.py et `(4/6)` test_witness_lines.py, chargement du gabarit de 619 à 634 s) ; hors file, test_witness.py passe en 257 s (base) et 274 s (lot)"
 cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par le test, prend de 300 à 606 s par plateforme et le test dépasse le délai de 900 s de pytest-timeout"
 
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
