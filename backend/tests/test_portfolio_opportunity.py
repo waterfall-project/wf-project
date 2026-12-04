@@ -194,6 +194,30 @@ def test_the_marking_keeps_the_signed_severity_and_cost_and_the_date_asked_reads
     assert asked["identified_total"] == "60.00"
 
 
+@pytest.mark.requirement("WF-DAT-0040-A")
+def test_the_marking_keeps_the_signed_severity_of_an_opportunity_not_yet_occurred(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-3130] « les lectures que le portefeuille conserve au marquage d'une révision portent la
+    # gravité signée, et se relisent telles quelles » : an occurred risk leaves the matrix, so the
+    # opportunity is marked before it occurs; the date asked reads it at -50, in the first level of
+    # severity, not at a severity cut to nought.
+    risks = Risks(api, project)
+    opportunity = declared(risks, "Occasion", abandoning_50)
+    declared(risks, "Retard", adding_200)
+    revisions = marked_and_followed(api, risks)
+    in_progress(api, project)
+    ready = ready_for(api, risks, opportunity, revisions)
+    mark(project.stage, ready.revision, "v2.0")
+    day = portfolio(api, project.stage)
+    asked = portfolio(api, project.stage, f"?as_of={current_day(utc_now())}")
+    assert asked == day
+    points = {each["label"]: each for each in asked["matrix"]["points"]}
+    assert points["Occasion"]["severity_amount"] == "-50.00"
+    levels = {each["severity_level"] for each in asked["matrix"]["cells"] if each["count"]}
+    assert 1 in levels
+
+
 @pytest.mark.requirement("WF-PTF-0110-A")
 def test_a_late_own_estimate_does_not_signal_the_project_while_its_last_review_is_in_the_period(
     api: ContractClient, project: Costed
@@ -216,6 +240,17 @@ def test_a_late_own_estimate_does_not_signal_the_project_while_its_last_review_i
         headers=risks.headers,
     )
     assert late.status_code == 200, late.text
+    structures = api.get(
+        f"{PROJECTS}/{project.project_id}/revisions/{ready.revision['revision_id']}/structures",
+        headers=project.stage.manager.headers,
+    )
+    assert structures.status_code == 200, structures.text
+    held = next(
+        each
+        for each in structures.json()
+        if each["structure_id"] == str(ready.read()["structure_id"])
+    )
+    assert held["is_up_to_date"] is False
     imported(ready)
     mark(project.stage, ready.revision, "v2.0")
     body = served(api, project.stage.reader, "pilot-health", "")

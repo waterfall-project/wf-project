@@ -339,6 +339,7 @@ def test_the_outcomes_of_the_period_sum_the_occurred_and_the_dismissed_provision
     }
 
 
+@pytest.mark.requirement("WF-PTF-0090-A")
 @pytest.mark.story("US-3130")
 def test_an_opportunity_is_placed_at_the_lowest_severity_level_in_its_probability_cell() -> None:
     # [US-3130] « la matrice du portefeuille compte une opportunité une fois, au plus bas niveau de
@@ -355,6 +356,7 @@ def test_an_opportunity_is_placed_at_the_lowest_severity_level_in_its_probabilit
     assert body["totals"]["identified"] == "0.00"
 
 
+@pytest.mark.requirement("WF-PTF-0090-A")
 @pytest.mark.story("US-3130")
 def test_an_opportunity_is_never_ahead_of_a_risk_of_positive_provision_among_the_heaviest() -> None:
     # [US-3130] « ne figure pas devant un risque de provision positive parmi les plus lourds » : an
@@ -375,7 +377,8 @@ def test_an_opportunity_is_never_ahead_of_a_risk_of_positive_provision_among_the
 def test_the_coverage_sums_the_signed_costs_an_opportunity_improves_the_variance() -> None:
     # [US-3130] « une opportunité réalisée de -50 dans un projet du périmètre améliore l'écart de
     # couverture agrégé de 50 » : a project of reserve 100 with 20 left and a cost of 0 beside one
-    # whose opportunity cost -50; the variance of the sums is 100 - (20 - 50) = 130 against 80.
+    # whose opportunity cost -50; the variance of the sums is reserve - remaining_provisions -
+    # occurred_cost = 100 - 20 - (-50) = 130 against 80.
     plain = Coverage(D("100.00"), D("20.00"), D("0.00"), D("0.00"), D("80.00"))
     realized = Coverage(D("0.00"), D("0.00"), D("-50.00"), D("-50.00"), D("50.00"))
     body = coverage_document([plain, realized])
