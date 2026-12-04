@@ -121,7 +121,7 @@ def _figure(column: str, text: str, language: str) -> dict[str, Any] | CellRefus
         else read_decimal(text, language, money=column == "unit_disbursement")
     )
     return (
-        CellRefusal(column, number.code, {})
+        CellRefusal(column, number.code, number.params)
         if isinstance(number, Unread)
         else {FIELDS[column]: number}
     )

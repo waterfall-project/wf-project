@@ -2850,6 +2850,11 @@ PasteRejection:
     refused with `MILESTONE_HAS_NO_SUBTASK`, `params` naming the milestone (`node_id`, `label`),
     and is not written; an estimate line under a milestone is allowed (WF-PLA-0050; F-04,
     #1771).
+    A cell that is not read — a text that is no number, duration or date of the language of the
+    request, an amount of more than two decimals — is refused with `NUMBER_INVALID`,
+    `DATE_INVALID`, or `VALIDATION_FAILED` for a number followed by a word that is no unit,
+    `params.motive` naming why: `notANumber`, `twoDecimals`, `notADuration` or `notADate`, as
+    the grid names the problem of an entry (`ProblemParams`; WF-IHM-0050, US-3960).
     A non-empty cell pasted on a line of the main structure whose task is
     completed — a line that names no field in `editable_fields` — is refused with
     `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `task_not_completed`, the task

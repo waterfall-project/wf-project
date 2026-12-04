@@ -2663,6 +2663,11 @@
       alone, `started_on` and `completed_on` being ignored by a paste: a block that writes
       both kinds asks for both, and names `planning.write` first when neither is held.
       A node of `target_rows` that the structure does not carry is refused with 404 `NOT_FOUND`.
+      A cell is read in the language of the request, as the same text typed is: a duration
+      pasted without a unit is read in days, not in the unit of the task, the suffixes being
+      those of the language (« 5 j » in French, « 5 d » in English); a cell that is not read is
+      refused with its motive, `params.motive` at `notANumber`, `twoDecimals`, `notADuration` or
+      `notADate` (`PasteRejection`; US-3960).
       States what will be written and what will be refused, with the reason for each refusal;
       nothing is written at this stage (WF-IHM-0050). Once confirmed, the paste will write the
       accepted lines and not the refused lines (`applyPaste`). The request says what the grid

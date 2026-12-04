@@ -205,3 +205,40 @@ def test_a_date_pasted_in_digits_that_are_not_0_to_9_is_refused_and_its_row_is_n
     cells = [ARABIC_DAY if each == column else "" for each in ("", "", "", "", "start", "finish")]
     plan = paste(manual, "label", [cells], "fr")
     assert (plan["accepted"], refusals(plan)) == (0, [(0, column, "DATE_INVALID")])
+
+
+@pytest.mark.requirement("WF-INTF-0180-A")
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("en", "1.234", "unit_disbursement", "twoDecimals"),
+        ("en", "abc", "unit_disbursement", "notANumber"),
+        ("fr", "1.5", "quantity", "notANumber"),
+    ],
+)
+def test_a_figure_refused_names_its_motive_in_the_params_of_its_refusal(
+    paste: Paster, line: dict[str, Any], case: tuple[str, str, str, str]
+) -> None:
+    language, text, column, motive = case
+    # [US-3960] « refusé avec son motif » : « 1.234 » in a disbursement is more than two decimals,
+    # « abc » no number; the motive is told by the service, not guessed by the grid.
+    cells = [text if each == column else "" for each in FIGURES]
+    plan = paste(line, "quantity", [cells], language)
+    assert [each["params"] for each in plan["rejected"]] == [{"motive": motive}]
+
+
+@pytest.mark.requirement("WF-PLA-0160-A")
+@pytest.mark.parametrize("text", ["abc", "3 parsecs"])
+def test_a_duration_refused_names_its_motive(
+    paste: Paster, task: dict[str, Any], text: str
+) -> None:
+    # [US-3960] a text that is no number and a word that is no unit are both a duration unread.
+    plan = paste(task, "label", [["", "", "", text]], "fr")
+    assert [each["params"] for each in plan["rejected"]] == [{"motive": "notADuration"}]
+
+
+@pytest.mark.requirement("WF-INTF-0180-A")
+def test_a_date_refused_names_its_motive(paste: Paster, manual: dict[str, Any]) -> None:
+    # [US-3960] 30 February is no date.
+    plan = paste(manual, "label", [["", "", "", "", "30/02/2026", ""]], "fr")
+    assert [each["params"] for each in plan["rejected"]] == [{"motive": "notADate"}]

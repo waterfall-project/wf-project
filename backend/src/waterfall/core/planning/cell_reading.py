@@ -117,6 +117,11 @@ class Unread:
         if not self.code:
             object.__setattr__(self, "code", _CODES[self.motive])
 
+    @property
+    def params(self) -> dict[str, str]:
+        """Give the parameters of the refusal: the motive, for the four the contract names."""
+        return {} if self.motive == "notAMode" else {"motive": self.motive}
+
 
 def _trimmed(text: str) -> str:
     """Strip the spaces ``trim`` of JavaScript strips."""
