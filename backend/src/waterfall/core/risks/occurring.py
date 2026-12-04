@@ -26,23 +26,37 @@ structure of the revision the risk is read in — the current one, or the last m
 the risk, which the confirmation sends back; the provision removed is the amount of the line, the
 severity weighted by the probability.
 
+Its form is that of the report of a merge (EP-30, "La survenance"; US-3100/L2): beside the
+differences — the provision line removed last —, the tasks it abandons and completes
+(``completed_tasks``), the completed tasks it reopens (``reopened_tasks``, by their lineage, the
+carrying task of the provision among them, ``completed_provision_task``), the earned value it brings
+and withdraws, which the budgeted amounts of those tasks give, the reasons that refuse it — those
+of a merge, and what the engine refuses of a line it designates, read before anything is written
+(#4750) —, and the counters.
+
 Filled by US-2620/L1; the application, under the locks, is US-2620/L2's (``applying``); the graft
-replaced by the merge by US-3070/L3, the report in the form of a merge's left to US-3100/L2.
+replaced by the merge by US-3070/L3, the report in the form of a merge's by US-3100/L2.
 """
 
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import timedelta
+from decimal import Decimal
 from time import monotonic
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from psycopg.errors import QueryCanceled
 from sqlalchemy import event, func, select, true
 from sqlalchemy.exc import OperationalError
 
 from waterfall.core.cost_settings.interface import share_natures
-from waterfall.core.estimate.interface import provision_amount
-from waterfall.core.planning.interface import Writer
+from waterfall.core.estimate.interface import (
+    lines_for_indicators,
+    provision_amount,
+    provision_label,
+)
+from waterfall.core.planning.interface import Writer, bearers_of, lineages_of
 from waterfall.core.projects.interface import (
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_NOT_TERMINAL,
@@ -53,6 +67,7 @@ from waterfall.core.projects.interface import (
 )
 from waterfall.core.revisions.interface import (
     OCCURRENCE_MERGE,
+    MergePart,
     StructureMerging,
     aimed_structure,
     merge_parts,
@@ -84,14 +99,13 @@ from waterfall.platform.installation import COMPONENT_UNAVAILABLE
 if TYPE_CHECKING:
     from collections.abc import Collection, Generator, Mapping
     from datetime import date
-    from decimal import Decimal
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import Viewer
     from waterfall.platform.audit import Act
 
+NOUGHT = Decimal(0)
 REFERENCE_DESIGNATED = "reference_revision_designated"
 DECLARE_OCCURRENCE = "declare_occurrence"
 # How long the report of an occurrence that opens the revision holds the lock of the project, a
@@ -106,11 +120,15 @@ REPORT_HOLD = timedelta(seconds=10)
 class OccurrenceReport:
     """What the occurrence of a risk would do (``RiskOccurrenceReport``), and the counters read.
 
-    ``differences`` as ``ImportDifference``, ``refusals`` as ``ReportRefusal``; the provision line
-    the occurrence removes, by its amount; the planning start of the own estimate when it precedes
-    the day of the read, which warns and refuses nothing (#4133); the task that bears the
-    provision line when it is completed and the merge reopens it, by its node and its label: a
-    warning too (#4240).
+    ``differences`` as ``ImportDifference``, the provision line the occurrence removes last;
+    ``completed_tasks`` as ``ImportCompletedTask``, the tasks it abandons and completes;
+    ``reopened_tasks`` the completed tasks it reopens, by their lineage and their label;
+    ``earned_value_added`` the budgeted amount of the first and ``earned_value_removed`` that of
+    the second, what they had acquired; ``refusals`` as ``ReportRefusal``; the provision line the
+    occurrence removes, by its amount; the planning start of the own estimate when it precedes the
+    day of the read, which warns and refuses nothing (#4133); the task that bears the provision
+    line when it is completed and the merge reopens it, by its node and its label: a warning too
+    (#4240), which ``reopened_tasks`` extends to every task it reopens.
     """
 
     main_structure_lock_version: int
@@ -119,8 +137,12 @@ class OccurrenceReport:
     differences: tuple[Mapping[str, object], ...]
     provision_amount: Decimal
     refusals: tuple[Mapping[str, object], ...]
+    completed_tasks: tuple[Mapping[str, object], ...] = ()
+    reopened_tasks: tuple[Mapping[str, object], ...] = ()
+    earned_value_added: Decimal = NOUGHT
+    earned_value_removed: Decimal = NOUGHT
     own_estimate_past_planning_start_on: date | None = None
-    completed_provision_task: Mapping[str, object] | None = None  # None until US-3100/L2 (#4592)
+    completed_provision_task: Mapping[str, object] | None = None
 
 
 def judge_project(session: Session, project_id: UUID, besides: UUID | None = None) -> None:
@@ -234,7 +256,7 @@ def _reported(
     main_counter = structure_facts(session, project_id, main, lock=False).lock_version
     risk_counter = found.risk.lock_version
     judged = (
-        _judged(session, evaluation, main, act)
+        judge_occurrence(session, evaluation, main, act)
         if current
         else _judged_in_opening(session, risk, evaluation, act, recheck=recheck)
     )
@@ -248,46 +270,146 @@ def _reported(
         differences=judged.differences,
         provision_amount=judged.provision_amount,
         refusals=judged.refusals,
+        completed_tasks=judged.completed_tasks,
+        reopened_tasks=judged.reopened_tasks,
+        earned_value_added=judged.earned_value_added,
+        earned_value_removed=judged.earned_value_removed,
         own_estimate_past_planning_start_on=(
             judged.planning_start_on if judged.planning_start_on < today else None
         ),
+        completed_provision_task=judged.completed_provision_task,
     )
 
 
 @dataclass(frozen=True, slots=True)
-class _Judged:
+class Judged:
     """What the merge of an own estimate would do, in the revision it is judged in.
 
-    The differences and the reasons that refuse it, the amount of the provision line it removes,
-    and the planning start of the own estimate.
+    The differences — the provision line removed last — and the reasons that refuse it, the amount
+    of the provision line it removes, and the planning start of the own estimate; the tasks it
+    completes, those it reopens by their lineage, and the earned value it brings and withdraws;
+    ``completed_provision_task`` the task that carries the provision line when the merge reopens it.
     """
 
     differences: tuple[Mapping[str, object], ...]
     refusals: tuple[Mapping[str, object], ...]
     provision_amount: Decimal
     planning_start_on: date
+    completed_tasks: tuple[Mapping[str, object], ...] = ()
+    reopened_tasks: tuple[Mapping[str, object], ...] = ()
+    earned_value_added: Decimal = NOUGHT
+    earned_value_removed: Decimal = NOUGHT
+    completed_provision_task: Mapping[str, object] | None = None
+
+    @property
+    def earned_value(self) -> Decimal:
+        """Give the earned value the occurrence brings, signed: what it adds less it removes."""
+        return self.earned_value_added - self.earned_value_removed
 
 
-def _judged(session: Session, evaluation: RiskEvaluation, main: UUID, act: Act) -> _Judged:
-    """Judge the merge of the own estimate of an evaluation into the main structure named."""
+def judge_occurrence(session: Session, evaluation: RiskEvaluation, main: UUID, act: Act) -> Judged:
+    """Judge the merge of the own estimate of an evaluation into the main structure named.
+
+    The report and the application read the same: ``merge_parts`` in the mode occurrence, written
+    nothing, then what the report adds of its own — the provision line removed, the tasks reopened
+    by their lineage, the earned value they bring and withdraw (``_earned_value``).
+    """
     line = evaluation.provision_node_id
     if line is None:
         msg = "an identified risk bears its provision line in the main structure"
         raise ValueError(msg)
-    merged = merge_parts(occurrence_merging(session, evaluation, main, act))
+    found = merge_parts(occurrence_merging(session, evaluation, main, act))
     project_id = evaluation.project_id
     start = structure_facts(session, project_id, evaluation.structure_id, lock=False)
-    return _Judged(
-        merged.differences,
-        merged.refusals,
+    reopened = _reopened(session, project_id, found.reopened_tasks)
+    added, removed = _earned_value(session, evaluation, found, reopened)
+    return Judged(
+        (*found.differences, _provision_removed(session, project_id, line)),
+        found.refusals,
         provision_amount(session, project_id, line),
         start.planning_start_on,
+        found.completed_tasks,
+        reopened,
+        added,
+        removed,
+        _carrying(session, project_id, line, found.reopened_tasks),
     )
+
+
+def _provision_removed(session: Session, project_id: UUID, line: UUID) -> Mapping[str, object]:
+    """Give the difference of the provision line the occurrence removes (``ImportDifference``)."""
+    lineage = lineages_of(session, project_id, [line])[line]
+    return {
+        "change": "removed",
+        "target": "estimate_line",
+        "lineage_id": str(lineage),
+        "label": provision_label(session, project_id, line),
+        "predecessor_label": None,
+        "fields": [],
+    }
+
+
+def _reopened(
+    session: Session, project_id: UUID, named: tuple[Mapping[str, object], ...]
+) -> tuple[Mapping[str, object], ...]:
+    """Give the tasks a merge reopens by their lineage and their label, as the contract names them.
+
+    ``named`` as the merge gives them, by their node in the main structure.
+    """
+    lineages = lineages_of(session, project_id, [UUID(str(each["node_id"])) for each in named])
+    return tuple(
+        {"lineage_id": str(lineages[UUID(str(each["node_id"]))]), "label": each["label"]}
+        for each in named
+    )
+
+
+def _carrying(
+    session: Session, project_id: UUID, line: UUID, reopened: tuple[Mapping[str, object], ...]
+) -> Mapping[str, object] | None:
+    """Give the task that bears the provision line when the merge reopens it, by node and label.
+
+    Completed, since only a completed task is reopened; the warning of an occurrence that reopens
+    the task its risk designated (#4240, #4822), which ``reopened_tasks`` extends to every task.
+    """
+    bearer = bearers_of(session, project_id, [line]).get(line)
+    return next((dict(each) for each in reopened if each["node_id"] == str(bearer)), None)
+
+
+def _earned_value(
+    session: Session,
+    evaluation: RiskEvaluation,
+    found: MergePart,
+    reopened: tuple[Mapping[str, object], ...],
+) -> tuple[Decimal, Decimal]:
+    """Give the earned value a merge brings and the earned value it withdraws, before it writes.
+
+    The budgeted amount of the lines of the tasks it completes, and of those it reopens, which had
+    acquired it (WF-IND-0030): the lines of the revision as the indicators read them, provisions
+    left out, those of a task a risk created excluded as the indicators exclude them. Both nought
+    when it completes and reopens none, without reading the lines.
+    """
+    completing = {str(each["lineage_id"]) for each in found.completed_tasks}
+    reopening = {str(each["lineage_id"]) for each in reopened}
+    if not completing and not reopening:
+        return NOUGHT, NOUGHT
+    lines = lines_for_indicators(session, evaluation.project_id, evaluation.revision_id)
+
+    def budgeted(lineages: set[str]) -> Decimal:
+        return sum(
+            (
+                each.budgeted_amount
+                for each in lines
+                if each.task_origin_risk_id is None and str(each.task_lineage_id) in lineages
+            ),
+            NOUGHT,
+        )
+
+    return budgeted(completing), budgeted(reopening)
 
 
 def _judged_in_opening(
     session: Session, risk: tuple[UUID, UUID], marked: RiskEvaluation, act: Act, *, recheck: bool
-) -> _Judged | None:
+) -> Judged | None:
     """Judge the occurrence in the revision it would open, in a savepoint rolled back.
 
     ``risk`` the project and the risk, ``marked`` its evaluation in the last marked revision. The
@@ -312,13 +434,13 @@ def _judged_in_opening(
         msg = "an identified risk bears its provision line in the main structure"
         raise ValueError(msg)
     project_id = risk[0]
-    held = _Judged(
+    held = Judged(
         (),
         (),
         provision_amount(session, project_id, line),
         structure_facts(session, project_id, marked.structure_id, lock=False).planning_start_on,
     )
-    judged: _Judged | None
+    judged: Judged | None
     with session.begin_nested() as nested:
         with _bounded_hold(session, REPORT_HOLD):
             bound_lock_waits(session, REPORT_WAIT)
@@ -333,7 +455,7 @@ def _judged_in_opening(
     return judged
 
 
-def _judged_opened(session: Session, risk: tuple[UUID, UUID], act: Act, held: _Judged) -> _Judged:
+def _judged_opened(session: Session, risk: tuple[UUID, UUID], act: Act, held: Judged) -> Judged:
     """Open the revision, recompose and update the own estimate there, and judge the merge.
 
     ``held`` the provision and the start of the marked revision, given with the reason when the
@@ -351,7 +473,7 @@ def _judged_opened(session: Session, risk: tuple[UUID, UUID], act: Act, held: _J
     again = evaluation_of(session, project_id, risk_id, revision_id)
     if again is None:
         raise NotFoundError(NOT_FOUND)
-    return _judged(session, again, main, act)
+    return judge_occurrence(session, again, main, act)
 
 
 @contextmanager

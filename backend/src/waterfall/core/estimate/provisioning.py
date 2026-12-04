@@ -151,6 +151,15 @@ def provision_amount(session: Session, project_id: UUID, node_id: UUID) -> Decim
     ).one()
 
 
+def provision_label(session: Session, project_id: UUID, node_id: UUID) -> str:
+    """Read the label of a provision line, which names its risk (``PROVISION_LABEL``)."""
+    return session.scalars(
+        select(EstimateLine.label).where(
+            EstimateLine.project_id == project_id, EstimateLine.node_id == node_id
+        )
+    ).one()
+
+
 def set_provision(session: Session, place: Place, node_id: UUID, amount: Decimal) -> bool:
     """Write the amount of a provision line again, under the lock of its structure; tell if moved.
 

@@ -363,6 +363,28 @@ def lines_of_structure(session: Session, project_id: UUID, structure_id: UUID) -
     )
 
 
+def traced_lines(
+    session: Session, project_id: UUID, structure_id: UUID, risk_id: UUID
+) -> tuple[UUID, ...]:
+    """Give the estimate lines of a structure that bear the trace of a risk, in node order.
+
+    The lines its occurrence added (``origin_risk_id``, WF-RIS-0060); a line it only modified does
+    not bear it.
+    """
+    return tuple(
+        session.scalars(
+            select(Node.id)
+            .where(
+                Node.project_id == project_id,
+                Node.structure_id == structure_id,
+                Node.kind == LINE,
+                Node.origin_risk_id == risk_id,
+            )
+            .order_by(Node.id)
+        )
+    )
+
+
 def lines_of_structures(
     session: Session, project_id: UUID, structure_ids: Collection[UUID]
 ) -> dict[UUID, tuple[UUID, ...]]:

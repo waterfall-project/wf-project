@@ -39,7 +39,7 @@ Written by US-2560/L1; the application by US-2560/L2; the mode of an occurrence 
 from typing import TYPE_CHECKING, Any
 
 from waterfall.core.estimate.costing import TASK_WITHOUT_WORKING_HOURS, hourless_tasks
-from waterfall.core.estimate.merged import LineMerged, write_lines
+from waterfall.core.estimate.merged import LineMerged, engine_refusals, write_lines
 from waterfall.core.estimate.reading import line_rows
 from waterfall.core.planning.interface import merge_lines_worked, merged_lines
 from waterfall.core.resource_settings.interface import role_calendars
@@ -128,9 +128,12 @@ def merge_lines(merging: StructureMerging) -> MergePart:
     if merging.applying:
         write_lines(merging, where, written)
         return MergePart(differences=tuple(differences))
-    return MergePart(
-        differences=tuple(differences), refusals=tuple(_hourless(merging, where, rows))
-    )
+    refusals = list(_hourless(merging, where, rows))
+    if not refusals:
+        # What the engine refuses of the lines an occurrence designates: judged only on a structure
+        # that leaves every task an hour, which the engine prices them on (#4750).
+        refusals = engine_refusals(merging, written)
+    return MergePart(differences=tuple(differences), refusals=tuple(refusals))
 
 
 def _hourless(

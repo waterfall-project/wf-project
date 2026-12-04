@@ -83,17 +83,25 @@ def test_the_report_adds_what_the_own_estimate_designates_and_tells_the_provisio
 ) -> None:
     # The occurrence is the merge of the own estimate, in its mode (EP-30, "La survenance"): the
     # tasks and the lines it adds against its base are added, the main structure it copied left as
-    # it is — ``Étude`` keeps its place and its dates —; the amount of the provision line it
-    # removes; no refusal. The form of the report of a merge is US-3100/L2's.
+    # it is — ``Étude`` keeps its place and its dates —; the provision line it removes, last, and
+    # its amount; no refusal, no task completed or reopened, no earned value (the form of the
+    # report of a merge, US-3100/L2).
     study = next(each for each in ready.main() if each["kind"] == "task")
     assert study["task"]["label"] == STUDY
     report = ready.reported()
     changes = sorted(
         (each["change"], each["target"], each["label"])
         for each in report["differences"]
-        if each["target"] != "link"
+        if each["target"] != "link" and each["change"] == "added"
     )
     assert changes == sorted(("added", kind, label) for kind, label in OWN_PLAN)
+    last = report["differences"][-1]
+    removed = (last["change"], last["target"], last["label"])
+    assert removed == ("removed", "estimate_line", _provision(ready)["estimate_line"]["label"])
+    others = [each for each in report["differences"] if each["change"] not in {"added", "removed"}]
+    assert others == []
+    assert (report["completed_tasks"], report["reopened_tasks"]) == ([], [])
+    assert (report["earned_value_added"], report["earned_value_removed"]) == ("0.00", "0.00")
     links = {each["label"] for each in report["differences"] if each["target"] == "link"}
     assert links == {REWIRING, TESTS}
     assert (report["provision_amount"], report["refusals"]) == (PROVISION, [])

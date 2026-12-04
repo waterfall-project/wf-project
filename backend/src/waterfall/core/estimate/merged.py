@@ -67,7 +67,7 @@ never priced again.
 
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from waterfall.core.estimate.entries import LineEntry
 from waterfall.core.estimate.reading import rows_of
@@ -75,6 +75,8 @@ from waterfall.core.estimate.remaining.reviewing import reestimate
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import FacetWrite, merge_bearing, place_merged_lines
 from waterfall.core.revisions.interface import OCCURRENCE_MERGE
+from waterfall.platform.database import REPORT_WAIT, bound_lock_waits
+from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
@@ -249,6 +251,49 @@ def _zeroed(row: EstimateLine, merging: StructureMerging, bearer: BearingTask) -
         merging.session, merging.project_id, merging.revision_id, row.node_id, bearer, merging.act
     )
     reestimate(write, LineEntry(quantity=NOUGHT, sent=frozenset({"quantity"})), None)
+
+
+def engine_refusals(
+    merging: StructureMerging, lines: Collection[LineMerged]
+) -> list[dict[str, Any]]:
+    """Give what the engine refuses of the lines an occurrence designates, writing nothing (#4750).
+
+    The report of an occurrence judges before it writes: the current figures of each line it
+    designates are written as the application writes them (``_current``, by ``reestimate``), in a
+    savepoint rolled back, and what the engine refuses — a category without a rate
+    (``HOURLY_RATE_MISSING``), a figure out of range (``VALUE_OUT_OF_RANGE``) — is a reason of the
+    report, with its code and its parameters, instead of an error that would leave ``write_lines``
+    in the middle of the merge. Every line is judged, each refusal reported. Nothing for
+    an amendment, whose columns are written by ``_designated``, which refuses nothing; nor for a
+    line that changes nothing that prices it. The wait for a lock the write takes is bounded
+    (``REPORT_WAIT``): the report is a read.
+    """
+    if merging.mode != OCCURRENCE_MERGE:
+        return []
+    session, project_id = merging.session, merging.project_id
+    priced = [each for each in lines if each.held is not None and each.fields & PRICING]
+    if not priced:
+        return []
+    sources = {
+        each.node_id: each
+        for each in rows_of(session, project_id, [each.source for each in priced])
+    }
+    held = {
+        each.node_id: each
+        for each in rows_of(session, project_id, [each.held for each in priced if each.held])
+    }
+    found: list[dict[str, Any]] = []
+    with session.begin_nested() as nested:
+        bound_lock_waits(session, REPORT_WAIT)
+        for line in priced:
+            if line.held is None:
+                continue
+            try:
+                _current(held[line.held], sources[line.source], line, merging)
+            except UnprocessableError as refused:
+                found.append({"code": refused.code, "params": refused.params})
+        nested.rollback()
+    return found
 
 
 def write_lines(
