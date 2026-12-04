@@ -365,10 +365,11 @@ chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, 
 	@$(heavy) $(WFTOOLS).charttrial
 
 # The upgrade of the chart under load (US-2850): the version N — the last published version that
-# carries the chart, or else the base, BASE, or its nearest first parent whose images are published —
-# installed on a cluster of kind of its own, upgraded to the images of WATERFALL_IMAGE_TAG (make images
-# first) and the chart of the branch, rolled back, upgraded again; not executed, and said so, when the
-# base carries no chart (wftools.chartupgrade). A heavy run, as chart-trial is.
+# carries the chart, or else the base, BASE, or its nearest first parent whose images are published,
+# whose migrations are a prefix of the branch's, else the nearest first parent that is, else not
+# executed — installed on a cluster of kind of its own, upgraded to the images of WATERFALL_IMAGE_TAG
+# (make images first) and the chart of the branch, rolled back, upgraded again; not executed, and said
+# so, when the base carries no chart (wftools.chartupgrade). A heavy run, as chart-trial is.
 chart-upgrade: export WATERFALL_CHART_CLUSTER ?= waterfall-upgrade-s$(call slot-value,WATERFALL_SLOT)
 chart-upgrade: kube-tools ## Upgrade the chart from the version N (the last published with a chart, or BASE) to the branch under requests none of which may fail, roll back to N on the schema of N+1, upgrade again and see no migration run twice, on a throwaway cluster of kind
 	@$(heavy) $(WFTOOLS).chartupgrade "$(BASE)"
