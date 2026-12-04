@@ -39,11 +39,33 @@ function kindOf(entry: CorpusEntry): EntryKind {
 }
 
 describe("the entries of the common corpus, read in the language of the user", () => {
-  it("holds entries of every kind and of both languages [WF-INTF-0180-A]", () => {
-    expect(new Set(CORPUS.map((entry) => entry.kind))).toEqual(
-      new Set(["decimal", "money", "integer", "duration", "date"]),
+  it("is well formed and covers every kind, language and refusal [WF-INTF-0180-A]", () => {
+    const kinds = ["decimal", "money", "integer", "duration", "date"];
+    const languages = Object.keys(CATALOGUES);
+    for (const entry of CORPUS) {
+      const title = `${entry.language} ${entry.kind} « ${entry.text} »`;
+      expect(languages, title).toContain(entry.language);
+      expect(kinds, title).toContain(entry.kind);
+      expect((entry.value === undefined) !== (entry.refused === undefined), title).toBe(true);
+    }
+    expect(new Set(CORPUS.map((entry) => entry.kind))).toEqual(new Set(kinds));
+    expect(new Set(CORPUS.map((entry) => entry.language))).toEqual(new Set(languages));
+    expect(new Set(CORPUS.flatMap((entry) => entry.refused ?? []))).toEqual(
+      new Set(["notANumber", "twoDecimals", "notADuration", "notADate"]),
     );
-    expect(new Set(CORPUS.map((entry) => entry.language))).toEqual(new Set(["fr", "en"]));
+    for (const kind of kinds) {
+      for (const language of languages) {
+        const couple = CORPUS.filter((entry) => entry.kind === kind && entry.language === language);
+        expect(
+          couple.some((entry) => entry.value !== undefined),
+          `${language} ${kind} has a value`,
+        ).toBe(true);
+        expect(
+          couple.some((entry) => entry.refused !== undefined),
+          `${language} ${kind} has a refusal`,
+        ).toBe(true);
+      }
+    }
   });
 
   it.each(
