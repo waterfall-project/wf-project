@@ -96,6 +96,8 @@ test("declares a risk occurred against the service: the report, the task succeed
     );
     // The own estimate is born whole and designates nothing (US-3070): the path writes the
     // difference itself, a task added to it, so that the report has one to name (#4884).
+    // The address is reached by the client navigation of the identification: opening it anew is the
+    // hydration probe, so that the menu gestures of the grid find their handlers.
     await openHydrated(page, own);
     const grid = page.getByRole("treegrid", { name: "Grille de devis" });
     await expect(grid).toBeVisible({ timeout: WORKING });
@@ -112,7 +114,13 @@ test("declares a risk occurred against the service: the report, the task succeed
     ).toBeVisible({ timeout: WORKING });
     const differences = declare.getByRole("table", { name: /écarts/i });
     await expect(differences).toBeVisible({ timeout: WORKING });
-    await expect(differences.getByRole("row", { name: /Étaiement/ })).toBeVisible();
+    // The mark of the row, doubled by a word, tells the nature of the difference: an added task.
+    await expect(
+      differences
+        .getByRole("row", { name: /Étaiement/ })
+        .getByRole("cell")
+        .first(),
+    ).toHaveAccessibleName("Ajouté");
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
     await expect(
       detail.getByText(/La survenance de « Grue indisponible » est confiée/),
