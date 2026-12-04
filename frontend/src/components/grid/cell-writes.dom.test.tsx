@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -735,6 +735,27 @@ describe("a navigation of the grid while a cell is written (FGR-04)", () => {
     expect(readMessages().messages).toHaveLength(1);
     // The person decides: a search sent next goes on from the address shown, not from the sort
     // that never left.
+    await userEvent.click(screen.getByRole("button", { name: "search" }));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/estimate?search=revue", {
+      scroll: false,
+    });
+  });
+
+  it("does not sort either when the write is refused as stale, 412: the notice tells it, and the sort is not kept [US-3900]", async () => {
+    const { entry, refuse } = heldEntry<EstimateNode, NodeTotals>();
+    shown(entry);
+    await userEvent.click(screen.getByRole("button", { name: "sort" }));
+    await refuse(0, {
+      kind: "stale",
+      problem: example("stale_lock_version") as Problem,
+      conflictingObjectId: null,
+    });
+    expect(router.push).not.toHaveBeenCalled();
+    const alert = screen.getByRole("alert");
+    expect(alert).toBeVisible();
+    // A stale answer offers to read again, which a plain refusal does not.
+    expect(within(alert).getByRole("button", { name: "Recharger" })).toBeInTheDocument();
+    expect(readMessages().messages).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "search" }));
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/estimate?search=revue", {
       scroll: false,
