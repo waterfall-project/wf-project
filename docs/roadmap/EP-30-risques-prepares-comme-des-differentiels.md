@@ -1498,7 +1498,7 @@ des indicateurs (US-3140).
 
 ## US-3130 — Le portefeuille suit : une opportunité dans sa matrice, un coût à la survenance signé dans sa couverture
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune en propre — WF-PTF-0090, dont le texte ne change pas, reste close par EP-11
 - **opérations** : `getPortfolioRisks`, `getPortfolioPilotHealth`
 - **issue** : #4581
