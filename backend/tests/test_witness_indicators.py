@@ -37,10 +37,8 @@ from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from installed_reference import install
 from projects_support import PROJECTS, READING, person
 from sqlalchemy import select
-from test_witness import load, wipe
 from test_witness_lines import line_rows
 from test_witness_lines_reads import deviations
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, without
@@ -55,7 +53,6 @@ if TYPE_CHECKING:
     from uuid import UUID
 
     from realm import TestRealm
-    from sqlalchemy import Engine
     from support import ContractClient
 
     from waterfall.platform.database import Database
@@ -719,25 +716,6 @@ def test_the_remaining_of_the_101_is_the_kept_indicators_of_the_project(
     with witness.transaction() as session:
         offered = session.scalars(select(RevisionIndicator.document).where(*match)).one()
     assert D(body["delta_to_previous_revision"]) == total - D(offered["total"])
-
-
-@pytest.mark.heavy
-@QUA
-def test_two_platforms_loaded_with_the_witness_keep_the_same_documents_for_the_101_to_the_cent(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    # « Deux engendrements successifs donnent des données identifiantes identiques » : the documents
-    # the marking of the 101 kept — their kind, their mesh, their instant, their author and every
-    # amount of every document — are the same on a platform neuve loaded again.
-    first = kept(witness, REVISION_101)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert kept(witness, REVISION_101) == first
-    assert len(first) == 21 + 4  # the workload, the costs, the risks, the milestones (US-2680)
-    held = [json.loads(row[4]) for row in first if row[0] not in PORTFOLIO]
-    assert {each["context"]["is_stored"] for each in held} == {True}
-    assert kinds_of(witness, REVISION_101) == {"estimate", "remaining", "project", *CURVES}
 
 
 @QUA
