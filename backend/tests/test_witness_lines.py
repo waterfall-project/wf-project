@@ -21,15 +21,17 @@ from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from functools import cache
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 import pytest
 from installed_reference import install
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from test_witness import identifying as identifying_data
 from test_witness import load, wipe
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
+from test_witness_projects import identifying as identifying_projects
 from test_witness_tasks import REVISIONS, structure_of
 from witness_support import DELAY, PRJ_001, example, occurred_apart
 
@@ -425,19 +427,40 @@ def identifying(session: Session) -> dict[int, dict[UUID, dict[str, object]]]:
     }
 
 
+# The deadline of the one test that loads the witness again; the 900 s of the others do not hold it.
+# It waits for the template (``LOADING_TIMEOUT``, 780 s, in its fixture), then wipes, installs and
+# loads the witness itself: 159 s on the workstation, 300 to 606 s in the queue (#5629), plus the
+# 5 % the marking of the own estimates adds (US-3090/L3). 780 + 606 * 1.1 = 1447 s, under the 25
+# minutes (1500 s) of the job. Three tests did it, one each for the data, the projects and the
+# lines, each cut at 900 s when it waited for the template and then loaded the witness again.
+LOADING_AGAIN_TIMEOUT = 1450
+
+
 @pytest.mark.heavy
-def test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts(
+@pytest.mark.timeout(LOADING_AGAIN_TIMEOUT)
+@pytest.mark.requirement("WF-QUA-0040-A")
+def test_two_platforms_loaded_with_the_witness_hold_the_same_data_projects_and_lines(
     witness: Database, owner: Engine, service_database_url: str
 ) -> None:
-    # Identifiers, lineages, places, figures and amounts: the platform draws none of them.
-    with witness.transaction() as session:
-        first = identifying(session)
+    # One loading on a platform neuve (the rows emptied, the bootstrap done again), three readings
+    # of what it holds against the copy of the template: the identifiers, codes and labels of the
+    # objects, those of the projects, and the identifiers, lineages, places, figures and amounts of
+    # the lines. The platform draws none of them; only what it engenders differs.
+    def held() -> tuple[object, object, object]:
+        with witness.transaction() as session:
+            lines = identifying(session)
+        return identifying_data(witness), identifying_projects(witness), lines
+
+    first = held()
     wipe(owner)
     install(owner)
     assert load(service_database_url) == 0
-    with witness.transaction() as session:
-        assert identifying(session) == first
-    assert [len(each) for each in first.values()] == [4997, 4997, 4999]
+    assert held() == first
+    data, projects, lines = cast("tuple[dict[str, Any], dict[str, Any], dict[int, Any]]", first)
+    assert len(data["cost_category"]) == 200
+    assert len(projects["revision"]) == 3
+    assert len(projects["project"]) == 2
+    assert [len(each) for each in lines.values()] == [4997, 4997, 4999]
 
 
 def test_a_second_loading_finds_the_lines_there_and_writes_nothing(
