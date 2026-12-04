@@ -401,20 +401,6 @@ def test_the_designation_of_the_offer_succeeds_and_is_noted_in_the_output(
         )
 
 
-@pytest.mark.heavy
-@pytest.mark.requirement("WF-QUA-0040-A")
-def test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    first = identifying(witness)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert identifying(witness) == first
-    assert len(first["revision"]) == 3
-    assert len(first["project"]) == 2
-
-
 @pytest.mark.requirement("WF-QUA-0040-A")
 def test_a_second_loading_finds_the_projects_there_and_writes_nothing(
     witness: Database, service_database_url: str, logs: Logs

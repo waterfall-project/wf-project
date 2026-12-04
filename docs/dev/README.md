@@ -4749,7 +4749,9 @@ tests. A test that changes how the command loads it loads it itself, on the proc
 A test that hangs fails after fifteen minutes, named, its traceback where it stopped
 (`pytest-timeout`, `timeout` of `backend/pyproject.toml`, by `SIGALRM`): its process goes on with
 the next, instead of freezing its part of the chain until the job is cancelled (#4653). The longest
-test that does not hang loads the witness itself, twice: 167 seconds on a workstation (EP-30). The
+test that does not hang reloads the witness once, on the database of the process and in parallel
+with the template (`test_witness_two_platforms.py`): 142 seconds on a workstation, with its own
+deadline of 1000 seconds instead of the fifteen minutes (EP-30). The
 loading of the template has its deadline, thirteen minutes (`LOADING_TIMEOUT`): since the own
 estimates of the risks are born whole, it takes 130 to 140 seconds on a workstation and 280 to 570
 on a runner (run 45209389445), which it says at the end of the output of its part ("the loading

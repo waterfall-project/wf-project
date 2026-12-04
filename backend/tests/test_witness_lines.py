@@ -25,10 +25,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from installed_reference import install
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from test_witness import load, wipe
+from test_witness import load
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
 from test_witness_tasks import REVISIONS, structure_of
 from witness_support import DELAY, PRJ_001, example, occurred_apart
@@ -43,8 +42,6 @@ from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
-
     from waterfall.platform.database import Database
 
 pytestmark = pytest.mark.requirement("WF-QUA-0040-A")
@@ -423,21 +420,6 @@ def identifying(session: Session) -> dict[int, dict[UUID, dict[str, object]]]:
         }
         for number, revision in REVISIONS.items()
     }
-
-
-@pytest.mark.heavy
-def test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    # Identifiers, lineages, places, figures and amounts: the platform draws none of them.
-    with witness.transaction() as session:
-        first = identifying(session)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    with witness.transaction() as session:
-        assert identifying(session) == first
-    assert [len(each) for each in first.values()] == [4997, 4997, 4999]
 
 
 def test_a_second_loading_finds_the_lines_there_and_writes_nothing(

@@ -192,7 +192,7 @@ family = "B. état partagé entre parcours"
 issue = "#2941"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/reference-resources\.spec\.ts\b.*(?:sorts and searches each list of the settings of the resources|creates a role in its form, moves a node under an active one)'
-frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2"
+frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2, puis 1 le 2026-12-04 (47352927789, file d'`epic/EP-30`, pr-5697, `service / paths (4/4)`, `reference-resources.spec.ts:127` à la ligne 298, « the restorations that failed », `locator.click: Timeout 1000ms exceeded`)"
 cause = "hypothèse : deux parcours écrivent le même réglage du référentiel, le calendrier par défaut (« the restorations that failed »)"
 
 [[known]]
@@ -592,10 +592,10 @@ class = "infrastructure"
 family = "le témoin rechargé, le délai de pytest-timeout dépassé dans la file"
 issue = "#5629"
 job = '^back / tests(?: \(\d+/\d+\))?$'
-test = 'tests/test_witness(?:_lines|_projects)?\.py.*test_two(?:_new)?_platforms_loaded_with_the_witness_hold_the_same'
+test = 'tests/test_witness(?:_two_platforms|_projects|_lines|_indicators|_costs|_tasks)?\.py.*(?:two[ _](?:new[ _])?platforms[ _]loaded[ _]with[ _]the[ _]witness)|tests/test_witness_risks\.py.*test_two_loadings_give_the_same_identifiers'
 message = 'Timeout \(>900\.0s\) from pytest-timeout|cannot exit pipeline mode while busy'
-runs = [47147569575, 47284741926, 47310062149]
-frequency = "3 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`), le test passé en 254 s sur le poste ; le 2026-12-04 (47284741926, file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s) ; le 2026-12-04 (47310062149, file d'`epic/EP-30`, pr-5683, `back / tests (5/6)` et `(1/6)`, test_witness_projects)"
+runs = [47147569575, 47284741926, 47301581940, 47310062149, 47315613630]
+frequency = "5 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, le test passé en 254 s sur le poste) ; 47284741926 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s) et 47310062149 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)` et `(1/6)`, test_witness_projects) ; 47315613630 (palier rapide de pr-5683) ; 47301581940 (palier rapide de pr-5688, test_witness.py)"
 cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par le test, prend de 300 à 606 s par plateforme et le test dépasse le délai de 900 s de pytest-timeout"
 
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
