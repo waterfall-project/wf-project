@@ -169,6 +169,7 @@ LINE_HOOKS = (
     f"{ESTIMATE}.facet.judge_moved_lines",
     f"{CORE}.pasting.judge_line_cell",
     f"{CORE}.pasting.write_line_cell",
+    f"{CORE}.pasting.export_headers",
     "waterfall.core.cost_settings.records.share_natures",
     f"{CORE}.reading.line_columns",
     f"{CORE}.tallying.line_tallies",

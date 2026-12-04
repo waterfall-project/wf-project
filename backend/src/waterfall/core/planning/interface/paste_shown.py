@@ -27,6 +27,13 @@ type PasteMode = Literal["replace", "insert"]
 type PasteGrid = Literal["planning", "estimate", "remaining"]
 # Why a column of a block is set aside (``PasteIgnoredColumn``).
 type IgnoredColumn = Literal["unknown", "computed", "not_carried"]
+# The columns the server computes, by kind: a cell on one is refused (``COMPUTED_VALUE``), and a
+# block with headers sets the column aside and names it (``computed``, US-3970). The estimate reads
+# those of its line here, so that the two never drift.
+TASK_COMPUTED: frozenset[str] = frozenset({"physical_progress", "total_float", "is_critical"})
+LINE_COMPUTED: frozenset[str] = frozenset(
+    {"consumption_year", "base_amount", "budgeted_amount", "reestimated_amount"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,12 +74,16 @@ class PasteShown:
 class MatchedColumn:
     """A column of the block: the one of the grid it fills, or, ``ignored``, why it is set aside.
 
-    ``header`` the text its first row gives it, when that row was read as headers.
+    ``header`` the text its first row gives it, when that row was read as headers; ``cell`` the
+    name its cells are handed to the kind under when they are not read as those of ``column`` are —
+    the « Rôle ou catégorie » of the export of the estimate (US-3970), which the plan names as the
+    role's column.
     """
 
     column: NodeColumn | None
     header: str | None = None
     ignored: IgnoredColumn | None = None
+    cell: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

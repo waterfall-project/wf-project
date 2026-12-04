@@ -37,7 +37,8 @@ export type EntryProblem =
  * The suffix WF-PLA-0160 names for each unit of a duration, the same whatever the language of the
  * interface: « m » a month, « min » a minute, « j » a day, « sem » a week, and the same prefixed
  * by « e » for the time elapsed. Every unit of the contract, in its order: one it adds fails the
- * type check here (défaut n° 4).
+ * type check here (défaut n° 4). The table is compared to `fixtures/duration-suffixes.json` by
+ * `cell-values.test.ts` (and by the service's `backend/tests/test_cell_reading.py`).
  */
 const REQUIRED_SUFFIXES = {
   min: "min",

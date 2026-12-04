@@ -5,9 +5,18 @@
 The planning hands the estimate the cells of a row that fall on a line, or on a line to create, in
 the order of ``NodeColumn`` — the label, then the category, the role, the quantity, the hours, the
 unit disbursement, the subproject and the payment delay — each with the text of the spreadsheet. A
-category, a role and a subproject are named by their label; a figure is a number of the language
-the user reads in, and an amount keeps two decimals; a payment delay is a whole number of days:
-each is read as the same text typed in the grid is (``planning.cell_reading``, US-3960).
+category, a role and a subproject are named by their label, a subproject by its code too, as the
+export writes it; a figure is a number of the language the user reads in, and an amount keeps two
+decimals; a payment delay is a whole number of days: each is read as the same text typed in the
+grid is (``planning.cell_reading``, US-3960).
+
+A block copied from a tab of lines of the export (annex B) is matched by its headers (US-3970):
+``export_headers`` says what each fills. « Rôle ou catégorie » is read as the import reads it — the
+code between the last parentheses of « label (code) », or the code alone (``Reference.named``) —, a
+role or a category as the cell names it, handed under ``ROLE_OR_CATEGORY`` and refused as the role's
+column (``UNKNOWN_RESOURCE_ROLE``, as the import); « Désignation » fills the label, and an empty one
+leaves the label a creation composes; « Tâche » and « ID ligne » no paste carries, the computed
+columns none either.
 
 A computed column is refused by ``COMPUTED_VALUE`` (the amounts and the year of consumption), a
 column of the remaining to commit by ``FIELD_NOT_ACCEPTED``; a name that designates no object, or
@@ -19,6 +28,8 @@ task left by the role (``TASK_WITHOUT_WORKING_HOURS``), the rate found (``HOURLY
 every fault named at once on its column; a provision line takes its label alone, its other cells
 refused as ``updateEstimateLine`` refuses them (``COMPUTED_VALUE``, ``FIELD_NOT_ACCEPTED``; #4378).
 The write is that of ``updateEstimateLine``, or the creation of ``createNode`` for a line created.
+The catalogues are read only for the columns of names the row gives (#5663), and once for the whole
+block, the first row that gives one reading them for the rows after it (``CellsPasted.cache``).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -32,28 +43,40 @@ from waterfall.core.estimate.entries import (
     UNKNOWN_SUBPROJECT,
     LineEntry,
 )
+from waterfall.core.estimate.excel import reader
+from waterfall.core.estimate.excel.writer import LINE_HEADERS
+from waterfall.core.estimate.importing import reference_of
 from waterfall.core.estimate.tables import LABEL_LENGTH
 from waterfall.core.estimate.writing import change_line, judged_priced, read_line
 from waterfall.core.planning.interface import (
+    LINE_COMPUTED,
     CellRefusal,
     CellsJudged,
+    ExportHeader,
     Unread,
     label_key,
     read_decimal,
     read_integer,
 )
-from waterfall.core.projects.interface import subprojects_labelled
+from waterfall.core.projects.interface import subprojects_coded, subprojects_labelled
 from waterfall.core.resource_settings.interface import roles_labelled
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable
     from uuid import UUID
 
+    from sqlalchemy.orm import Session
+
+    from waterfall.core.estimate.importing import Reference
+    from waterfall.core.estimate.tables import EstimateLine
     from waterfall.core.planning.interface import CellsPasted, FacetWrite
 
 NUMBER_INVALID = "NUMBER_INVALID"
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
+# The name the cells of « Rôle ou catégorie » of the export are handed under: each names a role or
+# a category, which the row writes; refused, it is the role's column (US-3970).
+ROLE_OR_CATEGORY = "role_or_category"
 # The columns a paste fills on a line, in the order of ``NodeColumn``, and the field each writes.
 FIELDS = {
     "label": "label",
@@ -67,7 +90,7 @@ FIELDS = {
 }
 COLUMN_OF = {field: column for column, field in FIELDS.items()}
 # What the server computes for a line; the columns after them only the remaining to commit writes.
-COMPUTED = frozenset({"consumption_year", "base_amount", "budgeted_amount", "reestimated_amount"})
+COMPUTED = LINE_COMPUTED
 ORDER = (
     *FIELDS,
     "consumption_year",
@@ -86,6 +109,62 @@ NAMES = {
 }
 
 
+def _category_labels(session: Session, _: UUID) -> list[tuple[str, UUID]]:
+    return categories_labelled(session)
+
+
+def _role_labels(session: Session, _: UUID) -> list[tuple[str, UUID]]:
+    return roles_labelled(session)
+
+
+def _subproject_labels(session: Session, project_id: UUID) -> list[tuple[str, UUID]]:
+    return subprojects_labelled(session, project_id)
+
+
+# How the catalogue of each column of names is read, by label (``label_key``); each reads the name
+# of its function when it is called, so that a test spies on the call.
+_CATALOGUES: dict[str, Callable[[Session, UUID], list[tuple[str, UUID]]]] = {
+    "cost_category": _category_labels,
+    "resource_role": _role_labels,
+    "subproject": _subproject_labels,
+}
+# The headers of a tab of lines of the export (``writer.LINE_COLUMNS``) a paste fills, and the
+# column each fills (US-3970); the import reads the same (``reader``).
+_EXPORT_FILLS = {
+    reader.ROLE_OR_CATEGORY_HEADER: ExportHeader("resource_role", cell=ROLE_OR_CATEGORY),
+    reader.LABEL_HEADER: ExportHeader("label"),
+    reader.QUANTITY_HEADER: ExportHeader("quantity"),
+    reader.HOURS_HEADER: ExportHeader("hours"),
+    reader.DISBURSEMENT_HEADER: ExportHeader("unit_disbursement"),
+    reader.PAYMENT_DELAY_HEADER: ExportHeader("payment_delay_days"),
+    reader.SUBPROJECT_HEADER: ExportHeader("subproject"),
+}
+# « Tâche », which the import places a line under, and « ID ligne », its lineage: no paste carries
+# them, the lines going below the active row. « Montant » is the base amount of the grid, « Montant
+# Waterfall » its re-estimated amount, both computed; the other headers are of computed columns the
+# grid has not.
+_EXPORT_UNCARRIED = (reader.TASK_HEADER, reader.LINEAGE_HEADER)
+_EXPORT_COMPUTED = {
+    "Montant": ExportHeader("base_amount", "computed"),
+    "Montant Waterfall": ExportHeader("reestimated_amount", "computed"),
+}
+
+
+def export_headers() -> dict[str, ExportHeader]:
+    """Give the headers of a tab of lines of the export of the estimate, and what each fills.
+
+    The export writes them fixed and in French (WF-INTF-0180, annex B); a block copied from one is
+    pasted as it is (US-3970): the columns the import reads fill their column, « Tâche » and « ID
+    ligne » are not carried, the others are computed.
+    """
+    return {
+        header: _EXPORT_FILLS.get(header)
+        or _EXPORT_COMPUTED.get(header)
+        or ExportHeader(None, "not_carried" if header in _EXPORT_UNCARRIED else "computed")
+        for header in LINE_HEADERS
+    }
+
+
 def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:
     """Give the role the rows accepted before this one leave their lines, where they send one."""
     return {
@@ -95,14 +174,45 @@ def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:
     }
 
 
-def _lookups(pasted: CellsPasted) -> dict[str, Mapping[str, list[UUID]]]:
-    """Look up, once, the objects the labels of the cells name: categories, roles, subprojects."""
-    session = pasted.session
-    return {
-        "cost_category": _by_key(categories_labelled(session)),
-        "resource_role": _by_key(roles_labelled(session)),
-        "subproject": _by_key(subprojects_labelled(session, pasted.project_id)),
-    }
+class _Lookups:
+    """The objects the cells of a row name, each catalogue read once, if a cell names one (#5663).
+
+    ``labelled`` the categories, roles and subprojects by the key of their label, for the columns
+    of names the row gives; ``coded`` the subprojects by the code a cell gives; ``reference`` the
+    roles and categories by their code, for a cell of « Rôle ou catégorie » (``Reference``). Read
+    once for the whole block: what a row reads is kept in ``CellsPasted.cache``, which the rows
+    after it find, at the preview and at the confirmation alike.
+    """
+
+    def __init__(self, pasted: CellsPasted, current: EstimateLine | None) -> None:
+        session, project_id, cache = pasted.session, pasted.project_id, pasted.cache
+        given = {column for column, _ in pasted.cells}
+        self.labelled = {
+            column: _catalogue(cache, column, (session, project_id))
+            for column in _CATALOGUES
+            if column in given
+        }
+        texts = {text.strip() for column, text in pasted.cells if column == "subproject"}
+        self.coded: dict[str, UUID] = cache.setdefault("coded", {})
+        asked: set[str] = cache.setdefault("asked", set())
+        if texts - asked:
+            self.coded.update(subprojects_coded(session, project_id, texts - asked))
+            asked |= texts
+        self.reference: Reference | None = None
+        if ROLE_OR_CATEGORY in given:
+            if "reference" not in cache:
+                cache["reference"] = reference_of(session, project_id)
+            self.reference = cache["reference"]
+        self.labour = None if current is None else current.resource_role_id is not None
+
+
+def _catalogue(
+    cache: dict[str, Any], column: str, held: tuple[Session, UUID]
+) -> dict[str, list[UUID]]:
+    """Give a catalogue by the key of its labels, read the first time a row of the block asks."""
+    if column not in cache:
+        cache[column] = _by_key(_CATALOGUES[column](*held))
+    return cache[column]
 
 
 def _by_key(labelled: list[tuple[str, UUID]]) -> dict[str, list[UUID]]:
@@ -127,10 +237,39 @@ def _figure(column: str, text: str, language: str) -> dict[str, Any] | CellRefus
     )
 
 
-def _read(
-    column: str, text: str, language: str, lookups: Mapping[str, Mapping[str, list[UUID]]]
-) -> dict[str, Any] | CellRefusal:
+def _role_or_category(text: str, lookups: _Lookups) -> dict[str, Any] | CellRefusal:
+    """Read a cell of « Rôle ou catégorie » as the import does: the role or the category it names.
+
+    By the code of « label (code) », or the code alone; a code a role and a category share is read
+    by the kind of the line written, and refused for a line created (``Reference.named``).
+    """
+    role, category = (None, None)
+    if lookups.reference is not None:
+        role, category = lookups.reference.named(text.strip(), labour=lookups.labour)
+    if role is not None:
+        return {"resource_role_id": role.resource_role_id}
+    if category is not None:
+        return {"cost_category_id": category.cost_category_id}
+    return CellRefusal("resource_role", UNKNOWN_RESOURCE_ROLE, {})
+
+
+def _named(column: str, text: str, lookups: _Lookups) -> UUID | None:
+    """Give the object a cell of a column of names designates, alone; none otherwise.
+
+    By its label; a subproject by its code too, as the export writes it (US-3970): a text that is
+    the label of one and the code of another designates none (``UNKNOWN_SUBPROJECT``).
+    """
+    named = lookups.labelled[column].get(label_key(text), [])
+    coded = lookups.coded.get(text.strip()) if column == "subproject" else None
+    if len(named) == 1:
+        return named[0] if coded in (None, named[0]) else None
+    return coded
+
+
+def _read(column: str, text: str, language: str, lookups: _Lookups) -> dict[str, Any] | CellRefusal:
     """Read the cell of a column into the field it writes, or say why it is refused."""
+    if column == ROLE_OR_CATEGORY:
+        return _role_or_category(text, lookups)
     if column not in FIELDS:
         return CellRefusal(column, COMPUTED_VALUE if column in COMPUTED else FIELD_NOT_ACCEPTED, {})
     field = FIELDS[column]
@@ -139,8 +278,7 @@ def _read(
     if column == "label":
         found = text if len(text) <= LABEL_LENGTH else None
     elif column in NAMES:
-        named = lookups[column].get(label_key(text), [])
-        found = named[0] if len(named) == 1 else None
+        found = _named(column, text, lookups)
         code = NAMES[column]
     else:
         return _figure(column, text, language)
@@ -159,13 +297,20 @@ def _mapped(refused: UnprocessableError, columns: frozenset[str]) -> list[CellRe
     """Give the refusals of the entry of a cell as those of the cells that hold them.
 
     A refusal without a field — the hours of the task, the rate — falls on the role, if the row
-    gives one, on the category otherwise, and on the row itself if it gives neither.
+    gives one, on the category otherwise, and on the row itself if it gives neither. A cell of
+    « Rôle ou catégorie » stands for the role's column: the refusal of its role or of its category
+    falls on it, when the row gives no category of its own.
     """
+    stands = ROLE_OR_CATEGORY in columns and "cost_category" not in columns
+    if stands:
+        columns |= {"resource_role"}
+
+    def on(pointer: str) -> str | None:
+        column = COLUMN_OF.get(pointer.rsplit("/", 1)[-1])
+        return "resource_role" if stands and column == "cost_category" else column
+
     if refused.fields:
-        return [
-            CellRefusal(COLUMN_OF.get(fault.pointer.rsplit("/", 1)[-1]), fault.code, fault.params)
-            for fault in refused.fields
-        ]
+        return [CellRefusal(on(each.pointer), each.code, each.params) for each in refused.fields]
     column = next((each for each in ("resource_role", "cost_category") if each in columns), None)
     return [CellRefusal(column, refused.code, refused.params)]
 
@@ -177,7 +322,12 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
     price; nothing is written. The entry judged is what ``write_line_cell`` writes, and what
     ``create_line`` creates the line from.
     """
-    lookups = _lookups(pasted)
+    current = (
+        None
+        if pasted.node_id is None
+        else read_line(pasted.session, pasted.project_id, pasted.node_id)
+    )
+    lookups = _Lookups(pasted, current)
     fields: dict[str, Any] = {}
     refusals: list[CellRefusal] = []
     for column, text in pasted.cells:
@@ -188,11 +338,6 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
             fields.update(read)
     entry = LineEntry(**fields, sent=frozenset(fields))
     if fields:
-        current = (
-            None
-            if pasted.node_id is None
-            else read_line(pasted.session, pasted.project_id, pasted.node_id)
-        )
         try:
             held = (pasted.project_id, pasted.bearer)
             judged_priced(pasted.session, held, entry, current, _roles(pasted))

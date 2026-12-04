@@ -491,10 +491,11 @@ export function parseDecimal(
 /**
  * Whether a text is a `PlanningDate` of the contract: its ISO form, and a day of the calendar.
  * A date that does not exist is refused: 30 February would roll over to 2 March, and 13 months
- * make no date at all.
+ * make no date at all. So is year 0000, as the reading of a paste by the service refuses a year
+ * below 1 (#5659).
  */
 export function isPlanningDate(value: string): value is PlanningDate {
-  if (!DATE.test(value)) {
+  if (!DATE.test(value) || value.startsWith("0000-")) {
     return false;
   }
   const midnight = new Date(`${value}T00:00:00Z`);

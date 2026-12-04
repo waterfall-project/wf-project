@@ -16,7 +16,7 @@ from amendments_support import contributor_with, on, opened_amendment
 from estimate_support import Costing, Lines, costing
 from history_support import counter, delete, link, plans, redone, undone
 from nodes_support import signed_in
-from paste_support import apply, planned, preview
+from paste_support import apply, block, planned, preview
 from projects_support import Scene
 from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, costed, material
@@ -337,3 +337,80 @@ def test_a_paste_aimed_at_a_node_that_is_not_removed_is_judged_as_before_on_a_di
     answer = preview(tree, node_of(tree, "Essais"), "label", [["Essais 2"]])
     assert answer.status_code == 200, answer.text
     assert (answer.json()["accepted"], answer.json()["rejected"]) == (1, [])
+
+
+def inserting(
+    tree: Tree, target: dict[str, Any], rows: list[list[str]], grid: str, column: str
+) -> Any:
+    """Preview a block pasted in inserting on a node, its grid showing a label and a duration."""
+    shown = [{"column": "label", "header": "Nom"}, {"column": "duration", "header": "Durée"}]
+    sent = block(
+        tree,
+        target["node_id"],
+        column,
+        rows,
+        mode="insert",
+        grid=grid,
+        shown_columns=shown,
+        target_rows=[],
+    )
+    return tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_block_inserted_on_a_differential_creates_its_lines_after_the_active_one(
+    api: ContractClient, project: Costed
+) -> None:
+    # US-3970 : en insérant, chaque ligne du bloc crée une ligne après la ligne active ; sur un
+    # différentiel, la ligne retirée reste lue à sa place, et rien d'elle n'est écrit.
+    tree = removing(api, project)
+    plans_line = node_of(tree, "Plans")
+    sent = block(
+        tree,
+        plans_line["node_id"],
+        "label",
+        [["Désignation", "Catégorie", "Quantité"], ["Plans bis", "Matériel électrique", "1"]],
+        mode="insert",
+        grid="estimate",
+        shown_columns=[
+            {"column": "label", "header": "Libellé"},
+            {"column": "cost_category", "header": "Catégorie"},
+            {"column": "quantity", "header": "Quantité"},
+        ],
+        target_rows=[],
+    )
+    answer = tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["headers"], plan["accepted"], plan["created"], plan["rejected"]) == (
+        True,
+        1,
+        1,
+        [],
+    )
+    pasted = apply(tree, plan)
+    assert pasted.status_code == 200, pasted.text
+    labels = [(each["task"] or each["estimate_line"])["label"] for each in tree.items()]
+    assert labels[labels.index("Plans") + 1] == "Plans bis"
+    assert node_of(tree, "Fabrication")["difference"] == "removed"
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_block_inserted_on_a_removed_node_judges_its_column_on_the_kind_it_creates(
+    api: ContractClient, project: Costed
+) -> None:
+    # La ligne retirée est une ligne de devis, mais en insérant dans le planning chaque ligne du
+    # bloc crée une tâche, comme sur un nœud ordinaire : la colonne est jugée sur ce genre, et le
+    # bloc est refusé en entier ; dans le devis, la durée n'est la colonne d'aucune ligne créée.
+    tree = removing(api, project)
+    removed = node_of(tree, "Fabrication")
+    planning = inserting(tree, removed, [["2"]], "planning", "duration")
+    assert planning.status_code == 200, planning.text
+    assert [each["code"] for each in planning.json()["rejected"]] == ["PASTE_TARGET_REMOVED"]
+    estimate = inserting(tree, removed, [["2"]], "estimate", "duration")
+    assert estimate.status_code == 422, estimate.text
+    assert [each["pointer"] for each in estimate.json()["fields"]] == ["/target_column"]

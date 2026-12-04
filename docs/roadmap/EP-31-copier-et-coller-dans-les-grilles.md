@@ -481,7 +481,7 @@ numériques (annexe B).
 
 ## US-3970 — Coller en insérant, les colonnes rapprochées par leurs en-têtes, le mode choisi au clavier ou au menu
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IHM-0050-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5568

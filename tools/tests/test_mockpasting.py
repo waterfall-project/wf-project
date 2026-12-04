@@ -41,6 +41,21 @@ def test_lines_copied_alone_in_the_planning_are_each_refused_and_match_no_column
     assert len(plan["rejected"]) == mockpasting.COPIED
 
 
+def test_a_block_with_the_headers_of_the_export_inserted_names_the_columns_it_sets_aside() -> None:
+    plan = fixture("paste_plan_inserting_headers")
+    assert plan == mockpasting.paste_plan_inserting_headers()
+    counted = (plan["headers"], plan["accepted"], plan["created"], plan["rejected"])
+    assert counted == (True, 2, 2, [])
+    assert [(each.get("column"), each.get("ignored")) for each in plan["columns"]] == [
+        ("resource_role", None),
+        ("label", None),
+        ("quantity", None),
+        ("base_amount", "computed"),
+        (None, "not_carried"),
+    ]
+    assert [each["header"] for each in plan["columns"]] == list(mockpasting.EXPORT_HEADERS)
+
+
 def test_a_source_the_project_does_not_hold_is_refused_whole() -> None:
     refused = fixture("paste_source_unknown")
     assert (refused["code"], refused["status"]) == ("PASTE_SOURCE_UNKNOWN", 422)
@@ -54,10 +69,12 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
     cited = {
         plans["partial_reading"]["$ref"],
         plans["kind_not_shown"]["$ref"],
+        plans["inserting_headers"]["$ref"],
         refusals["source_unknown"]["$ref"],
     }
     assert {path.rsplit("/", 1)[-1] for path in cited} == {
         "paste_plan_partial_reading.json",
         "paste_plan_kind_not_shown.json",
+        "paste_plan_inserting_headers.json",
         "paste_source_unknown.json",
     }

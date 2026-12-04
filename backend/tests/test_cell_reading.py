@@ -10,7 +10,6 @@ suit le format de la langue de l'interface »), the durations those of WF-PLA-01
 """
 
 import json
-import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -33,7 +32,8 @@ from waterfall.core.planning.cell_reading import (
 from waterfall.core.planning.scheduling import Duration
 from waterfall.core.planning.tables import DURATION_UNITS
 
-CORPUS = json.loads((Path(__file__).resolve().parents[2] / "fixtures" / "entries.json").read_text())
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+CORPUS = json.loads((FIXTURES / "entries.json").read_text())
 ENTRIES: list[dict[str, Any]] = CORPUS["entries"]
 # 2026-12-31 in Arabic-Indic digits, which a Unicode digit class matches (#4363).
 ARABIC_DAY = "".join(chr(0x0660 + int(each)) if each != "-" else each for each in "2026-12-31")
@@ -236,11 +236,10 @@ def test_the_suffixes_of_the_units_are_those_of_the_catalogue_of_the_front(langu
 
 @pytest.mark.requirement("WF-PLA-0160-A")
 def test_the_suffixes_the_requirement_names_are_those_of_the_front_and_of_every_unit() -> None:
-    source = (FRONT / "src" / "components" / "grid" / "cell-values.ts").read_text()
-    block = re.search(r"const REQUIRED_SUFFIXES = \{(.*?)\}", source, re.DOTALL)
-    assert block is not None
-    in_front = dict(re.findall(r"(\w+): \"(\w+)\"", block.group(1)))
-    assert in_front == cell_reading.REQUIRED_SUFFIXES
+    # The front reads the table of ``fixtures/duration-suffixes.json``, which the service may not
+    # drift from (#5661), in the order of the units of the contract.
+    shared = json.loads((FIXTURES / "duration-suffixes.json").read_text())["required_suffixes"]
+    assert list(shared.items()) == list(cell_reading.REQUIRED_SUFFIXES.items())
     assert set(cell_reading.REQUIRED_SUFFIXES) == set(DURATION_UNITS)
 
 

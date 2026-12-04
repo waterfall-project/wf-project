@@ -4,9 +4,12 @@
 
 A block pasted in replacing writes the rows its grid shows from the active row; under a sort, a
 search or a filter, a row past them is refused alone (`PASTE_ROW_NOT_SHOWN`): the end of the
-structure is not on the screen. Lines of the estimate copied alone and pasted in the planning,
-which does not show them, are refused each (`PASTE_KIND_NOT_SHOWN`); a copy whose revision or
-structure the project does not hold is refused whole (422 `PASTE_SOURCE_UNKNOWN`).
+structure is not on the screen. A block copied from a tab of lines of the export of the estimate,
+with its headers, pasted in inserting, matches its columns by them: the amount, computed, and the
+lineage, which no paste carries, are named and set aside (US-3970/L1, #5578). Lines of the estimate
+copied alone and pasted in the planning, which does not show them, are refused each
+(`PASTE_KIND_NOT_SHOWN`); a copy whose revision or structure the project does not hold is refused
+whole (422 `PASTE_SOURCE_UNKNOWN`).
 
 The block of the first is the one of ``paste_plan`` (``mockwrites.BLOCK``), the lines copied those
 it writes (``mockwrites.pasted_lines``): they are read from the witness, never copied here.
@@ -22,6 +25,9 @@ if TYPE_CHECKING:
 
 PARTIAL_PASTE = universe(990)
 KIND_PASTE = universe(999)
+HEADED_PASTE = universe(1005)
+EXPORT_HEADERS = ("Rôle ou catégorie", "Désignation", "Quantité", "Montant", "ID ligne")
+"""The headers of the block copied from a tab of lines of the export, in the order it copies."""
 SHOWN_ROWS = 2
 """The rows the filter shows from the active row: the first two lines of the block."""
 COPIED = 2
@@ -39,6 +45,24 @@ def paste_plan_partial_reading() -> JsonObject:
         {"row": row, "code": "PASTE_ROW_NOT_SHOWN"} for row in range(SHOWN_ROWS, len(block))
     ]
     return mocktext.line_plan_of(PARTIAL_PASTE, SHOWN_ROWS, rejected)
+
+
+def paste_plan_inserting_headers() -> JsonObject:
+    """Return what previewPaste answers to a block with the headers of the export, inserted.
+
+    Two rows under their headers create two lines of the estimate; « Rôle ou catégorie » fills the
+    role's column, « Désignation » the label, « Quantité » the quantity; « Montant » is computed
+    and « ID ligne » no paste carries: both are named and set aside, refusing no row (US-3970).
+    """
+    columns: list[JsonValue] = [
+        {"column": "resource_role", "header": EXPORT_HEADERS[0]},
+        {"column": "label", "header": EXPORT_HEADERS[1]},
+        {"column": "quantity", "header": EXPORT_HEADERS[2]},
+        {"column": "base_amount", "header": EXPORT_HEADERS[3], "ignored": "computed"},
+        {"header": EXPORT_HEADERS[4], "ignored": "not_carried"},
+    ]
+    plan = mocktext.paste_plan_of(HEADED_PASTE, 2, [], 2, columns=())
+    return {**plan, "headers": True, "columns": columns}
 
 
 def paste_plan_kind_not_shown() -> JsonObject:
@@ -76,6 +100,15 @@ def examples() -> dict[str, JsonObject]:
             f"tombe au-delà des lignes montrées, où la fin de la structure n'est pas à l'écran, et "
             f"est refusée seule ; rien n'est encore écrit (WF-IHM-0050, #5587).",
             paste_plan_partial_reading(),
+        ),
+        "paste_plan_inserting_headers.json": mocktext.example(
+            f"Deux lignes d'un onglet de lignes de l'export du devis, « {block[0][0]} » et "
+            f"« {block[1][0]} », copiées avec leur ligne d'en-têtes ({', '.join(EXPORT_HEADERS)}) "
+            f"et collées en insérant dans la grille du devis : « Rôle ou catégorie » remplit le "
+            f"rôle, « Désignation » le libellé, « Quantité » la quantité ; « Montant », calculé, "
+            f"et « ID ligne », qu'aucun collage ne porte, sont nommés et ignorés. Les deux lignes "
+            f"sont créées après la ligne active ; rien n'est encore écrit (WF-IHM-0050, US-3970).",
+            paste_plan_inserting_headers(),
         ),
         "paste_plan_kind_not_shown.json": mocktext.example(
             f"Deux lignes de devis du témoin, « {copied} », copiées seules depuis la grille du "

@@ -2553,12 +2553,12 @@ PastePreview:
   type: object
   required: [mode, grid, language, shown_columns, target_node_id, target_column, rows]
   description: >-
-    Block pasted on the active cell of a grid — the node and its column —, with what the grid
-    shows: the service judges the block against it, never against an order the user does not see
-    (#3339, #5585). The preview tells what will be written and what will be refused, with the
-    reason for each refusal; nothing is written without confirmation, and the confirmation writes
-    the valid rows, never the refused rows (WF-IHM-0050). The cells are read in `language`, as
-    the same texts typed in the grid (WF-INTF-0180, #4435).
+    Block pasted on the active cell of a grid — the node and its column —, with what the grid shows:
+    the service judges the block against it, never against an order the user does not see (#3339,
+    #5585). The preview tells what will be written and what will be refused, with the reason for
+    each refusal; nothing is written without confirmation, and the confirmation writes the valid
+    rows, never the refused rows (WF-IHM-0050). The cells are read in `language`, as the same texts
+    typed in the grid (WF-INTF-0180, #4435).
 
     In replacing (`mode` at `replace`), the first column of the block fills `target_column`, and
     each of the following ones the next column of `shown_columns` — the order on the screen,
@@ -2569,63 +2569,59 @@ PastePreview:
     written. A row past the last of `target_rows` creates a node at the end of the structure
     (below), unless `partial_reading` is true: the end of the structure is then not on the screen,
     and the row is refused, alone, with `PASTE_ROW_NOT_SHOWN`, `column` absent (`PasteRejection`).
-    On a differential,
-    the nodes it removes, which its read returns in their place as read-only (`NodeDifference`),
-    do not count: the paste skips them, without refusal, and the block row that would have fallen
-    on one of them writes the next node that is not removed, the following block rows the nodes
-    after it — a two-row block pasted on the row that precedes a removed row writes that
-    row, then the node that follows the removed row (the author's decision of 2026-10-22,
+    On a differential, the nodes it removes, which its read returns in their place as read-only
+    (`NodeDifference`), do not count: the paste skips them, without refusal, and the block row that
+    would have fallen on one of them writes the next node that is not removed, the following block
+    rows the nodes after it — a two-row block pasted on the row that precedes a removed row writes
+    that row, then the node that follows the removed row (the author's decision of 2026-10-22,
     #1278). `PastePlan.accepted` and `PasteRejection.row` count the rows of the block, never the
-    skipped nodes. A block whose targeted cell is itself on a removed node, which accepts no
-    field (`editable_fields` empty), is refused whole: `PastePlan.accepted` at `0`, and a single
+    skipped nodes. A block whose targeted cell is itself on a removed node, which accepts no field
+    (`editable_fields` empty), is refused whole: `PastePlan.accepted` at `0`, and a single
     `PasteRejection`, `row` at `0`, `column` the targeted column, `code` at `PASTE_TARGET_REMOVED`,
     no other row being judged; the anchor is not carried over to the next node, which would write
-    elsewhere than where the user clicked (decision of the author, reframing of EP-16, #1361).
-    A cell that falls on a column that its row
-    does not accept is refused, the row and the column named (`PastePlan.rejected`), unless
-    it is empty, which writes nothing — a field computed for this node with `COMPUTED_VALUE`, like
-    the amounts and the year of consumption of an estimate line, a field that its kind refuses
-    or a column that no write carries, like the `previous_*` columns of a line, with
-    `FIELD_NOT_ACCEPTED` (EP-14/L42s); the subproject of a line that cannot leave it,
-    with `SUBPROJECT_HAS_ACTUAL_COSTS` (`PasteRejection`); any column of a line of
-    the main structure whose task is completed, which accepts none, with
-    `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `task_not_completed`, the line not
-    being written (WF-RAE-0040; F-01, #1766). A block without headers wider than the columns of
-    `shown_columns` from the targeted column onwards is refused with 422 (`PASTE_TOO_WIDE`,
-    `params.max_columns`). The plan says which column of the grid each column of the block fills
-    (`PastePlan.columns`).
+    elsewhere than where the user clicked (decision of the author, reframing of EP-16, #1361). A
+    cell that falls on a column that its row does not accept is refused, the row and the column
+    named (`PastePlan.rejected`), unless it is empty, which writes nothing — a field computed for
+    this node with `COMPUTED_VALUE`, like the amounts and the year of consumption of an estimate
+    line, a field that its kind refuses or a column that no write carries, like the `previous_*`
+    columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s); the subproject of a line that cannot
+    leave it, with `SUBPROJECT_HAS_ACTUAL_COSTS` (`PasteRejection`); any column of a line of the
+    main structure whose task is completed, which accepts none, with `STATE_FORBIDS_OPERATION`,
+    `params.missing_condition` at `task_not_completed`, the line not being written (WF-RAE-0040;
+    F-01, #1766). A block without headers wider than the columns of `shown_columns` from the
+    targeted column onwards is refused with 422 (`PASTE_TOO_WIDE`, `params.max_columns`). The plan
+    says which column of the grid each column of the block fills (`PastePlan.columns`).
 
-    The block has no limit of height but the size of the request (413): in replacing, a row past
-    the last of `target_rows`, outside a partial reading, creates a node, which `PastePlan.created`
+    The block has no limit of height but the size of the request (413): in replacing, a row past the
+    last of `target_rows`, outside a partial reading, creates a node, which `PastePlan.created`
     counts — a sibling of the last task of the structure for a task, of its last node for a line,
-    the anchor, whether its own row is written or refused: under the same parent, ranked after
-    it in the order of the block, of the kind of the targeted node, a task pasted from a task, an estimate line pasted from a line
-    (decision of the user of 2026-11-08, #2559, kept by the author on 2026-12-03, as MS Project
-    does). Its label is required: a row whose `label` cell is empty or absent — the
-    block not starting at the `label` column, the only one before the others — is refused with
-    `VALIDATION_FAILED`, `column` at `label`, and nothing is created for it. Its other cells
-    first take the values of a creation (`createNode`: for a task, the automatic mode, one day,
-    no predecessor; WF-DEV-0050), then are judged in the order of the block with the refusals
+    the anchor, whether its own row is written or refused: under the same parent, ranked after it in
+    the order of the block, of the kind of the targeted node, a task pasted from a task, an estimate
+    line pasted from a line (decision of the user of 2026-11-08, #2559, kept by the author on
+    2026-12-03, as MS Project does). Its label is required: a row whose `label` cell is empty or
+    absent — the block not starting at the `label` column, the only one before the others — is
+    refused with `VALIDATION_FAILED`, `column` at `label`, and nothing is created for it. Its other
+    cells first take the values of a creation (`createNode`: for a task, the automatic mode, one
+    day, no predecessor; WF-DEV-0050), then are judged in the order of the block with the refusals
     of an entry, as the cells of an existing node are; a row one of whose cells is refused is
     refused whole, and nothing is created for it. An estimate line created is placed under the task
-    that bears the last node (its parent): with no task to bear it, as when the last node is a
-    task at the root, the whole row is refused with `UNKNOWN_TASK`, `column` null
-    (`PasteRejection`). A task created is never under a milestone, being a sibling of a task, so
-    that the replacing refuses nothing with `MILESTONE_HAS_NO_SUBTASK` (#5634).
+    that bears the last node (its parent): with no task to bear it, as when the last node is a task
+    at the root, the whole row is refused with `UNKNOWN_TASK`, `column` null (`PasteRejection`). A
+    task created is never under a milestone, being a sibling of a task, so that the replacing
+    refuses nothing with `MILESTONE_HAS_NO_SUBTASK` (#5634).
 
-    In inserting (`mode` at `insert`), each row of the block creates a node below the active row,
-    of the kind the grid enters — tasks in `planning`, estimate lines in `estimate` and
-    `remaining` (decision of the author of 2026-12-03, which goes back on #2559 for the
-    insertion). A first row read as headers matches the columns of the block to those of the grid
-    by their headers, shown or of the export of the grid, a column unknown, computed or not
-    carried by the paste being ignored and named (`PastePlan.headers`, `PastePlan.columns`). Rows
-    copied from a grid (`source`) are copied whole, the nodes of the source and not their text:
-    subordinates, estimate lines and the links between the nodes copied; the links that leave the
-    block and the provision lines of a risk are not copied (`PastePlan.dropped`). A row copied
-    whose kind the grid does not show — estimate lines alone pasted in the planning — is refused
-    with `PASTE_KIND_NOT_SHOWN`, a node the source no longer holds with `PASTE_SOURCE_UNKNOWN`
-    (`PasteRejection`, `column` absent); a source that is not, or no longer, of the project, with
-    422 `PASTE_SOURCE_UNKNOWN`.
+    In inserting (`mode` at `insert`), each row of the block creates a node below the active row, of
+    the kind the grid enters — tasks in `planning`, estimate lines in `estimate` and `remaining`
+    (decision of the author of 2026-12-03, which goes back on #2559 for the insertion). A first row
+    read as headers matches the columns of the block to those of the grid by their headers, shown or
+    of the export of the grid, a column unknown, computed or not carried by the paste being ignored
+    and named (`PastePlan.headers`, `PastePlan.columns`). Rows copied from a grid (`source`) are
+    copied whole, the nodes of the source and not their text: subordinates, estimate lines and the
+    links between the nodes copied; the links that leave the block and the provision lines of a risk
+    are not copied (`PastePlan.dropped`). A row copied whose kind the grid does not show — estimate
+    lines alone pasted in the planning — is refused with `PASTE_KIND_NOT_SHOWN`, a node the source
+    no longer holds with `PASTE_SOURCE_UNKNOWN` (`PasteRejection`, `column` absent); a source that
+    is not, or no longer, of the project, with 422 `PASTE_SOURCE_UNKNOWN`.
   properties:
     mode:
       allOf: [{ $ref: '#/PasteMode' }]
@@ -2780,7 +2776,12 @@ PasteColumn:
     `ignored` saying why, the column its header names and that the paste does not fill —
     computed, or not carried by the paste, like the predecessors and the actual start and
     completion dates —, `column` absent for a header the grid does not know, that of a hidden
-    column included. A column set aside refuses no row: it is named, its cells written nowhere.
+    column included. `column` is absent too for a header of the export that the grid does not have
+    as a column — « Tâche », « ID ligne », the nature, the rates… —, `ignored` saying why; the
+    amounts of the export name the column of the grid they stand for (« Montant » `base_amount`,
+    « Montant Waterfall » `reestimated_amount`), and « Rôle ou catégorie », which names a role or
+    a category, is reported as `resource_role`. A column set aside refuses no row: it is named, its
+    cells written nowhere.
   properties:
     column: { $ref: '#/NodeColumn' }
     header:
@@ -2793,7 +2794,9 @@ PasteIgnoredColumn:
   enum: [unknown, computed, not_carried]
   description: >-
     Why a column of a block is set aside: its header is no column the grid shows nor of its
-    export, the column is computed, or no write of a paste carries it (#5586).
+    export, the column is computed, or no write of a paste carries it (#5586) — a column no paste
+    carries is also a second column of the block that names a column an earlier one fills already,
+    the first filling it (`PasteColumn`, US-3970).
 
 PasteDropped:
   type: object
@@ -2873,9 +2876,12 @@ PasteRejection:
       type: integer
       minimum: 0
       description: >-
-        The refused block row, counted from zero. It is a row of the block, never a node: on
-        a differential, the removed nodes that the paste skips do not shift it, and no
-        refusal names them (`PastePreview`, #1278).
+        The refused block row, counted from zero: its index in `PastePreview.rows`, the row of
+        headers included when the block has one — the first row of values of such a block is
+        row 1, the row of headers being neither written nor counted in `PastePlan.accepted`
+        (`PastePlan.headers`). It is a row of the block, never a node: on a differential, the
+        removed nodes that the paste skips do not shift it, and no refusal names them
+        (`PastePreview`, #1278).
     column:
       allOf: [{ $ref: '#/NodeColumn' }]
       description: >-

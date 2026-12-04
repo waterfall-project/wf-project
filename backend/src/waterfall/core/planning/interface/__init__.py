@@ -128,7 +128,7 @@ from waterfall.core.planning.interface.differential_deletion import (
 )
 
 # ``facets`` (US-1380/L1; read by US-1380/L2; completed by US-1490/L3, US-2260/L3, US-2280/L1,
-# US-2400/L1): the facets of a node other than the task (EP-07).
+# US-2400/L1, US-3970/L1): the facets of a node other than the task (EP-07).
 from waterfall.core.planning.interface.facets import (
     Amounts as Amounts,
 )
@@ -143,6 +143,9 @@ from waterfall.core.planning.interface.facets import (
 )
 from waterfall.core.planning.interface.facets import (
     CellsPasted as CellsPasted,
+)
+from waterfall.core.planning.interface.facets import (
+    ExportHeader as ExportHeader,
 )
 from waterfall.core.planning.interface.facets import (
     FacetColumns as FacetColumns,
@@ -519,7 +522,11 @@ from waterfall.core.planning.interface.paste import (
     preview_paste as preview_paste,
 )
 
-# ``paste_shown`` (US-3950/L1): what the grid of a paste shows, what its plan tells of the columns.
+# ``paste_shown`` (US-3950/L1; US-3970/L1): what the grid of a paste shows, what its plan tells of
+# the columns.
+from waterfall.core.planning.interface.paste_shown import (
+    LINE_COMPUTED as LINE_COMPUTED,
+)
 from waterfall.core.planning.interface.paste_shown import (
     CopiedRows as CopiedRows,
 )

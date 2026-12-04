@@ -2734,7 +2734,10 @@
           variant, the structure of the witness ending on a milestone), `partial_reading` a
           block under a filter whose last line falls past the rows shown
           (`PASTE_ROW_NOT_SHOWN`), `kind_not_shown` estimate lines copied alone and pasted in the
-          planning (`PASTE_KIND_NOT_SHOWN`; #5587).
+          planning (`PASTE_KIND_NOT_SHOWN`; #5587), `inserting_headers` a block copied from a tab
+          of lines of the export, with its headers, pasted in inserting in the estimate: the
+          columns matched by their headers, the computed one and the one no paste carries named
+          and set aside (US-3970).
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PastePlan }
@@ -2751,6 +2754,8 @@
               creating_lines: { $ref: ../../../fixtures/api/paste_plan_creating_lines.json }
               partial_reading: { $ref: ../../../fixtures/api/paste_plan_partial_reading.json }
               kind_not_shown: { $ref: ../../../fixtures/api/paste_plan_kind_not_shown.json }
+              inserting_headers:
+                $ref: ../../../fixtures/api/paste_plan_inserting_headers.json
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }

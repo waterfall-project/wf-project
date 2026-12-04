@@ -30,6 +30,7 @@ PLANS = {
     "paste_plan_amendment_target_removed",
     "paste_plan_creating",
     "paste_plan_creating_lines",
+    "paste_plan_inserting_headers",
     "paste_plan_kind_not_shown",
     "paste_plan_partial_reading",
     "paste_plan_subproject_held",
@@ -104,6 +105,7 @@ def test_every_plan_counts_its_rows_that_create_among_those_it_accepts() -> None
     assert {name: plan["created"] for name, plan in plans.items() if plan["created"]} == {
         "paste_plan_creating": 2,
         "paste_plan_creating_lines": 2,
+        "paste_plan_inserting_headers": 2,
     }
     assert all(plan["created"] <= plan["accepted"] for plan in plans.values())
 

@@ -3,26 +3,44 @@
 """How the columns of a pasted block match those of its grid, and what the plan keeps of them.
 
 Private to the planning: the paste reads what its grid shows (``PasteShown``) and tells which
-column each column of the block fills (``PasteMatching``, WF-IHM-0050). In replacing, a block
-without headers fills, from the active cell, the columns the grid shows, in their order on the
-screen (``shown_columns``): a column the grid hides is never filled, and the order of
+column each column of the block fills (``PasteMatching``, WF-IHM-0050). A first row is read as
+headers when one of its cells at least is a known header — one the grid shows, in the language of
+the user, or one of the export of the grid (``FacetHooks.export_headers``: the export of the
+estimate for the grid ``estimate``, fixed and in French) — and none reads as a number or a date in
+that language; the comparison ignores the case and the spaces (EP-31, decision 3). Its columns are
+then matched by their headers, in any order, a header shown before one of the export: a header the
+grid does not know — that of a hidden column included — is set aside as ``unknown``, a computed
+column as ``computed``, one no write of a paste carries as ``not_carried``, each named; a header of
+the export fills the column its import fills, its cells handed to the kind under the name the export
+says (``cell``: « Rôle ou catégorie », a role or a category). The first row is then neither written
+nor counted, the other rows keeping their place in the block; a block with headers has no width to
+refuse. Two headers that name the same column fill it once, by the first (``_single``). The headers
+hold in replacing as in inserting.
+
+Without headers, the block fills, from the active cell, the columns the grid shows, in their order
+on the screen (``shown_columns``): a column the grid hides is never filled, and the order of
 ``NodeColumn`` decides nothing (#200). A column no write of a paste carries — the predecessors,
 the dates of actual start and completion — is set aside and named (``not_carried``), its cells
-written nowhere and refusing no row (US-3950/L2). No first row is read as headers yet, nothing is
-copied, and a paste in inserting or of copied rows is refused (422 ``VALIDATION_FAILED``,
-``FIELD_NOT_ACCEPTED`` on ``/mode`` or ``/source``) until US-3970 and US-3990 serve them.
+written nowhere and refusing no row (US-3950/L2). A paste of copied rows, or in inserting in the
+remaining to commit, is refused (422 ``VALIDATION_FAILED``, ``FIELD_NOT_ACCEPTED`` on ``/source``
+or ``/mode``) until US-3990 and US-4010 serve them.
 
 The plan keeps what its grid showed in its JSON (``told``, EP-31, decision 10). A plan lives an
 hour: one kept before the contract 1.2.0, without those keys, is refused at its confirmation as a
 plan past its hour, without conversion (``refuse_untold``, #5614).
 
-Declared by US-3950/L1; the columns shown by US-3950/L2.
+Declared by US-3950/L1; the columns shown by US-3950/L2; the headers by US-3970/L1.
 """
 
+import re
 from typing import TYPE_CHECKING, cast
 
+from waterfall.core.planning.cell_reading import SPACES, Unread, read_date, read_decimal
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
+from waterfall.core.planning.interface.facets import facets
 from waterfall.core.planning.interface.paste_shown import MatchedColumn, PasteMatching
+from waterfall.core.planning.paste_columns import COMPUTED_COLUMNS
+from waterfall.core.planning.tree import LINE
 from waterfall.platform.errors import (
     NOT_FOUND,
     VALIDATION_FAILED,
@@ -32,10 +50,11 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from waterfall.core.history.interface import JsonValue, NodeColumn
-    from waterfall.core.planning.interface.paste_shown import PasteShown
+    from waterfall.core.planning.interface.facets import ExportHeader
+    from waterfall.core.planning.interface.paste_shown import IgnoredColumn, PasteShown
 
 PASTE_TOO_WIDE = "PASTE_TOO_WIDE"
 # The columns no write of a paste carries: the Kanban writes the dates of start and completion,
@@ -55,12 +74,16 @@ TOLD = (
     "rows",
     "rejected",
 )
+# The grids whose export has headers a block is matched by, and the kind whose hooks give them:
+# the estimate's (US-3970); the remaining to commit's come with US-4010.
+EXPORTED_BY: dict[str, str] = {"estimate": LINE}
+_SPACE = re.compile(f"[{re.escape(SPACES)}]")
 
 
 def refuse_unserved(shown: PasteShown) -> None:
-    """Refuse a paste in inserting, or of rows copied, until their lots serve them (422)."""
+    """Refuse a paste of rows copied, or in inserting in the remaining, until their lots (422)."""
     pointers: list[str] = []
-    if shown.mode == "insert":
+    if shown.mode == "insert" and shown.grid == "remaining":
         pointers.append("/mode")
     if shown.source is not None:
         pointers.append("/source")
@@ -69,45 +92,157 @@ def refuse_unserved(shown: PasteShown) -> None:
         raise UnprocessableError(VALIDATION_FAILED, fields=faults)
 
 
+def header_key(text: str) -> str:
+    """Give the key a header is compared by: without any space nor its case (decision 3)."""
+    return _SPACE.sub("", text).casefold()
+
+
+def _reads_as_value(text: str, language: str) -> bool:
+    """Tell whether a cell reads as a number or a date in a language: no header, then."""
+    number = read_decimal(text, language)
+    return not isinstance(number, Unread) or not isinstance(read_date(text), Unread)
+
+
+def _set_aside(column: str) -> IgnoredColumn | None:
+    """Give why a block with headers sets a column of the grid aside, none if it fills it."""
+    if column in NOT_CARRIED:
+        return "not_carried"
+    if column in COMPUTED_COLUMNS:
+        return "computed"
+    return None
+
+
+def _exported(grid: str) -> dict[str, ExportHeader]:
+    """Give the headers of the export of a grid, by their key; none for a grid without one."""
+    kind = EXPORTED_BY.get(grid)
+    hooks = None if kind is None else facets().get(kind)
+    if hooks is None:
+        return {}
+    return {header_key(header): each for header, each in hooks.export_headers().items()}
+
+
+def _header(
+    text: str, shown: Mapping[str, NodeColumn], exported: Mapping[str, ExportHeader]
+) -> MatchedColumn:
+    """Give the column of the grid a header names: shown first, then of the export; or unknown."""
+    key = header_key(text)
+    if key in shown:
+        column = shown[key]
+        return MatchedColumn(column, text, _set_aside(column))
+    found = exported.get(key)
+    if found is None:
+        return MatchedColumn(None, text, "unknown")
+    column = cast("NodeColumn | None", found.column)
+    ignored = cast("IgnoredColumn | None", found.ignored)
+    if ignored is None and column is not None:
+        ignored = _set_aside(column)
+    return MatchedColumn(column, text, ignored, found.cell)
+
+
+def _headed(shown: PasteShown, first: Sequence[str]) -> PasteMatching | None:
+    """Give the columns a first row read as headers names; none when it is no row of headers.
+
+    One of its cells at least is a known header, shown or of the export, and none reads as a number
+    or a date in the language of the request (EP-31, decision 3). An empty cell is neither.
+    """
+    texts = [text for text in first if text.strip()]
+    if any(_reads_as_value(text, shown.language) for text in texts):
+        return None
+    known: dict[str, NodeColumn] = {
+        key: each.column for each in shown.columns if (key := header_key(each.header))
+    }
+    exported = _exported(shown.grid)
+    if not any(header_key(text) in known or header_key(text) in exported for text in texts):
+        return None
+    return PasteMatching(headers=True, columns=_single(_header(t, known, exported) for t in first))
+
+
+def _single(headed: Iterable[MatchedColumn]) -> tuple[MatchedColumn, ...]:
+    """Keep the first of two columns of the block that fill the same column; set the other aside.
+
+    Two headers that name one column of the grid — « Nom » twice, « Libellé » and « Désignation »,
+    « Rôle » and « Rôle ou catégorie » — fill it once, the first: the second is ``not_carried``,
+    named, its cells written nowhere, none overwriting the other in silence.
+    """
+    filled: set[str] = set()
+    kept: list[MatchedColumn] = []
+    for each in headed:
+        again = each.column is not None and each.ignored is None and each.column in filled
+        if each.column is not None and each.ignored is None:
+            filled.add(each.column)
+        kept.append(
+            MatchedColumn(each.column, each.header, "not_carried", each.cell) if again else each
+        )
+    return tuple(kept)
+
+
 def matched(
     shown: PasteShown,
     target: NodeColumn,
     borne: Collection[NodeColumn],
     rows: Sequence[Sequence[str]],
 ) -> PasteMatching:
-    """Give the columns of the grid a block without headers fills, from the active cell.
+    """Give the columns of the grid a block fills: by its headers, or from the active cell.
 
-    The columns shown from ``target``, in their order on the screen, as many as the widest row has
-    cells. Refused, nothing being kept, when the active column is not one its node bears
-    (``borne``) or that the grid shows (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or when
-    the block is wider than the columns shown from it (422 ``PASTE_TOO_WIDE``, ``max_columns``).
+    Refused, nothing being kept, when the active column is not one its node bears (``borne``) or
+    that the grid shows (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``). A first row read as
+    headers matches the columns by them (``_headed``). Without, the columns shown from ``target``,
+    in their order on the screen, as many as the widest row has cells; refused when the block is
+    wider than the columns shown from it (422 ``PASTE_TOO_WIDE``, ``max_columns``).
     """
     columns: list[NodeColumn] = [each.column for each in shown.columns]
     if target not in borne or target not in columns:
         fault = FieldError("/target_column", FIELD_NOT_ACCEPTED)
         raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
+    headed = _headed(shown, rows[0])
+    if headed is not None:
+        return headed
     spanned = columns[columns.index(target) :]
     width = max(map(len, rows))
     if width > len(spanned):
         raise UnprocessableError(PASTE_TOO_WIDE, {"max_columns": len(spanned)})
-    filled = tuple(
+    spread = tuple(
         MatchedColumn(column, ignored="not_carried" if column in NOT_CARRIED else None)
         for column in spanned[:width]
     )
-    return PasteMatching(headers=False, columns=filled)
+    return PasteMatching(headers=False, columns=spread)
 
 
 def filled(matching: PasteMatching, cells: Sequence[str]) -> tuple[tuple[NodeColumn, str], ...]:
     """Give the cells of a row that hold a text on a column the block fills, with that column.
 
     An empty cell writes nothing; a cell of a column set aside is written nowhere, and refused
-    neither.
+    neither. A cell of a column the export reads otherwise is given under its name (``cell``).
     """
     return tuple(
-        (each.column, text)
+        (cast("NodeColumn", each.cell or each.column), text)
         for each, text in zip(matching.columns, cells, strict=False)
         if each.column is not None and each.ignored is None and text.strip()
     )
+
+
+def data_rows(
+    matching: PasteMatching, rows: Sequence[Sequence[str]]
+) -> list[tuple[int, tuple[tuple[NodeColumn, str], ...]]]:
+    """Give each row of a block that carries values, its place in the block, and its cells.
+
+    Every row but a first one read as headers, which is neither written nor counted.
+    """
+    first = 1 if matching.headers else 0
+    return [(index, filled(matching, cells)) for index, cells in enumerate(rows) if index >= first]
+
+
+def aliases() -> dict[str, NodeColumn]:
+    """Give the column of the grid that each name a cell of an export is handed under stands for.
+
+    A refusal of such a cell is named by that column: the plan names no other (``PasteRejection``).
+    """
+    return {
+        each.cell: cast("NodeColumn", each.column)
+        for hooks in facets().values()
+        for each in hooks.export_headers().values()
+        if each.cell is not None and each.column is not None
+    }
 
 
 def told(shown: PasteShown, matching: PasteMatching) -> dict[str, JsonValue]:
@@ -152,7 +287,7 @@ def kept_columns(kept: JsonValue) -> tuple[NodeColumn, ...]:
     return tuple(column for each in held["columns"] if (column := each["column"]) is not None)
 
 
-def kept_language(kept: JsonValue) -> str:
-    """Give the language a plan kept reads its cells in (``PastePreview.language``)."""
+def kept_shown(kept: JsonValue) -> tuple[str, str, str]:
+    """Give the mode, the grid and the language of a plan kept (``PastePreview``)."""
     held = cast("dict[str, str]", kept)
-    return held["language"]
+    return held["mode"], held["grid"], held["language"]
