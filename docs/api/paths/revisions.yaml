@@ -2849,6 +2849,7 @@
               amendment_skipping: { $ref: ../../../fixtures/api/paste_applied_amendment_skipping.json }
               rejudged: { $ref: ../../../fixtures/api/paste_applied_rejudged.json }
               creating: { $ref: ../../../fixtures/api/paste_applied_creating.json }
+              inserting: { $ref: ../../../fixtures/api/paste_applied_inserting.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }

@@ -125,3 +125,33 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
         "paste_plan_refused_motive.json",
         "paste_source_unknown.json",
     }
+
+
+APPLY = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste"
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_paste_inserting_writes_its_two_lines_created_and_the_two_neighbours_it_shifts() -> None:
+    # « confirmé, il écrit les lignes » : the answer names the two lines created, at their first
+    # version, then the two lines they moved down a rank, one version further; none is refused.
+    applied = fixture("paste_applied_inserting")
+    assert applied == mockpasting.paste_applied_inserting()
+    plan = fixture("paste_plan_inserting_reordered")
+    created, shifted = mockpasting.inserting_numbers()
+    assert [node["node_id"] for node in applied["nodes"]] == [
+        mockwitness.node_id(number) for number in [*created, *shifted]
+    ]
+    assert [node["lock_version"] for node in applied["nodes"]] == [1, 1, 2, 2]
+    assert len(created) == plan["created"] == mockpasting.INSERTED
+    assert applied["rejected"] == plan["rejected"] == []
+    first, second, *moved = applied["nodes"]
+    assert first["position"] + 1 == second["position"] == moved[0]["position"] - 1
+    assert [node["estimate_line"]["label"] for node in (first, second)] == [
+        row[0] for row in mockwrites.BLOCK[:2]
+    ]
+
+
+def test_applypaste_cites_the_example_of_a_paste_inserting() -> None:
+    apply = yaml.safe_load(PATHS.read_text(encoding="utf-8"))[APPLY]["post"]["responses"]
+    examples = apply["200"]["content"]["application/json"]["examples"]
+    assert examples["inserting"]["$ref"].endswith("/paste_applied_inserting.json")

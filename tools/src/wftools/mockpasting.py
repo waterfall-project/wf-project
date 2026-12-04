@@ -15,13 +15,17 @@ The block of the first is the one of ``paste_plan`` (``mockwrites.BLOCK``), the 
 it writes (``mockwrites.pasted_lines``): they are read from the witness, never copied here.
 """
 
-from typing import TYPE_CHECKING
+from dataclasses import replace
+from decimal import Decimal
+from typing import TYPE_CHECKING, cast
 
-from wftools import mockcorrelations, mocktext, mockwrites
+from wftools import mockcorrelations, mocktext, mockundoable, mockwrites
 from wftools.mockids import universe
+from wftools.mockstructure import described
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
+    from wftools.mockwitness import Task
 
 PARTIAL_PASTE = universe(990)
 KIND_PASTE = universe(999)
@@ -88,6 +92,76 @@ def paste_plan_inserting_reordered() -> JsonObject:
     return {**plan, "headers": True, "columns": columns}
 
 
+INSERTED = 2
+"""The lines of the block of ``paste_plan_inserting_reordered`` the paste creates, and the
+neighbours after the active line that each of them moves down a rank."""
+
+
+ACTIVE = len(mockwrites.BLOCK) - 1
+"""The place, in its task, of the active line of the insertion: the last line the paste of
+``paste_applied`` writes, so that the lines it moves down are lines no other example writes."""
+
+
+def inserting_numbers() -> tuple[list[int], list[int]]:
+    """Return the numbers of the lines created and of the neighbours they move down.
+
+    The lines are created after the active line of its task, and numbered after the
+    tasks the paste of ``paste_applied_creating`` creates, so that no node is rendered at one
+    version with two contents (#421); the neighbours are the two lines that followed it.
+    """
+    task = mockwrites.pasted_task()
+    last = mockundoable.created_numbers()[-1]
+    created = [last + rank for rank in range(1, INSERTED + 1)]
+    shifted = [line.number for line in task.lines[ACTIVE + 1 : ACTIVE + 1 + INSERTED]]
+    return created, shifted
+
+
+def inserting_roots() -> tuple[Task, ...]:
+    """Return the structure the block leaves: its two lines created after the active one.
+
+    Each created line is a labour line like the first of the task, with the label, the role and the
+    quantity of its row, and no budget: a line added after the reference has none (WF-DEV-0020).
+    """
+    task = mockwrites.pasted_task()
+    before, active, following = (
+        task.lines[:ACTIVE],
+        task.lines[ACTIVE],
+        task.lines[ACTIVE + 1 :],
+    )
+    _, roles = mockwrites.known()
+    numbers, _ = inserting_numbers()
+    made = tuple(
+        replace(
+            task.lines[0],
+            number=number,
+            label=row[0],
+            role=roles.get(row[2]),
+            quantity=Decimal(row[3]),
+            budgeted=None,
+        )
+        for number, row in zip(numbers, mockwrites.BLOCK, strict=False)
+    )
+
+    def inserted(each: Task) -> Task:
+        if each.number != task.number:
+            return each
+        return replace(each, lines=(*before, active, *made, *following))
+
+    return mockwrites.amended(described(), inserted)
+
+
+def paste_applied_inserting() -> JsonObject:
+    """Return what applyPaste answers to the block of ``paste_plan_inserting_reordered`` confirmed.
+
+    The two lines created are among the nodes written, at their first version, and so are the two
+    neighbours after them that they moved down a rank, one version further, in this order: the
+    nodes created, then those moved (`PasteApplied`, US-3970). Nothing is refused.
+    """
+    created, shifted = inserting_numbers()
+    applied = mockwrites.volume_write(inserting_roots(), [*created, *shifted])
+    return {**applied, "rejected": cast("list[JsonValue]", [])}
+
+
 def paste_plan_refused_motive() -> JsonObject:
     """Return what previewPaste answers to a block whose cells of figures are not read.
 
@@ -139,6 +213,7 @@ def examples() -> dict[str, JsonObject]:
     block = mockwrites.BLOCK
     lines = mockwrites.pasted_lines(block)
     copied = " » et « ".join(line.label for line in lines[:COPIED])
+    following = mockwrites.pasted_task().lines[ACTIVE + 1 :][:INSERTED]
     return {
         "paste_plan_partial_reading.json": mocktext.example(
             f"Le bloc de paste_plan, trois lignes et quatre colonnes, collé en remplaçant sur le "
@@ -166,6 +241,15 @@ def examples() -> dict[str, JsonObject]:
             f"et ignorée. Les deux lignes sont créées après la ligne active ; rien n'est encore "
             f"écrit (WF-IHM-0050-A, US-3970).",
             paste_plan_inserting_reordered(),
+        ),
+        "paste_applied_inserting.json": mocktext.example(
+            f"Le bloc de paste_plan_inserting_reordered confirmé : les deux lignes, "
+            f"« {block[0][0]} » et « {block[1][0]} », sont créées après la ligne active, à leur "
+            f"première version (lock_version 1), et les deux lignes qui la suivaient, "
+            f"« {following[0].label} » et « {following[1].label} », décalées d'un rang, sont "
+            f"rendues avec elles parmi les nœuds écrits, une version de plus ; aucune ligne n'est "
+            f"refusée (WF-IHM-0050-A, US-3970).",
+            paste_applied_inserting(),
         ),
         "paste_plan_refused_motive.json": mocktext.example(
             "Un bloc de trois lignes et cinq colonnes (libellé, catégorie, rôle, quantité, montant "
