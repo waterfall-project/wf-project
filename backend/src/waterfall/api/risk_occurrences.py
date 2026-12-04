@@ -52,6 +52,10 @@ def get_risk_occurrence_report(
             "creates_current_revision": report.creates_current_revision,
             "differences": [dict(each) for each in report.differences],
             "provision_amount": f"{report.provision_amount:.2f}",
+            "completed_tasks": [dict(each) for each in report.completed_tasks],
+            "reopened_tasks": [dict(each) for each in report.reopened_tasks],
+            "earned_value_added": f"{report.earned_value_added:.2f}",
+            "earned_value_removed": f"{report.earned_value_removed:.2f}",
             "refusals": [dict(each) for each in report.refusals],
             "own_estimate_past_planning_start_on": report.own_estimate_past_planning_start_on,
             "completed_provision_task": (

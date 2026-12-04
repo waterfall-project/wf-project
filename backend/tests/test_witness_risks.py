@@ -418,20 +418,25 @@ def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     apart = {"differences", "main_structure_lock_version"}
     assert without(merge, apart) == without(expected, apart)
     assert kept == expected["differences"]
-    # The report of the occurrence of 751 is the merge's of its own estimate since US-3070/L3, the
-    # example still the graft's of EP-08: the start of the own estimate is the main structure's, the
-    # tasks the graft redated and the provision line it removed are not among its differences, and
-    # its counters are those of ``COUNTED_APART``. The declared deviation of US-3070/L3, which
-    # US-3100/L2 (#4592) and US-3150/L1 (#4614) lift; what the own estimate adds is the example's.
+    # The report of the occurrence of 751 is the merge's of its own estimate since US-3070/L3, in
+    # the form of a merge's since US-3100/L2 (#4592), the example still the graft's of EP-08: the
+    # start of the own estimate is the main structure's, the tasks the graft redated are not among
+    # its differences, and its counters are those of ``COUNTED_APART``; it names the tasks it
+    # completes and reopens (none here), which the example does not hold. The declared deviation of
+    # US-3070/L3, which US-3150/L1 (#4614) lifts with the example; what the own estimate adds is
+    # the example's.
     occurrence = read(f"{BASE}/risks/{REWORK}/occurrence")
     described = example("risk_occurrence_report")
+    form = {"completed_tasks", "reopened_tasks", "earned_value_added", "earned_value_removed"}
     report_apart = {
         "differences",
         "main_structure_lock_version",
         "risk_lock_version",
         "own_estimate_past_planning_start_on",
+        *form,
     }
     assert without(occurrence, report_apart) == without(described, report_apart)
+    assert [occurrence[each] for each in sorted(form)] == [[], "0.00", "0.00", []]
     assert occurrence["own_estimate_past_planning_start_on"] == "2026-03-02"
     assert occurrence["completed_provision_task"] is None
     assert added(occurrence) == added(described)

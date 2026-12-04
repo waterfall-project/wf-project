@@ -316,6 +316,7 @@ from waterfall.core.planning.interface.lines import (
 from waterfall.core.planning.interface.lines import (
     structures_of as structures_of,
 )
+from waterfall.core.planning.interface.lines import traced_lines as traced_lines
 from waterfall.core.planning.interface.lines import (
     write_facet as write_facet,
 )

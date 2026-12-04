@@ -69,30 +69,68 @@ def prune_own_estimates(session: Session, project_id: UUID, revision_id: UUID, a
         base_id = differential_base(session, project_id, state.structure_id)
         if base_id is None:
             continue
-        for each in locking_order(state.structure_id, base_id, main_id, own=True):
-            structure_facts(session, project_id, each, lock=True, base=True)
-        pruning = OwnEstimatePruning(
-            session, project_id, revision_id, state.structure_id, base_id, act
-        )
-        abandoned = prune_parts(pruning)
-        record_abandonments(session, (project_id, revision_id, state.structure_id), abandoned, act)
-        session.execute(
-            delete(CostStructure)
-            .where(
-                CostStructure.project_id == project_id,
-                CostStructure.id == base_id,
-                CostStructure.kind == BASE,
-            )
-            .execution_options(synchronize_session=False)
-        )
-        session.execute(
-            update(CostStructure)
-            .where(CostStructure.project_id == project_id, CostStructure.id == state.structure_id)
-            .values(pruned_revision_id=revision_id)
-            .execution_options(synchronize_session=False)
-        )
-        _forget(session, (state.structure_id, base_id))
+        _pruned(session, (project_id, revision_id, state.structure_id), (base_id, main_id), act)
     session.flush()
+
+
+def prune_consumed_own_estimate(
+    session: Session, project_id: UUID, revision_id: UUID, structure_id: UUID, act: Act
+) -> None:
+    """Prune the own estimate of a risk that has just occurred, to what it designated.
+
+    The occurrence consumes its own estimate in the revision it occurs in, and the revision keeps
+    of it only what it designated against its base, as a marking keeps of the others (EP-30,
+    "La survenance"; US-3100/L2): the same rule, whichever own estimate, whole and up to
+    date as the occurrence required it. Called once the merge is written, under the locks the
+    occurrence holds — the own estimate, its base, then the main structure (``locking_order``) —;
+    what the merge wrote of the main structure is not read: the rule compares the own estimate to
+    its base. An own estimate without a base, already pruned, is left as it is.
+    """
+    main_id = session.scalar(
+        select(CostStructure.id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id == revision_id,
+            CostStructure.kind == MAIN,
+        )
+    )
+    base_id = differential_base(session, project_id, structure_id)
+    if main_id is None or base_id is None:
+        return
+    _pruned(session, (project_id, revision_id, structure_id), (base_id, main_id), act)
+    session.flush()
+
+
+def _pruned(
+    session: Session, own: tuple[UUID, UUID, UUID], held: tuple[UUID, UUID], act: Act
+) -> None:
+    """Prune one own estimate: ``own`` its project, revision and itself, ``held`` its base and main.
+
+    The structures locked in the order of every write of the tree, the modules registered keep and
+    delete their part, what it abandons is written, its base deleted, and it names the revision.
+    """
+    project_id, revision_id, structure_id = own
+    base_id, main_id = held
+    for each in locking_order(structure_id, base_id, main_id, own=True):
+        structure_facts(session, project_id, each, lock=True, base=True)
+    pruning = OwnEstimatePruning(session, project_id, revision_id, structure_id, base_id, act)
+    abandoned = prune_parts(pruning)
+    record_abandonments(session, own, abandoned, act)
+    session.execute(
+        delete(CostStructure)
+        .where(
+            CostStructure.project_id == project_id,
+            CostStructure.id == base_id,
+            CostStructure.kind == BASE,
+        )
+        .execution_options(synchronize_session=False)
+    )
+    session.execute(
+        update(CostStructure)
+        .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
+        .values(pruned_revision_id=revision_id)
+        .execution_options(synchronize_session=False)
+    )
+    _forget(session, (structure_id, base_id))
 
 
 def _forget(session: Session, structures: tuple[UUID, UUID]) -> None:

@@ -517,12 +517,31 @@ def test_a_writer_of_the_project_waits_for_the_report_that_opens_the_revision_a_
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_statement_started_after_the_hold_is_refused_though_none_outlasts_the_timeout(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Two 0.2 s statements under a 0.3 s hold: none reaches the timeout, but the first statement
+    # of the opening, at about 0.4 s, is started after the hold and the listener refuses it.
+    mark(ready.project.stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
+    opening = reporting.open_revision_by_task
+
+    def two_short_statements(session: Session, *args: Any) -> Any:
+        session.execute(select(func.pg_sleep(0.2)))
+        session.execute(select(func.pg_sleep(0.2)))
+        return opening(session, *args)
+
+    monkeypatch.setattr(reporting, "open_revision_by_task", two_short_statements)
+    assert refusal(ready.report()) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_project_whose_copy_outlasts_the_bound_is_reported_once_a_revision_is_opened(
     ready: Occurring, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Without a current revision, the copy that opens one outlasts the bound (#4693): the report is
-    # refused 503; a revision opened by who may, its pruned own estimate recomposed, the report is
-    # a 200 judged in it, without copy.
+    # refused 503. Once a revision is opened (here by the helper, with its pruned own estimate
+    # recomposed), the report is a 200 judged in that revision, without any copy.
     mark(ready.project.stage, ready.revision, "v2.0")
     monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
     opening = reporting.open_revision_by_task

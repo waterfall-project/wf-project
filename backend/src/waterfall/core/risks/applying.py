@@ -22,11 +22,14 @@ presented is what is written (WF-RIS-0060).
   evaluation passes to occurred — the cost at occurrence frozen, the severity recorded at that
   instant, the provision line no longer named —, the own estimate is merged into the main structure
   (a reason of the report refuses it, 422, as a merge's does), what it adds marked with the risk,
-  the provision line removed, the own estimate marked merged, a review of the occurrence is written,
-  and the counter of the risk advances. Nothing is marked, the reference does not move, nothing
+  the provision line removed, what the occurrence froze written — the share of the cost at
+  occurrence the lines it added do not hold, the earned value it brought: the budgeted amount of
+  the tasks it completed less that of those it reopened —, the own estimate marked merged and
+  pruned to what it designated, a review of the occurrence is written, and the counter of the risk
+  advances. Nothing is marked, the reference does not move, nothing
   enters the history that can be undone. A refusal, or any failure, leaves nothing written.
-- **The locks**, in one order: the natures of cost, the project, the own estimate, the main
-  structure, then the risk.
+- **The locks**, in one order: the natures of cost, the project, the own estimate, its base, the
+  main structure, then the risk.
 - **The witness** (``load_occurrence``) declares the occurrence of one of its risks at the instant
   it imposes, as the worker applies it, without a report to confirm (US-2650/L1); the identifiers
   it imposes on the nodes the merge adds are US-3150's.
@@ -37,7 +40,8 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from waterfall.core.cost_settings.interface import share_natures
-from waterfall.core.planning.interface import Place, Writer, delete_borne_line
+from waterfall.core.estimate.interface import reestimated_sum
+from waterfall.core.planning.interface import Place, Writer, delete_borne_line, traced_lines
 from waterfall.core.projects.interface import (
     current_day,
     lock_project,
@@ -49,16 +53,23 @@ from waterfall.core.projects.interface import (
 from waterfall.core.revisions.interface import (
     aimed_structure,
     consume_own_estimate,
+    differential_base,
     merge_parts,
     open_revision_by_task,
     own_estimate_lacks,
-    refuse_by_report,
+    prune_consumed_own_estimate,
+    refuse_by_parts,
     revision_draft,
     structure_facts,
 )
 from waterfall.core.risks.commands import IDENTIFIED, OCCURRED, RISK_IDENTIFIED
 from waterfall.core.risks.declaring import refuse
-from waterfall.core.risks.occurring import judge_project, judge_risk, occurrence_merging
+from waterfall.core.risks.occurring import (
+    judge_occurrence,
+    judge_project,
+    judge_risk,
+    occurrence_merging,
+)
 from waterfall.core.risks.preparing import prepare_own_estimate
 from waterfall.core.risks.reading import evaluation_of, found_risk, read_found, recorded_severity
 from waterfall.core.risks.tables import RiskReview
@@ -75,6 +86,7 @@ from waterfall.platform.tasks import PROJECT, submit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from decimal import Decimal
 
     from sqlalchemy.orm import Session
 
@@ -144,16 +156,21 @@ def _judge_creation(request: OccurrenceRequest, current: UUID | None, risk: Risk
 def _locked(
     session: Session, project_id: UUID, risk_id: UUID, revision_id: UUID
 ) -> tuple[Risk, RiskEvaluation, UUID, int]:
-    """Lock the two structures and the risk of a revision, in order; read them under their locks.
+    """Lock the structures and the risk of a revision, in order; read them under their locks.
 
-    The own estimate, the main structure, then the risk. Give the risk, its evaluation in the
-    revision, the main structure and its counter. The risk is refused (409) once no longer
+    The own estimate, its base, the main structure, then the risk. Give the risk, its evaluation in
+    the revision, the main structure and its counter. The risk is refused (409) once no longer
     identified, read under its lock: a dismissal between the request and the task ends there.
     """
     pending = evaluation_of(session, project_id, risk_id, revision_id)
     if pending is None:
         raise NotFoundError(NOT_FOUND)
     structure_facts(session, project_id, pending.structure_id, lock=True)
+    base = differential_base(session, project_id, pending.structure_id)
+    if base is not None:
+        # Between the own estimate and the main structure, the order of every write of the tree
+        # (``locking_order``): the pruning that ends the occurrence locks the base there.
+        structure_facts(session, project_id, base, lock=True, base=True)
     main = aimed_structure(session, project_id, revision_id, None)
     if main is None:
         raise NotFoundError(NOT_FOUND)
@@ -286,8 +303,9 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
     if line is None:
         msg = "an identified risk bears its provision line in the main structure"
         raise ValueError(msg)
+    judged = judge_occurrence(session, evaluation, main, act)
+    refuse_by_parts(judged.refusals)
     merging = occurrence_merging(session, evaluation, main, act)
-    refuse_by_report(merging)
     own = evaluation.structure_id
     cost = recorded_severity(evaluation)
     evaluation.state = OCCURRED
@@ -297,7 +315,9 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
     session.flush()
     merge_parts(replace(merging, applying=True, shared={}))
     delete_borne_line(session, Place(project_id, evaluation.revision_id, main), line, writer)
+    _frozen(session, (risk, evaluation, main), cost, judged.earned_value)
     consume_own_estimate(session, project_id, own)
+    prune_consumed_own_estimate(session, project_id, evaluation.revision_id, own, act)
     risk.updated_at, risk.updated_by = act.at, act.author
     risk.lock_version += 1
     session.add(
@@ -314,6 +334,24 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
             created_by=act.author,
         )
     )
+    session.flush()
+
+
+def _frozen(
+    session: Session, held: tuple[Risk, RiskEvaluation, UUID], cost: Decimal, earned_value: Decimal
+) -> None:
+    """Write what the occurrence freezes: the share of its cost not held by the lines it added.
+
+    The cost at occurrence less the re-estimated amount of the lines the merge added, once merged
+    (they bear the trace of the risk), which the revision then reads again of the lines (``occurred
+    cost``, EP-30, "La survenance"); and the earned value it brought, the budgeted amount of the
+    tasks it completed less that of those it reopened, judged before the merge wrote. Both signed.
+    """
+    risk, evaluation, main = held
+    added = traced_lines(session, risk.project_id, main, risk.id)
+    merged = reestimated_sum(session, risk.project_id, added)
+    evaluation.occurrence_frozen_cost = cost - merged
+    evaluation.occurrence_earned_value = earned_value
     session.flush()
 
 

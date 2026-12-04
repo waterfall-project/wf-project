@@ -230,6 +230,9 @@ from waterfall.core.estimate.interface.indicator_lines import (
 from waterfall.core.estimate.interface.indicator_lines import (
     planned_value_at as planned_value_at,
 )
+from waterfall.core.estimate.interface.indicator_lines import (
+    reestimated_sum as reestimated_sum,
+)
 
 # ``indicators`` (US-1490/L1; US-1510): the indicators of an estimate and the rates it lacks.
 from waterfall.core.estimate.interface.indicators import (
@@ -501,6 +504,9 @@ from waterfall.core.estimate.provisioning import (
 )
 from waterfall.core.estimate.provisioning import (
     provision_amount as provision_amount,
+)
+from waterfall.core.estimate.provisioning import (
+    provision_label as provision_label,
 )
 from waterfall.core.estimate.provisioning import (
     rename_provision as rename_provision,

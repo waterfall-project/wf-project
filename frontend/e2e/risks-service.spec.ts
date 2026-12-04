@@ -86,7 +86,7 @@ test("declares a risk occurred against the service: the report, the task succeed
   test.slow();
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
-    const { risks } = await identifyRisk(
+    const { risks, own } = await identifyRisk(
       page,
       browser,
       calls,
@@ -94,17 +94,33 @@ test("declares a risk occurred against the service: the report, the task succeed
       "Risque survenu",
       "Grue indisponible",
     );
+    // The own estimate is born whole and designates nothing (US-3070): the path writes the
+    // difference itself, a task added to it, so that the report has one to name (#4884).
+    // The address is reached by the client navigation of the identification: opening it anew is the
+    // hydration probe, so that the menu gestures of the grid find their handlers.
+    await openHydrated(page, own);
+    const grid = page.getByRole("treegrid", { name: "Grille de devis" });
+    await expect(grid).toBeVisible({ timeout: WORKING });
+    await addOwnTask(page, grid, "Étaiement");
     // The register lists it; its detail declares it occurred, from the report the service computed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Grue indisponible" }).click();
     const detail = page.getByRole("region", { name: "Grue indisponible" });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
-    // Its own estimate, born whole, designates nothing (US-3070): the report says no difference,
-    // the provision withdrawn alone (US-3100).
+    // The report of the service names the difference the path wrote (WF-RIS-0060-A, US-3100).
     await expect(
       declare.getByRole("region", { name: "Compte rendu de la survenance" }),
     ).toBeVisible({ timeout: WORKING });
+    const differences = declare.getByRole("table", { name: /écarts/i });
+    await expect(differences).toBeVisible({ timeout: WORKING });
+    // The mark of the row, doubled by a word, tells the nature of the difference: an added task.
+    await expect(
+      differences
+        .getByRole("row", { name: /Étaiement/ })
+        .getByRole("cell")
+        .first(),
+    ).toHaveAccessibleName("Ajouté");
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
     await expect(
       detail.getByText(/La survenance de « Grue indisponible » est confiée/),

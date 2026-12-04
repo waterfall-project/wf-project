@@ -626,21 +626,23 @@
       structure, on the risk or in its own estimate — which advances `Risk.lock_version` —, or a
       current revision born since the read, has it refused with 412 (WF-IHM-0110). As long as
       `refusals` is not empty, the occurrence does not apply, and the screen does not offer its
-      confirmation; its warnings — the completed tasks it reopens (`reopened_tasks`), and, as
-      long as the occurrence grafts, an own estimate starting in the past and a completed
-      carrying task that the graft makes not started again
-      (`own_estimate_past_planning_start_on`, `completed_provision_task`, #4133, #4240) — refuse
-      nothing. Refused with 409 when the state forbids the occurrence, on the conditions of its
-      409 and in the same order (`declareRiskOccurrence`): a report of an occurrence that could
+      confirmation; its warnings — the completed tasks it reopens (`reopened_tasks`), among them the
+      completed task that carries the provision line (`completed_provision_task`, #4240, #4822),
+      and, by a provisional rule that US-3100/L3 withdraws, an own estimate starting in the past
+      (`own_estimate_past_planning_start_on`, #4133) — refuse nothing. Refused with 409 when
+      the state forbids the occurrence, on the conditions of its 409 and in the same order
+      (`declareRiskOccurrence`): a report of an occurrence that could
       not apply is not read; a current revision born during the read has the report judged in
       it. The read that computes the revision the occurrence would create holds the lock of the
       project, as the occurrence does, for a bounded time: a lock not obtained in time, or a copy
       that outlasts the bound, is refused with 503 rather than make the writers of the project
       wait. Without a current revision, a project whose copy outlasts the bound — the copy of a
       project of the size of the witness takes longer than the bound (#4693) — is therefore
-      always answered 503 (`COMPONENT_UNAVAILABLE`, component `database`); it obtains its
-      report once a revision is opened (`revisions.write`), the report then being judged in
-      that revision, without any copy.
+      answered 503 (`COMPONENT_UNAVAILABLE`, component `database`) as long as the copy outlasts
+      the bound; it obtains its report once a revision is opened (`revisions.write`), the
+      report then being judged in that revision, without any copy. A pruned own estimate is then
+      to be recomposed in the open revision, or the report is refused with 409
+      `own_estimate_whole`.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RiskId
