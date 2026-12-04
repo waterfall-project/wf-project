@@ -336,8 +336,30 @@ def test_a_block_pasted_from_the_last_task_creates_past_it_and_writes_none_of_it
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
     confirmed(tree, plan)
     assert line_labels(tree) == ["Câbles"]
-    labels = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
-    assert labels == ["Tâche 1 bis", "Tâche 2"]
+    made = [each for each in tree.items() if each["kind"] == "task"]
+    assert [each["task"]["label"] for each in made] == ["Tâche 1 bis", "Tâche 2"]
+    # #5634: the task created, past the line of the last task, is its sibling, not its subtask.
+    assert [each["parent_id"] for each in made] == [None, None]
+
+
+@pytest.mark.story("US-3950")
+def test_a_block_pasted_from_a_last_task_that_is_a_subtask_creates_its_sibling(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # #5634: the last task in the order of the plan is a subtask bearing a line of estimate, where
+    # « the last task », « the last node » and « the last task of the first level » differ: the task
+    # created past the rows shown is its sibling, under the same parent, and it stays a leaf.
+    [parent] = tasks(tree, "Phase")
+    last = tree.made("Tâche 1", parent_id=parent["node_id"])
+    lines.made(last, None, **material(costs, "Câbles"))
+    plan = shown_plan(tree, last, "label", [["Tâche 1 bis"], ["Tâche 2"]], Shown(["label"], [last]))
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
+    confirmed(tree, plan)
+    assert line_labels(tree) == ["Câbles"]
+    made = {each["task"]["label"]: each for each in tree.items() if each["kind"] == "task"}
+    assert made["Tâche 2"]["parent_id"] == parent["node_id"] == made["Tâche 1 bis"]["parent_id"]
+    assert not made["Tâche 1 bis"]["task"]["is_summary"]
+    assert not made["Tâche 2"]["task"]["is_summary"]
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")

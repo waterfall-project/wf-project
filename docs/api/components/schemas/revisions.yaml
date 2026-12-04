@@ -2597,9 +2597,9 @@ PastePreview:
 
     The block has no limit of height but the size of the request (413): in replacing, a row past
     the last of `target_rows`, outside a partial reading, creates a node, which `PastePlan.created`
-    counts — a sibling of the last node of the structure, the anchor, whether its own row is
-    written or refused: under the same parent, ranked after it in the order of the block, of the
-    kind of the targeted node, a task pasted from a task, an estimate line pasted from a line
+    counts — a sibling of the last task of the structure for a task, of its last node for a line,
+    the anchor, whether its own row is written or refused: under the same parent, ranked after
+    it in the order of the block, of the kind of the targeted node, a task pasted from a task, an estimate line pasted from a line
     (decision of the user of 2026-11-08, #2559, kept by the author on 2026-12-03, as MS Project
     does). Its label is required: a row whose `label` cell is empty or absent — the
     block not starting at the `label` column, the only one before the others — is refused with
@@ -2610,8 +2610,8 @@ PastePreview:
     refused whole, and nothing is created for it. An estimate line created is placed under the task
     that bears the last node (its parent): with no task to bear it, as when the last node is a
     task at the root, the whole row is refused with `UNKNOWN_TASK`, `column` null
-    (`PasteRejection`). A task row whose anchor is under a milestone is
-    refused with `MILESTONE_HAS_NO_SUBTASK` (`PasteRejection`).
+    (`PasteRejection`). A task created is never under a milestone, being a sibling of a task, so
+    that the replacing refuses nothing with `MILESTONE_HAS_NO_SUBTASK` (#5634).
 
     In inserting (`mode` at `insert`), each row of the block creates a node below the active row,
     of the kind the grid enters — tasks in `planning`, estimate lines in `estimate` and
@@ -2652,7 +2652,8 @@ PastePreview:
       type: array
       description: >-
         In replacing, the nodes shown from the active row, it first, in the order shown, as many
-        as the block has rows at most; absent in inserting.
+        as the block has rows at most, the nodes a differential removes not counted; absent in
+        inserting.
       items: { $ref: ../common.yaml#/Uuid }
     partial_reading:
       type: boolean
@@ -2848,7 +2849,15 @@ PasteRejection:
     A block row that would place a task under a milestone, which carries no subtasks, is
     refused with `MILESTONE_HAS_NO_SUBTASK`, `params` naming the milestone (`node_id`, `label`),
     and is not written; an estimate line under a milestone is allowed (WF-PLA-0050; F-04,
-    #1771).
+    #1771). Only the insertion (US-3970) produces it: the replacing creates a task as a sibling
+    of a task, never under a milestone, and no longer refuses with it (#5634).
+    A cell that is not read — a text that is no number, duration or date of the language of the
+    request, an amount of more than two decimals — is refused with `params.motive` naming why,
+    as the grid names the problem of an entry (`ProblemParams`; WF-IHM-0050, US-3960):
+    `NUMBER_INVALID` for `notANumber` (a text that is no number), `twoDecimals` and
+    `notADuration` (a text that is no duration, "abc"); `DATE_INVALID` for `notADate`;
+    `VALIDATION_FAILED`, still with `notADuration`, for a number followed by a word that is no
+    unit of the language ("3 parsecs").
     A non-empty cell pasted on a line of the main structure whose task is
     completed — a line that names no field in `editable_fields` — is refused with
     `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `task_not_completed`, the task

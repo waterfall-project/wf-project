@@ -3937,6 +3937,14 @@
         "amendment": "Avenant"
       }
     },
+    "ProblemParams": {
+      "motive": {
+        "notANumber": "Ce n’est pas un nombre",
+        "twoDecimals": "Un montant a deux décimales au plus",
+        "notADuration": "Ce n’est pas une durée",
+        "notADate": "Ce n’est pas une date"
+      }
+    },
     "PasteMode": {
       "replace": "Remplacer",
       "insert": "Insérer"

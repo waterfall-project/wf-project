@@ -51,8 +51,8 @@ class CellFault:
 
 
 def _fault(unread: Unread) -> CellFault:
-    """Give the refusal of a cell its reading gave, with the code that tells its motive."""
-    return CellFault(unread.code, {})
+    """Give the refusal of a cell its reading gave, with the code and the motive that tell why."""
+    return CellFault(unread.code, unread.params)
 
 
 def _timed(column: NodeColumn, text: str, language: str) -> dict[str, Any] | CellFault:
