@@ -1,7 +1,7 @@
 ---
 id: EP-35
 titre: Corriger les règles et les calculs des projets, des révisions, du chiffrage, des coûts et des indicateurs que la revue et les spécifications 1.0.7 à 1.0.10 ont relevés
-statut: à planifier
+statut: prêt
 depend_de: EP-30
 famille: front, back
 issue:
@@ -231,7 +231,209 @@ lot qui touche la courbe de coûts cumulés (`core/indicators/curving.py`,
 
 ## Conception
 
-À écrire après la validation des US.
+Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
+fois fusionnée. Les dix-huit constats reçus ont été relus contre les deux : tous sont encore
+d'actualité. EP-30 réécrit `keeping.py`, `marking.py` et `core/revisions` ; les lieux cités sont
+ceux de sa branche.
+
+### Ce que le cadrage décide
+
+Dix décisions de l'auteur du 2026-12-04, chacune avec l'option écartée :
+
+| Sujet | Retenu | Écarté, et pourquoi |
+|---|---|---|
+| une grandeur à plus de décimales que sa colonne (#3338) | refusée au champ à la saisie, à la réestimation et au collage ; arrondie à l'import du devis, sans rejet ni signalement | rejeter la ligne à l'import : un classeur exporté d'un tableur à trois décimales serait rejeté en entier ; arrondir aussi la saisie : l'utilisateur lirait une autre valeur que celle qu'il a tapée |
+| une tâche datée hors de 2000-2100 (#4439) | le refus tombe au calcul de la ligne (WF-DAT-0100-A) ; une structure sans ligne reste admise | une borne sur toute date de planning : règle absente de la spécification |
+| le débours projeté (#3983) | arrondi au centime, comme un taux projeté ; « aucun écart » de WF-REV-0080-A s'entend hors cet arrondi | un débours tenu à plus de deux décimales : une migration, le contrat et les grilles pour un écart d'arrondi |
+| « a reçu un coût réel » (#4440) | toute ligne de coût imputée au projet ou à l'un de ses sous-projets, exclue ou non | les seules lignes du périmètre suivi : exclure une ligne rouvrirait la désignation, et `Subproject.has_actual_costs` dit déjà l'autre règle |
+| un interblocage (#4442) | un refus nommé, à rejouer ; l'API ne rejoue rien | la reprise transparente de la requête : toute écriture devrait supporter d'être rejouée |
+| le taux d'inflation pendant une tâche de fond (BPR-08) | refusé le temps de la tâche, 409 ; s'écarte de la lettre de WF-PRJ-0040, « Il est modifiable à tout moment », sans constat de spécification : WF-ARC-0100-A connaît ce refus passager | laisser rechiffrer : la révision serait marquée avec des montants que son auteur n'a pas vus |
+| les deux constats de spécification | ouverts au cadrage ; US-4040 et US-4060 ne les attendent pas | faire attendre les deux US : EP-30 ne l'a pas fait pour #5083 et #5557 |
+| les lignes déjà conservées avec l'ancien calcul | aucune reprise (ci-dessous, « Tables et migrations ») | rechiffrer les révisions en cours au déploiement : du code qui ne sert qu'une fois ; projeter aussi leur débours : un débours déjà corrigé à la main le serait deux fois |
+| le code du refus d'un interblocage | un code nouveau, `WRITE_INTERRUPTED`, sous le 503 que toute opération gardée déclare ; s'écarte du précédent d'un verrou non obtenu à temps, qui répond `COMPONENT_UNAVAILABLE`, composant `database` (#924) | `COMPONENT_UNAVAILABLE` : l'écran annoncerait un composant en panne quand rien ne l'est ; un code sous 409 : la moitié des opérations seulement le déclarent, il faudrait l'ajouter aux autres écritures |
+| une tâche de fond interbloquée | le worker la reprend, par `RetriedError` ; exception à « le serveur ne rejoue rien », qui vaut pour les requêtes | la laisser échouer : un marquage perdu pour une cause passagère |
+
+Et ce que la conception tranche elle-même :
+
+| Sujet | Retenu | Écarté, et pourquoi |
+|---|---|---|
+| où se juge l'échelle d'une grandeur | dans `_kept` (`core/estimate/entries.py`), que toute écriture d'une ligne traverse, contre `QUANTITY_SCALE`, `HOURS_SCALE` et `DISBURSEMENT_SCALE` de `tables.py` ; 422 `VALIDATION_FAILED` au champ, comme les onze décimales de #2875 | des types à motif au contrat (`LineHours`, `LineQuantity`) : le collage et l'import ne passent pas par le schéma, le service devrait juger quand même, et les modèles engendrés changeraient pour une règle déjà tenue ailleurs |
+| où l'import arrondit | dans `entry_of` (`importing.py`), avant de construire l'entrée, par une fonction de `platform/decimals.py` que l'import du reste à engager emploie aussi | arrondir dans `judged_line` selon l'origine de l'entrée : le jugement connaîtrait son appelant |
+| où tombe le refus de l'année de consommation | au calcul (`_priced_draft` et `reprice`, `writing.py`), avant toute écriture, par une erreur sœur d'`AmountOverflowError` que `refused_at` rend au champ qui porte le changement ; `params.tasks` nomme la tâche | traduire l'`IntegrityError` de `consumption_year_bound` : elle tombe à l'écriture, la transaction perdue, sans savoir le champ ; la contrainte reste, dernière garde |
+| les grandeurs de référence d'une ligne dont le débours est projeté | inchangées : `reference_unit_disbursement` dit ce que la référence portait, à son année, et le montant budgété est conservé, non recalculé | les projeter : le montant budgété, lui, ne bouge pas, et la grandeur ne dirait plus d'où il vient |
+| quelles lignes sont projetées | toute ligne hors main-d'œuvre de chaque structure de la révision ouverte, bases des différentiels et devis propres compris ; une ligne de provision ne l'est pas | laisser les bases : les lignes d'un différentiel se liraient modifiées contre elles, ce qu'US-3050 a corrigé pour les taux ; projeter la provision : son montant est celui du risque, que `writing.py` ne rechiffre déjà pas |
+| comment `core/revisions` apprend qu'un coût est reçu | `CostFacts`, le registre que `core/projects` tient déjà pour `core/costs`, gagne `project_has_actual_costs` ; `reference_correctable` le lit par l'interface des projets | un registre dans `core/revisions` : `core/costs` dépendrait d'un module de plus ; lire `cost_line` : WF-ARC-0010 l'interdit |
+| ce qui distingue une désignation corrigée d'un avenant | une désignation dont la révision a été marquée avant la désignation qui la précède la corrige ; lu du journal et de `marked_at`, sans rien écrire | inscrire `corrects` au journal : les inscriptions passées ne l'auraient pas, pour un fait qui se déduit |
+| le cache du jour devant la courbe corrigée | rien : sa clé porte le jour, une entrée fausse vit au plus jusqu'au lendemain ou jusqu'à la première écriture du projet | une version du calcul dans la clé : un mécanisme de plus pour une journée |
+| le nom des conditions de la désactivation | `cost_category_without_active_role`, `cost_type_without_active_role`, `calendar_without_active_role` ; `params.resource_roles` nomme les rôles actifs | reprendre `cost_category_without_role` et `cost_type_without_role` : pour le changement de nature, elles comptent aussi les rôles désactivés ; un nom aurait deux sens |
+| un rôle passé à une catégorie sans taux conservé (#4788) | aucune règle nouvelle : la ligne garde son montant et rejoint `getMissingRates`, comme toute ligne sans taux (WF-DEV-0010) | refuser le changement de catégorie : WF-REF-0090 l'accepte vers toute catégorie de main-d'œuvre active |
+| la condition de l'effacement du code | `project_before_in_progress`, que la probabilité de gain nomme déjà | une condition nouvelle : la règle est la même, « avant En cours » |
+| ce que `updateProject` refuse pendant une tâche de fond | le seul `inflation_rate`, quand la valeur envoyée change celle du projet | suspendre la commande `update` entière : le libellé ne se corrigerait plus pendant un marquage |
+| où se traduit `40P01` | un classement dans `platform/database.py`, à côté d'`is_unreachable`, lu par `api/problems.py` et par la boucle du worker, pour toute tâche | l'attraper dans le seul marquage : un import ou une fusion interbloqués échoueraient encore en erreur inattendue |
+| la fenêtre de `hold_current_revision` | elle reste : le refus nommé la rend sans la fermer, et la docstring de `shared.py` le dit | la fermer par un troisième verrou : un ordre de plus à tenir dans chacun de ses appelants |
+| où vit le calendrier des mois | dans `core/estimate`, avec `Month`, exporté par son interface ; les indicateurs et le portefeuille l'importent | l'exporter des indicateurs : `disbursing.py` ne peut pas l'importer, le chiffrage ne dépend pas des indicateurs |
+| où vivent `quality_conditions` et `CENT` | `quality_conditions` dans `core/projects`, que les révisions importent déjà ; `CENT` avec `round_to_cent`, dans `core/estimate/pricing/amounts.py` | un module commun sous `platform` : ce sont des calculs du noyau, que `make implementations` range par module |
+
+### Tables et migrations
+
+Aucune table, aucune colonne, aucune migration. La contrainte `consumption_year_bound` reste, comme
+dernière garde derrière le refus d'US-4050.
+
+Aucune reprise des données conservées (décision de l'auteur du 2026-12-04), par le précédent
+d'EP-32 : une migration de schéma n'appelle pas le noyau.
+
+- Une révision marquée garde ses montants, ses années de consommation et ses courbes
+  (WF-REV-0030) : ses lignes ne sont plus rechiffrées, ses documents d'indicateurs ne sont pas
+  recalculés.
+- Une révision en cours retrouve un montant qui suit sa grandeur, et l'année de consommation du
+  début de sa tâche, à son prochain rechiffrage : un redatage, un changement du taux d'inflation,
+  une mise à jour des taux. Le montant d'une ligne saisie avant EP-35 avec des décimales en trop
+  change une dernière fois à ce moment.
+- Une révision en cours ouverte avant EP-35 sur une autre année que la précédente garde son débours
+  non projeté : il se corrige à la main. Aucune n'existe avant janvier 2027 hors des jeux d'essai ;
+  US-4060 est à livrer avant.
+- Le chargeur du témoin passe par `judged_line` (`witness/estimate_lines.py`) : une grandeur du
+  témoin à plus de décimales que sa colonne se corrige dans le jeu de données, non par une
+  exception du jugement.
+
+### Les modules du noyau
+
+**`core/estimate`**
+
+- `entries.py`, `_kept` : le refus d'une grandeur dont les décimales dépassent l'échelle de sa
+  colonne, pour une valeur que l'écriture envoie (`entry.sent`) ; une valeur relue de la base est
+  déjà à l'échelle (US-4040).
+- `importing.py`, `entry_of` : la charge, la quantité et le débours arrondis à l'échelle avant
+  l'entrée, la moitié au plus loin de zéro ; `remaining/analysing.py` prend la même fonction
+  (US-4040).
+- `costing.py`, `priced` : l'année de consommation est la plus petite année des parts ; `writing.py`
+  refuse, avant d'écrire, une année hors de `YEARS`, à la création, à la modification et au
+  rechiffrage (US-4050).
+- `keeping.py`, `copy_rates` : quand l'année de référence change, le débours des lignes hors
+  main-d'œuvre est projeté par `projected_rate`, avec le taux d'inflation du projet, puis
+  `reprice_revision` chiffre comme aujourd'hui ; un débours projeté au-delà de sa colonne est refusé
+  comme un montant qui la dépasse (US-4060).
+- `workloading.py` : `_plan` lit le calendrier conservé dès que la révision lue est marquée ;
+  `remaining/exporting.py`, `remaining_of` : la base d'une révision marquée porte le taux qu'elle
+  conserve (US-4090).
+- le calendrier des mois — `month_of`, `end_of`, `month_before`, `months_between` — rejoint `Month`
+  et sort par l'interface ; `disbursing.py` l'emploie (US-4140).
+- `spreading/rounding.py`, `Rounding.of` : le mode est un type fermé à ses deux valeurs (US-4140).
+
+**`core/revisions`**
+
+- `interface/revisions.py` : `reference_year` est l'année de `current_day` (US-4060).
+- `interface/reference.py`, `reference_correctable` : faux dès que le projet a une ligne de coût ;
+  la désignation tient le verrou du projet, que l'import des coûts réels prend aussi
+  (`lock_project`) : les deux ne se croisent pas (US-4070).
+- `interface/reference.py`, `reference_history` : les désignations corrigées en sortent ; la
+  première référence vaut depuis l'origine de la courbe, chaque avenant depuis son marquage
+  (US-4080).
+- `interface/marking.py`, `submit_marking`, et `interface/revisions.py`, `abandon_revision` : le
+  statut est lu avant le verrou, puis rejugé sous lui (US-4120).
+- `interface/shared.py` : la docstring (US-4120). `commands.py` : `quality_conditions` importé des
+  projets (US-4140).
+
+**`core/projects`**
+
+- `interface/subprojects.py` : `CostFacts.project_has_actual_costs`, et la question
+  `project_has_actual_costs` de l'interface ; `core/costs/interface/subprojects.py` l'enregistre
+  (US-4070).
+- `interface/projects.py`, `update_project` : après le refus d'un projet terminal, celui du code
+  effacé d'un projet En cours, puis celui du taux d'inflation changé pendant une tâche de fond, lu
+  sous le verrou du projet (US-4110).
+
+**`core/indicators`**
+
+- `curving.py`, `earlier_references` : il suit `reference_history` ; la cause de #4814 s'établit
+  par un test sur le témoin chargé, premier acte du lot — l'historique lu compte bien l'offre 100
+  et la 101, et le défaut est en aval, dans `_budget_with_amendments` ou dans ce que le chargeur
+  inscrit (US-4080).
+- `series/months.py` ne garde que ce qui est propre aux courbes (`month_end`, `month_ends`,
+  `events_by_month`) ; `formulas/rounding.py` importe `CENT` (US-4140).
+
+**`core/cost_settings` et `core/resource_settings`**
+
+- `commands.py`, `state_command` : la désactivation porte la condition manquante ;
+  `set_cost_category_activation` et `set_cost_type_activation` refusent en nommant les rôles par
+  `role_refusal`, sous `lock_reference`, que la désactivation prend déjà (US-4100).
+- `interface/calendars.py` : `calendar_without_active_role` après `calendar_not_default` (US-4100).
+- `interface/resource_roles.py`, `update_role` : le test de #4788 d'abord ; si les montants ne
+  suivent pas, `recalculate` est rappelé quand la catégorie change. Les deux tests de #4789.
+
+**`core/portfolio`** : `aggregation/periods.py` importe le calendrier des mois (US-4140).
+
+**`platform`, `api`, `worker`**
+
+- `platform/decimals.py` : l'arrondi à une échelle ; `platform/database.py` : `is_deadlock`.
+- `api/problems.py`, `_on_database_error` : 503 `WRITE_INTERRUPTED` ; `worker/runner.py` : une
+  tâche interbloquée est défaite et reprise, comme une `RetriedError` (US-4120).
+- `api/nodes.py` et `api/comparison.py` : `round_to_cent`, après le test qui dit si une valeur
+  servie change (US-4140).
+- `tools/implementations.toml` : les quatre `[[duplicate]]` de `periods.py` retirés, les noms du
+  calendrier des mois déclarés à leur fichier (US-4140).
+
+### Le contrat
+
+Sept modifications, chacune avec son entrée dans `docs/api/DECISIONS.md` ; elles précèdent le code.
+
+- **Les grandeurs d'une ligne** (US-4040) : `Hours` ne dit plus « An entry keeps the decimals it
+  was sent with » pour la charge d'une ligne ; `EstimateLineWrite`, `EstimateLineUpdate` et
+  `RemainingUpdate` disent l'échelle de `hours` (2), de `quantity` (4) et de `unit_disbursement`
+  (2), et le 422 `VALIDATION_FAILED` au champ ; l'import du devis dit l'arrondi.
+- **L'année de consommation** (US-4050) : `consumption_year` est l'année du début de la tâche, déjà
+  écrit (F-07) ; les écritures qui chiffrent une ligne déclarent le 422 `VALIDATION_FAILED` d'une
+  année hors de 2000-2100, au champ qui porte le changement, `params.tasks` nommant la tâche.
+- **Le débours projeté** (US-4060) : `createRevision` et les voies qui ouvrent une révision disent
+  que `unit_disbursement` d'une ligne hors main-d'œuvre est projeté quand l'année de référence
+  change.
+- **La désactivation** (US-4100) : trois valeurs de `CommandCondition` ; la commande `deactivate`
+  d'une catégorie, d'une nature et d'un calendrier peut porter une condition manquante ; le 409 de
+  `setCostCategoryActivation`, de `setCostTypeActivation` et de `setCalendarActivation`,
+  `params.resource_roles`.
+- **`updateProject`** (US-4110) : le 409 `project_before_in_progress` de `code` nul, et le 409
+  `no_background_task_running` de `inflation_rate`.
+- **`WRITE_INTERRUPTED`** (US-4120) : une valeur d'`ErrorCode`, sans paramètre, et la description
+  de `ServiceUnavailable`.
+- **L'évolution des indices** (US-4130) : un exemple d'un projet sans révision en cours, servi par
+  le faux back.
+
+`reference_correctable` dit déjà la règle du coût réel : US-4070 ne change rien au contrat.
+
+### Le front
+
+- l'écran du référentiel : le refus d'une désactivation et les rôles qu'il nomme, la commande
+  indisponible et sa condition (US-4100) ;
+- le formulaire du projet : le code d'un projet En cours ne se vide pas ; le refus du taux
+  d'inflation pendant une tâche de fond se lit comme les autres refus d'état (US-4110) ;
+- le message de `WRITE_INTERRUPTED`, dans les deux langues, hors de l'écran de panne d'un
+  composant (US-4120) ;
+- `index-chart.tsx` et la page des indicateurs (US-4130) ;
+- les grilles du devis et du reste à engager rendent déjà un 422 à son champ ; l'écran des
+  révisions rend déjà `reference_correctable` : US-4040, US-4050 et US-4070 n'y ajoutent qu'un test.
+
+### L'ordre de construction
+
+1. Le contrat, d'abord : les sept modifications, leurs exemples et le faux back.
+2. US-4060, en tête du code : le premier changement d'année de référence d'une installation réelle
+   est janvier 2027.
+3. US-4040 et US-4050, les deux autres corrections du chiffrage, puis US-4070, qui ferme
+   WF-REV-0040.
+4. US-4080 après US-4070, dans le même fichier (`reference.py`) ; US-4120 après US-4060, dans le
+   même fichier (`revisions.py`).
+5. US-4090, US-4100, US-4110 et US-4130, indépendantes des autres.
+6. US-4140, la dernière : elle déplace des noms que les autres US lisent.
+
+### Les EPIC voisins
+
+- **EP-30** (en cours) : préalable. Il réécrit `keeping.py` (US-3090/L4), `marking.py` et
+  `core/revisions` ; il tient l'ordre des verrous d'un devis propre (US-3090/L3) et les lignes de
+  la survenance de 752 du témoin (US-3150), que les tests du témoin nomment par #4278.
+- **EP-31** (en cours) : il réécrit `pasting.py` et touche `roles_labelled` et
+  `categories_labelled` ; EP-35 n'ouvre ni l'un ni les autres. Il écrit les onglets de l'export du
+  reste à engager ; US-4090 n'en change que la base.
+- **EP-33** : les imports ; seul l'arrondi d'`entry_of` est ici.
+- **EP-40** : les lectures lentes, et la garde de la modification d'un calendrier (#4485).
 
 ---
 
