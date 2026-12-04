@@ -3099,7 +3099,9 @@
           Or the entry is on the own estimate of a risk that waits for its update:
           `own_estimate_whole` on a pruned one, `own_estimate_up_to_date` on one out of date —
           an undo is an entry, not a deletion, so the way out of `deleteNode` does not cover it
-          (WF-RIS-0070, #4595); nothing is undone.
+          (WF-RIS-0070, #4595); nothing is undone. It is judged after the permission of the
+          entry: whoever no longer holds it is refused by 403 `PERMISSION_MISSING` first, the 403
+          coming before the 409 (#5624).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -3177,7 +3179,9 @@
           is redone (#795).
           Or the entry is on the own estimate of a risk that waits for its update:
           `own_estimate_whole` on a pruned one, `own_estimate_up_to_date` on one out of date, like
-          the undo (`undoLastChange`, WF-RIS-0070, #4595); nothing is redone.
+          the undo (`undoLastChange`, WF-RIS-0070, #4595); nothing is redone. It is judged after
+          the permission of the entry, the 403 `PERMISSION_MISSING` coming first, like the undo
+          (#5624).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

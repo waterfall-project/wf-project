@@ -50,6 +50,14 @@ identifiers, where the graft put them under « Poste de commande » —, by the 
 former place, by the amounts of « Poste de commande », 200 less, and, read by level, by the totals
 that count them; the comparisons of the marked revisions only by the identifiers of two nodes the
 101 creates, and of the four links to them, drawn after the copies of the own estimates.
+
+US-3090/L3 brings the own estimates up to date before a marking and before the merge of an
+amendment, which the loader runs as the worker does: the updates draw identifiers, which shifts
+those drawn after them. The SHA-256 of the bodies that hold such a node are taken again after it.
+Read before and after, field by field (epic/EP-30 at 24a10511e against the lot), they differ only
+by identifiers: in the comparison of the marked revisions, those of the two nodes the 101 creates
+and of the four links to them; in the 102, those of the five nodes of the occurrence of 752 and of
+the parents they name. No amount, label, date or mark changes.
 """
 
 import hashlib
@@ -120,7 +128,7 @@ TASKS_DIGESTS = {
         "b1f00529fd4822e6196120e0c00e9fb49db8db2f5d60a0a4f0980c07300f79dd"
     ),
     "kinds=task, by level, sorted by a line": (
-        "478e58e65ae15f5b3e0ce33ba2a9a1ea2c44266fa23c2002e2817a2e43beb29d"
+        "36dd5bb4ae924b9323a44a427a2a5309f8c1828eab018aa85ded81e32b79f3b0"
     ),
     "kinds=task of a marked revision": (
         "a5a54050ee30477cac09b5d00462809b2c5c5bd09ed185d57a834816f83eab26"
@@ -137,14 +145,14 @@ COMPARISONS = {
 # after US-1680 but the fields of the estimate grid, which ask no physical progress, and after
 # US-3060/L6 but those filtered by a task (#4274).
 DIGESTS = {
-    "whole": "81294af0eb01e461f6a9a8c0b560190a8bee7012384457e3b171bf3447509530",
-    "kinds=task": "77c402b60f4702414b1a2138b2d19409dd6ad346cf6f12a40511a403ec6f7910",
-    "fields": "baf2a84b8eb5af16e74f69477f6b3aafcb8799b5a3f22b4b59661743e921795f",
+    "whole": "c4692f7395fee0631770b05e65e0617b1ad447cf360cd0349c98292c5d032cc4",
+    "kinds=task": "a19d7a0b732afa080ae1f902281dd0517bd0e4b0d3b952dc1d14a1e98306be35",
+    "fields": "62a2e7a3998e88392eb8bb01769a3804272ac212db20eefbd9dccfa35cea70e4",
     "filtered by a task": "35521c64c87f05daf993de56e94966d89c326f1436515de1cc45fc8954904908",
     "filtered by a line, sorted": (
         "33e3978e4a9e3e32fe631c02c06e1dd6fcdf5751089db80da617c33f45ae4487"
     ),
-    "whole comparison": "2132ac3a3863f7a0b47511bf3575103963547517ed05cfb9706cdc315602b1d7",
+    "whole comparison": "f0b15e847eb3e30eac7142bee361b7c0ea770b17ab18fd2e943486840ce30185",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -159,10 +167,11 @@ DIGESTS = {
 # when epic/EP-11 and epic/EP-08 met: each marking keeps four documents of the portfolio (EP-11),
 # drawn from the loader's count of identifiers, so that every node the witness creates after the
 # first marking has its identifier 4 greater — and nothing else of the body changes (checked field
-# by field against epic/EP-08: 12 997 identifiers, all shifted by 4).
+# by field against epic/EP-08: 12 997 identifiers, all shifted by 4). Taken again after US-3090/L3,
+# whose updates of the own estimates before the merge of the 101 shift the identifiers drawn after.
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "2a305cc7976f497e883e6523ef2a369e014f4b8de6c66d65f4a6a7f9b995a779"
+        "f7e3c09eda9829f54f110b90325f3af75776f9fa0333f2cffdc99c739bd6b7b7"
     ),
 }
 

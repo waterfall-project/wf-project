@@ -237,9 +237,21 @@ def _merged(session: Session, request: MergeRequest, act: Act, task_id: UUID | N
     # merge without a current revision tells the one it has just opened, and the copy of the
     # differential there: the own estimates to update are its copies, not those of the revision
     # marked, which nothing writes. A refusal fails the task, the revision opened undone with it.
-    before = BeforeMarking(session, project_id, merging.revision_id, act, merging.amendment_id)
+    # The task of the merge does not count as one that writes in the project.
+    before = BeforeMarking(
+        session, project_id, merging.revision_id, act, merging.amendment_id, task_id
+    )
     before_marking(before)
-    merge_parts(replace(merging, applying=True))
+    # Their updates rewrite the provision lines of the main structure, and advance its counter:
+    # the differential, judged up to date above, is merged all the same, its gap to the main
+    # structure being outside the provision lines (#4008, #4739). What the report computed of the
+    # main structure before them is computed again (``shared`` emptied), so that the merge writes
+    # on the main structure as they left it. No test shows it: the updates rewrite the amounts of
+    # the provision lines in place, and the plan holds neither amounts nor a line created or
+    # deleted — ids, places and categories of the lines, which the updates leave as they are
+    # (probed: the same merge, with or without it, leaves the same main structure); it
+    # guards what a later update would write besides.
+    merge_parts(replace(merging, applying=True, shared={}))
     _consumed(session, merging, act)
     _inscribe(session, merging, request.version_name, act)
     with designating(session, merging.revision_id):

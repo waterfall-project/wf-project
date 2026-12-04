@@ -316,9 +316,7 @@ from waterfall.core.planning.interface.lines import (
 from waterfall.core.planning.interface.lines import (
     structures_of as structures_of,
 )
-from waterfall.core.planning.interface.lines import (
-    traced_lines as traced_lines,
-)
+from waterfall.core.planning.interface.lines import traced_lines as traced_lines
 from waterfall.core.planning.interface.lines import (
     write_facet as write_facet,
 )
@@ -640,6 +638,12 @@ from waterfall.core.planning.interface.rebased import (
 )
 from waterfall.core.planning.interface.rebased import (
     rebase_differential as rebase_differential,
+)
+
+# ``rebased`` (US-3090/L3): the update of an own estimate unless its report signals something,
+# before a marking or a merge.
+from waterfall.core.planning.interface.rebased import (
+    rebase_unless_signalled as rebase_unless_signalled,
 )
 
 # ``rebasing`` (US-3050/L3): the part of the planning in the update of a differential, its end,

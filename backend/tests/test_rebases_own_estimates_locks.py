@@ -38,11 +38,12 @@ from sqlalchemy import event, select
 
 import waterfall.core.planning.interface.rebased as locking
 import waterfall.core.risks.rebasing as recording
-from waterfall.core.planning.interface import Place, locking_order
+from waterfall.core.planning.interface import Place, Writer, locking_order, rebase_differential
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.risks.interface import OwnEstimateRecordError, own_estimate_rebase_report
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -166,9 +167,75 @@ def test_the_report_of_an_own_estimate_waits_a_bounded_time_for_its_locks(
         connection.execute(
             select(CostStructure.id).where(CostStructure.id == main).with_for_update()
         )
-        refused = report(api, project, risk.structure_id)
+        with bounded_on(project.stage) as connections:
+            refused = report(api, project, risk.structure_id)
+    # The body is the contract's (``ServiceUnavailable``, which ``ContractClient`` checks): the
+    # database named, the operation not presented as done (#5525).
     assert refused.status_code == 503, refused.text
-    assert report(api, project, risk.structure_id).status_code == 200
+    assert refused.headers["content-type"].startswith("application/problem+json")
+    body = refused.json()
+    assert (body["code"], body["status"], body["params"]) == (
+        "COMPONENT_UNAVAILABLE",
+        503,
+        {"component": "database"},
+    )
+    with bounded_on(project.stage) as more:
+        assert report(api, project, risk.structure_id).status_code == 200
+    # The bound is the transaction's alone: the connection that read keeps none after (#5525).
+    assert [lock_timeout_of(each) for each in (*connections, *more)] == ["0", "0"]
+
+
+@contextmanager
+def bounded_on(stage: Scene) -> Generator[list[Any]]:
+    """Give the connections of the database that bound their waits for a lock meanwhile."""
+    bounded: list[Any] = []
+
+    def hear(connection: Any, _cursor: Any, statement: str, parameters: Any, *_: Any) -> None:
+        if "set_config" in statement and "lock_timeout" in map(str, parameters.values()):
+            bounded.append(connection.connection.dbapi_connection)
+
+    event.listen(stage.database.engine, "before_cursor_execute", hear)
+    try:
+        yield bounded
+    finally:
+        event.remove(stage.database.engine, "before_cursor_execute", hear)
+
+
+def lock_timeout_of(connection: Any) -> str:
+    """Read the bound of the waits for a lock that a connection, back in its pool, keeps."""
+    cursor = connection.cursor()
+    try:
+        cursor.execute("SHOW lock_timeout")
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+        connection.rollback()
+    assert row is not None
+    return str(row[0])
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_an_update_of_the_own_estimate_between_the_two_judgments_of_its_report_refuses_it(
+    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The report judges the update without a lock, then again under its locks (``foreseen_rebase``,
+    # ``_held``): an update of the own estimate committed between the two leaves it up to date,
+    # and the report is refused 409 ``structure_out_of_date``, nothing kept (#5524).
+    risk = designating(api, project)
+    reestimated(project)
+    place = Place(project.project_id, project.revision_id, UUID(risk.structure_id))
+    bound = locking.bound_lock_waits
+
+    def meanwhile(session: Any, waited: timedelta) -> None:
+        act = Act(project.stage.manager.user_id, utc_now())
+        database = project.stage.database
+        with logging_context(correlation_id="meanwhile"), database.transaction() as other:
+            rebase_differential(other, place, Writer(act, None), None)
+        bound(session, waited)
+
+    monkeypatch.setattr(locking, "bound_lock_waits", meanwhile)
+    refused = report(api, project, risk.structure_id)
+    assert refusal(refused) == (409, REFUSED, {"missing_condition": "structure_out_of_date"})
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")
