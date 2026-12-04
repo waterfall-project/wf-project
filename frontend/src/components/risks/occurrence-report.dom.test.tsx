@@ -11,8 +11,8 @@ import { type OccurrenceReport, ReportBody } from "./occurrence-report";
 
 // The report in the form of a merge: the task the own estimate abandons is kept and completed.
 const ABANDONED = example("risk_occurrence_report_abandoned_task") as OccurrenceReport;
-// The report as EP-08 gave it, which still carries the two signals the screen no longer tells.
-const GRAFT = example("risk_occurrence_report") as OccurrenceReport;
+// The example report of the contract, which carries no signal of an own estimate in the past.
+const REPORT = example("risk_occurrence_report") as OccurrenceReport;
 
 function shown(report: OccurrenceReport) {
   return render(
@@ -89,10 +89,11 @@ describe("le compte rendu de la survenance", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/1 motif refuse la survenance/);
   });
 
-  it("ne signale plus un devis propre qui commence avant le jour, ni les tâches redatées par la greffe (#4133, #4134) [US-3140]", () => {
-    shown({ ...GRAFT, own_estimate_past_planning_start_on: "2026-03-02" });
+  it("ne signale plus un devis propre qui commence avant le jour, ni les tâches que le moteur redate (#4133, #4134) [US-3100] [WF-RIS-0060-A]", () => {
+    shown(REPORT);
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.queryByText(/commence le/)).toBeNull();
+    expect(screen.queryByText(/redat/i)).toBeNull();
   });
 
   it("dit que la survenance crée la révision en cours, quand elle n'en trouve pas [US-3140]", () => {
