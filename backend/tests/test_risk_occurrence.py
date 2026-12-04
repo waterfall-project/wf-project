@@ -3,7 +3,7 @@
 """The occurrence of a risk applied, through the service and the worker (``declareRiskOccurrence``).
 
 US-2620/L2. The confirmation of the report, handed to the worker as a task of the kind
-``risk_occurrence``, one operation: the own estimate grafted into the main structure of the current
+``risk_occurrence``, one operation: the own estimate merged into the main structure of the current
 revision — created first, a copy of the last marked one, if the project has none —, the provision
 line removed, the cost at occurrence frozen, a review of the occurrence written, the own estimate
 marked merged; nothing marked, the reference where it was, nothing in the history that can be
