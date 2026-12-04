@@ -5316,7 +5316,7 @@ class PastePreview(ContractModel):
     target_rows: Annotated[
         list[Uuid] | None,
         Field(
-            description="In replacing, the nodes shown from the active row, it first, in the order shown, as many as the block has rows at most; absent in inserting."
+            description="In replacing, the nodes shown from the active row, it first, in the order shown, as many as the block has rows at most, the nodes a differential removes not counted; absent in inserting."
         ),
     ] = None
     partial_reading: Annotated[

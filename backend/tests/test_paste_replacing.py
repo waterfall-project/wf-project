@@ -336,8 +336,10 @@ def test_a_block_pasted_from_the_last_task_creates_past_it_and_writes_none_of_it
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
     confirmed(tree, plan)
     assert line_labels(tree) == ["Câbles"]
-    labels = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
-    assert labels == ["Tâche 1 bis", "Tâche 2"]
+    made = [each for each in tree.items() if each["kind"] == "task"]
+    assert [each["task"]["label"] for each in made] == ["Tâche 1 bis", "Tâche 2"]
+    # #5634: the task created, past the line of the last task, is its sibling, not its subtask.
+    assert [each["parent_id"] for each in made] == [None, None]
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")

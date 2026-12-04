@@ -666,23 +666,22 @@ def test_the_creation_a_paste_calls_refuses_a_task_under_a_milestone_naming_it()
 
 
 @pytest.mark.requirement("WF-PLA-0050-A")
-def test_a_row_past_a_line_of_a_milestone_is_refused_naming_the_milestone(
+@pytest.mark.story("US-3950")
+def test_a_task_pasted_past_a_milestone_that_bears_a_line_is_its_sibling_never_its_subtask(
     tree: Tree, stage: Scene, who: Person
 ) -> None:
-    # The site of #1772 in a paste, reached here by a line written around the service: the anchor
-    # is a line of a milestone, whose sibling would be a subtask of the milestone. The row is
-    # refused whole, the milestone named (`PasteRejection`) — by the label the row before gives it,
-    # each row being judged on what the rows before leave —, and creates nothing.
+    # #5634: the last node is a line of the milestone, but the anchor of a task created is the last
+    # task of the plan, the milestone: the task is its sibling, so `MILESTONE_HAS_NO_SUBTASK` has no
+    # site in a paste in replacing (it stays for the insertion, US-3970).
     milestone = tree.made("Livraison", who=who, task=MILESTONE)
     estimate_line(stage, tree, milestone)
     plan = planned(tree, milestone, "label", [["Livraison finale"], [""], ["Pose"]], who)
-    assert (plan["accepted"], plan["created"]) == (1, 0)
-    [refused] = plan["rejected"]
-    assert refused == {
-        "row": 2,
-        "code": "MILESTONE_HAS_NO_SUBTASK",
-        "params": {"node_id": milestone["node_id"], "label": "Livraison finale"},
-    }
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
+    applied(tree, plan, who)
+    items = tree.items()
+    [made] = [each for each in items if each["kind"] == "task" and each["task"]["label"] == "Pose"]
+    assert made["parent_id"] is None
+    assert all(each["parent_id"] != made["node_id"] for each in items)
 
 
 # --- What a block may not be -------------------------------------------------------------------

@@ -2659,8 +2659,10 @@
       otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, before
       any line is judged; no plan is kept (#2775). The columns of a task's execution —
       `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes — ask for
-      `remaining.write` in place of `planning.write`, as it does (#2805): a block that writes
+      `remaining.write` in place of `planning.write`, as it does (#2805), but `physical_progress`
+      alone, `started_on` and `completed_on` being ignored by a paste: a block that writes
       both kinds asks for both, and names `planning.write` first when neither is held.
+      A node of `target_rows` that the structure does not carry is refused with 404 `NOT_FOUND`.
       States what will be written and what will be refused, with the reason for each refusal;
       nothing is written at this stage (WF-IHM-0050). Once confirmed, the paste will write the
       accepted lines and not the refused lines (`applyPaste`). The request says what the grid
@@ -2689,7 +2691,8 @@
       `PASTE_TARGET_REMOVED`, no line accepted or judged; the anchor is not carried over to
       the next node, which would write somewhere other than where the user clicked (#1361).
       In replacing, a line of the block past the rows shown creates a node at the end of the
-      structure, a sibling of its last node, of the kind of the target node, whose label is
+      structure, a sibling of its last task for a task, of its last node for a line, of the
+      kind of the target node, whose label is
       required — the line without one is refused with `VALIDATION_FAILED`, `column` at `label` —
       and whose other cells are judged as those of a node written; the plan counts these lines
       in `created`, and in `accepted` too (`PastePreview`, `PastePlan`; decision of the user of
@@ -2780,7 +2783,8 @@
       A plan that writes the columns of a task asks again for `planning.write`, as its preview
       did (`previewPaste`) — `remaining.write` for those of its execution (#2805) —: refused
       whole otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it;
-      nothing is written (#2775).
+      nothing is written (#2775). A plan kept without the keys of 1.2.0 is refused with 404
+      `NOT_FOUND`, as an expired plan is.
       The valid lines of the plan are written in a single operation, and the refused lines are
       not; an abandoned paste leaves the grid unchanged (WF-IHM-0050; EP-14/L42q). Carries
       the counter of the structure, refused with 412 if it is stale; the plan also retains the

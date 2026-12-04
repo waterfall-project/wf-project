@@ -24,11 +24,12 @@ The refusals follow the rows of the block, then its columns.
 A row of the block past the rows shown creates a node at the end of the structure (#2559, kept by
 the author on 2026-12-03), unless the reading is partial — a sort, a search, a filter —: its end
 is not on the screen, and the row is refused alone (``PASTE_ROW_NOT_SHOWN``). The node created is
-of the kind of the node the block is aimed at: a sibling of the last node of the structure — the
-anchor, whether its own row is written or refused —, under the same parent, ranked after it in the
-order of the block. A task is created by the function of the creation of ``createNode``
-(``judge_creation``), which refuses a parent that is a milestone (``MILESTONE_HAS_NO_SUBTASK``, the
-milestone named, #1772). Its label is required (``VALIDATION_FAILED`` on ``label``). Its other cells
+of the kind of the node the block is aimed at: a sibling of the last node of the structure for a
+line, of the last task in the order of the plan for a task (#5634) — the anchor, whether its own
+row is written or refused —, under the same parent, ranked after it in the order of the block. A
+task is created by the function of the creation of ``createNode`` (``judge_creation``); a sibling
+of a task is never under a milestone, so ``MILESTONE_HAS_NO_SUBTASK`` has no site here. Its label
+is required (``VALIDATION_FAILED`` on ``label``). Its other cells
 take first the values of a creation — an automatic task of a day, without predecessor
 (WF-DEV-0050) —, then are judged on it as those of a task written. The plan keeps for each row
 whether it creates, and the node it creates; the confirmation creates them in its one write, and
@@ -253,8 +254,9 @@ class _Board:
 
     The ground the rows accepted before leave (``traced``), the elements of the work breakdown by
     label, the structure, act and planning start a task is created at, and the node a row past the
-    rows shown is created after: the anchor, the last node of the structure, then the node the row
-    before created; and the node the block is aimed at, whose kind is the kind of what the block
+    rows shown is created after: the anchor, the last node of the structure for a line, the last
+    task in the order of the plan for a task (``after_task``), then the node the row before
+    created; and the node the block is aimed at, whose kind is the kind of what the block
     creates. ``defaults`` are the default calendar and the constants of the units, read once for
     the whole block (#2605); ``columns`` those of the grid the block fills, in its order, which
     orders the refusals; ``language`` the one the cells are read in.
@@ -264,6 +266,7 @@ class _Board:
     items: Mapping[str, list[WorkBreakdownItem]]
     held: tuple[Place, Act, date]
     after: UUID
+    after_task: UUID
     target: UUID
     defaults: Defaults
     columns: tuple[NodeColumn, ...]
@@ -411,6 +414,16 @@ def _traced_line(ground: Ground, held: tuple[Place, Act, date], judged: LineJudg
     return Ground(ground.session, ground.project_id, tree, ground.is_main)
 
 
+def _last_task(tree: Tree) -> UUID:
+    """Give the last task in the order of the plan, the anchor of a task created past the rows.
+
+    Not the last node, which may be an estimate line: a task created after it would be a subtask of
+    the last task (#5634). The structure of a block aimed at a task has one; a block aimed at a
+    line, which creates no task, never reads it, so the last node stands for it.
+    """
+    return next((each for each in reversed(tree.order) if each in tree.tasks), tree.order[-1])
+
+
 def _creating_line(board: _Board, row: _Row, kind: str) -> _Outcome:
     """Judge a row past the last node that creates a line, or a node of another kind than the task.
 
@@ -486,9 +499,12 @@ def _creating(board: _Board, row: _Row) -> _Outcome:
         if all(each.column != "label" for each in refusals):
             refusals.append(PasteRefusal(row.row, "label", VALIDATION_FAILED, {}))
         return _Outcome(None, None, tuple(_ordered(refusals, board.columns)))
-    parent = board.ground.tree.nodes[board.after].parent_id
+    parent = board.ground.tree.nodes[board.after_task].parent_id
     creation = NodeCreation(
-        parent_id=parent, after_node_id=board.after, after_given=True, task=TaskEntry(label=label)
+        parent_id=parent,
+        after_node_id=board.after_task,
+        after_given=True,
+        task=TaskEntry(label=label),
     )
     try:
         created = judge_creation(board.ground, creation, row.node_id, board.defaults)
@@ -507,7 +523,7 @@ def _creating(board: _Board, row: _Row) -> _Outcome:
         return _Outcome(entry, None, tuple(_ordered(refusals, board.columns)))
     if entry is not None and judged is not None:
         apply_cell(ground.tree.tasks[row.node_id], entry, judged)
-    board.ground, board.after = ground, row.node_id
+    board.ground, board.after, board.after_task = ground, row.node_id, row.node_id
     return _Outcome(entry, judged, (), created)
 
 
@@ -691,6 +707,7 @@ def preview_paste(
         items_by_label(session, place.project_id),
         (place, writer.act, facts.planning_start_on),
         after=tree.order[-1],
+        after_task=_last_task(tree),
         target=block.target_node_id,
         defaults=read_defaults(session),
         columns=tuple(each.column for each in matching.columns if each.column is not None),
@@ -925,6 +942,7 @@ def apply_paste(
                 items,
                 held,
                 after=write.tree.order[-1],
+                after_task=_last_task(write.tree),
                 target=kept.plan.target_node_id,
                 defaults=defaults,
                 columns=columns,

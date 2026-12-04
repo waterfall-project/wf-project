@@ -2597,8 +2597,8 @@ PastePreview:
 
     The block has no limit of height but the size of the request (413): in replacing, a row past
     the last of `target_rows`, outside a partial reading, creates a node, which `PastePlan.created`
-    counts — a sibling of the last node of the structure, the anchor, whether its own row is
-    written or refused: under the same parent, ranked after it in the order of the block, of the
+    counts — a sibling of the last task of the structure for a task, of its last node for a line,
+    the anchor, whether its own row is written or refused: under the same parent, ranked after it in the order of the block, of the
     kind of the targeted node, a task pasted from a task, an estimate line pasted from a line
     (decision of the user of 2026-11-08, #2559, kept by the author on 2026-12-03, as MS Project
     does). Its label is required: a row whose `label` cell is empty or absent — the
@@ -2610,8 +2610,8 @@ PastePreview:
     refused whole, and nothing is created for it. An estimate line created is placed under the task
     that bears the last node (its parent): with no task to bear it, as when the last node is a
     task at the root, the whole row is refused with `UNKNOWN_TASK`, `column` null
-    (`PasteRejection`). A task row whose anchor is under a milestone is
-    refused with `MILESTONE_HAS_NO_SUBTASK` (`PasteRejection`).
+    (`PasteRejection`). A task created is never under a milestone, being a sibling of a task, so
+    that the replacing refuses nothing with `MILESTONE_HAS_NO_SUBTASK` (#5634).
 
     In inserting (`mode` at `insert`), each row of the block creates a node below the active row,
     of the kind the grid enters — tasks in `planning`, estimate lines in `estimate` and
@@ -2652,7 +2652,8 @@ PastePreview:
       type: array
       description: >-
         In replacing, the nodes shown from the active row, it first, in the order shown, as many
-        as the block has rows at most; absent in inserting.
+        as the block has rows at most, the nodes a differential removes not counted; absent in
+        inserting.
       items: { $ref: ../common.yaml#/Uuid }
     partial_reading:
       type: boolean
