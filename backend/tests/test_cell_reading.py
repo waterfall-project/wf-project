@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from waterfall.api.contract.models import Motive
 from waterfall.core.planning import cell_reading
 from waterfall.core.planning.cell_reading import (
     SPACES,
@@ -274,3 +275,11 @@ def test_a_duration_of_several_lines_is_refused_as_the_front_refuses_it(
 @pytest.mark.story("US-3960")
 def test_a_label_is_compared_without_its_edge_spaces_and_its_case() -> None:
     assert label_key(" \N{NO-BREAK SPACE}Matériel \t") == label_key("MATÉRIEL") == "matériel"
+
+
+@pytest.mark.story("US-3960")
+def test_the_motives_a_refusal_carries_are_those_of_the_contract() -> None:
+    # ``notAMode`` is the one refusal that carries no motive, the grid naming that reason itself.
+    motives = set(cell_reading.CODES) - {"notAMode"}
+    assert motives == {each.value for each in Motive}
+    assert Unread("notAMode").params == {}

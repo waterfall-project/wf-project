@@ -27,7 +27,7 @@ NUMBER_INVALID = "NUMBER_INVALID"
 DATE_INVALID = "DATE_INVALID"
 
 # The motives of a refusal, and the code of the contract each is told by.
-_CODES: Final = {
+CODES: Final = {
     "notANumber": NUMBER_INVALID,
     "twoDecimals": NUMBER_INVALID,
     "notADuration": NUMBER_INVALID,
@@ -115,7 +115,7 @@ class Unread:
     def __post_init__(self) -> None:
         """Give the refusal the code of its motive when the reading names none."""
         if not self.code:
-            object.__setattr__(self, "code", _CODES[self.motive])
+            object.__setattr__(self, "code", CODES[self.motive])
 
     @property
     def params(self) -> dict[str, str]:
