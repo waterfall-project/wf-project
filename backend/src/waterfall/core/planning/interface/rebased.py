@@ -23,6 +23,9 @@ which gives besides what a caller reads once the update is applied — the sever
 the risks record — in a savepoint rolled back: by the same function as the update, so that what
 the report presents is what is written, nothing kept (EP-30).
 
+``rebase_unless_signalled`` is the update of an own estimate the task of a marking or of a merge
+applies without a confirmation, unless its report signals something (US-3090/L3).
+
 ``load_rebase`` is the same update without a report to confirm, for the loader of the witness.
 """
 
@@ -111,6 +114,25 @@ def rebase_differential(
     rebase_parts(replace(rebasing, applying=True))
     # The counters moved by statements: the rows the session read are read again.
     session.expire_all()
+
+
+def rebase_unless_signalled(session: Session, place: Place, writer: Writer) -> bool:
+    """Update an own estimate when its report signals nothing; tell whether it was updated.
+
+    What the task of a marking or of a merge does, without a confirmation (EP-30, "Avant un
+    marquage ou la fusion d'un avenant"): under the locks of the update, judged as it is (404,
+    409), its report computed by the same function; one that keeps a value or that a reason
+    refuses (``RebasePart.signals``) writes nothing. A reason only the application finds — a task
+    without a working hour — refuses it as it refuses ``rebase_differential`` (422), for its
+    caller to roll back.
+    """
+    rebasing, _ = _held(session, place, writer)
+    if rebase_parts(rebasing).signals:
+        return False
+    rebase_parts(replace(rebasing, applying=True))
+    # The counters moved by statements: the rows the session read are read again.
+    session.expire_all()
+    return True
 
 
 def foreseen_rebase[T](

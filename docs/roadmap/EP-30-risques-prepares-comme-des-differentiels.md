@@ -1126,7 +1126,7 @@ recalcule la gravité (US-3090) ; le portefeuille (US-3130) ; les écrans (US-31
 
 ## US-3090 — La mise à jour d'un devis propre, et ce qui l'exige : la saisie, le réexamen, la survenance, le marquage
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0070-A` ; les règles de la mise à jour d'un différentiel (WF-REV-0110)
   et le réexamen (WF-RIS-0020), dont aucune phrase de Vérif ne change, restent closes par EP-08
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure` (étendues au devis propre), la

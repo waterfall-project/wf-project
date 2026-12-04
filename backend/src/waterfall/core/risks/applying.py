@@ -51,6 +51,7 @@ from waterfall.core.revisions.interface import (
     consume_own_estimate,
     merge_parts,
     open_revision_by_task,
+    own_estimate_lacks,
     refuse_by_report,
     revision_draft,
     structure_facts,
@@ -231,6 +232,10 @@ def run_occurrence_task(
         revision_draft(session, project_id, current)
         revision_id = current
     risk, evaluation, main, main_counter = _locked(session, project_id, risk_id, revision_id)
+    # The own estimate judged again under the locks, as the request judged it without (#5625).
+    missing = own_estimate_lacks(session, project_id, evaluation.structure_id)
+    if missing:
+        raise refuse(missing[0])
     if current is not None:
         _judge_counters(request, main_counter, risk)
     _apply(session, (risk, evaluation, main), Writer(act, None, task_id))

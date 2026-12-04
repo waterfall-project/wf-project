@@ -18,7 +18,9 @@ import pytest
 from fastapi.testclient import TestClient
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
+from psycopg.errors import LockNotAvailable
 from sqlalchemy import func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from support import ContractClient, nowhere, wait_for_a_lock
 
@@ -31,7 +33,7 @@ from waterfall.core.projects.interface import (
     set_contributors,
 )
 from waterfall.core.projects.tables import Project
-from waterfall.core.revisions.interface import run_marking
+from waterfall.core.revisions.interface import load_marking, run_marking
 from waterfall.core.revisions.tables import Revision
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.database import utc_now
@@ -114,6 +116,38 @@ def test_a_marking_that_waited_for_the_project_is_dated_after_the_write_it_waite
         marked_at = session.scalar(select(Revision.marked_at).where(Revision.id == revision_id))
     assert marked_at is not None
     assert marked_at >= released
+
+
+@pytest.mark.story("US-3070")
+def test_the_witness_marks_under_the_lock_of_the_revision_then_of_its_project(
+    api: ContractClient, stage: Scene, database: Database
+) -> None:
+    # #4738: ``load_marking`` takes the locks as ``run_marking`` does, the revision, then its
+    # project: while it waits for the project another transaction holds, the revision is locked
+    # already — a third cannot take it —, and what is done before the marking is told under both.
+    project_id = UUID(stage.project["project_id"])
+    opened = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
+    assert opened.status_code == 201, opened.text
+    revision_id = UUID(opened.json()["revision_id"])
+
+    def run() -> None:
+        with logging_context(correlation_id="witness-marking"), database.transaction() as session:
+            load_marking(session, revision_id, "v1.0", None, Act(None, utc_now()))
+
+    with ThreadPoolExecutor(1) as others, Session(database.engine) as holding:
+        holding.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+        marking = others.submit(run)
+        wait_for_a_lock(database)
+        with Session(database.engine) as third, pytest.raises(OperationalError) as refused:
+            third.execute(
+                select(Revision.id).where(Revision.id == revision_id).with_for_update(nowait=True)
+            )
+        assert isinstance(refused.value.orig, LockNotAvailable)
+        holding.commit()
+        marking.result(timeout=10)
+    with database.transaction() as session:
+        status = session.scalar(select(Revision.status).where(Revision.id == revision_id))
+    assert status == "marked"
 
 
 def journal(database: Database) -> tuple[Any, ...]:

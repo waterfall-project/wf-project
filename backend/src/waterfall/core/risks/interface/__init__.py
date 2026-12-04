@@ -19,7 +19,9 @@ the closing of a revision, and the counter of an own estimate (``register_copy``
 a reference and the coverage of the remaining to commit (``register_designation``,
 ``register_coverage``; US-2610/L1), the four kinds of entry of the history it undoes
 (``register_undoable``; US-2590/L2), the subprojects the provisions designate, which the deletion
-of a subproject asks (``register_risk_designations``; US-3060/L4). The entry points that open,
+of a subproject asks (``register_risk_designations``; US-3060/L4), their own estimates brought up
+to date before a marking or a merge (``register_before_marking``; US-3090/L3). The entry points
+that open,
 close, mark or designate a revision — the API, the worker, the loader of the witness — import this
 interface from US-2550/L1 on, so that none lacks their part once a story registers it (#2180).
 """
@@ -31,6 +33,7 @@ from waterfall.core.history.interface import register_undoable
 from waterfall.core.planning.interface import ProvisionOwners, register_provision_owners
 from waterfall.core.projects.interface import RiskDesignations, register_risk_designations
 from waterfall.core.revisions.interface import (
+    register_before_marking,
     register_closing,
     register_copy,
     register_designation,
@@ -141,6 +144,10 @@ from waterfall.core.risks.interface.risks import (
 from waterfall.core.risks.interface.risks import (
     update_risk as update_risk,
 )
+
+# ``marking`` (US-3090/L3): the own estimates brought up to date before a marking or a merge,
+# registered below.
+from waterfall.core.risks.marking import update_own_estimates
 
 # ``matrix``: the levels of an axis, as the portfolio writes them.
 from waterfall.core.risks.matrixing import (
@@ -275,3 +282,6 @@ for _kind in RISK_KINDS:
 # The subprojects the provisions designate, cited by a marked revision, set to null in the current
 # one by the deletion of a subproject (US-3060/L4, #4208).
 register_risk_designations(RiskDesignations(marked_designations, undesignate))
+# The own estimates brought up to date before a marking or the merge of an amendment writes, or the
+# task refused naming the risks (US-3090/L3).
+register_before_marking(update_own_estimates)
