@@ -595,10 +595,13 @@ RiskOccurrenceReport:
         main structure and completed whatever their state (`kept`), which `completed_tasks` also
         names when they are not completed yet —, then the provision line removed (`removed`).
         The occurrence places nothing under the task that carried the provision line
-        (WF-RIS-0060; author's decision of 2026-11-21). The tasks of the main structure that the
-        engine redates are not named, and an own estimate starting before the day is not
-        signalled: the grid of the own estimate, up to date, shows the planning the occurrence
-        leaves (US-3100/L3; #4133, #4134, provisional rules of EP-08 withdrawn, #4632).
+        (WF-RIS-0060; author's decision of 2026-11-21). Provisional rule of EP-08, as long as
+        the occurrence grafts the own estimate (US-3100): each other task of the main structure
+        whose calculated dates the graft changes is one more `updated` difference, in the order
+        of the plan, `fields` naming its dates by the columns of the grid (`start`, `finish`, in
+        the order of `NodeColumn`): the dates are those the scheduling engine gives, replayed
+        once on the structure the occurrence leaves, the very pass that judges the grounds for
+        refusal (#4134).
       items: { $ref: exchanges.yaml#/ImportDifference }
     completed_tasks:
       type: array
@@ -653,6 +656,18 @@ RiskOccurrenceReport:
         the occurrence designates (`HOURLY_RATE_MISSING`, `VALUE_OUT_OF_RANGE`) are judged only
         when no task is without a working hour: the first refusal fixed, the report may name more.
       items: { $ref: exchanges.yaml#/ReportRefusal }
+    own_estimate_past_planning_start_on:
+      anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
+      description: >-
+        The planning start date of the own estimate (`CostStructure.planning_start_on`) when it
+        precedes the day of the declaration — the day of the read, in the time zone of the
+        installation —; null otherwise, and when absent. A warning, not a refusal: it is not in
+        `refusals`, the occurrence applies, and it redates nothing — the tasks keep the dates
+        they had in the own estimate (WF-RIS-0060, WF-PLA-0020), which then lie in the past
+        (#4133). A change of the start date of the own estimate (`updateCostStructure`) advances
+        `risk_lock_version`, so that a report read before it is stale. A provisional rule of
+        EP-08, withdrawn with the graft (US-3100, #4632): the own estimate no longer has a start
+        date of its own, being that of the main structure.
     completed_provision_task:
       anyOf: [{ $ref: '#/ProvisionTask' }, { type: 'null' }]
       description: >-

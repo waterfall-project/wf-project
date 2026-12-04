@@ -98,12 +98,6 @@ from waterfall.core.planning.interface.closing import (
     delete_structure_nodes_but as delete_structure_nodes_but,
 )
 
-# ``closing`` (US-2620/L2; moved out of ``grafts`` by US-3100/L3): the nodes a risk occurred merged,
-# released from it before their revision is abandoned.
-from waterfall.core.planning.interface.closing import (
-    release_origin as release_origin,
-)
-
 # ``closing`` (US-2590/L2): the nodes of a structure kept whole, and written back.
 from waterfall.core.planning.interface.closing import (
     restore_structure_nodes as restore_structure_nodes,
@@ -156,6 +150,9 @@ from waterfall.core.planning.interface.facets import (
     FacetCreation as FacetCreation,
 )
 from waterfall.core.planning.interface.facets import (
+    FacetGraft as FacetGraft,
+)
+from waterfall.core.planning.interface.facets import (
     FacetHooks as FacetHooks,
 )
 from waterfall.core.planning.interface.facets import (
@@ -196,6 +193,20 @@ from waterfall.core.planning.interface.facets import (
 )
 from waterfall.core.planning.interface.facets import (
     register_facet as register_facet,
+)
+
+# ``grafts`` (US-2620/L1; US-2620/L2): the tasks of a structure grafted into another (EP-08).
+from waterfall.core.planning.interface.grafts import (
+    Graft as Graft,
+)
+from waterfall.core.planning.interface.grafts import (
+    Grafted as Grafted,
+)
+from waterfall.core.planning.interface.grafts import (
+    graft as graft,
+)
+from waterfall.core.planning.interface.grafts import (
+    release_origin as release_origin,
 )
 
 # ``indicator_stamps`` (US-1660/L3; US-1720/L2): what the key of the cache of the indicators reads.

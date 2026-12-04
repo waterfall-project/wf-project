@@ -627,9 +627,9 @@
       current revision born since the read, has it refused with 412 (WF-IHM-0110). As long as
       `refusals` is not empty, the occurrence does not apply, and the screen does not offer its
       confirmation; its warnings — the completed tasks it reopens (`reopened_tasks`), among them the
-      completed task that carries the provision line (`completed_provision_task`, #4240, #4822)
-      — refuse nothing; an own estimate starting before the day is no longer signalled, nor the
-      tasks the engine redates (#4133, #4134, withdrawn by US-3100/L3). Refused with 409 when
+      completed task that carries the provision line (`completed_provision_task`, #4240, #4822),
+      and, by a provisional rule that US-3100/L3 withdraws, an own estimate starting in the past
+      (`own_estimate_past_planning_start_on`, #4133) — refuse nothing. Refused with 409 when
       the state forbids the occurrence, on the conditions of its 409 and in the same order
       (`declareRiskOccurrence`): a report of an occurrence that could
       not apply is not read; a current revision born during the read has the report judged in

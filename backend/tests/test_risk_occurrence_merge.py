@@ -24,7 +24,6 @@ from projects_support import PROJECTS
 from risks_support import MAKING, PROVISION, SEVERITY, STUDY
 from sqlalchemy import select, update
 
-from waterfall.core.estimate.interface import reestimated_sum
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node
 from waterfall.core.projects.tables import Project
@@ -260,28 +259,6 @@ def test_the_occurrence_freezes_its_cost_its_share_and_the_earned_value_it_bring
         assert (own.is_merged, own.pruned_revision_id) == (True, project.revision_id)
     assert base is None
     assert reviews == ["occurred"]
-
-
-@pytest.mark.requirement("WF-RIS-0060-A")
-def test_the_sum_of_the_lines_added_leaves_out_a_provision_and_the_lines_of_another_project(
-    risk: RiskDifferential,
-) -> None:
-    # #5703: the share an occurrence freezes is its cost less the re-estimate of the lines it adds
-    # (``reestimated_sum``). A provision line among the lines named is left out — the 60 of the
-    # risk, beside « Plans » and « Fabrication », 600 and 400 —, and the lines are read in the
-    # project named only: under another, the same nodes count nothing.
-    project = risk.project
-    with project.stage.database.transaction() as session:
-        rows = session.execute(
-            select(EstimateLine.node_id, EstimateLine.reestimated_amount)
-            .join(Node, Node.id == EstimateLine.node_id)
-            .where(Node.structure_id == project.structure_id)
-        ).all()
-        lines = {row.node_id: row.reestimated_amount for row in rows}
-        assert lines[risk.provision_node_id] == PROVISION
-        assert sum(lines.values()) == Decimal("1060.00")
-        assert reestimated_sum(session, project.project_id, list(lines)) == Decimal("1000.00")
-        assert reestimated_sum(session, uuid4(), list(lines)) == Decimal(0)
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")

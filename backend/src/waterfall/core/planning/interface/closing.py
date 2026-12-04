@@ -19,13 +19,12 @@ the deletion, which creates the structure again and writes its nodes back under 
 (``structure_nodes``, ``restore_structure_nodes``; US-2590/L2). Those of the own estimate of a
 risk pruned at a marking go but what it keeps (``delete_structure_nodes_but``, US-3070/L4); the
 copies its recomposition replaces or abandons go alone (``delete_structure_nodes_among``,
-US-3070/L5). The nodes a risk occurred in a revision merged come from none before that revision is
-abandoned (``release_origin``; written for the graft of EP-08, moved here by US-3100/L3).
+US-3070/L5).
 """
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 
 from waterfall.core.history.interface import Restoring
 from waterfall.core.planning.inscriptions import delete_orphan_inscriptions
@@ -136,25 +135,6 @@ def restore_structure_nodes(
     restoring = Restoring("node_create", ids, ((), states), 0, undoing=False)
     bring_back(session, place, facts, restoring, writer)
     return restoring.present()
-
-
-def release_origin(session: Session, project_id: UUID, revision_id: UUID, risk_id: UUID) -> None:
-    """Make the nodes of a revision that come from a risk come from none, nothing else touched.
-
-    For the abandonment of a revision that declared a risk and saw it occur: the risk is deleted
-    with it, which the nodes it merged name by their key (``Node.origin_risk_id``); they are
-    deleted with the revision, after the risk (``register_closing``).
-    """
-    session.execute(
-        update(Node)
-        .where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.origin_risk_id == risk_id,
-        )
-        .values(origin_risk_id=None)
-        .execution_options(synchronize_session=False)
-    )
 
 
 def _delete_where(session: Session, project_id: UUID, scope: ColumnElement[bool]) -> None:

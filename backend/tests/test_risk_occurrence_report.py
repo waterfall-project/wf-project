@@ -25,14 +25,12 @@ from occurrence_support import (
     TESTS,
     Occurring,
     beyond_horizon,
-    filled_again,
-    follows,
     idle_diagnostic,
     occurring,
 )
 from projects_support import PROJECTS, Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
-from risks_support import MAKING, STUDY, Costed, Risks, costed
+from risks_support import STUDY, Costed, Risks, costed
 from sqlalchemy import update
 
 from waterfall.core.projects.interface import current_day
@@ -274,42 +272,16 @@ def test_without_a_current_revision_a_reader_who_may_not_create_one_is_refused(
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
-@pytest.mark.story("US-3100")
-def test_the_report_tells_neither_an_own_estimate_started_before_the_day_nor_the_tasks_redated(
+def test_an_own_estimate_that_starts_before_the_day_is_told_and_never_refused(
     ready: Occurring,
 ) -> None:
-    # US-3100/L3 withdraws the two provisional rules of EP-08 (#4133, #4134; contract #4632): the
-    # own estimate starts on the main structure's start, before the day, and the report has no
-    # field to say it; in the main structure ``Réalisation`` follows ``Étude``, and the own
-    # estimate makes ``Étude`` follow its diagnostic: the engine redates ``Réalisation``, which the
-    # own estimate does not designate, and the report does not name it. The link added is its sole
-    # difference besides what the own estimate adds and the provision line removed.
-    tasks = {each["task"]["label"]: each for each in ready.main() if each["task"]}
-    follows(ready.risks, f"{ready.main_path()}/nodes", tasks[MAKING], tasks[STUDY])
-    filled_again(ready)
-    own = ready.risks.own(ready.risk, ready.revision["revision_id"])
-    follows(ready.risks, own, _own_task(ready, own, STUDY), _own_task(ready, own, DIAGNOSTIC))
-    moved = _own_task(ready, own, MAKING)["task"]["start"]["date"]
-    assert moved > _main_task(ready, MAKING)["start"]["date"]
+    # #4133, decision of the author of 2026-11-19: the planning start of the own estimate before
+    # the day of the declaration is named by the report, which refuses nothing. The own estimate has
+    # no start of its own since EP-30: the main structure's, copied at its birth, which precedes the
+    # day; US-3100/L3 withdraws the warning.
+    today = current_day(utc_now())
     start = ready.main_structure()["planning_start_on"]
-    assert date.fromisoformat(start) < current_day(utc_now())
+    assert date.fromisoformat(start) < today
     report = ready.reported()
-    assert "own_estimate_past_planning_start_on" not in report
+    assert report["own_estimate_past_planning_start_on"] == start
     assert report["refusals"] == []
-    assert [each for each in report["differences"] if each["change"] == "updated"] == []
-    assert MAKING not in {each["label"] for each in report["differences"]}
-    links = [each for each in report["differences"] if each["target"] == "link"]
-    assert len(links) == 3
-
-
-def _own_task(ready: Occurring, own: str, label: str) -> dict[str, Any]:
-    """Give a task of the own estimate of the risk in the current revision, by its label."""
-    items = ready.api.get(own, headers=ready.risks.headers).json()["items"]
-    return next(each for each in items if each["task"] and each["task"]["label"] == label)
-
-
-def _main_task(ready: Occurring, label: str) -> dict[str, Any]:
-    """Give the task facet of a task of the main structure of the current revision."""
-    return next(
-        each["task"] for each in ready.main() if each["task"] and each["task"]["label"] == label
-    )
