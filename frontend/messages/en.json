@@ -3937,6 +3937,14 @@
         "amendment": "Amendment"
       }
     },
+    "ProblemParams": {
+      "motive": {
+        "notANumber": "This is not a number",
+        "twoDecimals": "An amount has two decimals at most",
+        "notADuration": "This is not a duration",
+        "notADate": "This is not a date"
+      }
+    },
     "PasteMode": {
       "replace": "Replace",
       "insert": "Insert"
