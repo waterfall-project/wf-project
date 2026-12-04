@@ -44,7 +44,7 @@ const MOVE = `POST ${STRUCTURE_PATH}/nodes/move` as const;
 const LINE = `PATCH ${STRUCTURE_PATH}/nodes/{node_id}/estimate-line` as const;
 const TRACKING = `PUT ${STRUCTURE_PATH}/nodes/{node_id}/tracking` as const;
 // The counter of the own estimate once the update is applied (`structure_rebased_risk`).
-const UPDATED = 6;
+const UPDATED = 5;
 const STRUCTURE = {
   project_id: "01926f3a-7c00-7000-8000-000000000001",
   revision_id: "01926f3a-7c00-7000-8000-000000000102",
