@@ -192,7 +192,7 @@ family = "B. état partagé entre parcours"
 issue = "#2941"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/reference-resources\.spec\.ts\b.*(?:sorts and searches each list of the settings of the resources|creates a role in its form, moves a node under an active one)'
-frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2"
+frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2, puis 1 le 2026-12-04 (47352927789, file d'`epic/EP-30`, pr-5697, `service / paths (4/4)`, `reference-resources.spec.ts:127` à la ligne 298, « the restorations that failed », `locator.click: Timeout 1000ms exceeded`)"
 cause = "hypothèse : deux parcours écrivent le même réglage du référentiel, le calendrier par défaut (« the restorations that failed »)"
 
 [[known]]
