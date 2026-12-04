@@ -174,6 +174,15 @@ lots ajoutés) :
 Ensuite, la reprise de `main`, un `make check BASE=origin/main` dont le code de sortie est gardé, et
 la PR d'`epic/EP-34` vers `main`, fusionnée par une personne.
 
+Écarts de la définition de fini relevés à la PR vers `main` (#5660), tranchés par l'auteur le
+2026-12-04 (un lot ajouté, avant la fusion) :
+
+- US-3930b #5671 — un test prouve Tab sur une saisie invalide (FGR-11) ; le test de #4777 cite
+  `[US-3940]` ; l'entrée d'US-3910/L1 de `DECISIONS.md` ne dit plus « La version reste `1.0.0` » ;
+  le refus d'US-3900 est éprouvé aussi en 412, et le conflit de FGR-06 prouvé levé ;
+- accepté sans issue : pendant une saisie ouverte, la cellule active ne suit pas une ligne qu'une
+  relecture déplace ; la valeur va à la bonne ligne, ce qu'un test tient (PR #5635).
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration : la saisie en grille est du front,
@@ -432,7 +441,7 @@ conflit change (`core/planning/dating.py`, `kept`) : FGR-06 est un défaut du fr
 
 ## US-3930 — L'éditeur de cellule dit l'abandon d'une saisie invalide et tient la composition de caractères
 
-- **statut** : fini
+- **statut** : en cours
 - **exigences** : aucune (WF-IHM-0040, en renvoi)
 - **opérations** : aucune
 - **issue** : 5447
