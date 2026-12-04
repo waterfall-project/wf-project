@@ -92,6 +92,31 @@ describe("what a write answers, as a grid reads it", () => {
     expect(estimate.parts).toEqual([]);
   });
 
+  // [US-3920] (#4434, FGR-06): the conflict is lifted as it is laid. A write that answers the
+  // predecessor with no link in conflict any more takes the conflict off the row that carried it:
+  // the flags follow it without a reload, as they followed its raising.
+  it("takes the conflicting links off the task a write rescheduled once none is left in conflict [US-3920]", () => {
+    const conflicting = example("task_dates_conflicting") as NodesWritten;
+    const answered = conflicting.rescheduled.find((each) => each.link_conflicts.length > 0);
+    expect(answered?.link_conflicts).toHaveLength(1);
+    const resolved: NodesWritten = {
+      ...conflicting,
+      rescheduled: conflicting.rescheduled.map((each) =>
+        each === answered ? { ...each, link_conflicts: [] } : each,
+      ),
+    };
+    const part = nodesWritten(resolved, PLANNING_FIELDS, true).parts.find(
+      (each) => each.key === answered?.node_id,
+    );
+    const carried = row(DESIGN_FILE);
+    const withConflict = {
+      ...carried,
+      task: { ...carried.task, link_conflicts: answered?.link_conflicts },
+    } as PlanningNode;
+    expect(withConflict.task?.link_conflicts).toHaveLength(1);
+    expect(part?.change(withConflict).task?.link_conflicts).toEqual([]);
+  });
+
   it("gives no schedule to a grid that reads no date, and no totals to a filtered one", () => {
     // Its schedule alone: the amounts moved in time are the next test's.
     const written = nodesWritten({ ...lengthened, reinflated: [] }, ESTIMATE_FIELDS, false);

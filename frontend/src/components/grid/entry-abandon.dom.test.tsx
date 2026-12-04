@@ -247,6 +247,22 @@ describe("an entry left or composed", () => {
     expect(message?.detail).toBe("La grille a été fermée pendant la relecture.");
   });
 
+  it("keeps open at Tab an invalid entry, says why, and writes nothing, as at Enter [FGR-11] [WF-IHM-0040-A] [US-3930]", async () => {
+    // « Entrée et Tab gardent la saisie et disent pourquoi » (#4438): only a click, or a focus given
+    // elsewhere, abandons an entry.
+    const client = serve();
+    render(grid());
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("12.5{Tab}");
+    const field = screen.getByRole("textbox", { name: "Charge (h)" });
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveValue("12.5");
+    expect(written(client)).toEqual([]);
+    expect(readMessages().messages).toEqual([]);
+    // The reason is told where the person reads it, as at Enter.
+    expect(document.body).toHaveTextContent(/Ce n’est pas un nombre/u);
+  });
+
   it("notes no abandon of an entry refused at Enter, corrected, then left by a click: the corrected value is written [WF-IHM-0040-A] [US-3930]", async () => {
     // #5610: the reason of a refusal is kept for the abandon that may follow; a later validation
     // forgets it.

@@ -13740,7 +13740,7 @@ relire la structure envoyait la version lue, et essuyait un 412 que personne n'a
   (`mocktree.pushed`, la règle de `placed`). Les exemples existants de `moveNodes` et de
   `createNode` placent leurs nœuds en fin : aucun frère n'y est décalé, et ils ne changent pas.
 
-La version reste `1.0.0` : `nodes` garde sa forme, et un client qui y applique chaque nœud écrit lit
+La version ne change pas : `nodes` garde sa forme, et un client qui y applique chaque nœud écrit lit
 les frères comme les autres.
 
 ## Collage et annulation

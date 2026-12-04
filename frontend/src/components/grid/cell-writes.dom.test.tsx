@@ -740,6 +740,24 @@ describe("a navigation of the grid while a cell is written (FGR-04)", () => {
       scroll: false,
     });
   });
+
+  it("does not sort either when the write is refused as stale, 412: the notice tells it, and the sort is not kept [US-3900]", async () => {
+    const { entry, refuse } = heldEntry<EstimateNode, NodeTotals>();
+    shown(entry);
+    await userEvent.click(screen.getByRole("button", { name: "sort" }));
+    await refuse(0, {
+      kind: "refused",
+      problem: { code: "STALE_LOCK_VERSION", status: 412 },
+      conflictingObjectId: null,
+    });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(readMessages().messages).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "search" }));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/estimate?search=revue", {
+      scroll: false,
+    });
+  });
 });
 
 describe("the rows written together while a cell of theirs is under way", () => {

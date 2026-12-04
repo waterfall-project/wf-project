@@ -292,7 +292,7 @@ describe("« Écarts seulement » on a grid that reads a comparison", () => {
     expect(second?.querySelectorAll("g[data-link] line")).toHaveLength(0);
   });
 
-  it("draws no stretch in a run at the head of the rows, nor in a run at the end of them, for a link whose two ends are folded [WF-PLA-0090-A]", async () => {
+  it("draws no stretch in a run at the head of the rows, nor in a run at the end of them, for a link whose two ends are folded [WF-PLA-0090-A] [US-3940]", async () => {
     // Only « Revue de conception » is shown: a run before it, a run after it. The link goes from a
     // row of the run before to a row of the run after, across the row shown. Both its ends are
     // folded, so the Gantt, laid out over the rows shown, has no link to draw: neither run
