@@ -12,16 +12,15 @@ A block fills the columns its first row names when it is read as headers — tho
 those of its export —, in any order; else, from the active cell, the columns its grid shows, in
 their order on the screen, never one the grid hides, nor in the order of ``NodeColumn`` (#200;
 ``paste_matching``). In replacing, each row writes the node of the rows shown at the same distance
-from the active row, in the
-order shown (``PasteShown.rows``), never a node the grid does not show — of another kind, folded,
-set aside by a search or a filter (#3339). An empty cell writes nothing, and a column no write of
-a paste carries — the dates of start and completion, which only the Kanban writes, and the
-predecessors, which ``setPredecessors`` writes — is set aside and named, refusing no row. A cell is
-refused by its reason, named by its row and its column: a computed value (``COMPUTED_VALUE``), a
-column its node does not bear (``FIELD_NOT_ACCEPTED``), a value that is no number, no date, no
-mode, no element of the work breakdown, and what the entry of a cell refuses (a non-working day, a
-summary's dates, an attachment already borne). A row one of whose cells is refused is refused whole.
-The refusals follow the rows of the block, then its columns.
+from the active row, in the order shown (``PasteShown.rows``), never a node the grid does not show —
+of another kind, folded, set aside by a search or a filter (#3339). An empty cell writes nothing,
+and a column no write of a paste carries — the dates of start and completion, which only the Kanban
+writes, and the predecessors, which ``setPredecessors`` writes — is set aside and named, refusing no
+row. A cell is refused by its reason, named by its row and its column: a computed value
+(``COMPUTED_VALUE``), a column its node does not bear (``FIELD_NOT_ACCEPTED``), a value that is no
+number, no date, no mode, no element of the work breakdown, and what the entry of a cell refuses (a
+non-working day, a summary's dates, an attachment already borne). A row one of whose cells is
+refused is refused whole. The refusals follow the rows of the block, then its columns.
 
 A row of the block past the rows shown creates a node at the end of the structure (#2559, kept by
 the author on 2026-12-03), unless the reading is partial — a sort, a search, a filter —: its end
@@ -240,7 +239,9 @@ class _Board:
     default calendar and the constants of the units, read once for the whole block (#2605);
     ``columns`` those of the grid the block fills, in its order, which orders the refusals;
     ``language`` the one the cells are read in; ``aliases`` the column each name a cell of an
-    export is handed under stands for (``paste_matching.aliases``).
+    export is handed under stands for (``paste_matching.aliases``); ``lines`` the entries of the
+    lines accepted, under each task; ``cache`` what the hooks of the kinds read once for the block
+    (``CellsPasted.cache``).
     """
 
     ground: Ground
@@ -252,6 +253,7 @@ class _Board:
     language: str
     aliases: Mapping[str, NodeColumn]
     lines: dict[UUID, dict[UUID, object]] = field(default_factory=dict[UUID, dict[UUID, object]])
+    cache: dict[str, Any] = field(default_factory=dict[str, Any])
 
 
 @dataclass(slots=True)
@@ -375,7 +377,14 @@ def _line_cells(
     bearer = bearing(ground.session, ground.project_id, ground.tree, parent, is_main=ground.is_main)
     earlier = tuple(board.lines.get(parent, {}).items())
     pasted = CellsPasted(
-        ground.session, ground.project_id, node_id, bearer, given, board.language, earlier
+        ground.session,
+        ground.project_id,
+        node_id,
+        bearer,
+        given,
+        board.language,
+        earlier,
+        board.cache,
     )
     judged = hooks.judge_cell(pasted)
     refusals += [
@@ -590,11 +599,10 @@ def _decoded(kept: JsonValue) -> tuple[list[PastedRow], list[PasteRefusal]]:
 def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
     """Give the nodes the rows of a block write, in their order: the rows shown from the active one.
 
-    The active row first, whether the grid names it so or not; a node a differential removes,
-    shown read-only, is skipped without refusal, the next row shown taking its place (#1278); a node
-    named twice is written once. A
-    node the structure does not hold is unknown (404): the grid read another structure, or an
-    older one.
+    The active row first, whether the grid names it so or not; a node a differential removes, shown
+    read-only, is skipped without refusal, the next row shown taking its place (#1278); a node named
+    twice is written once. A node the structure does not hold is unknown (404): the grid read
+    another structure, or an older one.
     """
     rows = [block.target_node_id]
     for each in block.shown.rows:
@@ -652,11 +660,13 @@ def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> _Anchor:
         last = tree.order[-1]
         return _Anchor(node.kind, tree.nodes[last].parent_id, last, _last_task(tree))
     task = target if target in tree.tasks else node.parent_id
-    if task is None:
-        msg = "a node that is no task is borne by one"
-        raise RuntimeError(msg)
     if grid == "planning":
-        return _Anchor(TASK, None, None, task, inserting=True)
+        return _Anchor(TASK, None, None, task or target, inserting=True)
+    if task is None:
+        # A line no task bears — the service writes none, a row of the table by hand — places none:
+        # each row is refused as ``judge_line_creation`` refuses a line at the root, by
+        # ``UNKNOWN_TASK``.
+        return _Anchor(LINE, None, None, target, inserting=True)
     after = None if target == task else target
     return _Anchor(LINE, task, after, task, inserting=True)
 
@@ -723,11 +733,10 @@ def preview_paste(
     ``planning.write`` — ``remaining.write`` for the columns of its execution (403, #2775, #2805).
 
     A block aimed at a node ``block.removed`` names, one a differential removes and returns in its
-    place, is refused whole (``PASTE_TARGET_REMOVED``, one
-    refusal, row 0, no row judged), its plan kept all the same — confirmed, it writes nothing and
-    states the refusal again — and the anchor is not carried over to the next node (#1361). A block
-    that covers one without being aimed at it never writes it: the row shown after it takes its
-    place (#1278).
+    place, is refused whole (``PASTE_TARGET_REMOVED``, one refusal, row 0, no row judged), its plan
+    kept all the same — confirmed, it writes nothing and states the refusal again — and the anchor
+    is not carried over to the next node (#1361). A block that covers one without being aimed at it
+    never writes it: the row shown after it takes its place (#1278).
     """
     refuse_unserved(block.shown)
     facts = facts_of(session, place, lock=False)
@@ -739,7 +748,8 @@ def preview_paste(
     anchor = _anchored(tree, block.target_node_id, (block.shown.mode, block.shown.grid))
     kind = anchor.kind if anchor.inserting else tree.nodes[block.target_node_id].kind
     matching = matched(block.shown, block.target_column, COLUMNS_OF.get(kind, ()), block.rows)
-    given_rows, beyond = _placed(block, matching, _shown_rows(tree, block))
+    shown = [] if anchor.inserting else _shown_rows(tree, block)
+    given_rows, beyond = _placed(block, matching, shown)
     _refuse_task_columns(tree, anchor.kind, given_rows, permissions)
     board = _Board(
         traced(Ground(session, place.project_id, tree, facts.is_main)),
@@ -788,8 +798,10 @@ def _refused_whole(
 
     The request is judged first, as for any node (#4016): the node, as the main structure holds
     it (404), the column and the width (422), the permission of a task's columns (403, by the
-    columns ``own_columns`` gives, as a block on any task); no plan. A line asks for no
-    permission here, nor at an ordinary paste: whoever may write a grid pastes on it (#2601).
+    columns ``own_columns`` gives, as a block on any task); no plan. In inserting, the column is
+    judged on the kind the rows would create, as ``_anchored`` places it, whatever the node removed
+    is, and the permission on the columns the rows create it with. A line asks for no permission
+    here, nor at an ordinary paste: whoever may write a grid pastes on it (#2601).
     """
     writer, permissions = asking
     kind = session.scalar(
@@ -799,11 +811,19 @@ def _refused_whole(
     )
     if kind is None:
         raise NotFoundError(NOT_FOUND)
+    inserted = block.shown.mode == "insert"
+    if inserted:
+        # The kind the rows would create, as ``_anchored`` says, whatever the node removed is.
+        kind = TASK if block.shown.grid == "planning" else LINE
     matching = matched(block.shown, block.target_column, COLUMNS_OF.get(kind, ()), block.rows)
     written: set[str] = set()
     for _, cells in data_rows(matching, block.rows):
         given = {column for column, _ in cells}
-        written |= own_columns(given, is_task=kind == TASK)
+        if inserted:
+            # A task created with its label alone asks for nothing more (``_task_columns``).
+            written |= given - {"label"} if kind == TASK else set()
+        else:
+            written |= own_columns(given, is_task=kind == TASK)
     refuse_written(written, permissions)
     refusal = PasteRefusal(0, block.target_column, PASTE_TARGET_REMOVED, {})
     plan = PlanToKeep(

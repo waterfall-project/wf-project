@@ -13861,8 +13861,29 @@ ensemble, comme pour `1.1.0`. Aucune opération nouvelle.
   comportement : il rend `headers` à `false`, `columns` aux colonnes de la facette à partir de la
   colonne visée, autant que le bloc est large, sans `ignored`, `dropped` à zéro, et compte encore
   `max_columns` sur la facette ; il refuse `mode` à `insert` et `source` par 422
-  `VALIDATION_FAILED`, `FIELD_NOT_ACCEPTED` sur `/mode` ou `/source`, jusqu'à US-3970 et US-3990.
-  La suite d'US-3950 sert les colonnes affichées, les lignes montrées et la lecture partielle.
+  `VALIDATION_FAILED`, `FIELD_NOT_ACCEPTED` sur `/mode` ou `/source`, jusqu'à leurs lots. La suite
+  d'US-3950 sert les colonnes affichées, les lignes montrées et la lecture partielle. US-3970/L1
+  sert `insert` dans le planning et le devis, et les en-têtes ; il refuse encore `insert` dans le
+  reste à engager (`/mode`, jusqu'à US-4010) et `source` (jusqu'à US-3990).
+- **Ce que le service décide pour les en-têtes et l'insertion** (US-3970/L1, #5578), là où le
+  contrat laissait un choix :
+  - « Rôle ou catégorie », l'en-tête de l'export, se rapporte `resource_role` : la cellule nomme un
+    rôle ou une catégorie, comme l'import la lit (le code entre les dernières parenthèses, ou le
+    code seul) ; refusée, elle l'est sur la colonne du rôle (`UNKNOWN_RESOURCE_ROLE`). Les en-têtes
+    de l'export que la grille n'a pas en colonne n'ont pas de `column`, `ignored` dit pourquoi ;
+    « Montant » et « Montant Waterfall » nomment `base_amount` et `reestimated_amount`, calculés.
+  - **La ligne d'en-têtes est la ligne 0 de `rows`** : `PasteRejection.row` est l'indice dans
+    `rows`, elle comprise (la première ligne de valeurs est la ligne 1), et elle n'est ni écrite
+    ni comptée dans `accepted`.
+  - Une ligne de devis créée en insérant sans libellé prend celui que `createNode` compose, de sa
+    tâche et de son rôle (« Étude — Ingénieur »), ce que l'import donne à une « Désignation » vide.
+  - Un sous-projet se lit par son libellé, puis par son code, comme l'export l'écrit ; un texte qui
+    est le libellé de l'un et le code d'un autre n'en désigne aucun (`UNKNOWN_SUBPROJECT`).
+  - Deux en-têtes qui nomment la même colonne la remplissent une fois, par la première : la
+    seconde est `ignored` à `not_carried`, nommée, ses cellules écrites nulle part. Aucune valeur de
+    `PasteIgnoredColumn` ne dit « doublon » : `not_carried`, « aucun collage ne la porte », est la
+    plus juste ; une valeur nouvelle serait une décision du contrat.
+  - `target_rows` n'est pas lu en insérant (« absent en insérant »), même envoyé.
 - **Le faux back** rend les champs nouveaux dans les neuf plans d'exemple
   (`wftools.mocktext.paste_plan_of`), à la forme que le service rend aujourd'hui, et engendre les
   trois exemples nouveaux (`wftools.mockpasting`) ; les dix autres exemples du collage ne changent

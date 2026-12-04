@@ -711,6 +711,7 @@ paths = [
     "fixtures/api/paste_plan_creating_lines.json",
     "fixtures/api/paste_plan_partial_reading.json",
     "fixtures/api/paste_plan_kind_not_shown.json",
+    "fixtures/api/paste_plan_inserting_headers.json",
     "fixtures/api/paste_source_unknown.json",
     "fixtures/api/paste_applied_creating.json",
     "fixtures/api/paste_apply_horizon_exceeded.json",

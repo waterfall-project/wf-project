@@ -28,7 +28,8 @@ task left by the role (``TASK_WITHOUT_WORKING_HOURS``), the rate found (``HOURLY
 every fault named at once on its column; a provision line takes its label alone, its other cells
 refused as ``updateEstimateLine`` refuses them (``COMPUTED_VALUE``, ``FIELD_NOT_ACCEPTED``; #4378).
 The write is that of ``updateEstimateLine``, or the creation of ``createNode`` for a line created.
-The catalogues are read only for the columns of names the row gives (#5663).
+The catalogues are read only for the columns of names the row gives (#5663), and once for the whole
+block, the first row that gives one reading them for the rows after it (``CellsPasted.cache``).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -106,11 +107,26 @@ NAMES = {
     "resource_role": UNKNOWN_RESOURCE_ROLE,
     "subproject": UNKNOWN_SUBPROJECT,
 }
-# How the catalogue of each column of names is read, by label (``label_key``).
+
+
+def _category_labels(session: Session, _: UUID) -> list[tuple[str, UUID]]:
+    return categories_labelled(session)
+
+
+def _role_labels(session: Session, _: UUID) -> list[tuple[str, UUID]]:
+    return roles_labelled(session)
+
+
+def _subproject_labels(session: Session, project_id: UUID) -> list[tuple[str, UUID]]:
+    return subprojects_labelled(session, project_id)
+
+
+# How the catalogue of each column of names is read, by label (``label_key``); each reads the name
+# of its function when it is called, so that a test spies on the call.
 _CATALOGUES: dict[str, Callable[[Session, UUID], list[tuple[str, UUID]]]] = {
-    "cost_category": lambda session, _: categories_labelled(session),
-    "resource_role": lambda session, _: roles_labelled(session),
-    "subproject": subprojects_labelled,
+    "cost_category": _category_labels,
+    "resource_role": _role_labels,
+    "subproject": _subproject_labels,
 }
 # The headers of a tab of lines of the export (``writer.LINE_COLUMNS``) a paste fills, and the
 # column each fills (US-3970); the import reads the same (``reader``).
@@ -124,8 +140,14 @@ _EXPORT_FILLS = {
     reader.SUBPROJECT_HEADER: ExportHeader("subproject"),
 }
 # « Tâche », which the import places a line under, and « ID ligne », its lineage: no paste carries
-# them, the lines going below the active row. The other headers are of computed columns.
+# them, the lines going below the active row. « Montant » is the base amount of the grid, « Montant
+# Waterfall » its re-estimated amount, both computed; the other headers are of computed columns the
+# grid has not.
 _EXPORT_UNCARRIED = (reader.TASK_HEADER, reader.LINEAGE_HEADER)
+_EXPORT_COMPUTED = {
+    "Montant": ExportHeader("base_amount", "computed"),
+    "Montant Waterfall": ExportHeader("reestimated_amount", "computed"),
+}
 
 
 def export_headers() -> dict[str, ExportHeader]:
@@ -136,10 +158,9 @@ def export_headers() -> dict[str, ExportHeader]:
     ligne » are not carried, the others are computed.
     """
     return {
-        header: _EXPORT_FILLS.get(
-            header,
-            ExportHeader(None, "not_carried" if header in _EXPORT_UNCARRIED else "computed"),
-        )
+        header: _EXPORT_FILLS.get(header)
+        or _EXPORT_COMPUTED.get(header)
+        or ExportHeader(None, "not_carried" if header in _EXPORT_UNCARRIED else "computed")
         for header in LINE_HEADERS
     }
 
@@ -158,23 +179,40 @@ class _Lookups:
 
     ``labelled`` the categories, roles and subprojects by the key of their label, for the columns
     of names the row gives; ``coded`` the subprojects by the code a cell gives; ``reference`` the
-    roles and categories by their code, for a cell of « Rôle ou catégorie » (``Reference``).
+    roles and categories by their code, for a cell of « Rôle ou catégorie » (``Reference``). Read
+    once for the whole block: what a row reads is kept in ``CellsPasted.cache``, which the rows
+    after it find, at the preview and at the confirmation alike.
     """
 
     def __init__(self, pasted: CellsPasted, current: EstimateLine | None) -> None:
-        session, project_id = pasted.session, pasted.project_id
+        session, project_id, cache = pasted.session, pasted.project_id, pasted.cache
         given = {column for column, _ in pasted.cells}
         self.labelled = {
-            column: _by_key(read(session, project_id))
-            for column, read in _CATALOGUES.items()
+            column: _catalogue(cache, column, (session, project_id))
+            for column in _CATALOGUES
             if column in given
         }
-        texts = [text.strip() for column, text in pasted.cells if column == "subproject"]
-        self.coded = subprojects_coded(session, project_id, texts)
-        self.reference: Reference | None = (
-            reference_of(session, project_id) if ROLE_OR_CATEGORY in given else None
-        )
+        texts = {text.strip() for column, text in pasted.cells if column == "subproject"}
+        self.coded: dict[str, UUID] = cache.setdefault("coded", {})
+        asked: set[str] = cache.setdefault("asked", set())
+        if texts - asked:
+            self.coded.update(subprojects_coded(session, project_id, texts - asked))
+            asked |= texts
+        self.reference: Reference | None = None
+        if ROLE_OR_CATEGORY in given:
+            if "reference" not in cache:
+                cache["reference"] = reference_of(session, project_id)
+            self.reference = cache["reference"]
         self.labour = None if current is None else current.resource_role_id is not None
+
+
+def _catalogue(
+    cache: dict[str, Any], column: str, held: tuple[Session, UUID]
+) -> dict[str, list[UUID]]:
+    """Give a catalogue by the key of its labels, read the first time a row of the block asks."""
+    if column not in cache:
+        cache[column] = _by_key(_CATALOGUES[column](*held))
+    return cache[column]
 
 
 def _by_key(labelled: list[tuple[str, UUID]]) -> dict[str, list[UUID]]:
@@ -218,14 +256,14 @@ def _role_or_category(text: str, lookups: _Lookups) -> dict[str, Any] | CellRefu
 def _named(column: str, text: str, lookups: _Lookups) -> UUID | None:
     """Give the object a cell of a column of names designates, alone; none otherwise.
 
-    By its label; a subproject by its code too, as the export writes it (US-3970).
+    By its label; a subproject by its code too, as the export writes it (US-3970): a text that is
+    the label of one and the code of another designates none (``UNKNOWN_SUBPROJECT``).
     """
     named = lookups.labelled[column].get(label_key(text), [])
+    coded = lookups.coded.get(text.strip()) if column == "subproject" else None
     if len(named) == 1:
-        return named[0]
-    if column == "subproject":
-        return lookups.coded.get(text.strip())
-    return None
+        return named[0] if coded in (None, named[0]) else None
+    return coded
 
 
 def _read(column: str, text: str, language: str, lookups: _Lookups) -> dict[str, Any] | CellRefusal:

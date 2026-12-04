@@ -34,7 +34,7 @@ then written (``judge_graft``, ``graft``, ``FacetGraft``; EP-08, "La fusion et l
 """
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -208,7 +208,9 @@ class CellsPasted:
     (``PastePreview.language``): a cell is read as the same text typed in the grid is (US-3960).
     ``earlier`` is, node by node, what the entry judged of the rows of the same block accepted
     before this one under the same task: the node, written or created, and the entry its hook
-    gave (``CellsJudged.entry``), opaque to the planning.
+    gave (``CellsJudged.entry``), opaque to the planning. ``cache`` is the same dictionary for every
+    row of a block, at its preview and at its confirmation: the hook keeps in it what it reads once
+    for the whole block, the catalogues its cells name, and the planning never reads it.
     """
 
     session: Session
@@ -218,6 +220,7 @@ class CellsPasted:
     cells: tuple[tuple[str, str], ...]
     language: str
     earlier: tuple[tuple[UUID, object], ...] = ()
+    cache: dict[str, Any] = field(default_factory=dict[str, Any], compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,14 +317,14 @@ class FacetHooks:
     cell, naming every refusal at once; ``write_cell`` writes the entry it judged;
     ``export_headers`` gives the headers of the export of the grid that enters the kind, by header,
     and what each fills (``ExportHeader``), which a block pasted with headers is matched by
-    (US-3970); ``before_lock``
-    takes what a write of the tree must hold before the lock of its structure — the estimate shares
-    the lock of the natures (#2615) —, called first by every write of the tree. ``columns`` reads
-    the nodes named once as rows, for a reading that writes nothing (``listNodes``,
-    ``compareRevisions``): their figures and their facets, which ``totals`` and ``read`` give a
-    write from its objects (US-2220). ``tally`` gives, by task, what its nodes of the kind count
-    (``Tally``), read in one statement grouped by task from the nodes of the structure the planning
-    names — a subquery of their ``node_id`` and the ``task_id`` bearing them —, for a reading of the
+    (US-3970); ``before_lock`` takes what a write of the tree must hold before the lock of its
+    structure — the estimate shares the lock of the natures (#2615) —, called first by every write
+    of the tree. ``columns`` reads the nodes named once as rows, for a reading that writes nothing
+    (``listNodes``, ``compareRevisions``): their figures and their facets, which ``totals`` and
+    ``read`` give a write from its objects (US-2220). ``tally`` gives, by task, what its nodes of
+    the kind count (``Tally``), read in one statement grouped by task from the nodes of the
+    structure the planning names — a subquery of their ``node_id`` and the ``task_id`` bearing them
+    —, for a reading of the
     tasks alone, which reads none of these nodes (US-2280). ``provisions`` gives, of the nodes the
     planning names as ``tally`` does, those that are lines of provision, whatever their amount
     (WF-IND-0060, US-1680): what the planning asks of a line, never judging it by the risk it came

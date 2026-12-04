@@ -14,7 +14,8 @@ column as ``computed``, one no write of a paste carries as ``not_carried``, each
 the export fills the column its import fills, its cells handed to the kind under the name the export
 says (``cell``: « Rôle ou catégorie », a role or a category). The first row is then neither written
 nor counted, the other rows keeping their place in the block; a block with headers has no width to
-refuse. The headers hold in replacing as in inserting.
+refuse. Two headers that name the same column fill it once, by the first (``_single``). The headers
+hold in replacing as in inserting.
 
 Without headers, the block fills, from the active cell, the columns the grid shows, in their order
 on the screen (``shown_columns``): a column the grid hides is never filled, and the order of
@@ -49,7 +50,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from waterfall.core.history.interface import JsonValue, NodeColumn
     from waterfall.core.planning.interface.facets import ExportHeader
@@ -153,9 +154,26 @@ def _headed(shown: PasteShown, first: Sequence[str]) -> PasteMatching | None:
     exported = _exported(shown.grid)
     if not any(header_key(text) in known or header_key(text) in exported for text in texts):
         return None
-    return PasteMatching(
-        headers=True, columns=tuple(_header(text, known, exported) for text in first)
-    )
+    return PasteMatching(headers=True, columns=_single(_header(t, known, exported) for t in first))
+
+
+def _single(headed: Iterable[MatchedColumn]) -> tuple[MatchedColumn, ...]:
+    """Keep the first of two columns of the block that fill the same column; set the other aside.
+
+    Two headers that name one column of the grid — « Nom » twice, « Libellé » and « Désignation »,
+    « Rôle » and « Rôle ou catégorie » — fill it once, the first: the second is ``not_carried``,
+    named, its cells written nowhere, none overwriting the other in silence.
+    """
+    filled: set[str] = set()
+    kept: list[MatchedColumn] = []
+    for each in headed:
+        again = each.column is not None and each.ignored is None and each.column in filled
+        if each.column is not None and each.ignored is None:
+            filled.add(each.column)
+        kept.append(
+            MatchedColumn(each.column, each.header, "not_carried", each.cell) if again else each
+        )
+    return tuple(kept)
 
 
 def matched(

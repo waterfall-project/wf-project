@@ -2776,7 +2776,12 @@ PasteColumn:
     `ignored` saying why, the column its header names and that the paste does not fill —
     computed, or not carried by the paste, like the predecessors and the actual start and
     completion dates —, `column` absent for a header the grid does not know, that of a hidden
-    column included. A column set aside refuses no row: it is named, its cells written nowhere.
+    column included. `column` is absent too for a header of the export that the grid does not have
+    as a column — « Tâche », « ID ligne », the nature, the rates… —, `ignored` saying why; the
+    amounts of the export name the column of the grid they stand for (« Montant » `base_amount`,
+    « Montant Waterfall » `reestimated_amount`), and « Rôle ou catégorie », which names a role or
+    a category, is reported as `resource_role`. A column set aside refuses no row: it is named, its
+    cells written nowhere.
   properties:
     column: { $ref: '#/NodeColumn' }
     header:
@@ -2789,7 +2794,9 @@ PasteIgnoredColumn:
   enum: [unknown, computed, not_carried]
   description: >-
     Why a column of a block is set aside: its header is no column the grid shows nor of its
-    export, the column is computed, or no write of a paste carries it (#5586).
+    export, the column is computed, or no write of a paste carries it (#5586) — a column no paste
+    carries is also a second column of the block that names a column an earlier one fills already,
+    the first filling it (`PasteColumn`, US-3970).
 
 PasteDropped:
   type: object
@@ -2869,9 +2876,12 @@ PasteRejection:
       type: integer
       minimum: 0
       description: >-
-        The refused block row, counted from zero. It is a row of the block, never a node: on
-        a differential, the removed nodes that the paste skips do not shift it, and no
-        refusal names them (`PastePreview`, #1278).
+        The refused block row, counted from zero: its index in `PastePreview.rows`, the row of
+        headers included when the block has one — the first row of values of such a block is
+        row 1, the row of headers being neither written nor counted in `PastePlan.accepted`
+        (`PastePlan.headers`). It is a row of the block, never a node: on a differential, the
+        removed nodes that the paste skips do not shift it, and no refusal names them
+        (`PastePreview`, #1278).
     column:
       allOf: [{ $ref: '#/NodeColumn' }]
       description: >-

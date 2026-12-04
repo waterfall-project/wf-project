@@ -13,19 +13,26 @@ the contract, on the main structure of the current revision of a project its man
 """
 
 from typing import TYPE_CHECKING, Any
+from uuid import UUID, uuid4
 
 import paste_support
 import pytest
 from estimate_support import Costing, Lines, costing
 from history_support import counter, redone, undone
-from nodes_support import refusal, signed_in
+from nodes_support import refusal, set_progress, signed_in
 from paste_support import apply, block
 from projects_support import PROJECTS
+from sqlalchemy import select, update
 
-from waterfall.core.estimate.excel.writer import LINE_HEADERS
+from waterfall.core.cost_settings.interface import CostCategoryDraft, create_cost_category
+from waterfall.core.cost_settings.tables import CostCategory, CostType
+from waterfall.core.estimate import pasting
 from waterfall.core.estimate.pasting import ROLE_OR_CATEGORY, export_headers
 from waterfall.core.planning.interface import PasteShown, ShownColumn
 from waterfall.core.planning.paste_matching import header_key, matched
+from waterfall.core.planning.tables import Node
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
     from nodes_support import Tree
@@ -73,18 +80,25 @@ def inserting(
     rows: list[list[str]],
     grid: str = "planning",
     who: Person | None = None,
+    **told: Any,
 ) -> Any:
-    """Preview a block pasted on the label of a row of a grid that shows its columns; the answer."""
+    """Preview a block pasted on the label of a row of a grid that shows its columns; the answer.
+
+    ``told`` replaces what the grid sends besides the block, the language for one.
+    """
     shown = PLANNING if grid == "planning" else ESTIMATE
     sent = block(
         tree,
         target["node_id"],
         "label",
         rows,
-        mode="insert",
-        grid=grid,
-        shown_columns=[{"column": column, "header": header} for column, header in shown],
-        target_rows=[],
+        **{
+            "mode": "insert",
+            "grid": grid,
+            "shown_columns": [{"column": column, "header": header} for column, header in shown],
+            "target_rows": [],
+            **told,
+        },
     )
     headers = (who or tree.stage.manager).headers
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=headers, json=sent)
@@ -96,9 +110,10 @@ def plan_of(
     rows: list[list[str]],
     grid: str = "planning",
     who: Person | None = None,
+    **told: Any,
 ) -> Any:
     """Preview a block that must be previewed; give the plan."""
-    answer = inserting(tree, target, rows, grid, who)
+    answer = inserting(tree, target, rows, grid, who, **told)
     assert answer.status_code == 200, answer.text
     return answer.json()
 
@@ -479,7 +494,28 @@ def test_whoever_writes_the_estimate_alone_inserts_lines_from_a_task(
 def test_the_headers_of_the_export_are_those_of_its_tabs_of_lines() -> None:
     # Les en-têtes de l'export sont ceux de ``LINE_COLUMNS`` (notes d'US-3970).
     headers = export_headers()
-    assert list(headers) == list(LINE_HEADERS)
+    assert list(headers) == [
+        "Tâche",
+        "Description de la tâche",
+        "Rôle ou catégorie",
+        "Désignation",
+        "Quantité",
+        "Heures",
+        "Débours unitaire",
+        "Délai de paiement (j)",
+        "Sous-projet",
+        "Nature",
+        "Code comptable",
+        "Service",
+        "Taux horaire",
+        "Heures totales",
+        "Main-d’œuvre",
+        "Débours",
+        "Montant",
+        "Montant Waterfall",
+        "ID ligne",
+        "Type",
+    ]
     assert headers["Rôle ou catégorie"].cell == ROLE_OR_CATEGORY
     assert {header for header, each in headers.items() if each.ignored is None} == {
         "Rôle ou catégorie",
@@ -494,3 +530,314 @@ def test_the_headers_of_the_export_are_those_of_its_tabs_of_lines() -> None:
         "Tâche",
         "ID ligne",
     }
+    # The headers of an amount name the column of the grid they stand for, set aside as computed;
+    # the others, which the grid has not as a column, name none, the reason saying why.
+    amounts = (headers["Montant"], headers["Montant Waterfall"])
+    assert [(each.column, each.ignored) for each in amounts] == [
+        ("base_amount", "computed"),
+        ("reestimated_amount", "computed"),
+    ]
+    assert (headers["Nature"].column, headers["Nature"].ignored) == (None, "computed")
+    assert (headers["Tâche"].column, headers["Tâche"].ignored) == (None, "not_carried")
+
+
+# --- What a block reads, and in which language ---------------------------------------------------
+
+
+def replacing(
+    tree: Tree,
+    target: dict[str, Any],
+    rows: list[list[str]],
+    columns: list[tuple[str, str]],
+) -> Any:
+    """Preview a block pasted in replacing on a line of the estimate, the only row shown."""
+    sent = block(
+        tree,
+        target["node_id"],
+        "label",
+        rows,
+        grid="estimate",
+        shown_columns=[{"column": column, "header": header} for column, header in columns],
+        target_rows=[target["node_id"]],
+    )
+    return tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.parametrize(
+    ("language", "first", "headed"),
+    [
+        ("fr", ["Nom", "1,5"], False),
+        ("en", ["Nom", "1,5"], True),
+        ("fr", ["Nom", "1.5"], True),
+        ("en", ["Nom", "1.5"], False),
+    ],
+)
+def test_a_first_row_is_headers_or_values_by_the_language_of_the_user(
+    tree: Tree, language: str, first: list[str], headed: bool
+) -> None:
+    # « dans la langue de l'utilisateur » (US-3970, décision 3) : « 1,5 » est un nombre en français
+    # et n'en est pas un en anglais, « 1.5 » l'inverse ; une cellule qui se lit comme un nombre
+    # empêche la première ligne d'être des en-têtes.
+    study = tree.made("Étude")
+    plan = plan_of(tree, study, [first, ["Essais", "2"]], language=language)
+    assert plan["headers"] is headed
+    assert plan["accepted"] == (1 if headed else 2)
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_refusal_counts_the_row_of_headers_as_the_row_zero_of_the_block(tree: Tree) -> None:
+    # `PasteRejection.row` est l'indice dans `rows`, la ligne d'en-têtes comprise : la première
+    # ligne de valeurs est la ligne 1 ; la ligne d'en-têtes n'est ni écrite ni comptée dans
+    # `accepted`. En anglais, en remplaçant.
+    study, works = tree.made("Étude"), tree.made("Travaux")
+    rows = [["Durée", "Nom"], ["abc", "Étude bis"], ["2", "Travaux bis"]]
+    sent = block(
+        tree,
+        study["node_id"],
+        "label",
+        rows,
+        grid="planning",
+        language="en",
+        shown_columns=[{"column": c, "header": h} for c, h in PLANNING],
+        target_rows=[study["node_id"], works["node_id"]],
+    )
+    answer = tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["headers"], plan["accepted"], reasons(plan)) == (
+        True,
+        1,
+        [(1, "duration", "NUMBER_INVALID")],
+    )
+    assert confirmed(tree, plan)["rejected"] == plan["rejected"]
+    assert outline(tree) == ["Étude", "Travaux bis"]
+
+
+@pytest.mark.story("US-3970")
+def test_a_header_given_twice_fills_its_column_once_and_names_the_second_set_aside(
+    tree: Tree,
+) -> None:
+    # Two headers of one column — « Nom » twice — fill it once, by the first; the second is named
+    # and its cells written nowhere, none overwriting the other in silence.
+    study = tree.made("Étude")
+    plan = plan_of(tree, study, [["Nom", "Durée", "nom"], ["Essais", "2", "Autre"]])
+    assert plan["columns"] == [
+        {"column": "label", "header": "Nom"},
+        {"column": "duration", "header": "Durée"},
+        {"column": "label", "header": "nom", "ignored": "not_carried"},
+    ]
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    confirmed(tree, plan)
+    assert outline(tree) == ["Étude", "Essais"]
+
+
+@pytest.mark.story("US-3970")
+def test_an_insertion_does_not_read_the_rows_shown(tree: Tree) -> None:
+    # `target_rows` est « absent en insérant » : un nœud inconnu qu'il nomme n'est pas lu (404 en
+    # remplaçant), le bloc est collé.
+    study = tree.made("Étude")
+    plan = plan_of(tree, study, [["Essais"]], target_rows=[str(uuid4())])
+    assert (plan["accepted"], plan["created"]) == (1, 1)
+
+
+# --- The estimate: what the cells of the export name ---------------------------------------------
+
+
+@pytest.fixture
+def spied(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+    """Count the reads of the catalogues and of the reference the estimate makes for a block."""
+    calls = {"roles": 0, "categories": 0, "subprojects": 0, "reference": 0}
+
+    def spy(name: str, read: str) -> None:
+        original = getattr(pasting, read)
+
+        def counted(*args: Any) -> Any:
+            calls[name] += 1
+            return original(*args)
+
+        monkeypatch.setattr(pasting, read, counted)
+
+    spy("roles", "roles_labelled")
+    spy("categories", "categories_labelled")
+    spy("subprojects", "subprojects_labelled")
+    spy("reference", "reference_of")
+    return calls
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.usefixtures("costs")
+def test_the_catalogues_are_read_only_for_the_columns_of_names_the_block_gives(
+    tree: Tree, spied: dict[str, int]
+) -> None:
+    # #5663 : un bloc « Libellé » et « Quantité » ne lit aucun catalogue ; un bloc dont une colonne
+    # est « Rôle » ne lit que celui des rôles, une seule fois pour toutes ses lignes.
+    study = tree.made("Étude")
+    plan_of(tree, study, [["Libellé", "Quantité"], ["Câble", "1"], ["Gaine", "2"]], grid="estimate")
+    assert spied == {"roles": 0, "categories": 0, "subprojects": 0, "reference": 0}
+    rows = [["Libellé", "Rôle", "Heures"], ["A", "Ingénieur", "1"], ["B", "ingénieur", "2"]]
+    plan = plan_of(tree, study, rows, grid="estimate")
+    assert plan["accepted"] == 2
+    assert spied == {"roles": 1, "categories": 0, "subprojects": 0, "reference": 0}
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.usefixtures("costs")
+def test_the_reference_is_read_once_for_a_block_at_its_preview_and_at_its_confirmation(
+    tree: Tree, spied: dict[str, int]
+) -> None:
+    # Les lignes d'un bloc de « Rôle ou catégorie » partagent une lecture de la référence : une à
+    # l'aperçu, une à la confirmation, qui juge de nouveau, quel que soit le nombre de lignes.
+    study = tree.made("Étude")
+    rows = [["Désignation", "Rôle ou catégorie", "Quantité"]]
+    rows += [[f"Ligne {each}", MATERIAL, "1"] for each in range(5)]
+    plan = plan_of(tree, study, rows, grid="estimate")
+    assert (plan["accepted"], spied["reference"]) == (5, 1)
+    confirmed(tree, plan)
+    assert spied["reference"] == 2
+
+
+@pytest.mark.story("US-3970")
+def test_a_category_of_provision_named_by_the_export_is_refused_on_the_column_of_the_role(
+    stage: Scene, tree: Tree, costs: Costing
+) -> None:
+    # Un refus de l'entrée qui tombe sur la catégorie tombe sur « Rôle ou catégorie », que le plan
+    # nomme `resource_role` : la grille n'a pas d'autre colonne pour cette cellule.
+    with stage.database.transaction() as session:
+        label, code = session.execute(
+            select(CostCategory.label, CostCategory.accounting_code).where(
+                CostCategory.id == costs.provision
+            )
+        ).one()
+    study = tree.made("Étude")
+    cell = f"{label} ({code})"
+    rows = [["Désignation", "Rôle ou catégorie", "Débours unitaire"], ["Aléa", cell, "9"]]
+    plan = plan_of(tree, study, rows, grid="estimate")
+    assert (plan["accepted"], reasons(plan)) == (
+        0,
+        [(1, "resource_role", "PROVISION_CATEGORY_RESERVED")],
+    )
+
+
+@pytest.mark.story("US-3970")
+def test_a_code_a_role_and_a_category_share_is_read_by_the_kind_of_the_line_it_replaces(
+    stage: Scene, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # `Reference.named` : le code « ING » est celui d'un rôle et, ici, d'une catégorie ; sur une
+    # ligne de main-d'œuvre il nomme le rôle, sur une ligne de matériel la catégorie, et pour une
+    # ligne créée, qui n'a pas de genre, aucun des deux : refusé comme inconnu.
+    with stage.database.transaction() as session:
+        nature = session.scalars(select(CostType.id).where(CostType.code == "MAT")).one()
+        draft = CostCategoryDraft("MAT-002", "Autre matériel", "ING", nature)
+        shared_id = create_cost_category(session, draft, Act(None, utc_now())).cost_category_id
+    study = tree.made("Étude")
+    labour = lines.made(study, None, quantity="1", resource_role_id=str(costs.role), hours="1")
+    goods = lines.made(study, None, **material(costs, "Câble"))
+    rows = [["Rôle ou catégorie"], ["ING"]]
+    shown = [("label", "Désignation"), ("resource_role", "Rôle")]
+    for each in (labour["nodes"][0], goods["nodes"][0]):
+        preview = replacing(tree, each, rows, shown)
+        assert preview.status_code == 200, preview.text
+        assert (preview.json()["accepted"], preview.json()["rejected"]) == (1, [])
+        confirmed(tree, preview.json())
+    written = {
+        each["estimate_line"]["label"]: each["estimate_line"]
+        for each in tree.items()
+        if each["kind"] == "estimate_line"
+    }
+    assert written["Étude — Ingénieur"]["resource_role_id"] == str(costs.role)
+    assert written["Câble"]["cost_category_id"] == str(shared_id)
+    created = plan_of(tree, study, [["Rôle ou catégorie"], ["ING"]], grid="estimate")
+    assert reasons(created) == [(1, "resource_role", "UNKNOWN_RESOURCE_ROLE")]
+
+
+@pytest.mark.story("US-3970")
+@pytest.mark.usefixtures("costs")
+def test_a_subproject_that_is_the_label_of_one_and_the_code_of_another_designates_none(
+    stage: Scene, tree: Tree
+) -> None:
+    # Lu par son libellé puis par son code : « X » est le libellé de A et le code de B ; le service
+    # ne choisit pas en silence, la cellule est refusée comme un sous-projet inconnu.
+    for code, label in (("SP-A", "X"), ("X", "Autre")):
+        created = tree.api.post(
+            f"{PROJECTS}/{stage.project['project_id']}/subprojects",
+            headers=stage.manager.headers,
+            json={"code": code, "label": label},
+        )
+        assert created.status_code == 201, created.text
+    study = tree.made("Étude")
+    rows = [
+        ["Désignation", "Rôle ou catégorie", "Sous-projet"],
+        ["Câble", MATERIAL, "X"],
+        ["Gaine", MATERIAL, "SP-A"],
+    ]
+    plan = plan_of(tree, study, rows, grid="estimate")
+    assert (plan["accepted"], reasons(plan)) == (1, [(1, "subproject", "UNKNOWN_SUBPROJECT")])
+
+
+@pytest.mark.requirement("WF-DEV-0050-A")
+@pytest.mark.usefixtures("costs")
+def test_the_cells_of_the_export_under_a_completed_task_are_refused_on_their_column(
+    stage: Scene, tree: Tree
+) -> None:
+    # #1767 : la ligne créée sous une tâche terminée de la structure principale est refusée sur
+    # chacune de ses cellules, « Rôle ou catégorie » sur la colonne du rôle.
+    done = tree.made("Terminée")
+    set_progress(stage, done["node_id"], "completed", tree.created_at.date())
+    rows = [["Désignation", "Rôle ou catégorie", "Quantité"], ["Câble", MATERIAL, "1"]]
+    plan = plan_of(tree, done, rows, grid="estimate")
+    assert plan["accepted"] == 0
+    assert reasons(plan) == [
+        (1, "label", "STATE_FORBIDS_OPERATION"),
+        (1, "resource_role", "STATE_FORBIDS_OPERATION"),
+        (1, "quantity", "STATE_FORBIDS_OPERATION"),
+    ]
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_headers_of_the_export_hold_in_replacing_on_a_line_that_exists(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # Les en-têtes valent en remplaçant : la ligne sous la ligne d'en-têtes écrit la ligne active,
+    # « Montant », calculé, est écarté ; une cellule vide n'écrit rien.
+    study = tree.made("Étude")
+    line = lines.made(study, None, **material(costs, "Câble"))["nodes"][0]
+    rows = [
+        ["Désignation", "Quantité", "Montant", "Sous-projet"],
+        ["Câble 2", "3", "999", ""],
+    ]
+    shown = [("label", "Libellé"), ("quantity", "Quantité")]
+    answer = replacing(tree, line, rows, shown)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert plan["columns"] == [
+        {"column": "label", "header": "Désignation"},
+        {"column": "quantity", "header": "Quantité"},
+        {"column": "base_amount", "header": "Montant", "ignored": "computed"},
+        {"column": "subproject", "header": "Sous-projet"},
+    ]
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (1, 0, [])
+    confirmed(tree, plan)
+    written = tree.node(line["node_id"])["estimate_line"]
+    assert (written["label"], written["quantity"]) == ("Câble 2", "3")
+    assert outline(tree) == ["Étude", "Câble 2"]
+
+
+@pytest.mark.story("US-3970")
+def test_a_line_no_task_bears_is_refused_in_inserting_as_a_line_at_the_root_is(
+    stage: Scene, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # `_anchored` ne lève pas : une ligne qu'aucune tâche ne porte — que le service n'écrit pas, une
+    # ligne de la table posée à la main — ne place rien ; chaque ligne du bloc est refusée par
+    # `UNKNOWN_TASK`, comme `judge_line_creation` refuse une ligne à la racine.
+    study = tree.made("Étude")
+    line = lines.made(study, None, **material(costs, "Câble"))["nodes"][0]
+    with stage.database.transaction() as session:
+        session.execute(update(Node).where(Node.id == UUID(line["node_id"])).values(parent_id=None))
+    plan = plan_of(tree, line, [["Désignation"], ["Gaine"]], grid="estimate")
+    assert (plan["accepted"], plan["created"]) == (0, 0)
+    assert reasons(plan) == [(1, None, "UNKNOWN_TASK")]

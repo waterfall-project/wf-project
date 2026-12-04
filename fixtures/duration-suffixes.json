@@ -1,5 +1,5 @@
 {
-  "description": "The suffix of each unit of a duration that WF-PLA-0160 requires, whatever the language of the interface: a duration typed or pasted with it is read in its unit, besides the suffix the catalogue of the language writes (frontend/messages, enums.DurationUnit). Read by the reading of a cell of the front (components/grid/cell-values.ts) and compared to that of the service (core/planning/cell_reading, REQUIRED_SUFFIXES) by its tests (US-3960, #5661). Keyed by the unit of the contract (DurationUnit), in its order.",
+  "description": "The suffix of each unit of a duration that WF-PLA-0160 requires, whatever the language of the interface: a duration typed or pasted with it is read in its unit, besides the suffix the catalogue of the language writes (frontend/messages, enums.DurationUnit). Checked against the table of the front (components/grid/cell-values.ts) and that of the service (core/planning/cell_reading, REQUIRED_SUFFIXES) by the tests of the front (cell-values.test.ts) and of the service (test_cell_reading.py) (US-3960, #5661). Keyed by the unit of the contract (DurationUnit), in its order.",
   "required_suffixes": {
     "min": "min",
     "h": "h",

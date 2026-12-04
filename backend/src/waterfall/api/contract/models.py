@@ -5363,7 +5363,7 @@ class PasteRejection(ContractModel):
     row: Annotated[
         int,
         Field(
-            description="The refused block row, counted from zero. It is a row of the block, never a node: on a differential, the removed nodes that the paste skips do not shift it, and no refusal names them (`PastePreview`, #1278).",
+            description="The refused block row, counted from zero: its index in `PastePreview.rows`, the row of headers included when the block has one — the first row of values of such a block is row 1, the row of headers being neither written nor counted in `PastePlan.accepted` (`PastePlan.headers`). It is a row of the block, never a node: on a differential, the removed nodes that the paste skips do not shift it, and no refusal names them (`PastePreview`, #1278).",
             ge=0,
         ),
     ]
