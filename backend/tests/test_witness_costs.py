@@ -515,19 +515,6 @@ def identifying(database: Database) -> dict[str, list[tuple[object, ...]]]:
         }
 
 
-@pytest.mark.heavy
-@pytest.mark.requirement("WF-QUA-0040-A")
-def test_two_new_platforms_loaded_with_the_witness_hold_the_same_costs(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    first = identifying(witness)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert identifying(witness) == first
-    assert [len(first[name]) for name in ("cost_import", "import", "cost_line")] == [5, 5, 28]
-
-
 # An address of electronic mail, wherever it stands in a text.
 MAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 

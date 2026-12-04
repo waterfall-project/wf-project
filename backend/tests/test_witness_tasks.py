@@ -27,10 +27,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from installed_reference import install
 from projects_support import PROJECTS
 from sqlalchemy import select
-from test_witness import load, wipe
+from test_witness import load
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
 from witness_support import DELAY, PRJ_001, example, occurred_apart, read
 
@@ -51,7 +50,6 @@ from waterfall.platform.audit import Act
 
 if TYPE_CHECKING:
     from realm import TestRealm
-    from sqlalchemy import Engine
     from sqlalchemy.orm import Session
     from support import ContractClient, Logs
 
@@ -593,33 +591,21 @@ def test_the_comparison_reads_the_overdue_finish_at_the_day_of_the_reading() -> 
     assert difference(other, named, READ_ON) == ["task.calendar_id"]
 
 
-@pytest.mark.heavy
-def test_two_platforms_loaded_with_the_witness_hold_the_same_tasks(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    # Identifiers, lineages, places, dates and states: the platform draws none of them.
-    def identifying() -> dict[int, dict[UUID, dict[str, object]]]:
-        with witness.transaction() as session:
-            return {
-                number: lineage_of_facets(session, revision)
-                for number, revision in REVISIONS.items()
-            }
+def identifying(database: Database) -> dict[int, dict[UUID, dict[str, object]]]:
+    """Give the identifiers, lineages, places, dates and states of the tasks, which it draws none of."""
+    with database.transaction() as session:
+        return {
+            number: lineage_of_facets(session, revision) for number, revision in REVISIONS.items()
+        }
 
-    def links() -> list[tuple[object, ...]]:
-        with witness.transaction() as session:
-            return sorted(
-                (each.id, each.revision_id, each.predecessor_id, each.successor_id, each.lag_value)
-                for each in session.scalars(select(TaskLink))
-            )
 
-    first, first_links = identifying(), links()
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert identifying() == first
-    assert links() == first_links
-    # The thousand of the 102 but for the three the occurrence of 752 adds (``file_tasks``).
-    assert [len(each) for each in first.values()] == [997, 997, 997]
+def links(database: Database) -> list[tuple[object, ...]]:
+    """Give the links of the tasks of the revisions, by identifier."""
+    with database.transaction() as session:
+        return sorted(
+            (each.id, each.revision_id, each.predecessor_id, each.successor_id, each.lag_value)
+            for each in session.scalars(select(TaskLink))
+        )
 
 
 def test_a_second_loading_finds_the_tasks_there_and_writes_nothing(
