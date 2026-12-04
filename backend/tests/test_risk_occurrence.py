@@ -520,9 +520,8 @@ def test_a_writer_of_the_project_waits_for_the_report_that_opens_the_revision_a_
 def test_a_statement_started_after_the_hold_is_refused_though_none_outlasts_the_timeout(
     ready: Occurring, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Two statements of 0.2 s under a hold of 0.3 s: neither reaches the timeout of the database,
-    # but the second starts at about 0.2 s, before the hold ends; it is the first statement of
-    # the opening (`opening(...)`), at about 0.4 s, that the listener of the block refuses.
+    # Two 0.2 s statements under a 0.3 s hold: none reaches the timeout, but the first statement
+    # of the opening, at about 0.4 s, is started after the hold and the listener refuses it.
     mark(ready.project.stage, ready.revision, "v2.0")
     monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
     opening = reporting.open_revision_by_task
