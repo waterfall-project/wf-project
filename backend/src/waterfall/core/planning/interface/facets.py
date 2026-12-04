@@ -242,6 +242,21 @@ class CellsJudged:
 
 
 @dataclass(frozen=True, slots=True)
+class ExportHeader:
+    """A header of the export of the grid that enters the kind, and what it fills at a paste.
+
+    ``column`` the column of the grid it fills, as ``NodeColumn`` names it, none for a column the
+    grid has not; ``ignored`` why the paste sets it aside — ``computed``, ``not_carried`` —, none
+    for a column it fills; ``cell`` the name its cells are handed to ``judge_cell`` under when they
+    are not read as those of ``column`` are — a cell that names a role or a category, US-3970.
+    """
+
+    column: str | None
+    ignored: str | None = None
+    cell: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class LineSort:
     """The sort of the nodes of a kind under each task: a column and its direction."""
 
@@ -296,7 +311,10 @@ class FacetHooks:
     not compute; ``moved`` judges the nodes a move gives another task,
     placed under it already, in the order of the plan, and refuses what it does not accept (422);
     ``judge_cell`` judges the cells a paste gives a node, by the very functions of the entry of a
-    cell, naming every refusal at once; ``write_cell`` writes the entry it judged; ``before_lock``
+    cell, naming every refusal at once; ``write_cell`` writes the entry it judged;
+    ``export_headers`` gives the headers of the export of the grid that enters the kind, by header,
+    and what each fills (``ExportHeader``), which a block pasted with headers is matched by
+    (US-3970); ``before_lock``
     takes what a write of the tree must hold before the lock of its structure — the estimate shares
     the lock of the natures (#2615) —, called first by every write of the tree. ``columns`` reads
     the nodes named once as rows, for a reading that writes nothing (``listNodes``,
@@ -334,6 +352,7 @@ class FacetHooks:
     moved: Callable[[Session, UUID, Mapping[UUID, BearingTask]], None]
     judge_cell: Callable[[CellsPasted], CellsJudged]
     write_cell: Callable[[FacetWrite, object], None]
+    export_headers: Callable[[], Mapping[str, ExportHeader]]
     before_lock: Callable[[Session], None]
     columns: Callable[[Session, UUID, Collection[UUID]], FacetColumns]
     tally: Callable[[Session, UUID, Subquery], Mapping[UUID, Tally]]

@@ -21,6 +21,7 @@ from waterfall.core.planning.cell_reading import (
 )
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.nodes import InstantSent
+from waterfall.core.planning.interface.paste_shown import TASK_COMPUTED
 from waterfall.core.planning.paste_columns import TASK_COLUMNS
 from waterfall.core.planning.paste_matching import NOT_CARRIED
 from waterfall.core.projects.interface import work_breakdown_items
@@ -39,7 +40,7 @@ VALUE_TOO_LONG = "VALUE_TOO_LONG"
 UNKNOWN_WORK_BREAKDOWN_ITEM = "UNKNOWN_WORK_BREAKDOWN_ITEM"
 LABEL_LENGTH = 300
 # The columns the server computes for a task.
-COMPUTED = frozenset({"physical_progress", "total_float", "is_critical"})
+COMPUTED = TASK_COMPUTED
 
 
 @dataclass(frozen=True, slots=True)

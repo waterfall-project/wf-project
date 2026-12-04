@@ -674,6 +674,34 @@
       "refused": "notADate"
     },
     {
+      "note": "the year 0 does not exist, in the ISO form (#5659)",
+      "text": "0000-01-01",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the ISO form (#5659)",
+      "text": "0000-01-01",
+      "language": "en",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the short form (#5659)",
+      "text": "01/01/0000",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the short form (#5659)",
+      "text": "01/01/0000",
+      "language": "en",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
       "note": "an ISO date in digits that are not 0 to 9 (#4363)",
       "text": "\u0662\u0660\u0662\u0666-\u0661\u0662-\u0663\u0661",
       "language": "fr",

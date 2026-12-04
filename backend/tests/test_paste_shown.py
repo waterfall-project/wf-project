@@ -4,9 +4,9 @@
 
 The request of a block says what its grid shows (``PastePreview``): the service keeps it in the
 JSON of its plan, without a table (EP-31, decision 10), and answers which column of the grid each
-column of the block fills (``PastePlan``). It changes nothing of what the paste does: the block
-still fills the columns of the facet from the targeted one, no first row is read as headers, and
-a paste in inserting or of rows copied is refused until US-3970 and US-3990.
+column of the block fills (``PastePlan``). A paste of rows copied, or in inserting in the remaining
+to commit, is refused until US-3990 and US-4010; the headers and the insertion are
+``test_paste_inserting``'s (US-3970).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -92,12 +92,12 @@ def test_the_plan_keeps_what_the_grid_showed_in_its_json(tree: Tree, stage: Scen
 @pytest.mark.parametrize(
     ("asked", "pointers"),
     [
-        ({"mode": "insert"}, ["/mode"]),
+        ({"mode": "insert", "grid": "remaining"}, ["/mode"]),
         ({"source": "copy"}, ["/source"]),
-        ({"mode": "insert", "source": "copy"}, ["/mode", "/source"]),
+        ({"mode": "insert", "grid": "remaining", "source": "copy"}, ["/mode", "/source"]),
     ],
 )
-def test_a_paste_in_inserting_or_of_copied_rows_is_refused_until_served(
+def test_a_paste_of_copied_rows_or_inserting_in_the_remaining_is_refused_until_served(
     tree: Tree, stage: Scene, asked: dict[str, str], pointers: list[str]
 ) -> None:
     task = tree.made("Étude")
@@ -152,8 +152,10 @@ def test_what_the_plan_keeps_names_the_rows_copied() -> None:
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
-def test_a_paste_in_replacing_without_rows_copied_is_served() -> None:
+def test_a_paste_without_rows_copied_is_served_but_inserting_in_the_remaining() -> None:
     refuse_unserved(SHOWN)
+    refuse_unserved(PasteShown("insert", "estimate", "fr", SHOWN.columns))
+    refuse_unserved(PasteShown("insert", "planning", "fr", SHOWN.columns))
     with pytest.raises(UnprocessableError) as refused:
-        refuse_unserved(PasteShown("insert", "estimate", "fr", SHOWN.columns))
+        refuse_unserved(PasteShown("insert", "remaining", "fr", SHOWN.columns))
     assert [each.pointer for each in refused.value.fields] == ["/mode"]
