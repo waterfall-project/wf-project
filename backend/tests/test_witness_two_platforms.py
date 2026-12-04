@@ -38,14 +38,16 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine
 
 # The deadline of the test. Its loading and the loading of the template run together, so the test
-# lasts as long as the longer, not the sum: 142 s on the workstation (the template 134 s alone),
-# 160 s with the marking of the own estimates (US-3090/L3) and the second estimate (US-3100/L2)
-# on top, which load 149 s. In the queue a loading takes 300 to 635 s (#5629): 635 * 160 / 134 =
-# 760 s with both, about the 780 s (``LOADING_TIMEOUT``) the template is given, which would fail the
-# test first. The readings of both platforms and the copy, 10 s here, make 40 s at the same ratio.
-# 1000 s keep a quarter over the 800 s of that worst case, and stay far under the 25 minutes of the
-# job; the 900 s of the others would keep an eighth. Waiting for the template and then loading,
-# the test lasted the sum (1450 s were asked for it).
+# lasts about the longer, not the sum. Measured on the workstation: the test alone 142 s, the
+# template alone 134 s; 160 s and 149 s with the marking of the own estimates (US-3090/L3) and the
+# second estimate (US-3100/L2) on top. Measured in the queue (#5629): a loading takes 300 to 635 s.
+# Computed from those: 635 * 160 / 134 = 758 s with both PR, about the 780 s (``LOADING_TIMEOUT``)
+# the template is given, which would fail the test first. The readings of both platforms and the
+# copy take about 10 s here (not timed apart), so 10 * 635 / 134 = 47 s in the queue: about 805 s
+# at worst. 1000 s keep a quarter over it, and stay far under the 25 minutes of the job. This
+# assumes that two loadings at once do not slow each other down, which no run of the queue has
+# shown yet: to confirm with two runs of the queue. The first commit of the lot asked 1450 s
+# (the sum, the loadings one after the other); that is no longer the arrangement.
 LOADING_AGAIN_TIMEOUT = 1000
 
 
@@ -89,6 +91,7 @@ def test_two_platforms_loaded_with_the_witness_hold_the_same_data(
     install(owner)
     assert load(service_database_url) == 0
     second = held(database)
+    # A failed template is said only here, 140 to 700 s in: the price of the parallel loading.
     built(template)
     with cloned(template, database_url) as address:
         copy = Database(create_database_engine(template.as_service(address)))
