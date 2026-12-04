@@ -291,6 +291,9 @@ from waterfall.core.planning.interface.lines import (
     outside_bases as outside_bases,
 )
 from waterfall.core.planning.interface.lines import (
+    revision_base_line_nodes as revision_base_line_nodes,
+)
+from waterfall.core.planning.interface.lines import (
     revision_bears as revision_bears,
 )
 from waterfall.core.planning.interface.lines import (

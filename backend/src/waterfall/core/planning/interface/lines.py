@@ -307,6 +307,26 @@ def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
     )
 
 
+def revision_base_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
+    """Give the lines of the bases of the differentials of a revision alone, as a subquery.
+
+    Its column ``node_id``: what the estimate joins to write the lines of the bases, which no
+    operation serves, in one statement. The lines of the revision listed, then those of its
+    structures served, cost the deletion of a subproject two readings of every line of the
+    revision, the own estimates of the risks whole (#5522, US-3070/L6).
+    """
+    return (
+        select(Node.id.label("node_id"))
+        .where(
+            Node.project_id == project_id,
+            Node.revision_id == revision_id,
+            Node.kind == LINE,
+            ~not_a_base(Node.structure_id, project_id, revision_id),
+        )
+        .subquery()
+    )
+
+
 def outside_bases(
     session: Session, project_id: UUID, node_ids: Collection[UUID]
 ) -> frozenset[UUID]:
