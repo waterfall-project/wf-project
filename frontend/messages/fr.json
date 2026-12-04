@@ -291,7 +291,10 @@
       "notADate": "Ce n’est pas une date : saisissez-la comme {example}.",
       "notPredecessors": "Ce ne sont pas des prédécesseurs : saisissez des numéros de ligne, chacun avec son type de liaison et son décalage s’il y en a, séparés par des points-virgules, comme « 3FD+2 j ; 5DD ».",
       "unknownRow": "Aucune tâche de la structure ne porte l’un de ces numéros.",
-      "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant."
+      "unresolvedRow": "L’un de ces numéros n’a pu être vérifié : validez à nouveau dans un instant.",
+      "rowGone": "La ligne a disparu pendant la relecture de la grille.",
+      "gridClosed": "La grille a été fermée pendant la relecture.",
+      "abandoned": "Saisie abandonnée dans « {label} » : « {text} » n’a pas été gardée, la cellule reprend sa valeur."
     },
     "resize": "Largeur de la colonne {column}",
     "details": {

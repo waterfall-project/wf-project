@@ -1391,7 +1391,10 @@ NodesWritten:
     nodes:
       type: array
       description: >-
-        The nodes written, as they now are, in outline order; after a
+        The nodes written, as they now are, in outline order; each node is returned once.
+        Besides those the write names, they include the siblings whose rank it moved, at
+        the version that advanced theirs (`moveNodes`, `createNode`; US-3910): a former
+        ancestor of a node moved is returned in `ancestors` instead. After a
         deletion, only the provision lines it moves under their new task,
         empty when it moves none, and after the write of the structure itself
         (`updateCostStructure`), which writes no node.

@@ -28,13 +28,13 @@ import { type ReactNode, Suspense } from "react";
 
 import { readEveryPageUnlessRefused } from "@/api/every-page";
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
-import { requestCurrency } from "@/currency/request";
 import { serverClient } from "@/api/server";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import { askSubprojects } from "@/components/context/reading";
 import { ExchangesLink } from "@/components/exchanges/exchanges-link";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
+import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
 import type { NodeTotals } from "@/components/grid/nodes";
 import { PendingAddress } from "@/components/grid/pending-address";
@@ -43,14 +43,11 @@ import {
   REMAINING_GRID,
   REMAINING_SORT_COLUMNS,
 } from "@/components/grid/remaining";
+import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
 import { startReading } from "@/components/start-reading";
-import { Streamed } from "@/components/streamed";
 import { RemainingGrid } from "@/components/grid/remaining-grid";
 import { progressHref, readProgress } from "@/components/remaining/address";
-import {
-  RemainingSummary,
-  RemainingSummaryLoading,
-} from "@/components/remaining/remaining-summary";
+import { RemainingSummaryLoading } from "@/components/remaining/remaining-summary";
 import { FUNCTION_DENSITY, FUNCTION_ICONS, LEAF_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -60,7 +57,7 @@ import { functionHref, leafOf } from "@/navigation/functions";
 
 import { screenMetadata } from "../../../../../title";
 import { entryReferenceOf, readEntryExtras } from "../entry-reference";
-import { type GridAddress, gridAddress, readGridScreen } from "../grid-screen";
+import { gridAddress, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
 
@@ -72,34 +69,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { projectId } = await params;
   return screenMetadata("functions.remaining", projectId);
-}
-
-/**
- * The indicators of the remaining to commit of the revision; none when the API does not find them:
- * the rest of the screen stays, and says them unavailable. Any other answer follows the rule of
- * the reads (`readUnlessRefused`).
- */
-async function readIndicators({ revision }: GridAddress) {
-  return readUnlessRefused("getRemainingIndicators", [{ status: 404 }], () =>
-    serverClient().GET("/projects/{project_id}/remaining-indicators", {
-      params: {
-        path: { project_id: revision.projectId },
-        query: { revision_id: revision.revisionId },
-      },
-    }),
-  );
-}
-
-/**
- * The indicators of the remaining to commit, read and rendered on their own: the grid does not
- * wait for them, nor the address of a filter that changes the grid alone (#3630). `Streamed` shows
- * them: a boundary of suspense revealed would retain the transition of a filter until they were
- * read again. A refusal other than not found is thrown where they are shown, under the boundary,
- * after the shell is sent: the screen of failure says it, by the digest of the error.
- */
-async function indicatorsOf(at: GridAddress): Promise<ReactNode> {
-  const [indicators, currency] = await Promise.all([readIndicators(at), requestCurrency()]);
-  return <RemainingSummary indicators={indicators} currency={currency} />;
 }
 
 /**
@@ -266,7 +235,15 @@ export default async function RemainingPage({
   // The categories are read where the grid is entered alone — it is where a line is created —, as
   // soon as the structure says so. The indicators are not waited for: they stream in their own
   // boundary, so that a filter of the grid, which they do not take, arrives with the grid alone.
-  const indicators = startReading(indicatorsOf(at));
+  // Read anew once the writes of the grid answered (`ReadCardsAnew`, US-3920). A refusal other than
+  // not found is thrown where they are shown, under their boundary, after the shell is sent.
+  const cards: CardsSource = {
+    kind: "remaining",
+    projectId: revision.projectId,
+    revisionId: revision.revisionId,
+    scope: null,
+  };
+  const indicators = startReading(indicatorCards(cards));
   const grid = readGridScreen(at, {
     key: REMAINING_GRID.key,
     sortable: REMAINING_SORT_COLUMNS,
@@ -289,44 +266,50 @@ export default async function RemainingPage({
     // The banner and the grid compose the changes they make to the address: a revision chosen keeps
     // the sub-project filtered just before.
     <PendingAddress>
-      <ContextBanner
-        reading={screen.reading}
-        restricts={RESTRICTS}
-        breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
-        base={screen.base}
-      />
-      <Screen density={FUNCTION_DENSITY.remaining} fill>
-        <RemainingHeader
-          label={screen.label}
-          totals={screen.nodes.totals}
-          notStarted={notStarted}
-          progress={progressHref(at.pathname, searchQuery(search), !notStarted)}
-          kanban={functionHref(KANBAN, at.context)}
-          workload={onBasis(functionHref(WORKLOAD, at.context), "current_remaining")}
-          spending={onBasis(functionHref(SPENDING, at.context), "current_remaining")}
-          exchanges={
-            <ExchangesLink project={screen.reading.project} kind="remaining" context={at.context} />
-          }
+      <CardsReading>
+        <ContextBanner
+          reading={screen.reading}
+          restricts={RESTRICTS}
+          breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
+          base={screen.base}
         />
-        <Suspense fallback={<RemainingSummaryLoading />}>
-          <Streamed content={indicators} />
-        </Suspense>
-        <GridCard fill>
-          <RemainingGrid
-            nodes={screen.nodes}
-            structure={screen.structure}
-            structureVersion={screen.structureVersion}
-            filters={screen.filters}
-            editable={editable}
-            entry={entry}
-            subprojects={subprojects}
-            query={screen.query}
-            preferences={screen.preferences}
-            comparing={screen.base?.chosen !== undefined}
-            treeFilters={<TreeFilters breakdown={screen.breakdown} />}
+        <Screen density={FUNCTION_DENSITY.remaining} fill>
+          <RemainingHeader
+            label={screen.label}
+            totals={screen.nodes.totals}
+            notStarted={notStarted}
+            progress={progressHref(at.pathname, searchQuery(search), !notStarted)}
+            kanban={functionHref(KANBAN, at.context)}
+            workload={onBasis(functionHref(WORKLOAD, at.context), "current_remaining")}
+            spending={onBasis(functionHref(SPENDING, at.context), "current_remaining")}
+            exchanges={
+              <ExchangesLink
+                project={screen.reading.project}
+                kind="remaining"
+                context={at.context}
+              />
+            }
           />
-        </GridCard>
-      </Screen>
+          <Suspense fallback={<RemainingSummaryLoading />}>
+            <ReadCardsAnew content={indicators} source={cards} />
+          </Suspense>
+          <GridCard fill>
+            <RemainingGrid
+              nodes={screen.nodes}
+              structure={screen.structure}
+              structureVersion={screen.structureVersion}
+              filters={screen.filters}
+              editable={editable}
+              entry={entry}
+              subprojects={subprojects}
+              query={screen.query}
+              preferences={screen.preferences}
+              comparing={screen.base?.chosen !== undefined}
+              treeFilters={<TreeFilters breakdown={screen.breakdown} />}
+            />
+          </GridCard>
+        </Screen>
+      </CardsReading>
     </PendingAddress>
   );
 }

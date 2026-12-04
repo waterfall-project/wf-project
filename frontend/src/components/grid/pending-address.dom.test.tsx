@@ -1,19 +1,24 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { useOptimistic, useState, useTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { gestureBegun, holdNavigation } from "@/navigation/held-writes";
+import { pick } from "@/test/check-menu";
 import { example, fakeClient } from "@/test/fixtures";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
+import { ListPages } from "./list-pages";
 import type { NodeList, NodeSortColumn } from "./nodes";
-import { usePendingAddress } from "./pending-address";
+import { PendingAddress, usePendingAddress } from "./pending-address";
 import type { GridQuery } from "./query";
+import { ValuesFilter } from "./values-filter";
 
 // The server of Next, as far as the grid needs it: the fake back behind serverClient, which the
 // server action recording the settings calls; the router, whose address a sort or a search
@@ -116,6 +121,298 @@ describe("the navigation a request makes", () => {
     await userEvent.click(screen.getByRole("button", { name: "ask" }));
     expect(router.replace).toHaveBeenCalledWith("/k?x=1", { scroll: false });
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("the navigations held while a write of the screen answers (FGR-04)", () => {
+  // The write of each test, released once it is over: one a failed test left would hold the next.
+  let release: () => void = () => undefined;
+  afterEach(() => {
+    release();
+  });
+
+  /** A write of the screen under way, held as the screen holds its writes, and its answer. */
+  function written(): (applied: boolean) => Promise<void> {
+    let answer: (applied: boolean) => void = () => undefined;
+    gestureBegun();
+    release = holdNavigation(
+      new Promise<boolean>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    return async (applied) => {
+      await act(async () => {
+        answer(applied);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+  }
+
+  /** A filter of two values, each pressed shown chosen until the server answers for it. */
+  function Choices() {
+    const { request } = usePendingAddress();
+    const [chosen, choose] = useOptimistic<readonly string[]>([]);
+    const [, startTransition] = useTransition();
+    const press = (name: string) => {
+      startTransition(() => {
+        choose((before) => [...before, name]);
+        request((query) => {
+          const next = new URLSearchParams(query);
+          next.set(name, "1");
+          return `/k?${next.toString()}`;
+        });
+      });
+    };
+    return (
+      <>
+        {["x", "y"].map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={chosen.includes(name)}
+            onClick={() => {
+              press(name);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </>
+    );
+  }
+
+  /** The filter, at an address; and how to show it at another. */
+  function choicesAt(search: string) {
+    page.search = search;
+    const rendered = render(
+      <PendingAddress>
+        <Choices />
+      </PendingAddress>,
+    );
+    return {
+      showAt: (next: string) => {
+        page.search = next;
+        rendered.rerender(
+          <PendingAddress>
+            <Choices />
+          </PendingAddress>,
+        );
+      },
+      unmount: rendered.unmount,
+    };
+  }
+
+  it("leaves in the order asked once the write is applied, each composed on the one before, the choices shown meanwhile [US-3900]", async () => {
+    const answer = written();
+    choicesAt("");
+    await userEvent.click(screen.getByRole("button", { name: "x" }));
+    await userEvent.click(screen.getByRole("button", { name: "y" }));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "x" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "y" })).toHaveAttribute("aria-pressed", "true");
+    await answer(true);
+    expect(router.push.mock.calls).toEqual([
+      ["/k?x=1", { scroll: false }],
+      ["/k?x=1&y=1", { scroll: false }],
+    ]);
+  });
+
+  it("does not leave once « Précédent » showed another address meanwhile [US-3900]", async () => {
+    // The address is changed here at once, as « Précédent » ends; the router of Next 16.4 keeps the
+    // screen left shown while the navigation it awaits in a transition (`startTransition(async …)`)
+    // is held, and shows the entry traversed to only once it settles. This test proves the guard
+    // on the address shown, not that order, which no path of the browser plays.
+    const answer = written();
+    const { showAt } = choicesAt("old=1");
+    await userEvent.click(screen.getByRole("button", { name: "x" }));
+    showAt("");
+    await answer(true);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("does not leave once its screen is gone [US-3900]", async () => {
+    const answer = written();
+    const { unmount } = choicesAt("");
+    await userEvent.click(screen.getByRole("button", { name: "x" }));
+    unmount();
+    await answer(true);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("leaves once the part that asked it is gone, the screen still there [US-3900]", async () => {
+    const answer = written();
+    page.search = "";
+    /** The filter in a menu that closes as a value is chosen, the screen sharing the address. */
+    function Menu() {
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <div
+          onClickCapture={() => {
+            queueMicrotask(() => {
+              setOpen(false);
+            });
+          }}
+        >
+          <Choices />
+        </div>
+      ) : (
+        <p>closed</p>
+      );
+    }
+    render(
+      <PendingAddress>
+        <Menu />
+      </PendingAddress>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "x" }));
+    expect(screen.getByText("closed")).toBeVisible();
+    await answer(true);
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/k?x=1", { scroll: false });
+  });
+
+  it("keeps an entry typed while the search sent is held, once the search leaves and arrives [US-3900]", async () => {
+    const answer = written();
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    await userEvent.type(field(), "ue");
+    expect(router.push).not.toHaveBeenCalled();
+    await answer(true);
+    expect(lastAsked()).toEqual({ search: "rev" });
+    showAt("search=rev");
+    expect(field()).toHaveValue("revue");
+  });
+
+  it("keeps an entry typed while a sort is held behind the search sent, once both arrive [US-3900]", async () => {
+    const answer = written();
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    await userEvent.click(
+      within(screen.getByRole("columnheader", { name: /réf\./ })).getByRole("button"),
+    );
+    await userEvent.type(field(), "ue");
+    await answer(true);
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(lastAsked()).toEqual({ search: "rev", sort_by: "base_amount", sort_order: "asc" });
+    showAt(new URLSearchParams(lastAsked()).toString());
+    expect(field()).toHaveValue("revue");
+  });
+
+  it("keeps nothing asked of a search held and refused: an entry typed meanwhile is forgotten once the address changes otherwise [US-3900]", async () => {
+    const answer = written();
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    await userEvent.type(field(), "ue");
+    await answer(false);
+    expect(router.push).not.toHaveBeenCalled();
+    // « Suivant » to an address of that same search, which no navigation of the screen brought:
+    // it shows its own search, not the entry.
+    showAt("search=rev");
+    expect(field()).toHaveValue("rev");
+  });
+
+  it.each([
+    {
+      gesture: "a filter",
+      control: () => (
+        <ValuesFilter
+          name="states"
+          label="État"
+          every="Tous les états"
+          values={["identified", "closed"].map((state) => ({ value: state, text: state }))}
+          chosen={[]}
+          exhaustive
+        />
+      ),
+      make: () => pick("État", "closed"),
+      asked: "/projects/p/revisions/r?states=closed",
+    },
+    {
+      gesture: "a change of page",
+      control: () => (
+        <ListPages
+          list={{ page: "offset", size: "limit", reads: ["offset", "limit"] }}
+          title="Lignes"
+          page={{ offset: 0, limit: 50, total: 120 }}
+          shown={50}
+        />
+      ),
+      make: () => userEvent.click(screen.getByRole("link", { name: "Suivant, Lignes" })),
+      asked: "/projects/p/revisions/r?offset=50",
+    },
+  ])(
+    "waits for the write under way before $gesture navigates [US-3900]",
+    async ({ control, make, asked }) => {
+      const answer = written();
+      page.search = "";
+      render(
+        <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+          <PendingAddress>{control()}</PendingAddress>
+        </NextIntlClientProvider>,
+      );
+      await make();
+      expect(router.push).not.toHaveBeenCalled();
+      await answer(true);
+      expect(router.push).toHaveBeenCalledExactlyOnceWith(asked, { scroll: false });
+    },
+  );
+
+  it("leaves the next navigation held when the one before threw as it left, and forgets the hold [US-3900b, #5594]", async () => {
+    // `router.push` can throw (an address Next refuses): the navigation held fails, the one asked
+    // after it is judged alone, and the hold is cleared, so that the next click goes at once.
+    const answer = written();
+    const failures: unknown[] = [];
+    const catcher = (event: PromiseRejectionEvent | ErrorEvent) => {
+      failures.push(event);
+      event.preventDefault();
+    };
+    window.addEventListener("error", catcher);
+    window.addEventListener("unhandledrejection", catcher);
+    try {
+      router.push.mockImplementationOnce(() => {
+        throw new Error("refused");
+      });
+      choicesAt("");
+      await userEvent.click(screen.getByRole("button", { name: "x" }));
+      await userEvent.click(screen.getByRole("button", { name: "y" }));
+      await answer(true);
+      expect(failures).toHaveLength(1);
+      expect(router.push).toHaveBeenCalledTimes(2);
+      expect(router.push).toHaveBeenLastCalledWith("/k?x=1&y=1", { scroll: false });
+      router.push.mockClear();
+      gestureBegun();
+      await userEvent.click(screen.getByRole("button", { name: "x" }));
+      expect(router.push).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("error", catcher);
+      window.removeEventListener("unhandledrejection", catcher);
+    }
+  });
+
+  it("keeps an entry typed after a navigation under way, while the next is held behind a write [US-3900b, #5594]", async () => {
+    // A search that left (a navigation under way, none held), then a write begins and a sort is
+    // held: the sort goes into the streak of the search, so the entry typed once the search was
+    // sent survives the arrival of the address the sort brings.
+    const showAt = renderAt("");
+    await userEvent.type(field(), "rev{Enter}");
+    expect(lastAsked()).toEqual({ search: "rev" });
+    const answer = written();
+    await userEvent.click(
+      within(screen.getByRole("columnheader", { name: /réf\./ })).getByRole("button"),
+    );
+    await userEvent.type(field(), "ue");
+    expect(router.push).toHaveBeenCalledTimes(1);
+    await answer(true);
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(lastAsked()).toEqual({ search: "rev", sort_by: "base_amount", sort_order: "asc" });
+    showAt(new URLSearchParams(lastAsked()).toString());
+    expect(field()).toHaveValue("revue");
+  });
+
+  it("goes at once when no write is under way [US-3900]", async () => {
+    gestureBegun();
+    choicesAt("");
+    await userEvent.click(screen.getByRole("button", { name: "x" }));
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/k?x=1", { scroll: false });
   });
 });
 

@@ -626,11 +626,29 @@ dans le panneau des tâches de la coquille, qui survit à l'écran — une règl
 qu'une écriture à juger une à une. Le clic se juge par son geste, qui commence quand le pointeur
 descend ou qu'une touche est pressée : il attend les écritures encore en cours et celles parties
 depuis le début du geste, même déjà répondues — la cellule validée quand le pointeur descend sur le
-lien, dont la session perdue répond avant le clic, retient ce clic. Seul le dernier clic retenu est
-refait ; un écran quitté libère ses écritures, qui ne retiennent rien de l'écran suivant. Ne sont
-pas retenus : une navigation programmatique (`router.push`), « Précédent » et « Suivant » du
-navigateur, un lien qui ouvre ailleurs — autre onglet, touche de modification, téléchargement, autre
-site. « Précédent » et « Suivant » changent l'adresse aussitôt, mais depuis Next 16.4 le routeur ne
+lien, dont la session perdue répond avant le clic, retient ce clic. Seul le dernier clic retenu sur
+un lien est refait ; un écran quitté libère ses écritures, qui ne retiennent rien de l'écran suivant.
+Les navigations que l'écran demande lui-même — tri, recherche, filtre, page, par `request` de
+`usePendingAddress` (`components/grid/pending-address.tsx`) — sont retenues de même, par le même
+jugement du geste (`heldClick`, US-3900, FGR-04) : une cellule validée quand le pointeur descend sur
+l'en-tête d'un tri, la page n'est lue triée qu'une fois l'écriture répondue, la ligne relue portant la
+version qu'elle lui a donnée. Toutes celles retenues partent, dans l'ordre demandé, chacune composée
+sur la précédente ; aucune ne part si l'adresse a changé autrement que par elles — « Précédent » —, ni
+si l'écran qui partage l'adresse (`PendingAddress`) est parti — le menu ou le dialogue qui l'a
+demandée peut l'être. L'adresse n'est tenue pour demandée qu'au départ réel (`ask`) : une navigation
+retenue puis refusée ne laisse rien de demandé, et la barre des filtres ne montre aucun filtre
+qu'aucune lecture n'a suivi ; une saisie faite pendant qu'elle est retenue la compte en route, et
+survit à son arrivée (`useDatedState`). Son attente est aussi une `startTransition(async …)` : vis-à-vis
+de « Précédent », elle se comporte comme l'écriture attendue d'un clic (ci-dessous). Ne sont pas
+retenus : une navigation programmatique hors de `request` (`router.push` direct), « Précédent » et
+« Suivant » du navigateur, un lien qui ouvre ailleurs — autre onglet, touche de modification,
+téléchargement, autre site. L'onglet fermé ou rechargé n'est pas une navigation du front : tant
+qu'une écriture est en cours — une cellule encore en file derrière l'écriture de sa ligne comprise —,
+le navigateur demande de le confirmer, par sa propre invite (`beforeunload`, US-3900, FGR-08). Un seul
+écouteur pour la page, posé par la coquille (`useNavigationHold`) qui suit `writesHeld` et
+`onWritesHeld` de `held-writes.ts`, et seulement pendant qu'une écriture est en cours : une page qui
+écoute `beforeunload` est tenue hors du cache de l'historique par certains navigateurs ; une écriture
+libérée — son écran parti — ne la retient pas. « Précédent » et « Suivant » changent l'adresse aussitôt, mais depuis Next 16.4 le routeur ne
 montre l'entrée retrouvée qu'une fois répondue l'action en cours (vercel/next.js#99612, entrée de la
 16.4.0) : `runAction` (`next/dist/client/components/app-router-instance.js`) applique désormais
 l'état de la traversée dans la transition qu'ouvre `traverse`, où la 16.3 l'appliquait une
@@ -1091,6 +1109,21 @@ la page jusqu'à la grille, et les totaux restent dans la fenêtre une fois cell
 (#1252). _Contrôle_ : la revue ; `src/components/figures-card.dom.test.tsx`,
 `e2e/accessibility.spec.ts`.
 
+Les cartes du devis et du reste à engager suivent les saisies de leur grille sans que la page se
+relise (US-3920, FCO-01) : la page pose `CardsReading` autour de ses cartes et de sa grille ; une
+fois toutes les écritures de la grille répondues, et l'une au moins faite — la condition de
+`retotal` —, la grille le dit (`useAskCards`, depuis `useCellWrites`), et les cartes
+(`ReadCardsAnew`) se remplacent par le rendu d'une action serveur, `readIndicatorCards`, qui lit
+`getEstimateIndicators` ou `getRemainingIndicators` et rend les cartes comme la page
+(`indicatorCards`, `src/components/indicator-cards.tsx`) ; le curseur et les saisies en route
+restent. Ces cartes tiennent tant que la page montre la lecture sur laquelle elles ont été demandées
+(`anew` de `Streamed`) ; une action rejetée laisse les cartes telles qu'elles étaient, sans trace :
+ce silence est voulu — la saisie suivante les redemande, et les écritures disent elles-mêmes leur
+issue, que les cartes n'ont pas à répéter. Une grille comparée relit son écran entier
+(`router.refresh`), cartes comprises, et ne demande rien de plus. _Contrôle_ :
+`src/components/grid/cards-reading.dom.test.tsx`, `src/api/actions/indicator-cards.test.tsx`,
+`e2e/remaining.spec.ts` contre le service.
+
 ### Les grilles
 
 L'arbre de l'organisation a une colonne « N° » pour un compte qui le modifie : le numéro d'un nœud est sa place parmi les nœuds montrés, que l'écran fournit par `rowNumber` puisque l'API n'en numérote aucun ; c'est la poignée du glisser-déposer (US-3710).
@@ -1413,13 +1446,20 @@ numérotation de toute la structure (`resolveRowNumber`, US-0650), la saisie en 
 numéro qu'aucune tâche ne porte — une ligne de devis, ou aucun nœud (404) — laisse la saisie
 ouverte, qui le dit, sans rien envoyer ; un serveur qui n'a pu répondre aussi, en disant de valider
 à nouveau. Quittée par un clic ailleurs pendant la demande, la saisie se valide à la réponse, ou
-s'abandonne. Un refus du serveur se dit à la cellule par son code — une boucle de liaisons, avec les
-tâches qu'elle traverse (`cycle`, `problemDetails`), une liaison entre une récapitulative et sa
-subordonnée, un projet qui dépasserait quinze ans —, et les lignes écrites, avec les tâches que le
-serveur redate, prennent la place des lignes lues, le Gantt suivant ; le front ne date rien. La
-validation de la dernière cellule saisissable d'une ligne place le curseur sur la ligne suivante, à
-la cellule d'où la ligne a été commencée. Toute écriture de cellule, de toute grille, dit un refus
-par champ par le motif de son champ (`byField` de `cell-writes.ts`, #817.1) ; seul un refus de la
+s'abandonne — l'abandon d'une saisie quittée au clic, quelle qu'en soit la raison, est noté dans
+l'historique des messages, avec le texte tapé et pourquoi il n'a pas été gardé (#4438). Une saisie quittée au clic pendant que la grille est relue,
+après une écriture perdue une fois partie — son champ ne peut pas rester ouvert —, est gardée puis
+envoyée au retour de la relecture (`keptWhileReading` de `grid-keyboard.ts`, #5607) ; si sa ligne a
+disparu entre-temps, ou si la grille se démonte, la valeur est perdue et son abandon est noté
+(`rowGone`, ou `gridClosed` si c'est la grille qui se ferme). L'Entrée d'une composition (`isComposing`) ne valide ni un champ ni le sélecteur à
+recherche d'un choix (#5608). Un refus du
+serveur se dit à la cellule par son code — une boucle de liaisons, avec les tâches qu'elle traverse
+(`cycle`, `problemDetails`), une liaison entre une récapitulative et sa subordonnée, un projet qui
+dépasserait quinze ans —, et les lignes écrites, avec les tâches que le serveur redate, prennent la
+place des lignes lues, le Gantt suivant ; le front ne date rien. La validation de la dernière
+cellule saisissable d'une ligne place le curseur sur la ligne suivante, à la cellule d'où la ligne a
+été commencée. Toute écriture de cellule, de toute grille, dit un refus par champ par le motif de
+son champ (`byField` de `cell-writes.ts`, #817.1) ; seul un refus de la
 valeur (422) marque la cellule, l'API hors d'atteinte, une version périmée ou une session perdue ne
 disant rien de ce qui a été saisi (#819.2) ; une valeur que la ligne répondue porte déjà n'écrit
 rien, faute de quoi le corps ne porterait que la version (#819.8), et lève le refus de sa cellule,
@@ -2575,10 +2615,14 @@ révision, par compte et par session de connexion, jamais une pile dans le navig
 le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison à lire. Une annulation
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
-la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. L'action lit la
-page à nouveau une fois le serveur répondu — les lignes rendues, créées ou supprimées, sont celles du
-serveur — et la version que la structure a atteinte (`written.structure_lock_version`) est dite au
-compte pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
+la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
+lit la page à nouveau une fois le serveur répondu (`router.refresh()` dans une transition) — les
+lignes rendues, créées ou supprimées, sont celles du serveur —, et l'annulation reste comptée
+jusqu'à ce que l'arbre relu soit montré, non jusqu'à la réponse de l'action : un geste lancé entre
+les deux partirait des voisines d'avant (US-3910). Un état posé dans la transition de la relecture,
+que React engage avec l'arbre relu, lève le compte, que la relecture change quelque chose ou non ;
+et la version que la structure a atteinte (`written.structure_lock_version`) est dite au compte
+pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
 (`grid.undo.done.undo` et `grid.undo.done.redo` : « Modification annulée. 3 modifications restent à
 annuler. »). Un refus se dit comme tout refus, par `OutcomeNotice` au-dessus de la grille,
 sa phrase tirée du catalogue d'après son code et ses paramètres : `UNDO_CONFLICT` nomme l'objet repris
@@ -2639,10 +2683,13 @@ ne montre plus l'une de ses extrémités — un filtre, un pliage — la lève. 
 une extrémité de la sélection, son parent par exemple, la lève donc, sans le dire ; plier des lignes
 sous la sélection, ses extrémités restant montrées, la garde. La cellule active suit aussi la ligne
 qu'un geste a déplacée, sélectionnée ou non (`RowCommands.moved`), à l'arrivée de la relecture, qui
-lui rend le focus s'il était dans la grille. Chaque ligne dit si elle l'est (`aria-selected`), la
-grille qu'elle en prend plusieurs (`aria-multiselectable`), un statut combien — les lignes montrées
-: les subordonnées pliées sous une récapitulative sélectionnée la suivent sans être comptées. Une
-cellule calculée sélectionnée garde son ombre. Un geste de déplacement porte sur la sélection quand
+lui rend le focus s'il était dans la grille ; et, sans geste — une annulation, l'écriture d'un autre
+relue —, la ligne de la cellule focalisée que la relecture déplace : le focus suit sa ligne, rendue
+par sa clé, et les touches, qui agissent sur la cellule active, porteraient sinon sur la ligne venue
+à son ancien rang (#5605). Chaque ligne dit si elle l'est (`aria-selected`), la grille qu'elle en
+prend plusieurs (`aria-multiselectable`), un statut combien — les lignes montrées : les subordonnées
+pliées sous une récapitulative sélectionnée la suivent sans être comptées. Une cellule calculée
+sélectionnée garde son ombre. Un geste de déplacement porte sur la sélection quand
 la ligne d'où il part en est, sur cette ligne seule sinon, et sur les nœuds qui portent les autres
 (`topsOf`) : une récapitulative emporte ses subordonnées. La suppression ne porte que sur une ligne
 seule.
@@ -2707,7 +2754,11 @@ outre la grille, le focus rendu à la grille si la relecture retire la cellule q
 suppression d'une récapitulative est confirmée, celle d'une feuille ou d'une ligne ne l'est pas, et
 le focus revient alors à la cellule active de la grille. La grille est relue après une écriture, la
 lecture du serveur faisant foi pour les numéros et les niveaux (#1160), et la version que la
-structure a atteinte est dite à la grille, que porte le collage suivant. Les gestes de tâche du
+structure a atteinte est dite à la grille, que porte le collage suivant. Avant la relecture, la
+réponse d'un déplacement — menu, touches ou dépôt — s'applique aux lignes comme celle d'un sous-menu
+(`applies` d'une écriture du moteur, `applied` de la grille) : les nœuds déplacés, les frères
+décalés et les ancêtres prennent la version répondue, et une cellule saisie avant la relecture part
+avec elle (US-3910) ; l'ordre et les anciens ancêtres attendent la relecture. Les gestes de tâche du
 devis exigent `edit_planning` (`tasksEditable` de `estimate-grid.tsx`) en plus de `edit_estimate` :
 créer ou supprimer une tâche écrit le planning, et un chiffreur qui ne peut que saisir le devis n'en
 crée pas. Un refus — tâche terminée, par exemple — est dit au-dessus de la grille en nommant la
@@ -6233,7 +6284,8 @@ arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois
 aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
 deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
 `frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
-que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent), échoue
+que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent, hors un
+module d'actions serveur, `"use server"`, dont le navigateur ne reçoit que des références), échoue
 sur une clé dont l'espace n'est pas écrit et sur une liste `CLIENT_NAMESPACES` qui n'est pas ce
 recensement.
 
