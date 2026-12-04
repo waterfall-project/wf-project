@@ -595,9 +595,13 @@ RiskOccurrenceReport:
         main structure and completed whatever their state (`kept`), which `completed_tasks` also
         names when they are not completed yet —, then the provision line removed (`removed`).
         The occurrence places nothing under the task that carried the provision line
-        (WF-RIS-0060; author's decision of 2026-11-21), and does not name the other tasks of the
-        main structure whose calculated dates the scheduling engine changes: the grid of the own
-        estimate, up to date, shows the planning the occurrence leaves (#4133, #4134).
+        (WF-RIS-0060; author's decision of 2026-11-21). Provisional rule of EP-08, as long as
+        the occurrence grafts the own estimate (US-3100): each other task of the main structure
+        whose calculated dates the graft changes is one more `updated` difference, in the order
+        of the plan, `fields` naming its dates by the columns of the grid (`start`, `finish`, in
+        the order of `NodeColumn`): the dates are those the scheduling engine gives, replayed
+        once on the structure the occurrence leaves, the very pass that judges the grounds for
+        refusal (#4134).
       items: { $ref: exchanges.yaml#/ImportDifference }
     completed_tasks:
       type: array
@@ -648,7 +652,9 @@ RiskOccurrenceReport:
         The grounds that refuse the whole occurrence, each with the parameters it carries when
         the background task fails (`ReportRefusal`) — such as `TASK_WITHOUT_WORKING_HOURS`, a
         merged task one of whose labour lines has a role without any working hour in the week
-        (WF-PLA-0010). Empty when the occurrence applies.
+        (WF-PLA-0010). Empty when the occurrence applies. The refusals of the engine on the lines
+        the occurrence designates (`HOURLY_RATE_MISSING`, `VALUE_OUT_OF_RANGE`) are judged only
+        when no task is without a working hour: the first refusal fixed, the report may name more.
       items: { $ref: exchanges.yaml#/ReportRefusal }
     own_estimate_past_planning_start_on:
       anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]

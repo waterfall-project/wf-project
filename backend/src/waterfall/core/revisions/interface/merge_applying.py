@@ -57,7 +57,6 @@ from waterfall.core.revisions.interface.marking import (
 )
 from waterfall.core.revisions.interface.merging import (
     MergeJudged,
-    MergePart,
     merge_parts,
     merging_of,
 )
@@ -86,7 +85,7 @@ from waterfall.platform.errors import (
 from waterfall.platform.tasks import PROJECT, submit
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from sqlalchemy.orm import Session
 
@@ -254,15 +253,14 @@ def refuse_by_report(merging: StructureMerging) -> None:
     Judged before anything is written, on the structures the report reads: the task fails with
     it, as an import refused does (``BackgroundTask.problem``, WF-PLA-0170, WF-PLA-0030).
     """
-    refuse_by_parts(merge_parts(merging))
+    refuse_by_parts(merge_parts(merging).refusals)
 
 
-def refuse_by_parts(found: MergePart) -> None:
-    """Refuse a merge by the first reason of the report already read of it (422); see above.
+def refuse_by_parts(refusals: Sequence[Mapping[str, object]]) -> None:
+    """Refuse a merge by the first of the refusals already read of it (422); see above.
 
     For the caller that needs more of the report than its refusals, and reads it once.
     """
-    refusals = found.refusals
     if refusals:
         first = refusals[0]
         params = cast("Mapping[str, Any]", first["params"])

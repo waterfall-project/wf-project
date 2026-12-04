@@ -52,7 +52,6 @@ from waterfall.core.projects.interface import (
     require_project_manager,
 )
 from waterfall.core.revisions.interface import (
-    MergePart,
     aimed_structure,
     consume_own_estimate,
     differential_base,
@@ -300,7 +299,7 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
         msg = "an identified risk bears its provision line in the main structure"
         raise ValueError(msg)
     judged = judge_occurrence(session, evaluation, main, act)
-    refuse_by_parts(MergePart(refusals=judged.refusals))
+    refuse_by_parts(judged.refusals)
     merging = occurrence_merging(session, evaluation, main, act)
     own = evaluation.structure_id
     cost = recorded_severity(evaluation)

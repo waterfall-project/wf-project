@@ -266,7 +266,9 @@ def engine_refusals(
     in the middle of the merge. Every line is judged, each refusal reported. Nothing for
     an amendment, whose columns are written by ``_designated``, which refuses nothing; nor for a
     line that changes nothing that prices it. The wait for a lock the write takes is bounded
-    (``REPORT_WAIT``): the report is a read.
+    (``REPORT_WAIT``), in the report, a read, and in the application as well, which judges again
+    before it writes (``judge_occurrence``): a lock not obtained in time fails the task (503),
+    nothing written.
     """
     if merging.mode != OCCURRENCE_MERGE:
         return []

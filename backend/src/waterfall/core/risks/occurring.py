@@ -21,10 +21,10 @@ adds, modifies and abandons against its base, each as an ``ImportDifference``, a
 refuse it; the provision line is removed. It is judged in the current revision; without one, in the
 revision the occurrence would open (``creates_current_revision``, #790), a copy of the last marked
 one, its own estimate recomposed and updated there, in a savepoint rolled back, which holds the lock
-of the project no longer than ``REPORT_HOLD`` (503 beyond). The counters read are those of the main
-structure of the revision the risk is read in — the current one, or the last marked one — and of
-the risk, which the confirmation sends back; the provision removed is the amount of the line, the
-severity weighted by the probability.
+of the project no longer than ``REPORT_HOLD`` (503 beyond; up to twice that, see
+``_bounded_hold``). The counters read are those of the main structure of the revision the risk is
+read in — the current one, or the last marked one — and of the risk, which the confirmation sends
+back; the provision removed is the amount of the line, the severity weighted by the probability.
 
 Its form is that of the report of a merge (EP-30, "La survenance"; US-3100/L2): beside the
 differences — the provision line removed last —, the tasks it abandons and completes
@@ -109,7 +109,8 @@ NOUGHT = Decimal(0)
 REFERENCE_DESIGNATED = "reference_revision_designated"
 DECLARE_OCCURRENCE = "declare_occurrence"
 # How long the report of an occurrence that opens the revision holds the lock of the project, a
-# read, which a writer of the project waits for: beyond, it is refused (503). Ten seconds, the
+# read, which a writer of the project waits for: beyond, it is refused (503); the hold may reach
+# twice this bound (``_bounded_hold``). Ten seconds, the
 # opening of a revision the measure keeps under (#4693: the copy of the project of the witness
 # lasts about 18 s, so such a project without a current revision is always refused here); a larger
 # project is reported once a revision is opened, without this copy.
@@ -422,12 +423,14 @@ def _judged_in_opening(
 
     The locks are those of the application, in its order, released with the savepoint. A read
     that holds the lock of the project for the copy of a revision: each lock is waited for no
-    longer than ``REPORT_WAIT``, and the work holds them no longer than ``REPORT_HOLD``
-    (``_bounded_hold``), 503 beyond, so that a writer of the project waits for the report a bounded
-    time. Both bounds are set in the savepoint, local to the transaction: its rollback lifts them,
-    and the rest of the request waits as it did. The facts of the project are read again under its
-    lock: a current revision born since the read gives ``None`` when ``recheck``, which
-    ``report_occurrence`` judges again; otherwise the opening refuses it.
+    longer than ``REPORT_WAIT`` (five seconds, which the deadline of ``REPORT_HOLD`` counts too:
+    the wait for the lock of the project is inside the block), and the work holds them no longer
+    than ``REPORT_HOLD`` (``_bounded_hold``, up to twice that), 503 beyond, so that a writer of
+    the project waits for the report a bounded time. Both bounds are set in the savepoint, local to
+    the transaction: its rollback lifts them, and the rest of the request waits as it did. The
+    facts of the project are read again under its lock: a current revision born since the read
+    gives ``None`` when ``recheck``, which ``report_occurrence`` judges again; otherwise the
+    opening refuses it.
     """
     line = marked.provision_node_id
     if line is None:
@@ -482,8 +485,10 @@ def _bounded_hold(session: Session, held: timedelta) -> Generator[None]:
 
     Each statement is cut at ``held`` (``statement_timeout``, local to the transaction, set where
     the block opens: in a savepoint, its rollback lifts it), and none starts once ``held`` has
-    passed since the block opened: the block holds its locks ``held``, give or take one statement
-    and the computation between two. Beyond, the database not letting the read through in time,
+    passed since the block opened. The two checks are independent, the timeout being fixed at the
+    opening and not set again to the time left: a statement started just before the deadline may
+    last ``held`` more, so the block holds its locks up to twice ``held``, and the computation
+    between two statements comes on top. Beyond, the database not letting the read through in time,
     ``COMPONENT_UNAVAILABLE``, as for a lock not obtained (``bound_lock_waits``). The check is
     removed before the block is left, so that the rollback of the savepoint always passes.
     """
