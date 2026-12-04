@@ -2481,26 +2481,21 @@ le bloc se lit à l'événement `paste`, écouté sur le document — le navigat
 laissé le curseur, la cellule est celle qui a le focus dans la grille, et une saisie en cours garde
 le collage pour son champ —, jamais par `navigator.clipboard`, qui demande une permission ; en
 valeurs séparées par des tabulations, une cellule entre guillemets gardant ses tabulations et ses
-fins de ligne (`readBlock`). Le serveur remplit, à partir de la colonne visée, les colonnes de la
-facette du nœud visé dans l'ordre de `NodeColumn`, sans connaître celles que la grille montre (#200)
-: le front mesure donc le bloc sur ces colonnes-là (`GridPaste.span`, `pasteSpan`, #223), et refuse
-aussitôt, sans rien demander, un bloc plus large qu'elles à partir de la cellule — comme le serveur
-le refuserait (`PASTE_TOO_WIDE`) — et un bloc dont la portée, de la colonne visée à la dernière
-colonne remplie dans cet ordre, atteint une colonne que la grille ne montre pas, masquée ou absente
-de sa configuration, qu'il nomme — par son en-tête, ou par son libellé du catalogue
-(`enums.NodeColumn`) ; il refuse de même un bloc dont une ligne ne tomberait pas sur celle que le
-serveur écrit : le serveur remplit les lignes du plan sous la ligne visée, que la grille connaît par
-leur numéro dans toute la structure (`row_number`), non les lignes affichées après elle. Une seule
-garde compare, de la cible à la dernière ligne du bloc, le numéro de chaque ligne affichée à celui
-qu'elle aurait dans l'ordre du plan (sur un différentiel, le serveur saute les nœuds que l'avenant
-retire et remplit les suivants : la garde ne compte ni leur rang ni leur ligne, comme l'aperçu,
-#1278) — une grille qui colle lit tous les genres de nœud, et ses numéros se suivent — ; pliée
-(`fold.tsx`), déplacée par un tri, ou cachée par la recherche ou un filtre, la cause dite est celle que
-l'utilisateur lève d'abord (L40, #527) ; un bloc plus haut que les lignes montrées n'est plus refusé :
-ses lignes au-delà du dernier nœud de la structure créent des tâches (voir plus bas). Sinon
-`previewPaste` rend le plan, que montre une boîte de dialogue de shadcn (`PasteDialog`,
+fins de ligne (`readBlock`). Le serveur remplit, à partir de la colonne visée, les colonnes de la facette du nœud visé, et les
+lignes du plan sous la ligne visée : le front ne juge ni les unes ni les autres, il dit au service ce
+que la grille montre (`pasteShown`, US-3950), et le service juge. Le corps de l'aperçu porte la
+grille (`grid`), les colonnes montrées dans leur ordre (`shown_columns`), les lignes montrées à
+partir de la cible (`target_rows`) — une ligne que l'avenant retire y est listée, mais ne compte pas
+dans la hauteur du bloc, le service sautant ces nœuds (#5633) — et `partial_reading` : vrai quand la
+grille ne montre pas toute la structure — un tri, une recherche, un filtre, ou un repli qui cache la
+fin de la structure, la dernière ligne de la réponse n'étant pas montrée (`useGridPaste`) ; un repli
+au-dessus de la fin la laisse à l'écran, et la lecture entière. Sous une lecture entière, un bloc
+plus haut que les lignes montrées crée les lignes en trop ; sous une lecture partielle, le service
+refuse ces lignes une à une (`PASTE_ROW_NOT_SHOWN`), ne pouvant dire si des lignes cachées suivent.
+Le front ne refuse donc rien avant de demander : `previewPaste` rend le plan, que montre une boîte
+de dialogue de shadcn (`PasteDialog`,
 `ui/dialog.tsx`), dans une seule région annoncée — combien de lignes seront écrites, combien de tâches seront créées (`created`, quand il y en a),
-chaque ligne refusée par sa place dans le bloc, ses cellules telles que copiées et son motif, une ligne refusée
+le rapprochement des colonnes du bloc avec celles de la grille, chaque ligne refusée par sa place dans le bloc, ses cellules telles que copiées et son motif — celui du code ou, pour une cellule non lue, celui de la saisie seul, avec l'exemple de la colonne (`params.motive`, `notANumberExample`) —, une ligne refusée
 pour plusieurs cellules comptée une fois —, et `applyPaste` l'applique sur confirmation, en une
 seule opération : les lignes valides sont écrites, les lignes refusées ne le sont pas (WF-IHM-0050,
 EP-14/L42q). Un plan qui refuse des lignes et en écrit d'autres le dit, et se confirme ; un plan qui
@@ -2535,11 +2530,7 @@ seule, ne prend aucun collage.
 **Le collage qui crée (planning, US-1450/L6, #2559).** Le service du planning crée une tâche pour
 chaque ligne du bloc qui tombe au-delà du dernier nœud de la structure : sœur de ce nœud, du genre
 du nœud visé, dans l'ordre du bloc, son libellé requis (la ligne sans libellé est refusée,
-`VALIDATION_FAILED` sur la colonne `label`). La garde locale ne compare donc plus le bloc à la
-hauteur de la grille : elle garde ses refus pour les colonnes masquées ou absentes, les lignes
-pliées, le tri, la recherche et le filtre — une lecture restreinte par la recherche ou un filtre
-refuse un bloc qui dépasse sa dernière ligne, le front ne pouvant dire si des lignes cachées la
-suivent. L'aperçu dit combien de tâches seront créées (`PastePlan.created`, comptées aussi parmi les
+`VALIDATION_FAILED` sur la colonne `label`). Le front ne compare donc plus le bloc à la hauteur de la grille : le service juge, d'après ce que la grille lui dit montrer. L'aperçu dit combien de tâches seront créées (`PastePlan.created`, comptées aussi parmi les
 lignes écrites, en une phrase de plus de la même région annoncée, `grid.paste.created`) ; la
 confirmation rend les tâches créées dans `nodes` (`PasteApplied`, `NodesWritten`), et la grille du
 planning, qui ne sait pas où ces lignes se rangent, lit sa page à nouveau quand le plan en créait
@@ -3078,7 +3069,7 @@ Une entrée (`Message`) garde :
 Ce qui l'alimente — l'issue de chaque commande, succès comme refus :
 
 - **les refus** : `OutcomeNotice`, pour chaque refus qu'il dit — les avis de la grille compris, qui
-  passent par lui —, `UnshownNotice` de la grille ; un refus dit hors d'un avis, par
+  passent par lui —, les avis de la grille ; un refus dit hors d'un avis, par
   `useNoteRefusal`, dans la phrase même qu'un avis lui donnerait : un refus dit aux champs d'un
   formulaire (`ReferenceForm`, la création d'un compte, d'un rôle, la liste des contributeurs, le
   découpage), la date refusée d'une restauration, le refus d'une écriture partie d'un écran quitté,

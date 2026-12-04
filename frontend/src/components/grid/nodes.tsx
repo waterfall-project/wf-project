@@ -532,29 +532,6 @@ export const NODE_COLUMNS = [
   "previous_reestimated_amount",
 ] as const satisfies readonly NodeColumn[];
 
-/** The columns of a task, from `label` to `work_breakdown`, as the contract ranges them. */
-const TASK_COLUMNS: readonly NodeColumn[] = NODE_COLUMNS.slice(
-  0,
-  NODE_COLUMNS.indexOf("work_breakdown") + 1,
-);
-
-/** The columns of a line of the estimate: `label`, then from `cost_category` to the last. */
-const LINE_COLUMNS: readonly NodeColumn[] = [
-  "label",
-  ...NODE_COLUMNS.slice(NODE_COLUMNS.indexOf("cost_category")),
-];
-
-/**
- * The columns a block pasted on a node fills, from a column (#200, #223): those of the facet of
- * the node, in the order of the contract, from that column on — whether the grid shows them or
- * not. None for a column out of the facet, which the contract does not range.
- */
-export function pasteSpan(node: GridNode, column: NodeColumn): readonly NodeColumn[] | undefined {
-  const facet = node.kind === "task" ? TASK_COLUMNS : LINE_COLUMNS;
-  const from = facet.indexOf(column);
-  return from < 0 ? undefined : facet.slice(from);
-}
-
 /**
  * The request of the preview of a block pasted on the cell of a node, in replacing — the one mode
  * served — (`PastePreview`, #3339): the grid that pastes, the language its cells are read in, the

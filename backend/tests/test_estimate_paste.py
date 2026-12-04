@@ -91,18 +91,28 @@ def material(costs: Costing, **line: Any) -> dict[str, Any]:
 
 
 def preview(
-    tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
+    tree: Tree,
+    target: dict[str, Any],
+    column: str,
+    rows: list[list[str]],
+    who: Person,
+    **shown: Any,
 ) -> Any:
     """Preview a block pasted on a cell of a node; give the answer."""
-    sent = block(tree, target["node_id"], column, rows)
+    sent = block(tree, target["node_id"], column, rows, **shown)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 
 def planned(
-    tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
+    tree: Tree,
+    target: dict[str, Any],
+    column: str,
+    rows: list[list[str]],
+    who: Person,
+    **shown: Any,
 ) -> dict[str, Any]:
     """Preview a block that must be previewed; give the plan."""
-    answer = preview(tree, target, column, rows, who)
+    answer = preview(tree, target, column, rows, who, **shown)
     assert answer.status_code == 200, answer.text
     return answer.json()
 
@@ -185,6 +195,62 @@ def test_a_block_pasted_from_a_column_of_a_line_fills_the_columns_that_follow_it
     body = applied(tree, plan, who)
     assert body["nodes"][0]["estimate_line"]["hours"] == "12"
     assert body["nodes"][0]["estimate_line"]["base_amount"] == "780.00"
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_estimate_that_shows_its_lines_has_a_row_of_the_estimate_written(
+    tree: Tree, lines: Lines, costs: Costing, who: Person
+) -> None:
+    # #3339: le même bloc que sous `planning` (test_paste.py), sous `estimate` qui montre tâches et
+    # lignes : les trois lignes du bloc sont écrites, la ligne de devis comprise.
+    first = tree.made("Étude", who=who)
+    line = lines.made(first, who, **material(costs, label="Câble"))["nodes"][0]
+    second = tree.made("Pose", who=who)
+    named = [first["node_id"], line["node_id"], second["node_id"]]
+    sent = block(
+        tree,
+        first["node_id"],
+        "label",
+        [["Études"], ["Ligne"], ["Poses"]],
+        grid="estimate",
+        target_rows=named,
+    )
+    answer = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (3, 0, [])
+    applied(tree, plan, who)
+    assert line_labels(tree) == ["Ligne"]
+    labels = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
+    assert labels == ["Études", "Poses"]
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_an_active_cell_on_a_line_under_the_planning_is_written_as_the_grid_named_it(
+    tree: Tree, lines: Lines, costs: Costing, who: Person
+) -> None:
+    # #3339: la grille du planning ne vise jamais une ligne ; si la requête la nomme pourtant, la
+    # cellule active est écrite d'abord (`PastePreview.target_node_id` ne dit rien d'autre), puis
+    # les tâches montrées.
+    first = tree.made("Étude", who=who)
+    line = lines.made(first, who, **material(costs, label="Câble"))["nodes"][0]
+    second = tree.made("Pose", who=who)
+    sent = block(
+        tree,
+        line["node_id"],
+        "label",
+        [["Ligne"], ["Poses"]],
+        grid="planning",
+        target_rows=[second["node_id"]],
+    )
+    answer = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 0, [])
+    applied(tree, plan, who)
+    assert line_labels(tree) == ["Ligne"]
+    labels = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
+    assert labels == ["Étude", "Poses"]
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
@@ -677,7 +743,9 @@ def test_a_cell_on_a_column_the_node_under_it_does_not_bear_is_refused(
         1,
         [(1, "cost_category", "FIELD_NOT_ACCEPTED")],
     )
-    from_task = planned(tree, study, "label", [["Étude 2", "x"], ["Câble 3", "x"]], who)
+    from_task = planned(
+        tree, study, "label", [["Étude 2", "x"], ["Câble 3", "x"]], who, grid="estimate"
+    )
     assert (from_task["accepted"], reasons(from_task)) == (
         1,
         [(1, "description", "FIELD_NOT_ACCEPTED")],

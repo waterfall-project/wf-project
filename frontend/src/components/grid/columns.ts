@@ -433,16 +433,6 @@ export interface GridPaste<Row, Sort extends string = string, Totals = unknown> 
   ) => Promise<Outcome<PastePlan>>;
   /** Apply a plan confirmed: what the server wrote, as the grid reads it, and what it refused. */
   readonly apply: (plan: PastePlan) => Promise<Outcome<PasteWritten<Row, Totals>>>;
-  /**
-   * The columns a block pasted on the cell of a row fills, from its column, in the order the
-   * server fills them — those of the contract, whether the grid shows them or not (#223) —; none
-   * when the contract does not say, and the server alone judges the block.
-   */
-  readonly span: (row: Row, column: Sort) => readonly Sort[] | undefined;
-  /**
-   * The name of a column of the contract the grid has none for, in the language of the interface.
-   */
-  readonly name: (column: Sort) => string;
 }
 
 /** The tree of a grid: the depth of a row, the icon of its nature, how its label stands out. */
@@ -626,6 +616,29 @@ export function headingOf(column: ColumnName, translate: (label: ColumnLabel) =>
 /** Where a column aligns. */
 export function alignment(column: { readonly format: CellFormat; readonly align?: CellAlign }) {
   return column.align ?? (column.format === "text" ? "start" : "end");
+}
+
+/** The columns of a line whose figure is an amount, and those whose figure is a whole number. */
+const AMOUNT_COLUMNS: ReadonlySet<string> = new Set(["unit_disbursement"]);
+const WHOLE_COLUMNS: ReadonlySet<string> = new Set(["payment_delay_days"]);
+
+/**
+ * The example of a number the entry of a cell did not read, in the format of the interface: an
+ * amount for an amount, a whole number for a whole number, a decimal otherwise. The entry (`kind`
+ * of the column) and the report of a paste (its `column`) both tell it.
+ */
+export function notANumberExample(
+  kind: string | undefined,
+  locale: Locale,
+  currency?: string,
+): string {
+  if (kind === "money" || (kind !== undefined && AMOUNT_COLUMNS.has(kind))) {
+    return formatCell("money", "1234.56", locale, currency);
+  }
+  if (kind === "integer" || (kind !== undefined && WHOLE_COLUMNS.has(kind))) {
+    return formatCell("decimal", "30", locale);
+  }
+  return formatCell("decimal", "1234.5", locale);
 }
 
 /**
