@@ -41,4 +41,4 @@ def test_the_old_loadings_of_the_risks_are_no_longer_named_by_the_witness_entry(
         message="Timeout (>900.0s) from pytest-timeout",
     )
     _, entry = queue.read_catalogue().classify(failure)
-    assert entry is None or entry.issue != "#5629"
+    assert entry is None

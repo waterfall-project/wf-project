@@ -494,9 +494,9 @@ def risk_occurrence_report_completed_task() -> JsonObject:
     """Return the report of the rework of the wiring, the task bearing its provision completed.
 
     A declared counterfactual: the wiring of the cabinets is started in the witness. Completed, the
-    graft would make it the summary of the tasks of the own estimate, not started again, its earned
+    merge would make it the summary of the tasks of the own estimate, not started again, its earned
     value falling back: the report names it by its node and its label, a warning beside the rest,
-    which it does not change — it refuses nothing, and the graft writes nothing else (#4240).
+    which it does not change — it refuses nothing, and the merge writes nothing else (#4240).
     ``differences`` is not recomputed for the counterfactual: the ``updated`` difference of the
     task keeps the dates of the witness, no column of `NodeColumn` naming its state.
     """

@@ -224,7 +224,7 @@ def test_the_provision_removed_is_the_amount_of_its_line_not_a_recomputation(
 
 
 @pytest.mark.requirement("WF-PLA-0150-A")
-def test_a_task_grafted_beyond_the_horizon_refuses_the_occurrence_by_its_own_estimate_node(
+def test_a_task_added_beyond_the_horizon_refuses_the_occurrence_by_its_own_estimate_node(
     ready: Occurring,
 ) -> None:
     # The diagnostic of the own estimate pushed to 2060, its successors with it: the engine finds
