@@ -8,7 +8,11 @@ The version N is the last published version that carries the chart, a tag ``vX.Y
 reaches, its images tagged ``X.Y.Z``; as long as there is none, the base itself — the commit a pull
 request targets, ``BASE`` of the chain —, or its nearest ancestor, by its first parents, whose three
 images are published, tagged by its commit. Its chart is taken from the commit, its images from the
-registry, unless the workstation holds them already. Without a base that carries the chart — the
+registry, unless the workstation holds them already. Its migrations must be a prefix of the
+branch's — each file of N is in the branch, the same blob: a synchronization with ``main`` that
+renumbers one makes Alembic take for applied the revision that took its number. A base that is not
+gives way to its nearest first parent that is; with none within reach the trial says why, and is not
+executed. Without a base that carries the chart — the
 pull request of an epic that brings the chart to ``main`` —, nothing is installed: the trial says
 it is not executed, and why, and holds none of its requirements. The version N+1 is the branch: its
 chart, and its images tagged ``WATERFALL_IMAGE_TAG``, the commit of the checkout unless it names
@@ -83,6 +87,8 @@ ADMIN = charttrial.ADMIN
 EXTRACTED = ("deploy/helm", "deploy/compose")
 """What the chart of a commit is read from: its folder, and the files of the Compose it links to."""
 VERSION_TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
+MIGRATIONS = "backend/src/waterfall/migrations/versions"
+"""Where the migrations are: Alembic replays those of N+1 the database of N does not stamp."""
 ANCESTORS = 20
 """How many first parents of the base are searched for published images: images.yml publishes those
 of each merge, and the merge queue may start before the last one is published."""
@@ -209,10 +215,56 @@ def images_held(read: Read, tag: str) -> Holding:
     return Holding.HELD if answers == {Holding.HELD} else Holding.LACKING
 
 
-def base_version(read: Read, held: Callable[[str], Holding], base: str) -> Version | None:
+def migrations_of(read: Read, commit: str) -> dict[str, str]:
+    """Return the migration files of a commit, by name, with the blob each holds."""
+    code, listed = _git(read, "ls-tree", "-r", commit, "--", f"{MIGRATIONS}/")
+    if code != 0:
+        message = f"the migrations of {commit} cannot be listed"
+        raise UpgradeError(message)
+    found: dict[str, str] = {}
+    for line in listed.splitlines():
+        facts, _, path = line.partition("\t")
+        if path.endswith(".py"):
+            found[path.removeprefix(f"{MIGRATIONS}/")] = facts.split()[-1]
+    return found
+
+
+def renumbered(read: Read, commit: str, branch: str) -> str:
+    """Say which migrations of a commit the branch does not hold as they are; "" when it holds all.
+
+    Alembic replays the migrations of the branch the database of N does not stamp, by revision: one
+    that N holds under a file the branch lacks or has changed — a renumbering, as a synchronization
+    with ``main`` makes — is taken as applied, and the one that took its number is replayed over it.
+    The history of N must be a prefix of the branch's.
+    """
+    ours, theirs = migrations_of(read, commit), migrations_of(read, branch)
+    parts: list[str] = []
+    for name in sorted(ours):
+        if theirs.get(name) == ours[name]:
+            continue
+        number = name.split("_")[0]
+        there = sorted(other for other in theirs if other.split("_")[0] == number)
+        parts.append(f"{name} ({'as ' + ', '.join(there) if there else 'absent'} in the branch)")
+    return "; ".join(parts)
+
+
+def not_a_prefix(commit: str, branch: str, diverging: str) -> str:
+    """Say why the trial is not executed from a commit whose migrations the branch renumbered."""
+    return (
+        f"the migrations of {commit[:12]} are not a prefix of those of {branch[:12]}, renumbered "
+        f"or changed since: {diverging}"
+    )
+
+
+def base_version(
+    read: Read, held: Callable[[str], Holding], base: str, branch: str = ""
+) -> Version | str | None:
     """Return the base, or its nearest first parent whose images are published; None without chart.
 
-    The search stops at the first commit that has no chart: none before it has one.
+    The search stops at the first commit that has no chart: none before it has one. With a
+    ``branch``, a commit whose migrations the branch renumbered or changed is passed over for an
+    older one, whose history is a prefix of the branch's; a string, the reason, when none is found
+    within ``ANCESTORS`` (the stop above still holds: no commit is taken below it).
     """
     code, listed = _git(read, "rev-list", "--first-parent", f"--max-count={ANCESTORS}", base)
     if code != 0 or not listed.split():
@@ -221,15 +273,21 @@ def base_version(read: Read, held: Callable[[str], Holding], base: str) -> Versi
     commits = listed.split()
     if not carries_chart(read, commits[0]):
         return None
+    diverged = ""
     for commit in commits:
         if not carries_chart(read, commit):
             break
+        if branch and (diverging := renumbered(read, commit, branch)):
+            diverged = diverged or not_a_prefix(commit, branch, diverging)
+            continue
         holding = held(commit)
         if holding is Holding.UNCLEAR:
             message = f"the registry does not say whether the images of {commit} are published"
             raise UpgradeError(message)
         if holding is Holding.HELD:
             return Version(f"the base {commit[:12]}", commit, commit)
+    if diverged:
+        return f"{diverged}; none of the {ANCESTORS} first parents of the base is a prefix"
     message = (
         f"no image is published for the base {base} nor for any of its {ANCESTORS - 1} "
         "first parents that carry the chart"
@@ -237,14 +295,21 @@ def base_version(read: Read, held: Callable[[str], Holding], base: str) -> Versi
     raise UpgradeError(message)
 
 
-def version_n(read: Read, held: Callable[[str], Holding], base: str) -> Version | str:
-    """Return the version N to upgrade from, or why the trial is not executed."""
+def version_n(
+    read: Read, held: Callable[[str], Holding], base: str, branch: str = ""
+) -> Version | str:
+    """Return the version N to upgrade from, or why the trial is not executed.
+
+    ``branch`` is the commit of the images of N+1: the migrations of N must be a prefix of its own.
+    """
     if not base:
         return "no base is given: the trial upgrades from the base of a pull request"
     published = published_version(read, base)
     if published is not None:
+        if branch and (diverging := renumbered(read, published.commit, branch)):
+            return not_a_prefix(published.commit, branch, diverging)
         return published
-    found = base_version(read, held, base)
+    found = base_version(read, held, base, branch)
     if found is None:
         return f"the base {base} carries no chart, and no published version does"
     return found
@@ -657,8 +722,8 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
     words = sys.argv[1:] if arguments is None else arguments
     base = words[0] if words else ""
     try:
-        found = version_n(_read, lambda tag: images_held(_read, tag), base)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
+        found = version_n(_read, lambda name: images_held(_read, name), base, tag)
     except (UpgradeError, OSError, subprocess.CalledProcessError) as error:
         print(f"{TOOL}: {error}", file=sys.stderr)
         return 1

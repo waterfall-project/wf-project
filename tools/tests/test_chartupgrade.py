@@ -53,12 +53,24 @@ OF_BRANCH = {"front": f"sha256:{'3' * 64}", "waterfall": f"sha256:{'4' * 64}"}
 
 
 def git(
-    tags: str = "", charts: frozenset[str] = frozenset(), first_parents: tuple[str, ...] = (BASE,)
+    tags: str = "",
+    charts: frozenset[str] = frozenset(),
+    first_parents: tuple[str, ...] = (BASE,),
+    migrations: Mapping[str, Mapping[str, str]] | None = None,
 ) -> chartupgrade.Read:
-    """Return a git that knows tags, the commits that carry the chart, and the first parents."""
+    """Return a git that knows tags, the commits that carry the chart, and the first parents.
+
+    ``migrations`` gives the files of the migrations of a commit, by name, with their blob.
+    """
 
     def read(command: list[str]) -> tuple[int, str]:
         match command:
+            case ["git", "ls-tree", "-r", commit, "--", _] if migrations is not None:
+                folder = chartupgrade.MIGRATIONS
+                files = migrations.get(commit, {})
+                return 0, "".join(
+                    f"100644 blob {blob}\t{folder}/{name}\n" for name, blob in files.items()
+                )
             case ["git", "tag", "--list", "v*", "--merged", _]:
                 return 0, tags
             case ["git", "rev-parse", name]:
@@ -120,6 +132,61 @@ def test_a_registry_that_does_not_say_fails_rather_than_passing_over_the_base() 
     read = git("", frozenset({BASE, PARENT}), (BASE, PARENT))
     with pytest.raises(UpgradeError, match="does not say whether the images of"):
         chartupgrade.version_n(read, held({PARENT}, frozenset({BASE})), BASE)
+
+
+LINEAR = {"0058_a.py": "blob-a", "0059_own.py": "blob-own"}
+RENUMBERED = {"0058_a.py": "blob-a", "0059_other.py": "blob-o", "0062_own.py": "blob-own"}
+"""The migrations of a base, and of a branch that took 0059 for another and renumbered the first."""
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_base_whose_migrations_are_a_prefix_of_the_branchs_keeps_the_full_trial() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT}),
+        (BASE, PARENT),
+        {BASE: LINEAR, BRANCH: {**LINEAR, "0060_next.py": "blob-n"}},
+    )
+    found = chartupgrade.version_n(read, held({BASE, PARENT}), BASE, BRANCH)
+    assert found == Version(f"the base {BASE[:12]}", BASE, BASE)
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_renumbered_base_gives_way_to_the_nearest_parent_whose_history_is_a_prefix() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT, OLDER}),
+        (BASE, PARENT, OLDER),
+        {BASE: LINEAR, PARENT: LINEAR, OLDER: {"0058_a.py": "blob-a"}, BRANCH: RENUMBERED},
+    )
+    found = chartupgrade.version_n(read, held({BASE, PARENT, OLDER}), BASE, BRANCH)
+    assert found == Version(f"the base {OLDER[:12]}", OLDER, OLDER)
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_renumbered_base_with_no_prefix_in_reach_is_not_executed_and_says_why() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT}),
+        (BASE, PARENT),
+        {BASE: LINEAR, PARENT: LINEAR, BRANCH: RENUMBERED},
+    )
+    found = chartupgrade.version_n(read, held({BASE, PARENT}), BASE, BRANCH)
+    assert isinstance(found, str)
+    assert "0059_own.py (as 0059_other.py in the branch)" in found
+    assert "not a prefix" in found
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_published_version_whose_migrations_the_branch_renumbered_is_not_executed() -> None:
+    read = git(
+        "v0.3.0\n",
+        frozenset({"v0.3.0-commit"}),
+        migrations={"v0.3.0-commit": {"0059_own.py": "x"}, BRANCH: {"0060_own.py": "x"}},
+    )
+    found = chartupgrade.version_n(read, held(set()), BASE, BRANCH)
+    assert isinstance(found, str)
+    assert "0059_own.py (absent in the branch)" in found
 
 
 def test_a_base_that_names_no_commit_fails() -> None:
