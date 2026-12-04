@@ -32,6 +32,7 @@ from waterfall.core.estimate.lining import (
     LinesStamp,
     lines_for_indicators,
     planned_value_at,
+    reestimated_sum,
 )
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import revision_line_nodes
@@ -48,6 +49,7 @@ __all__ = [
     "lines_for_indicators",
     "lines_stamp",
     "planned_value_at",
+    "reestimated_sum",
 ]
 
 

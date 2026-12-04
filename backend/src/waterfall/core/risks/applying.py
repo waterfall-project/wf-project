@@ -36,12 +36,11 @@ presented is what is written (WF-RIS-0060).
 """
 
 from dataclasses import dataclass, replace
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from waterfall.core.cost_settings.interface import share_natures
-from waterfall.core.estimate.interface import lines_for_indicators
+from waterfall.core.estimate.interface import reestimated_sum
 from waterfall.core.planning.interface import Place, Writer, delete_borne_line, traced_lines
 from waterfall.core.projects.interface import (
     current_day,
@@ -86,6 +85,7 @@ from waterfall.platform.tasks import PROJECT, submit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from decimal import Decimal
 
     from sqlalchemy.orm import Session
 
@@ -343,15 +343,8 @@ def _frozen(
     tasks it completed less that of those it reopened, judged before the merge wrote. Both signed.
     """
     risk, evaluation, main = held
-    added = set(traced_lines(session, risk.project_id, main, risk.id))
-    merged = sum(
-        (
-            each.reestimated_amount
-            for each in lines_for_indicators(session, risk.project_id, evaluation.revision_id)
-            if each.node_id in added
-        ),
-        Decimal(0),
-    )
+    added = traced_lines(session, risk.project_id, main, risk.id)
+    merged = reestimated_sum(session, risk.project_id, added)
     evaluation.occurrence_frozen_cost = cost - merged
     evaluation.occurrence_earned_value = earned_value
     session.flush()
