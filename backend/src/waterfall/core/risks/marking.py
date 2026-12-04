@@ -117,7 +117,10 @@ def _forced(session: Session, place: Place, writer: Writer) -> bool:
 def _apart(session: Session, step: Callable[[], bool]) -> bool:
     """Run a step in a savepoint; keep what it wrote when it tells so, else take it back.
 
-    A reason of the update (422) is a step that tells no: its savepoint is rolled back.
+    A reason of the update (422) is a step that tells no: its savepoint is rolled back. Only the
+    422 are caught, the 404 and the 409 of ``_held`` are not, on purpose: the project is locked and
+    the task of the marking is not counted among those that write (``running``), so none of them
+    comes from a step here; one that did would be a defect, not a refusal to name.
     """
     savepoint = session.begin_nested()
     try:

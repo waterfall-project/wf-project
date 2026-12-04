@@ -21,9 +21,9 @@ a reference and the coverage of the remaining to commit (``register_designation`
 (``register_undoable``; US-2590/L2), the subprojects the provisions designate, which the deletion
 of a subproject asks (``register_risk_designations``; US-3060/L4), their own estimates brought up
 to date before a marking or a merge (``register_before_marking``; US-3090/L3). The entry points
-that open,
-close, mark or designate a revision — the API, the worker, the loader of the witness — import this
-interface from US-2550/L1 on, so that none lacks their part once a story registers it (#2180).
+that open, close, mark or designate a revision — the API, the worker, the loader of the witness —
+import this interface from US-2550/L1 on, so that none lacks their part once a story registers it
+(#2180).
 """
 
 # ``coverage`` (US-2550/L1; US-2610/L1): the reserve and the coverage of the risks.

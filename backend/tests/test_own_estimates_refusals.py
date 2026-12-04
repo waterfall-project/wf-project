@@ -317,7 +317,12 @@ def _replacing(*sent: tuple[str, str]) -> Callable[[Declared], Any]:
 FS, SS = "finish_to_start", "start_to_start"
 # Every write the judgment of the own estimate lets through on one out of date before its lock, or
 # refuses under it: ``deleteNode``; ``setPredecessors`` that only takes away, that sends the same
-# set, that adds a link, that changes the type of one (#5557, #5622).
+# set, that adds a link, that changes the type of one (#5557, #5622). The ordinary entries of a
+# line or a task are not raced: ``_judged`` judges the revision (``judge_revision``) before the
+# own estimate (``judge_own_estimate_write``), and the marking locks the revision. An entry that
+# passed the first sees a pruning at once wait for the lock of the revision, or the revision
+# marked refuse it: the window between the two judgments is out of reach
+# (planning/writing.py:199-208).
 RACED: dict[str, Callable[[Declared], Any]] = {
     "deleteNode": _deleting,
     "setPredecessors taking away": _replacing(("Reprise", FS)),

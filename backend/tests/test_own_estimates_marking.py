@@ -16,6 +16,7 @@ On the project costed at 1 000 (``risks_support.costed``): ``Étude`` with its l
 (``ContractClient``), the task failed among them (``BackgroundTaskRef.problem``).
 """
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -23,7 +24,16 @@ import pytest
 from amendments_support import node_labelled, on, opened_amendment
 from estimate_support import Costing, Lines, costing
 from history_support import link
-from merges_support import AT_ONCE, client, merged, project_of, revision_of, structure_row, task_of
+from merges_support import (
+    AT_ONCE,
+    client,
+    main_of,
+    merged,
+    project_of,
+    revision_of,
+    structure_row,
+    task_of,
+)
 from nodes_support import Tree, mark
 from occurrence_support import occurring
 from own_estimates_support import held_tasks
@@ -40,6 +50,7 @@ from risk_own_estimate_support import rebased as updated
 from risks_support import MAKING, STUDY, Costed, Risks, costed, occur
 from sqlalchemy import select, text, update
 
+from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.revisions.interface import own_estimate_state
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.worker.marking import mark as mark_task
@@ -65,6 +76,7 @@ OUT_OF_DATE = "OWN_ESTIMATES_OUT_OF_DATE"
 # The task the main structure receives, which leaves the own estimates out of date and keeps
 # nothing of what they designate.
 RECETTE = "Recette"
+MAIN_AFTER_UPDATE = 4
 
 
 @pytest.fixture
@@ -389,10 +401,24 @@ def test_without_a_current_revision_the_merge_goes_through_an_own_estimate_prune
             .where(CostStructure.id == UUID(risk.structure_id))
             .values(main_lock_version=0)
         )
+        # Its provision line off the figure the update gives it, which it rewrites in the main
+        # structure of the revision opened, and advances the counter of: 30 for 99.
+        connection.execute(
+            update(EstimateLine)
+            .where(EstimateLine.cost_category_id == project.costs.provision)
+            .values(unit_disbursement=Decimal("99.00"))
+        )
+    # What the test stands on: the own estimate is pruned — not whole — and out of date.
+    before = state_of(project, risk.structure_id)
+    assert (before.pruned, before.up_to_date) == (True, False)
     task = merged(api, project, worker, amendment, name="Avenant 1")
     assert task["status"] == "succeeded", task
     created = UUID(project_of(api, project)["reference_revision_id"])
     assert created != project.revision_id
+    # The counter of the main structure of the revision opened: 2 at its copy, which the merge
+    # alone leaves at 3; the update of the own estimate rewrote the provision line before, and
+    # advanced it once more (#4739).
+    assert structure_row(project, main_of(project, created)).lock_version == MAIN_AFTER_UPDATE
     with project.stage.database.transaction() as session:
         copy = session.scalar(
             select(CostStructure.id).where(

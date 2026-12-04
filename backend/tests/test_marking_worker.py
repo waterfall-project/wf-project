@@ -124,7 +124,7 @@ def test_the_witness_marks_under_the_lock_of_the_revision_then_of_its_project(
 ) -> None:
     # #4738: ``load_marking`` takes the locks as ``run_marking`` does, the revision, then its
     # project: while it waits for the project another transaction holds, the revision is locked
-    # already — a third cannot take it —, and what is done before the marking is told under both.
+    # already — a third cannot take it.
     project_id = UUID(stage.project["project_id"])
     opened = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
     assert opened.status_code == 201, opened.text

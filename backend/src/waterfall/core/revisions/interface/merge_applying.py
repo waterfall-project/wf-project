@@ -242,7 +242,11 @@ def _merged(session: Session, request: MergeRequest, act: Act, task_id: UUID | N
     # the differential, judged up to date above, is merged all the same, its gap to the main
     # structure being outside the provision lines (#4008, #4739). What the report computed of the
     # main structure before them is computed again (``shared`` emptied), so that the merge writes
-    # on the main structure as they left it.
+    # on the main structure as they left it. No test shows it: the updates rewrite the amounts of
+    # the provision lines in place, and the plan holds neither amounts nor a line created or
+    # deleted — ids, places and categories of the lines, which the updates leave as they are
+    # (probed: the same merge, with or without it, leaves the same main structure); it
+    # guards what a later update would write besides.
     merge_parts(replace(merging, applying=True, shared={}))
     _consumed(session, merging, act)
     _inscribe(session, merging, request.version_name, act)
