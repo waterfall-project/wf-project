@@ -331,25 +331,16 @@ def categories_of_kind(session: Session, kind: str) -> frozenset[UUID]:
     return frozenset(found)
 
 
-def categories_named(session: Session, labels: Collection[str]) -> dict[str, list[UUID]]:
-    """Give the categories each label names, deactivated ones too; a label with none is absent.
+def categories_labelled(session: Session) -> list[tuple[str, UUID]]:
+    """Give each category, deactivated ones too, as its label and its identifier, by code.
 
     What a cell pasted into the estimate names its category by (EP-07, US-1560); two categories may
-    bear one label, which the caller refuses as unknown. A label is compared without its case and
-    its edge spaces, and the categories are keyed by the label so compared: ``labels`` are the keys
-    looked for (``cell_reading.label_key``, US-3960).
+    bear one label, which the caller refuses as unknown. The labels are given as stored: the caller
+    compares them in Python (``cell_reading.label_key``), as ``lower()`` of the database folds the
+    ASCII alone under the collation ``"C"`` (US-3960).
     """
-    found: dict[str, list[UUID]] = {}
-    if not labels:
-        return found
-    rows = session.execute(
-        select(func.lower(func.btrim(CostCategory.label)), CostCategory.id)
-        .where(func.lower(func.btrim(CostCategory.label)).in_(list(labels)))
-        .order_by(CostCategory.code)
-    )
-    for label, category_id in rows:
-        found.setdefault(label, []).append(category_id)
-    return found
+    rows = session.execute(select(CostCategory.label, CostCategory.id).order_by(CostCategory.code))
+    return [(label, category_id) for label, category_id in rows]
 
 
 def category_label_of(

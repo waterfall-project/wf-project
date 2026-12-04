@@ -341,25 +341,16 @@ def read_roles(session: Session, role_ids: Collection[UUID], *, may_change: bool
     return [_view(row, may_change=may_change) for row in rows]
 
 
-def roles_named(session: Session, labels: Collection[str]) -> dict[str, list[UUID]]:
-    """Give the roles each label names, deactivated ones too; a label with none is absent.
+def roles_labelled(session: Session) -> list[tuple[str, UUID]]:
+    """Give each role, deactivated ones too, as its label and its identifier, by code.
 
     What a cell pasted into the estimate names its role by (EP-07, US-1560); two roles may bear one
-    label, which the caller refuses as unknown. A label is compared without its case and its edge
-    spaces, and the roles are keyed by the label so compared: ``labels`` are the keys looked for
-    (``cell_reading.label_key``, US-3960).
+    label, which the caller refuses as unknown. The labels are given as stored: the caller compares
+    them in Python (``cell_reading.label_key``), as ``lower()`` of the database folds the ASCII
+    alone under the collation ``"C"`` (US-3960).
     """
-    found: dict[str, list[UUID]] = {}
-    if not labels:
-        return found
-    rows = session.execute(
-        select(func.lower(func.btrim(ResourceRole.label)), ResourceRole.id)
-        .where(func.lower(func.btrim(ResourceRole.label)).in_(list(labels)))
-        .order_by(ResourceRole.code)
-    )
-    for label, role_id in rows:
-        found.setdefault(label, []).append(role_id)
-    return found
+    rows = session.execute(select(ResourceRole.label, ResourceRole.id).order_by(ResourceRole.code))
+    return [(label, role_id) for label, role_id in rows]
 
 
 def read_role(session: Session, role_id: UUID, *, may_change: bool) -> RoleView:

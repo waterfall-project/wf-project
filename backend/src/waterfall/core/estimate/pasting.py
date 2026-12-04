@@ -23,7 +23,7 @@ The write is that of ``updateEstimateLine``, or the creation of ``createNode`` f
 
 from typing import TYPE_CHECKING, Any
 
-from waterfall.core.cost_settings.interface import categories_named
+from waterfall.core.cost_settings.interface import categories_labelled
 from waterfall.core.estimate.entries import (
     COMPUTED_VALUE,
     FIELD_NOT_ACCEPTED,
@@ -42,8 +42,8 @@ from waterfall.core.planning.interface import (
     read_decimal,
     read_integer,
 )
-from waterfall.core.projects.interface import subprojects_named
-from waterfall.core.resource_settings.interface import roles_named
+from waterfall.core.projects.interface import subprojects_labelled
+from waterfall.core.resource_settings.interface import roles_labelled
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
@@ -98,15 +98,19 @@ def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:
 def _lookups(pasted: CellsPasted) -> dict[str, Mapping[str, list[UUID]]]:
     """Look up, once, the objects the labels of the cells name: categories, roles, subprojects."""
     session = pasted.session
-    labels: dict[str, set[str]] = {}
-    for column, text in pasted.cells:
-        if column in NAMES:
-            labels.setdefault(column, set()).add(label_key(text))
     return {
-        "cost_category": categories_named(session, labels.get("cost_category", ())),
-        "resource_role": roles_named(session, labels.get("resource_role", ())),
-        "subproject": subprojects_named(session, pasted.project_id, labels.get("subproject", ())),
+        "cost_category": _by_key(categories_labelled(session)),
+        "resource_role": _by_key(roles_labelled(session)),
+        "subproject": _by_key(subprojects_labelled(session, pasted.project_id)),
     }
+
+
+def _by_key(labelled: list[tuple[str, UUID]]) -> dict[str, list[UUID]]:
+    """Group the identifiers by the key their label is compared by (``label_key``, US-3960)."""
+    named: dict[str, list[UUID]] = {}
+    for label, identifier in labelled:
+        named.setdefault(label_key(label), []).append(identifier)
+    return named
 
 
 def _figure(column: str, text: str, language: str) -> dict[str, Any] | CellRefusal:
