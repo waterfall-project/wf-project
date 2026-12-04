@@ -799,6 +799,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           lines={config.creates === "lines"}
           onApply={paste.apply}
           onAbandon={paste.abandon}
+          onMode={paste.choose}
           onClosed={paste.refocus}
         />
       )}

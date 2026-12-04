@@ -26,6 +26,10 @@ if TYPE_CHECKING:
 PARTIAL_PASTE = universe(990)
 KIND_PASTE = universe(999)
 HEADED_PASTE = universe(1005)
+REORDERED_PASTE = universe(1006)
+MOTIVE_PASTE = universe(1007)
+REORDERED_HEADERS = ("Quantité", "Couleur", "Désignation", "Rôle ou catégorie")
+"""The headers of a block in another order than the grid's, one of its columns unknown."""
 EXPORT_HEADERS = ("Rôle ou catégorie", "Désignation", "Quantité", "Montant", "ID ligne")
 """The headers of the block copied from a tab of lines of the export, in the order it copies."""
 SHOWN_ROWS = 2
@@ -63,6 +67,47 @@ def paste_plan_inserting_headers() -> JsonObject:
     ]
     plan = mocktext.paste_plan_of(HEADED_PASTE, 2, [], 2, columns=())
     return {**plan, "headers": True, "columns": columns}
+
+
+def paste_plan_inserting_reordered() -> JsonObject:
+    """Return what previewPaste answers to a block with its headers in another order, inserted.
+
+    Two rows under their headers create two lines of the estimate; each header fills the column it
+    names whatever its place in the block; « Couleur », which the grid does not show, is unknown:
+    it is named and set aside, refusing no row (US-3970, WF-IHM-0050-A).
+    """
+    columns: list[JsonValue] = [
+        {"column": "quantity", "header": REORDERED_HEADERS[0]},
+        {"header": REORDERED_HEADERS[1], "ignored": "unknown"},
+        {"column": "label", "header": REORDERED_HEADERS[2]},
+        {"column": "resource_role", "header": REORDERED_HEADERS[3]},
+    ]
+    plan = mocktext.paste_plan_of(REORDERED_PASTE, 2, [], 2, columns=())
+    return {**plan, "headers": True, "columns": columns}
+
+
+def paste_plan_refused_motive() -> JsonObject:
+    """Return what previewPaste answers to a block whose cells of figures are not read.
+
+    The first row has a quantity that is not a number, the second an amount of three decimals:
+    each is refused with the motive of the entry of a cell (`params.motive`, #5658), and the third
+    row is written.
+    """
+    rejected: list[JsonValue] = [
+        {
+            "row": 0,
+            "column": "quantity",
+            "code": "NUMBER_INVALID",
+            "params": {"motive": "notANumber"},
+        },
+        {
+            "row": 1,
+            "column": "unit_disbursement",
+            "code": "NUMBER_INVALID",
+            "params": {"motive": "twoDecimals"},
+        },
+    ]
+    return mocktext.line_plan_of(MOTIVE_PASTE, len(mockwrites.BLOCK) - len(rejected), rejected)
 
 
 def paste_plan_kind_not_shown() -> JsonObject:
@@ -109,6 +154,22 @@ def examples() -> dict[str, JsonObject]:
             f"et « ID ligne », qu'aucun collage ne porte, sont nommés et ignorés. Les deux lignes "
             f"sont créées après la ligne active ; rien n'est encore écrit (WF-IHM-0050, US-3970).",
             paste_plan_inserting_headers(),
+        ),
+        "paste_plan_inserting_reordered.json": mocktext.example(
+            f"Deux lignes d'un tableur, « {block[0][0]} » et « {block[1][0]} », copiées avec leur "
+            f"ligne d'en-têtes ({', '.join(REORDERED_HEADERS)}), dans un autre ordre que la "
+            f"grille, et collées en insérant dans la grille du devis : chaque en-tête remplit la "
+            f"colonne qu'il nomme, « Couleur », que la grille ne montre pas, est inconnue, nommée "
+            f"et ignorée. Les deux lignes sont créées après la ligne active ; rien n'est encore "
+            f"écrit (WF-IHM-0050-A, US-3970).",
+            paste_plan_inserting_reordered(),
+        ),
+        "paste_plan_refused_motive.json": mocktext.example(
+            "Le bloc de paste_plan, dont la première ligne porte une quantité qui n'est pas un "
+            "nombre et la deuxième un montant de trois décimales : chaque cellule est refusée avec "
+            "son motif (params.motive), la troisième ligne serait écrite ; rien n'est encore "
+            "écrit (WF-IHM-0050, #5658).",
+            paste_plan_refused_motive(),
         ),
         "paste_plan_kind_not_shown.json": mocktext.example(
             f"Deux lignes de devis du témoin, « {copied} », copiées seules depuis la grille du "

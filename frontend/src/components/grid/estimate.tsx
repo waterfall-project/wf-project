@@ -345,6 +345,25 @@ function listEntered(
 }
 
 /**
+ * The columns of a line whose entry is a number, and the kind of each: the entry reads it, and the
+ * report of a paste takes from it the example of a number not read (`numberTypeOf`, #5694).
+ */
+const NUMBER_KINDS = {
+  quantity: { type: "decimal", nullable: false },
+  hours: { type: "decimal", nullable: true },
+  unit_disbursement: { type: "money", nullable: true },
+  // A whole number of days, which the entry validates as such: the contract takes an integer.
+  payment_delay_days: { type: "integer", nullable: true },
+} as const satisfies Readonly<Record<string, EntryKind>>;
+
+/** The type of the entry of a column of a line that takes a number; none for any other column. */
+export function numberTypeOf(column: string): EntryKind["type"] | undefined {
+  return Object.hasOwn(NUMBER_KINDS, column)
+    ? NUMBER_KINDS[column as keyof typeof NUMBER_KINDS].type
+    : undefined;
+}
+
+/**
  * The columns of a line that take an entry, the lists of a category, a role and a sub-project
  * among them.
  */
@@ -389,23 +408,22 @@ function enteredColumns(
           ),
         }),
     quantity: {
-      kind: { type: "decimal", nullable: false },
+      kind: NUMBER_KINDS.quantity,
       field: () => "estimate_line.quantity",
       change: (value) => (value === null ? {} : { quantity: value }),
     },
     hours: {
-      kind: { type: "decimal", nullable: true },
+      kind: NUMBER_KINDS.hours,
       field: () => "estimate_line.hours",
       change: (value) => ({ hours: value }),
     },
     unit_disbursement: {
-      kind: { type: "money", nullable: true },
+      kind: NUMBER_KINDS.unit_disbursement,
       field: () => "estimate_line.unit_disbursement",
       change: (value) => ({ unit_disbursement: value }),
     },
-    // A whole number of days, which the entry validates as such: the contract takes an integer.
     payment_delay_days: {
-      kind: { type: "integer", nullable: true },
+      kind: NUMBER_KINDS.payment_delay_days,
       field: () => "estimate_line.payment_delay_days",
       change: (value) => ({ payment_delay_days: value === null ? null : Number(value) }),
     },

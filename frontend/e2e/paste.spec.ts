@@ -13,7 +13,7 @@ import { axeViolations } from "./axe";
 import { columnsOf } from "./columns";
 import { pickEntry } from "./entry-picker";
 import type { Answer } from "./answer";
-import { PHASE, type SeededEstimate, seedEstimate, TASK } from "./estimate-seed";
+import { CATEGORY, PHASE, type SeededEstimate, seedEstimate, TASK } from "./estimate-seed";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { createOwnProject, openRevision } from "./own-project";
@@ -604,4 +604,57 @@ test("a block wider than the columns shown from the cell is refused by the servi
   });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(label).toContainText(TASK);
+});
+
+test("a block from a spreadsheet whose columns are in another order than the grid's, with its headers, is pasted in inserting in the estimate and creates the lines expected, the column unknown named and set aside @shared [WF-IHM-0050-A] [US-3970]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, "the fake back creates no line by a paste");
+  test.slow();
+  const seeded = await seedEstimate(page, browser, request, manager, "Collage en insérant");
+  await openHydrated(page, seeded.estimate);
+  const grid = page.getByRole("treegrid", { name: "Grille de devis" });
+  const at = await columnsOf(grid, COLUMNS);
+  const cell = (row: number, column: number) => cellAt(grid, row, column);
+  await expect(cell(3, at.label)).toContainText(TASK, { timeout: WORKING });
+  const before = await linesOf(request, seeded);
+
+  // The quantity first, a column the grid does not show, the label, the category: not the order of
+  // the grid. « Quantité » and « Désignation » are headers of the export, « Catégorie » the grid's.
+  await cell(3, at.label).click();
+  await expect(cell(3, at.label)).toBeFocused();
+  await paste(page, [
+    ["Quantité", "Couleur", "Désignation", "Catégorie"],
+    ["2", "bleu", "Câbles A", CATEGORY],
+    ["3", "rouge", "Câbles B", CATEGORY],
+  ]);
+  const dialog = page.getByRole("dialog", { name: "Coller depuis un tableur" });
+  await expect(dialog).toBeVisible({ timeout: WORKING });
+  // Ctrl+V opens on replacing, as MS Project does; the user chooses to insert, and the block is
+  // judged again, nothing written.
+  await expect(dialog.getByRole("radio", { name: /Remplacer/ })).toBeChecked();
+  await dialog.getByRole("radio", { name: /Insérer/ }).click();
+  await expect(dialog.getByRole("radio", { name: /Insérer/ })).toBeChecked();
+  await expect(dialog).toContainText("2 lignes seront créées après la ligne active.", {
+    timeout: WORKING,
+  });
+  await expect(dialog).toContainText("La première ligne est lue comme des en-têtes");
+  await expect(dialog).toContainText("Colonne 1 du bloc → colonne « Qté »");
+  await expect(dialog).toContainText("Colonne 2 du bloc, « Couleur » : ignorée — Colonne inconnue");
+  await expect(dialog).toContainText("Colonne 3 du bloc → colonne « Libellé »");
+  await expect(dialog).toContainText("Aucune ligne n’est refusée.");
+  expect(await linesOf(request, seeded)).toEqual(before);
+
+  await dialog.getByRole("button", { name: "Appliquer le collage" }).click();
+  await expect(dialog).toHaveCount(0, { timeout: WORKING });
+  // The two lines are created under the active task, the header row written nowhere; the task kept.
+  await expect(cell(4, at.label)).toContainText("Câbles A", { timeout: WORKING });
+  await expect(cell(5, at.label)).toContainText("Câbles B");
+  await expect(cell(4, at.quantity)).toHaveText("2");
+  await expect(cell(5, at.quantity)).toHaveText("3");
+  await expect(cell(3, at.label)).toContainText(TASK);
+  expect(await linesOf(request, seeded)).toHaveLength(before.length + 2);
 });

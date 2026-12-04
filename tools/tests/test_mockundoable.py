@@ -31,8 +31,10 @@ PLANS = {
     "paste_plan_creating",
     "paste_plan_creating_lines",
     "paste_plan_inserting_headers",
+    "paste_plan_inserting_reordered",
     "paste_plan_kind_not_shown",
     "paste_plan_partial_reading",
+    "paste_plan_refused_motive",
     "paste_plan_subproject_held",
     "paste_plan_unknown_category",
     "paste_plan_without_hours",
@@ -106,6 +108,7 @@ def test_every_plan_counts_its_rows_that_create_among_those_it_accepts() -> None
         "paste_plan_creating": 2,
         "paste_plan_creating_lines": 2,
         "paste_plan_inserting_headers": 2,
+        "paste_plan_inserting_reordered": 2,
     }
     assert all(plan["created"] <= plan["accepted"] for plan in plans.values())
 

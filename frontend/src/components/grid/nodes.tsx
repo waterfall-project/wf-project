@@ -14,6 +14,7 @@ import type {
   GridColumn,
   GridTree,
   PastedBlock,
+  PasteMode,
   PasteShown,
   RowPart,
   RowsWritten,
@@ -533,24 +534,26 @@ export const NODE_COLUMNS = [
 ] as const satisfies readonly NodeColumn[];
 
 /**
- * The request of the preview of a block pasted on the cell of a node, in replacing — the one mode
- * served — (`PastePreview`, #3339): the grid that pastes, the language its cells are read in, the
- * columns it shows with their headers, the nodes it shows from the active row, and whether its
- * reading is partial.
+ * The request of the preview of a block pasted on the cell of a node, in a mode (`PastePreview`,
+ * #3339): the grid that pastes, the language its cells are read in, the columns it shows with their
+ * headers, the nodes it shows from the active row — in replacing, the only mode that writes them —
+ * and whether its reading is partial.
  */
 export function pasteRequest<Row extends Pick<GridNode, "node_id">, Sort extends NodeColumn>(
   grid: components["schemas"]["PasteGrid"],
   language: components["schemas"]["Language"],
+  mode: PasteMode,
   at: { readonly node: Row; readonly column: Sort },
   block: PastedBlock,
   shown: PasteShown<Row, Sort>,
 ): components["schemas"]["PastePreview"] {
   return {
-    mode: "replace",
+    mode,
     grid,
     language,
     shown_columns: shown.columns.map(({ column, header }) => ({ column, header })),
-    target_rows: shown.rows.map((node) => node.node_id),
+    // `target_rows` is absent in inserting, which writes none of the rows shown.
+    ...(mode === "replace" ? { target_rows: shown.rows.map((node) => node.node_id) } : {}),
     partial_reading: shown.partial,
     target_node_id: at.node.node_id,
     target_column: at.column,

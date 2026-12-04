@@ -419,10 +419,10 @@ export function PlanningGrid({
       // judges it, the grid judges nothing; the plan confirmed carries the version of the
       // structure.
       paste: {
-        preview: (node, column, block, pasted) =>
+        preview: (node, column, block, pasted, mode) =>
           previewPaste(
             structure,
-            pasteRequest("planning", locale, { node, column }, block, pasted),
+            pasteRequest("planning", locale, mode, { node, column }, block, pasted),
           ),
         apply: async (plan) => {
           const outcome = await applyPaste(structure, {

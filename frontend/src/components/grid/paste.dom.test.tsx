@@ -204,6 +204,69 @@ describe("a block pasted from a spreadsheet", () => {
     ]);
   });
 
+  it("opens on replacing, like MS Project, and offers both modes [WF-IHM-0050-A] [US-3970]", async () => {
+    serve();
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const modes = within(dialog).getByRole("radiogroup", { name: "Mode du collage" });
+    expect(
+      within(modes)
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("aria-checked")),
+    ).toEqual(["true", "false"]);
+    expect(within(modes).getByRole("radio", { name: /Remplacer/ })).toBeChecked();
+    expect(within(modes).getByRole("radio", { name: /Insérer/ })).not.toBeChecked();
+  });
+
+  it("is judged again when the mode changes, from the same cell, and writes nothing [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve({ [PREVIEW]: "paste_plan_inserting_reordered" });
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("2 lignes seront écrites.");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    const asks = bodies(client, PREVIEW) as {
+      mode: string;
+      rows: unknown;
+      target_node_id: string;
+    }[];
+    expect(asks.map((ask) => ask.mode)).toEqual(["replace", "insert"]);
+    // The same block, from the same cell; inserting reads no row shown.
+    expect(asks[1]).toEqual(
+      asked(LINE_4, "label", BLOCK, { mode: "insert", partial_reading: false }),
+    );
+    expect(asks[1]).not.toHaveProperty("target_rows");
+    expect(within(dialog).getByRole("radio", { name: /Insérer/ })).toBeChecked();
+    // Nothing is written by choosing: no confirmation was sent, the rows are as they were.
+    expect(client.calls.some((call) => call.route === APPLY)).toBe(false);
+    expect(labels()).toEqual(READ);
+  });
+
+  it("says that the first row was read as headers, which column of the grid each fills, and names the column it ignores [WF-IHM-0050-A] [US-3970]", async () => {
+    // « Quantité », « Couleur », « Désignation », « Rôle ou catégorie »: not the order of the grid.
+    serve({ [PREVIEW]: "paste_plan_inserting_reordered" });
+    renderGrid();
+    await pasteOn(
+      cell(FIRST, "label"),
+      copied([
+        ["Quantité", "Couleur", "Désignation", "Rôle ou catégorie"],
+        ["2", "bleu", "Heures d'essais", "Technicien de mise en service"],
+      ]),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const columns = await within(dialog).findByRole("region", {
+      name: "Où vont les colonnes du bloc",
+    });
+    expect(columns).toHaveTextContent("La première ligne est lue comme des en-têtes");
+    expect(within(columns).getByText(/Colonne 1 du bloc → colonne « Qté »/)).toBeVisible();
+    expect(
+      within(columns).getByText("Colonne 2 du bloc, « Couleur » : ignorée — Colonne inconnue"),
+    ).toBeVisible();
+    expect(within(columns).getByText(/Colonne 3 du bloc → colonne « Libellé »/)).toBeVisible();
+  });
+
   it("whose cell names an unknown category signals that row, and modifies no row once abandoned [WF-IHM-0050-A]", async () => {
     const client = serve({ [PREVIEW]: "paste_plan_unknown_category" });
     renderGrid();

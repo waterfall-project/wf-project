@@ -364,7 +364,7 @@ export interface Examples {
     200: "paste_applied" | "paste_applied_amendment" | "paste_applied_amendment_skipping" | "paste_applied_creating" | "paste_applied_partial" | "paste_applied_rejudged";
   };
   "POST /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste-preview": {
-    200: "paste_plan" | "paste_plan_amendment" | "paste_plan_amendment_skipping" | "paste_plan_amendment_target_removed" | "paste_plan_creating" | "paste_plan_creating_lines" | "paste_plan_inserting_headers" | "paste_plan_kind_not_shown" | "paste_plan_partial_reading" | "paste_plan_subproject_held" | "paste_plan_unknown_category" | "paste_plan_without_hours";
+    200: "paste_plan" | "paste_plan_amendment" | "paste_plan_amendment_skipping" | "paste_plan_amendment_target_removed" | "paste_plan_creating" | "paste_plan_creating_lines" | "paste_plan_inserting_headers" | "paste_plan_inserting_reordered" | "paste_plan_kind_not_shown" | "paste_plan_partial_reading" | "paste_plan_refused_motive" | "paste_plan_subproject_held" | "paste_plan_unknown_category" | "paste_plan_without_hours";
   };
   "POST /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
     200: "structure_rebased";

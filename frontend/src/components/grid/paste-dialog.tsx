@@ -30,6 +30,8 @@ import { UNAVAILABLE } from "@/components/commands/offer";
 import { useNoteMessage } from "@/components/notices/message-history";
 import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Dialog,
   DialogContent,
@@ -46,9 +48,11 @@ import {
   headingOf,
   notANumberExample,
   type PastedBlock,
+  type PasteMode,
   type PastePlan,
   type PasteRejection,
 } from "./columns";
+import { numberTypeOf } from "./estimate";
 import type { Pasting, PasteReport } from "./paste";
 
 /** A column of the contract a block is pasted on. */
@@ -91,7 +95,11 @@ function useMotive(): (rejection: PasteRejection) => string | undefined {
     switch (rejection.params?.motive) {
       case "notANumber":
         return t("notANumber", {
-          example: notANumberExample(rejection.column, locale, currency),
+          example: notANumberExample(
+            rejection.column === undefined ? undefined : numberTypeOf(rejection.column),
+            locale,
+            currency,
+          ),
         });
       case "twoDecimals":
         return t("twoDecimals", { example: formatCell("money", "1234.56", locale, currency) });
@@ -187,21 +195,30 @@ function Report({
   block,
   shown,
   lines,
+  mode,
 }: {
   readonly plan: PastePlan;
   readonly block: PastedBlock;
   readonly shown: Pasting["shown"];
   readonly lines: boolean;
+  readonly mode: PasteMode;
 }) {
   const t = useTranslations("grid.paste");
   const refused = plan.rejected.length > 0;
+  // Inserting creates after the active row; replacing creates only past the rows shown.
+  const created =
+    mode === "insert"
+      ? lines
+        ? "insertedLines"
+        : "insertedTasks"
+      : lines
+        ? "createdLines"
+        : "created";
   return (
     <>
       <Columns plan={plan} shown={shown} />
       <p>{t("accepted", { count: plan.accepted })}</p>
-      {plan.created > 0 ? (
-        <p>{t(lines ? "createdLines" : "created", { count: plan.created })}</p>
-      ) : null}
+      {plan.created > 0 ? <p>{t(created, { count: plan.created })}</p> : null}
       {refused ? (
         <>
           <RefusedCount rejected={plan.rejected} />
@@ -294,6 +311,53 @@ export function PasteAppliedNotice({ applied, onClear, onDismissed }: PasteAppli
   );
 }
 
+/** The modes a block is pasted in, in the order offered. */
+const MODES = ["replace", "insert"] as const satisfies readonly PasteMode[];
+
+/**
+ * The choice of the mode of the paste: replacing the values of the rows shown from the active row,
+ * or inserting new rows below it. Choosing one judges the block again, and writes nothing.
+ */
+function ModeChoice({
+  mode,
+  disabled,
+  onChoose,
+}: {
+  readonly mode: PasteMode;
+  readonly disabled: boolean;
+  readonly onChoose: (mode: PasteMode) => void;
+}) {
+  const t = useTranslations("grid.paste");
+  const id = useId();
+  return (
+    <fieldset className="space-y-1">
+      <legend id={`${id}-legend`} className="font-medium">
+        {t("modeTitle")}
+      </legend>
+      <RadioGroup
+        aria-labelledby={`${id}-legend`}
+        value={mode}
+        disabled={disabled}
+        onValueChange={(chosen) => {
+          const option = MODES.find((candidate) => candidate === chosen);
+          if (option !== undefined && option !== mode) {
+            onChoose(option);
+          }
+        }}
+      >
+        {MODES.map((each) => (
+          <div key={each} className="flex items-center gap-2">
+            <RadioGroupItem id={`${id}-${each}`} value={each} />
+            <Label htmlFor={`${id}-${each}`} className="font-normal">
+              {t(`mode.${each}`)}
+            </Label>
+          </div>
+        ))}
+      </RadioGroup>
+    </fieldset>
+  );
+}
+
 /** The paste under way, and what to do with it. */
 export interface PasteDialogProps {
   readonly pasting: Pasting;
@@ -309,6 +373,8 @@ export interface PasteDialogProps {
   readonly lines?: boolean | undefined;
   readonly onApply: () => void;
   readonly onAbandon: () => void;
+  /** Judge the block again in another mode: asked again, nothing written. */
+  readonly onMode: (mode: PasteMode) => void;
   /** Give the focus back to the cell the block was pasted on: the dialog has no trigger. */
   readonly onClosed: () => void;
 }
@@ -320,6 +386,7 @@ export function PasteDialog({
   lines = false,
   onApply,
   onAbandon,
+  onMode,
   onClosed,
 }: PasteDialogProps) {
   const t = useTranslations("grid");
@@ -353,11 +420,18 @@ export function PasteDialog({
             })}
           </DialogDescription>
         </DialogHeader>
+        <ModeChoice mode={pasting.mode} disabled={applying} onChoose={onMode} />
         <div role="status" className="space-y-2 text-sm">
           {plan === undefined ? (
             t("paste.reading")
           ) : (
-            <Report plan={plan} block={block} shown={pasting.shown} lines={lines} />
+            <Report
+              plan={plan}
+              block={block}
+              shown={pasting.shown}
+              lines={lines}
+              mode={pasting.mode}
+            />
           )}
           {applicable && waiting ? <p id={why}>{t("paste.waiting")}</p> : null}
         </div>

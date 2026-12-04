@@ -474,6 +474,13 @@
       "accepted": "{count, plural, =0 {No row will be written.} one {# row will be written.} other {# rows will be written.}}",
       "created": "{count, plural, one {# task will be created} other {# tasks will be created}} after the last task.",
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
+      "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
+      "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
+      "modeTitle": "Paste mode",
+      "mode": {
+        "replace": "Replace the values of the rows from the active row",
+        "insert": "Insert new rows below the active row"
+      },
       "columnsTitle": "Where the columns of the block go",
       "headersRead": "The first row is read as headers: it is not written.",
       "columnFills": "Block column {index} → column “{column}”",
