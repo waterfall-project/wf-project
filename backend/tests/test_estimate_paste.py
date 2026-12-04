@@ -12,7 +12,6 @@ manager made (``nodes_support``), its labour category rated for the year (``esti
 """
 
 import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
@@ -31,6 +30,8 @@ from waterfall.core.projects.tables import Subproject
 from waterfall.core.resource_settings.tables import ResourceRole
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from projects_support import Person, Scene
     from realm import TestRealm
     from sqlalchemy import Engine
@@ -382,13 +383,17 @@ def test_a_choice_is_named_by_its_label_without_its_edge_spaces_and_its_case(
 @pytest.mark.usefixtures("command_post")
 @pytest.mark.parametrize("typed", [str.lower, str.upper, lambda text: f"{text} \u00a0 "])
 def test_a_label_of_an_accented_capital_is_named_whatever_the_case_of_its_cell(
-    tree: Tree, lines: Lines, costs: Costing, who: Person, stage: Scene, typed: Callable[[str], str]
+    tree: Tree, lines: Lines, costs: Costing, who: Person, typed: Callable[[str], str]
 ) -> None:
     # [US-3960] « lower() » of the database folds the ASCII alone under the collation "C": the
     # labels are compared in Python, by the key the cell is read by, for the three choices.
-    with stage.database.transaction() as session:
-        session.execute(update(ResourceRole).where(ResourceRole.id == costs.role).values(label="Électricien"))
-        session.execute(update(CostCategory).where(CostCategory.id == costs.material).values(label="Étude"))
+    with tree.stage.database.transaction() as session:
+        session.execute(
+            update(ResourceRole).where(ResourceRole.id == costs.role).values(label="Électricien")
+        )
+        session.execute(
+            update(CostCategory).where(CostCategory.id == costs.material).values(label="Étude")
+        )
         session.execute(update(Subproject).values(label="Étude de poste\u00a0"))
     names = {
         "cost_category": typed("Étude"),

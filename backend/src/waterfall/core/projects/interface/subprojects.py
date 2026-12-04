@@ -38,7 +38,7 @@ its code imputes nothing either, and leaves every line where it is (EP-09, D-10)
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import ColumnElement, SQLColumnExpression, func, select
+from sqlalchemy import ColumnElement, SQLColumnExpression, select
 
 from waterfall.core.projects.commands import (
     PROJECT_NOT_TERMINAL,
