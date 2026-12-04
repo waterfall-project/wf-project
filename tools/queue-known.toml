@@ -581,8 +581,8 @@ runs = [45972023627]
 frequency = "1 passage, le 2026-11-27 (45972023627, file d'`epic/EP-13`, pr-5117, service / paths (1/4))"
 cause = "hypothèse : `docker pull` depuis ghcr.io reste suspendu sans rendre d'erreur ; les quatre essais de l'étape ne jouent que sur un pull qui échoue"
 
-# Le test du témoin qui charge deux plateformes, au-delà du délai de 900 s de pytest-timeout dans la
-# file chargée (#5629) : le chargement du modèle témoin y prend de 300 à 606 s selon le job, le test
+# Les tests du témoin qui chargent deux plateformes, vus deux fois, au-delà du délai de 900 s de
+# pytest-timeout dans la file chargée (#5629) : le chargement du modèle témoin y prend de 300 à 606 s selon le job, le test
 # passe en 254 s sur le poste. Le délai coupe le test au milieu d'une requête, d'où le second message
 # de psycopg. Décision de l'auteur du 2026-12-03 : vu une fois, une entrée ; vu deux fois, un lot
 # d'EP-30 le corrige.
@@ -591,10 +591,10 @@ class = "infrastructure"
 family = "témoin chargé deux fois, le délai de pytest-timeout dépassé dans la file"
 issue = "#5629"
 job = '^back / tests(?: \(\d+/\d+\))?$'
-test = 'tests/test_witness_lines\.py.*test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts'
+test = 'tests/test_witness_lines\.py.*test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts|tests/test_witness\.py.*test_two_new_platforms_loaded_with_the_witness_hold_the_same_identifying_data'
 message = 'Timeout \(>900\.0s\) from pytest-timeout|cannot exit pipeline mode while busy'
-runs = [47147569575]
-frequency = "1 passage : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`), le test passé en 254 s sur le poste"
+runs = [47147569575, 47301581940]
+frequency = "2 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, test_witness_lines.py) ; le 2026-12-04 (47301581940, palier rapide de la PR #5688, `back / tests (1/6)`, test_witness.py, morceau de 1312 tests en 1287,67 s) ; hors file, test_witness.py passe en 257 s (base) et 274 s (lot)"
 cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par le test, prend de 300 à 606 s par plateforme et le test dépasse le délai de 900 s de pytest-timeout"
 
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
