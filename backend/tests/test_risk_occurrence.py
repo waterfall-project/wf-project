@@ -521,7 +521,8 @@ def test_a_statement_started_after_the_hold_is_refused_though_none_outlasts_the_
     ready: Occurring, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Two statements of 0.2 s under a hold of 0.3 s: neither reaches the timeout of the database,
-    # but the second starts once the hold has passed, and the listener of the block refuses it.
+    # but the second starts at about 0.2 s, before the hold ends; it is the first statement of
+    # the opening (`opening(...)`), at about 0.4 s, that the listener of the block refuses.
     mark(ready.project.stage, ready.revision, "v2.0")
     monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
     opening = reporting.open_revision_by_task
