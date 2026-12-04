@@ -150,3 +150,9 @@ def kept_columns(kept: JsonValue) -> tuple[NodeColumn, ...]:
     """Give the columns of the grid a plan kept fills, in the order of its block."""
     held = cast("dict[str, list[dict[str, NodeColumn | None]]]", kept)
     return tuple(column for each in held["columns"] if (column := each["column"]) is not None)
+
+
+def kept_language(kept: JsonValue) -> str:
+    """Give the language a plan kept reads its cells in (``PastePreview.language``)."""
+    held = cast("dict[str, str]", kept)
+    return held["language"]

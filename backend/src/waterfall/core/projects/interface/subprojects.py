@@ -615,25 +615,20 @@ def project_subproject_labels(session: Session, project_id: UUID) -> dict[UUID, 
     )
 
 
-def subprojects_named(
-    session: Session, project_id: UUID, labels: Collection[str]
-) -> dict[str, list[UUID]]:
-    """Give the subprojects of a project each label names; a label with none is absent.
+def subprojects_labelled(session: Session, project_id: UUID) -> list[tuple[str, UUID]]:
+    """Give each subproject of a project as its label and its identifier, by code.
 
     What a cell pasted into the estimate names its subproject by (EP-07, US-1560); the label is not
-    unique, and the caller refuses a label of several as unknown.
+    unique, and the caller refuses a label of several as unknown. The labels are given as stored:
+    the caller compares them in Python (``cell_reading.label_key``), as ``lower()`` of the database
+    folds the ASCII alone under the collation ``"C"`` (US-3960).
     """
-    found: dict[str, list[UUID]] = {}
-    if not labels:
-        return found
     rows = session.execute(
         select(Subproject.label, Subproject.id)
-        .where(Subproject.project_id == project_id, Subproject.label.in_(list(labels)))
+        .where(Subproject.project_id == project_id)
         .order_by(Subproject.code)
     )
-    for label, subproject_id in rows:
-        found.setdefault(label, []).append(subproject_id)
-    return found
+    return [(label, subproject_id) for label, subproject_id in rows]
 
 
 def subprojects_coded(

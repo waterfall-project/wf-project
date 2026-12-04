@@ -26,6 +26,8 @@ from projects_support import scene as make_scene
 from sqlalchemy import select, update
 
 from waterfall.core.cost_settings.tables import CostCategory
+from waterfall.core.projects.tables import Subproject
+from waterfall.core.resource_settings.tables import ResourceRole
 
 if TYPE_CHECKING:
     from projects_support import Person, Scene
@@ -223,7 +225,7 @@ REFUSED = [
     ("material", "quantity", "abc", "NUMBER_INVALID"),
     ("material", "quantity", "-1", "VALUE_OUT_OF_RANGE"),
     ("material", "payment_delay_days", "1,5", "NUMBER_INVALID"),
-    ("material", "payment_delay_days", "-3", "VALUE_OUT_OF_RANGE"),
+    ("material", "payment_delay_days", "-3", "NUMBER_INVALID"),
     ("material", "label", "x" * 301, "VALUE_TOO_LONG"),
 ]
 
@@ -339,6 +341,78 @@ def test_a_subproject_is_named_by_its_label(
     body = applied(tree, plan, who)
     written = body["nodes"][0]["estimate_line"]
     assert written["subproject_id"] == created.json()["subproject_id"]
+
+
+@pytest.fixture
+def command_post(api: ContractClient, stage: Scene) -> None:
+    """Give the project a subproject, « Poste de commande »."""
+    created = api.post(
+        f"{PROJECTS}/{stage.project['project_id']}/subprojects",
+        headers=stage.manager.headers,
+        json={"code": "SP-CMD", "label": "Poste de commande"},
+    )
+    assert created.status_code == 201, created.text
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.usefixtures("command_post")
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("material", "cost_category", f" {MATERIAL.upper()}\u00a0"),
+        ("labour", "resource_role", f"{ROLE.lower()} \t"),
+        ("material", "subproject", "\u00a0poste DE commande "),
+    ],
+)
+def test_a_choice_is_named_by_its_label_without_its_edge_spaces_and_its_case(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, case: tuple[str, str, str]
+) -> None:
+    # A cell out of a spreadsheet may end with a space; the mode is read so, and so are the three
+    # choices a label names (category, role, subproject).
+    kind, column, text = case
+    task = tree.made("Étude", who=who)
+    held = labour(costs) if kind == "labour" else material(costs)
+    target = lines.made(task, who, **held)["nodes"][0]
+    plan = planned(tree, target, column, [[text]], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+
+
+def _styled(label: str, style: str) -> str:
+    """Give a label as a cell may bear it: in lower case, in upper case, or with edge spaces."""
+    return {"lower": label.lower(), "upper": label.upper(), "padded": f"{label} \u00a0 "}[style]
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.usefixtures("command_post")
+@pytest.mark.parametrize("style", ["lower", "upper", "padded"])
+def test_a_label_of_an_accented_capital_is_named_whatever_the_case_of_its_cell(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, style: str
+) -> None:
+    # [US-3960] « lower() » of the database folds the ASCII alone under the collation "C": the
+    # labels are compared in Python, by the key the cell is read by, for the three choices.
+    with tree.stage.database.transaction() as session:
+        session.execute(
+            update(ResourceRole).where(ResourceRole.id == costs.role).values(label="Électricien")
+        )
+        session.execute(
+            update(CostCategory).where(CostCategory.id == costs.material).values(label="Étude")
+        )
+        session.execute(update(Subproject).values(label="Étude de poste\u00a0"))
+    names = {
+        "cost_category": _styled("Étude", style),
+        "resource_role": _styled("Électricien", style),
+        "subproject": _styled("Étude de poste", style),
+    }
+    task = tree.made("Étude", who=who)
+    for kind, column in (
+        ("material", "cost_category"),
+        ("labour", "resource_role"),
+        ("material", "subproject"),
+    ):
+        held = labour(costs) if kind == "labour" else material(costs)
+        target = lines.made(task, who, **held)["nodes"][0]
+        plan = planned(tree, target, column, [[names[column]]], who)
+        assert (column, plan["accepted"], plan["rejected"]) == (column, 1, [])
 
 
 @pytest.mark.requirement("WF-PLA-0010-A")

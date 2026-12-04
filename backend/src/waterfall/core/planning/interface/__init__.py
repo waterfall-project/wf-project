@@ -36,6 +36,20 @@ from waterfall.core.planning.calendars import (
     Applicable as Applicable,
 )
 
+# ``cell_reading`` (US-3960): a cell read in the language of the user, as the same text typed is.
+from waterfall.core.planning.cell_reading import (
+    Unread as Unread,
+)
+from waterfall.core.planning.cell_reading import (
+    label_key as label_key,
+)
+from waterfall.core.planning.cell_reading import (
+    read_decimal as read_decimal,
+)
+from waterfall.core.planning.cell_reading import (
+    read_integer as read_integer,
+)
+
 # Beside the interface (US-2340/L1): the constants of the units of the installation, which the
 # difference of two durations of a comparison is counted by (``Duration.less``).
 from waterfall.core.planning.dating import (

@@ -77,7 +77,7 @@ HEADER_ROW = 1
 CENT = Decimal("0.01")
 LARGEST_AMOUNT = Decimal("999999999999.99")
 _BOUNDS = {"column": "amount", "minimum": str(-LARGEST_AMOUNT), "maximum": str(LARGEST_AMOUNT)}
-ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def unreadable(params: Mapping[str, Any] | None = None) -> UnprocessableError:

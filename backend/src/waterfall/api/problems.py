@@ -47,7 +47,7 @@ _INCLUSIVE_BOUNDS = {"greater_than_equal": "minimum", "less_than_equal": "maximu
 _UNREADABLE_BODY = {"missing", "model_attributes_type", "dict_type"}
 _UUID_FAULTS = {"uuid_parsing", "uuid_type"}
 # The values an enumeration of integers admits, as Pydantic says them: "10, 25, 50 or 100".
-_INTEGERS = re.compile(r"-?\d+(?:(?:, | or )-?\d+)*")
+_INTEGERS = re.compile(r"-?[0-9]+(?:(?:, | or )-?[0-9]+)*")
 
 
 def problem_response(

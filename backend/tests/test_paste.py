@@ -101,7 +101,7 @@ def test_a_block_previewed_then_confirmed_writes_its_rows_in_one_operation_and_o
     block = [
         ["Études de détail", "Les calculs", "", ""],
         ["Note de calcul", "", "automatic", "2,5 h"],
-        ["Travaux de câblage", "Le poste", "automatic", "3 w"],
+        ["Travaux de câblage", "Le poste", "automatic", "3 sem"],
     ]
     plan = planned(tree, study, "label", block, who)
     assert (plan["accepted"], plan["rejected"]) == (3, [])
@@ -245,7 +245,7 @@ def test_the_values_that_are_no_date_no_mode_nor_label_are_refused_by_their_reas
         ["", "", "hybrid"],
         ["x" * 301],
         ["", "", "", "3 parsecs"],
-        ["", "", "", "", "11/05/2026"],
+        ["", "", "", "", "demain"],
     ]
     plan = planned(tree, task, "label", block, who)
     assert plan["accepted"] == 0
@@ -295,6 +295,18 @@ def test_what_a_summary_and_a_milestone_derive_or_refuse_is_refused_in_a_paste_a
     assert [each["node_id"] for each in body["nodes"]] == [child["node_id"]]
     assert tree.node(child["node_id"])["task"]["duration"] == {"value": "2", "unit": "d"}
     assert tree.node(milestone["node_id"])["task"]["is_milestone"] is True
+
+
+@pytest.mark.story("US-3960")
+def test_an_element_of_the_work_breakdown_is_named_without_its_edge_spaces_and_its_case(
+    tree: Tree, stage: Scene, who: Person
+) -> None:
+    package, _ = work_breakdown(stage)
+    task = tree.made("Étude", who=who)
+    plan = planned(tree, task, "work_breakdown", [[" lOT\u00a0"]], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    applied(tree, plan, who)
+    assert tree.node(task["node_id"])["task"]["work_package_id"] == str(package)
 
 
 @pytest.mark.requirement("WF-PLA-0170-A")

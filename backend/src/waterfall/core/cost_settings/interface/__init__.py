@@ -71,7 +71,7 @@ from waterfall.core.cost_settings.interface.cost_categories import (
     CostCategoryView as CostCategoryView,
 )
 from waterfall.core.cost_settings.interface.cost_categories import (
-    categories_named as categories_named,
+    categories_labelled as categories_labelled,
 )
 from waterfall.core.cost_settings.interface.cost_categories import (
     categories_of_kind as categories_of_kind,

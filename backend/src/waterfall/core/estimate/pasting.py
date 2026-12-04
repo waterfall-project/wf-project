@@ -5,8 +5,9 @@
 The planning hands the estimate the cells of a row that fall on a line, or on a line to create, in
 the order of ``NodeColumn`` — the label, then the category, the role, the quantity, the hours, the
 unit disbursement, the subproject and the payment delay — each with the text of the spreadsheet. A
-category, a role and a subproject are named by their label; a figure is a number, the comma
-accepted as the decimal separator; a payment delay is a whole number of days.
+category, a role and a subproject are named by their label; a figure is a number of the language
+the user reads in, and an amount keeps two decimals; a payment delay is a whole number of days:
+each is read as the same text typed in the grid is (``planning.cell_reading``, US-3960).
 
 A computed column is refused by ``COMPUTED_VALUE`` (the amounts and the year of consumption), a
 column of the remaining to commit by ``FIELD_NOT_ACCEPTED``; a name that designates no object, or
@@ -20,10 +21,9 @@ refused as ``updateEstimateLine`` refuses them (``COMPUTED_VALUE``, ``FIELD_NOT_
 The write is that of ``updateEstimateLine``, or the creation of ``createNode`` for a line created.
 """
 
-from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
-from waterfall.core.cost_settings.interface import categories_named
+from waterfall.core.cost_settings.interface import categories_labelled
 from waterfall.core.estimate.entries import (
     COMPUTED_VALUE,
     FIELD_NOT_ACCEPTED,
@@ -34,9 +34,16 @@ from waterfall.core.estimate.entries import (
 )
 from waterfall.core.estimate.tables import LABEL_LENGTH
 from waterfall.core.estimate.writing import change_line, judged_priced, read_line
-from waterfall.core.planning.interface import CellRefusal, CellsJudged
-from waterfall.core.projects.interface import subprojects_named
-from waterfall.core.resource_settings.interface import roles_named
+from waterfall.core.planning.interface import (
+    CellRefusal,
+    CellsJudged,
+    Unread,
+    label_key,
+    read_decimal,
+    read_integer,
+)
+from waterfall.core.projects.interface import subprojects_labelled
+from waterfall.core.resource_settings.interface import roles_labelled
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
@@ -79,23 +86,6 @@ NAMES = {
 }
 
 
-def _number(text: str) -> Decimal | None:
-    """Read a number a spreadsheet writes, the comma a decimal separator; none if it is none."""
-    try:
-        value = Decimal(text.replace(",", ".").replace(" ", "").replace(" ", ""))
-    except InvalidOperation:
-        return None
-    return value if value.is_finite() else None
-
-
-def _days(text: str) -> int | None:
-    """Read a whole number of days; none for anything else."""
-    stripped = text.replace(" ", "").replace(" ", "")
-    if stripped.lstrip("-").isdecimal() and stripped.count("-") <= 1:
-        return int(stripped)
-    return None
-
-
 def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:
     """Give the role the rows accepted before this one leave their lines, where they send one."""
     return {
@@ -108,35 +98,52 @@ def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:
 def _lookups(pasted: CellsPasted) -> dict[str, Mapping[str, list[UUID]]]:
     """Look up, once, the objects the labels of the cells name: categories, roles, subprojects."""
     session = pasted.session
-    labels: dict[str, set[str]] = {}
-    for column, text in pasted.cells:
-        if column in NAMES:
-            labels.setdefault(column, set()).add(text)
     return {
-        "cost_category": categories_named(session, labels.get("cost_category", ())),
-        "resource_role": roles_named(session, labels.get("resource_role", ())),
-        "subproject": subprojects_named(session, pasted.project_id, labels.get("subproject", ())),
+        "cost_category": _by_key(categories_labelled(session)),
+        "resource_role": _by_key(roles_labelled(session)),
+        "subproject": _by_key(subprojects_labelled(session, pasted.project_id)),
     }
 
 
+def _by_key(labelled: list[tuple[str, UUID]]) -> dict[str, list[UUID]]:
+    """Group the identifiers by the key their label is compared by (``label_key``, US-3960)."""
+    named: dict[str, list[UUID]] = {}
+    for label, identifier in labelled:
+        named.setdefault(label_key(label), []).append(identifier)
+    return named
+
+
+def _figure(column: str, text: str, language: str) -> dict[str, Any] | CellRefusal:
+    """Read the cell of a column of a figure as the same text typed in the grid is read."""
+    number = (
+        read_integer(text)
+        if column == "payment_delay_days"
+        else read_decimal(text, language, money=column == "unit_disbursement")
+    )
+    return (
+        CellRefusal(column, number.code, {})
+        if isinstance(number, Unread)
+        else {FIELDS[column]: number}
+    )
+
+
 def _read(
-    column: str, text: str, lookups: Mapping[str, Mapping[str, list[UUID]]]
+    column: str, text: str, language: str, lookups: Mapping[str, Mapping[str, list[UUID]]]
 ) -> dict[str, Any] | CellRefusal:
     """Read the cell of a column into the field it writes, or say why it is refused."""
     if column not in FIELDS:
         return CellRefusal(column, COMPUTED_VALUE if column in COMPUTED else FIELD_NOT_ACCEPTED, {})
     field = FIELDS[column]
     found: object = None
-    code = NUMBER_INVALID
+    code = VALUE_TOO_LONG
     if column == "label":
         found = text if len(text) <= LABEL_LENGTH else None
-        code = VALUE_TOO_LONG
     elif column in NAMES:
-        named = lookups[column].get(text, [])
+        named = lookups[column].get(label_key(text), [])
         found = named[0] if len(named) == 1 else None
         code = NAMES[column]
     else:
-        found = _days(text) if column == "payment_delay_days" else _number(text)
+        return _figure(column, text, language)
     if found is None:
         params = {"max_length": LABEL_LENGTH} if column == "label" else {}
         return CellRefusal(column, code, params)
@@ -174,7 +181,7 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
     fields: dict[str, Any] = {}
     refusals: list[CellRefusal] = []
     for column, text in pasted.cells:
-        read = _read(column, text, lookups)
+        read = _read(column, text, pasted.language, lookups)
         if isinstance(read, CellRefusal):
             refusals.append(read)
         else:

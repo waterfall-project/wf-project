@@ -76,7 +76,6 @@ from waterfall.core.planning.carrying import (
     TASK_NOT_COMPLETED,
     bearing,
 )
-from waterfall.core.planning.entries import ONE_DAY
 from waterfall.core.planning.interface.facets import CellsPasted, FacetWrite, facets
 from waterfall.core.planning.interface.lines import (
     judge_line_creation,
@@ -107,6 +106,7 @@ from waterfall.core.planning.paste_columns import (
 from waterfall.core.planning.paste_matching import (
     filled,
     kept_columns,
+    kept_language,
     matched,
     refuse_unserved,
     refuse_untold,
@@ -257,7 +257,7 @@ class _Board:
     before created; and the node the block is aimed at, whose kind is the kind of what the block
     creates. ``defaults`` are the default calendar and the constants of the units, read once for
     the whole block (#2605); ``columns`` those of the grid the block fills, in its order, which
-    orders the refusals.
+    orders the refusals; ``language`` the one the cells are read in.
     """
 
     ground: Ground
@@ -267,6 +267,7 @@ class _Board:
     target: UUID
     defaults: Defaults
     columns: tuple[NodeColumn, ...]
+    language: str
     lines: dict[UUID, dict[UUID, object]] = field(default_factory=dict[UUID, dict[UUID, object]])
 
 
@@ -320,13 +321,13 @@ def _mapped(row: int, refused: UnprocessableError) -> list[PasteRefusal]:
 
 
 def _cells(
-    row: _Row, unit: str, items: Mapping[str, list[WorkBreakdownItem]]
+    row: _Row, language: str, items: Mapping[str, list[WorkBreakdownItem]]
 ) -> tuple[dict[str, Any], list[PasteRefusal]]:
     """Read each cell of a row: what the row sends, and the refusals of the cells unread."""
     sent: dict[str, Any] = {}
     refusals: list[PasteRefusal] = []
     for column, text in row.cells:
-        read = read_cell(column, text, unit, items)
+        read = read_cell(column, text, language, items)
         if isinstance(read, CellFault):
             refusals.append(PasteRefusal(row.row, column, read.code, read.params))
         else:
@@ -368,7 +369,9 @@ def _line_cells(
     given = tuple((column, text) for column, text in row.cells if column in borne)
     bearer = bearing(ground.session, ground.project_id, ground.tree, parent, is_main=ground.is_main)
     earlier = tuple(board.lines.get(parent, {}).items())
-    pasted = CellsPasted(ground.session, ground.project_id, node_id, bearer, given, earlier)
+    pasted = CellsPasted(
+        ground.session, ground.project_id, node_id, bearer, given, board.language, earlier
+    )
     judged = hooks.judge_cell(pasted)
     refusals += [
         PasteRefusal(row.row, cast("NodeColumn | None", each.column), each.code, each.params)
@@ -453,7 +456,7 @@ def _judged(board: _Board, row: _Row) -> _Outcome:
     task = ground.tree.tasks.get(row.node_id)
     if task is None:
         return _judged_line(board, row)
-    sent, refusals = _cells(row, task.duration_unit, board.items)
+    sent, refusals = _cells(row, board.language, board.items)
     entry = _entry(sent) if sent else None
     judged = None
     if entry is not None:
@@ -477,7 +480,7 @@ def _creating(board: _Board, row: _Row) -> _Outcome:
     kind = board.ground.tree.nodes[board.target].kind
     if kind != TASK:
         return _creating_line(board, row, kind)
-    sent, refusals = _cells(row, ONE_DAY.unit, board.items)
+    sent, refusals = _cells(row, board.language, board.items)
     label = sent.pop("label", None)
     if label is None:
         if all(each.column != "label" for each in refusals):
@@ -691,6 +694,7 @@ def preview_paste(
         target=block.target_node_id,
         defaults=read_defaults(session),
         columns=tuple(each.column for each in matching.columns if each.column is not None),
+        language=block.shown.language,
     )
     accepted: list[_Row] = []
     rejected: list[PasteRefusal] = []
@@ -924,6 +928,7 @@ def apply_paste(
                 target=kept.plan.target_node_id,
                 defaults=defaults,
                 columns=columns,
+                language=kept_language(kept.plan.rows),
             )
             judged = _rejudged(board, rows, refused)
             _some(judged, refused)
