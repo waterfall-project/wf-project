@@ -211,6 +211,15 @@ export function pasteShown<Row extends RowData, Sort extends string, Totals>(
   return { columns, rows, partial: grid.partial };
 }
 
+/**
+ * Whether a fold hides the end of the structure: the last row of the answer is not among the rows
+ * shown. A fold above it leaves the end on screen, and the reading whole (US-3950, decision 5).
+ */
+function endHidden<Row>(answered: readonly Row[] | undefined, rows: readonly Row[]): boolean {
+  const last = answered?.at(-1);
+  return last !== undefined && !rows.includes(last);
+}
+
 /** What a paste works on. */
 export interface GridPasteOptions<Row extends RowData, Sort extends string, Totals> {
   readonly config: GridConfig<Row, Sort, Totals>;
@@ -222,8 +231,8 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
   /** The element the grid scrolls in: a paste is taken only when the focus is within it. */
   readonly scroller: RefObject<HTMLElement | null>;
   /**
-   * The rows of the answer, those the tree folds away among them; the rows shown when none: fewer
-   * rows shown than answered make the reading partial.
+   * The rows of the answer, those the tree folds away among them; the rows shown when none: a
+   * fold that hides the last of them makes the reading partial, one above it does not.
    */
   readonly answered?: readonly Row[] | undefined;
   /**
@@ -289,8 +298,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
     forget();
-    const partial =
-      narrowed === true || sorted === true || (answered?.length ?? rows.length) > rows.length;
+    const partial = narrowed === true || sorted === true || endHidden(answered, rows);
     const shown = pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
     setPasting({
       block,

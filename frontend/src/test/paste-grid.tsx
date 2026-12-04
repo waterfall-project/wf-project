@@ -70,6 +70,8 @@ export function copied(block: readonly (readonly string[])[]): string {
 export interface Reading {
   readonly nodes: NodeList;
   readonly search?: string;
+  /** A filter alone, without a search. */
+  readonly subproject?: string;
   readonly sort?: GridSort<NodeSortColumn>;
 }
 
@@ -82,7 +84,10 @@ export function renderGrid(editable = true, preferences?: GridPreferences, readi
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <EstimateGrid
-        filters={search === undefined ? {} : { search }}
+        filters={{
+          ...(search === undefined ? {} : { search }),
+          ...(reading?.subproject === undefined ? {} : { subproject_id: reading.subproject }),
+        }}
         nodes={reading?.nodes ?? nodes}
         structure={STRUCTURE}
         structureVersion={STRUCTURE_VERSION}

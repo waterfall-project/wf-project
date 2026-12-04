@@ -83,7 +83,7 @@ describe("what the grid tells the server a block is pasted on", () => {
     expect(pasteShown(grid(rows), 3, 5).rows.map((row) => row.id)).toEqual(["d", "e"]);
   });
 
-  it("lists a row a differential removes without counting it in the height [#5633]", () => {
+  it("lists a row a differential removes without counting it in the height [#5633] [WF-IHM-0050-A]", () => {
     const removed: Row[] = [{ id: "a" }, { id: "x", removed: true }, { id: "b" }, { id: "c" }];
     expect(pasteShown(grid(removed), 0, 2).rows.map((row) => row.id)).toEqual(["a", "x", "b"]);
     expect(pasteShown(grid(removed), 0, 3).rows.map((row) => row.id)).toEqual(["a", "x", "b", "c"]);

@@ -618,6 +618,29 @@ export function alignment(column: { readonly format: CellFormat; readonly align?
   return column.align ?? (column.format === "text" ? "start" : "end");
 }
 
+/** The columns of a line whose figure is an amount, and those whose figure is a whole number. */
+const AMOUNT_COLUMNS: ReadonlySet<string> = new Set(["unit_disbursement"]);
+const WHOLE_COLUMNS: ReadonlySet<string> = new Set(["payment_delay_days"]);
+
+/**
+ * The example of a number the entry of a cell did not read, in the format of the interface: an
+ * amount for an amount, a whole number for a whole number, a decimal otherwise. The entry (`kind`
+ * of the column) and the report of a paste (its `column`) both tell it.
+ */
+export function notANumberExample(
+  kind: string | undefined,
+  locale: Locale,
+  currency?: string,
+): string {
+  if (kind === "money" || (kind !== undefined && AMOUNT_COLUMNS.has(kind))) {
+    return formatCell("money", "1234.56", locale, currency);
+  }
+  if (kind === "integer" || (kind !== undefined && WHOLE_COLUMNS.has(kind))) {
+    return formatCell("decimal", "30", locale);
+  }
+  return formatCell("decimal", "1234.5", locale);
+}
+
 /**
  * Show the value of a cell in a language, from the exact string of the contract: nothing for
  * none, a text as it is, a figure by the formats of the interface — never through a float. An

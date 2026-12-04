@@ -44,6 +44,7 @@ import { problemMessage } from "@/i18n/problem";
 import {
   formatCell,
   headingOf,
+  notANumberExample,
   type PastedBlock,
   type PastePlan,
   type PasteRejection,
@@ -89,7 +90,9 @@ function useMotive(): (rejection: PasteRejection) => string | undefined {
   return (rejection) => {
     switch (rejection.params?.motive) {
       case "notANumber":
-        return t("notANumber", { example: formatCell("decimal", "1234.5", locale) });
+        return t("notANumber", {
+          example: notANumberExample(rejection.column, locale, currency),
+        });
       case "twoDecimals":
         return t("twoDecimals", { example: formatCell("money", "1234.56", locale, currency) });
       case "notADuration":
@@ -126,9 +129,8 @@ function RefusedRows({
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
             {t("rejectedRow", {
               row: rejection.row + 1,
-              reason: [problemMessage(rejection, { locale, messages }), motive(rejection)]
-                .filter((text) => text !== undefined)
-                .join(" "),
+              // A refusal with a motive tells it alone: the message of its code would repeat it.
+              reason: motive(rejection) ?? problemMessage(rejection, { locale, messages }),
             })}
           </p>
           <p className="flex flex-wrap gap-x-3 pl-5.5 text-muted-foreground">

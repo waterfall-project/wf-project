@@ -14,7 +14,7 @@ import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 import { ROW, UNKNOWN } from "@/test/paste-grid";
 
-import type { PastePlan } from "./columns";
+import type { PastePlan, PasteRejection } from "./columns";
 import type { NodesWritten } from "./nodes";
 import type { PasteReport } from "./paste";
 import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
@@ -448,5 +448,47 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
       });
       shown.unmount();
     }
+  });
+
+  it("tells the motive alone, with the example of the column, on the rows refused by a paste applied [#5658] [WF-IHM-0050-A]", () => {
+    const [refusal] = partial.rejected;
+    const rejected = [
+      {
+        ...refusal,
+        row: 0,
+        column: "quantity",
+        code: "NUMBER_INVALID",
+        params: { motive: "notANumber" },
+      },
+      {
+        ...refusal,
+        row: 1,
+        column: "unit_disbursement",
+        code: "NUMBER_INVALID",
+        params: { motive: "twoDecimals" },
+      },
+      {
+        ...refusal,
+        row: 1,
+        column: "payment_delay_days",
+        code: "NUMBER_INVALID",
+        params: { motive: "notANumber" },
+      },
+    ] as PasteRejection[];
+    inLanguage(
+      <PasteAppliedNotice
+        applied={{ ...report, rejected }}
+        onClear={vi.fn()}
+        onDismissed={vi.fn()}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    // The motive replaces the message of the code, which would only repeat it.
+    expect(items[0]).toHaveTextContent(
+      "Ligne 1 du bloc — Ce n’est pas un nombre : saisissez-le comme 1 234,5.",
+    );
+    expect(items[1]).toHaveTextContent("Un montant a deux décimales au plus : saisissez-le comme");
+    expect(items[1]).not.toHaveTextContent("Nombre invalide");
+    expect(items[2]).toHaveTextContent("saisissez-le comme 30.");
   });
 });

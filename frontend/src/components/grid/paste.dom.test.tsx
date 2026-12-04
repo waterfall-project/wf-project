@@ -447,6 +447,19 @@ describe("a block pasted from a spreadsheet", () => {
     ]);
   });
 
+  it("under a filter alone, without a search, tells the reading partial [US-3950] [WF-IHM-0050-A]", async () => {
+    const client = serve();
+    renderGrid(true, undefined, {
+      nodes: retained,
+      subproject: "01926f3a-7c00-7000-8000-000000000802",
+    });
+    await pasteOn(cell(0, "label"), "a\nb");
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(bodies(client, PREVIEW)).toEqual([
+      expect.objectContaining({ partial_reading: true, rows: [["a"], ["b"]] }),
+    ]);
+  });
+
   it("from the last row a search shows asks the plan, the reading partial: the service refuses the lines past it, one by one [US-3950]", async () => {
     const client = serve();
     renderGrid(true, undefined, { search: SEARCH, nodes: retained });
@@ -468,7 +481,7 @@ describe("a block pasted from a spreadsheet", () => {
     ]);
   });
 
-  it("over a folded row tells the rows shown only, the reading partial [US-3950]", async () => {
+  it("over a folded row above the end of the structure tells the rows shown only, the reading whole [US-3950]", async () => {
     const client = serve();
     renderGrid();
     // The first task folded over its lines: from it, a block of two rows is told the task and the
@@ -481,7 +494,7 @@ describe("a block pasted from a spreadsheet", () => {
       readonly target_rows: readonly string[];
       readonly partial_reading: boolean;
     }[];
-    expect(body?.partial_reading).toBe(true);
+    expect(body?.partial_reading).toBe(false);
     expect(body?.target_rows).toHaveLength(2);
     expect(body?.target_rows).not.toContain(LINE_4);
   });
