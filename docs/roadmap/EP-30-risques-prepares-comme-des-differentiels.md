@@ -1437,7 +1437,7 @@ couverture du portefeuille (US-3130).
 
 ## US-3120 — La valeur acquise devant une survenance qui termine ou rouvre des tâches, et sa marque sur les courbes
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0030-A`, `WF-IND-0140-A`
 - **opérations** : `getProjectIndicators`, `getEarnedValueCurves`, `getIndexHistory`, `markRevision`
   (la conservation), `declareRiskOccurrence`
