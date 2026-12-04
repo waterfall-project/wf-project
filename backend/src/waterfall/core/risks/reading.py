@@ -356,12 +356,25 @@ def trend_of(
 
 
 def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, Decimal]:
-    """Give the re-estimated amount of the lines each risk's occurrence merged, in a revision.
+    """Give what each risk occurred in a revision costs today: its frozen share and its added lines.
 
-    The lines of the revision read whose task names the risk (``origin_risk_id``), which the
-    occurrence merges (WF-RIS-0060).
+    The share the occurrence froze (``occurrence_frozen_cost``: its cost at occurrence less the
+    amount of the lines it added, what it modified and abandoned having no line to follow),
+    augmented by the re-estimated amount of the lines of the revision read whose task names the risk
+    (``origin_risk_id``), which the occurrence added (WF-RIS-0060; EP-30, "La survenance"). The
+    re-estimation of the lines it only modified changes nothing. An occurrence that froze no share
+    (the evaluation of a revision written before it did) counts the lines alone.
     """
     amounts: dict[UUID, Decimal] = {}
+    frozen = session.execute(
+        select(RiskEvaluation.risk_id, RiskEvaluation.occurrence_frozen_cost).where(
+            RiskEvaluation.project_id == project_id,
+            RiskEvaluation.revision_id == revision_id,
+            RiskEvaluation.state == OCCURRED,
+            RiskEvaluation.occurrence_frozen_cost.is_not(None),
+        )
+    )
+    amounts.update({risk: cost for risk, cost in frozen if cost is not None})
     for line in lines_for_indicators(session, project_id, revision_id):
         origin = line.task_origin_risk_id
         if origin is not None:

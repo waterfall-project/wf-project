@@ -1364,7 +1364,7 @@ marque (US-3120) ; l'écran (US-3140).
 
 ## US-3110 — Le coût à la survenance, la couverture et le suivi d'un risque survenu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0050-A`
 - **opérations** : `getProjectRiskCoverage`, `listRisks` (`ProvisionTotals`, `occurrence_cost`,
   `occurred_reestimated_amount`), `getRisk`, `getRemainingIndicators` (`coverage`)
