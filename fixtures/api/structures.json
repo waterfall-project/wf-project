@@ -64,7 +64,7 @@
           ]
         }
       ],
-      "lock_version": 6
+      "lock_version": 5
     },
     {
       "structure_id": "01926f3a-7c00-7000-8000-000000000204",
@@ -95,7 +95,7 @@
           ]
         }
       ],
-      "lock_version": 5
+      "lock_version": 4
     },
     {
       "structure_id": "01926f3a-7c00-7000-8000-000000000205",
@@ -152,7 +152,7 @@
           "missing_conditions": []
         }
       ],
-      "lock_version": 3
+      "lock_version": 2
     }
   ]
 }

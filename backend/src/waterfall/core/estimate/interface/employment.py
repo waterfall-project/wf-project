@@ -23,11 +23,11 @@ from sqlalchemy import ARRAY, Uuid, bindparam, func, literal, select, update
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
+    line_lineages,
     line_outside_bases,
     node_revisions,
     node_rows,
     outside_bases,
-    revision_base_line_nodes,
 )
 from waterfall.core.projects.interface import EstimatedLine, project_facts
 from waterfall.core.revisions.interface import structure_facts
@@ -184,7 +184,7 @@ def forget_subproject(session: Session, project_id: UUID, subproject_id: UUID) -
         return
     # The lines of the bases joined in the statement, never listed: the revision's own estimates
     # whole, as many lines as the project each, were read twice to keep a handful (#5522).
-    bases = revision_base_line_nodes(project_id, current)
+    bases = line_lineages(project_id, current, "bases")
     session.execute(
         update(EstimateLine)
         .where(

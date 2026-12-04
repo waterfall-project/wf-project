@@ -159,7 +159,7 @@ AUTOMATION_ENGINEER = Risk(
         ),
     ),
     reference_provision_line=N.REFERENCE_PROVISION_753,
-    written=4,
+    written=3,
 )
 REGISTER = (REWORK, DELIVERY_DELAY, AUTOMATION_ENGINEER)
 """The register of the witness, in the order of declaration: the rework of the wiring, still

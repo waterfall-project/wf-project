@@ -7,7 +7,7 @@ The facet of the lines copies them under the nodes the planning copied (``copy_l
 copies (``copies``): five thousand lines sent one by one were most of the ten seconds of the
 opening of a revision (US-2240, #3102). The budgeted amount of each comes from the line of its
 lineage in the reference revision, joined in the same statement: the lineages are the planning's,
-which its interface gives as subqueries (``node_lineages``, ``main_line_lineages``). A provision
+which its interface gives as subqueries (``line_lineages``). A provision
 line takes so the provision its risk carried in the reference, which the merge that marked the
 reference gave the line there (``merged``; #4274).
 """
@@ -20,7 +20,7 @@ from sqlalchemy import Integer, Uuid, func, insert, literal, null, select
 from waterfall.core.estimate.keeping import keep_rates
 from waterfall.core.estimate.remaining.reviewing import was_reviewed
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import main_line_lineages, node_lineages
+from waterfall.core.planning.interface import line_lineages
 from waterfall.core.projects.interface import project_facts
 from waterfall.platform.database import Base, UtcDateTime, copied_columns, copies
 
@@ -54,8 +54,8 @@ def _budgeted(
     reference = project_facts(copy.session, copy.project_id).reference_revision_id
     if reference is None:
         return rows, None
-    lineage = node_lineages(copy.project_id, copy.source)
-    held = main_line_lineages(copy.project_id, reference)
+    lineage = line_lineages(copy.project_id, copy.source, "every")
+    held = line_lineages(copy.project_id, reference, "main")
     joined = (
         rows.join(lineage, lineage.c.node_id == LINE.c.node_id)
         .outerjoin(held, held.c.lineage_id == lineage.c.lineage_id)

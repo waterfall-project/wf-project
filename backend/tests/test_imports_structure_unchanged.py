@@ -359,20 +359,15 @@ def test_a_first_revision_opened_since_the_analysis_is_compared_as_its_opening_l
 
 
 @pytest.mark.requirement("WF-ARC-0100-A")
-def test_a_copy_whose_opening_advanced_the_counter_further_refuses_the_import_though_unwritten(
-    api: ContractClient,
-    stage: Scene,
-    worker: Worker,
-    costs: Costing,
-    backups_bucket: Bucket,
+def test_a_copy_priced_again_at_its_opening_lets_the_import_apply(
+    api: ContractClient, stage: Scene, worker: Worker, costs: Costing
 ) -> None:
-    # [US-3210b] A false refusal, rare and on the safe side, accepted by the author on 2026-11-23
-    # (#4791; the design of EP-33, « La comparaison se fait deux fois »): no column keeps the
-    # counter of the copy at its opening, so ``unwritten_since_opening`` expects it at its first
-    # value, or one more after the redating. An opening in a later reference year prices the lines
-    # again and advances it further; the copy, written by no one, is judged written and the import
-    # refused in 409 ``import_structure_unchanged``, to be deposited again — never applied on what
-    # its report did not read.
+    # [US-3210b] No column keeps the counter of the copy at its opening, so
+    # ``unwritten_since_opening`` expects it at its first value, or one more after the redating. An
+    # opening in a later reference year prices the lines again in that same replay (US-3070/L6,
+    # #4693), and no longer advances the counter further: the copy, written by no one, is judged
+    # unwritten and the import applies: the false refusal accepted on 2026-11-23 (#4791) is left to
+    # a provision a risk writes again at the opening.
     tree = planned(api, stage, worker)
     first = next(item for item in tree.items() if item["kind"] == "task")
     Lines(tree).made(first, quantity="1", resource_role_id=str(costs.role), hours="10")
@@ -383,10 +378,10 @@ def test_a_copy_whose_opening_advanced_the_counter_further_refuses_the_import_th
             "waterfall.api.revisions.utc_now", lambda: datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
         )
         copy = Tree(api, stage, opened(api, stage))
-    # The redated copy of a source that holds a node stands at 2: the opening went beyond.
-    assert counter(stage, copy.structure_id) > 2
-    refused_for_good(api, stage, backups_bucket, import_id, apply(api, stage, import_id))
-    assert tasks_of(copy) == ["T1", "T2"]
+    # The redated copy of a source that holds a node stands at 2, its lines priced in the replay.
+    assert counter(stage, copy.structure_id) == 2
+    applied_now(api, stage, worker, import_id)
+    assert tasks_of(copy) == ["T1", "T2", "T3"]
 
 
 # --- The rule of the durations, the counter null, the actual costs --------------------------------

@@ -44,7 +44,7 @@ the lines it removes entered in that write by US-3220.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import ColumnElement, exists, select, update
 
@@ -93,6 +93,8 @@ if TYPE_CHECKING:
 
 UNKNOWN_TASK = "UNKNOWN_TASK"
 NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
+# Which lines of a revision ``line_lineages`` gives.
+type LinesHeld = Literal["main", "bases", "every"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,33 +245,25 @@ def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> 
     return dict(rows.all())
 
 
-def main_line_lineages(project_id: UUID, revision_id: UUID) -> Subquery:
-    """Give the lines of the main structure of a revision, as a subquery of ``node_id`` and lineage.
+def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subquery:
+    """Give lines of a revision, as a subquery of their ``node_id`` and their ``lineage_id``.
 
-    ``lines_of_revision`` in a statement: what the copy of the lines joins to take the budgeted
-    amount of each line from the line of its lineage in the reference, the lines never leaving the
-    database (US-3070/L6).
+    ``held`` says which: ``main`` those of its main structure (``lines_of_revision`` in a
+    statement), ``bases`` those of the bases of its differentials alone, which no operation serves,
+    ``every`` all. What the estimate joins to write its lines in one statement, the lines never
+    leaving the database: the copy of the lines, the budgeted amount of each taken from the line of
+    its lineage in the reference (``main``) by its own lineage (``every``); the deletion of a
+    subproject, the lines of the bases (``bases``). Listed in the process, the lines of a revision,
+    the own estimates of the risks whole, cost these writes most of their time (US-3070/L6, #5522).
     """
+    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    if held == "main":
+        criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
+    elif held == "bases":
+        criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
     return (
         select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
-        .where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.kind == LINE,
-            holds_its_lineages(Node.structure_id, project_id, revision_id),
-        )
-        .subquery()
-    )
-
-
-def node_lineages(project_id: UUID, revision_id: UUID) -> Subquery:
-    """Give the nodes of a revision, as a subquery of ``node_id`` and ``lineage_id``.
-
-    What the copy of the lines joins to read the lineage of each line it copies (US-3070/L6).
-    """
-    return (
-        select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
-        .where(Node.project_id == project_id, Node.revision_id == revision_id)
+        .where(*criteria)
         .subquery()
     )
 
@@ -334,26 +328,6 @@ def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
     return (
         select(Node.id.label("node_id"))
         .where(*_lines_of(project_id, revision_id, bases=False))
-        .subquery()
-    )
-
-
-def revision_base_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
-    """Give the lines of the bases of the differentials of a revision alone, as a subquery.
-
-    Its column ``node_id``: what the estimate joins to write the lines of the bases, which no
-    operation serves, in one statement. The lines of the revision listed, then those of its
-    structures served, cost the deletion of a subproject two readings of every line of the
-    revision, the own estimates of the risks whole (#5522, US-3070/L6).
-    """
-    return (
-        select(Node.id.label("node_id"))
-        .where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.kind == LINE,
-            ~not_a_base(Node.structure_id, project_id, revision_id),
-        )
         .subquery()
     )
 
