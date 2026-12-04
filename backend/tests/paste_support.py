@@ -55,10 +55,18 @@ def _listed(tree: Tree) -> list[dict[str, Any]]:
     return answer.json()["items"]
 
 
-def grid_of(tree: Tree, node_id: str) -> str:
-    """Give the grid that pastes on a node: the estimate on a line, the planning on a task."""
-    kind = next((item["kind"] for item in _listed(tree) if item["node_id"] == node_id), "task")
+def _grid_in(items: list[dict[str, Any]], node_id: str) -> str:
+    """Give the grid that pastes on a node of the nodes read: see ``grid_of``."""
+    kind = next((item["kind"] for item in items if item["node_id"] == node_id), "task")
     return "planning" if kind == "task" else "estimate"
+
+
+def grid_of(tree: Tree, node_id: str) -> str:
+    """Give the grid that pastes on a node: the estimate on a line, the planning on a task.
+
+    A node the structure does not hold is taken for a task: the planning.
+    """
+    return _grid_in(_listed(tree), node_id)
 
 
 def shown_rows(tree: Tree, node_id: str, height: int, grid: str | None = None) -> list[str]:
@@ -70,8 +78,8 @@ def shown_rows(tree: Tree, node_id: str, height: int, grid: str | None = None) -
     the estimate every node; ``grid`` defaults to the one that pastes on the node (``grid_of``).
     A node the structure does not hold is shown alone.
     """
-    grid = grid or grid_of(tree, node_id)
     items = _listed(tree)
+    grid = grid or _grid_in(items, node_id)
     start = next((at for at, item in enumerate(items) if item["node_id"] == node_id), None)
     if start is None:
         return [node_id]
@@ -102,11 +110,12 @@ def block(
     ``NodeColumn``, and every node of the structure from it, in the order of the plan, unsorted
     and unfiltered: the block is judged as before the grid said what it shows (US-3950/L2).
     """
+    grid = shown.get("grid") or grid_of(tree, node_id)
     told = {
         "shown_columns": facet_columns(tree, node_id),
-        "target_rows": shown_rows(tree, node_id, len(rows), shown.get("grid")),
+        "target_rows": shown_rows(tree, node_id, len(rows), grid),
         **SHOWN,
-        "grid": grid_of(tree, node_id),
+        "grid": grid,
         **shown,
     }
     return {**told, "target_node_id": node_id, "target_column": column, "rows": rows}
