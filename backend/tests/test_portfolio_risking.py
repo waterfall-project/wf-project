@@ -337,3 +337,48 @@ def test_the_outcomes_of_the_period_sum_the_occurred_and_the_dismissed_provision
         "occurred_provisions": "0.00",
         "dismissed_provisions": "0.00",
     }
+
+
+@pytest.mark.story("US-3130")
+def test_an_opportunity_is_placed_at_the_lowest_severity_level_in_its_probability_cell() -> None:
+    # [US-3130] « la matrice du portefeuille compte une opportunité une fois, au plus bas niveau de
+    # gravité » : a severity of -50 on a base of 1 000 is a share of -5 %, under the first bound; it
+    # is counted once, in the first column, whatever its probability, its share shown signed.
+    held = risk(1, severity="-50.00", provision="0.00", probability="0.8")
+    placed = place(held, MATRIX)
+    assert (placed.probability_level, placed.severity_level, placed.zone) == (4, 1, "watch")
+    assert placed.severity_ratio.value == D("-0.05")
+    body = matrix_document(MATRIX, [held], D("0.00"))
+    assert [each["count"] for each in body["cells"] if each["count"]] == [1]
+    assert cell(body, 4, 1)["count"] == 1
+    assert body["points"][0]["severity_amount"] == "-50.00"
+    assert body["totals"]["identified"] == "0.00"
+
+
+@pytest.mark.story("US-3130")
+def test_an_opportunity_is_never_ahead_of_a_risk_of_positive_provision_among_the_heaviest() -> None:
+    # [US-3130] « ne figure pas devant un risque de provision positive parmi les plus lourds » : an
+    # opportunity weighs nothing, behind the risk of 30 whatever its label, and adds nothing to the
+    # total of the identified provisions.
+    opportunity = risk(1, label="A", severity="-50.00", provision="0.00")
+    heavy = risk(2, label="Z", provision="30.00")
+    assert [each["risk_id"] for each in heaviest_document([opportunity, heavy])] == [
+        str(identifier(2)),
+        str(identifier(1)),
+    ]
+    totals = matrix_document(MATRIX, [opportunity, heavy], D("0.00"))["totals"]
+    assert totals["identified"] == "30.00"
+
+
+@pytest.mark.requirement("WF-PTF-0090-A")
+@pytest.mark.story("US-3130")
+def test_the_coverage_sums_the_signed_costs_an_opportunity_improves_the_variance() -> None:
+    # [US-3130] « une opportunité réalisée de -50 dans un projet du périmètre améliore l'écart de
+    # couverture agrégé de 50 » : a project of reserve 100 with 20 left and a cost of 0 beside one
+    # whose opportunity cost -50; the variance of the sums is 100 - (20 - 50) = 130 against 80.
+    plain = Coverage(D("100.00"), D("20.00"), D("0.00"), D("0.00"), D("80.00"))
+    realized = Coverage(D("0.00"), D("0.00"), D("-50.00"), D("-50.00"), D("50.00"))
+    body = coverage_document([plain, realized])
+    assert body["occurred_cost"] == "-50.00"
+    assert body["coverage_variance"] == "130.00"
+    assert coverage_document([plain])["coverage_variance"] == "80.00"
