@@ -340,6 +340,18 @@ Synchronisation de `main` (#5617), tranchée par l'auteur le 2026-12-03 (un lot 
 - #5629 — le test du témoin qui dépasse 900 s dans la file, vu une fois : une entrée de
   `tools/queue-known.toml`, ajoutée par US-3070/L4 et L5 ; vu une seconde fois, un lot.
 
+La mesure d'US-3070/L4 et L5 (PR #5662), tranchée par l'auteur le 2026-12-04 (un lot ajouté) :
+
+- #4693 et #5522 — l'ouverture d'une révision a une médiane de 17 801 ms (référence 4 640 ms) ;
+  les devis propres entiers n'en pèsent qu'environ 7,2 s, et revoir la règle en laisserait 10 à
+  13 s. US-3070/L6 #5668 accélère la copie d'une révision en base, mesure d'abord par copieur,
+  vers le quart au-dessus de la référence (≈ 5 800 ms) ; faute de l'atteindre, il s'arrête et
+  l'auteur choisit entre relever la référence et revoir la règle. « Pas avec » US-3100/L2 ;
+- #5666 — le compte rendu de survenance d'un gros projet sans révision en cours répond 503 : limite
+  acceptée pour l'instant, rejugée par US-3070/L6 une fois la copie accélérée ;
+- #5667 — cinq mineurs de la revue de L5 sur le compte rendu de survenance (dont deux phrases de
+  `getRiskOccurrenceReport`) : US-3100/L2 #4592.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
@@ -866,7 +878,7 @@ chaque lot.
 
 ## US-3070 — Le devis propre d'un risque, préparé comme un différentiel de la structure principale
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0030-A`
 - **opérations** : `createRisk`, `listCostStructures`, `createRevision`, `abandonRevision`,
   `markRevision`, la recomposition d'un devis propre (nouvelle, écrite par la conception) ; sur le
