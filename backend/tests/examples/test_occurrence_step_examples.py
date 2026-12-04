@@ -66,8 +66,16 @@ def test_a_task_budgeted_at_100_that_a_risk_abandons_contributes_100_at_the_occu
     # its budgeted amount there: the earned value of the curve, read at the end of that month.
     data = example("WF-IND-0030-A#fb843cd7529a")
     earned = _points(data["earned_value"])
-    document = _curves(earned, _mark(data, Decimal(cast("str", data["budgeted_amount"]))))
-    assert _earned_points(document)[-1]["amount"] == cast("str", data["budgeted_amount"])
+    day = date.fromisoformat(cast("str", data["occurred_on"]))
+    before = sum((amount for done, amount in earned if done != day), Decimal(0))
+    after = sum((amount for _, amount in earned), Decimal(0))
+    # The step is what the series gains at the occurrence: the difference of its totals, the
+    # budgeted amount of the task; the series reaches the total before plus the step.
+    assert after - before == Decimal(cast("str", data["budgeted_amount"]))
+    document = _curves(earned, _mark(data, after - before))
+    steps = cast("list[dict[str, str]]", document["steps"])
+    assert [Decimal(each["amount"]) for each in steps] == [after - before]
+    assert Decimal(_earned_points(document)[-1]["amount"]) == before + Decimal(steps[0]["amount"])
 
 
 @pytest.mark.requirement("WF-IND-0140-A")

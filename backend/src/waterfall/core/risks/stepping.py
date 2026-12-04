@@ -48,6 +48,9 @@ def occurrence_steps(
     moved them there: those whose occurrence completed and reopened no task carry no earned value
     and give no step. One statement.
     """
+    # An occurred risk is terminal: no review, update or return to identified follows it (the
+    # commands refuse them, ``RISK_NOT_OCCURRED``; the undoing does not cover an occurrence). A
+    # risk has one review of occurrence, its last, ``Risk.last_review_on``: the maximum is that day.
     reviewed = (
         select(RiskReview.risk_id, func.max(RiskReview.reviewed_on).label("day"))
         .where(RiskReview.project_id == project_id, RiskReview.state == OCCURRED)
