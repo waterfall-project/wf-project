@@ -28,6 +28,7 @@ eu lieu. Il reste à cadrer : ses US, sa conception et ses lots se décident à 
 - la page des révisions : la description saisie au marquage, le panneau « Ce qui dépend du projet »,
   la mise à jour d'office qui ne signale rien, le graphe des avenants dans l'historique ;
 - l'accès uniforme aux imports et aux exports, et le réglage de la date de début de planning ;
+- l'export Excel des tables de ventilation mensuelle des coûts et des heures ;
 - la mise en page : cartes de même hauteur, boutons des en-têtes, histogramme de la charge agrégée, édition du mode de
   planification dans sa colonne étroite ;
 - la couleur des tâches et des jalons d'une chronologie ;
@@ -47,8 +48,9 @@ eu lieu. Il reste à cadrer : ses US, sa conception et ses lots se décident à 
 
 ## Exigences réalisées
 
-À établir au cadrage. Trois issues `specification` demandent une révision du document : #5652
-(WF-PLA-0140), #5677 (WF-REV-0110, WF-REV-0050, WF-RIS-0070) et #5678 (WF-REV-0070).
+À établir au cadrage. Quatre issues `specification` demandent une révision du document : #5652
+(WF-PLA-0140), #5677 (WF-REV-0110, WF-REV-0050, WF-RIS-0070), #5678 (WF-REV-0070) et #5687
+(WF-IHM-0130).
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
@@ -59,7 +61,7 @@ eu lieu. Il reste à cadrer : ses US, sa conception et ses lots se décident à 
 
 ## Préalables
 
-Les trois issues `specification` tranchées et intégrées au document, pour les US qui en dépendent.
+Les quatre issues `specification` tranchées et intégrées au document, pour les US qui en dépendent.
 
 ## Définition de fini
 
@@ -95,3 +97,5 @@ Issues ouvertes aux essais manuels, rattachées à cet EPIC par le label `EP-42`
 - #5682 — front : les raccourcis clavier n'ont aucune vue d'ensemble, et ceux qui n'ont pas de bouton ne sont montrés nulle part
 - #5684 — front : dans le nuage des risques, les axes linéaires tassent les bulles dans les petites cases — une échelle par niveaux et une légende
 - #5685 — front : le détail d'un risque s'ouvre à côté de la table et lui prend sa largeur — un panneau glissant
+- #5686 — back, front : les tables de ventilation mensuelle des coûts et des heures par rôle ne s'exportent pas au format Excel
+- #5687 — spec : WF-IHM-0130-A, les tables de ventilation mensuelle s'exportent au format Excel
