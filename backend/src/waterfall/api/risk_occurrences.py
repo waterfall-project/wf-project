@@ -57,7 +57,6 @@ def get_risk_occurrence_report(
             "earned_value_added": f"{report.earned_value_added:.2f}",
             "earned_value_removed": f"{report.earned_value_removed:.2f}",
             "refusals": [dict(each) for each in report.refusals],
-            "own_estimate_past_planning_start_on": report.own_estimate_past_planning_start_on,
             "completed_provision_task": (
                 None
                 if report.completed_provision_task is None

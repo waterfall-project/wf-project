@@ -955,7 +955,7 @@ ReportRefusal:
     task that the structure written does not hold yet has no node there:
     `TASK_WITHOUT_WORKING_HOURS` names a task that the differential adds, for a merge, or that
     the main structure adds, for an update, by its lineage and its label
-    (`ProblemImportedTask`; #4245). For a risk occurrence, a task grafted from the own estimate
+    (`ProblemImportedTask`; #4245). For a risk occurrence, a task added from the own estimate
     of the risk is named by its node in that own estimate and its label, under
     `TASK_WITHOUT_WORKING_HOURS` and `PROJECT_HORIZON_EXCEEDED` alike: a client does not resolve
     that node in the main structure, and a task of the main structure is named by its node

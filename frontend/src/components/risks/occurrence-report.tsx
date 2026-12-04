@@ -9,8 +9,8 @@
  * tasks it reopens and the earned value that falls back; the provision withdrawn from the remaining
  * to commit; the motives that refuse it, with which the declaration is not offered. A declaration
  * asked while no revision is in progress says it first creates one by copy
- * (`creates_current_revision`). The two signals of EP-08, an own estimate starting before the day
- * of the declaration and the tasks a graft redated, are gone with the graft (#4133, #4134).
+ * (`creates_current_revision`). The report does not tell an own estimate starting before the day
+ * of the declaration, nor the tasks the engine redates (WF-RIS-0060-A, #4133, #4134).
  *
  * The front computes nothing of the report: the differences are in the order received, and the
  * amounts are the ones the server rendered.
