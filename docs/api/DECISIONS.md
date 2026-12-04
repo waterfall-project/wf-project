@@ -9138,7 +9138,8 @@ ni le cas du jalon.
     dont `fields` nomme ce qui change de ses dates et de sa durée (`duration`, `start`, `finish`,
     dans l'ordre de `NodeColumn`) : elle couvre désormais les dates de ses subordonnées
     (WF-PLA-0040), qui gardent celles du devis propre (WF-RIS-0060). *Les tâches que ce changement
-    redate ailleurs sont des écarts de plus, depuis la décision du 2026-11-19 (#4134, ci-dessous).*
+    redate ailleurs sont des écarts de plus, depuis la décision du 2026-11-19 (#4134, ci-dessous),
+    jusqu'à leur retrait par US-3100/L3 (#4632).*
   - un jalon porteur reste un jalon sans sous-tâche (Vérif de WF-RIS-0060) : il n'est pas modifié,
     et les tâches sont ajoutées après lui.
 - **Le refus.** Un risque qui n'est pas identifié — survenu ou écarté — : 409
@@ -9229,6 +9230,8 @@ ni le cas du jalon.
   motifs de refus —, comparées à celles que la tâche porte. Une tâche qu'aucune liaison ne rattache à
   la greffe n'y figure pas. Aucun schéma ne change : la description de `differences` le dit. La
   règle est provisoire, EP-30 la reprenant pour le devis propre préparé comme un différentiel.
+  *Retirée par US-3100/L3 avec la greffe (#4632) : le compte rendu ne nomme plus les tâches que le
+  moteur redate (« Les risques lus comme des différentiels… », `RiskOccurrenceReport`, plus bas).*
 - **Le devis propre qui commence avant le jour de la déclaration est signalé, non refusé** (US-2620/L2,
   #4133, décision de l'auteur du 2026-11-19, la variante « la survenance redate » écartée). Les
   tâches fusionnées gardent les dates qu'elles avaient dans le devis propre (WF-RIS-0060) ; un
@@ -9242,6 +9245,8 @@ ni le cas du jalon.
   Le nom du champ dit ce qu'il porte, la date et non un booléen, pour que l'écran la nomme ; `_on`
   suit `planning_start_on`. Écartés : un `ReportRefusal`, qui bloquerait la survenance d'un devis
   que personne ne peut redater sans le saisir ; un booléen, qui ne nomme pas la date.
+  *Retiré par US-3100/L3 avec la greffe (#4632) : le champ sort du contrat, le devis propre n'ayant
+  plus de début de planning à lui.*
 - **L'application de la survenance** (US-2620/L2, `declareRiskOccurrence`). Une seule tâche
   `risk_occurrence`, une seule transaction, sous le verrou du projet puis du devis propre, de la
   structure principale et du risque : la requête juge les 409 dans l'ordre du contrat, puis les deux
@@ -12949,8 +12954,8 @@ précède le service : US-3060/L9 remplit le champ nouveau, que le service dit n
   `RiskOccurrenceReport.completed_provision_task`, facultatif et nul quand il n'y a rien à dire,
   la nomme alors par son nœud dans la structure principale lue et son libellé, par le schéma
   qui nomme déjà la tâche d'une provision, `ProvisionTask` (`Risk.provision_task`), comme
-  `own_estimate_past_planning_start_on` signale un devis propre qui commence dans le passé
-  (#4133) : hors de `refusals`, la survenance s'applique et la greffe n'écrit rien d'autre. Un
+  `own_estimate_past_planning_start_on` signalait, jusqu'à US-3100/L3, un devis propre qui
+  commence dans le passé (#4133) : hors de `refusals`, la survenance s'applique et la greffe n'écrit rien d'autre. Un
   jalon, après lequel la greffe se place, n'est jamais nommé. Le nom dit la tâche, non un
   booléen, pour que l'écran la nomme. La règle est provisoire : EP-30 la reprend et étend le
   signalement à toute tâche que la survenance rouvre. Exemple :
@@ -13141,10 +13146,12 @@ service rendent.
   terminées qu'elle rouvre ; **`earned_value_added`** et **`earned_value_removed`** la valeur
   acquise apportée et retirée, deux montants et non un par tâche, la marche des courbes étant leur
   différence. Tous facultatifs : le service d'EP-08 greffe encore. Les deux signalements provisoires
-  d'EP-08 restent, `own_estimate_past_planning_start_on` et la phrase des tâches redatées de
-  `differences`, que US-3100/L3 retire avec la greffe (#4632) ; `completed_provision_task` (#4240)
-  reste aussi, dit propre à la greffe : `reopened_tasks` l'étend à toute tâche rouverte, et son
-  retrait va avec celui de la greffe.
+  d'EP-08, `own_estimate_past_planning_start_on` et la phrase des tâches redatées de `differences`,
+  sont retirés par US-3100/L3 avec la greffe (#4632, #4133, #4134) : le champ sort du schéma, et la
+  phrase de `differences` et celle de `getRiskOccurrenceReport` qui en parlaient avec lui ; la
+  grille du devis propre, à jour, montre le planning que la survenance laissera. Un client qui lit
+  encore le champ le trouve absent. `completed_provision_task` (#4240) reste : `reopened_tasks`
+  l'étend à toute tâche rouverte.
 - **La marche d'une survenance** (#4630) entre dans **`CurveSeries.steps` par une cause de plus**,
   **`risk_occurrence`**, et non par une liste à part : `steps` porte déjà les marches de la courbe
   lue — celles du budget de référence sur `getCostCurve`, toujours vide sur `getEarnedValueCurves`
