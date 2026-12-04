@@ -537,7 +537,8 @@ class BeforeMarking:
     one the merge is asked on, both locked before the project; for a merge without a current
     revision, the one it has just opened, which no other transaction sees. ``merged`` the
     amendment merged in that revision (the copy of the differential, for a revision opened), none
-    for a marking. The project is locked.
+    for a marking. ``running`` the task that marks or merges, which a write made before it does not
+    count as one that writes in the project; none for the witness's. The project is locked.
     """
 
     session: Session
@@ -545,6 +546,7 @@ class BeforeMarking:
     revision_id: UUID
     act: Act
     merged: UUID | None = None
+    running: UUID | None = None
 
 
 # What a module does before a marking or a merge writes, in the order of registration: the risks'.

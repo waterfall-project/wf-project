@@ -22,4 +22,4 @@ if TYPE_CHECKING:
 
 def mark(session: Session, task: Task) -> None:
     """Mark the revision a task names, asked for by its requester, now."""
-    run_marking(session, task.payload, Act(task.requested_by, utc_now()))
+    run_marking(session, task.payload, Act(task.requested_by, utc_now()), task.task_id)

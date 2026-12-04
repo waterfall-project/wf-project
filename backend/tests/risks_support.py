@@ -387,7 +387,20 @@ def declared(costed: Costed, label: str = "Retard du fournisseur") -> Declared:
     risk = risk_row(project_id, label=label)
     risk_id = risk["id"]
     assert isinstance(risk_id, UUID)
-    own = structure_row(project_id, revision_id, kind="risk", risk_id=risk_id, label=label)
+    with costed.stage.owner.connect() as connection:
+        counter = connection.scalar(
+            select(CostStructure.lock_version).where(CostStructure.id == costed.structure_id)
+        )
+    # Born up to date, the counter of the main structure retained (EP-30): a marking or a merge
+    # that follows leaves it as it is (US-3090/L3), its update asking a base it has not.
+    own = structure_row(
+        project_id,
+        revision_id,
+        kind="risk",
+        risk_id=risk_id,
+        label=label,
+        main_lock_version=counter,
+    )
     structure_id = own["id"]
     assert isinstance(structure_id, UUID)
     with costed.stage.owner.begin() as connection:

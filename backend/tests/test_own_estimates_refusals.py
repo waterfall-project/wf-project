@@ -15,17 +15,17 @@ US-3070 will write it.
 
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from amendments_support import commands_of, node_labelled, on
 from estimate_support import Costing, costing
 from history_support import link, redo, undo
-from nodes_support import refusal, signed_in
+from nodes_support import SESSION, refusal, signed_in
 from occurrence_support import Occurring, occurring
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
-from rebases_support import confirmation
+from rebases_support import confirmation, links_of
 from risk_own_estimate_support import (
     Declared,
     designating,
@@ -36,11 +36,19 @@ from risk_own_estimate_support import (
 )
 from risk_own_estimate_support import rebased as updated
 from risks_support import Costed, costed, material
+from sqlalchemy import select
 
 from waterfall.core.planning import writing
+from waterfall.core.planning.interface import Writer, redo_last_undo, snapshots, undo_last_change
+from waterfall.core.planning.tables import Node
 from waterfall.core.risks.commands import PROJECT_MANAGER, RiskStanding, risk_conditions
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
+from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
@@ -255,31 +263,157 @@ def test_on_an_own_estimate_out_of_date_the_refusals_of_a_replacement_come_in_th
     assert put(risk, suite, [edge(risk, "Reprise")], version + 7).status_code == 412
 
 
+def pruned_once[T](project: Costed, risk: Declared, step: Callable[..., T]) -> Callable[..., T]:
+    """Give ``step`` that prunes the own estimate once, at its first call, after it.
+
+    Pruned for good from then on: a second call, or a write after, would find it pruned at its
+    first judgment, and no longer prove the second.
+    """
+    done: list[bool] = []
+
+    def pruning(*args: Any, **kwargs: Any) -> T:
+        given = step(*args, **kwargs)
+        if not done:
+            done.append(True)
+            pruned(project, risk)
+        return given
+
+    return pruning
+
+
 def before_lock_pruned(monkeypatch: pytest.MonkeyPatch, project: Costed, risk: Declared) -> None:
-    """Prune the own estimate between the judgment before the lock of a write and its lock."""
-    judged = writing.judge_own_estimate_write
+    """Prune the own estimate between the judgment before the lock of a write and its lock.
 
-    def pruning(*args: Any, **kwargs: Any) -> None:
-        judged(*args, **kwargs)
-        pruned(project, risk)
+    Where the write reads it: ``writing`` judges by its own name (``_judged``).
+    """
+    judged = pruned_once(project, risk, writing.judge_own_estimate_write)
+    monkeypatch.setattr(writing, "judge_own_estimate_write", judged)
 
-    monkeypatch.setattr(writing, "judge_own_estimate_write", pruning)
+
+def written_of(project: Costed, risk: Declared) -> tuple[set[UUID], dict[Any, str]]:
+    """Read the nodes and the links of an own estimate, around the service."""
+    with project.stage.database.transaction() as session:
+        nodes = set(
+            session.scalars(select(Node.id).where(Node.structure_id == UUID(risk.structure_id)))
+        )
+    return nodes, links_of(project, risk.structure_id)
+
+
+def _deleting(risk: Declared) -> Any:
+    return deleted(risk, node_labelled(risk.own, "Autre"), risk.own.stage.manager)
+
+
+def _replacing(*sent: tuple[str, str]) -> Callable[[Declared], Any]:
+    """Give the replacement of the predecessors of Suite by the links sent, each a task, a type."""
+
+    def replacing(risk: Declared) -> Any:
+        suite = node_labelled(risk.own, "Suite")
+        links = [edge(risk, label, kind) for label, kind in sent]
+        return put(risk, suite, links, suite["lock_version"])
+
+    return replacing
+
+
+FS, SS = "finish_to_start", "start_to_start"
+# Every write the judgment of the own estimate lets through on one out of date before its lock, or
+# refuses under it: ``deleteNode``; ``setPredecessors`` that only takes away, that sends the same
+# set, that adds a link, that changes the type of one (#5557, #5622). The ordinary entries of a
+# line or a task are not raced: ``_judged`` judges the revision (``judge_revision``) before the
+# own estimate (``judge_own_estimate_write``), and the marking locks the revision. An entry that
+# passed the first sees a pruning at once wait for the lock of the revision, or the revision
+# marked refuse it: the window between the two judgments is out of reach
+# (planning/writing.py:199-208).
+RACED: dict[str, Callable[[Declared], Any]] = {
+    "deleteNode": _deleting,
+    "setPredecessors taking away": _replacing(("Reprise", FS)),
+    "setPredecessors the same set": _replacing(("Reprise", FS), ("Contrôle", FS)),
+    "setPredecessors adding": _replacing(("Reprise", FS), ("Contrôle", FS), ("Autre", FS)),
+    "setPredecessors changing a type": _replacing(("Reprise", SS), ("Contrôle", FS)),
+}
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")
 @pytest.mark.story("US-3090")
+@pytest.mark.parametrize("write", list(RACED))
 def test_an_own_estimate_pruned_between_the_judgment_and_the_lock_refuses_every_write(
-    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
+    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch, write: str
 ) -> None:
     # Une écriture jugée avant le verrou relit le devis sous le verrou : élagué entre-temps, elle
-    # est refusée 409 ``own_estimate_whole``, un retrait comme un ajout, rien n'est écrit.
+    # est refusée 409 ``own_estimate_whole``, un retrait comme un ajout, rien n'est écrit. Each on
+    # a risk of its own, pruned once its first judgment let the write through (#5622).
     risk = linked_then_late(api, project)
-    suite = node_labelled(risk.own, "Suite")
-    other = node_labelled(risk.own, "Autre")
+    before = written_of(project, risk)
     before_lock_pruned(monkeypatch, project, risk)
-    refused_by(deleted(risk, other, project.stage.manager), WHOLE)
-    refused_by(put(risk, suite, [], suite["lock_version"]), WHOLE)
-    refused_by(put(risk, suite, [edge(risk, "Autre")], suite["lock_version"]), WHOLE)
+    refused_by(RACED[write](risk), WHOLE)
+    assert written_of(project, risk) == before
+
+
+def undone_then_late(api: ContractClient, project: Costed, who: Any) -> Declared:
+    """Give a risk whose own estimate lost a task, undone while it was up to date, then late."""
+    risk = designating(api, project)
+    risk.own.made("Reprise")
+    assert deleted(risk, risk.own.made("Autre"), who).status_code == 200
+    assert undo(risk.own, who).status_code == 200
+    reestimated(project)
+    return risk
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+@pytest.mark.parametrize("undoing", [True, False])
+def test_an_own_estimate_pruned_before_the_lock_of_an_undoing_or_a_redoing_refuses_it(
+    api: ContractClient,
+    project: Costed,
+    realm: TestRealm,
+    monkeypatch: pytest.MonkeyPatch,
+    undoing: bool,
+) -> None:
+    # L'annulation et le rétablissement jugent le devis propre sous le verrou de sa structure, sans
+    # jugement avant : élagué avant ce verrou, ils sont refusés 409 ``own_estimate_whole`` — non
+    # ``own_estimate_up_to_date``, qu'ils diraient du devis lu avant —, rien n'est restauré
+    # (#5622). ``snapshots`` lit ``facts_of`` par son propre nom : c'est là qu'il est remplacé.
+    who = signed_in(project.stage, realm)
+    risk = settled_then_late(api, project, who) if undoing else undone_then_late(api, project, who)
+    before = written_of(project, risk)
+    monkeypatch.setattr(snapshots, "facts_of", pruned_first(project, risk, snapshots.facts_of))
+    refused_by((undo if undoing else redo)(risk.own, who), WHOLE)
+    assert written_of(project, risk) == before
+
+
+def pruned_first[T](project: Costed, risk: Declared, step: Callable[..., T]) -> Callable[..., T]:
+    """Give ``step`` that prunes the own estimate once, before its first call: before a lock."""
+    done: list[bool] = []
+
+    def pruning(*args: Any, **kwargs: Any) -> T:
+        if not done:
+            done.append(True)
+            pruned(project, risk)
+        return step(*args, **kwargs)
+
+    return pruning
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-3090")
+@pytest.mark.parametrize("undoing", [True, False])
+def test_an_undoing_or_a_redoing_on_an_own_estimate_late_is_refused_403_before_409(
+    api: ContractClient, project: Costed, realm: TestRealm, undoing: bool
+) -> None:
+    # « le 403 vient avant le 409 » (``docs/api/DECISIONS.md``, #5624) : whoever no longer holds
+    # the permission of the entry is refused 403 ``PERMISSION_MISSING``, though the own estimate
+    # waits for its update; nothing is restored.
+    who = signed_in(project.stage, realm)
+    risk = settled_then_late(api, project, who) if undoing else undone_then_late(api, project, who)
+    before = written_of(project, risk)
+    turned = undo_last_change if undoing else redo_last_undo
+    act = Act(who.user_id, utc_now())
+    with (
+        pytest.raises(ForbiddenError) as refused,
+        project.stage.database.transaction() as session,
+    ):
+        turned(session, project.project_id, project.revision_id, Writer(act, SESSION), ())
+    assert refused.value.code == "PERMISSION_MISSING"
+    assert written_of(project, risk) == before
 
 
 def settled_then_late(api: ContractClient, project: Costed, who: Any) -> Declared:

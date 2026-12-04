@@ -230,8 +230,13 @@ def submit_marking(
     return submit(session, queue, "revision_mark", act.author, payload)
 
 
-def run_marking(session: Session, payload: Mapping[str, Any], act: Act) -> None:
+def run_marking(
+    session: Session, payload: Mapping[str, Any], act: Act, task_id: UUID | None = None
+) -> None:
     """Mark the revision a task of marking names, in the transaction of the task (the worker's).
+
+    ``task_id`` the task, which what is done before the marking does not count as one that writes
+    in the project (``BeforeMarking.running``).
 
     The instant of the marking is taken once the revision and the project are locked, not when the
     task began: a designation validated while the task waited for the project is older than the
@@ -253,7 +258,7 @@ def run_marking(session: Session, payload: Mapping[str, Any], act: Act) -> None:
     if exit_state is not None:
         _judge_project_counter(session, UUID(payload[PROJECT]), payload[EXIT_LOCK_VERSION])
     description = payload.get(DESCRIPTION, KEPT)
-    _before(session, revision, act)
+    _before(session, revision, act, task_id)
     mark_revision(session, UUID(payload[REVISION]), payload[NAME], description, act)
     if exit_state is not None:
         project_id = UUID(payload[PROJECT])
@@ -264,14 +269,16 @@ def run_marking(session: Session, payload: Mapping[str, Any], act: Act) -> None:
         exit_project(session, project_id, request, act, Viewer(UUID(str(act.author)), ()))
 
 
-def _before(session: Session, revision: Revision, act: Act) -> None:
+def _before(session: Session, revision: Revision, act: Act, task_id: UUID | None) -> None:
     """Have the modules registered do what they do before a revision still current is marked.
 
     The revision locked and read under its lock: one marked meanwhile is refused by the marking
     itself (``revision_draft``), nothing done before (``register_before_marking``, EP-30).
+    ``task_id`` the task of the marking, none for the witness's.
     """
     if revision.status == "draft":
-        before_marking(BeforeMarking(session, revision.project_id, revision.id, act))
+        before = BeforeMarking(session, revision.project_id, revision.id, act, running=task_id)
+        before_marking(before)
 
 
 def mark_revision(
@@ -413,5 +420,5 @@ def load_marking(
     """
     revision = found_revision(session, revision_id, lock=True)
     lock_project(session, revision.project_id)
-    _before(session, revision, act)
+    _before(session, revision, act, None)
     mark_revision(session, revision_id, version_name, description, act)

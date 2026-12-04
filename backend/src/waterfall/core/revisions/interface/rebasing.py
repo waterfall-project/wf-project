@@ -106,6 +106,16 @@ class RebasePart:
     differences: tuple[Mapping[str, object], ...] = ()
     refusals: tuple[Mapping[str, object], ...] = ()
 
+    @property
+    def signals(self) -> bool:
+        """Tell whether the update must be presented before it is applied (WF-RIS-0070).
+
+        It signals when it keeps a value against the project (``kept``) or a reason refuses it;
+        what it carries alone, and the severity it computes again, are no signal (EP-30, decision
+        of the author of 2026-11-21).
+        """
+        return bool(self.refusals) or any(each["change"] == "kept" for each in self.differences)
+
 
 @dataclass(frozen=True, slots=True)
 class RebaseReport:
