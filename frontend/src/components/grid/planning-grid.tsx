@@ -80,7 +80,6 @@ import {
   type NodesWritten,
   nodesWritten,
   pasteRequest,
-  pasteSpan,
   type StructurePath,
 } from "./nodes";
 import {
@@ -360,7 +359,6 @@ export function PlanningGrid({
   const locale = useLocale();
   const descriptions = useDescriptionLedger();
   const kinds = useTranslations("enums.WorkBreakdownKind");
-  const columns = useTranslations("enums.NodeColumn");
   const modes = useTranslations("enums.SchedulingMode");
   const units = useTranslations("enums.DurationUnit");
   const lagUnits = useTranslations("enums.LagUnit");
@@ -421,8 +419,6 @@ export function PlanningGrid({
       // judges it, the grid judges nothing; the plan confirmed carries the version of the
       // structure.
       paste: {
-        span: pasteSpan,
-        name: (column) => columns(column),
         preview: (node, column, block, pasted) =>
           previewPaste(
             structure,
@@ -493,7 +489,6 @@ export function PlanningGrid({
     units,
     lagUnits,
     t,
-    columns,
     structure,
     version,
     whole,

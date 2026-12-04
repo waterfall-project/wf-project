@@ -14,8 +14,11 @@
  * refusals in a region of their own whose height is bounded, out of the alert, until the user
  * dismisses it (`PasteAppliedNotice`). The preview says how many of the rows create a task
  * (`created`, #2559), as lines under the last task on the estimate's grid (`createdLines`,
- * #2668). A block refused before the server is asked — it would fill a column hidden or absent, or
- * rows the grid folds, sorts or filters away — says why (`UnshownNotice`).
+ * #2668). Before any write, the preview says which column of the grid each column of the block
+ * fills, by its header on the screen, and names the columns of the block it sets aside with their
+ * reason (`PastePlan.columns`); a refused cell says its motive in the words of the entry of a cell
+ * (`params.motive`, #5658). The grid refuses nothing itself: the server judges what it is told the
+ * grid shows.
  */
 "use client";
 
@@ -35,16 +38,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCurrency } from "@/currency/context";
 import { problemMessage } from "@/i18n/problem";
 
 import {
-  type ColumnName,
+  formatCell,
   headingOf,
   type PastedBlock,
   type PastePlan,
   type PasteRejection,
 } from "./columns";
-import type { Pasting, PasteReport, Unshown, UnshownRows } from "./paste";
+import type { Pasting, PasteReport } from "./paste";
+
+/** A column of the contract a block is pasted on. */
+type NodeColumn = NonNullable<PastePlan["columns"][number]["column"]>;
 
 /** How many rows of the block are refused: a row refused for several cells counts once. */
 function refusedRows(rejected: readonly PasteRejection[]): number {
@@ -71,6 +78,30 @@ function RefusedCount({
   );
 }
 
+/**
+ * The motive of a cell that was not read, in the words of the entry of a cell (`ProblemParams`,
+ * #5658): what the user would be told typing it, with an example in the format of the interface.
+ */
+function useMotive(): (rejection: PasteRejection) => string | undefined {
+  const t = useTranslations("grid.entry");
+  const locale = useLocale();
+  const currency = useCurrency();
+  return (rejection) => {
+    switch (rejection.params?.motive) {
+      case "notANumber":
+        return t("notANumber", { example: formatCell("decimal", "1234.5", locale) });
+      case "twoDecimals":
+        return t("twoDecimals", { example: formatCell("money", "1234.56", locale, currency) });
+      case "notADuration":
+        return t("notADuration");
+      case "notADate":
+        return t("notADate", { example: formatCell("date", "2026-12-31", locale) });
+      case undefined:
+        return undefined;
+    }
+  };
+}
+
 /** The rows refused, each with its place in the block, its cells as copied and its reason. */
 function RefusedRows({
   rejected,
@@ -82,6 +113,7 @@ function RefusedRows({
   const t = useTranslations("grid.paste");
   const locale = useLocale();
   const messages = useMessages();
+  const motive = useMotive();
   return (
     <ul className="space-y-1">
       {rejected.map((rejection, index) => (
@@ -94,7 +126,9 @@ function RefusedRows({
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
             {t("rejectedRow", {
               row: rejection.row + 1,
-              reason: problemMessage(rejection, { locale, messages }),
+              reason: [problemMessage(rejection, { locale, messages }), motive(rejection)]
+                .filter((text) => text !== undefined)
+                .join(" "),
             })}
           </p>
           <p className="flex flex-wrap gap-x-3 pl-5.5 text-muted-foreground">
@@ -109,22 +143,59 @@ function RefusedRows({
 }
 
 /**
+ * Which column of the grid each column of the block fills, by its header on the screen, and the
+ * columns of the block set aside with their reason (`PastePlan.columns`), before anything is
+ * written.
+ */
+function Columns({ plan, shown }: { readonly plan: PastePlan; readonly shown: Pasting["shown"] }) {
+  const t = useTranslations("grid.paste");
+  const reasons = useTranslations("enums.PasteIgnoredColumn");
+  const named = useTranslations("enums.NodeColumn");
+  if (plan.columns.length === 0) {
+    return null;
+  }
+  const header = (column: NodeColumn) =>
+    shown.find((each) => each.column === column)?.header ?? named(column);
+  return (
+    <section aria-label={t("columnsTitle")} className="space-y-1">
+      {plan.headers ? <p>{t("headersRead")}</p> : null}
+      <div className="space-y-0.5">
+        {plan.columns.map((each, index) => (
+          <p key={`${index.toString()}:${each.column ?? ""}:${each.ignored ?? ""}`}>
+            {each.ignored === undefined && each.column !== undefined
+              ? t("columnFills", { index: index + 1, column: header(each.column) })
+              : t(each.header === undefined ? "columnIgnored" : "columnIgnoredNamed", {
+                  index: index + 1,
+                  header: each.header ?? "",
+                  reason: reasons(each.ignored ?? "unknown"),
+                })}
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
  * What the server would write and refuse of the block: the rows to be written, the rows refused,
  * and, when it refuses some and writes others, that the confirmation writes the valid rows alone.
  */
 function Report({
   plan,
   block,
+  shown,
   lines,
 }: {
   readonly plan: PastePlan;
   readonly block: PastedBlock;
+  readonly shown: Pasting["shown"];
   readonly lines: boolean;
 }) {
   const t = useTranslations("grid.paste");
   const refused = plan.rejected.length > 0;
   return (
     <>
+      <Columns plan={plan} shown={shown} />
       <p>{t("accepted", { count: plan.accepted })}</p>
       {plan.created > 0 ? (
         <p>{t(lines ? "createdLines" : "created", { count: plan.created })}</p>
@@ -284,7 +355,7 @@ export function PasteDialog({
           {plan === undefined ? (
             t("paste.reading")
           ) : (
-            <Report plan={plan} block={block} lines={lines} />
+            <Report plan={plan} block={block} shown={pasting.shown} lines={lines} />
           )}
           {applicable && waiting ? <p id={why}>{t("paste.waiting")}</p> : null}
         </div>
@@ -310,49 +381,5 @@ export function PasteDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** The text that says why a block would fill rows the grid does not show, by their cause. */
-const ROWS_REFUSAL = {
-  folded: "foldedRows",
-  sorted: "sortedRows",
-  unretained: "unretainedRows",
-} as const satisfies Record<UnshownRows, string>;
-
-/**
- * Why a block pasted was refused before the server was asked: it would fill a column the grid hides
- * or does not present, or a row of the plan the grid does not show under the cell.
- */
-export function UnshownNotice({
-  unshown,
-  heading,
-}: {
-  readonly unshown: Unshown | undefined;
-  readonly heading: (column: ColumnName) => string;
-}) {
-  const t = useTranslations("grid.paste");
-  let text: string | undefined;
-  if (unshown === undefined) {
-    text = undefined;
-  } else if (unshown.shown === "hidden") {
-    text = t("hiddenColumn", { column: heading(unshown.column) });
-  } else if (unshown.shown === "absent") {
-    text = t("absentColumn", { column: unshown.name });
-  } else {
-    text = t(ROWS_REFUSAL[unshown.shown]);
-  }
-  useNoteMessage(
-    unshown,
-    text === undefined ? undefined : { tone: "refusal", sentence: text },
-    useShownProjectLabel(),
-  );
-  if (text === undefined) {
-    return null;
-  }
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {text}
-    </p>
   );
 }

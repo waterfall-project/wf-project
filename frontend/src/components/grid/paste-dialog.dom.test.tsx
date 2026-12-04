@@ -17,7 +17,7 @@ import { ROW, UNKNOWN } from "@/test/paste-grid";
 import type { PastePlan } from "./columns";
 import type { NodesWritten } from "./nodes";
 import type { PasteReport } from "./paste";
-import { PasteAppliedNotice, PasteDialog, UnshownNotice } from "./paste-dialog";
+import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
 
 /** What a confirmation that wrote two rows of three answers, as the contract gives it. */
 type PasteApplied = NodesWritten & { readonly rejected: PasteReport["rejected"] };
@@ -63,6 +63,7 @@ describe("the report of a paste", () => {
           width: 4,
           target: report.target,
           plan,
+          shown: [],
           applying: false,
         }}
         onApply={onApply}
@@ -72,7 +73,7 @@ describe("the report of a paste", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "Coller depuis un tableur" });
     expect(within(dialog).getByRole("status")).toHaveTextContent(
-      /^Aucune ligne ne sera écrite\.3 lignes sont refusées :/,
+      /Aucune ligne ne sera écrite\.3 lignes sont refusées :/,
     );
     expect(
       within(dialog)
@@ -100,6 +101,7 @@ describe("the report of a paste that creates tasks", () => {
       width: 1,
       target: report.target,
       plan,
+      shown: [],
       applying: false,
     };
     const props = { onApply: vi.fn(), onAbandon: vi.fn(), onClosed: vi.fn() };
@@ -129,7 +131,7 @@ describe("the report of a paste that creates tasks", () => {
     ];
     inLanguage(
       <PasteDialog
-        pasting={{ block, width: 2, target: report.target, plan, applying: false }}
+        pasting={{ block, width: 2, target: report.target, plan, shown: [], applying: false }}
         lines
         onApply={vi.fn()}
         onAbandon={vi.fn()}
@@ -162,7 +164,14 @@ describe("the report of a paste that creates tasks", () => {
 
   it("counts the lines it creates in the singular and in English, as the estimate's grid says them [WF-IHM-0050-A]", () => {
     const plan = { ...(example("paste_plan_creating_lines") as PastePlan), created: 1 };
-    const pasting = { block: UNKNOWN, width: 1, target: report.target, plan, applying: false };
+    const pasting = {
+      block: UNKNOWN,
+      width: 1,
+      target: report.target,
+      plan,
+      shown: [],
+      applying: false,
+    };
     const props = { onApply: vi.fn(), onAbandon: vi.fn(), onClosed: vi.fn() };
     const { unmount } = inLanguage(<PasteDialog pasting={pasting} lines {...props} />);
     expect(within(screen.getByRole("dialog")).getByRole("status")).toHaveTextContent(
@@ -181,7 +190,14 @@ describe("the report of a paste that creates tasks", () => {
     expect(plan.created).toBe(0);
     inLanguage(
       <PasteDialog
-        pasting={{ block: UNKNOWN, width: 1, target: report.target, plan, applying: false }}
+        pasting={{
+          block: UNKNOWN,
+          width: 1,
+          target: report.target,
+          plan,
+          shown: [],
+          applying: false,
+        }}
         onApply={vi.fn()}
         onAbandon={vi.fn()}
         onClosed={vi.fn()}
@@ -284,13 +300,6 @@ describe("the history of the messages, of a paste", () => {
       }),
     ]);
   });
-
-  it("notes a block refused before the server is asked, as it tells it", () => {
-    inLanguage(<UnshownNotice unshown={{ shown: "folded" }} heading={() => ""} />);
-    expect(readMessages().messages).toEqual([
-      expect.objectContaining({ tone: "refusal", sentence: screen.getByRole("alert").textContent }),
-    ]);
-  });
 });
 
 describe("the refusal of a row that puts a task under a milestone", () => {
@@ -310,7 +319,14 @@ describe("the refusal of a row that puts a task under a milestone", () => {
     ] as const) {
       const shown = inLanguage(
         <PasteDialog
-          pasting={{ block: UNKNOWN, width: 4, target: report.target, plan, applying: false }}
+          pasting={{
+            block: UNKNOWN,
+            width: 4,
+            target: report.target,
+            plan,
+            shown: [],
+            applying: false,
+          }}
           onApply={vi.fn()}
           onAbandon={vi.fn()}
           onClosed={vi.fn()}
@@ -318,6 +334,118 @@ describe("the refusal of a row that puts a task under a milestone", () => {
         locale,
       );
       expect(within(screen.getByRole("dialog")).getByRole("listitem")).toHaveTextContent(sentence);
+      shown.unmount();
+    }
+  });
+});
+
+describe("the report of a paste says where each column of the block goes [WF-IHM-0050-A]", () => {
+  const unknown = example("paste_plan_unknown_category") as PastePlan;
+  const props = { onApply: vi.fn(), onAbandon: vi.fn(), onClosed: vi.fn() };
+
+  it("names the column of the grid each column of the block fills by its header on the screen, and the columns it sets aside with their reason [US-3950]", () => {
+    const plan: PastePlan = {
+      ...unknown,
+      headers: true,
+      columns: [
+        { column: "label", header: "Libellé" },
+        { column: "quantity", header: "Qté" },
+        { header: "Couleur", ignored: "unknown" },
+        { column: "total_float", header: "Marge", ignored: "computed" },
+        { ignored: "not_carried" },
+      ],
+    };
+    inLanguage(
+      <PasteDialog
+        pasting={{
+          block: UNKNOWN,
+          width: 5,
+          target: report.target,
+          shown: [
+            { column: "label", header: "Désignation affichée" },
+            { column: "quantity", header: "Quantité affichée" },
+          ],
+          plan,
+          applying: false,
+        }}
+        {...props}
+      />,
+    );
+    const columns = within(screen.getByRole("dialog")).getByRole("region", {
+      name: "Où vont les colonnes du bloc",
+    });
+    expect(columns).toHaveTextContent("La première ligne est lue comme des en-têtes");
+    const told = within(columns)
+      .getAllByRole("paragraph")
+      .map((item) => item.textContent);
+    expect(told.slice(1)).toEqual([
+      "Colonne 1 du bloc → colonne « Désignation affichée »",
+      "Colonne 2 du bloc → colonne « Quantité affichée »",
+      "Colonne 3 du bloc, « Couleur » : ignorée — Colonne inconnue",
+      "Colonne 4 du bloc, « Marge » : ignorée — Colonne calculée",
+      "Colonne 5 du bloc : ignorée — Colonne que le collage ne porte pas",
+    ]);
+  });
+
+  it("says it in English too, and says nothing of columns when the plan holds none [US-3950]", () => {
+    const plan: PastePlan = { ...unknown, columns: [{ column: "label" }] };
+    const pasting = {
+      block: UNKNOWN,
+      width: 1,
+      target: report.target,
+      shown: [{ column: "label", header: "Label shown" }],
+      plan,
+      applying: false,
+    } as const;
+    const { unmount } = inLanguage(<PasteDialog pasting={pasting} {...props} />, "en");
+    expect(screen.getByText("Block column 1 → column “Label shown”")).toBeVisible();
+    unmount();
+    inLanguage(<PasteDialog pasting={{ ...pasting, plan: { ...plan, columns: [] } }} {...props} />);
+    expect(screen.queryByRole("region", { name: "Où vont les colonnes du bloc" })).toBeNull();
+  });
+});
+
+describe("the refusal of a cell that is not read says its motive [#5658]", () => {
+  it("renders params.motive with the messages of the entry of a cell, in French and in English [WF-IHM-0050-A]", () => {
+    const unknown = example("paste_plan_unknown_category") as PastePlan;
+    const [refusal] = unknown.rejected;
+    const motives = ["notANumber", "twoDecimals", "notADuration", "notADate"] as const;
+    const plan: PastePlan = {
+      ...unknown,
+      rejected:
+        refusal === undefined
+          ? []
+          : motives.map((motive, row) => ({
+              ...refusal,
+              row,
+              code: motive === "notADate" ? "DATE_INVALID" : "NUMBER_INVALID",
+              params: { motive },
+            })),
+    };
+    for (const [locale, texts] of [
+      ["fr", ["pas un nombre", "deux décimales au plus", "pas une durée", "pas une date"]],
+      ["en", ["not a number", "two decimals at most", "not a duration", "not a date"]],
+    ] as const) {
+      const shown = inLanguage(
+        <PasteDialog
+          pasting={{
+            block: UNKNOWN.concat([[""]]),
+            width: 4,
+            target: report.target,
+            shown: [],
+            plan,
+            applying: false,
+          }}
+          onApply={vi.fn()}
+          onAbandon={vi.fn()}
+          onClosed={vi.fn()}
+        />,
+        locale,
+      );
+      const items = within(screen.getByRole("dialog")).getAllByRole("listitem");
+      texts.forEach((text, index) => {
+        expect(items[index]?.firstElementChild?.textContent.toLowerCase()).toContain(text);
+      });
       shown.unmount();
     }
   });

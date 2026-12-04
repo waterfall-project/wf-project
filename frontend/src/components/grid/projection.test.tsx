@@ -268,7 +268,7 @@ function unwritten(): never {
 const ENTERED_ESTIMATE = estimateGrid(estimateReference(), {
   line: unwritten,
   task: unwritten,
-  paste: { preview: unwritten, apply: unwritten, span: unwritten, name: unwritten },
+  paste: { preview: unwritten, apply: unwritten },
 });
 
 // The position of a node among the siblings of its kind, which the gestures of structure read to

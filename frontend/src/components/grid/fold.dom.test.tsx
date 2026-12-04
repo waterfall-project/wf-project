@@ -596,29 +596,24 @@ describe("the tree of the grids of the estimate and of the remaining to commit",
     expect(cellOf(CONTROL_ROOM, "label")).toHaveFocus();
   });
 
-  it("refuses a block pasted over a row folded away, asking nothing, and asks it once unfolded", async () => {
+  it("tells a block pasted over a row folded away the rows shown only, the reading partial, and asks the server [US-3950]", async () => {
     const client = fakeClient({ [PREVIEW]: "paste_plan" });
     server.client = client;
     render(estimate());
     await userEvent.click(within(cellOf(WIRING, "label")).getByRole("button"));
     cellOf(WIRING, "label").focus();
     await userEvent.paste("a\nb");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Le bloc collé s’étendrait sur des lignes pliées : dépliez-les avant de coller, ou collez un bloc moins haut.",
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(client.calls.filter((call) => call.route === PREVIEW)).toEqual([]);
-    // A block of one row fills the task alone: asked.
-    await userEvent.paste("a");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Unfolded, the same block reads the whole structure again.
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(cellOf(WIRING, "label")).getByRole("button"));
     cellOf(WIRING, "label").focus();
     await userEvent.paste("a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     expect(client.calls.filter((call) => call.route === PREVIEW).map((call) => call.body)).toEqual([
-      expect.objectContaining({ target_column: "label", rows: [["a"]] }),
-      expect.objectContaining({ target_column: "label", rows: [["a"], ["b"]] }),
+      expect.objectContaining({ partial_reading: true, rows: [["a"], ["b"]] }),
+      expect.objectContaining({ partial_reading: false, rows: [["a"], ["b"]] }),
     ]);
   });
 });

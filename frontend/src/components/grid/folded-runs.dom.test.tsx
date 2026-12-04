@@ -770,14 +770,18 @@ describe("the row of a run, its keys and its places", () => {
     expect(document.activeElement).toHaveAttribute("data-row", "0");
   });
 
-  it("refuses a block pasted from the last row before a run, which it would span, asking nothing [WF-IHM-0170-A]", async () => {
+  it("tells a block pasted from the last row before a run the rows shown, the reading partial, and asks the server [WF-IHM-0170-A] [US-3950]", async () => {
+    const client = fakeClient({ [pasted.PREVIEW]: "paste_plan" });
+    server.client = client;
     render(planningGrid(compared(MARKED)));
     await userEvent.click(differencesOnly());
     labelOf(SUMMARY).focus();
     await userEvent.paste("a\nb");
-    expect(await screen.findByRole("alert")).toHaveTextContent("lignes pliées");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(calls()).toBe(0);
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(pasted.bodies(client, pasted.PREVIEW)).toEqual([
+      expect.objectContaining({ grid: "planning", partial_reading: true, rows: [["a"], ["b"]] }),
+    ]);
   });
 
   it("counts, in a selection that spans a run, the rows shown alone [WF-IHM-0170-A]", async () => {

@@ -474,6 +474,11 @@
       "accepted": "{count, plural, =0 {Aucune ligne ne sera écrite.} one {# ligne sera écrite.} other {# lignes seront écrites.}}",
       "created": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} à la suite de la dernière tâche.",
       "createdLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} sous la dernière tâche.",
+      "columnsTitle": "Où vont les colonnes du bloc",
+      "headersRead": "La première ligne est lue comme des en-têtes : elle n’est pas écrite.",
+      "columnFills": "Colonne {index} du bloc → colonne « {column} »",
+      "columnIgnored": "Colonne {index} du bloc : ignorée — {reason}",
+      "columnIgnoredNamed": "Colonne {index} du bloc, « {header} » : ignorée — {reason}",
       "noneRejected": "Aucune ligne n’est refusée.",
       "partial": "Confirmé, le collage écrit les lignes valides, et non les lignes refusées ; abandonné, il ne modifie aucune ligne.",
       "rejected": "{count, plural, one {# ligne est refusée :} other {# lignes sont refusées :}}",
@@ -484,12 +489,7 @@
       "refusedRows": "Lignes refusées par le collage",
       "apply": "Appliquer le collage",
       "abandon": "Abandonner",
-      "waiting": "Enregistrement en cours dans la grille : le collage s’applique une fois l’écriture terminée.",
-      "hiddenColumn": "Le bloc collé s’étendrait sous la colonne « {column} », qui est masquée : affichez-la avant de coller, ou collez un bloc plus étroit.",
-      "absentColumn": "Le bloc collé s’étendrait sur la colonne « {column} », que cette grille ne présente pas : collez un bloc plus étroit.",
-      "foldedRows": "Le bloc collé s’étendrait sur des lignes pliées : dépliez-les avant de coller, ou collez un bloc moins haut.",
-      "sortedRows": "Le bloc collé écrirait les lignes qui suivent la cellule dans l’ordre du plan, que le tri a déplacées : levez le tri avant de coller, ou collez un bloc moins haut.",
-      "unretainedRows": "Le bloc collé écrirait dans des lignes du plan que la recherche ou le filtre cache : levez la recherche ou le filtre avant de coller, ou collez un bloc moins haut."
+      "waiting": "Enregistrement en cours dans la grille : le collage s’applique une fois l’écriture terminée."
     },
     "range": {
       "min": "{column}, du",

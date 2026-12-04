@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
-import { example } from "@/test/fixtures";
-
-import { type NodeList, pasteSpan } from "./nodes";
-import { localRefusal, readBlock, widest } from "./paste";
-import { PLANNING_GRID } from "./planning";
+import { type GridConfig } from "./columns";
+import { pasteShown, readBlock, widest } from "./paste";
 
 describe("the block a spreadsheet copies", () => {
   it("is read as rows of cells, separated by tabs and line ends, the last one closing it", () => {
@@ -52,43 +49,48 @@ describe("the block a spreadsheet copies", () => {
   });
 });
 
-describe("the local refusal of a block", () => {
-  // The grid of the planning takes no paste yet: its columns alone are tried. `is_critical` lies
-  // between `total_float` and `started_on` in the order of the contract, and the grid has no column
-  // for it, the criticality being a mark of the float (#1699).
-  const task = (example("nodes_planning") as NodeList).items.find((node) => node.task != null);
-  const paste = {
-    preview: () => Promise.reject(new Error("not asked")),
-    apply: () => Promise.reject(new Error("not asked")),
-    span: pasteSpan,
-    name: (column: string) => column,
-  };
-  const shown = PLANNING_GRID.columns.map((column) => column.key);
-  const column = PLANNING_GRID.columns.find((each) => each.contract === "total_float");
-
-  /** The refusal of a block pasted on the float of the first task of the planning. */
-  function refusal(text: string) {
-    if (task === undefined || column === undefined) {
-      throw new Error("no task, or no float column");
-    }
-    const landed = {
-      at: { row: 0, column: column.key },
-      row: task,
-      column,
-      named: "total_float" as const,
-    };
-    return localRefusal(PLANNING_GRID, paste, landed, readBlock(text), shown);
+describe("what the grid tells the server a block is pasted on", () => {
+  interface Row {
+    readonly id: string;
+    readonly removed?: true;
   }
-
-  it("lets through a block whose cell on a column the grid does not configure is empty", () => {
-    expect(refusal("2\t\t2026-03-02")).toBeUndefined();
-    expect(refusal("2\t \t2026-03-02\t")).toBeUndefined();
+  const config = {
+    columns: [
+      { key: "label", contract: "label" },
+      { key: "mark" },
+      { key: "quantity", contract: "quantity" },
+    ],
+    difference: (row: Row) => (row.removed === true ? "removed" : null),
+  } as unknown as GridConfig<Row, string, unknown>;
+  const rows: Row[] = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }, { id: "e" }];
+  const grid = (shown: readonly Row[], partial = false) => ({
+    config,
+    columns: ["label", "mark", "quantity"],
+    heading: (column: { readonly key: string }) => `En-tête ${column.key}`,
+    rows: shown,
+    partial,
   });
 
-  it("refuses a block whose cell on a column the grid does not configure is not empty", () => {
-    expect(refusal("2\toui")).toEqual({
-      outcome: undefined,
-      hidden: { shown: "absent", name: "is_critical" },
-    });
+  it("lists its columns in their order with their header, none for a mark [WF-IHM-0050-A]", () => {
+    expect(pasteShown(grid(rows), 0, 1).columns).toEqual([
+      { column: "label", header: "En-tête label" },
+      { column: "quantity", header: "En-tête quantity" },
+    ]);
+  });
+
+  it("lists the rows shown from the active one, as many as the block has rows [US-3950]", () => {
+    expect(pasteShown(grid(rows), 1, 2).rows.map((row) => row.id)).toEqual(["b", "c"]);
+    expect(pasteShown(grid(rows), 3, 5).rows.map((row) => row.id)).toEqual(["d", "e"]);
+  });
+
+  it("lists a row a differential removes without counting it in the height [#5633]", () => {
+    const removed: Row[] = [{ id: "a" }, { id: "x", removed: true }, { id: "b" }, { id: "c" }];
+    expect(pasteShown(grid(removed), 0, 2).rows.map((row) => row.id)).toEqual(["a", "x", "b"]);
+    expect(pasteShown(grid(removed), 0, 3).rows.map((row) => row.id)).toEqual(["a", "x", "b", "c"]);
+  });
+
+  it("says whether the reading is partial [US-3950]", () => {
+    expect(pasteShown(grid(rows, true), 0, 1).partial).toBe(true);
+    expect(pasteShown(grid(rows), 0, 1).partial).toBe(false);
   });
 });
