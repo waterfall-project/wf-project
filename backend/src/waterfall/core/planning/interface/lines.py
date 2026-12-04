@@ -243,6 +243,37 @@ def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> 
     return dict(rows.all())
 
 
+def main_line_lineages(project_id: UUID, revision_id: UUID) -> Subquery:
+    """Give the lines of the main structure of a revision, as a subquery of ``node_id`` and lineage.
+
+    ``lines_of_revision`` in a statement: what the copy of the lines joins to take the budgeted
+    amount of each line from the line of its lineage in the reference, the lines never leaving the
+    database (US-3070/L6).
+    """
+    return (
+        select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
+        .where(
+            Node.project_id == project_id,
+            Node.revision_id == revision_id,
+            Node.kind == LINE,
+            holds_its_lineages(Node.structure_id, project_id, revision_id),
+        )
+        .subquery()
+    )
+
+
+def node_lineages(project_id: UUID, revision_id: UUID) -> Subquery:
+    """Give the nodes of a revision, as a subquery of ``node_id`` and ``lineage_id``.
+
+    What the copy of the lines joins to read the lineage of each line it copies (US-3070/L6).
+    """
+    return (
+        select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
+        .where(Node.project_id == project_id, Node.revision_id == revision_id)
+        .subquery()
+    )
+
+
 def revision_lines(
     session: Session,
     project_id: UUID,

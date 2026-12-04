@@ -276,7 +276,13 @@ from waterfall.core.planning.interface.lines import (
     lines_of_structures as lines_of_structures,
 )
 from waterfall.core.planning.interface.lines import (
+    main_line_lineages as main_line_lineages,
+)
+from waterfall.core.planning.interface.lines import (
     new_line_node as new_line_node,
+)
+from waterfall.core.planning.interface.lines import (
+    node_lineages as node_lineages,
 )
 from waterfall.core.planning.interface.lines import (
     node_revisions as node_revisions,

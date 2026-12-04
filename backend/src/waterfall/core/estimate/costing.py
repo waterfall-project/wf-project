@@ -19,6 +19,7 @@ roles of its lines intersected day by day — is refused, the roles and the task
 
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
@@ -45,13 +46,16 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.planning.interface import BearingTask
+    from waterfall.core.planning.interface import BearingTask, WorkInstant
     from waterfall.core.resource_settings.interface import WeeklyHours
 
 NOUGHT = Decimal(0)
 HOURLY_RATE_MISSING = "HOURLY_RATE_MISSING"
 TASK_WITHOUT_WORKING_HOURS = "TASK_WITHOUT_WORKING_HOURS"
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+# The prices remembered (``_priced``): more than the lines of a large project, each a few hundred
+# bytes.
+PRICED_REMEMBERED = 65_536
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,12 +180,32 @@ def priced(
 
     ``week`` the hours of the calendar the line is worked on — its role's —, the task's if none.
     """
-    placement = Placement(weekly_calendar(week or bearer.week), bearer.start, bearer.finish)
-    shares = spread_by_year(placement, product)
+    return _priced(
+        product,
+        week or bearer.week,
+        (bearer.start, bearer.finish),
+        (basis.reference_year, basis.inflation_rate),
+    )
+
+
+@lru_cache(maxsize=PRICED_REMEMBERED)
+def _priced(
+    product: Decimal,
+    week: tuple[Decimal, ...],
+    dates: tuple[WorkInstant, WorkInstant],
+    basis: tuple[int, Decimal],
+) -> Priced:
+    """Price a product on its dates and its week, at a year of reference and an inflation.
+
+    A function of its values alone, remembered: the opening of a revision prices each line of the
+    main structure again in every whole own estimate and base, on the same dates (US-3070/L6).
+    ``dates`` the start and the finish of the task, ``basis`` the year and the rate of inflation.
+    """
+    start, finish = dates
+    reference_year, inflation_rate = basis
+    shares = spread_by_year(Placement(weekly_calendar(week), start, finish), product)
     reestimated = projected_amount(
-        [Share(year, amount) for year, amount in shares.items()],
-        basis.reference_year,
-        basis.inflation_rate,
+        [Share(year, amount) for year, amount in shares.items()], reference_year, inflation_rate
     )
     year = max(shares.items(), key=lambda share: share[1])[0]
     return Priced(round_to_cent(product), reestimated, year)

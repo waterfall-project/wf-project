@@ -234,7 +234,11 @@ class RevisionCopy:
     ``within_revision`` tells that the copy is of one structure into another of the same revision
     (a differential opened, ``source`` and ``target`` then being that revision), the figures of the
     rows kept as they are and not drawn again from the reference. ``imposed`` the identifiers the
-    loader of the witness imposes on the copies, none for the service.
+    loader of the witness imposes on the copies, none for the service. ``opening`` tells that the
+    copy opens ``target`` (``copy_revision``): the facet of the lines keeps then the rates its
+    source was priced at, before the planning redates the copy and prices every line once
+    (US-3070/L6); a copy into a revision already open — a differential opened, an own estimate
+    recomposed — keeps none.
     """
 
     session: Session
@@ -247,6 +251,7 @@ class RevisionCopy:
     apply_rate_update: bool = False
     within_revision: bool = False
     imposed: CopyImposed = NOTHING_IMPOSED
+    opening: bool = False
 
 
 # The copies a revision opened from a marked one makes, table after table, in the order of their
@@ -659,6 +664,7 @@ def copy_revision(
         identifiers={},
         apply_rate_update=apply_rate_update,
         imposed=imposed,
+        opening=True,
     )
     for copier in _COPIES.entries():
         copier(copy)

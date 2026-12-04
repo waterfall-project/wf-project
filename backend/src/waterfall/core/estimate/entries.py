@@ -106,7 +106,7 @@ class AmountOverflowError(RepricedBeyondColumnError):
     update of the rates (``/amount``, ``/inflation_rate``, ``/cost_category_ids``, #3401), for the
     write of the tree whose entry redates the task, the fields that date it (``Write.redate``,
     #3094), for a move, its parent, for a change of the units or of the default calendar, the
-    constants or the days changed (US-2400). The opening of a revision (``copy_rates``), a paste
+    constants or the days changed (US-2400). The opening of a revision (``redate_copy``), a paste
     and the designation of the default calendar, whose requests send no field it follows from,
     leave it without one (#3303, US-2400).
     """

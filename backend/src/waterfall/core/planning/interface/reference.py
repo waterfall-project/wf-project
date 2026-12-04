@@ -26,10 +26,11 @@ is refused naming the projects, by their label and their code, as the guard does
 
 A revision opened from a marked one is redated likewise at its opening, once its nodes are copied
 (``redate_copy``, registered by ``register_copy``): the marked revision kept the dates of the
-reference of its time. The opening shares the lock of the reference (``share_reference``), which
-the change takes: the change sees the revision opened, or the opening the reference changed. The
-recalculation never locks a project: the opening, which may hold the lock of its project when it
-waits for the reference, is never awaited by it.
+reference of its time. The same replay prices every task again, at the rates the opening keeps,
+which the facets wrote with the copy of their nodes (US-3070/L6). The opening shares the lock of
+the reference (``share_reference``), which the change takes: the change sees the revision opened,
+or the opening the reference changed. The recalculation never locks a project: the opening, which
+may hold the lock of its project when it waits for the reference, is never awaited by it.
 
 The own estimates of the risks and their bases are not replayed: the main structure, replayed,
 puts them out of date, and their update redates and prices them (#5083, US-3090/L4). Nor are they
@@ -61,6 +62,9 @@ if TYPE_CHECKING:
 
     from waterfall.core.resource_settings.interface import CalendarChange
     from waterfall.core.revisions.interface import RevisionCopy
+
+# What the opening of a revision hands each replay of its copy: every task priced again.
+OPENED = Holding(repriced_whole=True)
 
 
 def _on_the_default(session: Session, project_id: UUID, task_ids: list[UUID]) -> bool:
@@ -159,7 +163,10 @@ def redate_copy(copy: RevisionCopy) -> None:
     the units of duration and the calendars of its time computed; the copy is dated with those of
     its opening, as the change of the reference dates the current revisions (WF-PLA-0160). Each
     structure that holds a node is replayed in the order of its identifier, its dates' instant
-    moved on to the opening.
+    moved on to the opening, every task of it priced again, moved or not (``repriced_whole``), at
+    the rates and the year of the revision opened: the rates it keeps are written with the copy of
+    the lines (``RevisionCopy.opening``). One replay: a second, that priced the lines again after
+    the dates, cost the opening of the witness a third of its time (US-3070/L6, #4693).
     """
     structures = copy.session.scalars(
         select(Node.structure_id)
@@ -168,4 +175,4 @@ def redate_copy(copy: RevisionCopy) -> None:
         .order_by(Node.structure_id)
     ).all()
     for structure_id in structures:
-        reschedule(copy.session, copy.project_id, structure_id, copy.at)
+        reschedule(copy.session, copy.project_id, structure_id, copy.at, OPENED)

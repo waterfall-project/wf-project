@@ -111,7 +111,9 @@ class Holding:
     ``repriced`` the tasks whose nodes of the other kinds are priced again whether they moved or
     not: the bearer of a line written. ``tree`` the tree the write read under the lock, before it
     wrote, none to read it: the replay brings it to what the write made of it (``reshaped``),
-    whatever the write created, deleted or moved.
+    whatever the write created, deleted or moved. ``repriced_whole`` prices again every task of
+    the tree, moved or not: the opening of a revision, which redates and prices its copy in one
+    replay (``redate_copy``, US-3070/L6).
     """
 
     facts: StructureFacts | None = None
@@ -119,6 +121,7 @@ class Holding:
     conflicts: Collection[Conflict] | None = None
     repriced: Collection[UUID] = ()
     tree: Tree | None = None
+    repriced_whole: bool = False
 
 
 def replayed(
@@ -167,7 +170,9 @@ def replayed(
         raise horizon_exceeded(named.node_id, named.label, named.row)
     moved = kept(session, replay, computed, held.conflicts)
     session.flush()
-    bearers = {each for each in moved if each in tree.tasks}
+    bearers = (
+        set(tree.tasks) if held.repriced_whole else {each for each in moved if each in tree.tasks}
+    )
     for each in held.repriced:
         node = tree.nodes.get(each)
         bearer = each if each in tree.tasks else None if node is None else node.parent_id

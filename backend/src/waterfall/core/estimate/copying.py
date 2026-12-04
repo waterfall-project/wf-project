@@ -6,40 +6,28 @@ The facet of the lines copies them under the nodes the planning copied (``copy_l
 ``copy`` hook of ``LINE_FACET``), by one ``INSERT … SELECT`` joined to the identifiers of the
 copies (``copies``): five thousand lines sent one by one were most of the ten seconds of the
 opening of a revision (US-2240, #3102). The budgeted amount of each comes from the line of its
-lineage in the reference revision, read beside: the lineages are the planning's. A provision line
-takes so the provision its risk carried in the reference, which the merge that marked the reference
-gave the line there (``merged``; #4274).
+lineage in the reference revision, joined in the same statement: the lineages are the planning's,
+which its interface gives as subqueries (``node_lineages``, ``main_line_lineages``). A provision
+line takes so the provision its risk carried in the reference, which the merge that marked the
+reference gave the line there (``merged``; #4274).
 """
 
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import (
-    ARRAY,
-    Integer,
-    Numeric,
-    Uuid,
-    bindparam,
-    column,
-    func,
-    insert,
-    literal,
-    null,
-    select,
-)
+from sqlalchemy import Integer, Uuid, func, insert, literal, null, select
 
+from waterfall.core.estimate.keeping import keep_rates
 from waterfall.core.estimate.remaining.reviewing import was_reviewed
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import lineages_of, lines_of_revision
+from waterfall.core.planning.interface import main_line_lineages, node_lineages
 from waterfall.core.projects.interface import project_facts
-from waterfall.platform.database import Base, UtcDateTime, among, copied_columns, copies
+from waterfall.platform.database import Base, UtcDateTime, copied_columns, copies
 
 if TYPE_CHECKING:
     from typing import Any
-    from uuid import UUID
 
-    from sqlalchemy import ColumnElement
-    from sqlalchemy.orm import Session
+    from sqlalchemy import ColumnElement, Select
 
     from waterfall.core.revisions.interface import RevisionCopy
 
@@ -47,38 +35,41 @@ NOUGHT = Decimal("0.00")
 # The figures a line copied from a review keeps as its remaining to commit before it (EP-09).
 PREVIOUS = ("quantity", "hours", "unit_disbursement", "reestimated_amount")
 LINE = Base.metadata.tables[EstimateLine.__tablename__]
-
-
-def _budgets(session: Session, project_id: UUID, reference: UUID) -> dict[UUID, Decimal]:
-    """Give the budgeted amount of each line of the reference revision, by its lineage.
-
-    The budgeted amount as read: its re-estimated one when it has none (``budgeted_of``).
-    """
-    held = lines_of_revision(session, project_id, reference)
-    by_node = {node: lineage for lineage, node in held.items()}
-    rows = session.execute(
-        select(
-            EstimateLine.node_id,
-            func.coalesce(EstimateLine.budgeted_amount, EstimateLine.reestimated_amount),
-        ).where(EstimateLine.project_id == project_id, among(EstimateLine.node_id, by_node))
-    )
-    return {by_node[node]: amount for node, amount in rows}
+# The line of the same lineage in the reference revision, joined beside the line copied.
+REFERENCED = LINE.alias("referenced_line")
 
 
 def _budgeted(
-    session: Session, project_id: UUID, sources: list[UUID]
-) -> tuple[dict[UUID, Decimal], bool]:
-    """Give the budgeted amount each line copied takes, by its source; and whether it takes one.
+    copy: RevisionCopy, rows: Select[Any]
+) -> tuple[Select[Any], ColumnElement[Any] | None]:
+    """Join to the lines copied the line of their lineage in the reference; give its budget.
 
-    That of the line of the same lineage in the reference revision, nought without one; none on a
-    project without a reference, whose lines read their re-estimated amount (EP-07).
+    The budgeted amount of each line copied is that of the line of the same lineage in the main
+    structure of the reference revision — its re-estimated one when it has none (``budgeted_of``)
+    —, nought without one; none on a project without a reference, whose lines read their
+    re-estimated amount (EP-07). Joined in the statement that copies: the lineages and the budgets
+    of the lines, read into the process and sent back, cost the opening of the witness, its own
+    estimates whole, a twentieth of its time (US-3070/L6).
     """
-    reference = project_facts(session, project_id).reference_revision_id
+    reference = project_facts(copy.session, copy.project_id).reference_revision_id
     if reference is None:
-        return {}, False
-    budgets = _budgets(session, project_id, reference)
-    lineages = lineages_of(session, project_id, sources)
-    return {each: budgets.get(lineages[each], NOUGHT) for each in sources}, True
+        return rows, None
+    lineage = node_lineages(copy.project_id, copy.source)
+    held = main_line_lineages(copy.project_id, reference)
+    joined = (
+        rows.join(lineage, lineage.c.node_id == LINE.c.node_id)
+        .outerjoin(held, held.c.lineage_id == lineage.c.lineage_id)
+        .outerjoin(
+            REFERENCED,
+            (REFERENCED.c.project_id == copy.project_id) & (REFERENCED.c.node_id == held.c.node_id),
+        )
+    )
+    budget = func.coalesce(
+        REFERENCED.c.budgeted_amount,
+        REFERENCED.c.reestimated_amount,
+        literal(NOUGHT, LINE.c.budgeted_amount.type),
+    )
+    return joined, budget
 
 
 def copy_lines(copy: RevisionCopy) -> None:
@@ -90,21 +81,17 @@ def copy_lines(copy: RevisionCopy) -> None:
     remaining to commit before the review (``previous_*``), none otherwise (EP-09). The copy of a
     structure into another of the same revision (``copy.within_revision``, a differential opened)
     keeps each line as it is: its budgeted amount and its remaining to commit before, not the
-    reference's again.
+    reference's again. The copy that opens a revision keeps the rates its source was priced at
+    (``keep_rates``), which the redating of the copy prices the lines at (US-3070/L6).
     """
     session, ids = copy.session, copy.identifiers
     within = copy.within_revision
-    sources = list(
-        session.scalars(
-            select(EstimateLine.node_id).where(
-                EstimateLine.project_id == copy.project_id, among(EstimateLine.node_id, ids)
-            )
-        )
-    )
-    if not sources:
+    if copy.opening:
+        keep_rates(copy)
+    if not ids:
         return
-    budgets, referenced = ({}, False) if within else _budgeted(session, copy.project_id, sources)
-    node = copies({each: ids[each] for each in sources}, "copied_line")
+    # Joined to every identifier copied, the nodes': a line is copied under the copy of its node.
+    node = copies(ids, "copied_line")
     at, author = literal(copy.at, UtcDateTime()), literal(copy.author, Uuid())
     replaced: dict[str, ColumnElement[Any]] = {
         "node_id": node.c.copy,
@@ -114,23 +101,13 @@ def copy_lines(copy: RevisionCopy) -> None:
         "updated_at": at,
         "updated_by": author,
     }
+    rows = select().select_from(LINE).join(node, node.c.source == LINE.c.node_id)
     if not within:
-        replaced["budgeted_amount"] = null()
+        rows, budget = _budgeted(copy, rows)
+        replaced["budgeted_amount"] = null() if budget is None else budget
         reviewed = was_reviewed(session, copy.project_id, copy.source)
         for figure in PREVIOUS:
             replaced[f"previous_{figure}"] = LINE.c[figure] if reviewed else null()
-    rows = select().select_from(LINE).join(node, node.c.source == LINE.c.node_id)
-    if referenced:
-        budget = (
-            func.unnest(
-                bindparam(None, list(budgets), type_=ARRAY(Uuid())),
-                bindparam(None, list(budgets.values()), type_=ARRAY(Numeric())),
-            )
-            .table_valued(column("node_id", Uuid()), column("amount", Numeric()))
-            .render_derived(name="budget")
-        )
-        replaced["budgeted_amount"] = budget.c.amount
-        rows = rows.join(budget, budget.c.node_id == LINE.c.node_id)
     names, columns = copied_columns(LINE, replaced)
     session.execute(
         insert(LINE).from_select(

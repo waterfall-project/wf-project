@@ -130,7 +130,7 @@ def reprice_after_rate(session: Session, written: RateWritten) -> None:
     natures, then priced under the lock of each structure. The employment of the category is
     judged under the locks, not before: a line created meanwhile would escape a judgement made
     without them. The rates kept (``RevisionRate``) are read once the revision is shared: they are
-    inserted by the copy that opens a revision (``copy_rates``, not seen before its commit) and by
+    inserted by the copy that opens a revision (``keep_rates``, not seen before its commit) and by
     the marking, deleted at its abandon (``close_rates``): the last two hold it ``FOR UPDATE``,
     which the share waits for; the acceptance of a proposal changes an amount, never the presence.
     """

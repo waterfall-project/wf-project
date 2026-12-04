@@ -241,17 +241,19 @@ def _bearing(
     return frozenset(left[each] for each in session.scalars(query))
 
 
-def copy_rates(copy: RevisionCopy) -> None:
+def keep_rates(copy: RevisionCopy) -> None:
     """Keep in the revision opened the rates its source was priced at, projected if the year moves.
 
-    After the copy of the lines, which the planning makes with its nodes: their amounts follow.
+    Written with the copy of the lines (``copy_lines``), before the planning redates the copy and
+    prices every line of it at these rates, the disbursements projected with the year whether or
+    not the source has labour rates (``redate_copy``, US-3070/L6).
     """
     session, project_id = copy.session, copy.project_id
     categories = labour_categories(session, project_id, copy.source)
+    if not categories:
+        return
     source_year = reference_year_of(session, copy.source)
     target_year = reference_year_of(session, copy.target)
-    if not categories and source_year == target_year:
-        return
     held = held_rates(session, (project_id, copy.source, source_year), categories)
     kept: dict[UUID, tuple[Decimal, str]] = {
         category: (amount, REFERENCE) for category, amount in held.items()
@@ -281,8 +283,6 @@ def copy_rates(copy: RevisionCopy) -> None:
                 for category, (amount, origin) in sorted(kept.items())
             ],
         )
-    # The disbursements are projected with the year, whether or not the source has labour rates.
-    reprice_revision(session, (project_id, copy.target), copy.at)
 
 
 def close_rates(closing: RevisionClosing) -> None:
