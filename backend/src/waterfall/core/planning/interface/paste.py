@@ -644,6 +644,9 @@ def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> _Anchor:
     active line, or after the last line of the active task, whatever the kind of the active row.
     """
     mode, grid = told_mode
+    if target not in tree.nodes:
+        # Aimed at a node a differential removes, the plan writes no row (#1361): none creates.
+        return _Anchor(TASK, None, None, target)
     node = tree.nodes[target]
     if mode != "insert":
         last = tree.order[-1]
