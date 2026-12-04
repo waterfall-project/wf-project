@@ -197,6 +197,7 @@ def test_a_block_pasted_from_a_column_of_a_line_fills_the_columns_that_follow_it
     assert body["nodes"][0]["estimate_line"]["base_amount"] == "780.00"
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 def test_the_estimate_that_shows_its_lines_has_a_row_of_the_estimate_written(
     tree: Tree, lines: Lines, costs: Costing, who: Person
 ) -> None:
@@ -224,6 +225,7 @@ def test_the_estimate_that_shows_its_lines_has_a_row_of_the_estimate_written(
     assert labels == ["Études", "Poses"]
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 def test_an_active_cell_on_a_line_under_the_planning_is_written_as_the_grid_named_it(
     tree: Tree, lines: Lines, costs: Costing, who: Person
 ) -> None:
