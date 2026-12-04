@@ -37,8 +37,16 @@ from waterfall.platform.database import Database, create_database_engine
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-# The deadline of the test: LOADING_AGAIN_TIMEOUT, to be set on a measure.
-LOADING_AGAIN_TIMEOUT = 900
+# The deadline of the test. Its loading and the loading of the template run together, so the test
+# lasts as long as the longer, not the sum: 142 s on the workstation (the template 134 s alone),
+# 160 s with the marking of the own estimates (US-3090/L3) and the second estimate (US-3100/L2)
+# on top, which load 149 s. In the queue a loading takes 300 to 635 s (#5629): 635 * 160 / 134 =
+# 760 s with both, about the 780 s (``LOADING_TIMEOUT``) the template is given, which would fail the
+# test first. The readings of both platforms and the copy, 10 s here, make 40 s at the same ratio.
+# 1000 s keep a quarter over the 800 s of that worst case, and stay far under the 25 minutes of the
+# job; the 900 s of the others would keep an eighth. Waiting for the template and then loading,
+# the test lasted the sum (1450 s were asked for it).
+LOADING_AGAIN_TIMEOUT = 1000
 
 
 def _lines(database: Database) -> dict[int, dict[Any, dict[str, object]]]:
