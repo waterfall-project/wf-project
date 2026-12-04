@@ -7,10 +7,12 @@ they try the form the contract gives them, not a Vérif of their own: the rows s
 are served by US-3950, US-3990 (WF-QUA-0010).
 """
 
+import json
+
 import pytest
 import yaml
 
-from wftools import REPOSITORY, mockcorrelations, mockpasting, mockwrites
+from wftools import REPOSITORY, mockcorrelations, mockpasting, mocktext, mockwitness, mockwrites
 from wftools.mockwitness import fixture
 
 PATHS = REPOSITORY / "docs" / "api" / "paths" / "revisions.yaml"
@@ -73,13 +75,28 @@ def test_a_block_with_its_headers_in_another_order_fills_each_column_its_header_
         ("label", None),
         ("resource_role", None),
     ]
+    assert [each["header"] for each in plan["columns"]] == list(mockpasting.REORDERED_HEADERS)
+    named = [each["column"] for each in plan["columns"] if "column" in each]
+    grid = [column for column in mocktext.LINE_BLOCK if column in named]
+    assert named != grid
 
 
+def test_every_column_a_plan_refuses_is_a_column_of_the_plan() -> None:
+    for path in sorted(mockwitness.FIXTURES.glob("paste_plan*.json")):
+        plan = json.loads(path.read_text(encoding="utf-8"))["value"]
+        columns = {each["column"] for each in plan["columns"] if "column" in each}
+        refused = {each["column"] for each in plan["rejected"] if "column" in each}
+        assert refused <= columns, path.name
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_cell_that_is_not_read_is_refused_with_its_motive() -> None:
     plan = fixture("paste_plan_refused_motive")
     assert plan == mockpasting.paste_plan_refused_motive()
     assert [each["params"]["motive"] for each in plan["rejected"]] == ["notANumber", "twoDecimals"]
     assert plan["accepted"] == len(mockwrites.BLOCK) - 2
+    assert [each["column"] for each in plan["rejected"]] == ["quantity", "unit_disbursement"]
+    assert plan["columns"][-1] == {"column": "unit_disbursement"}
 
 
 def test_a_source_the_project_does_not_hold_is_refused_whole() -> None:

@@ -32,6 +32,8 @@ REORDERED_HEADERS = ("Quantité", "Couleur", "Désignation", "Rôle ou catégori
 """The headers of a block in another order than the grid's, one of its columns unknown."""
 EXPORT_HEADERS = ("Rôle ou catégorie", "Désignation", "Quantité", "Montant", "ID ligne")
 """The headers of the block copied from a tab of lines of the export, in the order it copies."""
+MOTIVE_COLUMNS = (*mocktext.LINE_BLOCK, "unit_disbursement")
+"""The columns of the block whose cells of figures are not read: a line's, then its amount."""
 SHOWN_ROWS = 2
 """The rows the filter shows from the active row: the first two lines of the block."""
 COPIED = 2
@@ -89,9 +91,9 @@ def paste_plan_inserting_reordered() -> JsonObject:
 def paste_plan_refused_motive() -> JsonObject:
     """Return what previewPaste answers to a block whose cells of figures are not read.
 
-    The first row has a quantity that is not a number, the second an amount of three decimals:
-    each is refused with the motive of the entry of a cell (`params.motive`, #5658), and the third
-    row is written.
+    The block has five columns, the amount a unit disburses last. The first row has a quantity that
+    is not a number, the second an amount of three decimals: each is refused with the motive of the
+    entry of a cell (`params.motive`, #5658), and the third row is written.
     """
     rejected: list[JsonValue] = [
         {
@@ -107,7 +109,8 @@ def paste_plan_refused_motive() -> JsonObject:
             "params": {"motive": "twoDecimals"},
         },
     ]
-    return mocktext.line_plan_of(MOTIVE_PASTE, len(mockwrites.BLOCK) - len(rejected), rejected)
+    accepted = len(mockwrites.BLOCK) - len(rejected)
+    return mocktext.paste_plan_of(MOTIVE_PASTE, accepted, rejected, columns=MOTIVE_COLUMNS)
 
 
 def paste_plan_kind_not_shown() -> JsonObject:
@@ -165,10 +168,11 @@ def examples() -> dict[str, JsonObject]:
             paste_plan_inserting_reordered(),
         ),
         "paste_plan_refused_motive.json": mocktext.example(
-            "Le bloc de paste_plan, dont la première ligne porte une quantité qui n'est pas un "
-            "nombre et la deuxième un montant de trois décimales : chaque cellule est refusée avec "
-            "son motif (params.motive), la troisième ligne serait écrite ; rien n'est encore "
-            "écrit (WF-IHM-0050, #5658).",
+            "Un bloc de trois lignes et cinq colonnes (libellé, catégorie, rôle, quantité, montant "
+            "par unité), collé en remplaçant sur le libellé d'une ligne : la première ligne porte "
+            "une quantité qui n'est pas un nombre et la deuxième un montant de trois décimales ; "
+            "chaque cellule est refusée avec son motif (params.motive), la troisième ligne serait "
+            "écrite ; rien n'est encore écrit (WF-IHM-0050, #5658).",
             paste_plan_refused_motive(),
         ),
         "paste_plan_kind_not_shown.json": mocktext.example(

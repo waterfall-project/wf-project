@@ -113,6 +113,14 @@ def test_every_plan_counts_its_rows_that_create_among_those_it_accepts() -> None
     assert all(plan["created"] <= plan["accepted"] for plan in plans.values())
 
 
+def test_every_column_a_plan_refuses_is_a_column_of_the_plan() -> None:
+    for path in sorted(mockwitness.FIXTURES.glob("paste_plan*.json")):
+        plan = json.loads(path.read_text(encoding="utf-8"))["value"]
+        columns = {each["column"] for each in plan["columns"] if "column" in each}
+        refused = {each["column"] for each in plan["rejected"] if "column" in each}
+        assert refused <= columns, path.name
+
+
 def test_a_row_past_the_last_node_without_a_label_creates_nothing() -> None:
     block = (("Fin du lot 9.3", ""), ("", "Sans libellé"), ("Libellé", ""))
     assert mockundoable.creating_refusals(block) == [{**REFUSED, "row": 1}]
