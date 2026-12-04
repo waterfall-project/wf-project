@@ -180,6 +180,15 @@ Constats d'US-3950/L2, tranchés par l'auteur le 2026-12-03 (un lot ajouté, ava
 - #5633 — le front n'envoie dans `target_rows` que des nœuds écrivables, autant que de lignes du
   bloc, les retirés en plus : US-3950/L3 #5577.
 
+Constats d'US-3960, tranchés par l'auteur le 2026-12-04 :
+
+- #5658 — une durée collée sans unité se lit en jours (décision 4), ce que `previewPaste` dira d'une
+  phrase ; le refus de lecture d'une cellule porte son motif dans `params.motive` (`notANumber`,
+  `twoDecimals`, `notADuration`, `notADate`), clé ajoutée, que le critère d'US-3960 demande :
+  service et contrat par US-3950/L2b #5654 (sinon L3), l'affichage dans l'aperçu par US-3950/L3 ;
+- #5659 — la saisie refuse l'année 0000, comme le collage, et l'entrée rejoint le corpus commun
+  `fixtures/entries.json` : US-3970/L1 #5578.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
