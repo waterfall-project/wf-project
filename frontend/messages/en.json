@@ -474,6 +474,11 @@
       "accepted": "{count, plural, =0 {No row will be written.} one {# row will be written.} other {# rows will be written.}}",
       "created": "{count, plural, one {# task will be created} other {# tasks will be created}} after the last task.",
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
+      "columnsTitle": "Where the columns of the block go",
+      "headersRead": "The first row is read as headers: it is not written.",
+      "columnFills": "Block column {index} → column “{column}”",
+      "columnIgnored": "Block column {index}: ignored — {reason}",
+      "columnIgnoredNamed": "Block column {index}, “{header}”: ignored — {reason}",
       "noneRejected": "No row is refused.",
       "partial": "Confirmed, the paste writes the valid rows, and not the refused ones; abandoned, it changes no row.",
       "rejected": "{count, plural, one {# row is refused:} other {# rows are refused:}}",
@@ -484,12 +489,7 @@
       "refusedRows": "Rows the paste refused",
       "apply": "Apply the paste",
       "abandon": "Abandon",
-      "waiting": "Saving in the grid: the paste applies once that write is done.",
-      "hiddenColumn": "The pasted block would reach under the column “{column}”, which is hidden: show it before pasting, or paste a narrower block.",
-      "absentColumn": "The pasted block would reach the column “{column}”, which this grid does not present: paste a narrower block.",
-      "foldedRows": "The pasted block would reach folded rows: unfold them before pasting, or paste a shorter block.",
-      "sortedRows": "The pasted block would write the rows that follow the cell in the order of the plan, which the sort has moved: lift the sort before pasting, or paste a shorter block.",
-      "unretainedRows": "The pasted block would write rows of the plan that the search or the filter hides: lift the search or the filter before pasting, or paste a shorter block."
+      "waiting": "Saving in the grid: the paste applies once that write is done."
     },
     "range": {
       "min": "{column}, from",

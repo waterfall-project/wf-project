@@ -126,7 +126,7 @@ import {
   useComparedReread,
 } from "./dense-grid-parts";
 import { useGridPaste } from "./paste";
-import { PasteAppliedNotice, PasteDialog, UnshownNotice } from "./paste-dialog";
+import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
 import { TotalsRow } from "./totals-row";
 import { PendingAddress, usePendingAddress } from "./pending-address";
 import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning";
@@ -791,10 +791,6 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         applied={paste.applied}
         onClear={paste.clear}
         onDismissed={keyboard.refocus}
-      />
-      <UnshownNotice
-        unshown={paste.hidden}
-        heading={(column) => headingOf(column, (key) => t(`columns.${key}`))}
       />
       {paste.pasting === undefined ? null : (
         <PasteDialog

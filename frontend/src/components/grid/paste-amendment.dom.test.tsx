@@ -100,8 +100,13 @@ describe("a block pasted on a differential", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     // The plan of the contract: two lines accepted, none refused, the removed node written by none.
+    // The removed line is listed among the rows shown, which the server skips, and counts for
+    // nothing in the height: the two lines of the block are the wiring and the task added (#5633).
     expect(bodies(client, PREVIEW)).toEqual([
-      asked(amendment.items[WIRING]?.node_id, "label", BLOCK),
+      asked(amendment.items[WIRING]?.node_id, "label", BLOCK, {
+        target_rows: [WIRING, REMOVED, ADDED].map((row) => amendment.items[row]?.node_id),
+        partial_reading: false,
+      }),
     ]);
     expect(await within(dialog).findByText("2 lignes seront écrites.")).toBeVisible();
     expect(within(dialog).queryByRole("list")).toBeNull();
@@ -122,9 +127,9 @@ describe("a block pasted on a differential", () => {
     expect(screen.queryByRole("region", { name: "Lignes refusées par le collage" })).toBeNull();
   });
 
-  it("is refused when the node after the removed one is not shown, though the removed one is: it is that node the server would write [WF-IHM-0050-A]", async () => {
+  it("under a search that leaves out the node after the removed one tells the rows shown, the removed one listed but not counted [WF-IHM-0050-A]", async () => {
     const client = serve();
-    // A search retained the rows but the task added, which the server would write.
+    // A search retained the rows but the task added, which the server would have written.
     const retained: NodeList = {
       ...amendment,
       items: amendment.items.filter((_, index) => index !== ADDED),
@@ -133,10 +138,13 @@ describe("a block pasted on a differential", () => {
     labelOf(WIRING).focus();
     await userEvent.paste(copied(BLOCK));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Le bloc collé écrirait dans des lignes du plan que la recherche ou le filtre cache",
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(bodies(client, PREVIEW)).toEqual([]);
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(bodies(client, PREVIEW)).toEqual([
+      asked(amendment.items[WIRING]?.node_id, "label", BLOCK, {
+        target_rows: retained.items.slice(WIRING, WIRING + 3).map((node) => node.node_id),
+        partial_reading: true,
+      }),
+    ]);
   });
 });

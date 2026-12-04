@@ -2475,27 +2475,19 @@ A block copied from a spreadsheet is pasted on the active cell, in two steps (WF
 targets it where a click left the cursor, the cell is the one that has the focus in the grid, and
 an input under way keeps the paste for its field —, never by `navigator.clipboard`, which asks for
 a permission; as tab-separated values, a cell between quotes keeping its tabs and its line endings
-(`readBlock`). The server fills, from the targeted column, the columns of the facet of the targeted
-node in the order of `NodeColumn`, without knowing those the grid shows (#200): the front therefore
-measures the block on those columns (`GridPaste.span`, `pasteSpan`, #223), and refuses at once,
-without asking anything, a block wider than them from the cell — as the server would refuse it
-(`PASTE_TOO_WIDE`) — and a block whose span, from the targeted column to the last column filled in
-that order, reaches a column the grid does not show, hidden or absent from its configuration,
-which it names — by its header, or by its label from the catalogue (`enums.NodeColumn`); it
-likewise refuses a block one of whose rows would not fall on the one the server writes: the server
-fills the rows of the plan under the targeted row, which the grid knows by their number in the
-whole structure (`row_number`), not the rows displayed after it. A single guard compares, from the
-target to the last row of the block, the number of each displayed row to the one it would have in
-the order of the plan (on a differential, the server skips the nodes the amendment removes and
-fills the next ones: the guard counts neither their rank nor their row, like the preview, #1278) —
-a grid that pastes reads all the kinds of node, and its numbers follow one another —; folded
-(`fold.tsx`), moved by a sort, or hidden by the search or a filter, the cause said is the one the
-user lifts first (L40, #527); a block taller than the rows shown is no longer refused: its rows
-beyond the last node of the structure create tasks (see below). Otherwise `previewPaste` returns the plan,
-which a shadcn dialog box shows (`PasteDialog`, `ui/dialog.tsx`), in a single announced region —
-how many rows will be written, how many tasks will be created (`created`, when there are any), each
-refused row by its place in the block, its cells as copied and
-its reason, a row refused for several cells counted once —, and `applyPaste` applies it on
+(`readBlock`). The server fills, from the targeted column, the columns of the facet of the targeted node, and the
+rows of the plan under the targeted row: the front judges neither, it tells the service what the
+grid shows (`pasteShown`, US-3950), and the service judges. The body of the preview carries the grid
+(`grid`), the columns shown in their order (`shown_columns`), the rows shown from the target
+(`target_rows`) — a row the amendment removes is listed there, but does not count in the height of
+the block, the service skipping those nodes (#5633) — and `partial_reading`: true when the grid
+does not show the whole structure — a sort, a search, a filter, or a fold that hides the end of the
+structure, the last row of the answer not being shown (`useGridPaste`); a fold above the end leaves
+it on screen, and the reading whole. Under a whole reading, a block taller than the rows shown
+creates the extra rows; under a partial one, the service refuses those rows one by one
+(`PASTE_ROW_NOT_SHOWN`), unable to tell whether hidden rows follow. The front therefore refuses
+nothing before asking: `previewPaste` returns the plan, which a shadcn dialog box shows (`PasteDialog`, `ui/dialog.tsx`), in a single announced region —
+how many rows will be written, how many tasks will be created (`created`, when there are any), the matching of the columns of the block with those of the grid, each refused row by its place in the block, its cells as copied and its reason — the code's or, for a cell not read, the entry's alone, with the example of the column (`params.motive`, `notANumberExample`) —, a row refused for several cells counted once —, and `applyPaste` applies it on
 confirmation, in a single operation: the valid rows are written, the refused rows are not
 (WF-IHM-0050, EP-14/L42q). A plan that refuses rows and writes others says so, and is confirmed; a
 plan that writes no row only offers abandoning. The confirmation waits for any other write of the
@@ -2528,10 +2520,7 @@ only be proved in a path. A grid without `paste` in its configuration, read-only
 **The paste that creates (planning, US-1450/L6, #2559).** The planning service creates a task for
 each row of the block that falls beyond the last node of the structure: a sibling of that node, of
 the kind of the targeted node, in the order of the block, its label required (a row without a label
-is refused, `VALIDATION_FAILED` on the `label` column). The local guard therefore no longer compares
-the block to the height of the grid: it keeps its refusals for hidden or absent columns, folded
-rows, the sort, the search and the filter — a reading narrowed by the search or a filter refuses a
-block that passes its last row, the front being unable to tell whether hidden rows follow it. The
+is refused, `VALIDATION_FAILED` on the `label` column). The front therefore no longer compares the block to the height of the grid: the service judges, from what the grid tells it shows. The
 preview says how many tasks will be created (`PastePlan.created`, also counted among the rows
 written, in one more sentence of the same announced region, `grid.paste.created`); the confirmation
 returns the tasks created in `nodes` (`PasteApplied`, `NodesWritten`), and the planning grid, which
@@ -3062,7 +3051,7 @@ An entry (`Message`) keeps:
 What feeds it — the outcome of each command, success as well as refusal:
 
 - **the refusals**: `OutcomeNotice`, for each refusal it says — the notices of the grid included,
-  which go through it —, `UnshownNotice` of the grid; a refusal said outside a notice, through
+  which go through it —, the notices of the grid; a refusal said outside a notice, through
   `useNoteRefusal`, in the very sentence a notice would give it: a refusal said at the fields of a
   form (`ReferenceForm`, the creation of an account, of a role, the list of the contributors, the
   breakdown), the refused date of a restoration, the refusal of a write that left from a screen

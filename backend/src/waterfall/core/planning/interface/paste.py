@@ -13,7 +13,8 @@ those of its export —, in any order; else, from the active cell, the columns i
 their order on the screen, never one the grid hides, nor in the order of ``NodeColumn`` (#200;
 ``paste_matching``). In replacing, each row writes the node of the rows shown at the same distance
 from the active row, in the order shown (``PasteShown.rows``), never a node the grid does not show —
-of another kind, folded, set aside by a search or a filter (#3339). An empty cell writes nothing,
+folded, set aside by a search or a filter, and, under ``planning``, of another kind than the task
+(the estimate shows tasks and lines) (#3339). An empty cell writes nothing,
 and a column no write of a paste carries — the dates of start and completion, which only the Kanban
 writes, and the predecessors, which ``setPredecessors`` writes — is set aside and named, refusing no
 row. A cell is refused by its reason, named by its row and its column: a computed value
@@ -599,10 +600,11 @@ def _decoded(kept: JsonValue) -> tuple[list[PastedRow], list[PasteRefusal]]:
 def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
     """Give the nodes the rows of a block write, in their order: the rows shown from the active one.
 
-    The active row first, whether the grid names it so or not; a node a differential removes, shown
-    read-only, is skipped without refusal, the next row shown taking its place (#1278); a node named
-    twice is written once. A node the structure does not hold is unknown (404): the grid read
-    another structure, or an older one.
+    The active row first, whether the grid names it so or not; a node a differential removes,
+    shown read-only, is skipped without refusal, the next row shown taking its place (#1278), and so
+    is a node of a kind the grid does not show, a line of the estimate under ``planning`` (#3339);
+    a node named twice is written once. A node the structure does not hold is unknown (404): the
+    grid read another structure, or an older one.
     """
     rows = [block.target_node_id]
     for each in block.shown.rows:
@@ -610,6 +612,8 @@ def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
             continue
         if each not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
+        if block.shown.grid == "planning" and tree.nodes[each].kind != TASK:
+            continue
         rows.append(each)
     return rows
 

@@ -48,7 +48,6 @@ import {
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
 import {
-  type NodeColumn,
   type NodeFilters,
   nodeNarrowing,
   type NodeRows,
@@ -56,7 +55,6 @@ import {
   type NodeSortColumn,
   nodesWritten,
   pasteRequest,
-  pasteSpan,
   type StructurePath,
 } from "./nodes";
 import type { GridQuery } from "./query";
@@ -158,21 +156,18 @@ function asWritten(outcome: Outcome<NodesWritten>, moved: Moved): Outcome<Estima
 
 /**
  * How the grid pastes a block in the structure: from the node of the active cell and its column,
- * under the name of its column in the contract (#200), the block measured on the columns of the
- * facet of the node (#223); the plan confirmed, with the version of the structure last read or
- * answered (#201), what it wrote read as any write, and the rows it refused kept as answered. The
- * preview tells what the grid shows, and the language its cells are read in (#3339).
+ * under the name of its column in the contract (#200); the plan confirmed, with the version of the
+ * structure last read or answered (#201), what it wrote read as any write, and the rows it refused
+ * kept as answered. The preview tells what the grid shows, and the language its cells are read in
+ * (#3339).
  */
 function structurePaste(
   structure: StructurePath,
   version: number,
   moved: Moved,
-  name: (column: NodeColumn) => string,
   language: Locale,
 ): EstimateWrites["paste"] {
   return {
-    span: pasteSpan,
-    name,
     preview: (node, column, block, shown) =>
       previewPaste(structure, pasteRequest("estimate", language, { node, column }, block, shown)),
     apply: async (plan) => {
@@ -208,12 +203,11 @@ function structureWrites(
   version: number,
   moved: Moved,
   tasks: boolean,
-  name: (column: NodeColumn) => string,
   filters: NodeFilters,
   language: Locale,
 ): EstimateWrites {
   return {
-    paste: structurePaste(structure, version, moved, name, language),
+    paste: structurePaste(structure, version, moved, language),
     totals: moved.whole ? undefined : () => readNodeTotals(structure, filters),
     line: async (node, change) =>
       asWritten(
@@ -256,7 +250,6 @@ export function EstimateGrid({
   const t = useTranslations("estimateGrid");
   const locale = useLocale();
 
-  const columns = useTranslations("enums.NodeColumn");
   // The version of the structure moves with each write answered: the highest one told — writes
   // of different rows leave together, and an answer may come back after a later one —, or the
   // one read with the page when a new reading is more recent.
@@ -323,11 +316,10 @@ export function EstimateGrid({
         }
       },
     };
-    const name = (column: NodeColumn) => columns(column);
     return estimateGrid(
       reference,
       editable
-        ? structureWrites(structure, version, told, tasksEditable, name, filters, locale)
+        ? structureWrites(structure, version, told, tasksEditable, filters, locale)
         : undefined,
       inflation === undefined
         ? undefined
@@ -345,7 +337,6 @@ export function EstimateGrid({
     router,
     filters,
     whole,
-    columns,
     inflation,
     locale,
     employed,

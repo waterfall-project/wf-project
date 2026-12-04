@@ -1,17 +1,25 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, type Locator, type Page, type Request } from "@playwright/test";
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { axeViolations } from "./axe";
 import { columnsOf } from "./columns";
 import { pickEntry } from "./entry-picker";
-import { seedEstimate } from "./estimate-seed";
+import type { Answer } from "./answer";
+import { PHASE, type SeededEstimate, seedEstimate, TASK } from "./estimate-seed";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { createOwnProject, openRevision } from "./own-project";
 import { identifyRisk } from "./risk-seed";
 import { rowAt, scrollToPosition } from "./scroll";
+import { API } from "./service/realm";
 import { isServerAction } from "./server-action";
 
 // The block is pasted on the amendment 2 (US-0500), a differential not merged of the current
@@ -240,26 +248,6 @@ test("a block whose cell names an unknown category is sent as copied for the ser
 // risk of the rewiring is the witness's, which the account of the run does not write (#2193). Its
 // twin plays the service on a project of the run, the path of the own estimate of a risk the run
 // identifies, below.
-test("a paste wider than the grid is refused, saying so [WF-IHM-0050-A]", async ({ page }) => {
-  const posted = actions(page);
-  const { grid, at } = await openOnFirstLine(page, OWN);
-  // Eighteen columns from the label, where a line has seventeen in the contract (#223, #424).
-  await paste(
-    page,
-    BLOCK.map((row) => [...row, ...Array.from({ length: 14 }, () => "")]),
-  );
-
-  const alert = page.getByRole("main").getByRole("alert");
-  await expect(alert).toContainText("Les données collées ont plus de colonnes que la grille.");
-  await expect(alert).toContainText(
-    "La grille accepte au plus 16 colonnes à partir de cette cellule.",
-  );
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(argumentsWith(posted, "target_column")).toBeUndefined();
-  expect(await labels(page, OWN)).toEqual(OWN.read);
-  await expect(cellAt(grid, OWN.first, at.label)).toBeFocused();
-});
-
 test("a block of two labels pasted on the planning of a project the run creates is reported before writing, written on its two tasks once confirmed, and undone as one entry @shared [WF-IHM-0050-A] [WF-IHM-0110-A]", async ({
   page,
 }) => {
@@ -517,4 +505,103 @@ test("a block pasted in the own estimate of a risk the run identifies is refused
   } finally {
     await calls.dispose();
   }
+});
+
+/** The lines of the estimate of a structure as the service holds them: what a paste leaves. */
+async function linesOf(
+  calls: APIRequestContext,
+  seeded: SeededEstimate,
+): Promise<readonly { readonly node_id: string; readonly lock_version: number }[]> {
+  const { project, revision, structure } = seeded.ids;
+  const read = await calls.get(
+    `${API}/projects/${project}/revisions/${revision}/structures/${structure}/nodes`,
+    { headers: seeded.headers },
+  );
+  expect(read.status(), "GET nodes").toBe(200);
+  const items = ((await read.json()) as Answer<"listNodes">).items;
+  return items
+    .filter((node) => node.kind === "estimate_line")
+    .map(({ node_id, lock_version }) => ({ node_id, lock_version }));
+}
+
+test("a column of two labels pasted on the label of a task of a priced project renames it and the next task, and writes no line of the estimate @shared [WF-IHM-0050-A] [US-3950] [#3339]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, "the fake back keeps nothing of the tasks it is given");
+  test.slow();
+  // The first task bears three lines of the estimate and precedes the second: the planning shows
+  // the two tasks, one row under the other, and the server used to fill the lines between them.
+  const seeded = await seedEstimate(page, browser, request, manager, "Collage chiffré", {
+    lines: ["1000.00", "2000.00", "3000.00"],
+  });
+  const { project, revision, structure } = seeded.ids;
+  const created = await request.post(
+    `${API}/projects/${project}/revisions/${revision}/structures/${structure}/nodes`,
+    {
+      headers: seeded.headers,
+      data: {
+        kind: "task",
+        parent_id: seeded.nodes.phase,
+        task: { label: "Tâche suivante", duration: { value: "5", unit: "d" } },
+      },
+    },
+  );
+  expect(created.status(), "POST second task").toBe(201);
+  const before = await linesOf(request, seeded);
+  expect(before).toHaveLength(3);
+
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  const label = (row: number) => rowAt(grid, row).getByRole("gridcell").nth(at.label);
+  await expect(label(1)).toContainText(PHASE, { timeout: WORKING });
+  await expect(label(2)).toContainText(TASK);
+  await expect(label(3)).toContainText("Tâche suivante");
+  await label(2).click();
+  await expect(label(2)).toBeFocused();
+  await paste(page, [["Étude de câblage"], ["Essais de réception"]]);
+
+  // The report says which column of the grid the column of the block fills, before any write.
+  const dialog = page.getByRole("dialog", { name: "Coller depuis un tableur" });
+  await expect(dialog).toBeVisible({ timeout: WORKING });
+  await expect(dialog).toContainText("2 lignes seront écrites.");
+  await expect(dialog).toContainText("Aucune ligne n’est refusée.");
+  await expect(dialog).toContainText("Colonne 1 du bloc → colonne « Libellé »");
+  await dialog.getByRole("button", { name: "Appliquer le collage" }).click();
+  await expect(dialog).toHaveCount(0, { timeout: WORKING });
+  await expect(label(2)).toContainText("Étude de câblage", { timeout: WORKING });
+  await expect(label(3)).toContainText("Essais de réception");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+
+  // No line of the estimate was written: each keeps its counter.
+  expect(await linesOf(request, seeded)).toEqual(before);
+});
+
+test("a block wider than the columns shown from the cell is refused by the service, saying so, and writes nothing @shared [WF-IHM-0050-A] [US-3950]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, "the fake back judges no block");
+  test.slow();
+  const seeded = await seedEstimate(page, browser, request, manager, "Collage trop large");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  const label = rowAt(grid, 2).getByRole("gridcell").nth(at.label);
+  await expect(label).toContainText(TASK, { timeout: WORKING });
+  await label.click();
+  await expect(label).toBeFocused();
+  await paste(page, [Array.from({ length: 60 }, () => "x")]);
+
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText("Les données collées ont plus de colonnes que la grille.", {
+    timeout: WORKING,
+  });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(label).toContainText(TASK);
 });

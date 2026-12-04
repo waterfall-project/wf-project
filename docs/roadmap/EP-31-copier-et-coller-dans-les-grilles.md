@@ -379,7 +379,7 @@ lignes sans heures d'un onglet « par rôle », qu'Excel et LibreOffice doivent 
 
 ## US-3950 — Un bloc collé en remplaçant suit ce que la grille montre : ses colonnes affichées, ses lignes montrées
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0050-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5566

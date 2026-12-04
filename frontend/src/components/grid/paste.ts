@@ -8,23 +8,14 @@
  * on is the one that holds the focus in this grid; an entry under way holds it in its field,
  * which takes what is pasted as a field does.
  *
- * The block lands from that cell, named by its column of the contract, and the server fills the
- * columns of the facet of its node in the order of the contract (`NodeColumn`), without knowing
- * which ones the grid shows (#200). The front therefore measures the block on those columns
- * (`GridPaste.span`, #223), and refuses at once, asking nothing, a block wider than them from the
- * cell — as the server would refuse it (`PASTE_TOO_WIDE`) — and a block whose span, from the column
- * of the cell to the last one filled in that order, reaches a column the grid does not show —
- * hidden, or that the grid does not present at all —, which would write what the user cannot see
- * (`hidden`), named; and a block whose rows would fill a row of the plan the grid does not show at
- * the same distance under the cell — folded away, left out by a search or a filter, or moved by a
- * sort —: the server fills the rows of the plan under the cell's, which the grid knows by their
- * numbers in the whole structure (`row_number`), not the rows shown after it (`unshownRows`, L40,
- * #527). A block taller than the rows shown is no longer refused: the lines past the last node of
- * the structure create tasks, which the server says in the plan (`created`, #2559). Otherwise the
- * server says what it would write, create and refuse, with the reason of each refusal, and writes
- * nothing (`GridPaste.preview`), told what the grid shows — its columns in their order with their
- * headers, the rows shown from the cell, whether a sort, a search or a filter makes the reading
- * partial (`pasteShown`, #3339) —;
+ * The block lands from that cell, named by its column of the contract. The grid judges nothing of
+ * it: it tells the server what it shows — its columns in their order on the screen with their
+ * headers, the nodes shown from the cell in their order, whether a sort, a search, a filter or a
+ * fold makes the reading partial (`pasteShown`, #3339, #5633) —, and the server fills the columns
+ * shown from the cell, writes the node shown at the same distance of each row of the block, refuses
+ * a block too wide (`PASTE_TOO_WIDE`) and says what it would write, create and refuse, with the
+ * reason of each refusal, and which column of the grid each column of the block fills
+ * (`GridPaste.preview`); it writes nothing;
  * the grid shows that plan, and applies it once confirmed, in one operation (`GridPaste.apply`),
  * what the server wrote taking the place of what was read (`CellWrites.applied`) and the tasks it
  * created entering the grid, which is read anew for them (`GridPaste.apply`), the navigations of
@@ -113,13 +104,15 @@ export interface PasteTarget {
 }
 
 /**
- * A paste under way: the block, its width, where it is pasted from; the plan the server answered,
- * none until it does; whether it is being applied.
+ * A paste under way: the block, its width, where it is pasted from; the columns the grid showed
+ * the server, each with its header on the screen, which the preview names the columns of the block
+ * by; the plan the server answered, none until it does; whether it is being applied.
  */
 export interface Pasting {
   readonly block: PastedBlock;
   readonly width: number;
   readonly target: PasteTarget;
+  readonly shown: PasteShown<unknown, string>["columns"];
   readonly plan: PastePlan | undefined;
   readonly applying: boolean;
 }
@@ -134,15 +127,6 @@ export interface PasteReport {
   readonly written: number;
   readonly rejected: readonly PasteRejection[];
   readonly block: PastedBlock;
-}
-
-/** The refusal of a block wider than the grid from its cell, as the server says it. */
-function tooWide(room: number): Outcome<never> {
-  return {
-    kind: "refused",
-    problem: { code: "PASTE_TOO_WIDE", status: 422, params: { max_columns: room } },
-    conflictingObjectId: null,
-  };
 }
 
 /**
@@ -183,182 +167,6 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
     : { at, row, column, named };
 }
 
-/**
- * A column a block would fill that the grid does not show: hidden, named by its heading; or one
- * the grid does not present, named by the contract (`GridPaste.name`).
- */
-export type UnshownColumn =
-  | { readonly shown: "hidden"; readonly column: ColumnName }
-  | { readonly shown: "absent"; readonly name: string };
-
-/**
- * Why the rows of the plan a refused block would fill are not those the grid shows under the cell,
- * by the cause the user may lift first: a row folded away (`folded`), the sort (`sorted`), the
- * search or a filter (`unretained`). A block that reaches past the rows shown is not refused: it
- * creates tasks (#2559).
- */
-export type UnshownRows = "folded" | "sorted" | "unretained";
-
-/** What a refused block would fill that the grid does not show: a column, or rows. */
-export type Unshown = UnshownColumn | { readonly shown: UnshownRows };
-
-/** The refusal the front opposes itself, before asking anything (#200, #223). */
-interface LocalRefusal {
-  readonly outcome: Outcome<never> | undefined;
-  readonly hidden: UnshownColumn | undefined;
-}
-
-/**
- * Whether a block is refused here, before the server is asked: wider than the columns of the
- * facet of its node from the cell, in the order of the contract, or reaching one among them the
- * grid does not show — absent from its configuration, or hidden (WF-IHM-0060). A column the grid
- * does not configure refuses the block only if a cell of it, in the block, is not empty: an empty
- * cell writes nothing, and the server judges the rest (`is_critical`, between the float and the
- * start of the planning, #1699). Nothing when the contract does not range the column of the cell:
- * the server alone judges.
- */
-export function localRefusal<Row extends RowData, Sort extends string, Totals>(
-  config: GridConfig<Row, Sort, Totals>,
-  paste: NonNullable<GridConfig<Row, Sort, Totals>["paste"]>,
-  landed: Landed<Row, Sort, Totals>,
-  block: PastedBlock,
-  shown: readonly string[],
-): LocalRefusal | undefined {
-  const span = paste.span(landed.row, landed.named);
-  if (span === undefined) {
-    return undefined;
-  }
-  const width = widest(block);
-  if (width > span.length) {
-    return { outcome: tooWide(span.length), hidden: undefined };
-  }
-  const set = new Set(shown);
-  for (const [index, filled] of span.slice(0, width).entries()) {
-    const column = config.columns.find((configured) => configured.contract === filled);
-    if (column === undefined) {
-      if (block.every((cells) => (cells[index] ?? "").trim() === "")) {
-        continue;
-      }
-      return { outcome: undefined, hidden: { shown: "absent", name: paste.name(filled) } };
-    }
-    if (!set.has(column.key)) {
-      return { outcome: undefined, hidden: { shown: "hidden", column } };
-    }
-  }
-  return undefined;
-}
-
-/** What a grid reads, as a paste judges the rows a block would fill. */
-interface ReadRows<Row> {
-  /** The rows shown, in their order. */
-  readonly shown: readonly Row[];
-  /** The rows of the answer, those folded away among them. */
-  readonly answered: readonly Row[];
-  readonly narrowed: boolean;
-}
-
-/** Where a block pasted lands in the plan, as the server fills it. */
-interface PlanWalk {
-  /** The numbers of the rows the differential removes, which the server skips. */
-  readonly removed: ReadonlySet<number>;
-  /** The number of the row of the plan the first row out of place should have shown. */
-  readonly expected: number;
-  /** The number of the row of the plan the last line of the block lands on. */
-  readonly end: number;
-}
-
-/**
- * Walk the rows of the plan under a cell, line by line of the block. The server skips the nodes a
- * differential removes and writes the next ones (#1278): they hold no line of the block, nor a rank
- * of it, so a row removed counts for nothing, shown or not. Nothing when each line lands on the row
- * shown below it.
- */
-function walkPlan<Row extends RowData, Sort extends string, Totals>(
-  config: GridConfig<Row, Sort, Totals>,
-  numberOf: (row: Row) => number,
-  read: ReadRows<Row>,
-  at: number,
-  count: number,
-  first: number,
-): PlanWalk | undefined {
-  const removedRow = (each: Row) => config.difference?.(each) === "removed";
-  const removed = new Set(read.answered.filter(removedRow).map(numberOf));
-  const after = (number: number) => {
-    let next = number + 1;
-    while (removed.has(next)) {
-      next += 1;
-    }
-    return next;
-  };
-  const alive = read.shown.slice(at + 1).filter((each) => !removedRow(each));
-  let below = 1;
-  let expected = after(first);
-  while (below < count) {
-    const under = alive[below - 1];
-    if (under === undefined || numberOf(under) !== expected) {
-      break;
-    }
-    below += 1;
-    expected = after(expected);
-  }
-  if (below >= count) {
-    return undefined;
-  }
-  let end = first;
-  for (let line = 1; line < count; line += 1) {
-    end = after(end);
-  }
-  return { removed, expected, end };
-}
-
-/**
- * Why a block of rows pasted on the row shown at an index would fill a row of the plan the grid
- * does not show at the same distance under it (L40, #527); nothing when each row of the block lands
- * on the row shown below. The server fills the rows at the same distance under the row in the order
- * of the plan, which the grid knows by their numbers in the whole structure (`row_number`): a grid
- * that pastes reads every kind of node — the estimate, its tasks and its lines —, so that its
- * numbers follow one another, and the row of the plan `k` rows under the cell is the one numbered
- * `k` more. The cause told is the one the user may lift first, judged by the number of the row of
- * the plan the first row out of place should have shown: a row of the span folded away, sought
- * first over the whole span; that row shown elsewhere, moved by the sort; that row past the last
- * one the answer holds — the end of the plan, or rows the reading left out after it, which the grid
- * cannot tell apart —; that row left out by a search or a filter. Past the last row of the answer,
- * a reading that is not narrowed refuses nothing, the lines past the last node creating tasks, and
- * a narrowed one is refused as left out by the search or the filter, which may hide rows after it.
- * Nothing for a grid that does not number its rows.
- */
-function unshownRows<Row extends RowData, Sort extends string, Totals>(
-  config: GridConfig<Row, Sort, Totals>,
-  read: ReadRows<Row>,
-  at: number,
-  count: number,
-): UnshownRows | undefined {
-  const numberOf = config.rowNumber;
-  const row = read.shown[at];
-  if (numberOf === undefined || row === undefined) {
-    return undefined;
-  }
-  const first = numberOf(row);
-  const walk = walkPlan(config, numberOf, read, at, count, first);
-  if (walk === undefined) {
-    return undefined;
-  }
-  const { removed, expected, end } = walk;
-  const shown = new Set(read.shown.map(numberOf));
-  const answered = read.answered.map(numberOf);
-  const held = new Set(answered);
-  for (let number = first + 1; number <= end; number += 1) {
-    if (held.has(number) && !shown.has(number) && !removed.has(number)) {
-      return "folded";
-    }
-  }
-  if (shown.has(expected)) {
-    return "sorted";
-  }
-  // Past the last row of the plan the lines create tasks; a search or a filter may hide rows there.
-  return read.narrowed ? "unretained" : undefined;
-}
-
 /** What a grid shows, as a paste tells it the server. */
 interface ShownGrid<Row extends RowData, Sort extends string, Totals> {
   readonly config: GridConfig<Row, Sort, Totals>;
@@ -367,17 +175,18 @@ interface ShownGrid<Row extends RowData, Sort extends string, Totals> {
   readonly heading: (column: GridColumn<Row, Sort, Totals>) => string;
   /** The rows shown, in their order. */
   readonly rows: readonly Row[];
-  /** Whether a sort, a search or a filter shows a part of the structure, or in another order. */
+  /** Whether a sort, a search, a filter or a fold shows a part of the structure, or reorders it. */
   readonly partial: boolean;
 }
 
 /**
  * What the grid shows a block pasted on the row shown at an index is judged against (#3339): the
  * columns shown that the contract names — not a drawing, a mark —, in their order on the screen,
- * each with its header as displayed; the rows shown from that row, it first, as many as the block
- * has rows at most; whether the reading is partial.
+ * each with its header as displayed; the rows shown from that row, it first, in the order shown,
+ * until they are as many as the block has rows, the rows a differential removes — shown read only,
+ * which the server skips — listed but not counted (#5633); whether the reading is partial.
  */
-function pasteShown<Row extends RowData, Sort extends string, Totals>(
+export function pasteShown<Row extends RowData, Sort extends string, Totals>(
   grid: ShownGrid<Row, Sort, Totals>,
   at: number,
   height: number,
@@ -389,7 +198,26 @@ function pasteShown<Row extends RowData, Sort extends string, Totals>(
       ? []
       : [{ column: named, header: grid.heading(column) }];
   });
-  return { columns, rows: grid.rows.slice(at, at + height), partial: grid.partial };
+  const removed = (row: Row) => grid.config.difference?.(row) === "removed";
+  const rows: Row[] = [];
+  let counted = 0;
+  for (let index = at; index < grid.rows.length && counted < height; index += 1) {
+    const row = grid.rows[index];
+    if (row !== undefined) {
+      rows.push(row);
+      counted += removed(row) ? 0 : 1;
+    }
+  }
+  return { columns, rows, partial: grid.partial };
+}
+
+/**
+ * Whether a fold hides the end of the structure: the last row of the answer is not among the rows
+ * shown. A fold above it leaves the end on screen, and the reading whole (US-3950, decision 5).
+ */
+function endHidden<Row>(answered: readonly Row[] | undefined, rows: readonly Row[]): boolean {
+  const last = answered?.at(-1);
+  return last !== undefined && !rows.includes(last);
 }
 
 /** What a paste works on. */
@@ -402,7 +230,10 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
   readonly writes: CellWrites<Row, Totals>;
   /** The element the grid scrolls in: a paste is taken only when the focus is within it. */
   readonly scroller: RefObject<HTMLElement | null>;
-  /** The rows of the answer, those the tree folds away among them; the rows shown when none. */
+  /**
+   * The rows of the answer, those the tree folds away among them; the rows shown when none: a
+   * fold that hides the last of them makes the reading partial, one above it does not.
+   */
   readonly answered?: readonly Row[] | undefined;
   /**
    * Whether the reading is narrowed by a search or a filter, which may leave rows of the plan out.
@@ -440,8 +271,6 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // A paste lost once sent: the grid is read anew, and takes no other until it is back (US-2240).
   const reading = useReadAnew(outcome);
-  // The column the grid does not show a refused block would reach, named to the user (#200).
-  const [hidden, setHidden] = useState<Unshown>();
   // What the last paste applied wrote and did not write, kept until the next one.
   const [applied, setApplied] = useState<PasteReport>();
   // The paste an answer belongs to: one abandoned, or another started, drops the answer.
@@ -451,10 +280,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const origin = useRef<HTMLElement>(undefined);
   const { paste } = config;
 
-  /** Refuse a block here, asking nothing: too wide, or reaching a column the grid does not show. */
-  const refuse = (told: Outcome<never> | undefined, masked: Unshown | undefined) => {
-    setOutcome(told);
-    setHidden(masked);
+  /** Forget what was told, before a paste is asked or the report closed. */
+  const forget = () => {
+    setOutcome(undefined);
     setApplied(undefined);
   };
   /** Ask the server the plan of a block, from a row and the first column it fills. */
@@ -469,10 +297,17 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     current.current += 1;
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
-    refuse(undefined, undefined);
-    setPasting({ block, width: widest(block), target, plan: undefined, applying: false });
-    const partial = narrowed === true || sorted === true;
+    forget();
+    const partial = narrowed === true || sorted === true || endHidden(answered, rows);
     const shown = pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+    setPasting({
+      block,
+      width: widest(block),
+      target,
+      shown: shown.columns,
+      plan: undefined,
+      applying: false,
+    });
     void asking
       .preview(row, named, block, shown)
       .catch(rejectedRead)
@@ -503,21 +338,6 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       return;
     }
     const block = readBlock(text);
-    const refused = localRefusal(config, paste, landed, block, columns);
-    if (refused !== undefined) {
-      refuse(refused.outcome, refused.hidden);
-      return;
-    }
-    const read = {
-      shown: rows,
-      answered: answered ?? rows,
-      narrowed: narrowed === true,
-    };
-    const unshown = unshownRows(config, read, landed.at.row, block.length);
-    if (unshown !== undefined) {
-      refuse(undefined, { shown: unshown });
-      return;
-    }
     origin.current = focused instanceof HTMLElement ? focused : undefined;
     ask(paste, landed.row, landed.at, landed.column, landed.named, block);
   };
@@ -587,8 +407,6 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     outcome,
     /** Whether the grid is read anew after a paste lost once sent (US-2240). */
     reading,
-    /** The column the grid does not show a refused block would reach, if one was refused for it. */
-    hidden,
     /** What the last paste applied wrote and did not write. */
     applied,
     apply,
@@ -605,7 +423,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     },
     /** Forget what was told: the refusal of a paste, or the rows one applied did not write. */
     clear: () => {
-      refuse(undefined, undefined);
+      forget();
     },
   };
 }
