@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -746,12 +746,15 @@ describe("a navigation of the grid while a cell is written (FGR-04)", () => {
     shown(entry);
     await userEvent.click(screen.getByRole("button", { name: "sort" }));
     await refuse(0, {
-      kind: "refused",
-      problem: { code: "STALE_LOCK_VERSION", status: 412 },
+      kind: "stale",
+      problem: example("stale_lock_version") as Problem,
       conflictingObjectId: null,
     });
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toBeVisible();
+    const alert = screen.getByRole("alert");
+    expect(alert).toBeVisible();
+    // A stale answer offers to read again, which a plain refusal does not.
+    expect(within(alert).getByRole("button", { name: "Recharger" })).toBeInTheDocument();
     expect(readMessages().messages).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "search" }));
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/estimate?search=revue", {

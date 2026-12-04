@@ -260,7 +260,9 @@ describe("an entry left or composed", () => {
     expect(written(client)).toEqual([]);
     expect(readMessages().messages).toEqual([]);
     // The reason is told where the person reads it, as at Enter.
-    expect(document.body).toHaveTextContent(/Ce n’est pas un nombre/u);
+    expect(field).toHaveAccessibleDescription(
+      "Ce n’est pas un nombre : saisissez-le comme 1\u202F234,5.",
+    );
   });
 
   it("notes no abandon of an entry refused at Enter, corrected, then left by a click: the corrected value is written [WF-IHM-0040-A] [US-3930]", async () => {
