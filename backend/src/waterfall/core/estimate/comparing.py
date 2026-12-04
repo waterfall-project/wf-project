@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING
 from waterfall.core.estimate.indicating import natures_of
 from waterfall.core.estimate.reading import LineView, sort_lines
 from waterfall.core.estimate.uniting import (
+    PREDECESSORS,
     TASK,
     UNCHANGED,
     LineAmounts,
@@ -298,6 +299,12 @@ def _sorted(
     return result
 
 
+def _is_provision(view: NodeView) -> bool:
+    """Tell whether a node read is a provision line, whose figures are computed (#4274)."""
+    facet = None if view.facet is None else view.facet.view
+    return isinstance(facet, LineView) and facet.is_computed
+
+
 def _united(view: NodeView, written: Written) -> UnitedNode[UUID]:
     """Give what the union reads of a node as a reading of the rows gives it, and its values."""
     facet = None if view.facet is None else view.facet.view
@@ -441,7 +448,7 @@ def compare(
     ``written`` how the reader writes a node whole, whose values the union compares.
     """
     reads, places = compared_places(session, project_id, asked)
-    return _compare(session, project_id, asked, (reads, places), written)
+    return _compare(session, project_id, asked, _Compared(reads, places), written)
 
 
 def compare_differential(
@@ -462,6 +469,9 @@ def compare_differential(
     differential merged is read so in the revision its merge marked, against the base it had. The
     totals are the differential's, the removed nodes left out of them; ``differences`` the marks
     ``difference`` keeps, none to keep them all.
+
+    The own estimate of a risk is read so while it is whole (EP-30); once pruned, by
+    ``compare_pruned``.
     """
     project_id, revision_id = place.project_id, place.revision_id
     read = read_revision_for(session, project_id, revision_id)
@@ -470,14 +480,131 @@ def compare_differential(
         raise NotFoundError(NOT_FOUND)
     asked = ComparisonAsked(revision_id, revision_id, filters, differences)
     places = (Place(project_id, revision_id, base_id), place)
-    return _compare(session, project_id, asked, ((read, read), places), written)
+    return _compare(session, project_id, asked, _Compared((read, read), places), written)
+
+
+@dataclass(frozen=True, slots=True)
+class PrunedAsked:
+    """What the reading of an own estimate pruned asks: what it is read against, and how.
+
+    ``against`` the marked revision it names and the main structure of it, against which its
+    differences are exact; ``presented`` what it presents there; ``filters`` and ``differences``
+    as for a differential.
+    """
+
+    against: tuple[UUID, UUID]
+    presented: Presented
+    filters: NodeFilters
+    differences: tuple[str, ...] | None
+
+
+def compare_pruned(
+    session: Session, place: Place, asked: PrunedAsked, written: Written
+) -> Comparison:
+    """Read an own estimate pruned as a diff with the main structure it names (``listNodes``).
+
+    Once pruned, the own estimate of a risk holds no base, and is read against the main structure
+    of the marked revision it names, against which its differences are exact (EP-30, "La lecture",
+    US-3070/L4): the nodes of its lineages and what it abandons are read there, each node it
+    designates presented added or modified, the values of the main structure in regard, what it
+    abandons removed at its place, under its parent, its other nodes — the ancestors of what it
+    designates, the ends of its links — unchanged. The totals are its own, the removed nodes left
+    out of them.
+    """
+    project_id, revision_id = place.project_id, place.revision_id
+    named, main_id = asked.against
+    reads = (
+        read_revision_for(session, project_id, named),
+        read_revision_for(session, project_id, revision_id),
+    )
+    compared = ComparisonAsked(named, revision_id, asked.filters, asked.differences)
+    places = (Place(project_id, named, main_id), place)
+    return _compare(
+        session, project_id, compared, _Compared(reads, places, asked.presented), written
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Presented:
+    """What the reading of an own estimate pruned presents, by lineage (EP-30, "La lecture").
+
+    ``designated`` the nodes it presents added or modified — the tasks and the lines it designates
+    against the main structure it is exact against —, ``abandoned`` those it presents removed, each
+    with what is under it there.
+    """
+
+    designated: frozenset[UUID]
+    abandoned: frozenset[UUID]
+
+    def retained(
+        self,
+        base: Sequence[UnitedNode[UUID]],
+        compared: Sequence[UnitedNode[UUID]],
+        provisions: Collection[UUID],
+    ) -> list[UnitedNode[UUID]]:
+        """Give the nodes of the main structure the reading holds, by lineage, and what it abandons.
+
+        The nodes of the lineages the own estimate holds, and each node it abandons with what is
+        under it there, in the order of the plan, a parent before its children, but its
+        ``provisions``: an own estimate holds no provision line, and does not present one removed
+        (#4035). Their predecessors the reading does not hold are left out: the own estimate holds
+        no link to a task it does not hold.
+        """
+        lineages = {each.lineage_id for each in compared}
+        held: dict[UUID, UnitedNode[UUID]] = {}
+        gone: set[UUID] = set()
+        for node in base:
+            if node.node_id in provisions:
+                continue
+            if node.lineage_id in self.abandoned or node.parent_id in gone:
+                gone.add(node.node_id)
+            elif node.lineage_id not in lineages:
+                continue
+            held[node.node_id] = node
+        return [_linked_within(each, held) for each in held.values()]
+
+    def mark(self, union: Union[UUID]) -> None:
+        """Present unchanged each node of the own estimate it does not designate: an ancestor."""
+        for node_id, node in union.nodes.items():
+            if node_id in union.removed or node.lineage_id in self.designated:
+                continue
+            union.difference[node_id], union.changes[node_id] = UNCHANGED, ()
+            union.base_values.pop(node_id, None)
+            union.deltas.pop(node_id, None)
+
+
+def _linked_within(node: UnitedNode[UUID], held: Mapping[UUID, object]) -> UnitedNode[UUID]:
+    """Give a node with the predecessors among ``held`` alone, its links and their values alike."""
+    written = node.values.get(PREDECESSORS) or ()
+    kept = [
+        (each, link) for each, link in zip(node.predecessors, written, strict=True) if each in held
+    ]
+    if len(kept) == len(node.predecessors):
+        return node
+    return node._replace(
+        predecessors=tuple(each for each, _ in kept),
+        values={**node.values, PREDECESSORS: [link for _, link in kept]},
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Compared:
+    """The two structures a comparison reads: their revisions, their places, the base one first.
+
+    ``presented`` what an own estimate pruned presents, read against a main structure; none for
+    any other comparison.
+    """
+
+    reads: tuple[RevisionRead, RevisionRead]
+    places: tuple[Place, Place]
+    presented: Presented | None = None
 
 
 def _compare(
     session: Session,
     project_id: UUID,
     asked: ComparisonAsked,
-    revisions: tuple[tuple[RevisionRead, RevisionRead], tuple[Place, Place]],
+    revisions: _Compared,
     written: Written,
 ) -> Comparison:
     """Compare two structures read as ``listNodes`` reads them, the base one first.
@@ -486,18 +613,22 @@ def _compare(
     the caller's, which reads the base of a differential (``compare_differential``) or the main
     structure of a revision (``compared_places``).
     """
-    reads, (base_place, compared_place) = revisions
+    reads, presented = revisions.reads, revisions.presented
+    base_place, compared_place = revisions.places
     filters = asked.filters
     widened = asked.include_differences and filters.progress is not None
     reading = replace(filters, progress=None) if widened else filters
     compared = read_structure(session, compared_place, reading)
     # The window is the union's: a removed node is held in the base structure whole.
     base = read_structure(session, base_place, replace(reading, subtree_of=None), base=True)
-    union = unite(
-        [_united(each, written) for each in base.nodes],
-        [_united(each, written) for each in compared.nodes],
-        constants_of(session),
-    )
+    base_nodes = [_united(each, written) for each in base.nodes]
+    compared_nodes = [_united(each, written) for each in compared.nodes]
+    if presented is not None:
+        provisions = {each.node_id for each in base.nodes if _is_provision(each)}
+        base_nodes = presented.retained(base_nodes, compared_nodes, provisions)
+    union = unite(base_nodes, compared_nodes, constants_of(session))
+    if presented is not None:
+        presented.mark(union)
     views = {each.node_id: each for each in (*base.nodes, *compared.nodes)}
     sides = (base.kept | base.lines, compared.kept | compared.lines)
     counted = _retained(union, sides, filters.subtree_of)

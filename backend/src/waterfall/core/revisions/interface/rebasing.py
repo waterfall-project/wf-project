@@ -159,7 +159,12 @@ def rebase_parts(rebasing: StructureRebasing) -> RebasePart:
 
 
 def rebasing_of(
-    session: Session, structure: tuple[UUID, UUID, UUID], act: Act, *, applying: bool
+    session: Session,
+    structure: tuple[UUID, UUID, UUID],
+    act: Act,
+    *,
+    applying: bool,
+    running: UUID | None = None,
 ) -> tuple[StructureRebasing, CostStructure, CostStructure]:
     """Judge the update of a structure and give it, with the rows of the main and the differential.
 
@@ -168,7 +173,32 @@ def rebasing_of(
     refused by the first condition the command ``rebase`` lacks (409, ``rebase_conditions``): only
     a differential not merged of the current revision, out of date, is updated, and the own
     estimate of a risk not occurred, whole and out of date (EP-30). The rows are read as they are:
-    the application locks them before (US-3050/L4).
+    the application locks them before (US-3050/L4). ``running`` the background task that updates
+    it, which is not counted: the occurrence that opens the revision (EP-30, "La survenance").
+    """
+    project_id, revision_id, structure_id = structure
+    state, main, differential = judged_structure(session, structure, running)
+    missing = rebase_conditions(state)
+    if missing:
+        raise refuse(missing[0])
+    base_id = differential_base(session, project_id, structure_id)
+    if base_id is None:
+        raise NotFoundError(NOT_FOUND)
+    rebasing = StructureRebasing(
+        session, project_id, revision_id, main.id, structure_id, base_id, act, applying=applying
+    )
+    return rebasing, main, differential
+
+
+def judged_structure(
+    session: Session, structure: tuple[UUID, UUID, UUID], running: UUID | None = None
+) -> tuple[RebaseState, CostStructure, CostStructure]:
+    """Read what the update or the recomposition of a structure judges; the main row, its row.
+
+    ``structure`` is the project, the revision and the structure the path names; 404 for a
+    revision or a structure that is not of them, a base included, which no operation serves. The
+    rows are read as they are, the caller's locks taken or not (US-3050/L4, US-3070/L5).
+    ``running`` the background task that writes, which is not counted.
     """
     project_id, revision_id, structure_id = structure
     status = session.scalar(
@@ -195,23 +225,14 @@ def rebasing_of(
     state = RebaseState(
         terminal=project.state in TERMINAL,
         current=project.current_revision_id == revision_id,
-        no_task_running=no_background_task_running(session, project_id),
+        no_task_running=no_background_task_running(session, project_id, running),
         differential=differential.kind == AMENDMENT and not differential.is_merged,
         out_of_date=not bears_main_counter(differential, main.lock_version),
         own_estimate=own is not None,
         consumed=own is not None and own.consumed,
         pruned=own is not None and own.pruned,
     )
-    missing = rebase_conditions(state)
-    if missing:
-        raise refuse(missing[0])
-    base_id = differential_base(session, project_id, structure_id)
-    if base_id is None:
-        raise NotFoundError(NOT_FOUND)
-    rebasing = StructureRebasing(
-        session, project_id, revision_id, main.id, structure_id, base_id, act, applying=applying
-    )
-    return rebasing, main, differential
+    return state, main, differential
 
 
 def rebase_report(session: Session, structure: tuple[UUID, UUID, UUID], act: Act) -> RebaseReport:

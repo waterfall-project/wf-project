@@ -40,11 +40,14 @@ Three registries, filled by the modules above, which this one does not import (E
 
 ``compose_parts`` and ``prune_parts`` run the parts registered; the recomposition and the pruning
 themselves, which frame them, are the stories' that serve them (US-3070). Declared by US-3070/L1,
-with nothing registered.
+with nothing registered; the pruning at the marking framed by ``pruning``, the planning and the
+estimate registering their parts of it, and the marked revision an own estimate pruned names read
+with its main structure (``pruned_against``), by US-3070/L4.
 """
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
+from uuid import UUID
 
 from sqlalchemy import and_, insert, or_, select, update
 from sqlalchemy.orm import aliased
@@ -52,6 +55,7 @@ from sqlalchemy.orm import aliased
 from waterfall.core.revisions.commands import OwnEstimateUpdate, own_estimate_entry_conditions
 from waterfall.core.revisions.interface.shared import (
     BASE,
+    MAIN,
     NEVER_BORNE,
     RISK,
     bears_main_counter,
@@ -64,7 +68,6 @@ from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
-    from uuid import UUID
 
     from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Session
@@ -184,6 +187,56 @@ def own_estimate_states(
     ).all()
     counter = main_counter(session, project_id, revision_id)
     return tuple(own_estimate_state_of(row, counter) for row in rows)
+
+
+def pruned_against(
+    session: Session, project_id: UUID, structure_id: UUID
+) -> tuple[UUID, UUID] | None:
+    """Give the marked revision an own estimate pruned names, and its main structure; or none.
+
+    What its reading compares it to: the main structure of that revision, against which its
+    differences are exact (EP-30, "La lecture"). None for a structure that is no own estimate
+    pruned.
+    """
+    named = session.scalar(
+        select(CostStructure.pruned_revision_id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.id == structure_id,
+            CostStructure.kind == RISK,
+        )
+    )
+    if named is None:
+        return None
+    main = session.scalar(
+        select(CostStructure.id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id == named,
+            CostStructure.kind == MAIN,
+        )
+    )
+    return None if main is None else (named, main)
+
+
+def locking_order(
+    structure_id: UUID, base_id: UUID | None, main_id: UUID, *, own: bool
+) -> list[UUID]:
+    """Give the structures of an update, a recomposition or a pruning in the order they are locked.
+
+    The own estimate of a risk, then its base, then the main structure: the order of every write of
+    its tree and of ``reviewRisk`` (``follow_own_estimate``, ``update_provision``), which a lock
+    taken by the order of the identifiers would cross, whichever of the two the smaller (40P01);
+    its update, its recomposition and its pruning at the marking take it too (US-3090/L1,
+    US-3070/L5). A differential, its base and the main structure by their identifiers, as every
+    write that prices the structures of a revision does. The planning offers it in its interface,
+    where it was written (US-3090/L1); moved here, where the pruning of the marking reads it.
+    """
+    held = {main_id, structure_id}
+    if base_id is not None:
+        held.add(base_id)
+    if not own:
+        return sorted(held)
+    own_first = [structure_id] if base_id is None else [structure_id, base_id]
+    return [*own_first, main_id]
 
 
 # --- What a change of the reference leaves to the update -----------------------------------------
@@ -406,9 +459,11 @@ class OwnEstimatePruning:
     """The pruning of an own estimate whole and up to date, in the transaction of the marking.
 
     ``structure_id`` the own estimate, ``base_id`` its base, in ``revision_id``, being marked. The
-    parts of the stage ``kept`` add to ``abandoned`` what it abandons, which the pruning writes;
-    ``shared`` what a part computes once for those after it — what each keeps, under a key of its
-    own.
+    parts of the stage ``kept`` add to ``kept`` the nodes of the structure each keeps — what it
+    designates, the ends of its links, the task a node it abandons was under —, whose ancestors
+    the stage ``pruned`` keeps with them (US-3070/L4), and to ``abandoned`` what it abandons,
+    which the pruning writes; ``shared`` what a part computes once for those after it, under a key
+    of its own.
     """
 
     session: Session
@@ -417,6 +472,7 @@ class OwnEstimatePruning:
     structure_id: UUID
     base_id: UUID
     act: Act
+    kept: set[UUID] = field(default_factory=set[UUID])
     abandoned: list[Abandonment] = field(default_factory=list[Abandonment])
     shared: dict[str, object] = field(default_factory=dict[str, object])
 

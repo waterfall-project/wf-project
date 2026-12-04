@@ -298,7 +298,9 @@ RiskCommand:
     lacks `own_estimate_whole`, and out of date, the main structure having changed since its
     last update, `own_estimate_up_to_date` — the screen recomposes and updates it first
     (`recomposeCostStructure`, `rebaseCostStructure`), the review and the occurrence not
-    updating it themselves (WF-RIS-0070). The `review` of a dismissed risk does not name them:
+    updating it themselves (WF-RIS-0070). Without a current revision, neither is named: the
+    review and the occurrence recompose and update it themselves in the revision they create
+    (EP-30, #4587). The `review` of a dismissed risk does not name them:
     confirming it dismissed requires neither, and its return to the identified state is refused
     by its 409, as the return names `at_least_one_task` (`reviewRisk`).
 

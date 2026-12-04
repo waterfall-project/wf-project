@@ -65,6 +65,12 @@ from waterfall.core.revisions.interface.closing import (
     register_closing,
 )
 
+# ``composing`` (US-3070/L5): the recomposition of an own estimate pruned, judged and opened.
+from waterfall.core.revisions.interface.composing import (
+    open_recomposition,
+    recomposition_judged,
+)
+
 # ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples.
 from waterfall.core.revisions.interface.inventory import (
     count_marked_revisions,
@@ -137,12 +143,14 @@ from waterfall.core.revisions.interface.own_estimates import (
     before_marking,
     compose_parts,
     left_to_update_in,
+    locking_order,
     own_estimate_lacks,
     own_estimate_missing,
     own_estimate_state,
     own_estimate_state_of,
     own_estimate_states,
     prune_parts,
+    pruned_against,
     put_out_of_date,
     record_abandonments,
     register_before_marking,
@@ -156,6 +164,9 @@ from waterfall.core.revisions.interface.portfolio import (
     last_marked_at_instant,
     marked_revisions_of,
 )
+
+# ``pruning`` (US-3070/L4): the own estimates of a revision pruned at its marking.
+from waterfall.core.revisions.interface.pruning import prune_own_estimates
 
 # ``rates`` (US-1500/L1): the update of the rates of a revision, as the revision frames it.
 from waterfall.core.revisions.interface.rates import (
@@ -368,6 +379,7 @@ __all__ = [
     "load_marking",
     "load_merge_at",
     "load_revision",
+    "locking_order",
     "main_structure_has_task",
     "main_structures_of",
     "mark_revision",
@@ -377,6 +389,7 @@ __all__ = [
     "merge_parts",
     "merge_report",
     "not_a_base",
+    "open_recomposition",
     "open_revision_by_task",
     "own_estimate_lacks",
     "own_estimate_missing",
@@ -385,7 +398,9 @@ __all__ = [
     "own_estimate_state_of",
     "own_estimate_states",
     "provision_written",
+    "prune_own_estimates",
     "prune_parts",
+    "pruned_against",
     "put_out_of_date",
     "rate_update_available",
     "read_against_base",
@@ -396,6 +411,7 @@ __all__ = [
     "rebase_report",
     "rebased_structure",
     "rebasing_of",
+    "recomposition_judged",
     "record_abandonments",
     "reference_at_marking",
     "reference_correctable",

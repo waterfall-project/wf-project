@@ -3,16 +3,19 @@
 """A risk reviewed, and its reviews read, private to the module (US-2590/L1).
 
 The review (``reviewRisk``) is an entry of the current revision, under ``edit_risks``, entered as
-every write of a risk is (``enter``) and judged in the order the contract lists its conditions
-(409 ``STATE_FORBIDS_OPERATION``): a terminal project (``project_not_terminal``), a background task
-that writes in the project (``no_background_task_running``), then, the risk read in its revision
-and the counter it was read at (404, 412), a risk occurred (``risk_not_occurred``: no transition
-leaves it, WF-RIS-0020) and, for a dismissed risk that would be identified again, a main structure
-without a task (``at_least_one_task``) and no active category of the provision kind
+every write of a risk is (``enter``) and judged in the order the contract lists its conditions (409
+``STATE_FORBIDS_OPERATION``): a terminal project (``project_not_terminal``), a background task that
+writes in the project (``no_background_task_running``), then, the risk read in its revision and the
+counter it was read at (404, 412), a risk occurred (``risk_not_occurred``: no transition leaves it,
+WF-RIS-0020) and, for a dismissed risk that would be identified again, a main structure without a
+task (``at_least_one_task``) and no active category of the provision kind
 (``active_provision_category``), then, the project without a current revision, the permission to
-create it (``may_create_revision``). Then the designations, each refused on its field (422): a
-probability out of 0 to 1; for the return to the identified state, the category asked for when the
-one the risk designated is no longer active nor of the provision kind. Nothing is written then.
+create it (``may_create_revision``), and last, for a review that leaves or makes the risk
+identified, the state of its own estimate (``own_estimate_whole``, ``own_estimate_up_to_date``),
+which a review that opens the revision recomposes and updates there instead. Then the designations,
+each refused on its field (422): a probability out of 0 to 1; for the return to the identified
+state, the category asked for when the one the risk designated is no longer active nor of the
+provision kind. Nothing is written then.
 
 It writes, whatever the review changes — its confirmation without change included (WF-RIS-0010) —, a
 review dated of the day, which keeps the probability sent, the severity its evaluation recorded
@@ -118,7 +121,9 @@ def _judging_own(session: Session, project_id: UUID, entry: RiskReviewEntry) -> 
     marking, ``own_estimate_whole``, then out of date, ``own_estimate_up_to_date``; the screen
     recomposes and updates it first, the review not updating it itself, so that its undo gives
     back the provision of before. A review that dismisses the risk requires neither, and is not
-    judged (WF-RIS-0070).
+    judged (WF-RIS-0070). A review that opens the revision does not judge it: the entry recomposes
+    and updates it in the revision it opens, before the review is recorded, so that its undo gives
+    back the provision of the own estimate updated (``prepare_own_estimate``; EP-30, #4587).
     """
     if entry.state != IDENTIFIED:
         return None

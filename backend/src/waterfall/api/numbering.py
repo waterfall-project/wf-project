@@ -20,6 +20,7 @@ from waterfall.core.estimate.interface import differential_rows
 from waterfall.core.planning.interface import Place, describe_row, resolve_row_number
 from waterfall.core.revisions.interface import (
     differential_base,
+    pruned_against,
     read_against_base,
     structure_facts,
 )
@@ -61,7 +62,8 @@ def resolved(session: Session, place: Place, row_number: int, written: Written) 
     """Give the node of a row of a structure (``resolveRowNumber``), in the numbering it is read in.
 
     A differential is numbered with the nodes it removes in their place: the row of one is that of
-    the node of its base, described there (US-3050). Beyond its last row, not found (404).
+    the node of its base, described there (US-3050), or, for an own estimate pruned, of the main
+    structure it is exact against (US-3070/L4). Beyond its last row, not found (404).
     """
     rows = rows_of(session, place, written)
     if rows is None:
@@ -71,11 +73,23 @@ def resolved(session: Session, place: Place, row_number: int, written: Written) 
         raise NotFoundError(NOT_FOUND)
     holder = place
     if row.removed:
-        base_id = differential_base(session, place.project_id, place.structure_id)
-        if base_id is None:
-            raise NotFoundError(NOT_FOUND)
-        holder = Place(place.project_id, place.revision_id, base_id)
+        holder = _removed_holder(session, place)
     return describe_row(session, holder, row.node_id, row_number)
+
+
+def _removed_holder(session: Session, place: Place) -> Place:
+    """Give the structure the removed nodes of a structure read as a diff are read from.
+
+    The base of a differential, or of an own estimate whole; the main structure of the marked
+    revision an own estimate pruned names (EP-30, US-3070/L4).
+    """
+    base_id = differential_base(session, place.project_id, place.structure_id)
+    if base_id is not None:
+        return Place(place.project_id, place.revision_id, base_id)
+    against = pruned_against(session, place.project_id, place.structure_id)
+    if against is None:
+        raise NotFoundError(NOT_FOUND)
+    return Place(place.project_id, *against)
 
 
 def renumbered(body: dict[str, Any], rows: tuple[DifferentialRow, ...]) -> dict[str, Any]:

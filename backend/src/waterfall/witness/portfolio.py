@@ -13,7 +13,8 @@ manager of the witness — the contributor of each of them — the viewer of the
   marked; the tasks and the lines of the project written into the first, as ``witness.tasks`` and
   ``witness.estimate_lines`` write those of PRJ-001, and carried by the copies;
 - a risk declared in the revision in progress, its own estimate entered as the description gives
-  it, and each review of it;
+  it, and each review of it — its own estimate, pruned by a marking, recomposed first, as the
+  screen recomposes it when it opens its grid (US-3070/L5);
 - an import of actual costs, with its entry of the log and the lines it brought;
 - a revision marked, by the transaction of the worker (``load_marking``), the states of its tasks
   laid as they stand on the day of the marking — completed from their completion, started from
@@ -48,6 +49,7 @@ from waterfall.core.planning.interface import (
     ProgressLoad,
     Writer,
     load_progress,
+    load_recomposition,
     task_of_lineage,
 )
 from waterfall.core.projects.interface import (
@@ -79,6 +81,7 @@ from waterfall.core.revisions.interface import (
     designate_reference,
     load_marking,
     load_revision,
+    own_estimate_state,
     read_revision,
 )
 from waterfall.core.risks.interface import (
@@ -435,6 +438,11 @@ class _Writing:
             project_id = self.project.project_id
             revision_id, _ = self._in_progress()
             read = read_risk(self.session, project_id, risk.risk_id, revision_id, self.manager)
+            own = own_estimate_state(self.session, project_id, read.structure_id)
+            if own.pruned and not own.consumed:
+                place = Place(project_id, revision_id, read.structure_id)
+                load_recomposition(self.session, place, act)
+                read = read_risk(self.session, project_id, risk.risk_id, revision_id, self.manager)
             retained = review.review
             entry = RiskReviewEntry(
                 risk.risk_id, money(retained.probability), retained.state.value, read.lock_version

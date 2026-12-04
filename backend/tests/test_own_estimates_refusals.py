@@ -13,6 +13,7 @@ structure and of the risk say the same condition. Every answer is checked agains
 US-3070 will write it.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -593,23 +594,25 @@ def test_the_commands_of_a_risk_name_the_own_estimate_last_and_for_an_identified
     None
 ):
     # The rule of the commands, which the 409 of the review and of the occurrence shares: after the
-    # conditions of the risk and the permission to create the revision, whole before up to date.
+    # conditions of the risk and the permission to create the revision, whole before up to date;
+    # without a current revision, neither: the review and the occurrence recompose and update the
+    # own estimate in the revision they create (EP-30, "La survenance", #4587).
     permissions = ("risks.write", "risk_occurrence")
     lacking = (WHOLE, LATE)
     identified = RiskStanding(
         "identified",
         cited=False,
         terminal=False,
-        current=False,
+        current=True,
         kind=PROJECT_MANAGER,
         own_estimate_missing=lacking,
     )
     assert risk_conditions("review", identified, permissions) == lacking
-    assert risk_conditions("declare_occurrence", identified, permissions) == (
-        "may_create_revision",
-        *lacking,
-    )
+    assert risk_conditions("declare_occurrence", identified, permissions) == lacking
     assert risk_conditions("update", identified, permissions) == ()
+    opening = replace(identified, current=False)
+    assert risk_conditions("review", opening, permissions) == ()
+    assert risk_conditions("declare_occurrence", opening, permissions) == ("may_create_revision",)
     dismissed = RiskStanding(
         "dismissed",
         cited=False,

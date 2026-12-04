@@ -88,6 +88,16 @@ from waterfall.core.planning.interface.closing import (
     delete_structure_nodes as delete_structure_nodes,
 )
 
+# ``closing`` (US-3070/L5): some nodes of a structure, the copies a recomposition replaces.
+from waterfall.core.planning.interface.closing import (
+    delete_structure_nodes_among as delete_structure_nodes_among,
+)
+
+# ``closing`` (US-3070/L4): the nodes of an own estimate pruned at a marking, but those it keeps.
+from waterfall.core.planning.interface.closing import (
+    delete_structure_nodes_but as delete_structure_nodes_but,
+)
+
 # ``closing`` (US-2590/L2): the nodes of a structure kept whole, and written back.
 from waterfall.core.planning.interface.closing import (
     restore_structure_nodes as restore_structure_nodes,
@@ -594,9 +604,28 @@ from waterfall.core.planning.interface.progress import (
     write_remaining as write_remaining,
 )
 
+# ``pruning`` (US-3070/L4): the part of the planning in the pruning of an own estimate, and what
+# one pruned designates against the main structure it is exact against.
+from waterfall.core.planning.interface.pruning import (
+    PrunedDesignations as PrunedDesignations,
+)
+from waterfall.core.planning.interface.pruning import (
+    PrunedLines as PrunedLines,
+)
+from waterfall.core.planning.interface.pruning import (
+    prune_nodes,
+    prune_tasks,
+)
+from waterfall.core.planning.interface.pruning import (
+    pruned_designations as pruned_designations,
+)
+from waterfall.core.planning.interface.pruning import (
+    pruning_lines as pruning_lines,
+)
+
 # ``rebased`` (US-3050/L4): a differential updated from the main structure, and for the witness;
 # the update of an own estimate foreseen, in a savepoint rolled back, and the order its structures
-# are locked in (US-3090/L1).
+# are locked in (US-3090/L1), which the revisions hold since US-3070/L5, their pruning reading it.
 from waterfall.core.planning.interface.rebased import (
     foreseen_rebase as foreseen_rebase,
 )
@@ -641,6 +670,30 @@ from waterfall.core.planning.interface.rebasing import (
 )
 from waterfall.core.planning.interface.rebasing import (
     rebased_lines as rebased_lines,
+)
+
+# ``recomposed`` (US-3070/L5): the own estimate of a risk pruned recomposed, and for the witness.
+from waterfall.core.planning.interface.recomposed import (
+    load_recomposition as load_recomposition,
+)
+from waterfall.core.planning.interface.recomposed import (
+    recompose_own_estimate as recompose_own_estimate,
+)
+
+# ``recomposing`` (US-3070/L5): the part of the planning in the recomposition of an own estimate,
+# and the lines of its copy, for the estimate's.
+from waterfall.core.planning.interface.recomposing import (
+    ComposedLines as ComposedLines,
+)
+from waterfall.core.planning.interface.recomposing import (
+    compose_end,
+    compose_tasks,
+)
+from waterfall.core.planning.interface.recomposing import (
+    composed_lines as composed_lines,
+)
+from waterfall.core.planning.interface.recomposing import (
+    drop_composed as drop_composed,
 )
 
 # ``reference`` (US-1380/L1; US-1390/L2): what the planning answers to the reference.
@@ -891,10 +944,12 @@ from waterfall.core.resource_settings.interface import (
 )
 from waterfall.core.revisions.interface import (
     register_closing,
+    register_compose,
     register_copy,
     register_main_task_question,
     register_merge,
     register_merge_end,
+    register_prune,
     register_rebase,
     register_rebase_end,
     register_tasks_and_lines,
@@ -904,7 +959,9 @@ from waterfall.core.revisions.interface import (
 # module this one imports first, and their redating after them; the nodes deleted after the
 # history, by the stage of their part; its part of a merge, before the estimate's, and the end of
 # a merge, judged on the structure all the parts leave (US-2560/L1); likewise for the update of a
-# differential (US-3050/L3).
+# differential (US-3050/L3); its part of the pruning of an own estimate, what it keeps before the
+# estimate's, then what no part kept deleted (US-3070/L4); its part of the recomposition of an own
+# estimate, the copy and the tasks laid before the estimate's lines, then the end (US-3070/L5).
 register_copy(copy_nodes)
 register_copy(redate_copy)
 register_tasks_and_lines("tasks", revision_has_tasks)
@@ -929,3 +986,7 @@ register_merge(merge_tasks)
 register_merge_end(merge_end)
 register_rebase(rebase_tasks)
 register_rebase_end(rebase_end)
+register_prune("kept", prune_tasks)
+register_prune("pruned", prune_nodes)
+register_compose("nodes", compose_tasks)
+register_compose("end", compose_end)

@@ -29,6 +29,7 @@ from risks_support import (
     differential,
     lock_held,
     occur,
+    recomposed_all,
     waiting_for_a_lock,
 )
 from sqlalchemy import func, select
@@ -313,6 +314,8 @@ def test_the_counter_of_a_risk_never_goes_back_the_abandonment_of_a_revision_inc
     seen = [risks.risk(risk)["lock_version"]]
     opened = risks.revision()
     seen.append(risks.risk(risk)["lock_version"])
+    # The own estimate the marking pruned recomposed, as the screen does before a review.
+    recomposed_all(risks.api, project, opened["revision_id"])
     risks.reviewed(risks.risk(risk), probability="0.6")
     seen.append(risks.risk(risk)["lock_version"])
     differential(replace(project, revision_id=UUID(opened["revision_id"])))

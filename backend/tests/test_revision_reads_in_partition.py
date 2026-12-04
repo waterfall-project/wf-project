@@ -39,6 +39,7 @@ from planning_support import DAY
 from project_rows import insert_revision, projects_with_partitions
 from projects_support import MANAGING, PROJECTS, Scene, create
 from projects_support import scene as make_scene
+from risks_support import recomposed_all
 from sqlalchemy import (
     ARRAY,
     String,
@@ -320,6 +321,8 @@ def with_data(api: ContractClient, stage: Scene, costs: Costing, code: str) -> D
     coded = api.patch(base, headers=headers, json=sent)
     assert coded.status_code == 200, coded.text
     amendment = opened(api, stage)
+    # The own estimate the marking pruned recomposed, as the screen does before a review.
+    recomposed_all(api, stage, amendment["revision_id"])
     held = api.get(f"{base}/risks/{risk.json()['risk_id']}", headers=headers).json()
     review = {key: held[key] for key in ("probability", "state", "lock_version")}
     reviewed = api.post(f"{base}/risks/{held['risk_id']}/reviews", headers=headers, json=review)

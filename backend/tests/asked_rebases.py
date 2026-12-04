@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""What the operations of ``api/rebases.py`` ask for (EP-08).
+"""What the operations of ``api/rebases.py`` ask for (EP-08; the recomposition, EP-30).
 
 ``test_access_evaluation.py`` gathers them; US-3050 declares the operations it serves, with the
 quality on its project each asks for besides.
@@ -17,12 +17,16 @@ ASKED: dict[str, tuple[str, ...]] = {
     "getStructureRebaseReport": (CONSULT,),
     # The update is guarded as the opening of a differential is: ``create_structure`` (US-3050/L4).
     "rebaseCostStructure": (CONSULT, CHANGE),
+    # The recomposition of an own estimate pruned, an entry of the risks whatever the structure
+    # named: the reading of a risk, the entry of its fields (US-3070/L5).
+    "recomposeCostStructure": asked_risks.ASKED["updateRisk"],
 }
 # The quality on its project each operation that names one asks for, evaluated by
 # ``RequiresProject``: ``consultation``, ``contributor`` or ``project_manager`` (WF-ADM-0110).
 ON_PROJECT: dict[str, str] = {
     "getStructureRebaseReport": "consultation",
     "rebaseCostStructure": "contributor",
+    "recomposeCostStructure": "contributor",
 }
 # The permissions each operation asks for instead on the own estimate of a risk, in their order:
 # the report read by whoever consults the risks, the update an entry of the risks (US-3090/L1). The

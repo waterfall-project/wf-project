@@ -315,6 +315,11 @@ from waterfall.core.estimate.interface.portfolio import (
     portfolio_totals as portfolio_totals,
 )
 
+# ``pruning`` (US-3070/L4): the part of the estimate in the pruning of an own estimate.
+from waterfall.core.estimate.interface.pruning import (
+    prune_lines,
+)
+
 # ``rates`` (US-1490/L1; US-1500): the rates of a revision and what it keeps of the reference.
 from waterfall.core.estimate.interface.rates import (
     apply_rate_update as apply_rate_update,
@@ -335,9 +340,22 @@ from waterfall.core.estimate.interface.rates import (
     reinflate_project as reinflate_project,
 )
 
+# ``rebasing`` (US-3070/L4): what a structure designates of the lines of a base, by lineage.
+from waterfall.core.estimate.interface.rebasing import (
+    LineGap as LineGap,
+)
+from waterfall.core.estimate.interface.rebasing import (
+    line_gap as line_gap,
+)
+
 # ``rebasing`` (US-3050/L3): the part of the estimate in the update of a differential.
 from waterfall.core.estimate.interface.rebasing import (
     rebase_lines as rebase_lines,
+)
+
+# ``recomposing`` (US-3070/L5): the part of the estimate in the recomposition of an own estimate.
+from waterfall.core.estimate.interface.recomposing import (
+    compose_lines,
 )
 
 # ``remaining`` (US-1580/L1; US-1580/L2): a line reestimated.
@@ -586,10 +604,12 @@ from waterfall.core.projects.interface import EstimateFacts, register_estimate_f
 from waterfall.core.resource_settings.interface import register_idle_task_guard
 from waterfall.core.revisions.interface import (
     register_closing,
+    register_compose,
     register_copy,
     register_designation,
     register_marking,
     register_merge,
+    register_prune,
     register_rate_update,
     register_rebase,
     register_tasks_and_lines,
@@ -607,7 +627,9 @@ from waterfall.core.revisions.interface import (
 # its story (US-1580/L1); the own lines that hold a summary task open, which the planning asks at
 # the reading (US-1590/L1), and when they were set to nought, which a summary completed again reads
 # (US-1650/L2, #2803). Its part of the merge of a differential, after the planning's (US-2560/L1),
-# and of the update of a differential, likewise (US-3050/L3).
+# and of the update of a differential, likewise (US-3050/L3); its part of the pruning of an own
+# estimate, what it keeps after the planning's (US-3070/L4); its part of the recomposition of an own
+# estimate, the lines laid after the planning's tasks (US-3070/L5).
 register_facet("estimate_line", LINE_FACET)
 register_tasks_and_lines("lines", revision_has_lines)
 register_copy(copy_rates)
@@ -637,3 +659,5 @@ register_open_lines(open_lines)
 register_zeroed_at(zeroed_lines)
 register_merge(merge_lines)
 register_rebase(rebase_lines)
+register_prune("kept", prune_lines)
+register_compose("nodes", compose_lines)

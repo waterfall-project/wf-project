@@ -16,13 +16,15 @@ presented is what is written (WF-RIS-0060).
 - **The worker** judges the same again as it stands when the task runs, under the same locks; the
   project having no current revision, it opens one first, a copy of the last marked one at the
   rates it kept, projected (``open_revision_by_task``), after the counters were judged on the
-  revision marked, whose structure the marking froze. Then the evaluation passes to occurred — the
-  cost at occurrence frozen, the severity recorded at that instant, the provision line no longer
-  named —, the own estimate is merged into the main structure (a reason of the report refuses it,
-  422, as a merge's does), what it adds marked with the risk, the provision line removed, the own
-  estimate marked merged, a review of the occurrence is written, and the counter of the risk
-  advances. Nothing is marked, the reference does not move, nothing enters the history
-  that can be undone. A refusal, or any failure, leaves nothing written.
+  revision marked, whose structure the marking froze, and recomposes and updates there the own
+  estimate the marking pruned or left out of date (``prepare_own_estimate``; EP-30, "La
+  survenance"): a refusal of the update fails the whole occurrence, the revision with it. Then the
+  evaluation passes to occurred — the cost at occurrence frozen, the severity recorded at that
+  instant, the provision line no longer named —, the own estimate is merged into the main structure
+  (a reason of the report refuses it, 422, as a merge's does), what it adds marked with the risk,
+  the provision line removed, the own estimate marked merged, a review of the occurrence is written,
+  and the counter of the risk advances. Nothing is marked, the reference does not move, nothing
+  enters the history that can be undone. A refusal, or any failure, leaves nothing written.
 - **The locks**, in one order: the natures of cost, the project, the own estimate, the main
   structure, then the risk.
 - **The witness** (``load_occurrence``) declares the occurrence of one of its risks at the instant
@@ -56,6 +58,7 @@ from waterfall.core.revisions.interface import (
 from waterfall.core.risks.commands import IDENTIFIED, OCCURRED, RISK_IDENTIFIED
 from waterfall.core.risks.declaring import refuse
 from waterfall.core.risks.occurring import judge_project, judge_risk, occurrence_merging
+from waterfall.core.risks.preparing import prepare_own_estimate
 from waterfall.core.risks.reading import evaluation_of, found_risk, read_found, recorded_severity
 from waterfall.core.risks.tables import RiskReview
 from waterfall.core.users.interface import inscribed_actor
@@ -209,7 +212,7 @@ def run_occurrence_task(
 
     Judged again under the locks as the request judged it, the task itself not counting as a task
     that writes in the project; refused, it fails with its code and nothing is written. The
-    revision is created first if the project has none.
+    revision is created first if the project has none, its own estimate made whole and up to date.
     """
     request = OccurrenceRequest.of(payload)
     project_id, risk_id = request.project_id, request.risk_id
@@ -221,6 +224,9 @@ def run_occurrence_task(
     _judge_creation(request, current, found.risk)
     if current is None:
         revision_id = _opened(session, request, found.evaluation.revision_id, (act, task_id))
+        prepare_own_estimate(
+            session, (project_id, risk_id, revision_id), Writer(act, None, task_id)
+        )
     else:
         revision_draft(session, project_id, current)
         revision_id = current
@@ -242,7 +248,8 @@ def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad,
     """Apply the occurrence of a risk of the witness at the instant it imposes, as the worker does.
 
     Judged as the worker judges it, no report confirmed: the conditions of the project, the risk
-    identified; the project without a current revision has one opened first.
+    identified; the project without a current revision has one opened first, its own estimate made
+    whole and up to date there.
     """
     share_natures(session)
     facts = lock_project(session, project_id)
@@ -250,6 +257,7 @@ def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad,
     current = facts.current_revision_id
     if current is None:
         revision_id = open_revision_by_task(session, project_id, act, None)
+        prepare_own_estimate(session, (project_id, load.risk_id, revision_id), Writer(act, None))
     else:
         revision_draft(session, project_id, current)
         revision_id = current

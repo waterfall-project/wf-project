@@ -424,3 +424,16 @@ def test_the_planning_then_the_estimate_take_their_part_of_an_update_and_the_pla
         f"{ESTIMATE}.rebasing.rebase_lines",
     ]
     assert everything["revisions.rebase_end"] == [f"{PLANNING}.rebasing.rebase_end"]
+
+
+def test_the_planning_then_the_estimate_keep_their_part_of_a_pruning_and_the_planning_deletes(
+    everything: dict[str, list[str]],
+) -> None:
+    # What the planning and the estimate keep of an own estimate pruned at the marking, the
+    # planning's first, whose reading the estimate takes; what no part kept, deleted by the planning
+    # once (US-3070/L4).
+    assert everything["revisions.prune"] == [
+        f"kept:{PLANNING}.pruning.prune_tasks",
+        f"kept:{ESTIMATE}.pruning.prune_lines",
+        f"pruned:{PLANNING}.pruning.prune_nodes",
+    ]

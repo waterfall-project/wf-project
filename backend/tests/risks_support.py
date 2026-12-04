@@ -14,7 +14,11 @@ task bearing a line of 200, its evaluation identified, and its provision line of
 structure, under the first task of the first level, of the category of provision the installation
 is delivered with (WF-RIS-0010). A lot that serves one may write it through the service here,
 leaving its result unchanged. A helper several test modules read lives here, never in one of them:
-the risks through the service (``Risks``), which the tests of the provision (US-2580) write with.
+the risks through the service (``Risks``), which the tests of the provision (US-2580) write with;
+the recomposition of an own estimate a marking pruned (``recompose``, ``recomposed``,
+``recomposed_all``, US-3070/L5), which a parcours asks before it writes the own estimate, reviews
+its risk or lets it occur in the revision that follows the marking, as the screen does when it
+opens the grid of the own estimate.
 """
 
 import time
@@ -510,11 +514,19 @@ class Risks:
         assert answer.status_code == 200, answer.text
         return answer.json()["nodes"][0]
 
-    def revision(self) -> dict[str, Any]:
-        """Open the current revision of the project; give it."""
+    def revision(self, *, whole: bool = False) -> dict[str, Any]:
+        """Open the current revision of the project; give it.
+
+        ``whole`` recomposes there every own estimate the marking pruned (US-3070/L5), as the screen
+        does when it opens their grids: for a parcours that writes them, reviews their risks or
+        lets them occur after a marking.
+        """
         answer = self.api.post(f"{self.base}/revisions", headers=self.headers, json={})
         assert answer.status_code == 201, answer.text
-        return answer.json()
+        opened = answer.json()
+        if whole:
+            recomposed_all(self.api, self.project, opened["revision_id"])
+        return opened
 
     def abandon(self, revision: dict[str, Any]) -> None:
         """Abandon a current revision at the counter read."""
@@ -644,3 +656,41 @@ class Risks:
         answer = self.api.get(f"{self.base}/remaining-indicators", headers=self.headers)
         assert answer.status_code == 200, answer.text
         return answer.json()
+
+
+def recompose(
+    api: ContractClient,
+    project: Costed | Scene,
+    place: tuple[object, object],
+    who: Person | None = None,
+) -> Any:
+    """Ask for the recomposition of an own estimate, as the manager does by default; the answer.
+
+    ``project`` the project costed, or the stage of its project; ``place`` the revision and the own
+    estimate.
+    """
+    stage = project.stage if isinstance(project, Costed) else project
+    revision_id, structure_id = place
+    held = stage.project["project_id"]
+    path = f"{PROJECTS}/{held}/revisions/{revision_id}/structures/{structure_id}"
+    return api.post(f"{path}/recompose", headers=(who or stage.manager).headers)
+
+
+def recomposed(
+    api: ContractClient, project: Costed | Scene, place: tuple[object, object]
+) -> dict[str, Any]:
+    """Recompose an own estimate that must be recomposed; give the structure answered, whole."""
+    answer = recompose(api, project, place)
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def recomposed_all(api: ContractClient, project: Costed | Scene, revision_id: object) -> None:
+    """Recompose every own estimate pruned of a revision, as the screen does at each grid."""
+    stage = project.stage if isinstance(project, Costed) else project
+    path = f"{PROJECTS}/{stage.project['project_id']}/revisions/{revision_id}/structures"
+    answer = api.get(path, headers=stage.manager.headers)
+    assert answer.status_code == 200, answer.text
+    for each in answer.json():
+        if each.get("is_pruned") and not each["is_merged"]:
+            recomposed(api, stage, (revision_id, each["structure_id"]))

@@ -128,6 +128,10 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "own_estimates",
         # The own estimate born whole with its base, moved out of ``structures`` (US-3070/L3).
         "own_estimate_birth",
+        # The own estimates of a revision pruned at its marking (US-3070/L4).
+        "pruning",
+        # The recomposition of an own estimate pruned, judged and opened (US-3070/L5).
+        "composing",
     },
 }
 # The modules of the planning, the history and the exchanges (EP-06), of the indicators (EP-10), of
@@ -164,10 +168,16 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "physical_progress",
         "predecessors",
         "progress",
+        # Its part of the pruning of an own estimate, and what one pruned designates (US-3070/L4).
+        "pruning",
         # A differential updated from the main structure, and for the witness (US-3050/L4).
         "rebased",
         # Its part of the update of a differential, and its end (US-3050/L3, EP-08).
         "rebasing",
+        # An own estimate pruned recomposed, and for the witness; its part of the recomposition
+        # (US-3070/L5).
+        "recomposed",
+        "recomposing",
         "reference",
         "skeleton",
         "snapshots",
