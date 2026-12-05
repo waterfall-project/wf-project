@@ -115,7 +115,8 @@ export function useProblemText(): (problem: EntryProblem, kind: EntryKind) => st
       unresolvedRow: () => t("unresolvedRow"),
       rowGone: () => t("rowGone"),
       gridClosed: () => t("gridClosed"),
-      notANumber: () => t("notANumber", { example: notANumberExample(kind.type, locale, currency) }),
+      notANumber: () =>
+        t("notANumber", { example: notANumberExample(kind.type, locale, currency) }),
       twoDecimals: () => t("twoDecimals", { example: amount }),
     };
     return texts[problem]();
