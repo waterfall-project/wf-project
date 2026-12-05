@@ -362,8 +362,9 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
     amount of the lines it added, what it modified and abandoned having no line to follow),
     augmented by the re-estimated amount of the lines of the revision read whose task names the risk
     (``origin_risk_id``), which the occurrence added (WF-RIS-0060; EP-30, "La survenance"). The
-    re-estimation of the lines it only modified changes nothing. An occurrence that froze no share
-    (the evaluation of a revision written before it did) counts the lines alone.
+    re-estimation of the lines it only modified changes nothing. Every occurred evaluation froze
+    its share: the only writer (``applying._frozen``) writes it with the state, and the migration
+    ``0062`` refuses any base that holds a structure of risk, so none written before it exists.
     """
     amounts: dict[UUID, Decimal] = {}
     frozen = session.execute(
@@ -371,10 +372,13 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
             RiskEvaluation.project_id == project_id,
             RiskEvaluation.revision_id == revision_id,
             RiskEvaluation.state == OCCURRED,
-            RiskEvaluation.occurrence_frozen_cost.is_not(None),
         )
     )
-    amounts.update({risk: cost for risk, cost in frozen if cost is not None})
+    for risk, cost in frozen:
+        if cost is None:
+            msg = "an occurred risk froze its share of the cost at its occurrence"
+            raise ValueError(msg)
+        amounts[risk] = cost
     for line in lines_for_indicators(session, project_id, revision_id):
         origin = line.task_origin_risk_id
         if origin is not None:

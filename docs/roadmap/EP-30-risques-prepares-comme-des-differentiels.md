@@ -839,7 +839,10 @@ La sélection des lignes d'EP-10 ne change pas : une tâche abandonnée, termin�
 de ses lignes comme toute tâche terminée, et les lignes ajoutées par une survenance en restent
 exclues. La marche se lit de l'évaluation des risques survenus de la révision — la date de leur
 réexamen de survenance, la valeur acquise apportée — pour le calcul du jour, et entre aux documents
-conservés au marquage. L'empreinte du cache lit déjà le compteur des structures de la révision,
+conservés au marquage. Restreinte à un périmètre, la marche ne compte que ce qui change dans le
+périmètre : les montants signés, par lignée, des tâches que ses lignes portent (`occurrence_tasks`) ;
+une évaluation sans détail ne donne de marche qu'au niveau du projet. Une tâche terminée le même
+jour par un autre moyen, ou par une autre survenance, n'y entre pas. L'empreinte du cache lit déjà le compteur des structures de la révision,
 bases exclues, et ceux des risques.
 
 ### Le chargeur du témoin

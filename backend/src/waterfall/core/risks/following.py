@@ -203,6 +203,7 @@ def copy_evaluations(copy: RevisionCopy) -> None:
                 severity=row.severity,
                 occurrence_frozen_cost=row.occurrence_frozen_cost,
                 occurrence_earned_value=row.occurrence_earned_value,
+                occurrence_tasks=row.occurrence_tasks,
                 created_at=copy.at,
                 created_by=copy.author,
                 updated_at=copy.at,

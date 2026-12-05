@@ -40,7 +40,7 @@ withdrawn by US-3100/L3 with the start date of the own estimate past (#4133, #41
 """
 
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from decimal import Decimal
 from time import monotonic
@@ -295,6 +295,7 @@ class Judged:
     earned_value_added: Decimal = NOUGHT
     earned_value_removed: Decimal = NOUGHT
     completed_provision_task: Mapping[str, object] | None = None
+    earned_by_task: Mapping[str, Decimal] = field(default_factory=dict[str, Decimal])
 
     @property
     def earned_value(self) -> Decimal:
@@ -316,7 +317,7 @@ def judge_occurrence(session: Session, evaluation: RiskEvaluation, main: UUID, a
     found = merge_parts(occurrence_merging(session, evaluation, main, act))
     project_id = evaluation.project_id
     reopened = _reopened(session, project_id, found.reopened_tasks)
-    added, removed = _earned_value(session, evaluation, found, reopened)
+    added, removed, by_task = _earned_value(session, evaluation, found, reopened)
     return Judged(
         (*found.differences, _provision_removed(session, project_id, line)),
         found.refusals,
@@ -326,6 +327,7 @@ def judge_occurrence(session: Session, evaluation: RiskEvaluation, main: UUID, a
         added,
         removed,
         _carrying(session, project_id, line, found.reopened_tasks),
+        by_task,
     )
 
 
@@ -373,31 +375,34 @@ def _earned_value(
     evaluation: RiskEvaluation,
     found: MergePart,
     reopened: tuple[Mapping[str, object], ...],
-) -> tuple[Decimal, Decimal]:
-    """Give the earned value a merge brings and the earned value it withdraws, before it writes.
+) -> tuple[Decimal, Decimal, Mapping[str, Decimal]]:
+    """Give the earned value a merge brings, the one it withdraws and their detail by task.
 
     The budgeted amount of the lines of the tasks it completes, and of those it reopens, which had
     acquired it (WF-IND-0030): the lines of the revision as the indicators read them, provisions
     left out, those of a task a risk created excluded as the indicators exclude them. Both nought
-    when it completes and reopens none, without reading the lines.
+    when it completes and reopens none, without reading the lines. The detail is signed, by the
+    lineage of each task whose lines carry a budgeted amount: plus for a task completed, minus for
+    a task reopened; a lineage in both nets the two.
     """
     completing = {str(each["lineage_id"]) for each in found.completed_tasks}
     reopening = {str(each["lineage_id"]) for each in reopened}
     if not completing and not reopening:
-        return NOUGHT, NOUGHT
+        return NOUGHT, NOUGHT, {}
     lines = lines_for_indicators(session, evaluation.project_id, evaluation.revision_id)
-
-    def budgeted(lineages: set[str]) -> Decimal:
-        return sum(
-            (
-                each.budgeted_amount
-                for each in lines
-                if each.task_origin_risk_id is None and str(each.task_lineage_id) in lineages
-            ),
-            NOUGHT,
-        )
-
-    return budgeted(completing), budgeted(reopening)
+    by_task: dict[str, Decimal] = {}
+    added = removed = NOUGHT
+    for each in lines:
+        if each.task_origin_risk_id is not None:
+            continue
+        lineage = str(each.task_lineage_id)
+        if lineage in completing:
+            added += each.budgeted_amount
+            by_task[lineage] = by_task.get(lineage, NOUGHT) + each.budgeted_amount
+        if lineage in reopening:
+            removed += each.budgeted_amount
+            by_task[lineage] = by_task.get(lineage, NOUGHT) - each.budgeted_amount
+    return added, removed, by_task
 
 
 def _judged_in_opening(

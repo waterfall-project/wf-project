@@ -10,7 +10,9 @@ recompute nothing: the curves of the earned value mark the occurrence by a step 
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import func, select
 
@@ -18,9 +20,8 @@ from waterfall.core.risks.commands import OCCURRED
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import date
-    from decimal import Decimal
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -30,13 +31,17 @@ class OccurrenceStep:
     """An occurrence that completed or reopened tasks: its risk, its day, the earned value it made.
 
     ``amount`` is signed: the budgeted amount of the tasks it completed less that of the tasks it
-    reopened. It is nought for an occurrence that did both for the same amount.
+    reopened. It is nought for an occurrence that did both for the same amount. ``tasks`` its
+    detail by the lineage of each task (``RiskEvaluation.occurrence_tasks``), whose sum ``amount``
+    is; none for an occurrence written without it, which a scope narrower than the project cannot
+    count.
     """
 
     risk_id: UUID
     label: str
     day: date
     amount: Decimal
+    tasks: Mapping[UUID, Decimal] | None = None
 
 
 def occurrence_steps(
@@ -63,6 +68,7 @@ def occurrence_steps(
             Risk.label,
             reviewed.c.day,
             RiskEvaluation.occurrence_earned_value,
+            RiskEvaluation.occurrence_tasks,
         )
         .join(
             Risk,
@@ -78,7 +84,14 @@ def occurrence_steps(
         .order_by(reviewed.c.day, RiskEvaluation.risk_id)
     )
     return tuple(
-        OccurrenceStep(risk_id, label, day, amount)
-        for risk_id, label, day, amount in rows
+        OccurrenceStep(risk_id, label, day, amount, _by_lineage(tasks))
+        for risk_id, label, day, amount, tasks in rows
         if amount is not None
     )
+
+
+def _by_lineage(tasks: Mapping[str, str] | None) -> Mapping[UUID, Decimal] | None:
+    """Read the detail by task an evaluation keeps: the lineage and the amount, both as written."""
+    if tasks is None:
+        return None
+    return {UUID(lineage): Decimal(amount) for lineage, amount in tasks.items()}

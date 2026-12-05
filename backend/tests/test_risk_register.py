@@ -127,7 +127,12 @@ def _occur(project: Costed, risk: dict[str, Any], cost: Decimal, task: str | Non
         connection.execute(
             update(RiskEvaluation)
             .where(RiskEvaluation.risk_id == risk_id)
-            .values(state="occurred", provision_node_id=None, occurrence_cost=cost)
+            .values(
+                state="occurred",
+                provision_node_id=None,
+                occurrence_cost=cost,
+                occurrence_frozen_cost=Decimal(0),
+            )
         )
 
 
@@ -168,7 +173,12 @@ def register(api: ContractClient, project: Costed) -> Registered:
                 RiskEvaluation.risk_id == UUID(declared[CRANE[0]]["risk_id"]),
                 RiskEvaluation.revision_id == current,
             )
-            .values(state="occurred", provision_node_id=None, occurrence_cost=CRANE_COST)
+            .values(
+                state="occurred",
+                provision_node_id=None,
+                occurrence_cost=CRANE_COST,
+                occurrence_frozen_cost=Decimal(0),
+            )
         )
         connection.execute(
             update(RiskEvaluation)
@@ -238,7 +248,12 @@ def test_an_occurred_risk_shows_the_reestimated_amount_of_the_lines_that_came_fr
         connection.execute(
             update(RiskEvaluation)
             .where(RiskEvaluation.risk_id == UUID(risk["risk_id"]))
-            .values(state="occurred", provision_node_id=None, occurrence_cost=CRANE_COST)
+            .values(
+                state="occurred",
+                provision_node_id=None,
+                occurrence_cost=CRANE_COST,
+                occurrence_frozen_cost=Decimal(0),
+            )
         )
     path = f"{PROJECTS}/{project.project_id}/risks"
     item = api.get(path, headers=project.stage.manager.headers).json()["items"][0]

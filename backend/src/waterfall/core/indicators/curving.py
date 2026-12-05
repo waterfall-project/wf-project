@@ -194,15 +194,15 @@ def read_curve_sources(session: Session, basis: Basis) -> CurveSources:
     )
 
 
-def _marks(
+def occurrence_marks(
     sources: CurveSources, budgeted: Iterable[IndicatorLine], day: date, scope: CostScope
 ) -> tuple[OccurrenceMark, ...]:
     """Give the steps of the earned value of a scope: the occurrences up to the day, what they did.
 
     The project counts what the occurrence brought, written with it. A narrower scope counts what
-    changes in it: the budgeted amount of its lines whose task the occurrence completed, that is
-    completed on its day, and none when nothing does (the contract). What the occurrence withdrew
-    by reopening a task is not written by task, so that it is counted in the project alone.
+    changes in it: the signed amounts of the tasks the occurrence completed and reopened, by their
+    lineage (``OccurrenceStep.tasks``), that the lines of the scope carry, none when nothing does
+    (the contract). An occurrence written without that detail gives a step to the project alone.
     """
     held = tuple(budgeted)
     marks: list[OccurrenceMark] = []
@@ -211,15 +211,10 @@ def _marks(
             continue
         amount = each.amount
         if scope != PROJECT:
-            amount = sum(
-                (
-                    line.budgeted_amount
-                    for line in held
-                    if line.task_origin_risk_id is None
-                    and sources.completed.get(line.task_lineage_id) == each.day
-                ),
-                Decimal(0),
-            )
+            if each.tasks is None:
+                continue
+            lineages = {line.task_lineage_id for line in held if line.task_origin_risk_id is None}
+            amount = sum((each.tasks.get(lineage, Decimal(0)) for lineage in lineages), Decimal(0))
             if amount == 0:
                 continue
         marks.append(OccurrenceMark(each.risk_id, each.label, each.day, amount))
@@ -259,7 +254,7 @@ def curves_of_scope(
             for each in sources.earlier
         ),
         sources.since,
-        _marks(sources, budgeted, day, scope),
+        occurrence_marks(sources, budgeted, day, scope),
     )
 
 

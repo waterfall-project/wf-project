@@ -30,22 +30,28 @@ from risk_own_estimate_support import rebased, reestimated
 from risks_support import MAKING, STUDY, Risks
 from sqlalchemy import select, update
 from support import ContractClient, nowhere
-from test_risk_occurrence_merge import occurred
+from test_risk_occurrence_merge import evaluation, lineage, occurred
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.costs.interface import PROJECT, UNASSIGNED
+from waterfall.core.estimate.lining import IndicatorLine
 from waterfall.core.indicators.caching import day_key
 from waterfall.core.indicators.curving import (
     CurveReading,
+    CurveSources,
     OccurrenceMark,
     earned_value_curves_document,
+    occurrence_marks,
 )
 from waterfall.core.indicators.interface import IndicatorsReading, day_reading
 from waterfall.core.indicators.shaping import Context
 from waterfall.core.projects.interface import subproject_ids
 from waterfall.core.projects.tables import Project
+from waterfall.core.revisions.interface import open_revision_by_task
+from waterfall.core.risks.stepping import OccurrenceStep
 from waterfall.core.risks.tables import RiskEvaluation, RiskReview
+from waterfall.platform.audit import Act
 from waterfall.platform.cache import PREFIX, IndicatorsCache
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.worker.occurrence import occur
@@ -305,6 +311,134 @@ def test_a_scope_counts_the_step_of_what_changes_in_it_none_if_nothing_does(
         for each in (PROJECT, UNASSIGNED, lot)
     }
     assert amounts == {PROJECT: ["400.00"], UNASSIGNED: ["400.00"], lot: []}
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_an_occurrence_writes_the_earned_value_it_brought_by_task_and_the_sum_is_the_total(
+    api: Client, risk: RiskDifferential, worker: Worker
+) -> None:
+    # The decision of the author of 2026-12-05 (#4579): the evaluation keeps, by lineage, the signed
+    # budgeted amount of each task completed (« Réalisation », +400) and reopened (« Étude », -600);
+    # ``occurrence_earned_value`` is their sum, -200.
+    completing(risk, STUDY)
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    held = evaluation(risk)
+    project = risk.project
+    assert held.occurrence_tasks is not None
+    assert {lineage_id: D(amount) for lineage_id, amount in held.occurrence_tasks.items()} == {
+        lineage(project, project.tasks[MAKING]): D("400.00"),
+        lineage(project, project.tasks[STUDY]): D("-600.00"),
+    }
+    assert held.occurrence_earned_value == sum(map(D, held.occurrence_tasks.values())) == D(-200)
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_a_scope_counts_the_signed_amount_of_the_tasks_it_holds_the_reopened_ones_included(
+    api: Client, risk: RiskDifferential, worker: Worker
+) -> None:
+    # The contract: restricted to a scope, a step counts what changes in the scope. The lines of
+    # the two tasks are outside any subproject: the step of the project, -200 (400 completed, 600
+    # reopened), is that of the lines without subproject; a subproject has none.
+    stage = risk.project.stage
+    lot = subproject(api, stage, "10001", "Lot 10001")
+    completing(risk, STUDY)
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    amounts = {
+        each: [step["amount"] for step in steps_of(api, risk, f"?scope={each}")]
+        for each in (PROJECT, UNASSIGNED, lot)
+    }
+    assert amounts == {PROJECT: ["-200.00"], UNASSIGNED: ["-200.00"], lot: []}
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_an_occurrence_written_without_its_detail_gives_a_step_to_the_project_alone(
+    api: Client, risk: RiskDifferential, worker: Worker
+) -> None:
+    # An evaluation without ``occurrence_tasks`` (null) cannot say what changes in a scope: its step
+    # is that of the project, none in the scope of the lines without subproject.
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    with risk.project.stage.owner.begin() as connection:
+        connection.execute(update(RiskEvaluation).values(occurrence_tasks=None))
+    assert [each["amount"] for each in steps_of(api, risk)] == ["400.00"]
+    assert steps_of(api, risk, f"?scope={UNASSIGNED}") == []
+
+
+def line_of(lineage_id: UUID, amount: str) -> IndicatorLine:
+    """Give a line of a task, of the lineage and the budgeted amount, outside any subproject."""
+    return IndicatorLine(
+        UUID(int=lineage_id.int + 1),
+        UUID(int=lineage_id.int + 2),
+        lineage_id,
+        None,
+        None,
+        D(amount),
+        D(amount),
+        0,
+        cast("Any", None),
+    )
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_two_occurrences_of_one_day_keep_each_its_step_and_a_task_done_otherwise_none() -> None:
+    # The mineur of the tour 1 (#4579): two risks occurred the same day each carry their step, each
+    # for its own tasks; a task completed the same day by another means is counted in no step.
+    day = date(2026, 6, 20)
+    first, second, other = (UUID(int=each * 16) for each in (1, 2, 3))
+    lines = (line_of(first, "100.00"), line_of(second, "70.00"), line_of(other, "30.00"))
+    sources = CurveSources(
+        lines,
+        lines,
+        {},
+        {first: day, second: day, other: day},
+        occurrences=(
+            OccurrenceStep(UUID(int=11), "Un", day, D("100.00"), {first: D("100.00")}),
+            OccurrenceStep(UUID(int=12), "Deux", day, D("-70.00"), {second: D("-70.00")}),
+        ),
+    )
+    held = tuple(lines)
+    assert [
+        (each.label, each.amount) for each in occurrence_marks(sources, held, day, UNASSIGNED)
+    ] == [("Un", D("100.00")), ("Deux", D("-70.00"))]
+    assert [each.amount for each in occurrence_marks(sources, held, day, PROJECT)] == [
+        D("100.00"),
+        D("-70.00"),
+    ]
+    only_other = occurrence_marks(sources, (held[2],), day, UNASSIGNED)
+    assert only_other == ()
+
+
+@pytest.mark.requirement("WF-DAT-0010-A")
+def test_the_copy_of_a_revision_takes_up_the_detail_by_task_of_an_occurrence(
+    api: Client,
+    risk: RiskDifferential,
+    worker: Worker,
+    clock: Callable[[date], datetime],
+    database: Database,
+) -> None:
+    # ``copy_evaluations`` carries ``occurrence_tasks`` with the rest of the evaluation: the
+    # revision opened after the marking reads the same detail.
+    stage = risk.project.stage
+    clock(datetime.now(UTC).date())
+    completing(risk, STUDY)
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    before = evaluation(risk)
+    with database.transaction() as session:
+        current = session.scalars(select(Project.current_revision_id)).one()
+    assert current is not None
+    marked(stage, {"revision_id": str(current)}, "v2.0")
+    with database.transaction() as session:
+        opened = open_revision_by_task(
+            session, UUID(stage.project["project_id"]), Act(None, datetime.now(UTC)), None
+        )
+        after = session.scalars(
+            select(RiskEvaluation).where(
+                RiskEvaluation.risk_id == risk.risk_id, RiskEvaluation.revision_id == opened
+            )
+        ).one()
+        assert opened != current
+        assert before.occurrence_tasks
+        assert after.occurrence_tasks == before.occurrence_tasks
+        assert after.occurrence_earned_value == before.occurrence_earned_value
 
 
 @pytest.mark.requirement("WF-IND-0140-A")
