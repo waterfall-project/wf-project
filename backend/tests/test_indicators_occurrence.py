@@ -19,7 +19,7 @@ from uuid import UUID
 
 import pytest
 from curves_support import EARNED_VALUE_CURVES, curve, series
-from day_indicators_support import indicators, subproject
+from day_indicators_support import indicators, material, subproject
 from fastapi.testclient import TestClient
 from indicators_support import clock_setter, marked
 from merges_support import AT_ONCE, costed_project
@@ -36,6 +36,7 @@ from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.costs.interface import PROJECT, UNASSIGNED
 from waterfall.core.estimate.lining import IndicatorLine
+from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.indicators.caching import day_key
 from waterfall.core.indicators.curving import (
     CurveReading,
@@ -46,6 +47,7 @@ from waterfall.core.indicators.curving import (
 )
 from waterfall.core.indicators.interface import IndicatorsReading, day_reading
 from waterfall.core.indicators.shaping import Context
+from waterfall.core.planning.tables import Node
 from waterfall.core.projects.interface import subproject_ids
 from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.interface import open_revision_by_task
@@ -122,7 +124,7 @@ def api(contract: OpenAPI, services: Services) -> ContractClient:
 def project(api: Client, owner: Engine, database: Database, realm: TestRealm) -> Costed:
     """Give the project costed at 1 000, In progress, its current revision its reference."""
     found = costed_project(api, owner, database, realm)
-    with owner.begin() as connection:
+    with found.stage.owner.begin() as connection:
         connection.execute(
             update(Project).values(reference_revision_id=found.revision_id, state="in_progress")
         )
@@ -348,6 +350,88 @@ def test_a_scope_counts_the_signed_amount_of_the_tasks_it_holds_the_reopened_one
         for each in (PROJECT, UNASSIGNED, lot)
     }
     assert amounts == {PROJECT: ["-200.00"], UNASSIGNED: ["-200.00"], lot: []}
+
+
+def split_in_two(
+    api: Client, found: Costed, task: str, second: str
+) -> tuple[RiskDifferential, str, str]:
+    """Give the risk of a project whose task bears its lines in two subprojects.
+
+    The line of the task is borne by the subproject A at its amount, a second line of ``second`` by
+    the subproject B, both in the revision that is the reference; give the risk, A and B.
+    """
+    stage = found.stage
+    first, other = (
+        subproject(api, stage, "10001", "Lot A"),
+        subproject(api, stage, "10002", "Lot B"),
+    )
+    with found.stage.owner.begin() as connection:
+        connection.execute(
+            update(EstimateLine)
+            .where(
+                EstimateLine.node_id.in_(select(Node.id).where(Node.parent_id == found.tasks[task]))
+            )
+            .values(subproject_id=UUID(first))
+        )
+    found.lines.made(str(found.tasks[task]), **material(found.costs, "Appoint", second, other))
+    with found.stage.owner.begin() as connection:
+        connection.execute(
+            update(Project).values(reference_revision_id=found.revision_id, state="in_progress")
+        )
+    return risk_differential(found), first, other
+
+
+def earned_at_end(api: Client, risk: RiskDifferential, scope: str) -> D:
+    """Read the last point of the earned value of a scope, nought for a scope without a point."""
+    points = series(
+        curve(api, risk.project.stage, EARNED_VALUE_CURVES, f"?scope={scope}"), "earned_value"
+    )
+    return D(points[-1][1]) if points else D(0)
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_a_task_with_lines_in_two_subprojects_steps_in_each_by_its_own_lines(
+    api: Client, owner: Engine, database: Database, realm: TestRealm, worker: Worker
+) -> None:
+    # The contract: a step counts what changes in the scope. « Réalisation » bears 400 in the
+    # subproject A and 100 in B; the risk abandons it: +400 in A, +100 in B, +500 in the project,
+    # where each series jumps by the same amount.
+    risk, first, other = split_in_two(
+        api, costed_project(api, owner, database, realm), MAKING, "100.00"
+    )
+    scopes = (PROJECT, first, other)
+    before = {each: earned_at_end(api, risk, each) for each in scopes}
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    amounts = {
+        each: [step["amount"] for step in steps_of(api, risk, f"?scope={each}")] for each in scopes
+    }
+    assert amounts == {PROJECT: ["500.00"], first: ["400.00"], other: ["100.00"]}
+    for each in scopes:
+        assert earned_at_end(api, risk, each) - before[each] == D(amounts[each][0])
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_a_task_reopened_with_lines_in_two_subprojects_steps_down_in_each_by_its_own_lines(
+    api: Client, owner: Engine, database: Database, realm: TestRealm, worker: Worker
+) -> None:
+    # « Étude » bears 600 in the subproject A and 200 in B, completed, and the risk modifies it:
+    # it is reopened, -600 in A, -200 in B; « Réalisation », 400 without subproject, is completed:
+    # the project steps by -400, the scope of the lines without subproject by +400.
+    risk, first, other = split_in_two(
+        api, costed_project(api, owner, database, realm), STUDY, "200.00"
+    )
+    completing(risk, STUDY)
+    scopes = (PROJECT, first, other)
+    before = {each: earned_at_end(api, risk, each) for each in scopes}
+    assert before == {PROJECT: D(800), first: D(600), other: D(200)}
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    amounts = {
+        each: [step["amount"] for step in steps_of(api, risk, f"?scope={each}")] for each in scopes
+    }
+    assert amounts == {PROJECT: ["-400.00"], first: ["-600.00"], other: ["-200.00"]}
+    assert [step["amount"] for step in steps_of(api, risk, f"?scope={UNASSIGNED}")] == ["400.00"]
+    for each in scopes:
+        assert earned_at_end(api, risk, each) - before[each] == D(amounts[each][0])
 
 
 @pytest.mark.requirement("WF-IND-0140-A")

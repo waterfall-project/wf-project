@@ -194,15 +194,24 @@ def read_curve_sources(session: Session, basis: Basis) -> CurveSources:
     )
 
 
+def _sign(amount: Decimal) -> int:
+    """Give the sign of an amount: 1, 0 or -1."""
+    return (amount > 0) - (amount < 0)
+
+
 def occurrence_marks(
     sources: CurveSources, budgeted: Iterable[IndicatorLine], day: date, scope: CostScope
 ) -> tuple[OccurrenceMark, ...]:
     """Give the steps of the earned value of a scope: the occurrences up to the day, what they did.
 
     The project counts what the occurrence brought, written with it. A narrower scope counts what
-    changes in it: the signed amounts of the tasks the occurrence completed and reopened, by their
-    lineage (``OccurrenceStep.tasks``), that the lines of the scope carry, none when nothing does
-    (the contract). An occurrence written without that detail gives a step to the project alone.
+    changes in it: of each lineage of the detail (``OccurrenceStep.tasks``), the budgeted amount of
+    the lines of the scope, signed as the amount written is (plus a task completed, minus a task
+    reopened) — the part of the lineage the scope carries, as the series of the earned value
+    reads it, which a task completes or reopens by its lines in the scope; none when nothing does
+    (the contract). A task with lines in two subprojects steps in each by its lines there, and in
+    the project by their sum. An occurrence written without that detail gives a step to the
+    project alone.
     """
     held = tuple(budgeted)
     marks: list[OccurrenceMark] = []
@@ -213,8 +222,11 @@ def occurrence_marks(
         if scope != PROJECT:
             if each.tasks is None:
                 continue
-            lineages = {line.task_lineage_id for line in held if line.task_origin_risk_id is None}
-            amount = sum((each.tasks.get(lineage, Decimal(0)) for lineage in lineages), Decimal(0))
+            amount = Decimal(0)
+            for line in held:
+                if line.task_origin_risk_id is None:
+                    written = each.tasks.get(line.task_lineage_id, Decimal(0))
+                    amount += line.budgeted_amount * _sign(written)
             if amount == 0:
                 continue
         marks.append(OccurrenceMark(each.risk_id, each.label, each.day, amount))

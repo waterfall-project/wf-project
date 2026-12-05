@@ -672,9 +672,12 @@ existe : aucune base à conserver ne porte de devis propre d'EP-08 (décision de
   nœud ou par les deux lignées d'une liaison. La copie d'une révision la reprend ; l'abandon d'une
   révision et la suppression du risque l'emportent.
 - **`risk_evaluation`** : la gravité enregistrée, signée, nulle à la déclaration ; le coût à la
-  survenance devient signé ; deux colonnes de plus, nulles hors de l'état survenu : la part du coût
-  à la survenance qui ne tient pas aux lignes ajoutées, figée, et la valeur acquise que la
-  survenance a apportée, signée.
+  survenance devient signé ; trois colonnes de plus, nulles hors de l'état survenu (contrainte
+  `tasks_when_occurred` pour la dernière) : la part du coût à la survenance qui ne tient pas aux
+  lignes ajoutées, figée ; la valeur acquise que la survenance a apportée, signée ; et son détail
+  par lignée de tâche (`occurrence_tasks`, JSONB : la lignée, le montant signé en chaîne décimale),
+  dont elle est la somme. La migration 0063 ajoute cette dernière colonne seule, sans reprise : une
+  évaluation survenue avant elle n'a pas de détail.
 - **`risk_review`** : la gravité retenue devient signée.
 - **`risk_reference_share`** et **`node.origin_risk_id`**, inchangés : une provision ne descend pas
   sous zéro, et la trace ne marque que les ajouts.
@@ -840,9 +843,15 @@ de ses lignes comme toute tâche terminée, et les lignes ajoutées par une surv
 exclues. La marche se lit de l'évaluation des risques survenus de la révision — la date de leur
 réexamen de survenance, la valeur acquise apportée — pour le calcul du jour, et entre aux documents
 conservés au marquage. Restreinte à un périmètre, la marche ne compte que ce qui change dans le
-périmètre : les montants signés, par lignée, des tâches que ses lignes portent (`occurrence_tasks`) ;
-une évaluation sans détail ne donne de marche qu'au niveau du projet. Une tâche terminée le même
-jour par un autre moyen, ou par une autre survenance, n'y entre pas. L'empreinte du cache lit déjà le compteur des structures de la révision,
+périmètre : de chaque lignée du détail (`occurrence_tasks`, gardé par lignée,
+`occurrence_earned_value` en étant la somme), le budgété des lignes de référence du périmètre, du
+signe du montant écrit (plus pour une tâche terminée, moins pour une tâche rouverte). C'est la part
+de la lignée que portent les lignes du périmètre, que la série de valeur acquise lit de même : une
+tâche à 300 dans un sous-projet et 100 dans un autre, terminée par une survenance, marche de +300
+dans l'un, +100 dans l'autre et +400 dans le projet, et le saut de chaque série égale sa marche. Une
+évaluation sans détail ne donne de marche qu'au niveau du projet. Une tâche terminée le même jour
+par un autre moyen, ou par une autre survenance, n'y entre pas. L'empreinte du cache lit déjà le
+compteur des structures de la révision,
 bases exclues, et ceux des risques.
 
 ### Le chargeur du témoin
