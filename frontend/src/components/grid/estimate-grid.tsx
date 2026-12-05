@@ -344,9 +344,10 @@ export function EstimateGrid({
     locale,
     employed,
   ]);
+  // Its rows are copied, read only or not, naming the structure they come from (US-3980).
   const config = useMemo(
-    () => withDifference(read, differential, comparing),
-    [read, differential, comparing],
+    () => ({ ...withDifference(read, differential, comparing), copied: structure }),
+    [read, differential, comparing, structure],
   );
   return (
     <OriginRisksProvider names={origins}>

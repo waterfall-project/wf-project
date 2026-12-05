@@ -285,14 +285,15 @@ describe("undo and redo, placed in the grids", () => {
     render(estimateGrid());
     const cell = focusLabel();
     await userEvent.pointer({ keys: "[MouseRight]", target: cell });
-    // The gestures of structure, the tasks' in their submenu, then the folding of the row, the grid
-    // being a tree, then undo and redo; each with the keys it sets on its item, shown off a Mac
-    // (US-0580).
+    // The copy of the row first (US-3980), the gestures of structure, the tasks' in their submenu,
+    // then the folding of the row, the grid being a tree, then undo and redo; each with the keys it
+    // sets on its item, shown off a Mac (US-0580).
     expect(
       within(cellMenu())
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
     ).toEqual([
+      "CopierCtrl+C",
       "Insérer une ligneInser",
       "DescendreAlt+Maj+↓",
       "SupprimerCtrl+Suppr",
@@ -457,7 +458,8 @@ describe("what no command undoes", () => {
     expect(screen.queryByRole("button", { name: "Rétablir" })).toBeNull();
     const cell = focusLabel();
     expect(press(cell)).toBe(true);
-    expect(screen.queryByRole("status")).toBeNull();
+    // Nothing is said: the one status, the count of the rows selected (US-3980), stays empty.
+    expect(screen.queryAllByRole("status").map((status) => status.textContent)).toEqual([""]);
     // The menu of the cell holds the folding of its row, a tree grid's, and neither command.
     await userEvent.pointer({ keys: "[MouseRight]", target: cell });
     expect(

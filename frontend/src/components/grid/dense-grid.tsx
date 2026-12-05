@@ -24,11 +24,12 @@
  * it, the totals (`useCellWrites`), a refusal told above the grid, its cell marked. A
  * block pasted from a spreadsheet on the active cell is shown as the server would write and refuse
  * it, and its valid rows written once confirmed, in one operation, what was not written told
- * (WF-IHM-0050, `useGridPaste`). A grid that enters a revision in progress places undo and redo,
- * not wired yet (WF-IHM-0110, `UndoCommands`). A screen may give its rows commands, in the bar on
- * the row of the active cell and in the menu of a cell on its row (`RowCommands`): the work
- * breakdown edited in its grid (EP-14/L44c), its selected rows dragged (`useRowSelection`,
- * US-0460).
+ * (WF-IHM-0050, `useGridPaste`); its rows selected, or the active cell, are copied by Ctrl+C and
+ * « Copier », for a spreadsheet and for a grid (US-3980, `useGridCopy`). A grid that enters a
+ * revision in progress places undo and redo, not wired yet (WF-IHM-0110, `UndoCommands`). A
+ * screen may give its rows commands, in the bar on the row of the active cell and in the menu of a
+ * cell on its row (`RowCommands`): the work breakdown edited in its grid (EP-14/L44c), its selected
+ * rows dragged (`useRowSelection`, US-0460).
  *
  * A grid whose rows name their parents is a tree, which folds and unfolds (WF-PLA-0080,
  * `useGridFold`): a `treegrid`, each row telling its level, its place among its siblings and
@@ -78,6 +79,7 @@ import { cn } from "@/components/ui/utils";
 import { useCurrency } from "@/currency/context";
 
 import {
+  type ColumnName,
   type DependencyReader,
   formatCell,
   type GridConfig,
@@ -116,15 +118,18 @@ import { type KeptFilters, useKeptFilters } from "./kept-filters";
 import { useKeptPageSize } from "./kept-size";
 import {
   type CellStates,
+  commandRefusal,
   comparedTotals,
   gridBusy,
   held,
   keepingUndo,
+  menuRowsOf,
   runEnds,
   sharedName,
   Spacer,
   useComparedReread,
 } from "./dense-grid-parts";
+import { useGridCopy } from "./copy";
 import { useGridPaste } from "./paste";
 import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
 import { TotalsRow } from "./totals-row";
@@ -158,7 +163,6 @@ import {
   busyOf,
   CellMenu,
   hasCellMenu,
-  type MenuRows,
   onRows,
   type RowCommands,
   UndoAnnouncer,
@@ -569,6 +573,9 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   });
   const placeOf = (row: number) => slotOf[row] ?? row;
   const shownColumns = columns.map((column) => column.id);
+  const page = () =>
+    Math.max(1, Math.floor(((scroller.current?.offsetHeight ?? 0) - 2 * edge) / rowHeight));
+  const heading = (column: ColumnName) => headingOf(column, (key) => t(`columns.${key}`));
   const keyboard = useGridKeyboard({
     config,
     cursor,
@@ -578,8 +585,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     scrollToIndex: (index) => {
       scrollToIndex(placeOf(index));
     },
-    page: () =>
-      Math.max(1, Math.floor(((scroller.current?.offsetHeight ?? 0) - 2 * edge) / rowHeight)),
+    page,
     inView: (index) => {
       const element = scroller.current;
       const top = edge + placeOf(index) * rowHeight - (element?.scrollTop ?? 0);
@@ -599,7 +605,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     answered: writes.rows,
     narrowed: isNarrowed(narrowing),
     sorted: query.sort !== undefined,
-    heading: (column) => headingOf(column, (key) => t(`columns.${key}`)),
+    heading,
     writing,
     // The confirmation waits for any other write of the screen, as its gestures do (#1224).
     busy: busyOf(commands, readingCells),
@@ -611,8 +617,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     rowKey: config.rowKey,
     cursor,
     columns: shownColumns,
-    page: () =>
-      Math.max(1, Math.floor(((scroller.current?.offsetHeight ?? 0) - 2 * edge) / rowHeight)),
+    page,
     scroller,
     scrollToSlot: scrollToIndex,
     focusAt: keyboard.focusAt,
@@ -659,7 +664,19 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     focusAt: keyboard.focusAt,
     scroller,
     pick,
+    copies: config.copied !== undefined,
     applied: commandApplied,
+  });
+  // Ctrl+C and « Copier » copy the rows selected, or the value of the active cell (US-3980).
+  const copy = useGridCopy({
+    config,
+    rows: shownRows,
+    columns: shownColumns,
+    heading,
+    scroller,
+    locale,
+    selected: selection.rows,
+    acted: selection.acted,
   });
   // The bar of the selection lies over the bar of the grid, in its place: nothing moves under it.
   const barOpen = isBarOpen(selecting, selection.rows);
@@ -670,16 +687,6 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     selection.acted,
     commandApplied,
   );
-  const menuRows: MenuRows = {
-    keyOf: (index) => {
-      const row = model[index]?.original;
-      return row === undefined ? undefined : config.rowKey(row);
-    },
-    indexOf: (key) => {
-      const found = model.findIndex((each) => config.rowKey(each.original) === key);
-      return found < 0 ? undefined : found;
-    },
-  };
   const cells: CellStates<Row, Sort, Totals> = {
     cursor: cursor.active,
     draft: keyboard.draft,
@@ -689,17 +696,11 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       if (writes.refused(row, column)) {
         return refusalDescription(writes.outcome, refusalId);
       }
-      // A command refused at a row marks its label and has the refusal describe it.
-      const refused = commands?.refused;
-      return refused !== undefined &&
-        column === labelColumn(config)?.key &&
-        row === config.rowKey(refused.row)
-        ? refused.described
-        : undefined;
+      return commandRefusal(commands?.refused, config, row, column);
     },
     closeRefusal: keyboard.closeRefusal,
     dismissRefusal: keyboard.dismissRefusal,
-    menu: hasCellMenu(undoable, folding.menu, screenCommands.menu),
+    menu: hasCellMenu(undoable, folding.menu, screenCommands.menu, copy),
     foldKeys: FOLD_KEYS[foldReach],
     selection,
     handle: {
@@ -710,7 +711,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       column.entry === undefined ? null : (
         <CellEditor
           kind={column.entry.kind}
-          label={headingOf(column, (key) => t(`columns.${key}`))}
+          label={heading(column)}
           text={draft.text}
           typed={draft.typed}
           invalid={draft.problem === undefined ? undefined : invalid}
@@ -758,9 +759,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         details={pane.toggle}
         grid={sharedName(config, (name) => t(`names.${name}`))}
         onDefaultColumns={restoreDefaults}
-        columns={toggledColumns(table, config, (column) =>
-          headingOf(column, (key) => t(`columns.${key}`)),
-        )}
+        columns={toggledColumns(table, config, heading)}
       />
       <SelectionBar
         rows={selection.rows}
@@ -782,6 +781,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         count={selection.count}
         total={shownRows.length}
         pick={selection.pick}
+        moves={selection.dragging}
+        copies={selection.copies}
       />
       <OutcomeNotice
         outcome={writer.outcome}
@@ -896,7 +897,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           offered={undoable}
           control={keptUndo}
           commands={screenCommands.menu}
-          rows={menuRows}
+          rows={menuRowsOf(model, config.rowKey)}
+          copy={copy}
           folding={
             folding.menu === undefined
               ? undefined

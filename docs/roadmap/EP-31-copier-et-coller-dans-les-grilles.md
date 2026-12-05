@@ -545,7 +545,7 @@ nomme sa colonne « Tâche » : c'est l'import du devis (WF-INTF-0100).
 
 ## US-3980 — Copier des lignes d'une grille vers un tableur, avec les colonnes affichées et leurs en-têtes
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `listNodes`
 - **issue** : 5571

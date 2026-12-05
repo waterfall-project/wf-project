@@ -47,6 +47,8 @@ import {
 } from "@/components/ui/context-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import type { MenuCopy } from "./copy";
+import { CopyMenuItem } from "./copy-menu";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 import type { RowsApplied } from "./row-choices";
@@ -464,14 +466,15 @@ export function busyOf<Row>(commands: RowCommands<Row> | undefined, lost = false
 
 /**
  * Whether the cells of a grid have a menu, which they announce: the commands of its screen, undo
- * and redo, or its folding.
+ * and redo, its folding, or the copy of its rows.
  */
 export function hasCellMenu(
   undoable: boolean | undefined,
   folding: unknown,
   commands: MenuCommands | undefined,
+  copy?: MenuCopy,
 ): boolean {
-  return undoable === true || folding !== undefined || commands !== undefined;
+  return undoable === true || folding !== undefined || commands !== undefined || copy !== undefined;
 }
 
 /** The commands of the screen in the menu of a cell, on the cell it opened on. */
@@ -514,11 +517,12 @@ function positionFound(
 
 /**
  * Give the cells of a grid their menu — by a right click, Shift+F10 or the Menu key —, which holds
- * the commands its screen gives it (`MenuCommands`); undo and redo, unavailable and saying why, on
- * the body of a grid that offers them; and, in a tree grid, the folding of the row of the cell,
- * which the keys of the folding do not reach in every browser (`FoldMenuItems`). Nothing in a grid
- * that offers none of them. The menu adds no stop to the order of tabulation; once a row is folded
- * from it, the focus goes back to the active cell.
+ * « Copier » first, in a grid that copies its rows (`CopyMenuItem`); the commands its screen gives
+ * it (`MenuCommands`); undo and redo, unavailable and saying why, on the body of a grid that offers
+ * them; and, in a tree grid, the folding of the row of the cell, which the keys of the folding do
+ * not reach in every browser (`FoldMenuItems`). Nothing in a grid that offers none of them. The
+ * menu adds no stop to the order of tabulation; once a row is folded from it, the focus goes back
+ * to the active cell.
  */
 export function CellMenu({
   offered,
@@ -527,6 +531,7 @@ export function CellMenu({
   commands,
   rows,
   disabled,
+  copy,
   children,
 }: {
   readonly offered: boolean | undefined;
@@ -547,6 +552,8 @@ export function CellMenu({
    * spelling — stays the field's, whose entry a menu taking the focus would validate.
    */
   readonly disabled: boolean;
+  /** The copy of the rows of a grid that copies them; none for a grid that does not. */
+  readonly copy?: MenuCopy | undefined;
   readonly children: ReactElement;
 }) {
   const t = useTranslations("grid.undo");
@@ -572,7 +579,7 @@ export function CellMenu({
   }
   const folded = useRef(false);
   const took = useRef(false);
-  if (offered !== true && folding === undefined && commands === undefined) {
+  if (!hasCellMenu(offered, folding, commands, copy)) {
     return children;
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -622,6 +629,7 @@ export function CellMenu({
           }
         }}
       >
+        {copy === undefined ? null : <CopyMenuItem copy={copy} at={at} />}
         {commands === undefined ? null : (
           <ScreenMenuItems
             commands={commands}

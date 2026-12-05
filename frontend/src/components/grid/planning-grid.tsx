@@ -63,6 +63,7 @@ import {
 } from "@/components/gantt/gantt";
 import { useNoteMessage } from "@/components/notices/message-history";
 import { useShownProjectLabel } from "@/components/shell/shown-project";
+import { editableDecimal } from "@/i18n/format";
 
 import { withDifference } from "./compared";
 import { DenseGrid } from "./dense-grid";
@@ -87,10 +88,12 @@ import {
   type PlanningAttachment,
   planningGrid,
   type PlanningNode,
+  type PlanningTexts,
   type PlanningWrites,
 } from "./planning";
 import type { BreakdownItem } from "./planning-attachment";
 import { PlanningStart } from "./planning-start";
+import { predecessorsText } from "./predecessors-entry";
 import type { GridQuery } from "./query";
 import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
@@ -388,9 +391,25 @@ export function PlanningGrid({
   // The totals of the structure a write answers are those of the reading when it narrows nothing
   // but the kinds it renders, which leave the totals as they are.
   const whole = Object.keys(nodeNarrowing(filters)).length === 0;
+  // A copy writes a task as its cells show it, in the language of the interface, and names the
+  // structure its rows come from, read only or not (US-3980).
+  const texts = useMemo<PlanningTexts>(
+    () => ({
+      mode: (mode) => modes(mode),
+      duration: ({ value, unit }) =>
+        t("duration", { value: editableDecimal(value, locale), unit: units(unit) }),
+      predecessors: (value) =>
+        predecessorsText(value, locale, {
+          code: (link) => t("linkCode", { link }),
+          suffix: (unit) => lagUnits(unit),
+          resolve: names.resolve,
+        }),
+    }),
+    [modes, units, lagUnits, t, locale, names.resolve],
+  );
   const read = useMemo(() => {
     if (editable !== true) {
-      return planningGrid(undefined, timelines);
+      return planningGrid(undefined, timelines, texts);
     }
     const attachment: PlanningAttachment | undefined =
       breakdown === undefined
@@ -480,8 +499,9 @@ export function PlanningGrid({
       written: (value, unit) => t("duration", { value, unit: units(unit) }),
       attachment,
     };
-    return planningGrid(writes, timelines);
+    return planningGrid(writes, timelines, texts);
   }, [
+    texts,
     editable,
     breakdown,
     kinds,
@@ -501,8 +521,8 @@ export function PlanningGrid({
     locale,
   ]);
   const config = useMemo(
-    () => withDifference(read, differential, comparing),
-    [read, differential, comparing],
+    () => ({ ...withDifference(read, differential, comparing), copied: structure }),
+    [read, differential, comparing, structure],
   );
   // The skeleton moves the structure on as any write of the grid does: counted in the account, the
   // gestures wait for it (#1224). The command calls it in its transition, which would hold the

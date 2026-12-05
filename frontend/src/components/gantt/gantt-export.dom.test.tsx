@@ -440,7 +440,10 @@ describe("the export of the Gantt", () => {
     expect(canvases.files).toEqual([]);
     const why = "L’image serait trop haute pour le navigateur : pliez des récapitulatives.";
     const region = (): HTMLElement => {
-      const found = screen.getAllByRole("status").find((one) => one.classList.contains("sr-only"));
+      // The region of the export, never the count of the rows selected, a paragraph (US-3980).
+      const found = screen
+        .getAllByRole("status")
+        .find((one) => one.classList.contains("sr-only") && one.tagName === "DIV");
       if (found === undefined) {
         throw new Error("no region");
       }
