@@ -5,9 +5,11 @@
 The reserve is the one the reference of the project conserves (``sharing.reserve_of``, M-01),
 whichever revision is read; the provisions left are those of the risks the revision identifies,
 their severity weighted by their probability, to the cent; the cost of the occurred is the sum of
-their costs at occurrence, which nothing changes after the occurrence; the variance is the reserve
-less the two (WF-RIS-0050). What the lines that came from the occurred risks are re-estimated at
-is shown beside, outside the variance (#1761).
+their costs at occurrence, signed, which nothing changes after the occurrence (an opportunity that
+occurred lowers it); the variance is the reserve less the two (WF-RIS-0050). What the occurred risks
+cost today is shown beside, outside the variance (#1761): the share each froze at its occurrence,
+augmented by the re-estimated amount of the lines it added (``occurred_amounts``; EP-30, "La
+survenance").
 
 A marked revision keeps the figures of its risks — the provisions left, the cost of the occurred,
 their re-estimated amount — and keeps them as marked (WF-DAT-0040); the reserve is not one of

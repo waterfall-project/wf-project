@@ -197,7 +197,10 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
   tiennent leurs objectifs et ne se dégradent pas de plus d'un quart (WF-QUA-0060) ; la grille d'un
   devis propre entier sur le projet de mille tâches y tient l'objectif d'ouverture d'une grille, et
   la recomposition, la mise à jour et le marquage d'un projet à vingt risques y sont relevés, sans
-  objectif.
+  objectif. L'ouverture d'une révision fait exception, par décision de l'auteur du 2026-12-05 : elle
+  copie désormais les devis propres entiers et leurs bases, et son dépassement de la référence
+  (4 640 ms) est signalé et documenté, comme WF-QUA-0060 le permet — US-3070/L6 #5668 écrit ici sa
+  médiane mesurée au calme ; ce qui reste à gagner est d'EP-40 (#5714).
 
 ## Constats reçus
 
@@ -351,6 +354,28 @@ La mesure d'US-3070/L4 et L5 (PR #5662), tranchée par l'auteur le 2026-12-04 (u
   acceptée pour l'instant, rejugée par US-3070/L6 une fois la copie accélérée ;
 - #5667 — cinq mineurs de la revue de L5 sur le compte rendu de survenance (dont deux phrases de
   `getRiskOccurrenceReport`) : US-3100/L2 #4592.
+
+Le relevé du pilote du 2026-12-05, tranché par l'auteur le même jour :
+
+- US-3120 #4579 — la marche d'une survenance restreinte à un périmètre demande le détail par tâche,
+  que la conception ne gardait pas : une colonne JSONB `occurrence_tasks` sur `risk_evaluation`,
+  dont `occurrence_earned_value` reste la somme. Écartée : une table révisée, qui demande sa
+  partition, sa réserve, ses déclencheurs et sa reprise par la copie d'une révision. Le lot amende
+  « Tables et migrations » et « Les indicateurs » ;
+- US-3070/L6 #5668 — l'objectif de ≈ 5 800 ms n'est pas atteint (≈ 14,4 s sous charge, pour 35 s et
+  plus avant le lot) : le lot se livre tel quel, mesure au calme, seul sur le poste, et écrit son
+  chiffre dans la définition de fini, où l'ouverture d'une révision devient un dépassement documenté
+  (WF-QUA-0060). `docs/measures/reference.json` ne change pas, et la règle « en retard, il reste
+  entier » non plus. Le reste — déclencheurs par ligne, clés étrangères, rejeu des devis propres —
+  est reporté → EP-40, #5714 ;
+- #5666 — toujours 503 après US-3070/L6, la copie durant plus que la tenue de 10 s : la limite reste
+  acceptée, et le constat est reporté → EP-40 avec #5714. US-3140/L3 #4610 fait dire à l'écran de
+  survenance le contournement (ouvrir une révision, recomposer, redemander) ;
+- #5706 — le repli sans part figée d'`occurred_amounts` n'a pas de test : US-3120 #4579, qui le
+  retire si la migration 0062 l'exclut, et le teste sinon ;
+- #5709 — une assertion de niveau faible dans `test_portfolio_opportunity.py` : US-3120 #4579 ;
+- les noms `grafted`, `_Grafted` et `RiskFile.grafted()` du témoin deviennent `merged` : US-3150/L1
+  #4614, avec le rejeu de la survenance de 752 par la fusion.
 
 ## Conception
 
@@ -1263,7 +1288,7 @@ enchaîne la mise à jour et le réexamen (US-3140).
 
 ## US-3100 — La survenance fusionne ce que le devis propre désigne
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0060-A`
 - **opérations** : `getRiskOccurrenceReport`, `declareRiskOccurrence`, `getBackgroundTask`,
   `listNodes` et `compareRevisions` (`is_from_risk`, `origin_risk_ids`), `getRisk`
@@ -1364,7 +1389,7 @@ marque (US-3120) ; l'écran (US-3140).
 
 ## US-3110 — Le coût à la survenance, la couverture et le suivi d'un risque survenu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0050-A`
 - **opérations** : `getProjectRiskCoverage`, `listRisks` (`ProvisionTotals`, `occurrence_cost`,
   `occurred_reestimated_amount`), `getRisk`, `getRemainingIndicators` (`coverage`)
@@ -1498,7 +1523,7 @@ des indicateurs (US-3140).
 
 ## US-3130 — Le portefeuille suit : une opportunité dans sa matrice, un coût à la survenance signé dans sa couverture
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune en propre — WF-PTF-0090, dont le texte ne change pas, reste close par EP-11
 - **opérations** : `getPortfolioRisks`, `getPortfolioPilotHealth`
 - **issue** : #4581
