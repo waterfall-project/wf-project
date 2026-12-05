@@ -287,6 +287,7 @@ _STRUCTURE = (
     "nœuds de l'avenant 2, celui du nœud 5nn de la principale en 12nn",
     "nœuds engendrés de l'avenant 2",
     "nœuds du devis propre du risque 751, le nœud 5nn de la principale en 20nn",
+    "nœuds du devis propre du risque 752 dans la référence, le nœud 5nn en 30nn",
     "nœuds engendrés du devis propre du risque 751",
 )
 _LINEAGES = ("lignées, celle du nœud 5nn en 6nn", "lignées engendrées", "jalons du portefeuille")

@@ -52,7 +52,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
-from wftools import mockamendment, mockcore, mockdating, mockownestimate, mocktext
+from wftools import mockamendment, mockcore, mockownestimate, mocktext
 from wftools.mockhistory import (
     reference_budget,
     reference_rows,
@@ -61,7 +61,6 @@ from wftools.mockhistory import (
     stamp,
 )
 from wftools.mockids import universe
-from wftools.mockstructure import described
 from wftools.mockwitness import (
     AMENDMENT_MERGED,
     REWORK_ESTIMATE,
@@ -374,12 +373,6 @@ STALE_CORRELATION = universe(1592)
 READ = ("main_structure_lock_version", "risk_lock_version", "creates_current_revision")
 """What the confirmation returns of the report, as it read it (`RiskOccurrence`)."""
 
-SCHEDULE = ("duration", "start", "finish")
-"""What the occurrence may change of the task that bore the line of provision, in the order of
-`NodeColumn`: its dates and its duration, a summary spanning its subordinates (WF-PLA-0040)."""
-SCHEDULE_SAID = {"duration": "sa durée", "start": "son début", "finish": "sa fin"}
-
-
 OWN_ESTIMATE_COUNTER = 2
 """The counter the loader of the witness leaves on each node of the own estimate of 751 in the
 current revision, the revision having copied it before the entry of its estimate (US-2650/L1)."""
@@ -428,25 +421,6 @@ def bearer() -> mockcore.Row:
         message = f"the task {task.number} that bears the provision is a milestone"
         raise ValueError(message)
     return task
-
-
-def bearer_changes() -> list[JsonValue]:
-    """Return what the occurrence changes of the task that bears the provision, as columns.
-
-    It becomes a summary of the tasks of the own estimate, which keep the dates they had there
-    (WF-RIS-0060): its dates span theirs, and its duration is the work between them on its own
-    calendar, that of the lines it bears (WF-PLA-0040).
-    """
-    was = mockdating.schedule(described())[bearer().number]
-    placed = mockdating.schedule(REWORK_ESTIMATE).values()
-    start = min(each.start for each in placed)
-    finish = max(each.finish for each in placed)
-    changed = {
-        "duration": was.calendar.work_between(start, finish) != was.hours,
-        "start": start != was.start,
-        "finish": finish != was.finish,
-    }
-    return [name for name in SCHEDULE if changed[name]]
 
 
 def _difference(change: str, row: mockcore.Row, fields: list[JsonValue]) -> JsonObject:

@@ -108,6 +108,9 @@ IDENTIFIERS = (
     Family("corrélations, seconde suite", 1300, 1599),
     Family("corrélations, troisième suite", 1600, 1999),
     Family("nœuds du devis propre du risque 751, le nœud 5nn de la principale en 20nn", 2000, 2099),
+    Family(
+        "nœuds du devis propre du risque 752 dans la référence, le nœud 5nn en 30nn", 3000, 3099
+    ),
     Family("imports et téléversements", 0xA00, 0xAFF, hexadecimal=True),
     Family("lignes de coût réel", 0xC00, 0xC0F, hexadecimal=True),
     Family("imports de coûts réels", 0xC10, 0xCFF, hexadecimal=True),
