@@ -44,7 +44,7 @@ import { SHOWN } from "@/test/grid-preferences";
 import { browserOffline } from "@/test/offline";
 
 import { ROW_NUMBER_KEY } from "./columns";
-import type { NodeList, NodesWritten } from "./nodes";
+import type { NodeList } from "./nodes";
 
 // The server of Next, as far as the grid needs it, as for the other tests of the grid.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -342,39 +342,11 @@ describe("a block pasted from a spreadsheet", () => {
 
   it("tells the rows the paste wrote when inserting, not the neighbours the server shifted a rank [WF-IHM-0050-A] [US-3970]", async () => {
     forgetMessages();
-    // Two nodes created, at their first version, and two of their neighbours shifted by a rank,
-    // which `NodesWritten.nodes` returns alike.
-    const answer = example("paste_applied") as NodesWritten & { rejected: unknown[] };
-    const [one, two] = answer.nodes;
-    const [shifted, shiftedToo] = nodes.items.slice(FIRST + 3);
-    if (
-      one === undefined ||
-      two === undefined ||
-      shifted === undefined ||
-      shiftedToo === undefined
-    ) {
-      throw new Error("not enough nodes");
-    }
-    const written = {
-      ...answer,
-      nodes: [
-        { ...one, lock_version: 1 },
-        { ...two, lock_version: 1 },
-        { ...shifted, lock_version: 2 },
-        { ...shiftedToo, lock_version: 2 },
-      ],
-      rejected: [],
-    };
-    // The contract has no example of an insertion applied: the answer is written here, as the
-    // service gives it, which the typed fake does not take but as a body.
-    const answered = {
-      body: JSON.stringify(written),
-      type: "application/json",
-      status: 200,
-    } as unknown as NonNullable<FakeAnswers[typeof APPLY]>;
+    // Two nodes created at their first version, and two neighbours shifted by a rank, which
+    // `NodesWritten.nodes` returns alike: the example of the contract, as it is.
     const client = serve({
       [PREVIEW]: "paste_plan_inserting_reordered",
-      [APPLY]: answered,
+      [APPLY]: "paste_applied_inserting",
     });
     renderGrid();
     await pasteOn(cell(FIRST, "label"), copied(BLOCK));
