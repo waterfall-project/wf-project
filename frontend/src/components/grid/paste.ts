@@ -51,6 +51,7 @@ import {
   type GridConfig,
   labelColumn,
   type PastedBlock,
+  type PasteMode,
   type PastePlan,
   type PasteRejection,
   type PasteShown,
@@ -104,12 +105,23 @@ export interface PasteTarget {
 }
 
 /**
- * A paste under way: the block, its width, where it is pasted from; the columns the grid showed
- * the server, each with its header on the screen, which the preview names the columns of the block
- * by; the plan the server answered, none until it does; whether it is being applied.
+ * The mode a paste opens on. A block of cells that comes from a spreadsheet — which is all the
+ * clipboard holds of a Ctrl+V for now — opens on replacing, as MS Project does; rows copied from a
+ * grid will open on inserting (US-3990). The user changes it in the preview (`choose`).
+ */
+export function openingMode(): PasteMode {
+  return "replace";
+}
+
+/**
+ * A paste under way: the block, its width, the mode it is judged in, where it is pasted from; the
+ * columns the grid showed the server, each with its header on the screen, which the preview names
+ * the columns of the block by; the plan the server answered, none until it does; whether it is
+ * being applied.
  */
 export interface Pasting {
   readonly block: PastedBlock;
+  readonly mode: PasteMode;
   readonly width: number;
   readonly target: PasteTarget;
   readonly shown: PasteShown<unknown, string>["columns"];
@@ -167,6 +179,18 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
     : { at, row, column, named };
 }
 
+/** Where a block landed and the block: what a paste asks the plan of, in any mode. */
+type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sort, Totals> & {
+  readonly block: PastedBlock;
+  /**
+   * What the grid showed when the block was pasted, kept to ask the plan again in another mode:
+   * the rows shown at that moment, not those of a later reading — a grid read anew meanwhile may
+   * have reordered or inserted rows, and an index kept would name another row than the one pasted
+   * on. None before the first question.
+   */
+  readonly shown?: PasteShown<Row, Sort>;
+};
+
 /** What a grid shows, as a paste tells it the server. */
 interface ShownGrid<Row extends RowData, Sort extends string, Totals> {
   readonly config: GridConfig<Row, Sort, Totals>;
@@ -209,6 +233,20 @@ export function pasteShown<Row extends RowData, Sort extends string, Totals>(
     }
   }
   return { columns, rows, partial: grid.partial };
+}
+
+/**
+ * How many block rows a confirmation wrote: those the plan accepted, less the rows the confirmation
+ * refused in turn by judging them again (`PasteApplied.rejected`, `PasteRejection`). The nodes of
+ * the answer are not counted: an insertion returns, with the nodes it creates, the neighbours it
+ * shifts by a rank (`NodesWritten.nodes`), which it did not write.
+ */
+function rowsWritten(plan: PastePlan, refused: readonly PasteRejection[]): number {
+  const rowsOf = (rejections: readonly PasteRejection[]) =>
+    new Set(rejections.map((rejection) => rejection.row));
+  const before = rowsOf(plan.rejected);
+  const added = [...rowsOf(refused)].filter((row) => !before.has(row)).length;
+  return Math.max(0, plan.accepted - added);
 }
 
 /**
@@ -285,23 +323,26 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     setOutcome(undefined);
     setApplied(undefined);
   };
-  /** Ask the server the plan of a block, from a row and the first column it fills. */
+  // What the paste under way was asked from, kept to ask it again in another mode.
+  const landing = useRef<Landing<Row, Sort, Totals>>(undefined);
+  /** Ask the server the plan of a block in a mode, from a row and the first column it fills. */
   const ask = (
     asking: NonNullable<typeof paste>,
-    row: Row,
-    at: CellPosition,
-    column: GridColumn<Row, Sort, Totals>,
-    named: Sort,
-    block: PastedBlock,
+    from: Landing<Row, Sort, Totals>,
+    mode: PasteMode,
   ) => {
+    const { row, at, column, named, block } = from;
     current.current += 1;
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
     forget();
     const partial = narrowed === true || sorted === true || endHidden(answered, rows);
-    const shown = pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+    const shown =
+      from.shown ?? pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+    landing.current = { ...from, shown };
     setPasting({
       block,
+      mode,
       width: widest(block),
       target,
       shown: shown.columns,
@@ -309,7 +350,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       applying: false,
     });
     void asking
-      .preview(row, named, block, shown)
+      .preview(row, named, block, shown, mode)
       .catch(rejectedRead)
       .then((answer) => {
         if (current.current !== asked) {
@@ -339,7 +380,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     }
     const block = readBlock(text);
     origin.current = focused instanceof HTMLElement ? focused : undefined;
-    ask(paste, landed.row, landed.at, landed.column, landed.named, block);
+    ask(paste, { ...landed, block }, openingMode());
   };
 
   // The event is heard on the document, where the browser lets it bubble whatever node the
@@ -389,7 +430,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         // Told on the grid when rows were refused; noted in the history of the messages either way.
         setApplied({
           target: pasting.target,
-          written: written.rows.length,
+          written: rowsWritten(plan, refused),
           rejected: refused,
           block: pasting.block,
         });
@@ -410,6 +451,16 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     /** What the last paste applied wrote and did not write. */
     applied,
     apply,
+    /**
+     * Judge the block anew in another mode: the preview is asked again, from the same cell, and
+     * nothing is written. Not while the plan is being applied.
+     */
+    choose: (mode: PasteMode) => {
+      const from = landing.current;
+      if (paste !== undefined && from !== undefined && pasting?.applying === false) {
+        ask(paste, from, mode);
+      }
+    },
     /** Abandon the paste shown, before it is applied: nothing more is asked, nothing written. */
     abandon: () => {
       if (pasting?.applying !== true) {

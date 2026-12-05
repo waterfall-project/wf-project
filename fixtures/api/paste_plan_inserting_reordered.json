@@ -1,0 +1,18 @@
+{
+  "summary": "Deux lignes d'un tableur, « Heures de câblage et repérage » et « Heures d'essais », copiées avec leur ligne d'en-têtes (Quantité, Couleur, Désignation, Rôle ou catégorie), dans un autre ordre que la grille, et collées en insérant dans la grille du devis : chaque en-tête remplit la colonne qu'il nomme, « Couleur », que la grille ne montre pas, est inconnue, nommée et ignorée. Les deux lignes sont créées après la ligne active ; rien n'est encore écrit (WF-IHM-0050-A, US-3970).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "paste_id": "01926f3a-7c00-7000-8000-000000001006",
+    "accepted": 2,
+    "created": 2,
+    "rejected": [],
+    "headers": true,
+    "columns": [
+      {"column":"quantity","header":"Quantité"},
+      {"header":"Couleur","ignored":"unknown"},
+      {"column":"label","header":"Désignation"},
+      {"column":"resource_role","header":"Rôle ou catégorie"}
+    ],
+    "dropped": {"links":0,"provision_lines":0}
+  }
+}

@@ -474,6 +474,13 @@
       "accepted": "{count, plural, =0 {Aucune ligne ne sera écrite.} one {# ligne sera écrite.} other {# lignes seront écrites.}}",
       "created": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} à la suite de la dernière tâche.",
       "createdLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} sous la dernière tâche.",
+      "insertedTasks": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la tâche active et ses subordonnées.",
+      "insertedLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} après la ligne active.",
+      "modeTitle": "Mode du collage",
+      "mode": {
+        "replace": "Remplacer les valeurs des lignes à partir de la ligne active",
+        "insert": "Insérer des lignes nouvelles sous la ligne active"
+      },
       "columnsTitle": "Où vont les colonnes du bloc",
       "headersRead": "La première ligne est lue comme des en-têtes : elle n’est pas écrite.",
       "columnFills": "Colonne {index} du bloc → colonne « {column} »",

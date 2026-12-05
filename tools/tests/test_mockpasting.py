@@ -7,9 +7,12 @@ they try the form the contract gives them, not a Vérif of their own: the rows s
 are served by US-3950, US-3990 (WF-QUA-0010).
 """
 
+import json
+
+import pytest
 import yaml
 
-from wftools import REPOSITORY, mockcorrelations, mockpasting, mockwrites
+from wftools import REPOSITORY, mockcorrelations, mockpasting, mocktext, mockwitness, mockwrites
 from wftools.mockwitness import fixture
 
 PATHS = REPOSITORY / "docs" / "api" / "paths" / "revisions.yaml"
@@ -56,6 +59,46 @@ def test_a_block_with_the_headers_of_the_export_inserted_names_the_columns_it_se
     assert [each["header"] for each in plan["columns"]] == list(mockpasting.EXPORT_HEADERS)
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_block_with_its_headers_in_another_order_fills_each_column_its_header_names() -> None:
+    plan = fixture("paste_plan_inserting_reordered")
+    assert plan == mockpasting.paste_plan_inserting_reordered()
+    assert (plan["headers"], plan["accepted"], plan["created"], plan["rejected"]) == (
+        True,
+        2,
+        2,
+        [],
+    )
+    assert [(each.get("column"), each.get("ignored")) for each in plan["columns"]] == [
+        ("quantity", None),
+        (None, "unknown"),
+        ("label", None),
+        ("resource_role", None),
+    ]
+    assert [each["header"] for each in plan["columns"]] == list(mockpasting.REORDERED_HEADERS)
+    named = [each["column"] for each in plan["columns"] if "column" in each]
+    grid = [column for column in mocktext.LINE_BLOCK if column in named]
+    assert named != grid
+
+
+def test_every_column_a_plan_refuses_is_a_column_of_the_plan() -> None:
+    for path in sorted(mockwitness.FIXTURES.glob("paste_plan*.json")):
+        plan = json.loads(path.read_text(encoding="utf-8"))["value"]
+        columns = {each["column"] for each in plan["columns"] if "column" in each}
+        refused = {each["column"] for each in plan["rejected"] if "column" in each}
+        assert refused <= columns, path.name
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_cell_that_is_not_read_is_refused_with_its_motive() -> None:
+    plan = fixture("paste_plan_refused_motive")
+    assert plan == mockpasting.paste_plan_refused_motive()
+    assert [each["params"]["motive"] for each in plan["rejected"]] == ["notANumber", "twoDecimals"]
+    assert plan["accepted"] == len(mockwrites.BLOCK) - 2
+    assert [each["column"] for each in plan["rejected"]] == ["quantity", "unit_disbursement"]
+    assert plan["columns"][-1] == {"column": "unit_disbursement"}
+
+
 def test_a_source_the_project_does_not_hold_is_refused_whole() -> None:
     refused = fixture("paste_source_unknown")
     assert (refused["code"], refused["status"]) == ("PASTE_SOURCE_UNKNOWN", 422)
@@ -70,11 +113,49 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
         plans["partial_reading"]["$ref"],
         plans["kind_not_shown"]["$ref"],
         plans["inserting_headers"]["$ref"],
+        plans["inserting_reordered"]["$ref"],
+        plans["refused_motive"]["$ref"],
         refusals["source_unknown"]["$ref"],
     }
     assert {path.rsplit("/", 1)[-1] for path in cited} == {
         "paste_plan_partial_reading.json",
         "paste_plan_kind_not_shown.json",
         "paste_plan_inserting_headers.json",
+        "paste_plan_inserting_reordered.json",
+        "paste_plan_refused_motive.json",
         "paste_source_unknown.json",
     }
+
+
+APPLY = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste"
+
+
+@pytest.mark.requirement("WF-IHM-0050-A", "WF-RAE-0050-A")
+def test_a_paste_inserting_writes_its_two_lines_created_and_the_two_neighbours_it_shifts() -> None:
+    # « confirmé, il écrit les lignes » : the answer names the two lines created, at their first
+    # version, then the two lines they moved down a rank, one version further; none is refused.
+    applied = fixture("paste_applied_inserting")
+    assert applied == mockpasting.paste_applied_inserting()
+    plan = fixture("paste_plan_inserting_reordered")
+    created, shifted = mockpasting.inserting_numbers()
+    assert [node["node_id"] for node in applied["nodes"]] == [
+        mockwitness.node_id(number) for number in [*created, *shifted]
+    ]
+    assert [node["lock_version"] for node in applied["nodes"]] == [1, 1, 2, 2]
+    assert len(created) == plan["created"] == mockpasting.INSERTED
+    assert applied["rejected"] == plan["rejected"] == []
+    first, second, *moved = applied["nodes"]
+    assert first["position"] + 1 == second["position"] == moved[0]["position"] - 1
+    assert [node["estimate_line"]["label"] for node in (first, second)] == [
+        row[0] for row in mockwrites.BLOCK[:2]
+    ]
+    # « A line added after the reference carries a zero budgeted amount » : the two lines created
+    # are budgeted at nought, and the neighbours they move keep the budget the reference gave them.
+    assert [node["estimate_line"]["budgeted_amount"] for node in (first, second)] == ["0.00"] * 2
+    assert all(node["estimate_line"]["budgeted_amount"] != "0.00" for node in moved)
+
+
+def test_applypaste_cites_the_example_of_a_paste_inserting() -> None:
+    apply = yaml.safe_load(PATHS.read_text(encoding="utf-8"))[APPLY]["post"]["responses"]
+    examples = apply["200"]["content"]["application/json"]["examples"]
+    assert examples["inserting"]["$ref"].endswith("/paste_applied_inserting.json")

@@ -16,7 +16,7 @@ import { ROW, UNKNOWN } from "@/test/paste-grid";
 
 import type { PastePlan, PasteRejection } from "./columns";
 import type { NodesWritten } from "./nodes";
-import type { PasteReport } from "./paste";
+import type { Pasting, PasteReport } from "./paste";
 import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
 
 /** What a confirmation that wrote two rows of three answers, as the contract gives it. */
@@ -61,6 +61,7 @@ describe("the report of a paste", () => {
         pasting={{
           block,
           width: 4,
+          mode: "replace",
           target: report.target,
           plan,
           shown: [],
@@ -68,6 +69,7 @@ describe("the report of a paste", () => {
         }}
         onApply={onApply}
         onAbandon={vi.fn()}
+        onMode={vi.fn()}
         onClosed={vi.fn()}
       />,
     );
@@ -96,15 +98,16 @@ describe("the report of a paste that creates tasks", () => {
   it("says how many tasks will be created, beside the rows written, and nothing for a plan that creates none [WF-IHM-0050-A]", () => {
     const plan = example("paste_plan_creating") as PastePlan;
     expect(plan.created).toBeGreaterThan(0);
-    const pasting = {
+    const pasting: Pasting = {
       block: UNKNOWN,
       width: 1,
+      mode: "replace",
       target: report.target,
       plan,
       shown: [],
       applying: false,
     };
-    const props = { onApply: vi.fn(), onAbandon: vi.fn(), onClosed: vi.fn() };
+    const props = { onApply: vi.fn(), onAbandon: vi.fn(), onMode: vi.fn(), onClosed: vi.fn() };
     const { unmount } = inLanguage(<PasteDialog pasting={pasting} {...props} />);
     const status = within(screen.getByRole("dialog")).getByRole("status");
     expect(status).toHaveTextContent(`${plan.created.toString()} tâches seront créées à la suite`);
@@ -131,10 +134,19 @@ describe("the report of a paste that creates tasks", () => {
     ];
     inLanguage(
       <PasteDialog
-        pasting={{ block, width: 2, target: report.target, plan, shown: [], applying: false }}
+        pasting={{
+          block,
+          width: 2,
+          mode: "replace",
+          target: report.target,
+          plan,
+          shown: [],
+          applying: false,
+        }}
         lines
         onApply={vi.fn()}
         onAbandon={vi.fn()}
+        onMode={vi.fn()}
         onClosed={vi.fn()}
       />,
     );
@@ -164,15 +176,16 @@ describe("the report of a paste that creates tasks", () => {
 
   it("counts the lines it creates in the singular and in English, as the estimate's grid says them [WF-IHM-0050-A]", () => {
     const plan = { ...(example("paste_plan_creating_lines") as PastePlan), created: 1 };
-    const pasting = {
+    const pasting: Pasting = {
       block: UNKNOWN,
       width: 1,
+      mode: "replace",
       target: report.target,
       plan,
       shown: [],
       applying: false,
     };
-    const props = { onApply: vi.fn(), onAbandon: vi.fn(), onClosed: vi.fn() };
+    const props = { onApply: vi.fn(), onAbandon: vi.fn(), onMode: vi.fn(), onClosed: vi.fn() };
     const { unmount } = inLanguage(<PasteDialog pasting={pasting} lines {...props} />);
     expect(within(screen.getByRole("dialog")).getByRole("status")).toHaveTextContent(
       "1 ligne sera créée sous la dernière tâche.",
@@ -193,6 +206,7 @@ describe("the report of a paste that creates tasks", () => {
         pasting={{
           block: UNKNOWN,
           width: 1,
+          mode: "replace",
           target: report.target,
           plan,
           shown: [],
@@ -200,6 +214,7 @@ describe("the report of a paste that creates tasks", () => {
         }}
         onApply={vi.fn()}
         onAbandon={vi.fn()}
+        onMode={vi.fn()}
         onClosed={vi.fn()}
       />,
     );
@@ -322,6 +337,7 @@ describe("the refusal of a row that puts a task under a milestone", () => {
           pasting={{
             block: UNKNOWN,
             width: 4,
+            mode: "replace",
             target: report.target,
             plan,
             shown: [],
@@ -329,6 +345,7 @@ describe("the refusal of a row that puts a task under a milestone", () => {
           }}
           onApply={vi.fn()}
           onAbandon={vi.fn()}
+          onMode={vi.fn()}
           onClosed={vi.fn()}
         />,
         locale,
@@ -341,25 +358,17 @@ describe("the refusal of a row that puts a task under a milestone", () => {
 
 describe("the report of a paste says where each column of the block goes [WF-IHM-0050-A]", () => {
   const unknown = example("paste_plan_unknown_category") as PastePlan;
-  const props = { onApply: vi.fn(), onAbandon: vi.fn(), onClosed: vi.fn() };
+  const props = { onApply: vi.fn(), onAbandon: vi.fn(), onMode: vi.fn(), onClosed: vi.fn() };
 
-  it("names the column of the grid each column of the block fills by its header on the screen, and the columns it sets aside with their reason [US-3950]", () => {
-    const plan: PastePlan = {
-      ...unknown,
-      headers: true,
-      columns: [
-        { column: "label", header: "Libellé" },
-        { column: "quantity", header: "Qté" },
-        { header: "Couleur", ignored: "unknown" },
-        { column: "total_float", header: "Marge", ignored: "computed" },
-        { ignored: "not_carried" },
-      ],
-    };
+  it("names the column of the grid each column of the block fills by its header on the screen, and the column it sets aside as unknown [US-3970] [WF-IHM-0050-A]", () => {
+    // The block with its headers in another order than the grid's, « Couleur » unknown.
+    const plan = example("paste_plan_inserting_reordered") as PastePlan;
     inLanguage(
       <PasteDialog
         pasting={{
           block: UNKNOWN,
-          width: 5,
+          width: 4,
+          mode: "insert",
           target: report.target,
           shown: [
             { column: "label", header: "Désignation affichée" },
@@ -379,19 +388,78 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
       .getAllByRole("paragraph")
       .map((item) => item.textContent);
     expect(told.slice(1)).toEqual([
-      "Colonne 1 du bloc → colonne « Désignation affichée »",
-      "Colonne 2 du bloc → colonne « Quantité affichée »",
-      "Colonne 3 du bloc, « Couleur » : ignorée — Colonne inconnue",
-      "Colonne 4 du bloc, « Marge » : ignorée — Colonne calculée",
-      "Colonne 5 du bloc : ignorée — Colonne que le collage ne porte pas",
+      "Colonne 1 du bloc → colonne « Quantité affichée »",
+      "Colonne 2 du bloc, « Couleur » : ignorée — Colonne inconnue",
+      "Colonne 3 du bloc → colonne « Désignation affichée »",
+      // The role is not among the columns shown: its name in the catalogue.
+      expect.stringMatching(/^Colonne 4 du bloc → colonne « .+ »$/),
     ]);
+  });
+
+  it("names the columns it sets aside because they are computed or that no paste carries [US-3970] [WF-IHM-0050-A]", () => {
+    const plan = example("paste_plan_inserting_headers") as PastePlan;
+    inLanguage(
+      <PasteDialog
+        pasting={{
+          block: UNKNOWN,
+          width: 5,
+          mode: "insert",
+          target: report.target,
+          shown: [],
+          plan,
+          applying: false,
+        }}
+        {...props}
+      />,
+    );
+    const told = within(screen.getByRole("dialog"))
+      .getAllByRole("paragraph")
+      .map((item) => item.textContent);
+    expect(told).toContain("Colonne 4 du bloc, « Montant » : ignorée — Colonne calculée");
+    expect(told).toContain(
+      "Colonne 5 du bloc, « ID ligne » : ignorée — Colonne que le collage ne porte pas",
+    );
+  });
+
+  it("offers both modes, the one chosen checked, and asks the block again when the other is chosen [US-3970] [WF-IHM-0050-A]", async () => {
+    const onMode = vi.fn();
+    const pasting: Pasting = {
+      block: UNKNOWN,
+      width: 4,
+      mode: "replace",
+      target: report.target,
+      shown: [],
+      plan: unknown,
+      applying: false,
+    };
+    const { unmount } = inLanguage(<PasteDialog pasting={pasting} {...props} onMode={onMode} />);
+    const modes = within(screen.getByRole("dialog")).getByRole("radiogroup", {
+      name: "Mode du collage",
+    });
+    expect(within(modes).getByRole("radio", { name: /Remplacer/ })).toBeChecked();
+    // Choosing the mode already chosen asks nothing.
+    await userEvent.click(within(modes).getByRole("radio", { name: /Remplacer/ }));
+    expect(onMode).not.toHaveBeenCalled();
+    await userEvent.click(within(modes).getByRole("radio", { name: /Insérer/ }));
+    expect(onMode).toHaveBeenCalledExactlyOnceWith("insert");
+    unmount();
+    // Inserting says where it creates, not « à la suite de la dernière tâche ».
+    const plan = example("paste_plan_inserting_headers") as PastePlan;
+    inLanguage(<PasteDialog pasting={{ ...pasting, mode: "insert", plan }} {...props} />);
+    expect(
+      within(screen.getByRole("dialog")).getByRole("radio", { name: /Insérer/ }),
+    ).toBeChecked();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 tâches seront créées après la tâche active et ses subordonnées.",
+    );
   });
 
   it("says it in English too, and says nothing of columns when the plan holds none [US-3950]", () => {
     const plan: PastePlan = { ...unknown, columns: [{ column: "label" }] };
-    const pasting = {
+    const pasting: Pasting = {
       block: UNKNOWN,
       width: 1,
+      mode: "replace",
       target: report.target,
       shown: [{ column: "label", header: "Label shown" }],
       plan,
@@ -406,31 +474,19 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
 });
 
 describe("the refusal of a cell that is not read says its motive [#5658]", () => {
-  it("renders params.motive with the messages of the entry of a cell, in French and in English [WF-IHM-0050-A]", () => {
-    const unknown = example("paste_plan_unknown_category") as PastePlan;
-    const [refusal] = unknown.rejected;
-    const motives = ["notANumber", "twoDecimals", "notADuration", "notADate"] as const;
-    const plan: PastePlan = {
-      ...unknown,
-      rejected:
-        refusal === undefined
-          ? []
-          : motives.map((motive, row) => ({
-              ...refusal,
-              row,
-              code: motive === "notADate" ? "DATE_INVALID" : "NUMBER_INVALID",
-              params: { motive },
-            })),
-    };
+  it("renders params.motive with the messages of the entry of a cell, in French and in English [WF-IHM-0050-A] [US-3970]", () => {
+    // `paste_plan_refused_motive`: a quantity that is not a number, an amount of three decimals.
+    const plan = example("paste_plan_refused_motive") as PastePlan;
     for (const [locale, texts] of [
-      ["fr", ["pas un nombre", "deux décimales au plus", "pas une durée", "pas une date"]],
-      ["en", ["not a number", "two decimals at most", "not a duration", "not a date"]],
+      ["fr", ["pas un nombre", "deux décimales au plus"]],
+      ["en", ["not a number", "two decimals at most"]],
     ] as const) {
       const shown = inLanguage(
         <PasteDialog
           pasting={{
             block: UNKNOWN.concat([[""]]),
             width: 4,
+            mode: "replace",
             target: report.target,
             shown: [],
             plan,
@@ -438,6 +494,7 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
           }}
           onApply={vi.fn()}
           onAbandon={vi.fn()}
+          onMode={vi.fn()}
           onClosed={vi.fn()}
         />,
         locale,
@@ -448,6 +505,42 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
       });
       shown.unmount();
     }
+  });
+
+  it("tells the motives of a duration and of a date as the entry of a cell does [#5658] [WF-IHM-0050-A]", () => {
+    // The refusal of the example, as a duration and as a date are refused.
+    const plan = example("paste_plan_refused_motive") as PastePlan;
+    const [refusal] = plan.rejected;
+    const motives = ["notADuration", "notADate"] as const;
+    const rejected: PasteRejection[] =
+      refusal === undefined
+        ? []
+        : motives.map((motive, row) => ({
+            ...refusal,
+            row,
+            code: motive === "notADate" ? "DATE_INVALID" : "NUMBER_INVALID",
+            params: { motive },
+          }));
+    inLanguage(
+      <PasteDialog
+        pasting={{
+          block: UNKNOWN,
+          width: 4,
+          mode: "replace",
+          target: report.target,
+          shown: [],
+          plan: { ...plan, rejected },
+          applying: false,
+        }}
+        onApply={vi.fn()}
+        onAbandon={vi.fn()}
+        onMode={vi.fn()}
+        onClosed={vi.fn()}
+      />,
+    );
+    const items = within(screen.getByRole("dialog")).getAllByRole("listitem");
+    expect(items[0]?.firstElementChild?.textContent.toLowerCase()).toContain("pas une durée");
+    expect(items[1]?.firstElementChild?.textContent.toLowerCase()).toContain("pas une date");
   });
 
   it("tells the motive alone, with the example of the column, on the rows refused by a paste applied [#5658] [WF-IHM-0050-A]", () => {
@@ -474,6 +567,13 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
         code: "NUMBER_INVALID",
         params: { motive: "notANumber" },
       },
+      {
+        ...refusal,
+        row: 2,
+        column: "unit_disbursement",
+        code: "NUMBER_INVALID",
+        params: { motive: "notANumber" },
+      },
     ] as PasteRejection[];
     inLanguage(
       <PasteAppliedNotice
@@ -487,8 +587,14 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
     expect(items[0]).toHaveTextContent(
       "Ligne 1 du bloc — Ce n’est pas un nombre : saisissez-le comme 1 234,5.",
     );
-    expect(items[1]).toHaveTextContent("Un montant a deux décimales au plus : saisissez-le comme");
+    expect(items[1]).toHaveTextContent(
+      /^Ligne 2 du bloc — Un montant a deux décimales au plus : saisissez-le comme 1\s234,56/,
+    );
     expect(items[1]).not.toHaveTextContent("Nombre invalide");
     expect(items[2]).toHaveTextContent("saisissez-le comme 30.");
+    // A text that is no amount shows the example of an amount, as the entry of the column reads it.
+    expect(items[3]).toHaveTextContent(
+      /^Ligne 3 du bloc — Ce n’est pas un nombre : saisissez-le comme 1\s234,56/,
+    );
   });
 });

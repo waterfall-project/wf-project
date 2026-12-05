@@ -309,6 +309,28 @@ export type EntryKind =
       readonly picker?: EntryPick | undefined;
     };
 
+/**
+ * The columns of a line whose entry is a number, and the kind of each: the entry reads it, and the
+ * report of a paste takes from it the example of a number not read (`numberTypeOf`, #5694).
+ */
+export const NUMBER_KINDS = {
+  quantity: { type: "decimal", nullable: false },
+  hours: { type: "decimal", nullable: true },
+  unit_disbursement: { type: "money", nullable: true },
+  // A whole number of days, which the entry validates as such: the contract takes an integer.
+  payment_delay_days: { type: "integer", nullable: true },
+} as const satisfies Readonly<Record<string, EntryKind>>;
+
+/** Whether a column of a line is entered as a number. */
+function isNumberColumn(column: string): column is keyof typeof NUMBER_KINDS {
+  return Object.hasOwn(NUMBER_KINDS, column);
+}
+
+/** The type of the entry of a column of a line that takes a number; none for any other column. */
+export function numberTypeOf(column: string): EntryKind["type"] | undefined {
+  return isNumberColumn(column) ? NUMBER_KINDS[column].type : undefined;
+}
+
 /** What the search of a role or of a category in a cell is given. */
 export interface EntryPick {
   readonly kind: "role" | "category";
@@ -385,6 +407,9 @@ export interface CellEntry<Row, Totals = unknown> {
 /** A block of cells pasted from a spreadsheet: its rows, each the texts of its cells, as copied. */
 export type PastedBlock = readonly (readonly string[])[];
 
+/** How a block is pasted: replacing what the grid shows from the active row, or inserting rows. */
+export type PasteMode = components["schemas"]["PasteMode"];
+
 /** What the server would write and refuse of a block pasted (WF-IHM-0050). */
 export type PastePlan = components["schemas"]["PastePlan"];
 
@@ -430,6 +455,7 @@ export interface GridPaste<Row, Sort extends string = string, Totals = unknown> 
     column: Sort,
     block: PastedBlock,
     shown: PasteShown<Row, Sort>,
+    mode: PasteMode,
   ) => Promise<Outcome<PastePlan>>;
   /** Apply a plan confirmed: what the server wrote, as the grid reads it, and what it refused. */
   readonly apply: (plan: PastePlan) => Promise<Outcome<PasteWritten<Row, Totals>>>;
@@ -618,24 +644,21 @@ export function alignment(column: { readonly format: CellFormat; readonly align?
   return column.align ?? (column.format === "text" ? "start" : "end");
 }
 
-/** The columns of a line whose figure is an amount, and those whose figure is a whole number. */
-const AMOUNT_COLUMNS: ReadonlySet<string> = new Set(["unit_disbursement"]);
-const WHOLE_COLUMNS: ReadonlySet<string> = new Set(["payment_delay_days"]);
-
 /**
  * The example of a number the entry of a cell did not read, in the format of the interface: an
- * amount for an amount, a whole number for a whole number, a decimal otherwise. The entry (`kind`
- * of the column) and the report of a paste (its `column`) both tell it.
+ * amount for an amount, a whole number for a whole number, a decimal otherwise. It takes the type
+ * of the entry of the column (`EntryKind.type`), which the entry of a cell holds and which the
+ * report of a paste reads from the column refused (`numberTypeOf`, #5694).
  */
 export function notANumberExample(
   kind: string | undefined,
   locale: Locale,
   currency?: string,
 ): string {
-  if (kind === "money" || (kind !== undefined && AMOUNT_COLUMNS.has(kind))) {
+  if (kind === "money") {
     return formatCell("money", "1234.56", locale, currency);
   }
-  if (kind === "integer" || (kind !== undefined && WHOLE_COLUMNS.has(kind))) {
+  if (kind === "integer") {
     return formatCell("decimal", "30", locale);
   }
   return formatCell("decimal", "1234.5", locale);

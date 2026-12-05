@@ -168,8 +168,11 @@ function structurePaste(
   language: Locale,
 ): EstimateWrites["paste"] {
   return {
-    preview: (node, column, block, shown) =>
-      previewPaste(structure, pasteRequest("estimate", language, { node, column }, block, shown)),
+    preview: (node, column, block, shown, mode) =>
+      previewPaste(
+        structure,
+        pasteRequest("estimate", language, mode, { node, column }, block, shown),
+      ),
     apply: async (plan) => {
       const outcome = await applyPaste(structure, {
         paste_id: plan.paste_id,

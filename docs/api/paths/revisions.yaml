@@ -2737,7 +2737,10 @@
           planning (`PASTE_KIND_NOT_SHOWN`; #5587), `inserting_headers` a block copied from a tab
           of lines of the export, with its headers, pasted in inserting in the estimate: the
           columns matched by their headers, the computed one and the one no paste carries named
-          and set aside (US-3970).
+          and set aside (US-3970), `inserting_reordered` a block with its headers in another
+          order than the grid's, pasted in inserting in the estimate, the header the grid does
+          not know named and set aside (US-3970), `refused_motive` cells of figures that are not
+          read, each refused with its motive (`params.motive`, #5658).
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PastePlan }
@@ -2756,6 +2759,9 @@
               kind_not_shown: { $ref: ../../../fixtures/api/paste_plan_kind_not_shown.json }
               inserting_headers:
                 $ref: ../../../fixtures/api/paste_plan_inserting_headers.json
+              inserting_reordered:
+                $ref: ../../../fixtures/api/paste_plan_inserting_reordered.json
+              refused_motive: { $ref: ../../../fixtures/api/paste_plan_refused_motive.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
@@ -2843,6 +2849,7 @@
               amendment_skipping: { $ref: ../../../fixtures/api/paste_applied_amendment_skipping.json }
               rejudged: { $ref: ../../../fixtures/api/paste_applied_rejudged.json }
               creating: { $ref: ../../../fixtures/api/paste_applied_creating.json }
+              inserting: { $ref: ../../../fixtures/api/paste_applied_inserting.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
