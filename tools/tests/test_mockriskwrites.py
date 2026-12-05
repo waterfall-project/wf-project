@@ -303,23 +303,12 @@ def _structures() -> list[dict[str, Any]]:
     return cast("list[dict[str, Any]]", mockwitness.fixture("structures"))
 
 
-def _label(node: dict[str, Any]) -> str:
-    return cast("str", node[node["kind"]]["label"])
-
-
 def _difference(differences: list[dict[str, Any]], key: tuple[str, str, str]) -> dict[str, Any]:
     """Give the one difference of a (change, target, label), wherever the report puts it."""
     [found] = [
         each for each in differences if (each["change"], each["target"], each["label"]) == key
     ]
     return found
-
-
-def _bearer_label() -> str:
-    """Give the label of the task that bears the line of provision of the rework."""
-    rows = {row.number: row for row in mockcore.current()}
-    line = rows[cast("int", mockwitnessrisks.REWORK.provision_line)]
-    return rows[cast("int", line.parent)].label
 
 
 @pytest.mark.story("US-3150")
