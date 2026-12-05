@@ -366,8 +366,8 @@ def test_a_copy_priced_again_at_its_opening_lets_the_import_apply(
     # ``unwritten_since_opening`` expects it at its first value, or one more after the redating. An
     # opening in a later reference year prices the lines again in that same replay (US-3070/L6,
     # #4693), and no longer advances the counter further: the copy, written by no one, is judged
-    # unwritten and the import applies: the false refusal accepted on 2026-11-23 (#4791) is left to
-    # a provision a risk writes again at the opening.
+    # unwritten and the import applies: the false refusal accepted on 2026-11-23 (#4791) is gone, no
+    # risk writing its provision again at the opening.
     tree = planned(api, stage, worker)
     first = next(item for item in tree.items() if item["kind"] == "task")
     Lines(tree).made(first, quantity="1", resource_role_id=str(costs.role), hours="10")
