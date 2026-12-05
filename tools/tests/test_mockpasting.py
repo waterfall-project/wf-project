@@ -130,7 +130,7 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
 APPLY = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste"
 
 
-@pytest.mark.requirement("WF-IHM-0050-A", "WF-RAE-0050")
+@pytest.mark.requirement("WF-IHM-0050-A", "WF-RAE-0050-A")
 def test_a_paste_inserting_writes_its_two_lines_created_and_the_two_neighbours_it_shifts() -> None:
     # « confirmé, il écrit les lignes » : the answer names the two lines created, at their first
     # version, then the two lines they moved down a rank, one version further; none is refused.

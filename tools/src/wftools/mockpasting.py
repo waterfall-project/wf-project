@@ -120,8 +120,8 @@ def inserting_roots() -> tuple[Task, ...]:
     """Return the structure the block leaves: its two lines created after the active one.
 
     Each created line is a labour line like the first of the task, with the label, the role and the
-    quantity of its row, and a budget of nought: a line added after the reference has no lineage in it,
-    and the project has one (WF-DEV-0020, WF-RAE-0050).
+    quantity of its row, and a budget of nought: a line added after the reference has no lineage in
+    it, and the project has one (WF-DEV-0020, WF-RAE-0050).
     """
     task = mockwrites.pasted_task()
     before, active, following = (
