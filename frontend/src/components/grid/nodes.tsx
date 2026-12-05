@@ -389,7 +389,14 @@ export function isOfKind(node: { readonly kind?: NodeKind }, kinds: readonly Nod
  * The fields of the schedule of a task a write may reschedule without writing it
  * (`NodesWritten.rescheduled`), under their names on the task.
  */
-const SCHEDULE = ["start", "finish", "total_float", "is_critical", "finish_overdue"] as const;
+const SCHEDULE = [
+  "start",
+  "finish",
+  "total_float",
+  "is_critical",
+  "link_conflicts",
+  "finish_overdue",
+] as const;
 
 /**
  * A row a write rescheduled: the fields of its schedule the grid reads, as the server answered

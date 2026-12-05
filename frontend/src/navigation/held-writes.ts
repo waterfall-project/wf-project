@@ -36,6 +36,11 @@
  * (`message-history.ts`, #1043), with its sentence: the outcome of a command is noted, its screen
  * gone or not.
  *
+ * Whether a write is under way is listened to (`onWritesHeld`): the shell asks the browser to
+ * confirm the closing of the tab, or its reloading, as long as one is (US-3900, FGR-08) — a write
+ * not answered yet, or a cell still queued behind the write of its row, would be lost unsaid. A
+ * write released — its screen gone — holds nothing there either.
+ *
  * A store of the browser, outside React: the writes of a screen are held by the screen, the
  * navigation by the shell, and neither renders on the other's account.
  */
@@ -67,6 +72,8 @@ interface Held {
 
 /** The writes not answered yet. */
 const underWay = new Set<Held>();
+/** Those told whether a write is under way, each time it changes. */
+const heldListeners = new Set<() => void>();
 /** The writes that left since the gesture under way began, answered or not. */
 let ofGesture = new Set<Held>();
 /** The writes the clicks held meanwhile wait for, each set given those that leave meanwhile. */
@@ -107,6 +114,30 @@ export function dismissLeftRefusals(): void {
   if (leftRefused.length !== 0) {
     leftRefused = [];
     tellLeftRefusals();
+  }
+}
+
+/** Whether a write is under way: answered or released, it is no longer. */
+export function writesHeld(): boolean {
+  return underWay.size !== 0;
+}
+
+/** Listen to whether a write is under way, told each time it changes; gives back the end of it. */
+export function onWritesHeld(listener: () => void): () => void {
+  heldListeners.add(listener);
+  return () => {
+    heldListeners.delete(listener);
+  };
+}
+
+/** Change the writes under way, telling the listeners when whether one is changes. */
+function changeUnderWay(change: () => void): void {
+  const before = writesHeld();
+  change();
+  if (writesHeld() !== before) {
+    for (const listener of heldListeners) {
+      listener();
+    }
   }
 }
 
@@ -152,14 +183,14 @@ export function holdNavigation(
   });
   // A write that fails without an outcome was not applied; one released holds nothing.
   const held: Held = { answer: Promise.race([write.then(wasApplied, () => false), released]) };
-  underWay.add(held);
+  changeUnderWay(() => underWay.add(held));
   ofGesture.add(held);
   for (const wait of waits) {
     wait.add(held);
   }
   void held.answer.then((applied) => {
     held.applied = applied;
-    underWay.delete(held);
+    changeUnderWay(() => underWay.delete(held));
   });
   const answered = write.catch((): WriteAnswer => false);
   let isReleased = false;
@@ -199,7 +230,7 @@ export function holdNavigation(
     }
     isReleased = true;
     release();
-    underWay.delete(held);
+    changeUnderWay(() => underWay.delete(held));
     ofGesture.delete(held);
   };
 }

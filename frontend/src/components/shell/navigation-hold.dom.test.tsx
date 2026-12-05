@@ -119,6 +119,13 @@ function page() {
   return { grid, link, followed, press, leave, answered };
 }
 
+/** Whether the browser would ask to confirm that the tab is closed or reloaded. */
+function closed(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -178,6 +185,38 @@ describe("a navigation while a cell is written (#688)", () => {
     await answered(LOST);
     expect(followed).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    {
+      end: "answered",
+      over: async ({ answered }: ReturnType<typeof page>) => {
+        await answered({ kind: "done", data: rateWritten(MECHANICAL, entered.year, entered, 1) });
+      },
+    },
+    {
+      end: "refused",
+      over: async ({ answered }: ReturnType<typeof page>) => {
+        await answered(LOST);
+      },
+    },
+    {
+      end: "left with its grid gone",
+      over: ({ grid }: ReturnType<typeof page>) => {
+        grid.unmount();
+        return Promise.resolve();
+      },
+    },
+  ])(
+    "has the tab closed or reloaded confirmed while the write is under way, no longer once $end (FGR-08) [US-3900]",
+    async ({ over }) => {
+      const held = page();
+      expect(closed()).toBe(false);
+      await held.press();
+      expect(closed()).toBe(true);
+      await over(held);
+      expect(closed()).toBe(false);
+    },
+  );
 
   it("leaves alone a link that opens elsewhere, even while a write is under way", async () => {
     const { followed, leave, link, answered } = page();

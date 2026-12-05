@@ -553,6 +553,38 @@ def test_a_subordinate_deleted_under_a_summary_that_was_closed_reads_the_zeroing
     assert kept(stage, tree, "Phase") == ("completed", zeroed.isoformat())
 
 
+@pytest.mark.story("US-3910")
+def test_a_move_that_completes_a_summary_again_gives_it_back_at_its_version(
+    closed_phase: Review,
+) -> None:
+    # The phase closed by its line, a subordinate created under it (it is reopened), then moved
+    # away: the phase is completed again by the facet its own lines keep (``closed_again``), its
+    # version advanced. Every node whose version advanced is given back, in ``nodes`` or
+    # ``ancestors``, at the version read again.
+    tree = closed_phase.tree
+    phase = task_named(tree, "Phase")
+    created = tree.create("Contrôle", parent_id=phase["node_id"])
+    assert created.status_code == 201, created.text
+    assert state(task_named(tree, "Phase"))[0] == "started"
+    before = {each["node_id"]: each["lock_version"] for each in tree.items()}
+    node = task_named(tree, "Contrôle")
+    sent = {"node_ids": [node["node_id"]], "parent_id": None, "lock_version": counter(tree)}
+    headers = tree.stage.manager.headers
+    answer = tree.api.post(f"{tree.path}/nodes/move", headers=headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    body = answer.json()
+    assert state(task_named(tree, "Phase"))[0] == "completed"
+    now = {each["node_id"]: each["lock_version"] for each in tree.items()}
+    assert now[phase["node_id"]] > before[phase["node_id"]]
+    given = {each["node_id"]: each["lock_version"] for each in [*body["nodes"], *body["ancestors"]]}
+    assert given[phase["node_id"]] == now[phase["node_id"]]
+    for node_id, version in now.items():
+        if version != before[node_id]:
+            assert given.get(node_id) == version, node_id
+    for node_id, version in given.items():
+        assert now[node_id] == version, node_id
+
+
 @pytest.mark.requirement("WF-PLA-0130-A")
 def test_a_subordinate_deleted_under_a_started_summary_takes_the_later_of_done_and_zeroing(
     review: Review, stage: Scene, realm: TestRealm

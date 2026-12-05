@@ -655,6 +655,7 @@ paths = [
     "fixtures/api/estimate_line_created_after_subtask.json",
     "fixtures/api/nodes_moved.json",
     "fixtures/api/nodes_indented.json",
+    "fixtures/api/nodes_reordered.json",
     "fixtures/api/node_summary_deleted.json",
     "fixtures/api/node_summary_emptied.json",
     "fixtures/api/task_mode_changed.json",

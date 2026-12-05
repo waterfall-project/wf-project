@@ -9,7 +9,8 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import { FOLD_STORAGE_PREFIX } from "./fold";
-import type { NodeList, NodeSortColumn } from "./nodes";
+import { type NodeList, type NodeSortColumn, projectNodes } from "./nodes";
+import { PLANNING_FIELDS, PLANNING_KINDS } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 
@@ -140,5 +141,50 @@ describe("the task the address of the planning targets", () => {
     expect(labelCell("Installation sur site")).toHaveAttribute("tabindex", "0");
     expect(document.activeElement).toBe(document.body);
     expect(screen.getByRole("treegrid")).toBeInTheDocument();
+  });
+});
+
+describe("the task the address targets in a comparison", () => {
+  it("opens the target without difference in its place, the folding of « Écarts seulement » on, and gives it the focus — Une cible sans écart reste visible. [WF-IHM-0040-A] [US-3940]", () => {
+    const base = nodeOf("Mise en service");
+    const list: NodeList = {
+      ...nested,
+      items: nested.items.map(
+        (node) =>
+          ({
+            ...node,
+            difference: node.task?.label === "Poste de commande" ? "modified" : "unchanged",
+            changes: [],
+            base: null,
+            deltas: null,
+          }) as typeof node,
+      ),
+    };
+    window.sessionStorage.setItem(
+      KEPT,
+      JSON.stringify({ collapsed: [], revealed: "", differences: { on: true, opened: [] } }),
+    );
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PlanningGrid
+          nodes={projectNodes(list, PLANNING_FIELDS, PLANNING_KINDS)}
+          structure={STRUCTURE}
+          structureVersion={1}
+          filters={{ kinds: ["task"] }}
+          query={NO_QUERY}
+          preferences={undefined}
+          comparing
+          target={base}
+        />
+      </NextIntlClientProvider>,
+    );
+    const kept = JSON.parse(window.sessionStorage.getItem(KEPT) ?? "{}") as {
+      differences: unknown;
+    };
+    expect(kept.differences).toEqual({
+      on: true,
+      opened: [base],
+    });
+    expect(labelCell("Mise en service")).toHaveFocus();
   });
 });

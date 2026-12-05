@@ -68,7 +68,10 @@ export function useRunSlots<Row>(fold: GridFold<Row>): RunSlots {
   const count = fold.shown.length;
   const slots = useMemo(() => gridSlots(count, fold.runs), [count, fold.runs]);
   const at = focused === undefined ? -1 : slots.slots.findIndex((s) => s.run?.key === focused);
-  return { ...slots, focused: at < 0 ? undefined : at, setFocused };
+  const focusedAt = at < 0 ? undefined : at;
+  // The same object while the places and the focused run are: a reader that sets state from it as
+  // it renders must not see it change for nothing (#4324).
+  return useMemo(() => ({ ...slots, focused: focusedAt, setFocused }), [slots, focusedAt]);
 }
 
 /** What the runs of a grid are moved through and unfolded from. */

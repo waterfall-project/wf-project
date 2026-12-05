@@ -621,10 +621,27 @@ which outlives the screen — a rule without exception rather than a write to ju
 click is judged by its gesture, which begins when the pointer goes down or a key is pressed: it
 waits for the writes still under way and for those that left since the start of the gesture, even
 already answered — the cell committed when the pointer goes down on the link, whose lost session
-answers before the click, holds that click. Only the last held click is redone; a screen left
-releases its writes, which hold nothing of the next screen. Not held: a programmatic navigation
-(`router.push`), « Back » and « Forward » of the browser, a link that opens elsewhere — another tab,
-modifier key, download, another site. « Back » and « Forward » change the address at once, but since
+answers before the click, holds that click. Only the last held click on a link is redone; a screen
+left releases its writes, which hold nothing of the next screen. The navigations the screen asks
+itself — sort, search, filter, page, through `request` of `usePendingAddress`
+(`components/grid/pending-address.tsx`) — are held likewise, by the same judgement of the gesture
+(`heldClick`, US-3900, FGR-04): a cell committed when the pointer goes down on the heading of a sort,
+the page is read sorted only once the write has answered, the row read again carrying the version it
+gave it. All those held leave, in the order asked, each composed on the one before; none leaves if
+the address changed otherwise than by them — « Back » —, nor if the screen that shares the address
+(`PendingAddress`) is gone — the menu or the dialog that asked it may be. The address is taken as
+asked only on the actual departure (`ask`): a navigation held then refused leaves nothing asked, and
+the filter bar shows no filter that no reading followed; an entry made while it is held counts it as
+under way, and survives its arrival (`useDatedState`). Its wait is also a `startTransition(async …)`:
+towards « Back », it behaves like the awaited write of a click (below). Not held: a programmatic
+navigation outside `request` (a direct `router.push`), « Back » and « Forward » of the browser, a link
+that opens elsewhere — another tab, modifier key, download, another site. The tab closed or reloaded
+is no navigation of the front: as long as a write is under way — a cell still queued behind the
+write of its row included —, the browser asks to confirm it, by its own prompt (`beforeunload`,
+US-3900, FGR-08). One listener for the page, set by the shell (`useNavigationHold`), which follows
+`writesHeld` and `onWritesHeld` of `held-writes.ts`, and only while a write is under way: a page that
+listens to `beforeunload` is kept out of the history cache by some browsers; a released write — its
+screen gone — does not hold it. « Back » and « Forward » change the address at once, but since
 Next 16.4 the router shows the entry found again only once the action under way has answered
 (vercel/next.js#99612, entry of 16.4.0): `runAction`
 (`next/dist/client/components/app-router-instance.js`) now applies the state of the traversal in the
@@ -1092,6 +1109,20 @@ it, risks included: the chart of their matrix, always drawn between the cards an
 (US-3810), makes the page scroll to the grid, and the totals stay in the window once it is reached
 (#1252). _Check_: review; `src/components/figures-card.dom.test.tsx`, `e2e/accessibility.spec.ts`.
 
+The cards of the estimate and of the remaining to commit follow the entries of their grid without
+the page being read anew (US-3920, FCO-01): the page puts `CardsReading` around its cards and its
+grid; once every write of the grid has answered, and one at least was done — the condition of
+`retotal` —, the grid says so (`useAskCards`, from `useCellWrites`), and the cards (`ReadCardsAnew`)
+are replaced by the rendering of a server action, `readIndicatorCards`, which reads
+`getEstimateIndicators` or `getRemainingIndicators` and renders the cards as the page does
+(`indicatorCards`, `src/components/indicator-cards.tsx`); the cursor and the entries under way stay.
+These cards hold as long as the page shows the reading they were asked over (`anew` of `Streamed`);
+a rejected action leaves the cards as they were, without a trace: this silence is meant — the next
+entry asks them again, and the writes tell their own outcome, which the cards need not repeat. A
+compared grid reads its whole screen anew (`router.refresh`), cards included, and asks nothing more.
+_Check_: `src/components/grid/cards-reading.dom.test.tsx`,
+`src/api/actions/indicator-cards.test.tsx`, `e2e/remaining.spec.ts` against the service.
+
 ### Grids
 
 The tree of the organisation has a « N° » column for an account that modifies it: the number of a node is its place among the nodes shown, which the screen supplies by `rowNumber` since the API numbers none; it is the handle of the drag and drop (US-3710).
@@ -1409,13 +1440,19 @@ read); a number they do not know is asked of the server, in the numbering of the
 (`EntryKind.ask`, `useRowNames`), then validated again. A number no task carries — an estimate line,
 or no node (404) — leaves the entry open, which says so, without sending anything; a server that
 could not answer too, saying to validate again. Left by a click elsewhere during the request, the
-entry validates at the answer, or is abandoned. A refusal of the server is said at the cell by its
-code — a loop of links, with the tasks it crosses (`cycle`, `problemDetails`), a link between a
-summary task and its subordinate, a project that would exceed fifteen years —, and the rows written,
-with the tasks the server re-dates, take the place of the rows read, the Gantt following; the front
-dates nothing. Validating the last enterable cell of a row places the cursor on the next row, at the
-cell from which the row was started. Every cell write, of every grid, says a refusal per field by
-the reason of its field (`byField` of `cell-writes.ts`, #817.1); only a refusal of the value (422)
+entry validates at the answer, or is abandoned — the abandon of an entry left by a click, whatever
+the reason, is noted in the history of the messages, with the text typed and why it was not kept
+(#4438). An entry left by a click while the grid is read anew after a write lost once sent — its
+field cannot stay open — is kept, and sent once the reading is back (`keptWhileReading` of
+`grid-keyboard.ts`, #5607); if its row is gone by then, or the grid unmounted meanwhile, the value
+is lost and its abandon is noted (`rowGone`, or `gridClosed` for the unmount). The Enter of a composition (`isComposing`) validates
+neither a field nor the search selector of a picker (#5608). A refusal of the server is said at the cell by its code — a loop of links, with the tasks
+it crosses (`cycle`, `problemDetails`), a link between a summary task and its subordinate, a project
+that would exceed fifteen years —, and the rows written, with the tasks the server re-dates, take
+the place of the rows read, the Gantt following; the front dates nothing. Validating the last
+enterable cell of a row places the cursor on the next row, at the cell from which the row was
+started. Every cell write, of every grid, says a refusal per field by the reason of its field
+(`byField` of `cell-writes.ts`, #817.1); only a refusal of the value (422)
 marks the cell, the API out of reach, a stale version or a lost session saying nothing of what was
 entered (#819.2); a value the answered row already carries writes nothing, failing which the body
 would carry only the version (#819.8), and lifts the refusal of its cell, with the notice that says
@@ -2558,18 +2595,22 @@ account and by sign-in session, never a stack in the browser. The buttons, the m
 then available — neither `aria-disabled`, nor a reason to read. An undo is a write of the structure
 like any other: it is counted in the account of the structure (`useStructureVersion`), the gestures
 and the confirmation of a paste wait for it and it waits for them, the grid says it is busy, and a
-command given during a write has no effect. The action reads the page anew once the server has
-answered — the rows returned, created or deleted are the server's — and the version the structure
-reached (`written.structure_lock_version`) is told to the account for the next write;
-`remaining_depth` is said with the success, in an announced region (`grid.undo.done.undo` and
-`grid.undo.done.redo`: « Change undone. 3 changes left to undo. »). A refusal is said
-like any refusal, by `OutcomeNotice` above the grid, its sentence taken from the catalogue by its
-code and its parameters: `UNDO_CONFLICT` names the object taken up since (`conflicting_object_label`),
+command given during a write has no effect. The grid reads the page anew once the server has
+answered (`router.refresh()` in a transition) — the rows returned, created or deleted are the
+server's —, and the undo stays counted until the tree read anew is shown, not until the action
+answered: a gesture started in between would go from the neighbours of before (US-3910). A state
+set in the transition of the reading, which React commits with the tree read anew, lifts the count,
+whether the reading changes anything or not; and the version the structure reached
+(`written.structure_lock_version`) is told to the account for the next write; `remaining_depth` is
+said with the success, in an announced region (`grid.undo.done.undo` and `grid.undo.done.redo`: «
+Change undone. 3 changes left to undo. »). A refusal is said like any refusal, by `OutcomeNotice`
+above the grid, its sentence taken from the catalogue by its code and its parameters:
+`UNDO_CONFLICT` names the object taken up since (`conflicting_object_label`),
 `STATE_FORBIDS_OPERATION` the condition that is missing (`undo_history_not_empty`,
 `redo_history_not_empty`, `restored_subproject_exists`), `SESSION_ID_MISSING` a token without a
-sign-in session. It stays said until it is closed or the next command leaves. Success is played against the
-service (`e2e/undo.spec.ts`, fifty inputs undone then redone through the grid, `@shared`), refusals
-and the announcement of success on the examples (`undo-wired.dom.test.tsx`).
+sign-in session. It stays said until it is closed or the next command leaves. Success is played
+against the service (`e2e/undo.spec.ts`, fifty inputs undone then redone through the grid,
+`@shared`), refusals and the announcement of success on the examples (`undo-wired.dom.test.tsx`).
 
 **The estimate.** The estimate grid receives `undoable` like the planning grid, where the structure read
 lists `edit_estimate` available (EP-07, US-1450/L3): fifty inputs of a line are undone then redone
@@ -2620,10 +2661,13 @@ the active cell follows them; a reload that no longer shows one of its ends — 
 lifts it. Folding a row that carries an end of the selection, its parent for instance, therefore
 lifts it, without saying so; folding rows under the selection, its ends staying shown, keeps it.
 The active cell also follows the row a gesture moved, selected or not (`RowCommands.moved`), at the
-arrival of the reload, which gives it back the focus if it was in the grid. Each row says whether
-it is selected (`aria-selected`), the grid that it takes several (`aria-multiselectable`), a status
-how many — the rows shown: the subordinates folded under a selected summary follow it without being
-counted. A selected computed cell keeps its shade. A move gesture bears on the selection when the
+arrival of the reload, which gives it back the focus if it was in the grid; and, without a gesture
+— an undo, a write of someone else read again —, the row of the focused cell that the reload moves:
+the focus follows its row, rendered by its key, and the keys, which act on the active cell, would
+otherwise bear on the row come to its former rank (#5605). Each row says whether it is selected
+(`aria-selected`), the grid that it takes several (`aria-multiselectable`), a status how many — the
+rows shown: the subordinates folded under a selected summary follow it without being counted. A
+selected computed cell keeps its shade. A move gesture bears on the selection when the
 row it starts from belongs to it, on that row alone otherwise, and on the nodes that carry the
 others (`topsOf`): a summary takes its subordinates along. Deletion only bears on a single row.
 
@@ -2684,7 +2728,11 @@ addition, the focus given back to the grid if the reload removes the cell that h
 of a summary is confirmed, that of a leaf or a line is not, and the focus then returns to the
 active cell of the grid. The grid is reloaded after a write, the server's loading being
 authoritative for the numbers and the levels (#1160), and the version the structure reached is said
-to the grid, which the next paste carries. The task gestures of the estimate require
+to the grid, which the next paste carries. Before the reload, the answer of a move — menu, keys or
+drop — applies to the rows as a submenu's does (`applies` of a write of the engine, `applied` of the
+grid): the nodes moved, the siblings shifted and the ancestors take the version answered, and a cell
+entered before the reload leaves with it (US-3910); the order and the former ancestors wait for the
+reload. The task gestures of the estimate require
 `edit_planning` (`tasksEditable` of `estimate-grid.tsx`) in addition to `edit_estimate`: creating
 or deleting a task writes the planning, and an estimator who can only enter the estimate does not
 create one. A refusal — a finished task, for instance — is said above the grid naming the row at
@@ -6090,7 +6138,8 @@ no enumeration is written inline, apart from `sort_by` and the probes. It requir
 two catalogues, and names each key that is missing and the catalogue that carries it; `make
 test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
 TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
-import), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
+import, except a module of server actions, `"use server"`, of which the browser gets references
+alone), and fails on a key whose namespace is not written and on a `CLIENT_NAMESPACES` list that is
 not that census.
 
 ## Visual identity

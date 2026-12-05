@@ -557,16 +557,16 @@ frequency = "2 passages le 2026-11-24 : service / paths (4/4) (45392474366), ser
 cause = "établie : le registre ghcr.io est injoignable depuis le runner, au pull du miroir comme au push des images du projet (`publish` d'`images.yml`), `dial tcp … i/o timeout` au bout de 60 s ; `make e2e-service` ne finit pas de tirer `node:26-alpine`. Depuis US-3270b, la commande est rejouée quatre fois (`wftools.retried`) : l'échec qui reste est celui d'un registre injoignable pendant tous les essais"
 
 # ghcr.io répond « not found » à la résolution d'une référence du miroir qu'un job voisin du même
-# passage vient de tirer (#5471) : l'échec n'est pas une panne de connexion, et `wftools.retried` ne
-# le rejoue pas.
+# passage vient de tirer (#5471) : un 404 transitoire, que `wftools.retried` rejoue (`NOT_FOUND`, le
+# motif ci-dessous mot pour mot) ; ce qui reste est l'échec d'après tous les essais.
 [[known]]
 class = "infrastructure"
 family = "ghcr.io, une référence du miroir répondue « not found »"
 issue = "#5471"
 message = '''failed to resolve reference "ghcr\.io/waterfall-project/mirror/[^"\n]*": [^\n]*not found'''
-runs = [46743346733]
-frequency = "1 passage, le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée)"
-cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` ne rejoue pas"
+runs = [46743346733, 47062353256]
+frequency = "2 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée)"
+cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b ; l'entrée reconnaît l'échec au dernier essai"
 
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du
 # job (#5135) : le job annulé n'a pas de journal, l'étape seule le reconnaît.

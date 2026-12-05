@@ -447,6 +447,75 @@ def test_a_selection_is_placed_in_its_order_after_the_sibling_named_or_at_the_en
     assert [item["position"] for item in tree.items()[1:]] == [1, 2, 3, 4, 5, 6]
 
 
+@pytest.mark.story("US-3910")
+def test_a_move_gives_back_each_sibling_whose_rank_it_changed_at_its_new_version(
+    tree: Tree,
+) -> None:
+    # The siblings a move stamps are given with the nodes moved: a grid that enters one of them
+    # before reading the structure again writes it at the version answered, not a stale one.
+    one, two, three = tree.made("Un"), tree.made("Deux"), tree.made("Trois")
+    read = by_id(tree.items())
+    body = moved(tree, [read[three["node_id"]]], None, after_node_id=None)
+    now = by_id(tree.items())
+    assert [node["task"]["label"] for node in body["nodes"]] == ["Trois", "Un", "Deux"]
+    for node in body["nodes"]:
+        held = now[node["node_id"]]
+        assert node["lock_version"] == read[node["node_id"]]["lock_version"] + 1
+        assert (node["lock_version"], node["position"]) == (held["lock_version"], held["position"])
+    # A sibling the move leaves at its rank is neither stamped nor given back.
+    read = by_id(tree.items())
+    body = moved(tree, [read[one["node_id"]]], None, after_node_id=two["node_id"])
+    assert tree.labels() == ["Trois", "Deux", "Un"]
+    assert [node["task"]["label"] for node in body["nodes"]] == ["Un"]
+    assert (
+        by_id(tree.items())[three["node_id"]]["lock_version"]
+        == read[three["node_id"]]["lock_version"]
+    )
+    # A sibling pushed down that was above the node moved stays among the ancestors, at its version.
+    site = tree.made("Chantier")
+    first = tree.made("Premier", parent_id=site["node_id"])
+    summary = tree.made("Second", parent_id=site["node_id"])
+    inner = tree.made("Dedans", parent_id=summary["node_id"])
+    read = by_id(tree.items())
+    body = moved(tree, [read[inner["node_id"]]], site, after_node_id=first["node_id"])
+    assert tree.labels(f"?subtree_of={site['node_id']}") == [
+        "Chantier",
+        "Premier",
+        "Dedans",
+        "Second",
+    ]
+    now = by_id(tree.items())
+    assert [node["node_id"] for node in body["nodes"]] == [inner["node_id"]]
+    above = by_id(body["ancestors"])
+    assert set(above) == {site["node_id"], summary["node_id"]}
+    assert above[summary["node_id"]]["lock_version"] == now[summary["node_id"]]["lock_version"]
+    assert now[summary["node_id"]]["lock_version"] > read[summary["node_id"]]["lock_version"]
+
+
+@pytest.mark.story("US-3910")
+def test_a_move_that_reopens_a_task_completed_gives_it_back_at_its_version(
+    tree: Tree, stage: Scene
+) -> None:
+    # A task not completed placed under a leaf completed makes it a summary reopened, its facet
+    # written and its counter advanced (``closed_above``, ``reopened``): every node whose version
+    # advanced is given back, in ``nodes`` or ``ancestors``, at the version read again. The summary
+    # completed again by the facet its own lines keep (``closed_again``) is not built here.
+    outer = tree.made("Chantier")
+    leaf = tree.made("Recette", parent_id=outer["node_id"])
+    set_progress(stage, leaf["node_id"], "completed", DAY)
+    open_task = tree.made("Essais")
+    before = by_id(tree.items())
+    assert before[leaf["node_id"]]["task"]["progress"] == "completed"
+    body = moved(tree, [before[open_task["node_id"]]], before[leaf["node_id"]])
+    now = by_id(tree.items())
+    assert now[leaf["node_id"]]["task"]["progress"] == "started"
+    assert now[leaf["node_id"]]["lock_version"] > before[leaf["node_id"]]["lock_version"]
+    given = by_id([*body["nodes"], *body["ancestors"]])
+    for node_id, item in now.items():
+        if item["lock_version"] != before[node_id]["lock_version"]:
+            assert given[node_id]["lock_version"] == item["lock_version"], node_id
+
+
 @pytest.mark.requirement("WF-PLA-0040-A")
 def test_a_place_after_a_node_that_is_no_sibling_is_refused_and_nothing_moves(tree: Tree) -> None:
     # No Vérif of the spec states the refusal; the move that carries the subordinates is the

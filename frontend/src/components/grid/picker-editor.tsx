@@ -11,7 +11,8 @@
  * in it, the filter of node and the list are in popovers beside it.
  * Enter in the search picks the option active, which the cell holds — a click does the same.
  * Enter once the list is closed, or elsewhere in the cell, validates the value held, the cursor
- * going to the row below.
+ * going to the row below; but the Enter that ends a composition of characters, which validates
+ * nothing.
  * Tab validates it and goes along the row from the last field of the cell, Shift+Tab from the
  * first; the fields between take the focus as they do. Escape abandons the entry, the focus back on
  * the cell. Leaving the cell otherwise validates it where it is.
@@ -79,7 +80,12 @@ export function PickerEditor({
     done.current = onValidate(value, move);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || done.current) {
+    // The Enter that ends a composition of characters validates nothing, as in `CellEditor`.
+    if (
+      event.defaultPrevented ||
+      done.current ||
+      (event.key === "Enter" && event.nativeEvent.isComposing)
+    ) {
       return;
     }
     if (event.key === "Enter") {
