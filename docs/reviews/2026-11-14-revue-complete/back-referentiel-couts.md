@@ -30,7 +30,8 @@ Aucun.
 
 ### BRC-01 — Un calendrier de rôle modifié, ou un rôle changé de calendrier, ne redate aucune révision en cours
 
-- **Issue** : #4411 (EP-32), ouverte le 2026-11-21, avec BCH-07.
+- **Issue** : #4411 (EP-32), ouverte le 2026-11-21, avec BCH-07. **Clos**, relevé le 2026-12-05 :
+  #4411 fermée.
 - **Où** : `core/resource_settings/interface/calendars.py:446-450` (`redating = calendar.is_default and …`),
   `core/resource_settings/interface/resource_roles.py:590-633` (`update_role` : garde `_role_left_idle`
   puis `_write`, aucun `recalculate`, aucun `lock_reference`) ; test qui épingle l'ancien
@@ -71,7 +72,8 @@ Aucun.
 
 ### BRC-02 — Un classeur à forte décompression est ouvert sans borne, dans l'API dès `openImport`
 
-- **Issue** : #4419 (EP-33), ouverte le 2026-11-21, avec BEX-03, BCH-06, BRC-03, BEX-05.
+- **Issue** : #4419 (EP-33), ouverte le 2026-11-21, avec BEX-03, BCH-06, BRC-03, BEX-05. **Clos**,
+  relevé le 2026-12-05 : #4419 fermée.
 - **Où** : `core/costs/extraction.py:93-109` (`sheet_rows` : `load_workbook(BytesIO(content),
   read_only=True, …)` puis `list(iter_rows(...))`), appelé par
   `core/costs/interface/actual_costs.py:79` (`read_header`, dans la requête `openImport`),
@@ -103,7 +105,8 @@ Aucun.
 
 ### BRC-03 — L'en-tête du classeur est lu verrou du projet tenu, à l'ouverture d'un import
 
-- **Issue** : #4419 (EP-33), ouverte le 2026-11-21, avec BEX-03, BRC-02, BCH-06, BEX-05.
+- **Issue** : #4419 (EP-33), ouverte le 2026-11-21, avec BEX-03, BRC-02, BCH-06, BEX-05. **Clos**,
+  relevé le 2026-12-05 : #4419 fermée.
 - **Où** : `core/exchanges/interface/imports.py:437` (`lock_project`) puis `:452`
   (`form.read_header(session, head)`) ; pour les coûts réels, `core/costs/interface/actual_costs.py:64-80`.
 - **Quoi** : `read_header` ouvre le classeur entier par openpyxl (zip, chaînes partagées) et
@@ -119,7 +122,8 @@ Aucun.
 
 ### BRC-04 — Une ligne du projet est rejetée « doublée » à cause d'une ligne d'un autre projet du même fichier
 
-- **Issue** : #3966 (EP-33), à laquelle la ventilation du 2026-11-21 joint ce constat.
+- **Issue** : #3966 (EP-33), à laquelle la ventilation du 2026-11-21 joint ce constat. **Clos**,
+  relevé le 2026-12-05 : #3966 fermée.
 - **Où** : `core/costs/analysing.py:67-90` (`doubled_lines` compare toute ligne dont la pièce est
   lisible, rejetées comprises) ; `core/costs/extraction.py:352-359` (`_key` sans le code projet).
 - **Quoi** : WF-DAT-0110 identifie une ligne par **le projet**, la pièce et le poste ; le

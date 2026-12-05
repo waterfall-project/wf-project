@@ -34,7 +34,8 @@ Aucun.
 
 ### FTE-01 — `WF-PLA-0090-A`, close par EP-06 (livré, `front, back`), est comptée « front seul » : non couverte au sens du dépôt
 
-- **Issue** : #4415 (EP-32), ouverte le 2026-11-21, avec RMP-05.
+- **Issue** : #4415 (EP-32), ouverte le 2026-11-21, avec RMP-05. **Clos**, relevé le 2026-12-05 :
+  #4415 fermée.
 - **Où** : `tools/paths.toml:778-779` (`end-to-end-service = ["frontend/e2e/service/**"]`,
   `end-to-end = ["frontend/e2e/**"]`) ; `tools/src/wftools/coverage.py:48` (`FRONT_FAMILIES`) et `:254` ;
   les parcours qui la citent : `frontend/e2e/planning-service.spec.ts:70` et `:327`,
