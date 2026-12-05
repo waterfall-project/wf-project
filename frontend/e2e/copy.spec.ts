@@ -33,7 +33,7 @@ test("rows copied from a grid carry, for a spreadsheet, the columns shown under 
   );
   const labelAt = (index: number) => rowAt(grid, index).getByRole("gridcell").nth(at.label);
 
-  const cell = labelAt(1);
+  const cell = labelAt(2);
   await cell.click();
   await expect(cell).toBeFocused();
   await page.keyboard.press("ControlOrMeta+C");
@@ -47,7 +47,7 @@ test("rows copied from a grid carry, for a spreadsheet, the columns shown under 
   const copiedLabels = rows.slice(1).map((row) => row.split("\t")[label] ?? "");
   for (const [index, copiedLabel] of copiedLabels.entries()) {
     expect(copiedLabel).not.toBe("");
-    await expect(labelAt(index + 1)).toContainText(copiedLabel);
+    await expect(labelAt(index + 2)).toContainText(copiedLabel);
   }
   // A cell copied alone, without a row selected: its value, without its header.
   await handle(2).click();
