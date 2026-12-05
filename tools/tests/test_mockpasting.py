@@ -130,7 +130,7 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
 APPLY = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste"
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.requirement("WF-IHM-0050-A", "WF-RAE-0050")
 def test_a_paste_inserting_writes_its_two_lines_created_and_the_two_neighbours_it_shifts() -> None:
     # « confirmé, il écrit les lignes » : the answer names the two lines created, at their first
     # version, then the two lines they moved down a rank, one version further; none is refused.
@@ -149,6 +149,10 @@ def test_a_paste_inserting_writes_its_two_lines_created_and_the_two_neighbours_i
     assert [node["estimate_line"]["label"] for node in (first, second)] == [
         row[0] for row in mockwrites.BLOCK[:2]
     ]
+    # « A line added after the reference carries a zero budgeted amount » : the two lines created
+    # are budgeted at nought, and the neighbours they move keep the budget the reference gave them.
+    assert [node["estimate_line"]["budgeted_amount"] for node in (first, second)] == ["0.00"] * 2
+    assert all(node["estimate_line"]["budgeted_amount"] != "0.00" for node in moved)
 
 
 def test_applypaste_cites_the_example_of_a_paste_inserting() -> None:
