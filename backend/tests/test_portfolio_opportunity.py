@@ -200,8 +200,8 @@ def test_the_marking_keeps_the_signed_severity_of_an_opportunity_not_yet_occurre
 ) -> None:
     # [US-3130] « les lectures que le portefeuille conserve au marquage d'une révision portent la
     # gravité signée, et se relisent telles quelles » : an occurred risk leaves the matrix, so the
-    # opportunity is marked before it occurs; the date asked reads it at -50, in the first level of
-    # severity, not at a severity cut to nought.
+    # opportunity is marked before it occurs; the date asked reads it at -50, a ratio of -0.0435,
+    # not at a severity cut to nought.
     risks = Risks(api, project)
     opportunity = declared(risks, "Occasion", abandoning_50)
     declared(risks, "Retard", adding_200)
@@ -214,8 +214,11 @@ def test_the_marking_keeps_the_signed_severity_of_an_opportunity_not_yet_occurre
     assert asked == day
     points = {each["label"]: each for each in asked["matrix"]["points"]}
     assert points["Occasion"]["severity_amount"] == "-50.00"
-    levels = {each["severity_level"] for each in asked["matrix"]["cells"] if each["count"]}
-    assert 1 in levels
+    assert points["Occasion"]["severity_ratio"] == {
+        "is_computable": True,
+        "value": "-0.0435",
+        "reason": None,
+    }
 
 
 @pytest.mark.requirement("WF-PTF-0110-A")
