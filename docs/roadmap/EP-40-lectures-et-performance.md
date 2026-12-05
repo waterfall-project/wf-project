@@ -138,6 +138,15 @@ soir » du fichier d'EP-11), à rattacher à un lot :
 - #4339 — back : la courbe en S du jour re-choisit la révision que le périmètre a retenue (décision
   du 2026-11-21 : corrigé avec US-2790)
 
+Reportés d'EP-30 le 2026-12-05 (décision de l'auteur, après la mesure d'US-3070/L6 #5668), à
+rattacher à un lot :
+
+- #5714 — back : l'ouverture d'une révision reste au triple de sa référence après US-3070/L6
+  (≈ 14,4 s sous charge, pour 4 640 ms) : les déclencheurs « marked » par ligne, les clés étrangères
+  des nœuds et des lignes, le rejeu des devis propres et de leurs bases ; à mesurer poste entier
+- #5666 — back : le compte rendu de survenance d'un gros projet sans révision en cours répond
+  toujours 503, la copie durant plus que la tenue de 10 s ; il suit #5714
+
 ## Conception
 
 À écrire au cadrage.
