@@ -1,10 +1,10 @@
 ---
 id: EP-35
 titre: Corriger les règles et les calculs des projets, des révisions, du chiffrage, des coûts et des indicateurs que la revue et les spécifications 1.0.7 à 1.0.10 ont relevés
-statut: prêt
+statut: en cours
 depend_de: EP-30
 famille: front, back
-issue:
+issue: 5718
 ---
 
 # EP-35 — Projets, chiffrage, coûts et indicateurs : règles et calculs
@@ -443,7 +443,7 @@ Sept modifications, chacune avec son entrée dans `docs/api/DECISIONS.md` ; elle
 - **exigences** : `WF-DEV-0020-A`, `WF-INTF-0100-A`
 - **opérations** : `createNode`, `updateEstimateLine`, `setLineRemaining`, `previewPaste`,
   `applyPaste`, `openImport`, `applyImport`
-- **issue** :
+- **issue** : 5720
 
 **En tant que** chef de projet, **je veux** qu'une charge, une quantité ou un débours que Waterfall
 ne conserve pas tel quel soit refusé à la saisie et arrondi à l'import, **afin que** le montant
@@ -497,7 +497,7 @@ ce qu'elles deviennent.
 - **exigences** : `WF-DEV-0040-A`, `WF-DAT-0100-A`
 - **opérations** : `listNodes`, `createNode`, `updateEstimateLine`, `updateTaskFacet`, `moveNodes`,
   `updateCostStructure`, `applyPaste`, `applyImport`
-- **issue** :
+- **issue** : 5721
 
 **En tant que** chef de projet, **je veux** que l'année de consommation d'une ligne soit celle que
 le contrat annonce, et qu'une date qui la porte hors de ce que Waterfall conserve soit refusée en
@@ -539,7 +539,7 @@ conception dit ce qu'elle devient.
 - **exigences** : `WF-REV-0060-A`, `WF-REV-0080-A`
 - **opérations** : `createRevision`, `applyImport`, `mergeCostStructure`, `listNodes`,
   `compareRevisions`
-- **issue** :
+- **issue** : 5719
 
 **En tant que** chef de projet, **je veux** qu'une ligne d'achat garde son montant quand la révision
 change d'année de référence, **afin que** le reste à engager de mes achats ne baisse pas d'une année
@@ -583,7 +583,7 @@ ouvertes sur une autre année que la précédente : la conception dit ce qu'elle
 - **statut** : à faire
 - **exigences** : `WF-REV-0040-A`
 - **opérations** : `designateReferenceRevision`, `listRevisions`, `getProject`, `applyImport`
-- **issue** :
+- **issue** : 5722
 
 **En tant que** manager, **je veux** que la référence d'un projet ne se déplace plus à la main une
 fois des coûts réels reçus, **afin que** le budget de référence, les jalons contractuels et la valeur
@@ -614,7 +614,7 @@ cette US qui le tient.
 - **statut** : à faire
 - **exigences** : `WF-IND-0100-A`
 - **opérations** : `getCostCurve`
-- **issue** :
+- **issue** : 5723
 
 **En tant que** chef de projet, **je veux** que la courbe du budget de référence ne saute qu'à un
 avenant, **afin qu'**une désignation corrigée n'y laisse aucune trace et qu'un avenant s'y lise à sa
@@ -648,7 +648,7 @@ révision marquée : la conception dit ce qu'elles deviennent.
 - **statut** : à faire
 - **exigences** : `WF-DEV-0070-A`, `WF-REV-0030-A`
 - **opérations** : `getProjectWorkload`, `requestExport`
-- **issue** :
+- **issue** : 5725
 
 **En tant que** chef de projet, **je veux** que le plan de charge de la référence et l'export du
 reste à engager d'une révision marquée lisent ce que la révision a conservé, **afin qu'**un
@@ -688,7 +688,7 @@ au classeur est en cause.
 - **exigences** : `WF-REF-0010-A`, `WF-REF-0090-A`
 - **opérations** : `setCostCategoryActivation`, `setCostTypeActivation`, `setCalendarActivation`,
   `listCostCategories`, `listCostTypes`, `listCalendars`, `updateResourceRole`
-- **issue** :
+- **issue** : 5726
 
 **En tant que** manager, **je veux** que le référentiel refuse de désactiver ce que des rôles actifs
 emploient encore, **afin qu'**aucun rôle proposé à la saisie ne crée de ligne sur une catégorie ou
@@ -727,7 +727,7 @@ actifs : la règle juge la désactivation, non l'état. La garde de la modificat
 - **statut** : à faire
 - **exigences** : `WF-PRJ-0010-A`, `WF-PRJ-0040-A`
 - **opérations** : `updateProject`, `getProject`
-- **issue** :
+- **issue** : 5727
 
 **En tant que** chef de projet, **je veux** que le code d'un projet En cours se corrige sans pouvoir
 s'effacer, et que le taux d'inflation attende la fin d'un marquage en file, **afin que** l'import des
@@ -763,7 +763,7 @@ l'auteur du 2026-12-04, écrite dans la conception). Test jumeau de
 - **exigences** : aucune — des critères propres à l'US ; ses tests citent `[US-4120]`
 - **opérations** : `markRevision`, `abandonRevision`, `designateReferenceRevision`,
   `createRevision`, `updateProject`
-- **issue** :
+- **issue** : 5724
 
 **En tant que** chef de projet, **je veux** qu'une écriture que la base a interrompue pour dénouer
 un interblocage me dise de réessayer, **afin de** ne pas lire une erreur inattendue quand deux
@@ -802,7 +802,7 @@ propre. L'ordre des verrous d'un devis propre, qu'EP-30 tient (US-3090/L3).
 - **statut** : à faire
 - **exigences** : `WF-IND-0130-A`
 - **opérations** : `getIndexHistory`, `getProjectIndicators`
-- **issue** :
+- **issue** : 5728
 
 **En tant que** chef de projet, **je veux** lire les seuils sur l'évolution des indices d'un projet
 en alerte, et un dernier point nommé juste, **afin de** voir de combien mes indices sont sous le
@@ -833,7 +833,7 @@ indicateurs : `named.get(history)` ignore la révision affichée, que `nameOf` s
 - **exigences** : `WF-ARC-0010-A`, `WF-DAT-0100-A`
 - **opérations** : aucune ne change de forme ; `listNodes` et `compareRevisions` pour le test de
   l'arrondi
-- **issue** :
+- **issue** : 5729
 
 **En tant que** développeur, **je veux** que le calendrier des mois, les conditions de qualité et le
 centime n'aient qu'une définition dans le noyau, **afin que** `make implementations` tienne
