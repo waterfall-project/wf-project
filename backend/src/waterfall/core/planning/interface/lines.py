@@ -235,14 +235,24 @@ def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> 
     the main structure alone says what the revision holds of them.
     """
     rows = session.execute(
-        select(Node.lineage_id, Node.id).where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.kind == LINE,
-            holds_its_lineages(Node.structure_id, project_id, revision_id),
-        )
+        select(Node.lineage_id, Node.id).where(*_line_criteria(project_id, revision_id, "main"))
     )
     return dict(rows.all())
+
+
+def _line_criteria(
+    project_id: UUID, revision_id: UUID, held: LinesHeld
+) -> list[ColumnElement[bool]]:
+    """Give the criteria of the lines of a revision that ``held`` says, written once.
+
+    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by.
+    """
+    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    if held == "main":
+        criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
+    elif held == "bases":
+        criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
+    return criteria
 
 
 def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subquery:
@@ -256,14 +266,9 @@ def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subqu
     subproject, the lines of the bases (``bases``). Listed in the process, the lines of a revision,
     the own estimates of the risks whole, cost these writes most of their time (US-3070/L6, #5522).
     """
-    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
-    if held == "main":
-        criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
-    elif held == "bases":
-        criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
     return (
         select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
-        .where(*criteria)
+        .where(*_line_criteria(project_id, revision_id, held))
         .subquery()
     )
 
