@@ -1,5 +1,5 @@
 {
-  "summary": "Les calendriers de l'installation lus avec les désactivés (include_inactive), chacun avec la commande qui change son état : la semaine standard, par défaut, que la désactivation ne peut atteindre tant qu'un autre n'a pas été désigné, la semaine de quatre jours du monteur câbleur, sa désignation par défaut disponible, et la semaine de trente-neuf heures, quatre jours de huit heures et un de sept, désactivée, celle de l'automaticien, qui se réactive, sa désignation indisponible faute de calendar_active (WF-REF-0110, WF-REF-0120, WF-REF-0150, WF-IHM-0090).",
+  "summary": "Les calendriers de l'installation lus avec les désactivés (include_inactive), chacun avec la commande qui change son état : la semaine standard, par défaut, que la désactivation ne peut atteindre tant qu'un autre n'a pas été désigné ni tant que des rôles actifs la portent, la semaine de quatre jours du monteur câbleur, que ce rôle actif garde de la désactivation, sa désignation par défaut disponible, et la semaine de trente-neuf heures, quatre jours de huit heures et un de sept, désactivée, celle de l'automaticien, qui se réactive, sa désignation indisponible faute de calendar_active (WF-REF-0010, WF-REF-0110, WF-REF-0120, WF-REF-0150, WF-IHM-0090).",
   "value": {
     "items": [
       {
@@ -19,8 +19,10 @@
         "available_commands": [
           {
             "command": "deactivate",
-            "is_available": true,
-            "missing_conditions": []
+            "is_available": false,
+            "missing_conditions": [
+              "calendar_without_active_role"
+            ]
           },
           {
             "command": "set_default",
@@ -107,7 +109,8 @@
             "command": "deactivate",
             "is_available": false,
             "missing_conditions": [
-              "calendar_not_default"
+              "calendar_not_default",
+              "calendar_without_active_role"
             ]
           }
         ],

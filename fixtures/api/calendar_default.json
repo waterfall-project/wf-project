@@ -1,5 +1,5 @@
 {
-  "summary": "La semaine de quatre jours désignée aujourd'hui calendrier par défaut : la désignation est retirée à la semaine standard, que la liste relue montre désactivable ; par défaut, elle-même ne se désactive plus tant qu'un autre n'a pas été désigné (WF-REF-0120).",
+  "summary": "La semaine de quatre jours désignée aujourd'hui calendrier par défaut : la désignation est retirée à la semaine standard, que ses rôles actifs gardent encore de la désactivation ; par défaut, elle-même ne se désactive plus tant qu'un autre n'a pas été désigné, ni tant que le monteur câbleur la porte (WF-REF-0010, WF-REF-0120).",
   "value": {
     "calendar_id": "01926f3a-7c00-7000-8000-000000000482",
     "label": "Semaine de quatre jours",
@@ -19,7 +19,8 @@
         "command": "deactivate",
         "is_available": false,
         "missing_conditions": [
-          "calendar_not_default"
+          "calendar_not_default",
+          "calendar_without_active_role"
         ]
       }
     ],

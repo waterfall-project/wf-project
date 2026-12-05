@@ -535,7 +535,7 @@ conception dit ce qu'elle devient.
 
 ## US-4060 — Le débours unitaire d'une ligne hors main-d'œuvre est projeté au changement d'année de référence, et l'année de référence est celle du jour de l'installation
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0060-A`, `WF-REV-0080-A`
 - **opérations** : `createRevision`, `applyImport`, `mergeCostStructure`, `listNodes`,
   `compareRevisions`

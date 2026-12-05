@@ -1,0 +1,8 @@
+{
+  "summary": "Le marquage de la révision en cours du témoin, demandé à l'instant où une autre session désigne la référence : la base interrompt l'une des deux écritures pour dénouer leur interblocage, et celle-ci est refusée sans paramètre — aucun composant n'est en panne ; rien n'est écrit, le service ne rejoue rien, et la même requête, renvoyée, aboutit (US-4120).",
+  "value": {
+    "code": "WRITE_INTERRUPTED",
+    "status": 503,
+    "correlation_id": "01926f3a-7c00-7000-8000-288c881bed65"
+  }
+}

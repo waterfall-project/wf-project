@@ -216,9 +216,17 @@
       probability can no longer be modified from In progress onwards (WF-PRJ-0090): the
       `update_win_probability` command states it in advance, and a value sent regardless is
       refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
-      `project_before_in_progress`; the inflation rate can be modified at any time and affects
-      no marked revision (WF-PRJ-0040). Both are ratios from `0` to `1`, outside of which the
-      value is refused per field (422, `VALUE_OUT_OF_RANGE`), kept at four decimals, a fifth
+      `project_before_in_progress`. The project code is corrected at any time, but no longer
+      cleared from In progress onwards: `code` null sent to such a project is refused the same
+      way, `project_before_in_progress` (WF-PRJ-0010; US-4110, #3989). The inflation rate can be
+      modified at any time and affects no marked revision (WF-PRJ-0040), except while a background
+      task writes to its current revision or freezes it — a marking, the application of an
+      import, a merge, an occurrence —: a rate that differs from the project's, which would reprice
+      the current revision under the task, is then refused with 409 `STATE_FORBIDS_OPERATION`,
+      `no_background_task_running`, read under the lock of the project, and the same request
+      goes through once the task has ended; the other fields remain modifiable, and the rate sent
+      unchanged is not refused (WF-ARC-0100; US-4110, BPR-08). The win probability and the
+      inflation rate are ratios from `0` to `1`, outside of which the value is refused per field (422, `VALUE_OUT_OF_RANGE`), kept at four decimals, a fifth
       significant one being refused rather than rounded (`ProjectRatio`; #2305).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
@@ -259,14 +267,22 @@
           the form shows at the field; or an unavailable command, `STATE_FORBIDS_OPERATION`,
           `params.missing_condition` naming it: `project_before_in_progress` for
           `/win_probability` sent to a project that has reached In progress, frozen as its
-          `update_win_probability` command stated in advance (WF-PRJ-0090, WF-IHM-0090);
-          `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is written.
+          `update_win_probability` command stated in advance (WF-PRJ-0090, WF-IHM-0090), and for
+          `code` null sent to such a project, whose code is corrected but no longer cleared — no
+          command states it in advance (WF-PRJ-0010; US-4110, #3989);
+          `no_background_task_running` for an `/inflation_rate` that differs from the project's
+          while a background task targets it, a passing refusal (WF-PRJ-0040, WF-ARC-0100;
+          US-4110); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is
+          written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               code_taken: { $ref: ../../../fixtures/api/project_code_taken.json }
               win_probability_frozen: { $ref: ../../../fixtures/api/project_win_probability_frozen.json }
+              code_cleared: { $ref: ../../../fixtures/api/project_code_cleared_in_progress.json }
+              inflation_rate_during_task:
+                $ref: ../../../fixtures/api/project_inflation_rate_background_task.json
               terminal: { $ref: ../../../fixtures/api/project_update_terminal.json }
       '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
       '422':

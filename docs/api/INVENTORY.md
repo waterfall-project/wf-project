@@ -103,8 +103,8 @@ Le contrat cite **196 des 224 exigences** de la spécification.
 | PATCH | `/reference/org-nodes/{org_node_id}` | Modify an organisation node | WF-REF-0070, WF-REF-0080, WF-REF-0130 |
 | PUT | `/reference/org-nodes/{org_node_id}/activation` | Deactivate or reactivate a node | WF-ADM-0100, WF-REF-0010, WF-REF-0080 |
 | GET | `/reference/resource-roles` | Resource roles | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-DEV-0020, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0080, WF-REF-0090, WF-REF-0100, WF-REF-0150 |
-| POST | `/reference/resource-roles` | Create a resource role | WF-REF-0030, WF-REF-0040, WF-REF-0080, WF-REF-0090, WF-REF-0100 |
-| PATCH | `/reference/resource-roles/{resource_role_id}` | Modify a resource role | WF-REF-0030, WF-REF-0040, WF-REF-0080, WF-REF-0090, WF-REF-0100, WF-REF-0130 |
+| POST | `/reference/resource-roles` | Create a resource role | WF-REF-0010, WF-REF-0030, WF-REF-0040, WF-REF-0080, WF-REF-0090, WF-REF-0100 |
+| PATCH | `/reference/resource-roles/{resource_role_id}` | Modify a resource role | WF-REF-0010, WF-REF-0030, WF-REF-0040, WF-REF-0080, WF-REF-0090, WF-REF-0100, WF-REF-0130 |
 | PUT | `/reference/resource-roles/{resource_role_id}/activation` | Deactivate or reactivate a resource role | WF-ADM-0100, WF-REF-0010, WF-REF-0020, WF-REF-0080 |
 | GET | `/reference/duration-units` | Conversion constants of the duration units | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-PLA-0160 |
 | PUT | `/reference/duration-units` | Set the conversion constants of the duration units | WF-ADM-0100, WF-PLA-0160, WF-REF-0130 |
@@ -136,7 +136,7 @@ Le contrat cite **196 des 224 exigences** de la spécification.
 | GET | `/projects` | Projects | WF-ADM-0110, WF-IHM-0120, WF-IHM-0130, WF-PRJ-0060, WF-PTF-0030 |
 | POST | `/projects` | Create a project | WF-CYC-0010, WF-CYC-0120, WF-PRJ-0060 |
 | GET | `/projects/{project_id}` | A project | WF-ADM-0110, WF-CYC-0010, WF-PRJ-0010, WF-PRJ-0080 |
-| PATCH | `/projects/{project_id}` | Edit the settings of a project | WF-ADM-0110, WF-CYC-0100, WF-PRJ-0040, WF-PRJ-0060, WF-PRJ-0080, WF-PRJ-0090 |
+| PATCH | `/projects/{project_id}` | Edit the settings of a project | WF-ADM-0110, WF-ARC-0100, WF-CYC-0100, WF-PRJ-0010, WF-PRJ-0040, WF-PRJ-0060, WF-PRJ-0080, WF-PRJ-0090 |
 | GET | `/projects/{project_id}/state-transitions` | Dated history of the states | WF-CYC-0090, WF-CYC-0130, WF-PTF-0050 |
 | GET | `/projects/{project_id}/next-state` | Next state, trigger and remaining conditions | WF-CYC-0020, WF-CYC-0030, WF-CYC-0050, WF-CYC-0060, WF-PRJ-0010 |
 | POST | `/projects/{project_id}/exit` | Manual exit from the lifecycle | WF-ARC-0090, WF-CYC-0060, WF-CYC-0080, WF-CYC-0090, WF-CYC-0130, WF-IHM-0110, WF-IND-0010, WF-PRJ-0060, WF-REV-0020, WF-SEC-0030 |
@@ -161,7 +161,7 @@ Le contrat cite **196 des 224 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects/{project_id}/revisions` | Revision history | WF-IHM-0020, WF-REV-0070, WF-REV-0090 |
-| POST | `/projects/{project_id}/revisions` | Open the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-PLA-0170, WF-REV-0010, WF-REV-0050, WF-REV-0060, WF-REV-0090, WF-REV-0100, WF-RIS-0060 |
+| POST | `/projects/{project_id}/revisions` | Open the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-PLA-0170, WF-REV-0010, WF-REV-0050, WF-REV-0060, WF-REV-0080, WF-REV-0090, WF-REV-0100, WF-RIS-0060 |
 | GET | `/projects/{project_id}/revisions/{revision_id}` | A revision and its snapshot | WF-REV-0030, WF-REV-0090 |
 | DELETE | `/projects/{project_id}/revisions/{revision_id}` | Abandon the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-IHM-0110, WF-REV-0010, WF-RIS-0020, WF-RIS-0060 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/mark` | Mark the revision | WF-ARC-0090, WF-DAT-0040, WF-DEV-0010, WF-IHM-0080, WF-REV-0020, WF-SEC-0030 |
@@ -253,10 +253,10 @@ Le contrat cite **196 des 224 exigences** de la spécification.
 | PUT | `/chunked-uploads/{chunked_upload_id}/parts/{part_number}` | Upload a chunk | WF-ADM-0160 |
 | POST | `/chunked-uploads/{chunked_upload_id}/completion` | Complete the chunked upload | WF-ADM-0160 |
 | GET | `/projects/{project_id}/imports` | Imports of the project | WF-ARC-0100, WF-DAT-0080, WF-INTF-0080 |
-| POST | `/projects/{project_id}/imports` | Open an import and start its analysis | WF-ARC-0090, WF-ARC-0100, WF-CRE-0020, WF-CRE-0050, WF-DAT-0120, WF-INTF-0040, WF-INTF-0070, WF-INTF-0080, WF-INTF-0090, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0150, WF-PLA-0170, WF-PRJ-0050, WF-REF-0190, WF-RIS-0010 |
+| POST | `/projects/{project_id}/imports` | Open an import and start its analysis | WF-ARC-0090, WF-ARC-0100, WF-CRE-0020, WF-CRE-0050, WF-DAT-0120, WF-INTF-0040, WF-INTF-0070, WF-INTF-0080, WF-INTF-0090, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0150, WF-PLA-0170, WF-PRJ-0050, WF-REF-0190, WF-REV-0060, WF-RIS-0010 |
 | GET | `/projects/{project_id}/imports/{import_id}` | Report of an import | WF-ARC-0110, WF-CRE-0020, WF-DAT-0080, WF-IHM-0090, WF-INTF-0040, WF-INTF-0080, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0160, WF-REF-0190 |
 | DELETE | `/projects/{project_id}/imports/{import_id}` | Abandon an import | WF-ARC-0100, WF-DAT-0080, WF-DAT-0120, WF-INTF-0080 |
-| POST | `/projects/{project_id}/imports/{import_id}/apply` | Apply an import | WF-ARC-0100, WF-CRE-0030, WF-DAT-0110, WF-INTF-0080, WF-INTF-0100, WF-INTF-0140, WF-REF-0190 |
+| POST | `/projects/{project_id}/imports/{import_id}/apply` | Apply an import | WF-ARC-0100, WF-CRE-0030, WF-DAT-0100, WF-DAT-0110, WF-INTF-0080, WF-INTF-0100, WF-INTF-0140, WF-REF-0190 |
 | PUT | `/projects/{project_id}/imports/{import_id}/duration-rule` | Set the duration rule of an import in calendar gap, and analyse it again | WF-ARC-0100, WF-INTF-0040, WF-INTF-0080, WF-PLA-0160 |
 | POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120, WF-PRJ-0050 |
 

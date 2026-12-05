@@ -194,7 +194,12 @@ CommandCondition:
     background task that writes to the current revision or freezes it — marking, merge,
     occurrence, application of an import —, it is also the entry of the work breakdown
     (`ProjectCommand.update_work_breakdown`), which removes the attachment of the tasks of the
-    current revision (WF-PLA-0170); `setWorkBreakdown` names it in its 409 (EP-14/L42s); these
+    current revision (WF-PLA-0170); `setWorkBreakdown` names it in its 409 (EP-14/L42s); it is the
+    change of the inflation rate of the project (`inflation_rate` of `updateProject` other than the
+    project's), which would reprice the current revision under the task — a marking would freeze
+    amounts its author has not seen —, the other fields of the project remaining modifiable: no
+    command states it in advance, and `updateProject` names it in its 409 (WF-PRJ-0040,
+    WF-ARC-0100; US-4110); these
     are also the three exits from the lifecycle (`complete`, `lose`, `abandon`), whose fate
     would mark or abandon the current revision (WF-CYC-0090) — the marking that an exit has
     launched included (`exitProject`, US-0701/L9). A project without a current revision has one
@@ -251,7 +256,20 @@ CommandCondition:
     hourly rates (WF-REF-0030, WF-REF-0050, #577), `cost_category_without_role` when a resource
     role, active or deactivated, is attached to it (WF-REF-0040); `updateCostCategory` names in
     its 409 the first one missing, in this order, and for the last one the roles at issue
-    (`params.resource_roles`). `active_provision_category` is missing for the declaration of a
+    (`params.resource_roles`). Three depend on the active resource roles, and the object names
+    them for its deactivation (`deactivate`): `cost_category_without_active_role` is missing for
+    the deactivation of a cost category that an active resource role carries,
+    `cost_type_without_active_role` for that of a cost type one of whose categories an active role
+    carries — none of its categories is then deactivated —, and `calendar_without_active_role` for
+    that of a calendar that an active role carries: "The deactivation of a cost category or a
+    calendar that active resource roles carry is refused, naming them, as is that of a cost type
+    one of whose categories is in this case" (WF-REF-0010; US-4100, #3985). A deactivated role does
+    not count, unlike `cost_category_without_role` and `cost_type_without_role`, which count every
+    role for the change of kind: each name keeps one meaning. The deactivation becomes available
+    once each role is deactivated or attached to another category or calendar;
+    `setCostCategoryActivation`, `setCostTypeActivation` and `setCalendarActivation` name it in
+    their 409, with the active roles at issue (`params.resource_roles`), and a calendar names it
+    after `calendar_not_default`. `active_provision_category` is missing for the declaration of a
     risk, and for the return of a dismissed risk to the identified state, when no active cost
     category is of the risk provision type (WF-RIS-0010; EP-14/L42p, #579) — an active category
     always is so under an active cost type (WF-REF-0010, C-291): the entry of the risks
@@ -350,7 +368,10 @@ CommandCondition:
     `project_before_in_progress` is missing for the modification of the win probability
     (`ProjectCommand.update_win_probability`) of a project that has reached In progress, or a
     terminal state: it is modifiable only in the Created and Pricing states (WF-PRJ-0090); sent
-    regardless of the command, `updateProject` names it in its 409. It is also missing for the
+    regardless of the command, `updateProject` names it in its 409. It is likewise missing for the
+    clearing of the project code (`code` null) of a project that has reached In progress: the code
+    is corrected from then on, never cleared (WF-PRJ-0010; US-4110, #3989); no command states it in
+    advance, and `updateProject` names it in its 409. It is also missing for the
     entry of the estimate of the main structure (`StructureCommand.edit_estimate`) from In
     progress onwards, the estimate grid remaining readable, and `project_in_progress` for that
     of its remaining to commit (`StructureCommand.edit_remaining`) outside the In progress
@@ -488,6 +509,9 @@ CommandCondition:
     - cost_category_unused
     - cost_category_unrated
     - cost_category_without_role
+    - cost_type_without_active_role
+    - cost_category_without_active_role
+    - calendar_without_active_role
     - last_administrator
     - backup_verified
     - no_backup_running

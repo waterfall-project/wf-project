@@ -313,7 +313,8 @@ def test_every_threshold_and_delay_of_the_examples_lies_within_its_range() -> No
             assert ZERO < Decimal(threshold) < ONE, (path.name, key)
         if "max_weeks_between_reviews" in value:
             assert FEWEST <= value["max_weeks_between_reviews"] <= MOST_WEEKS, path.name
-    assert len(found) == 6, found
+    # Three readings of the indices — the witness, a subproject, and no current revision (US-4130).
+    assert len(found) == 7, found
 
 
 @pytest.mark.parametrize(

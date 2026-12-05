@@ -72,7 +72,16 @@
       when it differs from that of the copied revision, it is priced at the rates of the
       copied revision, projected by the inflation rate of the project up to its reference
       year, unless `apply_rate_update`, and the rate update is offered, never imposed
-      (WF-REV-0060, WF-REV-0010; #1764). The description received is kept on the current
+      (WF-REV-0060, WF-REV-0010; #1764). The unit disbursement of each non-labour line of each
+      structure carried over, bases of the differentials and own estimates of the risks included,
+      is projected likewise, by the inflation rate of the project up to the new reference year,
+      and rounded to the cent, a half going away from zero, so that the line keeps its
+      re-estimated amount but for that rounding (WF-REV-0060, WF-REV-0080; US-4060, #3983); a
+      provision line is not, nor the reference figures nor those of the previous remaining to
+      commit, and the budgeted amounts do not move. At an equal reference year, the disbursement
+      is taken over as it is. Every way that opens a revision does the same: an import
+      (`applyImport`), an entry of the risks or the occurrence of a risk, the merge on a project
+      without a current revision (`mergeCostStructure`). The description received is kept on the current
       revision, returned with it, and carried over at its marking
       (`RevisionCreate.description`, WF-REV-0090; #2171). The first revision of a Created
       project moves it to Pricing (WF-CYC-0020): the 201 returns the revision, and the screen
@@ -860,7 +869,11 @@
           (WF-PLA-0020, WF-PLA-0010). Or, without `fields`, a date that would take the duration
           of the project beyond fifteen years: `PROJECT_HORIZON_EXCEEDED`, `params.task` naming
           the task by its node and its label (WF-PLA-0150). Or an empty label
-          (`VALIDATION_FAILED`).
+          (`VALIDATION_FAILED`). Or a planning start date that would date a task so as to carry
+          the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, `fields` on `/planning_start_on` with `VALIDATION_FAILED`,
+          without a parameter, `params.tasks` naming the task by its project, its node and its
+          label; a structure without an estimate line is not refused (WF-DAT-0100; US-4050,
+          #4439). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1054,7 +1067,8 @@
       the project has no current revision, it first creates one" (WF-REV-0050): the merge is
       then requested on the differential of the last marked revision, which then carries the
       `merge_structure` command, and the same background task creates the current revision by
-      copying it (WF-REV-0010), priced at the kept rates, projected (WF-REV-0060), merges the
+      copying it (WF-REV-0010), priced at the kept rates, projected, its unit disbursements with
+      them (WF-REV-0060; US-4060), merges the
       copy of the differential into it and marks it; the marked revision is not modified. The
       task is a single operation: on failure, it leaves neither a current revision nor a
       merge, and the project remains without a current revision (#790). To price the revision
@@ -1672,7 +1686,11 @@
           of a line, `/estimate_line`, `FIELD_NOT_ACCEPTED` (`facet_missing`). Or, on a service
           that does not create the estimate lines yet — before EP-07 serves them —, a node of
           `kind` `estimate_line`: `/kind`, `FIELD_NOT_ACCEPTED`, without a parameter
-          (`kind_not_accepted`; #2490).
+          (`kind_not_accepted`; #2490). Or an estimate line created under a task whose dates
+          would carry its consumption year out of 2000 to 2100, the years it is kept in:
+          `VALIDATION_FAILED`, `fields` on `/parent_id` with `VALIDATION_FAILED`, without a
+          parameter, `params.tasks` naming the task by its project, its node and its label
+          (WF-DAT-0100; US-4050, #4439). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2035,7 +2053,12 @@
           #2490). Or `label`, `scheduling_mode` or `duration` sent null: `VALIDATION_FAILED` at
           its field. Or a body that sends the counter alone, which `minProperties` refuses:
           `VALIDATION_FAILED` without `fields`, there being no field to designate
-          (`update_empty`; #2490).
+          (`update_empty`; #2490). Or dates that would carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in:
+          `VALIDATION_FAILED`, `fields` on each field sent that dates the task, in the order
+          `/scheduling_mode`, `/duration`, `/start`, `/finish`, with `VALIDATION_FAILED`, without
+          a parameter, `params.tasks` naming the task by its project, its node and its label, as a
+          derived amount that overflows its column is refused (WF-DAT-0100; US-4050, #4439).
+          Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2045,6 +2068,8 @@
               update_empty: { $ref: ../../../fixtures/api/task_update_empty.json }
               date_computed: { $ref: ../../../fixtures/api/task_date_computed_refused.json }
               summary_date_refused: { $ref: ../../../fixtures/api/task_summary_date_refused.json }
+              consumption_year_out_of_range:
+                $ref: ../../../fixtures/api/task_consumption_year_out_of_range.json
               milestone_duration_refused:
                 $ref: ../../../fixtures/api/task_milestone_duration_refused.json
               horizon_exceeded: { $ref: ../../../fixtures/api/task_horizon_exceeded.json }
@@ -2157,7 +2182,12 @@
           reason `FIELD_NOT_ACCEPTED` on its field (`EstimateLineUpdate`; EP-14/L42s); or a
           line of a started or completed task moved out of a subproject that has received actual
           costs: `fields` on `/subproject_id`, reason `SUBPROJECT_HAS_ACTUAL_COSTS`,
-          `params.subproject` naming that subproject (WF-PRJ-0050).
+          `params.subproject` naming that subproject (WF-PRJ-0050). Or a role whose calendar
+          would carry the consumption year of the line out of 2000 to 2100, the years it is kept
+          in: `VALIDATION_FAILED`, `fields` on `/resource_role_id` with `VALIDATION_FAILED`,
+          without a parameter — without `fields` when the request does not send the role —,
+          `params.tasks` naming the task of the line by its project, its node and its label
+          (WF-DAT-0100; US-4050, #4439). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2169,6 +2199,7 @@
               without_hours: { $ref: ../../../fixtures/api/estimate_line_without_hours.json }
               field_not_accepted: { $ref: ../../../fixtures/api/estimate_line_field_not_accepted.json }
               provision_reserved: { $ref: ../../../fixtures/api/estimate_line_provision_reserved.json }
+              hours_too_precise: { $ref: ../../../fixtures/api/estimate_line_hours_too_precise.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -2629,7 +2660,11 @@
           line, which goes under a task —: `fields` on `/parent_id`, `UNKNOWN_TASK`, without a
           parameter (`parent_unknown`); or a parent that is one of the moved nodes or one of
           their subordinates, the hierarchy then looping: `fields` on `/parent_id`, `NODE_CYCLE`,
-          without a parameter (`node_cycle`; WF-PLA-0040, `NodeMove`; #2500).
+          without a parameter (`node_cycle`; WF-PLA-0040, `NodeMove`; #2500). Or a move that
+          would date a task so as to carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in — a line moved under a task so dated, or a
+          task moved with its lines —: `VALIDATION_FAILED`, `fields` on `/parent_id` with
+          `VALIDATION_FAILED`, without a parameter, `params.tasks` naming the task by its project,
+          its node and its label (WF-DAT-0100; US-4050, #4439). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2845,7 +2880,11 @@
           line it writes, that row, counted from zero like `PasteRejection.row` (`row`): two
           tasks created with one label are told apart by it (`Problem.params`; WF-PLA-0150-A,
           #2606, #3624); nothing is written, the counter of the structure as it was. Or another
-          rule refused, as the common response `UnprocessableEntity` says.
+          rule refused, as the common response `UnprocessableEntity` says. Or a block that would
+          date a task so as to carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without
+          `fields` — the body carries the plan, not the cells —, `params.tasks` naming the task by
+          its project, its node and its label (WF-DAT-0100; US-4050, #4439); nothing is
+          written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
