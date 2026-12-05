@@ -217,6 +217,54 @@ def test_the_deactivation_misses_its_condition_while_active_roles_carry_the_obje
     assert deactivated["calendar_id"] not in {role["calendar_id"] for role in active}
 
 
+def _deactivation(entry: Entry, missing: list[str]) -> Entry:
+    """Return the command that changes the state of an object, missing the conditions given."""
+    if not entry["is_active"]:
+        return {"command": "reactivate", "is_available": True, "missing_conditions": []}
+    return {"command": "deactivate", "is_available": not missing, "missing_conditions": missing}
+
+
+@pytest.mark.story("US-4100")
+def test_every_listed_object_that_an_active_role_carries_lists_its_deactivation_unavailable() -> (
+    None
+):
+    active = [role for role in _roles() if role["is_active"]]
+    carried = {role["cost_category_id"] for role in active}
+    categories = [
+        *fixture("volume/cost_categories")["items"],
+        *(fixture(n) for n in ("cost_category_created", "cost_category_updated")),
+        fixture("cost_category_deactivated"),
+    ]
+    for category in categories:
+        held = category["cost_category_id"] in carried
+        missing = ["cost_category_without_active_role"] if held else []
+        assert category["available_commands"][0] == _deactivation(category, missing)
+    natures = {c["cost_type_id"] for c in categories if c["cost_category_id"] in carried}
+    assert natures == {universe(461)}
+    for nature in [
+        *fixture("cost_types")["items"],
+        *fixture("cost_types_with_inactive")["items"],
+        *(fixture(n) for n in ("cost_type_created", "cost_type_updated", "cost_type_deactivated")),
+    ]:
+        missing = ["cost_type_without_active_role"] if nature["cost_type_id"] in natures else []
+        assert nature["available_commands"][0] == _deactivation(nature, missing), nature["code"]
+    calendars = {role["calendar_id"] for role in active}
+    for calendar in [
+        *fixture("calendars_with_inactive")["items"],
+        *(fixture(n) for n in ("calendar_created", "calendar_updated", "calendar_default")),
+        fixture("calendar_deactivated"),
+    ]:
+        missing = [
+            condition
+            for condition, held in (
+                ("calendar_not_default", calendar["is_default"]),
+                ("calendar_without_active_role", calendar["calendar_id"] in calendars),
+            )
+            if held
+        ]
+        assert calendar["available_commands"][0] == _deactivation(calendar, missing)
+
+
 @pytest.mark.story("US-4110")
 def test_update_project_refuses_the_code_cleared_from_in_progress() -> None:
     said = _answer("updateProject", "409")
