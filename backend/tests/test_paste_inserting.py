@@ -218,6 +218,22 @@ def test_a_row_refused_in_inserting_is_not_created_and_the_others_are(tree: Tree
     assert tree.node(works["node_id"])["task"]["label"] == "Travaux"
 
 
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_dates_of_a_task_inserted_are_refused_as_those_of_an_automatic_task(
+    tree: Tree,
+) -> None:
+    # In inserting the row creates its task, automatic unless the row says otherwise: a date in the
+    # text is refused whether or not a task holds it (US-3980, #5750 leaves insertion as it was).
+    study = tree.made("Étude")
+    shown = [{"column": column, "header": header} for column, header in PLANNING[:1]]
+    shown += [{"column": "start", "header": "Début"}, {"column": "finish", "header": "Fin"}]
+    rows = [["Nom", "Début", "Fin"], ["Essais", "04/11/2026", "05/11/2026"], ["Recette", "", ""]]
+    plan = plan_of(tree, study, rows, shown_columns=shown)
+    assert (plan["accepted"], plan["created"]) == (1, 1)
+    assert reasons(plan) == [(1, "start", "COMPUTED_VALUE"), (1, "finish", "COMPUTED_VALUE")]
+
+
 @pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_paste_in_inserting_is_one_entry_undone_and_redone_whole(tree: Tree, who: Person) -> None:
     # « Un collage en insérant est une seule entrée de l'historique : son annulation supprime les

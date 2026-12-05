@@ -103,7 +103,12 @@ from waterfall.core.planning.interface.nodes import (
     traced,
     traced_creation,
 )
-from waterfall.core.planning.paste_cells import CellFault, items_by_label, read_cell
+from waterfall.core.planning.paste_cells import (
+    CellFault,
+    items_by_label,
+    read_cell,
+    without_unchanged_computed,
+)
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
@@ -484,6 +489,7 @@ def _judged(board: _Board, row: PastedRow) -> RowJudged:
     if task is None:
         return _judged_line(board, row)
     sent, refusals = _cells(board, row)
+    sent = without_unchanged_computed(ground.tree, row.node_id, sent)
     entry = _entry(sent) if sent else None
     judged = None
     if entry is not None:
@@ -929,7 +935,7 @@ def apply_paste(
                 language=language,
                 aliases=aliases(),
             )
-            judged = _rejudged(board, rows, refused)
+            judged = [each for each in _rejudged(board, rows, refused) if each[1].writes]
             _some(judged, refused)
             node_ids = tuple(each.node_id for each, _ in judged)
             touched = touched_by(judged)

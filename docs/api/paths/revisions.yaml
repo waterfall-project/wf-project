@@ -2693,6 +2693,14 @@
       structure, a line of a completed task, which accepts no field, refuses every non-empty
       cell with `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to
       `task_not_completed`, and is not written (`PasteRejection`, WF-RAE-0040; F-01, #1766).
+      In replacing, a non-empty cell on a column computed for its line — the dates of an
+      automatic task, the mode, the duration and the dates of a summary — is refused with its
+      motive (`COMPUTED_VALUE`, `SUMMARY_TASK_DERIVED`) when its value changes: unchanged, it
+      is skipped, neither refused nor written, and its line is not refused for it, so that the
+      lines copied from a grid are pasted back on the same lines as they are (US-3980). A date
+      is compared as the grid shows it, to its day, and a duration with its unit; in inserting,
+      the line does not exist and its cells are all judged. Only the paste does so: the writes
+      of a task refuse a computed value, sent unchanged too.
       On a differential, a block that covers nodes that the differential removes, returned in
       their place read-only (`NodeDifference`), skips these nodes and fills the following
       ones, without refusal: each line of the block writes the next node that is not removed
@@ -2816,7 +2824,8 @@
       the nodes written, their ancestors and the totals, and the refusals of the preview, line
       by line, which the confirmation did not write, with those it adds by judging the
       accepted lines again against the reference data (`PasteApplied`, `PasteRejection`,
-      WF-IHM-0110): a partial success can be read from `rejected` not being empty. On a
+      WF-IHM-0110) — a cell of a computed column that says what its line holds is skipped
+      again, as at the preview, and a plan whose cells are all so writes nothing: a partial success can be read from `rejected` not being empty. On a
       differential, the nodes it removes, which the block
       covers, are skipped without refusal and are never written: the lines of the block write
       the following nodes, as the preview judged them (`PastePreview`, #1278); a plan whose
