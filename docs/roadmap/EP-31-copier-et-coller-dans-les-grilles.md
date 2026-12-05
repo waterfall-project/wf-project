@@ -189,6 +189,17 @@ Constats d'US-3960, tranchés par l'auteur le 2026-12-04 :
 - #5659 — la saisie refuse l'année 0000, comme le collage, et l'entrée rejoint le corpus commun
   `fixtures/entries.json` : US-3970/L1 #5578.
 
+Question d'US-3980, tranchée par l'auteur le 2026-12-05 :
+
+- #5750 — une copie du planning porte des cellules calculées pour leur ligne (dates d'une tâche
+  automatique, mode, durée et dates d'une récapitulative), que le collage refuse même inchangées :
+  l'aller-retour d'US-3980 échoue. Le collage en remplaçant saute une telle cellule quand sa valeur
+  relue, à la précision de ce que la grille affiche, est celle que le nœud porte, et la refuse
+  quand elle change ; dans la couche du collage seulement, les écritures directes ne changent pas.
+  Écartés : vider ces cellules à la copie, contre « les colonnes affichées » de WF-IHM-0180 ;
+  accepter le refus, que presque toute sélection d'un planning rencontrerait. US-3980 #5571, qui
+  gagne une part du service et amende le critère d'US-3950 et le contrat.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
