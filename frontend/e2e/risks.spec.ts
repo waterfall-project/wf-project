@@ -21,12 +21,6 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const RISKS = `/projects/${PROJECT}/revisions/${REVISION}/risks`;
 const CABLING = "01926f3a-7c00-7000-8000-000000000751";
 
-// The witness the service serves merges the occurrence of 752 into the first level of 102 under
-// drawn identifiers: the report shows no « Modifié » line, and its provision falls into the
-// paragraph. US-3150/L1 (#4614) lifts the gap, US-3140 the provision line; this guard goes then.
-const WITNESS_MERGED =
-  "the service serves the occurrence of 752 merged apart from the fake back (US-3150/L1, #4614; the provision line, US-3140)";
-
 /** What the card of the matrix takes of its width around the figure: its padding and its border. */
 const CARD_FRAME = 42;
 
@@ -345,7 +339,7 @@ test("shows the report of the occurrence in the marks before confirming, and aba
 }) => {
   test.skip(
     inService,
-    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`); and ${WITNESS_MERGED}`,
+    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`)`,
   );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });

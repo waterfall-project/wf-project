@@ -268,11 +268,13 @@ describe("« Déclarer survenu »", () => {
     // The report as the server read it: added, modified and removed, in the marks, and the amount.
     expect(form).toHaveTextContent(/500\s000,00 de provision en moins/);
     const table = within(form).getByRole("table", { name: /écarts/i });
-    const markOf = (label: string) =>
-      within(within(table).getByRole("row", { name: new RegExp(label) })).getAllByRole("cell")[0];
-    expect(markOf("Diagnostic des défauts de câblage")).toHaveAccessibleName("Ajouté");
-    expect(markOf("Câblage des armoires")).toHaveAccessibleName("Modifié");
-    expect(markOf("Provision — Risque de reprise du câblage")).toHaveAccessibleName("Retiré");
+    const markOf = (label: RegExp) =>
+      within(within(table).getByRole("row", { name: label })).getAllByRole("cell")[0];
+    // The report of a merge (EP-30, [US-3150]): a task added, an estimate line modified, the
+    // provision line removed.
+    expect(markOf(/^Ajouté Tâche Reprise du câblage des armoires/)).toHaveAccessibleName("Ajouté");
+    expect(markOf(/Raccordement des borniers/)).toHaveAccessibleName("Modifié");
+    expect(markOf(/Provision — Risque de reprise du câblage/)).toHaveAccessibleName("Retiré");
     // The two signals of EP-08 are gone (#4133, #4134): the own estimate starting before the day of
     // the declaration, which the example still carries, is told nowhere.
     expect(within(form).queryByRole("note")).toBeNull();

@@ -39,7 +39,7 @@ const PREVIEW = `POST ${STRUCTURE_PATH}/nodes/paste-preview` as const;
 const APPLY = `POST ${STRUCTURE_PATH}/nodes/paste` as const;
 const NODES = `GET ${STRUCTURE_PATH}/nodes` as const;
 // The counter of the own estimate once the update is applied (`structure_rebased_risk`).
-const UPDATED = 5;
+const UPDATED = (example("structure_rebased_risk") as { lock_version: number }).lock_version;
 const STRUCTURE = {
   project_id: "01926f3a-7c00-7000-8000-000000000001",
   revision_id: "01926f3a-7c00-7000-8000-000000000102",

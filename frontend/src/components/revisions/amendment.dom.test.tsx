@@ -532,7 +532,7 @@ describe("the merge whose task fails for own estimates out of date [US-3140] [WF
     serve({
       [REPORT]: "structure_merge_report",
       [MERGE]: { example: "task_merge_queued", status: 202 },
-      [TASK]: ["task_mark_own_estimates_failed"],
+      [TASK]: ["task_merge_own_estimates_failed"],
     });
     open(merging());
     const form = await openMerge();
