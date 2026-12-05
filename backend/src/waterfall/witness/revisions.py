@@ -31,7 +31,7 @@ are written at their events (``witness.risks``, ``witness.amendments``): the 101
 declaration of the risks, its content entered in the amendment 1, whose merge marks it and makes it
 the reference — the designation of the offer 100 at the order received stays —; the 102, opened by a
 review, takes up the structures of the 101 under the identifiers the examples give them, and the
-nodes the occurrence of 752 grafts into it later are left out of its content; the amendment 2 is
+nodes the occurrence of 752 merges into it later are left out of its content; the amendment 2 is
 updated in it after the last write of its main structure, then entered. The revisions copied, the
 amendments opened and the risks declared bear the identifiers of the examples; whatever no example
 names is drawn in order (``drawn_in_order``), the same at every loading. The actual costs come
@@ -311,7 +311,7 @@ class _Walk:
         """Open a revision under the identifiers of the witness, then write its content.
 
         Its main structure, unless an amendment opened in it carries the rows the witness gives
-        it (the 101, US-2650/L1), the nodes the occurrence of a risk grafts later left out; then
+        it (the 101, US-2650/L1), the nodes the occurrence of a risk merges later left out; then
         the own estimate of each risk declared, as the revision gives it.
         """
         revision = self.revision(write)
@@ -320,7 +320,7 @@ class _Walk:
         load_revision(self.session, project_id, revision_id, act, imposed)
         self.current[project_id] = (revision_id, write.revision)
         if not self.structures.carries(write.revision):
-            self._fill(Filling(revision, act, left_out=self.risks.grafted()))
+            self._fill(Filling(revision, act, left_out=self.risks.merged()))
         made = self._made(project_id, act)
         for risk in self.risks.risks:
             if risk.risk_id in self.declared:
@@ -334,6 +334,16 @@ class _Walk:
             raise ValueError(message)
         return risks.RiskWrite(project_id, current, self.manager, act)
 
+    def _bring_up_to_date(self, project_id: UUID, act: Act) -> None:
+        """Update the own estimates out of date of the revision in progress, before its marking.
+
+        By the function of the update, without a report, as the merge of an amendment updates it
+        first (EP-30, "Le chargeur du témoin"): a revision without a risk declared has none.
+        """
+        if project_id in self.current and self.declared:
+            made = self._made(project_id, act)
+            risks.bring_all_up_to_date(self.session, self.risks, made, self.declared)
+
     def _risk(self, write: RiskDeclared | RiskReviewed | RiskOccurred, act: Act) -> None:
         """Declare, review or make occur a risk, by the project manager, at its instant."""
         made = self._made(self.project(write.project), act)
@@ -342,7 +352,7 @@ class _Walk:
                 risks.declare(self.session, self.risks, write, made)
                 self.declared.add(write.risk_id)
             case RiskReviewed():
-                risks.review(self.session, write, made)
+                risks.review(self.session, self.risks, write, made)
             case RiskOccurred():
                 number = made.revision[1]
                 tasks = [
@@ -369,6 +379,7 @@ class _Walk:
                 where = (project_id, revision_id)
                 amendments.open_amendment(self.session, row, where, self.lineages(), act)
             case AmendmentMerged():
+                self._bring_up_to_date(project_id, act)
                 amendments.merge_amendment(self.session, place, self._named(write), act)
                 self.current.pop(project_id, None)
                 return
@@ -416,6 +427,7 @@ class _Walk:
         if name != write.version_name:
             message = f"revision {write.revision} is marked {write.version_name}, not {name}"
             raise ValueError(message)
+        self._bring_up_to_date(revision.project_id.root, act)
         load_marking(self.session, revision.revision_id.root, name, revision.description, act)
 
     def _designate(self, write: DesignationAttempted, act: Act) -> None:

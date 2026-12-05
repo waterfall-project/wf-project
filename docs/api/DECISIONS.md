@@ -13084,16 +13084,21 @@ valeur gardée, aucun refus — avec la gravité du registre et sa provision rec
 entier mais en retard, la principale de la révision 104 ayant changé depuis le marquage, sa mise à
 jour offerte. Dans `structures`, 204 est entier et à jour, 206, celui d'un risque
 écarté, entier et en retard, 205, consommé, élagué ; dans `structures_amendments`, que la fusion de
-l'avenant 1 a marquée, les trois sont entiers et en retard. `structures_next_revision` montre la recomposition offerte (`recompose`) sur le devis propre élagué non
-consommé de la révision 104, 209, dont la saisie et la mise à jour manquent de `own_estimate_whole`, et
+l'avenant 1 a marquée, les trois sont entiers et en retard. `structures_next_revision` montre la
+recomposition offerte (`recompose`) sur le devis propre élagué non consommé de la révision 104,
+209, dont la saisie et la mise à jour manquent de `own_estimate_whole`, et
 `structure_update_own_start_read_only` le refus `FIELD_READ_ONLY` de sa date de début, renvoyée
-inchangée comprise. `own_estimate_whole` ne se dit que d'un devis propre non consommé : le devis propre
-consommé, élagué aussi, n'est pas jugé par ces deux conditions, sa mise à jour et sa recomposition étant
-refusées par `risk_not_occurred`.
-Le faux back sert `risk_estimate` à
-l'adresse de chaque devis propre que liste `structures` (`wftools.mock`, #4409). La survenance de
-751 (`risk_occurrence_report`) et le chargeur du témoin lisent encore le devis propre d'EP-08, que
-US-3080, US-3100 et US-3150 réécrivent.
+inchangée comprise. `own_estimate_whole` ne se dit que d'un devis propre non consommé : le devis
+propre consommé, élagué aussi, n'est pas jugé par ces deux conditions, sa mise à jour et sa
+recomposition étant refusées par `risk_not_occurred`.
+Le faux back sert `risk_estimate` à l'adresse de chaque devis propre que liste `structures`
+(`wftools.mock`, #4409). Depuis US-3150/L1 (#4614), le chargeur du témoin saisit les devis propres
+comme des différentiels — 751 ajoute, modifie et abandonne, 752 et 753 ajoutent seulement —, les
+met à jour sans compte rendu avant chaque marquage, fusion, réexamen et survenance, et rejoue la
+survenance de 752 par la fusion, sous les identifiants du témoin : les lectures du témoin chargé
+sont les exemples, compteurs compris, sans écart déclaré. `risk_occurrence_report` est le compte
+rendu de la fusion de ce que désigne le devis propre de 751 ; `task_merge_own_estimates_failed`
+est l'échec d'une fusion dont la mise à jour préalable garde une valeur (#4834).
 
 ### Les risques lus comme des différentiels : gravité et coût signés, tendance, survenance, marche (US-3080/L1, #4627 à #4631)
 

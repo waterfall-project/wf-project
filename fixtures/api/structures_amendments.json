@@ -34,7 +34,7 @@
           ]
         }
       ],
-      "lock_version": 11
+      "lock_version": 12
     },
     {
       "structure_id": "01926f3a-7c00-7000-8000-000000000212",
@@ -139,7 +139,7 @@
           ]
         }
       ],
-      "lock_version": 3
+      "lock_version": 6
     },
     {
       "structure_id": "01926f3a-7c00-7000-8000-000000000215",

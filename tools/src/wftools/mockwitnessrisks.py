@@ -121,7 +121,7 @@ REWORK = Risk(
     ),
     reference_provision_line=N.PROVISION,
     provision_line=N.PROVISION,
-    written=6,
+    written=11,
 )
 DELIVERY_DELAY = Risk(
     752,

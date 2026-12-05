@@ -205,8 +205,14 @@ def _stamp(act: Act) -> dict[str, object]:
     }
 
 
-def _parents_first(tasks: tuple[TaskLoad, ...]) -> list[TaskLoad]:
-    """Give the tasks with each parent before its children, in the order described otherwise."""
+def _parents_first(
+    tasks: tuple[TaskLoad, ...], held: Collection[UUID] = frozenset()
+) -> list[TaskLoad]:
+    """Give the tasks with each parent before its children, in the order described otherwise.
+
+    ``held`` the lineages of the tasks an additive load leaves in the structure, which a task
+    described may go under (EP-30, US-3150/L1).
+    """
     by_lineage = {each.lineage_id: each for each in tasks}
     depths: dict[UUID, int] = {}
 
@@ -219,6 +225,8 @@ def _parents_first(tasks: tuple[TaskLoad, ...]) -> list[TaskLoad]:
                 raise ParentageLoopError(current.lineage_id)
             chain.append(current)
             parent_id = current.parent_lineage_id
+            if parent_id in held and parent_id not in by_lineage:
+                parent_id = None
             if parent_id is not None and parent_id not in by_lineage:
                 raise ParentAbsentError(current.lineage_id, parent_id)
             current = None if parent_id is None else by_lineage[parent_id]
@@ -249,6 +257,8 @@ def _reconciled(session: Session, place: Place, load: TasksLoad, act: Act) -> No
         tree.nodes[node_id].rank += _ASIDE
     session.flush()
     ranks = _ranks(load.tasks)
+    # An additive load may add a task under one it leaves as it is: its parent, by its lineage.
+    nodes = {tree.nodes[each].lineage_id: each for each in others} | nodes
     if others:
         # Added after the siblings the load leaves as they are.
         last = _after(tree, others)
@@ -257,7 +267,8 @@ def _reconciled(session: Session, place: Place, load: TasksLoad, act: Act) -> No
             ranks[each.lineage_id] += last.get(parent, 0)
     created: list[dict[str, object]] = []
     task_rows: list[dict[str, object]] = []
-    for each in _parents_first(load.tasks):
+    held_lineages = {tree.nodes[each].lineage_id for each in others}
+    for each in _parents_first(load.tasks, held_lineages):
         parent = None if each.parent_lineage_id is None else nodes[each.parent_lineage_id]
         facet = {
             "label": each.label,
@@ -321,7 +332,8 @@ def _reconciled(session: Session, place: Place, load: TasksLoad, act: Act) -> No
 def _linked(session: Session, place: Place, load: TasksLoad) -> None:
     """Replace the links of the structure by those described, at identifiers derived from them.
 
-    An additive load replaces those of the tasks described alone.
+    An additive load replaces those of the tasks described alone, which may follow a task it leaves
+    as it is (US-3150/L1).
     """
     nodes = {each.lineage_id: each.node_id for each in load.tasks}
     criteria = [
@@ -330,6 +342,8 @@ def _linked(session: Session, place: Place, load: TasksLoad) -> None:
     ]
     if load.additive:
         criteria.append(TaskLink.successor_id.in_(list(nodes.values())))
+        tree = read_tree(session, place.project_id, place.structure_id)
+        nodes = {tree.nodes[each].lineage_id: each for each in tree.tasks} | nodes
     session.execute(delete(TaskLink).where(*criteria).execution_options(synchronize_session=False))
     rows = [
         {

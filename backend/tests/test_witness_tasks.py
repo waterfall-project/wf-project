@@ -31,7 +31,7 @@ from projects_support import PROJECTS
 from sqlalchemy import select
 from test_witness import load
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
-from witness_support import DELAY, PRJ_001, example, occurred_apart, read
+from witness_support import PRJ_001, example, read
 
 from waterfall.core.planning.interface import (
     LinkLoad,
@@ -100,15 +100,10 @@ def described() -> dict[str, Any]:
 def file_tasks(revision: int) -> list[dict[str, Any]]:
     """Give the tasks the file describes for a revision, in the order of the plan.
 
-    Those it gives the occurrence of 752 in the 102 left out, the declared deviation of US-3070/L3
-    that US-3150/L1 (#4614) lifts (``occurred_apart``).
+    Those the occurrence of 752 merged into the 102 included, which the loader replays under the
+    identifiers and the lineages of the file (US-3150/L1).
     """
-    apart = occurred_apart()
-    return [
-        task
-        for task in described()["tasks"]
-        if task["revision"] == revision and task["lineage_id"] not in apart
-    ]
+    return [task for task in described()["tasks"] if task["revision"] == revision]
 
 
 def structure_of(session: Session, revision: UUID) -> UUID:
@@ -122,18 +117,14 @@ def structure_of(session: Session, revision: UUID) -> UUID:
     return found
 
 
-def rows(
-    session: Session, revision: UUID, *, occurred: bool = False
-) -> dict[UUID, tuple[Node, Task]]:
+def rows(session: Session, revision: UUID) -> dict[UUID, tuple[Node, Task]]:
     """Give the lineage of each task of the main structure of a revision with its node and facet.
 
     The amendments and the own estimates of the risks hold the same lineages (EP-08): the main
-    structure alone is the revision's content the file describes. The tasks the occurrence of 752
-    merged into the 102 are left out unless ``occurred`` asks them (``file_tasks``).
+    structure alone is the revision's content the file describes, the tasks the occurrence of 752
+    merged into the 102 included (``file_tasks``).
     """
     criteria = [Node.structure_id == structure_of(session, revision)]
-    if not occurred:
-        criteria.append(Node.origin_risk_id.is_distinct_from(DELAY))
     found = session.execute(
         select(Node, Task)
         .join(Task, (Task.project_id == Node.project_id) & (Task.node_id == Node.id))
@@ -196,8 +187,8 @@ def test_each_revision_holds_the_tasks_the_file_describes_under_their_lineages(
             for found in siblings.values():
                 ranks = [by_lineage[lineage][0].rank for _, lineage in sorted(found)]
                 assert ranks == list(range(1, len(found) + 1))
-    # The thousand of the 102 but for the three the occurrence of 752 adds (``file_tasks``).
-    assert [len(file_tasks(number)) for number in REVISIONS] == [997, 997, 997]
+    # The thousand of the 102 with the three the occurrence of 752 merged (``file_tasks``).
+    assert [len(file_tasks(number)) for number in REVISIONS] == [997, 997, 1000]
 
 
 def test_the_revision_in_progress_holds_the_identifiers_of_the_examples_and_the_marked_ones_theirs(
@@ -226,7 +217,7 @@ def test_the_copy_of_the_offer_is_reconciled_deleted_and_created_by_lineage(
     # reference and the revision in progress hold the lineages the file says, none more.
     with witness.transaction() as session:
         lineages = {
-            number: {str(lineage) for lineage in rows(session, revision, occurred=True)}
+            number: {str(lineage) for lineage in rows(session, revision)}
             for number, revision in REVISIONS.items()
         }
     trials = lineages[100] - lineages[102]
@@ -254,7 +245,6 @@ def test_the_links_are_those_of_the_file_by_the_lineage_of_their_predecessor(
                 for link in session.scalars(
                     select(TaskLink).where(TaskLink.structure_id == structure_of(session, revision))
                 )
-                # Those of the tasks the occurrence of 752 merged set apart (``file_tasks``).
                 if link.successor_id in by_id
             }
             expected = {
@@ -335,7 +325,7 @@ def test_every_row_is_written_by_the_platform_at_the_instant_of_the_event_of_its
         for number, revision in REVISIONS.items():
             opened = instant(OPENED[number])
             written: set[tuple[object, ...]] = set()
-            for node, _ in rows(session, revision, occurred=True).values():
+            for node, _ in rows(session, revision).values():
                 written.add((node.created_at, node.created_by, node.updated_at, node.updated_by))
             expected = {(opened, None, opened, None)}
             if number == 101:
@@ -505,14 +495,9 @@ def test_the_readings_of_the_loaded_witness_are_the_examples_but_for_what_it_doe
     url = f"{PROJECTS}/{PRJ_001}/revisions/{REVISION_102}/structures/{structure}/nodes{READS[name]}"
     body = read(api, witness, realm, url)
     expected = example(name)
-    # The tasks the occurrence of 752 adds set apart on both sides (``file_tasks``).
-    apart = occurred_apart()
-    wanted = {
-        item["node_id"]: item
-        for item in expected["items"]
-        if item["kind"] == "task" and item["node_id"] not in apart
-    }
-    got = {item["node_id"]: item for item in body["items"] if item["origin_risk_id"] != str(DELAY)}
+    # The tasks the occurrence of 752 merged too, under their identifiers (US-3150/L1).
+    wanted = {item["node_id"]: item for item in expected["items"] if item["kind"] == "task"}
+    got = {item["node_id"]: item for item in body["items"] if item["kind"] == "task"}
     # The tasks of #2594 are dated as the file does once the lines are loaded, the 103 that hold the
     # calendar of ten hours included: no task is excused, whatever the field.
     with witness.transaction() as session:
@@ -540,9 +525,8 @@ def test_the_readings_of_the_loaded_witness_are_the_examples_but_for_what_it_doe
     if name in {"nodes_planning", "nodes_timeline", "volume/nodes_thousand"}:
         assert body["totals"]["task_count"] == expected["totals"]["task_count"]
     if name == "volume/nodes_thousand":
-        # The three tasks the occurrence of 752 adds bear it (EP-08), under identifiers of their
-        # own until US-3150/L1 (``file_tasks``); a hundred and three a calendar of ten hours
-        # (EP-07).
+        # The three tasks the occurrence of 752 merged bear it (EP-08), under the identifiers of
+        # the example (US-3150/L1); a hundred and three a calendar of ten hours (EP-07).
         risky = [i for i in expected["items"] if i["kind"] == "task" and i["origin_risk_id"]]
         assert len(risky) == 3
         assert len([i for i in body["items"] if i["origin_risk_id"]]) == len(risky)

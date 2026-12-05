@@ -2,17 +2,23 @@
   "summary": "Variante contrefactuelle de risk_occurrence_report : le « Câblage des armoires », qui porte la ligne de provision de « Risque de reprise du câblage » et n'est que démarré dans le témoin, tenu pour terminé. La survenance y greffe le devis propre : la tâche devient la récapitulative de « Diagnostic des défauts de câblage » et « Reprise du câblage des armoires », non démarrées, et son état se déduisant du leur, elle repasse non démarrée ; la valeur acquise qu'elle avait retombe. Le compte rendu la nomme, par son nœud et son libellé (completed_provision_task) : un avertissement, non un motif de refus — refusals reste vide, la survenance s'applique et la greffe n'écrit rien d'autre. Le reste du compte rendu est celui de risk_occurrence_report, que la variante ne change pas : differences n'y est pas recalculé, la différence de la tâche gardant ses dates du témoin (aucune colonne ne nomme son état). Règle provisoire, qu'EP-30 reprend (WF-RIS-0060, WF-PLA-0040, WF-IND-0030, #4240).",
   "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
   "value": {
-    "main_structure_lock_version": 9,
-    "risk_lock_version": 10,
+    "main_structure_lock_version": 10,
+    "risk_lock_version": 15,
     "creates_current_revision": false,
     "differences": [
-      {"change":"added","target":"task","lineage_id":null,"label":"Diagnostic des défauts de câblage","predecessor_label":null,"fields":[]},
-      {"change":"added","target":"estimate_line","lineage_id":null,"label":"Recherche des défauts par le câbleur","predecessor_label":null,"fields":[]},
       {"change":"added","target":"task","lineage_id":null,"label":"Reprise du câblage des armoires","predecessor_label":null,"fields":[]},
+      {"change":"added","target":"link","lineage_id":null,"label":"Reprise du câblage des armoires","predecessor_label":"Câblage des armoires","fields":[]},
+      {"change":"added","target":"link","lineage_id":"01926f3a-7c00-7000-8000-000000000665","label":"Mise en service","predecessor_label":"Reprise du câblage des armoires","fields":[]},
       {"change":"added","target":"estimate_line","lineage_id":null,"label":"Recâblage des armoires","predecessor_label":null,"fields":[]},
-      {"change":"updated","target":"task","lineage_id":"01926f3a-7c00-7000-8000-000000000652","label":"Câblage des armoires","predecessor_label":null,"fields":["duration","start","finish"]},
+      {"change":"updated","target":"estimate_line","lineage_id":"01926f3a-7c00-7000-8000-000000000653","label":"Raccordement des borniers","predecessor_label":null,"fields":["hours"]},
+      {"change":"removed","target":"link","lineage_id":"01926f3a-7c00-7000-8000-000000000626","label":"Dossier de conception","predecessor_label":"Études de détail","fields":[]},
+      {"change":"kept","target":"task","lineage_id":"01926f3a-7c00-7000-8000-000000000626","label":"Dossier de conception","predecessor_label":null,"fields":[]},
       {"change":"removed","target":"estimate_line","lineage_id":"01926f3a-7c00-7000-8000-000000000655","label":"Provision — Risque de reprise du câblage","predecessor_label":null,"fields":[]}
     ],
+    "completed_tasks": [],
+    "reopened_tasks": [],
+    "earned_value_added": "0.00",
+    "earned_value_removed": "0.00",
     "provision_amount": "500000.00",
     "refusals": [],
     "completed_provision_task": {"node_id":"01926f3a-7c00-7000-8000-000000000552","label":"Câblage des armoires"}

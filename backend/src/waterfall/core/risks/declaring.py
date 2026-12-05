@@ -294,7 +294,9 @@ def _declared(
     )
     session.flush()
     kept = None if imposed is None else OwnEstimateKept(imposed.structure_id)
-    opening = OwnEstimateOpening(risk_id, entry.label, kept)
+    opening = OwnEstimateOpening(
+        risk_id, entry.label, kept, None if imposed is None else imposed.nodes
+    )
     structure_id = open_own_estimate(session, place, opening, act)
     provision = ProvisionEntry(entry.label, category, subproject, NOUGHT)
     if imposed is None:

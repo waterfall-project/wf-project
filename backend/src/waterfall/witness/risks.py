@@ -11,20 +11,22 @@ instant of its event:
 - **the declaration** (``load_risk``) in the revision in progress, under the identifiers the
   witness imposes — the risk, its own estimate, its provision line, whose lineage is that
   identifier —, its provision under the task the description names by its lineage; its own
-  estimate born whole, the copy of the main structure (EP-30), to which what the revision gives
-  it is added, its tasks then its lines, at the first level after those of the main structure: a
-  declaration keeps the severity of an own estimate that designates nothing, the review that
-  follows it in the chronology the one so entered (WF-RIS-0010);
-- **a review** (``review_risk``) at the counter of the risk read, which may dismiss it;
-- **the occurrence** (``load_occurrence``), its own estimate merged into the main structure, then
-  the states of the tasks the examples give the nodes grafted laid as the description of the
-  revision in progress gives them.
+  estimate born whole, the copy of the main structure, then what the revision gives it entered
+  (``enter_estimate``): a declaration keeps the severity of an own estimate that designates
+  nothing, the review that follows it in the chronology the one so entered (WF-RIS-0010);
+- **a review** (``review_risk``) at the counter of the risk read, which may dismiss it, the own
+  estimate of a risk that stays identified brought up to date first;
+- **the occurrence** (``load_occurrence``), its own estimate brought up to date, then merged into
+  the main structure under the identifiers the examples read, then the states the description of
+  the revision in progress gives the nodes merged laid.
 
-The own estimate of a risk in the revision opened, and before its occurrence, is copied again from
-the main structure, then entered (``enter_estimate``): the update that would carry the main
-structure into it is US-3090's, and the loader takes it up with US-3150, whose examples read the own
-estimates as differentials; until then, the examples of the risks the loader strays from are
-declared where the tests compare them (US-3070/L3).
+The own estimate of a risk is a differential of the main structure (EP-30, "Le chargeur du
+témoin"): what a revision gives it is entered through the interfaces of the tree — the tasks and
+the lines it adds, the predecessors of a task and the line it changes, the task it abandons. It is
+brought up to date by the function of the update, without a report, as an amendment is before its
+merge (``bring_up_to_date``): before each marking and each merge of the chronology, and before a
+write that waits for it — the entry of the revision opened, a review, the occurrence —, the nodes
+it receives under the identifiers the examples read them by.
 """
 
 from dataclasses import dataclass, replace
@@ -33,19 +35,24 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from waterfall.core.estimate.interface import LineEntry, update_line
 from waterfall.core.planning.interface import (
     Place,
+    PredecessorSent,
+    PredecessorsEntry,
     ProgressLoad,
     Writer,
-    load_own_estimate_again,
+    delete_node,
     load_progress,
+    load_rebase,
+    nodes_of_lineages,
+    set_predecessors,
     task_of_lineage,
 )
 from waterfall.core.revisions.interface import (
+    OWN_ESTIMATE_UP_TO_DATE,
     aimed_structure,
     own_estimate_lacks,
-    own_estimate_retained,
-    structure_facts,
 )
 from waterfall.core.risks.interface import (
     OccurrenceLoad,
@@ -58,7 +65,7 @@ from waterfall.core.risks.interface import (
     review_risk,
 )
 from waterfall.platform.logs import get_logger
-from waterfall.witness.estimate_lines import write_lines
+from waterfall.witness.estimate_lines import ENTERED, write_lines
 from waterfall.witness.filling import LineRow, Strict, TaskRow, node_identifier
 from waterfall.witness.tasks import add_tasks
 
@@ -68,7 +75,6 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import Viewer
-    from waterfall.core.risks.interface import RiskState
     from waterfall.platform.audit import Act
     from waterfall.witness.description import Witness
     from waterfall.witness.timeline import RiskDeclared, RiskOccurred, RiskReviewed
@@ -77,6 +83,7 @@ logger = get_logger(__name__)
 
 RISKS_FILE = "witness_risks.json"
 NOT_STARTED = "not_started"
+IDENTIFIED = "identified"
 # The namespace the nodes of an own estimate are derived in, in a revision the examples do not read
 # them in.
 _NODE_NAMESPACE = uuid5(NAMESPACE_URL, "https://waterfall.example/witness/own_estimate_node")
@@ -89,26 +96,43 @@ class _Structure(Strict):
     structure_id: UUID
 
 
+class _Named(Strict):
+    """A node the examples name: its lineage and its identifier."""
+
+    lineage_id: UUID
+    node_id: UUID
+
+
 class _Estimate(Strict):
-    """What the own estimate of a risk holds in a revision where it is entered."""
+    """What a revision enters into the own estimate of a risk, and the nodes the examples name.
+
+    ``tasks`` and ``lines`` it adds or changes, by lineage — a task it changes by its predecessors
+    —, ``removed_lineage_ids`` the tasks it abandons; ``node_ids`` the identifier of each node of
+    the own estimate the examples name in ``read_in``, by lineage, which the copy and the update
+    impose there, the others drawn.
+    """
 
     revision: int
     read_in: int
     planning_start_on: date
     tasks: list[TaskRow]
     lines: list[LineRow]
+    removed_lineage_ids: list[UUID]
+    node_ids: list[_Named]
 
-
-class _Grafted(Strict):
-    """A node the occurrence grafts: the lineage of its own node, its copy and the lineage of it."""
-
-    lineage_id: UUID
-    node_id: UUID
-    copy_lineage_id: UUID
+    def named(self, revision: int) -> dict[UUID, UUID]:
+        """Give the identifiers the examples name in a revision, by lineage: none in another."""
+        if revision != self.read_in:
+            return {}
+        return {each.lineage_id: each.node_id for each in self.node_ids}
 
 
 class RiskRow(Strict):
-    """A risk of the witness, as ``witness_risks.json`` describes it."""
+    """A risk of the witness, as ``witness_risks.json`` describes it.
+
+    ``merged`` the identifier of each node its occurrence merges into the main structure, by the
+    lineage it has in the own estimate, which the merge keeps; empty for a risk that does not occur.
+    """
 
     risk_id: UUID
     label: str
@@ -122,7 +146,7 @@ class RiskRow(Strict):
     provision_node_id: UUID
     structures: list[_Structure]
     estimates: list[_Estimate]
-    grafted: list[_Grafted]
+    merged: list[_Named]
 
     def structure_in(self, revision: int) -> UUID | None:
         """Give the own estimate of the risk in a revision, if the witness names it."""
@@ -130,9 +154,17 @@ class RiskRow(Strict):
         return found[0] if found else None
 
     def estimate_in(self, revision: int) -> _Estimate | None:
-        """Give what its own estimate holds in a revision, if it is entered there."""
+        """Give what a revision enters into its own estimate, if it enters anything."""
         found = [each for each in self.estimates if each.revision == revision]
         return found[0] if found else None
+
+    def named_in(self, revision: int) -> dict[UUID, UUID]:
+        """Give the identifiers of the nodes of its own estimate the examples name in a revision."""
+        return {
+            lineage: node
+            for each in self.estimates
+            for lineage, node in each.named(revision).items()
+        }
 
 
 class Risks(Strict):
@@ -148,9 +180,9 @@ class Risks(Strict):
         message = f"the chronology names a risk {risk_id} that {RISKS_FILE} does not"
         raise ValueError(message)
 
-    def grafted(self) -> frozenset[UUID]:
-        """Give the lineages of the nodes the occurrences graft into the main structure."""
-        return frozenset(node.copy_lineage_id for risk in self.risks for node in risk.grafted)
+    def merged(self) -> frozenset[UUID]:
+        """Give the lineages of the nodes the occurrences merge into the main structure."""
+        return frozenset(node.lineage_id for risk in self.risks for node in risk.merged)
 
     @classmethod
     def read(cls, witness: Witness) -> Risks:
@@ -201,44 +233,60 @@ def declare(session: Session, risks: Risks, write: RiskDeclared, made: RiskWrite
         provision_subproject_id=risk.provision_subproject_id,
         provision_task_id=task.node_id,
     )
-    load = RiskLoad(entry, risk.risk_id, structure_id, risk.provision_lineage_id)
+    load = RiskLoad(
+        entry, risk.risk_id, structure_id, risk.provision_lineage_id, risk.named_in(number)
+    )
     load_risk(session, project_id, load, made.writer, made.manager)
-    enter_estimate(session, risk, made, again=False)
+    enter_estimate(session, risk, made)
 
 
-def review(session: Session, write: RiskReviewed, made: RiskWrite) -> None:
-    """Review a risk at the counter read, by the probability and the state of the chronology."""
-    _reviewed(session, write.risk_id, (write.probability, write.state), made)
+def review(session: Session, risks: Risks, write: RiskReviewed, made: RiskWrite) -> None:
+    """Review a risk at the counter read, by the probability and the state of the chronology.
 
-
-def _reviewed(
-    session: Session, risk_id: UUID, retained: tuple[Decimal, RiskState], made: RiskWrite
-) -> None:
-    """Review a risk in the revision in progress, at its counter read there."""
-    probability, state = retained
-    read = read_risk(session, made.project_id, risk_id, made.revision[0], made.manager)
-    if state == "identified":
-        _retained(session, made, read.structure_id)
-    entry = RiskReviewEntry(risk_id, probability, state, read.lock_version)
+    The own estimate of a risk that stays identified is brought up to date first, as the screen
+    does before the review: the service refuses the review of one out of date (WF-RIS-0070).
+    """
+    if write.state == IDENTIFIED:
+        bring_up_to_date(session, risks.named(write.risk_id), made)
+    read = read_risk(session, made.project_id, write.risk_id, made.revision[0], made.manager)
+    entry = RiskReviewEntry(write.risk_id, write.probability, write.state, read.lock_version)
     review_risk(session, made.project_id, entry, made.writer, made.manager)
 
 
-def _retained(session: Session, made: RiskWrite, structure_id: UUID) -> None:
-    """Make the own estimate a review leaves identified up to date, as the loader does it.
+def bring_up_to_date(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
+    """Update the own estimate of a risk in the revision in progress if it is out of date.
 
-    The service refuses the review of a risk whose own estimate is out of date, or pruned, until
-    its update (``own_estimate_up_to_date``, WF-RIS-0070); the witness keeps the own estimate it
-    describes, which the main structure moved on from, and retains the counter it bears now, as
-    ``load_own_estimate_again`` does, until the examples are served by the update (US-3150).
+    By the function of the update, without a report, as an amendment is before its merge
+    (``load_rebase``): what the main structure received since is carried into it, the nodes it
+    creates under the identifiers the examples name there, the others drawn; its severity and its
+    provision recorded on the project of the day. Tells whether it was updated; a risk without an
+    own estimate there, or one up to date, is left as it is.
     """
-    if not own_estimate_lacks(session, made.project_id, structure_id):
-        return
-    main = aimed_structure(session, made.project_id, made.revision[0], None)
-    if main is None:
-        message = f"revision {made.revision[1]} holds no main structure"
-        raise ValueError(message)
-    structure_facts(session, made.project_id, main, lock=True)
-    own_estimate_retained(session, made.project_id, structure_id)
+    revision_id, number = made.revision
+    structure_id = risk.structure_in(number)
+    if structure_id is None:
+        return False
+    if OWN_ESTIMATE_UP_TO_DATE not in own_estimate_lacks(session, made.project_id, structure_id):
+        return False
+    place = Place(made.project_id, revision_id, structure_id)
+    load_rebase(session, place, made.writer.act, risk.named_in(number))
+    # Counted: the record of the loading tells where the loader updated an own estimate.
+    logger.info("witness.own_estimate_updated", risk=str(risk.risk_id), revision=number)
+    return True
+
+
+def bring_all_up_to_date(
+    session: Session, risks: Risks, made: RiskWrite, declared: Collection[UUID]
+) -> None:
+    """Update the own estimates of the risks declared that are out of date, in their order.
+
+    What the loader does before a marking or the merge of an amendment, without a report (EP-30,
+    "Le chargeur du témoin"): the task of the service would refuse one whose update keeps a value,
+    the witness keeps it.
+    """
+    for risk in risks.risks:
+        if risk.risk_id in declared:
+            bring_up_to_date(session, risk, made)
 
 
 def occur(
@@ -246,90 +294,119 @@ def occur(
 ) -> None:
     """Declare the occurrence of a risk, then lay the states of the tasks it merged.
 
-    ``tasks`` the tasks the description gives the revision in progress, where the nodes the graft
-    of EP-08 copied are described: the merge adds them under the lineage they have in the own
-    estimate, by which their states are laid (US-3070/L3).
+    Its own estimate brought up to date first, as the occurrence requires (WF-RIS-0070); the merge
+    creates the nodes it adds under the identifiers ``merged`` names, by their lineage, and their
+    states are laid as ``tasks`` — those the description gives the revision in progress — gives
+    them (US-3150/L1).
     """
     risk = risks.named(write.risk_id)
-    occurrence = OccurrenceLoad(risk.risk_id)
-    # Merged up to date: what the main structure received since is carried into it first.
-    enter_estimate(session, risk, made, read_from=_last_estimate(risk))
-    load_occurrence(session, made.project_id, occurrence, made.writer.act)
+    bring_up_to_date(session, risk, made)
+    merged = {each.lineage_id: each.node_id for each in risk.merged}
+    load_occurrence(session, made.project_id, OccurrenceLoad(risk.risk_id, merged), made.writer.act)
     project_id, revision_id = made.project_id, made.revision[0]
     main = aimed_structure(session, project_id, revision_id, None)
-    merged = {each.copy_lineage_id: each.lineage_id for each in risk.grafted}
     rows = [task for task in tasks if task.lineage_id in merged]
     summaries = {task.parent_lineage_id for task in rows}
     for task in rows:
         if task.lineage_id in summaries or task.progress == NOT_STARTED or main is None:
             continue
-        held = task_of_lineage(session, project_id, main, merged[task.lineage_id])
+        held = task_of_lineage(session, project_id, main, task.lineage_id)
         if held is None:
             continue
         state = ProgressLoad(held.node_id, task.progress, task.started_on, task.completed_on)
         load_progress(session, project_id, state, made.writer.act)
 
 
-def _last_estimate(risk: RiskRow) -> int | None:
-    """Give the last revision that gives the own estimate of a risk, none if none does."""
-    return max((each.revision for each in risk.estimates), default=None)
+def enter_estimate(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
+    """Enter into the own estimate of a risk what the revision in progress gives it; tell if it did.
 
-
-def enter_estimate(
-    session: Session,
-    risk: RiskRow,
-    made: RiskWrite,
-    *,
-    again: bool = True,
-    read_from: int | None = None,
-) -> bool:
-    """Enter the own estimate of a risk as the revision in progress gives it; tell whether it did.
-
-    Its tasks then its lines, added to the copy of the main structure it holds (EP-30), under the
-    identifiers the examples read them by in the revision they name, derived from those in another.
-    ``again`` copies the main structure into it and its base again first, as the update would
-    (``load_own_estimate_again``); ``read_from`` the revision whose description it takes, the one
-    in progress by default.
+    Through the interfaces of the tree, its own estimate brought up to date first: the tasks then
+    the lines it adds, after their siblings, under the identifiers the examples read them by in the
+    revision they name, derived from those in another; the predecessors of each task it changes,
+    each line it changes; then each task it abandons, deleted with what it holds.
     """
     revision_id, number = made.revision
-    estimate = risk.estimate_in(number if read_from is None else read_from)
+    estimate = risk.estimate_in(number)
     structure_id = risk.structure_in(number)
     if estimate is None or structure_id is None:
         return False
+    bring_up_to_date(session, risk, made)
     project_id = made.project_id
-    if again:
-        main = aimed_structure(session, project_id, revision_id, None)
-        if main is None:
-            message = f"revision {number} holds no main structure"
-            raise ValueError(message)
-        main_place = Place(project_id, revision_id, main)
-        load_own_estimate_again(session, main_place, structure_id, made.writer.act)
-        # Each copy again costs the copy of two structures as large as the main one: counted.
-        logger.info("witness.own_estimate_copied_again", risk=str(risk.risk_id), revision=number)
     place = Place(project_id, revision_id, structure_id)
+    named = estimate.named(number)
 
     def identified(row: TaskRow | LineRow) -> UUID:
+        found = named.get(row.lineage_id)
+        if found is not None:
+            return found
         return node_identifier(_NODE_NAMESPACE, number, row.node_id, estimate.read_in)
 
-    written = (estimate.planning_start_on, estimate.tasks)
-    add_tasks(session, place, written, identified, made.at)
-    write_lines(session, place, (estimate.lines, identified), made.at, additive=True)
+    lineages = [each.lineage_id for each in (*estimate.tasks, *estimate.lines)]
+    held = nodes_of_lineages(session, project_id, structure_id, lineages)
+    tasks = [each for each in estimate.tasks if each.lineage_id not in held]
+    lines = [each for each in estimate.lines if each.lineage_id not in held]
+    if tasks:
+        add_tasks(session, place, (estimate.planning_start_on, tasks), identified, made.at)
+    if lines:
+        write_lines(session, place, (lines, identified), made.at, additive=True)
+    writer = made.writer
+    for task in estimate.tasks:
+        if task.lineage_id in held:
+            _linked(session, place, task, writer)
+    for line in estimate.lines:
+        if line.lineage_id in held:
+            _changed(session, place, line, writer)
+    for lineage in estimate.removed_lineage_ids:
+        found = nodes_of_lineages(session, project_id, structure_id, [lineage]).get(lineage)
+        if found is not None:
+            delete_node(session, place, found[0], found[1], writer)
     return True
 
 
-def copied_nodes(risks: Risks, revision: int) -> dict[UUID, dict[UUID, UUID]]:
-    """Give the identifiers the copy into a revision imposes on the nodes of the risks.
+def _linked(session: Session, place: Place, task: TaskRow, writer: Writer) -> None:
+    """Replace the predecessors of a task of the own estimate by those described, at its counter."""
+    ends = [task.lineage_id, *(each.predecessor_lineage_id for each in task.predecessors)]
+    held = nodes_of_lineages(session, place.project_id, place.structure_id, ends)
+    node_id, version = held[task.lineage_id]
+    sent = tuple(
+        PredecessorSent(
+            held[each.predecessor_lineage_id][0], each.link_type, each.lag.value, each.lag.unit
+        )
+        for each in task.predecessors
+    )
+    set_predecessors(session, place, node_id, PredecessorsEntry(sent, version), writer)
 
-    In the own estimate the examples read there, its nodes by their lineage; in the main structure,
-    the copy of each provision line, by its lineage.
+
+def _changed(session: Session, place: Place, line: LineRow, writer: Writer) -> None:
+    """Write a line of the own estimate as described, at its counter (``updateEstimateLine``)."""
+    found = nodes_of_lineages(session, place.project_id, place.structure_id, [line.lineage_id])
+    node_id, version = found[line.lineage_id]
+    entry = LineEntry(
+        label=line.label,
+        cost_category_id=line.cost_category_id,
+        quantity=line.quantity,
+        resource_role_id=line.resource_role_id,
+        hours=line.hours,
+        unit_disbursement=line.unit_disbursement,
+        payment_delay_days=line.payment_delay_days,
+        subproject_id=line.subproject_id,
+        sent=ENTERED,
+        lock_version=version,
+    )
+    update_line(session, place, node_id, entry, writer)
+
+
+def copied_nodes(risks: Risks, revision: int) -> dict[UUID, dict[UUID, UUID]]:
+    """Give the identifiers the copy into a revision imposes on the nodes of the own estimates.
+
+    Those the examples name there, by their lineage, by own estimate; the others are drawn.
     """
     nodes: dict[UUID, dict[UUID, UUID]] = {}
     for risk in risks.risks:
-        estimate = risk.estimate_in(revision)
         structure_id = risk.structure_in(revision)
-        if estimate is not None and structure_id is not None and estimate.read_in == revision:
-            rows: Collection[TaskRow | LineRow] = [*estimate.tasks, *estimate.lines]
-            nodes[structure_id] = {row.lineage_id: row.node_id for row in rows}
+        named = risk.named_in(revision)
+        if structure_id is not None and named:
+            nodes[structure_id] = named
     return nodes
 
 

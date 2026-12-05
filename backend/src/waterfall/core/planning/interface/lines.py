@@ -6,6 +6,7 @@ A line of estimate is a node of the structure, under the task that bears it (EP-
 cadrage décide"): the planning owns ``node``, and gives the estimate the lines of tasks
 (``lines_of``) and the task of lines (``bearers_of``, US-1500), the lineages of lines
 (``lineages_of``; ``lines_of_revision``, of the structures that hold their lineages alone), the
+nodes of a structure by their lineage (``nodes_of_lineages``, the loader of the witness), the
 lines of the structures of a revision, its bases' or not (``revision_lines``), those of structures
 named, as a subquery (``structure_line_nodes``, #5083), the nodes no base holds
 (``outside_bases``, US-3050), the tasks of a structure that bear a line besides the provisions
@@ -209,6 +210,26 @@ def node_versions(
         )
     )
     return dict(rows.all())
+
+
+def nodes_of_lineages(
+    session: Session, project_id: UUID, structure_id: UUID, lineage_ids: Collection[UUID]
+) -> dict[UUID, tuple[UUID, int]]:
+    """Give the node of a structure of each lineage named and its counter, by lineage.
+
+    A lineage the structure does not hold is left out: what the loader of the witness reads of the
+    own estimate of a risk before it changes or abandons a node of it, by its lineage (US-3150/L1).
+    """
+    if not lineage_ids:
+        return {}
+    rows = session.execute(
+        select(Node.lineage_id, Node.id, Node.lock_version).where(
+            Node.project_id == project_id,
+            Node.structure_id == structure_id,
+            Node.lineage_id.in_(list(lineage_ids)),
+        )
+    )
+    return {lineage: (node_id, version) for lineage, node_id, version in rows.all()}
 
 
 def structures_of(

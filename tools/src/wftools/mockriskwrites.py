@@ -52,7 +52,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
-from wftools import mockamendment, mockcore, mockdating, mocktext
+from wftools import mockamendment, mockcore, mockdating, mockownestimate, mocktext
 from wftools.mockhistory import (
     reference_budget,
     reference_rows,
@@ -461,29 +461,53 @@ def _difference(change: str, row: mockcore.Row, fields: list[JsonValue]) -> Json
     }
 
 
+def _link(change: str, row: mockcore.Row, predecessor: mockcore.Row, *, added: bool) -> JsonObject:
+    """Return a link added or removed, named by its successor and its predecessor."""
+    return {
+        **_difference(change, row, []),
+        "target": "link",
+        "lineage_id": None if added else lineage_id(row.number),
+        "predecessor_label": predecessor.label,
+    }
+
+
 def risk_occurrence_report() -> JsonObject:
     """Return what getRiskOccurrenceReport answers of the rework of the wiring (WF-RIS-0060).
 
-    The tasks and the lines of its own estimate added under the task that bears its provision, in
-    the order of its plan; that task modified, become their summary; the line of provision
-    withdrawn, and its amount withdrawn from the remaining to commit; nothing refusing it. The
-    counters read: the main structure's, as `structures` lists it, and the risk's, as the register
-    reads it; the witness has a current revision, the 102, which the occurrence does not create
-    (WF-RIS-0060, WF-REV-0010). An added node has no lineage in the main structure yet; the links
-    within the own estimate come with its tasks, as those of the tasks an amendment adds
-    (``mockamendment``).
+    The merge of what its own estimate designates, a differential of the main structure (EP-30,
+    ``mockownestimate``), in the order of the service: the rework of the cabinets added, after their
+    wiring, and the commissioning that follows it, its line added; the connection of the terminal
+    blocks, its hours doubled; the design file it abandons, completed, kept — a started task is
+    never removed (WF-REV-0100) —, its link to the detailed studies removed; the line of provision
+    withdrawn, and its amount withdrawn from the remaining to commit; nothing refusing it, no task
+    completed or reopened, no earned value moved. The counters read: the main structure's, as
+    `structures` lists it, and the risk's, as the register reads it; the witness has a current
+    revision, the 102, which the occurrence does not create (WF-RIS-0060, WF-REV-0010). An added
+    node has no lineage in the main structure yet (US-3150/L1).
     """
     main = {row.number: row for row in mockcore.current()}
-    differences: list[JsonValue] = [_difference("added", row, []) for row in risk_estimate()]
-    differences.append(_difference("updated", bearer(), bearer_changes()))
-    line = main[cast("int", OCCURRING.provision_line)]
-    differences.append(_difference("removed", line, []))
+    own = {row.number: row for row in mockownestimate.rows(mockownestimate.own_estimate())}
+    rework, rework_line = own[N.CABINETS_REWORK], own[N.CABINETS_REWORK_LINE]
+    differences: list[JsonValue] = [
+        _difference("added", rework, []),
+        _link("added", rework, main[N.WIRING], added=True),
+        _link("added", main[N.COMMISSIONING], rework, added=False),
+        _difference("added", rework_line, []),
+        _difference("updated", main[N.LABOUR], ["hours"]),
+        _link("removed", main[N.DESIGN_FILE], main[N.DETAILED_STUDIES], added=False),
+        _difference("kept", main[N.DESIGN_FILE], []),
+        _difference("removed", main[cast("int", OCCURRING.provision_line)], []),
+    ]
     risk = risk_item(OCCURRING, _budget())
     return {
         "main_structure_lock_version": mockamendment.structure("main")["lock_version"],
         "risk_lock_version": risk["lock_version"],
         "creates_current_revision": False,
         "differences": differences,
+        "completed_tasks": [],
+        "reopened_tasks": [],
+        "earned_value_added": "0.00",
+        "earned_value_removed": "0.00",
         "provision_amount": risk["provision_amount"],
         "refusals": [],
         "completed_provision_task": None,
@@ -656,23 +680,25 @@ def _occurrence_examples() -> dict[str, JsonObject]:
     task = bearer()
     main = {row.number: row for row in mockcore.current()}
     line = main[cast("int", OCCURRING.provision_line)]
-    changed = mocktext.listed([SCHEDULE_SAID[cast("str", name)] for name in bearer_changes()])
     reviewed = NOT_IDENTIFIED.last.at.date()
+    own = {row.number: row for row in mockownestimate.rows(mockownestimate.own_estimate())}
+    added_said = mocktext.listed(
+        [f"« {own[number].label} »" for number in (N.CABINETS_REWORK, N.CABINETS_REWORK_LINE)]
+    )
+    labour, abandoned = main[N.LABOUR], main[N.DESIGN_FILE]
     return {
         "risk_occurrence_report.json": mocktext.example(
             f"Le compte rendu préalable de la survenance de « {OCCURRING.label} », risque "
-            f"identifié du témoin : {said}, avec leurs lignes, ajoutées en dernière position sous "
-            f"le « {task.label} », qui "
-            f"portait la ligne de provision et n'est pas un jalon — le devis propre tel "
-            f"qu'EP-08 le décrivait, qu'EP-30 réécrit (nodes_risk_estimate, #4585) ; le "
-            f"« {task.label} » modifié par {changed}, devenu la récapitulative de ces tâches, "
-            f"dont il couvre les dates ; la ligne « "
-            f"{line.label} » retirée, et sa provision de "
+            f"identifié du témoin, la fusion de ce que son devis propre désigne, différentiel de "
+            f"la structure principale (EP-30, nodes_risk_estimate) : {added_said} ajoutées, la "
+            f"reprise après le câblage et suivie de la mise en service ; les heures de "
+            f"« {labour.label} » modifiées ; « {abandoned.label} », qu'il abandonne, terminé, "
+            f"gardé — une tâche démarrée n'est jamais retirée (WF-REV-0100) — et son lien "
+            f"retiré ; la ligne « {line.label} » retirée, et sa provision de "
             f"{mocktext.amount(Decimal(cast('str', report['provision_amount'])))} retirée du "
-            f"reste à engager ; aucun motif de refus. Le compte rendu ne nomme pas les tâches "
-            f"de la structure principale que le moteur de dates redate, et ne signale pas un "
-            f"devis propre qui commence avant le jour (#4133, #4134, retirés par US-3100/L3). "
-            f"Le « {task.label} » n'étant que démarré, il n'est pas "
+            f"reste à engager ; aucun motif de refus, aucune tâche terminée ni rouverte, aucune "
+            f"valeur acquise déplacée. Le « {task.label} », qui porte la provision, n'étant que "
+            f"démarré, il n'est pas "
             f"signalé (completed_provision_task nul, risk_occurrence_report_completed_task ; "
             f"#4240). Rien n'est écrit : la confirmation, qui "
             f"renverra les compteurs lus — celui de la structure principale, "

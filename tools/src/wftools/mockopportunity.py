@@ -28,6 +28,10 @@ WF-IND-0140); its cost at occurrence is negative, and the coverage counts it as 
   opportunity offsetting that of 752 (WF-RIS-0050).
 
 Its structure 217 and its line of provision 588 are read by no other example.
+
+Two more declared variants show the trends the witness does not (#5560): ``risks_trend_down`` and
+``risks_trend_stable``, its register with 751 reviewed on 2 March at 10 % and at 20 % instead of
+40 %, its severity and provision against the 1,000,000 at 25 % of the reference (WF-RIS-0040).
 """
 
 from dataclasses import replace
@@ -38,8 +42,8 @@ from wftools import mockamendment, mockcore, mockcurves, mockhistory, mocktext, 
 from wftools.mockids import universe
 from wftools.mockriskwrites import first_root
 from wftools.mockstructure import money
-from wftools.mockwitness import STUDIES_STARTED, TODAY, N, lineage_id
-from wftools.mockwitnessrisks import OCCURRED, REGISTER, Review, Risk
+from wftools.mockwitness import AMENDMENT_MERGED, STUDIES_STARTED, TODAY, N, lineage_id
+from wftools.mockwitnessrisks import OCCURRED, REGISTER, REWORK, Review, Risk
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
@@ -117,6 +121,35 @@ def risks_opportunity() -> JsonObject:
     return {
         "items": items,
         "totals": mockhistory.totals(mockhistory.reference_rows(), _register()),
+        "meta": {"limit": mocktext.PAGE, "offset": 0, "total": len(items)},
+    }
+
+
+TREND_PROBABILITIES = {"down": Decimal("0.1"), "stable": Decimal("0.2")}
+"""The probability of the review of 751 on 2 March in the variants of its trend: 1,250,000 at 10 %
+is less than the 1,000,000 at 25 % of the reference, at 20 % the same 250,000 (#5560)."""
+
+
+def _reviewed_at(probability: Decimal) -> Risk:
+    """Return 751 as its review of 2 March would leave it at another probability."""
+    last = replace(REWORK.last, probability=probability)
+    return replace(REWORK, reviews=(*REWORK.reviews[:-1], last))
+
+
+def risks_trend(trend: str) -> JsonObject:
+    """Return the register of the witness, 751 reviewed on 2 March for the trend given."""
+    rework = _reviewed_at(TREND_PROBABILITIES[trend])
+    register = tuple(rework if risk.number == REWORK.number else risk for risk in REGISTER)
+    witness = cast("list[JsonObject]", mockhistory.readings()["risks"]["items"])
+    items: list[JsonValue] = [
+        mockhistory.risk_item(rework, _budget())
+        if each["risk_id"] == universe(REWORK.number)
+        else each
+        for each in witness
+    ]
+    return {
+        "items": items,
+        "totals": mockhistory.totals(mockhistory.reference_rows(), register),
         "meta": {"limit": mocktext.PAGE, "offset": 0, "total": len(items)},
     }
 
@@ -247,6 +280,10 @@ def examples() -> dict[str, JsonObject]:
     )
     report = risk_occurrence_report_abandoned_task()
     curves = earned_value_curves_occurrence()
+    marked = REWORK.known_on(AMENDMENT_MERGED.on)
+    if marked is None:
+        message = f"the risk {REWORK.number} was not reviewed when the reference was marked"
+        raise ValueError(message)
     [earned] = [
         cast("list[JsonObject]", each["points"])
         for each in cast("list[JsonObject]", curves["series"])
@@ -264,6 +301,21 @@ def examples() -> dict[str, JsonObject]:
             f"ceux du témoin, qu'elle ne change pas (WF-RIS-0010, WF-RIS-0040, WF-RIS-0080).",
             risks_opportunity(),
         ),
+        **{
+            f"risks_trend_{trend}.json": mocktext.example(
+                f"Variante déclarée du registre du témoin (#5560) : « {REWORK.label} » réexaminé "
+                f"le {_day(STUDIES_STARTED.on)} à {_amount(probability * 100, 0)} % au lieu de "
+                f"{_amount(REWORK.last.probability * 100, 0)} %, sa gravité de "
+                f"{_amount(REWORK.last.severity)} ; sa provision, "
+                f"{_amount(REWORK.last.severity * probability)}, "
+                f"{'moindre que' if trend == 'down' else 'égale à'} celle que retenait la "
+                f"référence 101, {_amount(marked.severity * marked.probability)} — "
+                f"{_amount(marked.severity)} à {_amount(marked.probability * 100, 0)} % —, sa "
+                f"tendance est « {trend} » ; les totaux des provisions la suivent (WF-RIS-0040).",
+                risks_trend(trend),
+            )
+            for trend, probability in TREND_PROBABILITIES.items()
+        },
         "risk_matrix_opportunity.json": mocktext.example(
             f"{declared}. La matrice la classe au niveau de gravité le plus bas, "
             f"{cell['severity_level']}, sa part de l'assiette, négative, étant sous la première "

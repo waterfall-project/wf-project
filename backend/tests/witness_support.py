@@ -37,32 +37,6 @@ def example(name: str) -> Any:
     return json.loads((WITNESS / f"{name}.json").read_text(encoding="utf-8"))["value"]
 
 
-def occurred_nodes() -> dict[str, str]:
-    """Give the nodes the description gives the occurrence of 752 in the 102: lineage by node.
-
-    The declared deviation of US-3070/L3, which US-3150/L1 (#4614) lifts. The description and the
-    examples read these nodes as the graft of EP-08 wrote them: under the task that bore the
-    provision of 752, at the identifiers and the lineages they impose. Since EP-30 the occurrence
-    merges the own estimate, a copy of the main structure (US-3100): it adds them at the first
-    level, as the own estimate holds them, under its lineages and at identifiers drawn. The tests
-    that read the main structure of the 102 set them apart on both sides (``occurred_apart``); the
-    loader of US-3150/L1 replays the merge under the identifiers and the lineages of the witness.
-    """
-    risks = example("witness_risks")["risks"]
-    return {
-        each["node_id"]: each["copy_lineage_id"]
-        for risk in risks
-        if risk["risk_id"] == str(DELAY)
-        for each in risk["grafted"]
-    }
-
-
-def occurred_apart() -> frozenset[str]:
-    """Give the identifiers and the lineages of the nodes of ``occurred_nodes``, as text."""
-    nodes = occurred_nodes()
-    return frozenset({*nodes, *nodes.values()})
-
-
 def read(api: ContractClient, witness: Database, realm: TestRealm, url: str) -> Any:
     """Read a route of the service as a reader of all the projects; refuse anything but 200."""
     answer = api.get(url, headers=person(witness, realm, *READING).headers)

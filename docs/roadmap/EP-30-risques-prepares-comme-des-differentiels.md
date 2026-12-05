@@ -1724,7 +1724,7 @@ graphique ; l'évolution d'un risque sur plus de deux révisions, piste d'après
 
 ## US-3150 — Le témoin et les exemples du contrat : les risques de PRJ-001 relus comme des différentiels
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-QUA-0040-A`
 - **opérations** : celles des US-3070 à US-3130, lues sur le témoin chargé
 - **issue** : #4583
