@@ -299,7 +299,12 @@ def _leave(project: Costed, risk: dict[str, Any], state: str, cost: Decimal | No
         connection.execute(
             update(RiskEvaluation)
             .where(RiskEvaluation.risk_id == UUID(risk["risk_id"]))
-            .values(state=state, provision_node_id=None, occurrence_cost=cost)
+            .values(
+                state=state,
+                provision_node_id=None,
+                occurrence_cost=cost,
+                occurrence_frozen_cost=None if cost is None else Decimal(0),
+            )
         )
 
 

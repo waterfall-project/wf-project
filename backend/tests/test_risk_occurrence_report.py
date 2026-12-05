@@ -153,6 +153,7 @@ def test_a_risk_that_is_not_identified_is_refused(ready: Occurring, state: str) 
                 state=state,
                 provision_node_id=None,
                 occurrence_cost=Decimal(200) if state == "occurred" else None,
+                occurrence_frozen_cost=Decimal(0) if state == "occurred" else None,
             )
         )
     answer = ready.report()

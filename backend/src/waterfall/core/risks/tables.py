@@ -42,6 +42,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
@@ -172,8 +173,8 @@ class RiskEvaluation(Stamped):
             "(occurrence_cost IS NOT NULL) = (state = 'occurred')", name="cost_when_occurred"
         ),
         # The cost at occurrence is signed, an opportunity realized costing less than nothing
-        # (EP-30); so are the severity and the earned value an occurrence brought. The two figures
-        # an occurrence freezes are null out of that state.
+        # (EP-30); so are the severity and the earned value an occurrence brought. The figures
+        # an occurrence freezes, and their detail by task, are null out of that state.
         CheckConstraint(
             "state = 'occurred' OR occurrence_frozen_cost IS NULL",
             name="frozen_cost_when_occurred",
@@ -181,6 +182,10 @@ class RiskEvaluation(Stamped):
         CheckConstraint(
             "state = 'occurred' OR occurrence_earned_value IS NULL",
             name="earned_value_when_occurred",
+        ),
+        CheckConstraint(
+            "state = 'occurred' OR occurrence_tasks IS NULL",
+            name="tasks_when_occurred",
         ),
         # The own estimate of one risk, and the provision line of one risk, in a revision.
         UniqueConstraint("structure_id", "project_id"),
@@ -226,6 +231,12 @@ class RiskEvaluation(Stamped):
     occurrence_earned_value: Mapped[Decimal | None] = mapped_column(
         Numeric(AMOUNT_PRECISION, AMOUNT_SCALE)
     )
+    # The detail of that earned value by task (US-3120): the signed budgeted amount, as a decimal
+    # string, of each task the occurrence completed (positive) and reopened (negative), by its
+    # lineage; the sum of the amounts is ``occurrence_earned_value``. Null out of the state
+    # occurred, and for an occurrence that completed and reopened no task; the marks of the curves
+    # restricted to a scope read it. Figures: the keys are lineages, never read as numbers.
+    occurrence_tasks: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class RiskReview(Created):

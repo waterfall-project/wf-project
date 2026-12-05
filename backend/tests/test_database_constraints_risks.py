@@ -225,6 +225,11 @@ REFUSALS: list[Refusal] = [
         {"occurrence_earned_value": Decimal("10.00")},
         "ck_risk_evaluation_earned_value_when_occurred",
     ),
+    (
+        RiskEvaluation,
+        {"occurrence_tasks": {str(uuid4()): "10.00"}},
+        "ck_risk_evaluation_tasks_when_occurred",
+    ),
     *stamped(RiskEvaluation, changed=True),
     (RiskReview, {"revision_id": uuid4()}, "fk_risk_review_project_id_revision"),
     (RiskReview, {"risk_id": uuid4()}, "fk_risk_review_project_id_risk"),
@@ -372,6 +377,7 @@ def test_a_severity_and_the_figures_of_an_occurrence_are_signed(
                 occurrence_cost=negative,
                 occurrence_frozen_cost=negative,
                 occurrence_earned_value=negative,
+                occurrence_tasks={str(uuid4()): str(negative)},
             )
         )
         connection.execute(row(RiskReview, parents, severity=negative))

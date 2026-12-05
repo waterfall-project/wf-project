@@ -209,7 +209,9 @@ def occur(stage: Scene, risk_id: str, revision_id: object, cost: str = "200.00")
 
     Its evaluation says occurred at a cost, its provision line is gone; its own estimate is not
     consumed, which the occurrence will do (EP-08, "La fusion et la survenance"): what the tests of
-    the transitions need of an occurred risk is its state.
+    the transitions need of an occurred risk is its state. It froze no share of its cost
+    (``occurrence_frozen_cost`` nought: what the risk costs is then the lines it added, as the
+    service writes it, never null for an occurred risk, #5706).
     """
     with stage.owner.begin() as connection:
         evaluation = (
@@ -220,7 +222,12 @@ def occur(stage: Scene, risk_id: str, revision_id: object, cost: str = "200.00")
         connection.execute(
             update(RiskEvaluation)
             .where(*evaluation)
-            .values(state="occurred", provision_node_id=None, occurrence_cost=Decimal(cost))
+            .values(
+                state="occurred",
+                provision_node_id=None,
+                occurrence_cost=Decimal(cost),
+                occurrence_frozen_cost=Decimal(0),
+            )
         )
         connection.execute(delete(Node).where(Node.id == line))
 

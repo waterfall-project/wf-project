@@ -133,6 +133,7 @@ def trended(api: ContractClient, project: Costed) -> Trended:
         second,
         state="occurred",
         occurrence_cost=cost,
+        occurrence_frozen_cost=Decimal(0),
         provision_node_id=None,
     )
     evaluate(project, ids[DISMISSED[0]], second, state="dismissed", provision_node_id=None)

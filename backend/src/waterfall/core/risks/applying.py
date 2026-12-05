@@ -91,6 +91,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import Viewer
+    from waterfall.core.risks.occurring import Judged
     from waterfall.core.risks.tables import Risk, RiskEvaluation
     from waterfall.platform.audit import Act
     from waterfall.platform.queue import TaskQueue
@@ -315,7 +316,7 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
     session.flush()
     merge_parts(replace(merging, applying=True, shared={}))
     delete_borne_line(session, Place(project_id, evaluation.revision_id, main), line, writer)
-    _frozen(session, (risk, evaluation, main), cost, judged.earned_value)
+    _frozen(session, (risk, evaluation, main), cost, judged)
     consume_own_estimate(session, project_id, own)
     prune_consumed_own_estimate(session, project_id, evaluation.revision_id, own, act)
     risk.updated_at, risk.updated_by = act.at, act.author
@@ -338,20 +339,30 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
 
 
 def _frozen(
-    session: Session, held: tuple[Risk, RiskEvaluation, UUID], cost: Decimal, earned_value: Decimal
+    session: Session,
+    held: tuple[Risk, RiskEvaluation, UUID],
+    cost: Decimal,
+    judged: Judged,
 ) -> None:
     """Write what the occurrence freezes: the share of its cost not held by the lines it added.
 
     The cost at occurrence less the re-estimated amount of the lines the merge added, once merged
     (they bear the trace of the risk), which the revision then reads again of the lines (``occurred
     cost``, EP-30, "La survenance"); and the earned value it brought, the budgeted amount of the
-    tasks it completed less that of those it reopened, judged before the merge wrote. Both signed.
+    tasks it completed less that of those it reopened, judged before the merge wrote, with its
+    detail by task (``occurrence_tasks``: the lineage, the signed amount as a decimal string), whose
+    sum it is. Both signed; they are none when the occurrence completed and reopened no task, so
+    that the curves mark no step for it, and nought when it did both for the same amount (US-3120).
     """
     risk, evaluation, main = held
     added = traced_lines(session, risk.project_id, main, risk.id)
     merged = reestimated_sum(session, risk.project_id, added)
     evaluation.occurrence_frozen_cost = cost - merged
-    evaluation.occurrence_earned_value = earned_value
+    if judged.completed_tasks or judged.reopened_tasks:
+        evaluation.occurrence_earned_value = judged.earned_value
+        evaluation.occurrence_tasks = {
+            lineage: str(amount) for lineage, amount in judged.earned_by_task.items()
+        }
     session.flush()
 
 
