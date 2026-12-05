@@ -379,11 +379,10 @@ def unwritten_since_opening(
     revision copies the revision of ``source_id``: the last marked one, which no marking can change
     while a revision is current; and the first revision when there is none. Its counter is then the
     one its opening left: ``FIRST_VERSION``, advanced once by the redating of a copy that holds a
-    node (``redate_copy``) — the source holding one —; any write of its tree since has advanced it
-    again (WF-ARC-0100). An opening that counts the copy more than that — its lines priced again
-    at a reference year changed, a provision a risk wrote again — leaves it judged written: the
-    import is refused and deposited again, never applied on what its report did not read: a false
-    refusal on the safe side, accepted rather than a column for the counter at the opening (#4791).
+    node (``redate_copy``) — the source holding one —, which prices its lines in the same replay
+    (US-3070/L6); any write of its tree since has advanced it again (WF-ARC-0100). No opening counts
+    the copy more than that — no risk writes its provision at the opening —, and no column keeps
+    the counter at the opening (#4791): the counter alone says whether the copy was written.
     To be called under the lock of the structure when its judgment decides a write.
     """
     facts = structure_facts(session, project_id, structure_id, lock=False)

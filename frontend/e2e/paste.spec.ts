@@ -187,11 +187,12 @@ test("a block of three rows and four columns pasted from a spreadsheet produces 
 
   await dialog.getByRole("button", { name: "Appliquer le collage" }).click();
   await expect(dialog).toHaveCount(0);
-  // One operation: the plan confirmed, with the version of the structure read, the amendment's.
+  // One operation: the plan confirmed, with the version of the structure read, the amendment's
+  // (5, the `lock_version` of the structure 203 in the `structures` example).
   expect(argumentsWith(posted, "paste_id")?.[1]).toEqual({
     paste_id: "01926f3a-7c00-7000-8000-000000000994",
     confirmed: true,
-    lock_version: 6,
+    lock_version: 5,
   });
   // The three rows the server wrote, in place of those read; the focus back on the cell.
   const first = AMENDMENT.first;

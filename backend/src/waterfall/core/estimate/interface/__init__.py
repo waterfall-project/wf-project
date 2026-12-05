@@ -459,9 +459,6 @@ from waterfall.core.estimate.keeping import (
     close_rates as close_rates,
 )
 from waterfall.core.estimate.keeping import (
-    copy_rates as copy_rates,
-)
-from waterfall.core.estimate.keeping import (
     rate_update_offered as rate_update_offered,
 )
 
@@ -611,7 +608,6 @@ from waterfall.core.resource_settings.interface import register_idle_task_guard
 from waterfall.core.revisions.interface import (
     register_closing,
     register_compose,
-    register_copy,
     register_designation,
     register_marking,
     register_merge,
@@ -622,8 +618,8 @@ from waterfall.core.revisions.interface import (
 )
 
 # The registrations, once, at the import, each without effect until its story: the facet of the
-# lines, whose copy the planning makes with its nodes; the copy of the rates after the planning's,
-# whose interface the facet imports first, then the lines priced at them; the rates of a revision
+# lines, whose copy the planning makes with its nodes, the rates of a revision opened with them,
+# which the planning's redating of the copy prices them at (US-3070/L6); the rates of a revision
 # abandoned deleted after its nodes, in the stage of its content; whether the proposal of the
 # rates of a revision presents a category (US-1500/L1); the categories and the subprojects the
 # lines employ, and the current revisions a rate of the reference written prices again; what a
@@ -638,7 +634,6 @@ from waterfall.core.revisions.interface import (
 # estimate, the lines laid after the planning's tasks (US-3070/L5).
 register_facet("estimate_line", LINE_FACET)
 register_tasks_and_lines("lines", revision_has_lines)
-register_copy(copy_rates)
 register_rate_update(rate_update_offered)
 register_closing("content", close_rates)
 register_employment(category_is_employed, reprice_after_rate)

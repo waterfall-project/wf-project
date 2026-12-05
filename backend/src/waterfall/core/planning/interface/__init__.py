@@ -255,6 +255,9 @@ from waterfall.core.planning.interface.lines import (
     judge_line_creation as judge_line_creation,
 )
 from waterfall.core.planning.interface.lines import (
+    line_lineages as line_lineages,
+)
+from waterfall.core.planning.interface.lines import (
     line_nodes_of as line_nodes_of,
 )
 from waterfall.core.planning.interface.lines import (
@@ -951,13 +954,11 @@ from waterfall.core.revisions.interface import (
     register_tasks_and_lines,
 )
 
-# The registrations, once, at the import: the copy of the nodes after the structures', whose
-# module this one imports first, and their redating after them; the nodes deleted after the
-# history, by the stage of their part; its part of a merge, before the estimate's, and the end of
-# a merge, judged on the structure all the parts leave (US-2560/L1); likewise for the update of a
-# differential (US-3050/L3); its part of the pruning of an own estimate, what it keeps before the
-# estimate's, then what no part kept deleted (US-3070/L4); its part of the recomposition of an own
-# estimate, the copy and the tasks laid before the estimate's lines, then the end (US-3070/L5).
+# Registered once, at the import: the copy of the nodes after the structures' (imported first),
+# then their redating; the nodes deleted after the history, by their stage; its part of a merge
+# before the estimate's, then the end, judged on what all the parts leave (US-2560/L1), as for the
+# update of a differential (US-3050/L3), the pruning of an own estimate, what it keeps then what no
+# part kept (US-3070/L4), and its recomposition, the copy and the tasks first (US-3070/L5).
 register_copy(copy_nodes)
 register_copy(redate_copy)
 register_tasks_and_lines("tasks", revision_has_tasks)

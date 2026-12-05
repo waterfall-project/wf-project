@@ -209,7 +209,6 @@ FACTS = (
 REGISTERED_BY_EP07 = {
     "planning.facets": [f"estimate_line:FacetHooks({', '.join(LINE_HOOKS)})"],
     "revisions.tasks_and_lines": [f"lines:{ESTIMATE}.lines.revision_has_lines"],
-    "revisions.copy": [f"{CORE}.keeping.copy_rates"],
     "revisions.rate_update": [f"{CORE}.keeping.rate_update_offered"],
     CLOSING: [f"content:{CORE}.keeping.close_rates"],
     "resource_settings.idle_task_guard": [f"{ESTIMATE}.calendars.idle_tasks_for_role_calendar"],
@@ -338,14 +337,17 @@ def test_every_registry_holds_what_the_socle_of_ep09_registers_after_the_estimat
 ) -> None:
     # The extensions of the remaining to commit and of the actual costs, beside those of EP-06 and
     # EP-07; the remaining of the review before is no copy of its own: the copy of the lines writes
-    # it (US-2240/L2), and the copy of the rates comes last. The risks answer the coverage
+    # it (US-2240/L2), and the redating of the copy comes last. The risks answer the coverage
     # (``REGISTERED_BY_EP08``).
     others = before(REGISTERED, REGISTERED_BY_EP07, REGISTERED_BY_EP08)
     for name, entries in REGISTERED_BY_EP09.items():
         held = [entry for entry in everything[name] if entry not in others.get(name, set())]
         assert held == entries, name
+    # The rates of a revision opened are kept with the copy of its lines, which the redating of the
+    # copy prices: no copy of their own (US-3070/L6).
     copies = everything["revisions.copy"]
-    assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == f"{CORE}.keeping.copy_rates"
+    redating = f"{PLANNING}.reference.redate_copy"
+    assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == redating
 
 
 def test_every_registry_holds_what_the_socle_of_ep10_registers_after_the_others(

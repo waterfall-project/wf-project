@@ -44,7 +44,7 @@ the lines it removes entered in that write by US-3220.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import ColumnElement, exists, select, update
 
@@ -93,6 +93,8 @@ if TYPE_CHECKING:
 
 UNKNOWN_TASK = "UNKNOWN_TASK"
 NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
+# Which lines of a revision ``line_lineages`` gives.
+type LinesHeld = Literal["main", "bases", "every"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,14 +235,42 @@ def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> 
     the main structure alone says what the revision holds of them.
     """
     rows = session.execute(
-        select(Node.lineage_id, Node.id).where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.kind == LINE,
-            holds_its_lineages(Node.structure_id, project_id, revision_id),
-        )
+        select(Node.lineage_id, Node.id).where(*_line_criteria(project_id, revision_id, "main"))
     )
     return dict(rows.all())
+
+
+def _line_criteria(
+    project_id: UUID, revision_id: UUID, held: LinesHeld
+) -> list[ColumnElement[bool]]:
+    """Give the criteria of the lines of a revision that ``held`` says, written once.
+
+    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by.
+    """
+    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    if held == "main":
+        criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
+    elif held == "bases":
+        criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
+    return criteria
+
+
+def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subquery:
+    """Give lines of a revision, as a subquery of their ``node_id`` and their ``lineage_id``.
+
+    ``held`` says which: ``main`` those of its main structure (``lines_of_revision`` in a
+    statement), ``bases`` those of the bases of its differentials alone, which no operation serves,
+    ``every`` all. What the estimate joins to write its lines in one statement, the lines never
+    leaving the database: the copy of the lines, the budgeted amount of each taken from the line of
+    its lineage in the reference (``main``) by its own lineage (``every``); the deletion of a
+    subproject, the lines of the bases (``bases``). Listed in the process, the lines of a revision,
+    the own estimates of the risks whole, cost these writes most of their time (US-3070/L6, #5522).
+    """
+    return (
+        select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
+        .where(*_line_criteria(project_id, revision_id, held))
+        .subquery()
+    )
 
 
 def revision_lines(
