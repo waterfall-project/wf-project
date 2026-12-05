@@ -199,8 +199,10 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
   la recomposition, la mise à jour et le marquage d'un projet à vingt risques y sont relevés, sans
   objectif. L'ouverture d'une révision fait exception, par décision de l'auteur du 2026-12-05 : elle
   copie désormais les devis propres entiers et leurs bases, et son dépassement de la référence
-  (4 640 ms) est signalé et documenté, comme WF-QUA-0060 le permet — US-3070/L6 #5668 écrit ici sa
-  médiane mesurée au calme ; ce qui reste à gagner est d'EP-40 (#5714).
+  (4 640 ms) est signalé et documenté, comme WF-QUA-0060 le permet. Mesurée au calme le 2026-12-05,
+  seule sur le poste (`make measure-core ONLY=revision`, cinq passages), sa médiane est de
+  **14 086 ms** après US-3070/L6 #5668, pour 17 954 ms avant lui ; ce qui reste à gagner est d'EP-40
+  (#5714).
 
 ## Constats reçus
 
@@ -903,7 +905,7 @@ chaque lot.
 
 ## US-3070 — Le devis propre d'un risque, préparé comme un différentiel de la structure principale
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0030-A`
 - **opérations** : `createRisk`, `listCostStructures`, `createRevision`, `abandonRevision`,
   `markRevision`, la recomposition d'un devis propre (nouvelle, écrite par la conception) ; sur le
