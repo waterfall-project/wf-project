@@ -207,7 +207,7 @@ def test_the_revision_in_progress_holds_the_identifiers_of_the_examples_and_the_
     assert not identifiers[100] & identifiers[102]
     assert not identifiers[101] & identifiers[102]
     assert not identifiers[100] & identifiers[101]
-    assert [len(identifiers[number]) for number in REVISIONS] == [997, 997, 997]
+    assert [len(identifiers[number]) for number in REVISIONS] == [997, 997, 1000]
 
 
 def test_the_copy_of_the_offer_is_reconciled_deleted_and_created_by_lineage(

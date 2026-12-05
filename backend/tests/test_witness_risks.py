@@ -401,9 +401,9 @@ WHOLE_APART = {
 
 # The own estimates the examples read: of 752 in the 101 that froze it, under the control station
 # and the lineages its occurrence keeps (US-3150/L1). That of 751 in the 102,
-# ``nodes_risk_estimate``, read by its differences, is not compared yet: the loaded one marks modified by their progress the
-# tasks the main structure started since its update, and names the task it abandons by the node of
-# its base, drawn (US-3150/L2).
+# ``nodes_risk_estimate``, read by its differences, is not compared yet: the loaded one marks
+# modified by their progress the tasks the main structure started since its update, and names the
+# task it abandons by the node of its base, drawn — reported to the pilot, not lifted here.
 OWN_ESTIMATES = {
     "nodes_risk_estimate_occurred": (REVISION_101, OWN_101[DELAY]),
 }
