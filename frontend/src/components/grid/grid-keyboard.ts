@@ -16,8 +16,11 @@
  * a double click enters it. Once validated, the cursor goes on (`CellEditor`): Tab along the row,
  * Enter to the row below, at the cell the row was started from. A value validated is read
  * (`cell-values.ts`) and leaves alone, by the action of its column (`useCellWrites`); a value
- * unchanged writes nothing. A row number the grid did not read is asked of the server before the
- * value is validated (`EntryKind.ask`, the predecessors of a task, US-0650).
+ * unchanged writes nothing — unchanged from the value under way of the cell, if one is, which its
+ * entry starts from and the cell shows, or from that of its row (US-3890) —, but in a cell refused:
+ * typed anew as its row holds it, it writes all the same, and the queue lifts the refusal. A row
+ * number the grid did not read is asked of the server before the value is validated
+ * (`EntryKind.ask`, the predecessors of a task, US-0650).
  *
  * A computed cell is traversed, never entered: Enter, F2 or a character typed on it — or a click —
  * opens its refusal, which names what its value depends on (WF-IHM-0030). The grid holds it, by the
@@ -37,6 +40,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
+import { useTranslations } from "next-intl";
 import {
   type Dispatch,
   type FocusEvent,
@@ -44,15 +48,18 @@ import {
   type MouseEvent,
   type RefObject,
   type SetStateAction,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 
+import { noteMessage } from "@/components/notices/message-history";
+import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
-import type { EntryMove } from "./cell-editor";
+import { type EntryMove, useProblemText } from "./cell-editor";
 import {
   type EntryProblem,
   parsedEntry,
@@ -61,7 +68,7 @@ import {
   takesPadDecimal,
 } from "./cell-values";
 import type { CellWrites } from "./cell-writes";
-import { type CellEntry, type EntryKind, type GridConfig, labelColumn } from "./columns";
+import { type CellEntry, type EntryKind, type GridConfig, headingOf, labelColumn } from "./columns";
 import { configColumn } from "./grid-table";
 
 /** The row of the header, before the first row of the answer. */
@@ -179,6 +186,9 @@ export function moved(
     : to(at.row + step.rows, bounds.columns.indexOf(at.column) + step.columns);
 }
 
+/** What `event.key` is for a dead key, which waits for the next key to compose a character. */
+const DEAD_KEY = "Dead";
+
 /**
  * Whether a key tries to enter a cell: Enter, F2, or a character typed — a shortcut aside.
  */
@@ -190,6 +200,11 @@ export function triesEntry(event: {
   readonly getModifierState: (key: "AltGraph") => boolean;
 }): boolean {
   if (event.key === "Enter" || event.key === "F2") {
+    return true;
+  }
+  // A dead key (« ^ », « ¨ ») types nothing yet: it opens the entry, which the character composed
+  // with the next key then fills.
+  if (event.key === DEAD_KEY) {
     return true;
   }
   // AltGr, which Windows reports as Ctrl and Alt together, types a character: « € », « @ ».
@@ -258,7 +273,8 @@ export interface GridKeyboardOptions<Row extends RowData, Sort extends string, T
   readonly writes: CellWrites<Row, Totals>;
   /**
    * Whether the grid is read anew after a write of a cell lost once sent (US-2240): no entry
-   * starts, and one under way is kept, not sent, until the reading is back.
+   * starts, and one under way is kept, not sent, until the reading is back — one left by a click
+   * closes, its value sent then.
    */
   readonly reading?: boolean | undefined;
   readonly locale: Locale;
@@ -308,6 +324,9 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   locale,
   currency,
 }: GridKeyboardOptions<Row, Sort, Totals>) {
+  const grid = useTranslations("grid");
+  const problemText = useProblemText();
+  const project = useShownProjectLabel();
   const [draft, setDraft] = useState<CellDraft>();
   const [refusal, setRefusal] = useState<CellRefusal>({ at: undefined, opening: 0 });
   // The cell to focus once rendered; and the cell a row was started from, which Tab went along
@@ -443,6 +462,10 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
    * the editor): there the separator is the lag of a link, and the key types it (#5250).
    */
   const typedOn = (event: KeyboardEvent<HTMLElement>, at: CellPosition): string => {
+    // A dead key opens the entry without a character: the browser composes it with the next key.
+    if (event.key === DEAD_KEY) {
+      return "";
+    }
     const kind = cellAt(at)?.entry?.kind;
     return isPadDecimal(event) &&
       kind !== undefined &&
@@ -461,8 +484,15 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       return false;
     }
     const { kind, value } = cell.entry;
-    const text = startingText(kind, value(cell.row), typed, locale);
     const key = config.rowKey(cell.row);
+    // A cell under way is entered from the value its last write carries, the one it shows.
+    const underWay = writes.latest(key, at.column);
+    const text = startingText(
+      kind,
+      underWay === undefined ? value(cell.row) : underWay.value,
+      typed,
+      locale,
+    );
     setDraft({ key, column: at.column, text, typed, problem: undefined });
     return true;
   };
@@ -473,6 +503,21 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   };
   // The entry validated last, which nothing validates again.
   const closed = useRef<CellDraft>(undefined);
+  // The value of an entry left by a click while the grid was read anew, sent once it is back.
+  const deferred = useRef<{
+    readonly key: string;
+    readonly column: string;
+    readonly entry: CellEntry<Row, Totals>;
+    readonly value: string | null;
+    readonly text: string;
+  }>(undefined);
+  // Why the entry last settled was not validated, with its text and its column: what the abandon
+  // of that entry notes in the history of the messages (#4438). Set by `unvalidate`, cleared by
+  // every `settle` and by `abandon`, which consumes it.
+  const unvalidated = useRef<{ column: string; text: string; problem: EntryProblem }>(undefined);
+  const unvalidate = (entered: CellDraft, text: string, problem: EntryProblem) => {
+    unvalidated.current = { column: entered.column, text, problem };
+  };
   /**
    * Wait for the rows an entry names to be asked of the server (`asking`), then validate it anew;
    * none asked — asked already, and still unnamed —, say they could not be. Whether the entry is
@@ -485,6 +530,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     asking: Promise<void> | undefined,
   ): boolean => {
     if (asking === undefined) {
+      unvalidate(entered, text, "unresolvedRow");
       setDraft({ ...entered, text, problem: "unresolvedRow", asking: false });
       return false;
     }
@@ -505,6 +551,48 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     return move === "none";
   };
   /**
+   * Whether a value validated in a cell leaves for the server: unless the cell carries it already,
+   * judged against the value under way included (#4430) — 100 under way over a row of 10, 10 typed
+   * anew leaves, the queue judging it against the row it leaves from (#819.8) —; a cell refused,
+   * typed anew as its row holds it, leaves all the same, and the queue lifts the refusal.
+   */
+  const writesAnew = (
+    row: Row,
+    column: string,
+    entry: CellEntry<Row, Totals>,
+    value: string | null,
+  ): boolean => {
+    const key = config.rowKey(row);
+    const underWay = writes.latest(key, column);
+    const carried = underWay === undefined ? (entry.value(row) ?? null) : underWay.value;
+    return value !== carried || writes.refused(key, column);
+  };
+  /**
+   * Keep a value validated while the grid is read anew after a write lost once sent. Entered by
+   * the keyboard, the entry stays open and the value is sent once the reading is back. Left by a
+   * click, the field cannot stay open (WF-IHM-0040): it closes, and the value is kept to be sent
+   * when the reading is back, as Enter would have done (#5607). Whether the entry is done.
+   */
+  const keptWhileReading = (
+    entered: CellDraft,
+    value: {
+      readonly column: string;
+      readonly entry: CellEntry<Row, Totals>;
+      readonly value: string | null;
+    },
+    text: string,
+    move: EntryMove,
+  ): boolean => {
+    if (move === "none") {
+      deferred.current = { key: entered.key, text, ...value };
+      closed.current = entered;
+      setDraft(undefined);
+      return true;
+    }
+    setDraft({ ...entered, text, problem: undefined, asking: false });
+    return false;
+  };
+  /**
    * Validate the text of the entry, once its rows were asked of the server if `asked`: whether the
    * entry is done. Row numbers the grid did not read are asked first (`EntryKind.ask`), the entry
    * waiting, its text read only; then it is validated anew — by the latest render, on the rows of
@@ -513,6 +601,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
    * not validated.
    */
   const settle = (text: string, move: EntryMove, asked: boolean): boolean => {
+    unvalidated.current = undefined;
     const at = draft === undefined ? undefined : draftAt(draft);
     const cell = at === undefined ? undefined : cellAt(at);
     if (draft === undefined || at === undefined || cell?.entry === undefined) {
@@ -526,14 +615,13 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       return askFirst(draft, text, move, asking);
     }
     if ("problem" in parsed) {
+      unvalidate(draft, text, parsed.problem);
       setDraft({ ...draft, text, problem: parsed.problem, asking: false });
       return false;
     }
-    const changed = parsed.value !== (entry.value(cell.row) ?? null);
+    const changed = writesAnew(cell.row, at.column, entry, parsed.value);
     if (reading && changed) {
-      // A write lost once sent, the grid read anew: the entry stays, to be sent once it is back.
-      setDraft({ ...draft, text, problem: undefined, asking: false });
-      return false;
+      return keptWhileReading(draft, { column: at.column, entry, value: parsed.value }, text, move);
     }
     closed.current = draft;
     setDraft(undefined);
@@ -544,18 +632,78 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     moveAfter(at, move);
     return true;
   };
+  /** Note in the history of the messages that an entry was abandoned, and why. */
+  const noteAbandon = (column: string, text: string, problem: EntryProblem) => {
+    const named = configColumn(config, column);
+    if (named?.entry === undefined) {
+      return;
+    }
+    const label = headingOf(named, (key) => grid(`columns.${key}`));
+    noteMessage(
+      {},
+      {
+        tone: "refusal",
+        sentence: grid("entry.abandoned", { label, text }),
+        detail: problemText(problem, named.entry.kind),
+        object: label,
+      },
+      project(),
+    );
+  };
+  // The reading back, the value kept is sent from the row read — unless the cell carries it
+  // already; the row gone, the abandon is noted (#4438). No dependencies, on purpose: it runs after
+  // every render and reads `rows`, `writes` and `locale` of this render's closure, the reading
+  // back being only a change of `reading` among the others.
+  useLayoutEffect(() => {
+    const kept = deferred.current;
+    if (reading || kept === undefined) {
+      return;
+    }
+    deferred.current = undefined;
+    const row = rows.find((each) => config.rowKey(each) === kept.key);
+    if (row === undefined) {
+      noteAbandon(kept.column, kept.text, "rowGone");
+    } else if (writesAnew(row, kept.column, kept.entry, kept.value)) {
+      const shown = shownEntry(kept.entry.kind, kept.value, locale, currency);
+      writes.write({ row, column: kept.column, entry: kept.entry, value: kept.value, shown });
+    }
+  });
   // An entry its rows' answer validated is done: the blur of its field, which the cursor moved on
   // leaves before the render, validates nothing more.
   const validate = (text: string, move: EntryMove): boolean =>
     (draft !== undefined && draft === closed.current) || settle(text, move, false);
-  /** Abandon the entry: from the keyboard, the focus back on its cell; on a blur, where it went. */
+  /**
+   * Abandon the entry: from the keyboard, the focus back on its cell; on a blur, where it went —
+   * and, there, the history of the messages notes the text typed and why it was not validated,
+   * however that was found out: the text misread, the rows unnamed, the server out of reach.
+   */
   const abandon = (refocus: boolean) => {
+    const said = unvalidated.current;
+    unvalidated.current = undefined;
+    if (!refocus && said !== undefined) {
+      noteAbandon(said.column, said.text, said.problem);
+    }
     const at = draft === undefined ? undefined : draftAt(draft);
     setDraft(undefined);
     if (refocus && at !== undefined) {
       focusCell(at);
     }
   };
+  // A value kept for the reading back, the grid unmounted before it: it is lost, and noted.
+  const lost = useRef(noteAbandon);
+  useLayoutEffect(() => {
+    lost.current = noteAbandon;
+  });
+  useEffect(
+    () => () => {
+      const kept = deferred.current;
+      deferred.current = undefined;
+      if (kept !== undefined) {
+        lost.current(kept.column, kept.text, "gridClosed");
+      }
+    },
+    [],
+  );
   // The entry as the latest render holds it, which the rows asked of the server go back to.
   const latest = useRef({ draft, settle, abandon });
   useLayoutEffect(() => {
@@ -585,8 +733,11 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     ) {
       return;
     }
-    // A key the grid took: its default — the page scrolled by Space — is not done.
-    event.preventDefault();
+    // A key the grid took: its default — the page scrolled by Space — is not done; but a dead
+    // key's, which the entry composes with the next key.
+    if (event.key !== DEAD_KEY) {
+      event.preventDefault();
+    }
   };
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const at = positionOf(event.target);

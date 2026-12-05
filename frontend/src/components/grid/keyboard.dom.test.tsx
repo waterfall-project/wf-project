@@ -582,6 +582,10 @@ describe("a key that tries an entry", () => {
     expect(triesEntry(key("c", { alt: true }))).toBe(false);
   });
 
+  it("is a dead key, which types nothing yet [WF-IHM-0040-A] [US-3930]", () => {
+    expect(triesEntry(key("Dead"))).toBe(true);
+  });
+
   it("is a character typed by AltGr, which Windows reports as Ctrl and Alt together", () => {
     expect(triesEntry(key("€", { ctrl: true, alt: true, altGraph: true }))).toBe(true);
     expect(triesEntry(key("@", { ctrl: true, alt: true, altGraph: true }))).toBe(true);

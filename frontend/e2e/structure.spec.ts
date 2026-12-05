@@ -7,6 +7,7 @@ import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
 import { columnsOf } from "./columns";
 import { type Entry, pickEntry } from "./entry-picker";
 import { openHydrated } from "./hydration";
+import { CATEGORY, seedEstimate, TASK } from "./estimate-seed";
 import { inService, test } from "./mode";
 import { createOwnProject, openRevision } from "./own-project";
 import { SEEDED, seedPlanning } from "./planning-seed";
@@ -668,4 +669,88 @@ test("creates from the estimate grid a line of labour by a role and a line of ex
     "Matériel électrique",
   );
   await expect(expense.getByRole("gridcell").nth(columns.role)).toHaveText("");
+});
+
+/**
+ * The figures the cards of the estimate say, the date they were computed at left out: each reading
+ * of the service dates them anew, whatever they are.
+ */
+async function cardFigures(cards: Locator): Promise<string> {
+  const said = await cards.innerText();
+  return said
+    .split("\n")
+    .filter((line) => !line.startsWith("Calculé le"))
+    .join("\n");
+}
+
+// #5612: a cell written has the cards rendered anew by a server action (US-3920); the gestures of
+// the structure — create, delete — read the page anew instead (`router.refresh`), the cards with
+// it. The cards must then be those of the page read anew, not those the action rendered before.
+test("shows in the cards of the estimate the total the service gives after a line deleted and a line created, the cards having been rendered anew by an entry before @shared [US-3920]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedEstimate(page, browser, request, manager, "Cartes et structure", {
+    lines: ["1000.00", "500.00"],
+  });
+  await openHydrated(page, seeded.estimate);
+  const estimate = page.getByRole("treegrid", { name: "Grille de devis" });
+  const cards = page.getByRole("region", { name: "Indicateurs du devis" });
+  await expect(cards).toContainText("Total du devis", { timeout: WORKING });
+  const at = await columnsOf(estimate, { label: "Libellé", quantity: "Qté" });
+  /** What the cards of the estimate say on a page opened anew beside: what the service gives. */
+  const given = async (): Promise<string> => {
+    const beside = await page.context().newPage();
+    try {
+      await openHydrated(beside, seeded.estimate);
+      const read = beside.getByRole("region", { name: "Indicateurs du devis" });
+      await expect(read).toContainText("Total du devis", { timeout: WORKING });
+      return await cardFigures(read);
+    } finally {
+      await beside.close();
+    }
+  };
+
+  // The quantity of the first line entered: the cards are rendered anew by the action.
+  const before = await cardFigures(cards);
+  await estimate.getByRole("row", { name: /^3 / }).getByRole("gridcell").nth(at.quantity).click();
+  await page.keyboard.press("F2");
+  await page.getByRole("textbox", { name: "Qté" }).fill("3");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cardFigures(cards), { timeout: WORKING }).not.toBe(before);
+  await expect(estimate).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const entered = await cardFigures(cards);
+
+  // The line of 3 000,00 deleted, a gesture of the structure: the total falls, and the cards say
+  // what the page read anew gives, not what the action rendered before.
+  await estimate.getByRole("row", { name: /^3 / }).getByRole("gridcell").nth(at.label).click();
+  await page.keyboard.press("Control+Delete");
+  await expect(page.getByText(/supprimée\.$/)).toBeVisible({ timeout: WORKING });
+  await expect(estimate).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const deleted = await given();
+  expect(deleted).not.toBe(entered);
+  await expect.poll(() => cardFigures(cards), { timeout: WORKING }).toBe(deleted);
+
+  // A line created under the task: the page read anew, its cards those the service gives.
+  await estimate
+    .getByRole("row", { name: new RegExp(`^2 .*${TASK}`) })
+    .getByRole("gridcell")
+    .nth(at.label)
+    .click({ button: "right" });
+  await page
+    .getByRole("menu", { name: "Menu de la cellule" })
+    .getByRole("menuitem", { name: "Insérer une ligne" })
+    .click();
+  const line = page.getByRole("dialog", { name: "Insérer une ligne" });
+  await pickEntry(page, line, "category", CATEGORY);
+  await line.getByRole("textbox", { name: "Libellé" }).fill("Câbles");
+  await line.getByRole("textbox", { name: "Quantité" }).fill("2");
+  await line.getByRole("button", { name: "Insérer", exact: true }).click();
+  await saidAndRead(page, estimate, "« Câbles » créée.");
+  const created = await given();
+  await expect.poll(() => cardFigures(cards), { timeout: WORKING }).toBe(created);
 });

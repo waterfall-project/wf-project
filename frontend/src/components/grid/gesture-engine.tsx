@@ -13,15 +13,16 @@
  *
  * A write goes through `send`: it is counted in the account of the grid (`StructureAccount`), whose
  * writes the gestures wait for (#1224), its answer held as any command's (`useHeldCommand`). Done,
- * it tells the version it moved the account on to, says what it did in a status (`useSaid`), has
- * the grid's active cell follow the row it moved, and reads the grid anew — the server's reading
- * prevails. Refused, it is told above the grid, naming the row it was asked from, which the grid
- * marks and has the refusal describe; a refusal the adapter says comes from a reading gone stale
- * reads the grid anew too. While a write, or the reading anew that follows, is under way, the
- * gestures are inactive and say so, and the grid drops nothing: the next move starts from the
- * neighbours that reading shows (défaut n° 24). An answer closes only the dialog it was sent from
- * (défaut n° 24), and belongs to what it was written in (défaut n° 1): nothing is read anew, nor a
- * row followed, once the grid shows another.
+ * it tells the version it moved the account on to, says what it did in a status (`useSaid`), shows
+ * the rows the adapter says it wrote in place of those read (`applies`, US-3910) — a cell entered
+ * before the reading anew leaves with their versions —, has the grid's active cell follow the row
+ * it moved, and reads the grid anew — the server's reading prevails. Refused, it is told above the
+ * grid, naming the row it was asked from, which the grid marks and has the refusal describe; a
+ * refusal the adapter says comes from a reading gone stale reads the grid anew too. While a write,
+ * or the reading anew that follows, is under way, the gestures are inactive and say so, and the
+ * grid drops nothing: the next move starts from the neighbours that reading shows (défaut n° 24).
+ * An answer closes only the dialog it was sent from (défaut n° 24), and belongs to what it was
+ * written in (défaut n° 1): nothing is read anew, nor a row followed, once the grid shows another.
  */
 "use client";
 
@@ -153,6 +154,13 @@ export interface GestureWrite<Row, Answer, After = Row> {
   readonly reached?: (answer: Answer) => number;
   /** What the answer does to a dialog of a chain of creations. */
   readonly chain?: (outcome: Outcome<Answer>) => ChainAnswer<Row, After>;
+  /**
+   * The rows the answer wrote — a node moved, the siblings it shifted, their ancestors —, shown in
+   * place of the rows read before the reading anew arrives, so that a cell entered meanwhile leaves
+   * with the version the answer moved its row on to (US-3910); none, and only the reading anew
+   * shows them.
+   */
+  readonly applies?: (answer: Answer) => RowsApplied<Row>;
 }
 
 /** What the engine lends an adapter to write and to open its own dialogs. */
@@ -479,8 +487,9 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
    */
   const send = <Answer,>(
     write: GestureWrite<Row, Answer, After>,
-    opening?: number,
-    cell?: HTMLElement,
+    opening: number | undefined,
+    cell: HTMLElement | undefined,
+    applied: ((written: RowsApplied<Row>) => void) | undefined,
   ) => {
     setWriting(true);
     // A refusal by field is told by the reason of its field, the envelope saying only that the
@@ -497,6 +506,11 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
           account.reach(write.reached(outcome.data));
         }
         setTold(undefined);
+        // The rows the answer wrote take the place of the rows read in the grid that asked it, as
+        // the answer of a submenu does, until the reading anew brings their place.
+        if (write.applies !== undefined && applied !== undefined && account.shows(target)) {
+          applied(write.applies(outcome.data));
+        }
         say(write.done, write.label === undefined ? undefined : { object: write.label });
         // The row followed is one of what is shown: an answer for a target left since would keep
         // its row, which the grid would follow anew on coming back to it.
@@ -527,13 +541,27 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   const tools: GestureTools<Row, After> = {
     busy,
     writing,
-    send,
+    send: (write, opening, cell) => {
+      send(write, opening, cell, undefined);
+    },
     close,
     opening: () => {
       openings.current += 1;
       return openings.current;
     },
   };
+  /**
+   * The tools lent to a gesture asked where the grid shows the rows its answer wrote (`applied`):
+   * from the menu of a cell, from the keys, by a drop.
+   */
+  const lend = (
+    applied: ((written: RowsApplied<Row>) => void) | undefined,
+  ): GestureTools<Row, After> => ({
+    ...tools,
+    send: (write, opening, cell) => {
+      send(write, opening, cell, applied);
+    },
+  });
   /**
    * Open the dialog an answer asks for, whether to a gesture or to a drop: for the gesture and the
    * row it names, by default those the gesture was asked on. Whether it did.
@@ -570,12 +598,13 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     row: Row | undefined,
     acted: readonly Row[],
     trigger: HTMLElement | undefined,
+    applied?: (written: RowsApplied<Row>) => void,
   ): "dialog" | "sent" | undefined => {
     if (busy) {
       say(t("busy"), { noted: false });
       return undefined;
     }
-    const asked = adapter.act(gesture, row, acted, trigger, tools);
+    const asked = adapter.act(gesture, row, acted, trigger, lend(applied));
     return open(asked, gesture, row, trigger) ? "dialog" : asked === "sent" ? "sent" : undefined;
   };
   const { drag } = adapter;
@@ -634,7 +663,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
                 return;
               }
               // A dialog takes the focus; a write sent at once leaves it to the cell.
-              if (start(gesture, row, rows, cell) === "dialog") {
+              if (start(gesture, row, rows, cell, applied) === "dialog") {
                 took();
               }
             }}
@@ -666,7 +695,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         </>
       );
     },
-    keys: (row, event, rows) => {
+    keys: (row, event, rows, applied) => {
       const asked = adapter.key(row, event, rows);
       // The keys wait while a dialog is open, the engine's or the adapter's own.
       if (
@@ -685,6 +714,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         row,
         rows,
         event.target instanceof HTMLElement ? event.target : undefined,
+        applied,
       );
       return true;
     },
@@ -696,10 +726,15 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       : {
           drag: {
             accepts: drag.accepts,
-            drop: (rows: readonly Row[], over: Row, place: DropPlace) => {
+            drop: (
+              rows: readonly Row[],
+              over: Row,
+              place: DropPlace,
+              applied?: (written: RowsApplied<Row>) => void,
+            ) => {
               const cell = document.activeElement?.closest("td[data-row]");
               const trigger = cell instanceof HTMLElement ? cell : undefined;
-              open(drag.drop(rows, over, place, trigger, tools), undefined, over, trigger);
+              open(drag.drop(rows, over, place, trigger, lend(applied)), undefined, over, trigger);
             },
           },
           busy,

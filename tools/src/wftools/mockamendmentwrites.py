@@ -32,7 +32,7 @@ from wftools import mockamendment, mockcore, mocktext
 from wftools.mockgestures import added, money_said, network_task, tasks_said
 from wftools.mockids import universe
 from wftools.mockstructure import labels
-from wftools.mocktree import AT_END, LINE, TASK, placed
+from wftools.mocktree import AT_END, LINE, TASK, placed, pushed
 from wftools.mockwitness import (
     COMMISSIONING,
     COMMISSIONING_TECHNICIAN,
@@ -237,6 +237,43 @@ def nodes_moved() -> JsonObject:
     """Return what moveNodes answers to a selection of two lines moved under another task."""
     roots, numbers = moved_lines()
     return amendment_write(roots, numbers)
+
+
+REORDERED_LINE, REORDERED_AFTER = "Transport et manutention", "Matériel"
+"""The line moved up among the lines of its task, the one after which it is sent: the last line of
+the task the selection receives (``MOVED_TO``), sent after its third (``nodes_reordered``)."""
+
+
+def reordered_lines() -> tuple[tuple[Task, ...], list[int], list[int], list[int]]:
+    """Return the differential the line moved up leaves, its lines then, and those pushed.
+
+    A line moved under the task it is already under, after a line of it: the lines it passes go
+    down a rank, which the server writes (``pushed``, US-3910); those before keep theirs.
+    """
+    task = network_task(MOVED_TO)
+    numbers = [line.number for line in task.lines]
+    [line] = [each.number for each in task.lines if each.label == REORDERED_LINE]
+    [after] = [each.number for each in task.lines if each.label == REORDERED_AFTER]
+    order, _ = placed(numbers, [child.number for child in task.children], [(line, LINE)], after)
+    by_number = {each.number: each for each in task.lines}
+
+    def move(each: Task) -> Task:
+        if each.number != task.number:
+            return each
+        return replace(each, lines=tuple(by_number[number] for number in order))
+
+    roots = amended(mockamendment.amendment(), move)
+    return roots, [line], order, pushed(numbers, order, [line])
+
+
+def nodes_reordered() -> JsonObject:
+    """Return what moveNodes answers to a line moved up among the lines of its task.
+
+    The server writes the lines whose rank the move changes and gives them with it, in the order
+    of the plan, their version one further (US-3910); no date, no amount changes.
+    """
+    roots, sent, order, shifted = reordered_lines()
+    return amendment_write(roots, [number for number in order if number in {*sent, *shifted}])
 
 
 STALE_CORRELATION = universe(1194)
@@ -568,6 +605,7 @@ def examples() -> dict[str, JsonObject]:
     (mixed_line, _), (mixed_task, _) = MIXED
     read = {cast("str", node["node_id"]): node for node in cast("list[Node]", reading()["items"])}
     stale_line = _moved_first()
+    reordered, (*_, shifted) = nodes_reordered(), reordered_lines()
     return {
         "estimate_line_created.json": mocktext.example(
             f"{open_}, la ligne « {TEST_SUPPLIES.label} » créée sous la "
@@ -601,6 +639,18 @@ def examples() -> dict[str, JsonObject]:
             f"{tasks_said(moved, 'ancestors')}, dont les montants suivent, et "
             f"{totals_said(moved)}, inchangés (WF-PLA-0040, #1214).",
             moved,
+        ),
+        "nodes_reordered.json": mocktext.example(
+            f"{open_}, la ligne « {REORDERED_LINE} » de « {MOVED_TO} », la dernière, remontée "
+            f"sous sa propre tâche après la ligne « {REORDERED_AFTER} » (after_node_id) : elle "
+            f"prend le rang qui suit, et les lignes qu'elle passe, "
+            f"{mocktext.listed([f'« {rows[number].label} »' for number in shifted])}, descendent "
+            f"d'un rang ; le serveur les écrit — une version de plus chacune — et les rend avec "
+            f"elle dans nodes, dans l'ordre du plan ; celles qui la précèdent gardent leur rang, "
+            f"ni écrites ni rendues (US-3910). Aucune date ni aucun montant ne change, la tâche "
+            f"porteuse restant la même : ses ancêtres, {tasks_said(reordered, 'ancestors')}, et "
+            f"{totals_said(reordered)}, inchangés (WF-PLA-0040).",
+            reordered,
         ),
         "node_delete_stale.json": mocktext.example(
             f"{on}, la ligne « {MOVED_LINES[0]} » supprimée avec le compteur que la grille avait "

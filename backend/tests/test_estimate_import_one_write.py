@@ -13,6 +13,7 @@ planning for the refusals of the write itself.
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -236,6 +237,46 @@ def written_directly(stage: Scene, tree: Tree, lines: LinesWrite) -> None:
     )
     with stage.database.transaction() as session:
         write_lines(session, place, lines, Writer(Act(None, utc_now()), None))
+
+
+@pytest.mark.story("US-3910")
+def test_the_write_of_lines_under_a_task_that_bears_lines_moves_no_sibling(
+    stage: Scene, tree: Tree, held: dict[str, Any]
+) -> None:
+    # The import writes through ``write_lines``, whose answer (``NodesWritten``) the worker keeps
+    # none of: the comparison is made on that operation. A line created under the task that bears
+    # two already is placed after them: they keep their rank and their version and are not given,
+    # and each node whose version advanced is given at it.
+    first = held["first"]["node_id"]
+    siblings = [held["labour"]["node_id"], held["material"]["node_id"]]
+    read = {each["node_id"]: each["lock_version"] for each in tree.items()}
+    place = Place(
+        UUID(stage.project["project_id"]),
+        UUID(tree.revision["revision_id"]),
+        UUID(tree.structure_id),
+    )
+    entry = LineEntry(
+        label="Ajout",
+        cost_category_id=held["costs"].material,
+        quantity=Decimal(1),
+        unit_disbursement=Decimal(10),
+        sent=frozenset({"label", "cost_category_id", "quantity", "unit_disbursement"}),
+    )
+    created = ((UUID(first), entry),)
+    with stage.database.transaction() as session:
+        written = write_lines(
+            session, place, LinesWrite({}, {}, created, ()), Writer(Act(None, utc_now()), None)
+        )
+    now = {each["node_id"]: each["lock_version"] for each in tree.items()}
+    given = {str(each.node_id): each.lock_version for each in (*written.nodes, *written.ancestors)}
+    assert len(now) == len(read) + 1
+    assert [each.kind for each in written.nodes] == ["estimate_line"]
+    for node_id, version in now.items():
+        if node_id not in read or version != read[node_id]:
+            assert given.get(node_id) == version, node_id
+    for node_id, version in given.items():
+        assert now[node_id] == version, node_id
+    assert all(now[each] == read[each] and each not in given for each in siblings)
 
 
 @pytest.mark.story("US-3220")

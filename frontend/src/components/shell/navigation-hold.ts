@@ -12,12 +12,19 @@
  * Listened for on the document as the event goes down, before the router of Next — or the cell
  * that validates as the pointer goes down — sees it: a pointer down or a key pressed begins a
  * gesture, whose click waits for the writes it made leave.
+ *
+ * The tab closed or reloaded is no navigation of the front: the browser asks to confirm it as long
+ * as a write is under way (`beforeunload`, US-3900, FGR-08), one listener for every grid and every
+ * screen of the page, which two grids shown together would otherwise each pose. It is listened for
+ * only while a write is: a page that listens to `beforeunload` is kept out of the cache of the
+ * history by some browsers, and the prompt is the browser's own, which says nothing the front
+ * could word.
  */
 "use client";
 
 import { useEffect } from "react";
 
-import { gestureBegun, heldClick } from "@/navigation/held-writes";
+import { gestureBegun, heldClick, onWritesHeld, writesHeld } from "@/navigation/held-writes";
 
 /** The link of the front a click would follow in this tab, if any. */
 function followedLink(event: MouseEvent): HTMLAnchorElement | undefined {
@@ -44,8 +51,14 @@ function followedLink(event: MouseEvent): HTMLAnchorElement | undefined {
     : undefined;
 }
 
+/** Ask the browser to confirm that the tab goes: a write would be lost. */
+function confirmLeaving(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+
 /**
- * Hold the navigations of the page while a write is under way, and drop them when one is refused.
+ * Hold the navigations of the page while a write is under way, and drop them when one is refused;
+ * have the tab closed or reloaded confirmed meanwhile.
  */
 export function useNavigationHold(): void {
   useEffect(() => {
@@ -67,10 +80,22 @@ export function useNavigationHold(): void {
         }
       });
     };
+    // Listened for while a write is under way, and only then.
+    const guard = () => {
+      if (writesHeld()) {
+        window.addEventListener("beforeunload", confirmLeaving);
+      } else {
+        window.removeEventListener("beforeunload", confirmLeaving);
+      }
+    };
+    guard();
+    const unguard = onWritesHeld(guard);
     document.addEventListener("pointerdown", gestureBegun, true);
     document.addEventListener("keydown", gestureBegun, true);
     document.addEventListener("click", hold, true);
     return () => {
+      unguard();
+      window.removeEventListener("beforeunload", confirmLeaving);
       document.removeEventListener("pointerdown", gestureBegun, true);
       document.removeEventListener("keydown", gestureBegun, true);
       document.removeEventListener("click", hold, true);

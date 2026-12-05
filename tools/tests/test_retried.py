@@ -34,6 +34,14 @@ OTHER_HOST = (
     "unexpected EOF\n"
 )
 DENIED = 'failed to resolve reference "ghcr.io/waterfall-project/mirror/node": denied\n'
+NOT_FOUND = (
+    'failed to resolve reference "ghcr.io/waterfall-project/mirror/dxflrs/garage@sha256:3175c44b": '
+    "ghcr.io/waterfall-project/mirror/dxflrs/garage@sha256:3175c44b: not found\n"
+)
+NOT_FOUND_ELSEWHERE = (
+    'failed to resolve reference "docker.io/library/redis:8-alpine": not found\n',
+    'failed to resolve reference "ghcr.io/waterfall-project/back:sha-3175c44": not found\n',
+)
 COMMAND = ["docker", "build", "."]
 
 
@@ -68,6 +76,36 @@ def test_the_failure_to_resolve_a_reference_of_the_mirror_is_tried_again() -> No
     assert played.runs == 2
 
 
+def test_a_not_found_on_a_reference_of_the_mirror_is_tried_again() -> None:
+    """ghcr.io gives a transient 404 on a reference of the mirror that exists (#5471)."""
+    played = Played((1, NOT_FOUND), (0, ""))
+    assert retried.retried(COMMAND, played.run, played.wait) == 0
+    assert played.runs == 2
+    assert played.waits == [retried.PAUSE]
+
+
+def test_a_not_found_outside_the_mirror_is_not_tried_again() -> None:
+    """Another registry, or another path of ghcr.io, answering "not found" is the command's."""
+    for output in NOT_FOUND_ELSEWHERE:
+        played = Played((1, output))
+        assert retried.retried(COMMAND, played.run, played.wait) == 1
+        assert played.runs == 1
+        assert played.waits == []
+
+
+def test_the_not_found_tried_again_is_the_one_the_queue_recognises() -> None:
+    """`retried.NOT_FOUND` is the pattern of the entry of #5471 in the TOML, word for word."""
+    entry = next(
+        e
+        for e in tomllib.loads(queue.KNOWN.read_text("utf-8"))["known"]
+        if e["family"] == "ghcr.io, une référence du miroir répondue « not found »"
+    )
+    assert entry["message"] == retried.NOT_FOUND.pattern
+    assert re.search(entry["message"], NOT_FOUND) is not None
+    for output in NOT_FOUND_ELSEWHERE:
+        assert re.search(entry["message"], output) is None
+
+
 def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixture[str]) -> None:
     """When ghcr.io never answers the command fails with its code, after the pauses that grow."""
     played = Played(*[(1, TIMEOUT)] * retried.ATTEMPTS)
@@ -75,6 +113,24 @@ def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixt
     assert played.runs == retried.ATTEMPTS
     assert played.waits == [retried.PAUSE * n for n in range(1, retried.ATTEMPTS)]
     assert f"in {retried.ATTEMPTS} attempts" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("output", "said"),
+    [
+        (TIMEOUT, "ghcr.io did not answer"),
+        (NOT_FOUND, 'ghcr.io answered "not found" to a reference of the mirror'),
+    ],
+)
+def test_the_message_says_which_failure_was_recognised(
+    output: str, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Each cause has its own text, between the attempts and after the last."""
+    played = Played(*[(1, output)] * retried.ATTEMPTS)
+    assert retried.retried(COMMAND, played.run, played.wait) == 1
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[0] == f"wftools.retried: {said}; attempt 2 in {retried.PAUSE:g} s"
+    assert lines[-1] == f"wftools.retried: {said}, in {retried.ATTEMPTS} attempts"
 
 
 def test_a_failure_that_is_not_a_connection_is_not_tried_again() -> None:
