@@ -761,9 +761,9 @@ def served(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     which removes this reading.
     """
     pending = "calendar_without_active_role"
-    result = []
+    result: list[dict[str, Any]] = []
     for each in items:
-        commands = []
+        commands: list[dict[str, Any]] = []
         for command in each["available_commands"]:
             missing = [c for c in command["missing_conditions"] if c != pending]
             commands.append({**command, "is_available": not missing, "missing_conditions": missing})
