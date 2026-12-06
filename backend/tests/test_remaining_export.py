@@ -749,3 +749,40 @@ def test_a_renamed_tab_whose_head_bears_an_unknown_code_is_rejected_naming_the_c
         ("Mon lot", "UNKNOWN_SUBPROJECT", {"value": "Mon lot", "subproject_code": "SP-NEUF"}),
     ]
     assert found["differences"] == []
+
+
+@pytest.mark.requirement("WF-REV-0030-A")
+@pytest.mark.story("US-4090")
+def test_the_remaining_of_a_marked_revision_keeps_the_inflation_coefficient_of_its_marking(
+    api: ContractClient, stage: Scene, worker: Worker, costs: Costing
+) -> None:
+    # « La modification du taux d'inflation ou de la probabilité de gain du projet laisse inchangées
+    # les valeurs conservées par une révision marquée. » : la référence est marquée à 3 %, sa tâche
+    # « Essais » à cheval sur deux années ; son coefficient dans « Tâches » (1,018) est celui du
+    # taux conservé, le même après que le taux du projet est passé à 7 % (BCH-08).
+    def build(tree: Tree, lines: Lines) -> None:
+        lines.made(tree.made("Essais"), **material(costs, "Banc", "1", "50"))
+        inflating(stage, tree, *new_year_days(), days=10)
+
+    reference = in_progress(api, stage, build).reference
+
+    def coefficients() -> dict[str, Decimal]:
+        content = exported(api, stage, worker, reference["revision_id"])
+        return {
+            str(row[0]): Decimal(str(row[3]))
+            for row in book_of(content)["Tâches"].iter_rows(min_row=5, values_only=True)
+            if row[0]
+        }
+
+    before = coefficients()
+    assert len(before) == 1
+    assert next(iter(before.values())) == pytest.approx(Decimal("1.018"))
+    path = f"{PROJECTS}/{stage.project['project_id']}"
+    counter = api.get(path, headers=stage.manager.headers).json()["lock_version"]
+    changed = api.patch(
+        path,
+        headers=stage.manager.headers,
+        json={"inflation_rate": "0.07", "lock_version": counter},
+    )
+    assert changed.status_code == 200, changed.text
+    assert coefficients() == before
