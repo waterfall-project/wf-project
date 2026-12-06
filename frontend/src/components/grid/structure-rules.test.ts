@@ -94,7 +94,8 @@ const PRESSED = { key: "Insert", ctrlKey: false, altKey: false, shiftKey: false 
 describe("the gestures a row takes", () => {
   it("refuses « Monter » and « Indenter » on a task whose previous sibling the page does not show, and offers them where it does [US-3150] (#5820)", () => {
     // `nodes_risk_estimate` is a page: the task "Reprise du câblage des armoires" is the fourth
-    // child of "Poste de commande", the three before it are not listed; "Poste de commande" has
+    // child of "Poste de commande"; the sibling at rank 3, just above it, is not listed (2052 holds
+    // rank 1); "Poste de commande" has
     // "Études" just above it.
     const scope = offered({ rows: risks.items });
     const unseen = riskTask("Reprise du câblage des armoires");

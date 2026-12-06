@@ -90,10 +90,10 @@ describe("the layout of the Gantt", () => {
     const retained = planning.items.filter((node) => node.node_id !== detailed?.node_id);
     const layout = ganttLayout(retained);
     // The review, whose one predecessor is gone, is reached by no link; the links of the
-    // reception, below it, still leave it and pass it by.
+    // reception, below it, still pass it by and leave it, in the order of the plan.
     expect(layout.links(review?.node_id ?? "").map((link) => link.part)).toEqual([
-      "leaves",
       "passes",
+      "leaves",
     ]);
     const undated = { node_id: "undated", task: { is_summary: false, is_milestone: false } };
     expect(layout.bar(undated)).toBeUndefined();
