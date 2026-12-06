@@ -509,6 +509,34 @@ describe("the designation of the reference", () => {
     }
   });
 
+  it("is no longer offered once the project has received a real cost, and names the same condition as after a marking [US-4070] [WF-REV-0040-A]", async () => {
+    // The server lists designate_reference of every marked revision unavailable, lacking
+    // reference_correctable, whether a marking or a real cost closed the correction: the contract
+    // example of the marked history carries both, and the screen tells the one condition.
+    const listed = history("revisions_marked");
+    for (const revision of listed) {
+      const command = revision.available_commands.find(
+        (one) => one.command === "designate_reference",
+      );
+      if (command !== undefined) {
+        expect(command.is_available).toBe(false);
+        expect(command.missing_conditions).toContain("reference_correctable");
+      }
+    }
+    const client = serve({});
+    show(designations(listed));
+    const offers = screen.getAllByRole("button", { name: "Désigner comme référence" });
+    for (const offer of offers) {
+      expect(offer).toHaveAttribute("aria-disabled", "true");
+      expect(offer).toHaveAccessibleDescription(
+        /^Condition non remplie\s: référence encore corrigeable\.$/,
+      );
+      await userEvent.click(offer);
+    }
+    expect(client.calls).toHaveLength(0);
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
   it("closes its confirmation once the server no longer lists it available, and does not reopen it with the command", async () => {
     const { rerender } = show(designations(history("revisions_designation_open")));
     const command = screen.getByRole("button", { name: "Désigner comme référence" });
