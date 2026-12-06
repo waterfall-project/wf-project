@@ -7,6 +7,7 @@ import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { abandonOwnTask, addOwnTask, identifyRisk } from "./risk-seed";
+import { withinBox } from "./scroll";
 import { API } from "./service/realm";
 
 // The risk prepared as a differential (EP-30, US-3150): the whole path of the definition of fini
@@ -220,10 +221,10 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
     const bubble = figure.getByRole("img", { name: /^Chantier raccourci, zone / });
     await expect(bubble).toHaveCount(1);
-    // Its position at the foot of the axis is not asserted here: the mark that names the bubble
-    // takes the raw negative share, not the ordinate the series is drawn at (finding of
-    // US-3150/L2, #5842); the drawing itself is a canvas, which only the unit tests read.
+    // Its position: the mark takes the ordinate the series is drawn at, the foot of the axis, so it
+    // lies within the box of the drawing, at the lowest level of severity (US-3140).
     await expect(drawing).toBeVisible();
+    await expect.poll(() => withinBox(drawing, bubble)).toBe(true);
   } finally {
     await calls.dispose();
   }
