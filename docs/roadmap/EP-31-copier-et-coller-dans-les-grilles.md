@@ -200,6 +200,30 @@ Question d'US-3980, tranchée par l'auteur le 2026-12-05 :
   accepter le refus, que presque toute sélection d'un planning rencontrerait. US-3980 #5571, qui
   gagne une part du service et amende le critère d'US-3950 et le contrat.
 
+Les constats d'US-3980 (PR #5769) et deux constats de contrat, tranchés par l'auteur le
+2026-12-06 (deux lots ajoutés : US-3980b #5779, opus, puis US-3970b #5780, sonnet ; US-3990/L2
+attend US-3980b) :
+
+- #5764, #5756 — la règle de #5750 s'étend aux cellules saisies : en remplaçant, toute cellule
+  dont la valeur relue, à la précision de ce que la grille affiche, est celle que le nœud porte
+  est sautée, ni écrite ni refusée. Une tâche manuelle qui finit en cours de journée garde ses
+  heures ; la durée « 0 j » d'un jalon, inchangée, est sautée, une autre reste refusée. Le lot
+  vérifie aussi la grille du devis. Écarté : lire le critère d'US-3980 aux valeurs affichées ;
+- #5755 — un bloc avec en-têtes écarte déjà une colonne calculée en la nommant, ce qu'un test
+  d'aller-retour confirme ; un bloc sans en-têtes l'écarte et la nomme de même, au lieu de refuser
+  la ligne : le critère d'US-3950 est amendé. Écarté : lire et comparer ces colonnes ;
+- #5754 — en insérant, les dates d'une tâche créée automatique sont ignorées et dites à l'aperçu ;
+  une ligne qui porte « Manuel » écrit ses dates. Une date ne change jamais un mode. L'aperçu
+  gagne de quoi le dire, ajout au contrat. Écarté : rendre manuelle une ligne qui porte des dates,
+  qui rendrait manuelles sans le dire les tâches copiées d'un autre projet ;
+- #5768 — la phrase de `PastePlan` coupée par l'incise d'US-3980 : réécrite par US-3980b ;
+- #5701 — `PasteIgnoredColumn` gagne `duplicate`, que le service rend et que le dialogue dit :
+  US-3970b ;
+- #5695 — `partial_reading` dit qu'un repli ne compte que s'il cache la fin de la structure :
+  US-3970b ;
+- l'essai de Ctrl+C sans sélection sur le Safari réel (la copie tient à `beforecopy`, sans
+  repli) : #5781, à la recette des navigateurs d'EP-41 ; ne bloque pas l'EPIC.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
@@ -434,9 +458,13 @@ copier, et de ne jamais écrire dans une ligne ou une colonne que l'écran ne mo
   trop sont refusées une à une, avec leur motif, et les autres s'écrivent.
 - L'aperçu dit, avant toute écriture, quelle colonne de la grille chaque colonne du bloc remplit,
   par son en-tête à l'écran, et nomme les colonnes du bloc qu'il ignore.
-- Une cellule non vide qui tombe sur une colonne calculée de sa ligne est refusée avec son motif
-  quand sa valeur change ; inchangée, elle est sautée sans refus ; une colonne que le collage ne porte pas — les prédécesseurs, les dates de
-  démarrage et de fin réelles — est ignorée et nommée à l'aperçu, sans refuser la ligne.
+- Une cellule non vide qui tombe sur une colonne calculée pour sa ligne — les dates d'une tâche
+  automatique ; le mode, la durée et les dates d'une récapitulative — est refusée avec son motif
+  quand sa valeur change. Toute cellule dont la valeur est inchangée, à la précision de ce que la
+  grille affiche, est sautée, ni écrite ni refusée (#5750, #5764). Une colonne calculée pour toute
+  ligne, avec ou sans en-têtes (#5755), et une colonne que le collage ne porte pas — les
+  prédécesseurs, les dates de démarrage et de fin réelles — sont ignorées et nommées à l'aperçu,
+  sans refuser la ligne.
 
 **Notes de réalisation.** C'est la première US : elle porte la modification du contrat de
 `previewPaste` et `applyPaste`, dont les autres dépendent. Les règles d'un différentiel restent : un
@@ -582,8 +610,10 @@ ce que la grille présente, et de savoir ce que je pourrai recoller, et dans que
   montant : un tableur réglé sur la langue de l'utilisateur lit les nombres comme des nombres et les
   dates comme des dates.
 - Recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne changent
-  aucune valeur et ne refusent aucune ligne ; les colonnes calculées sont ignorées et nommées
-  (US-3950, US-3960).
+  aucune valeur et ne refusent aucune ligne, un jalon et une tâche manuelle qui finit en cours de
+  journée compris (#5756, #5764) ; les colonnes calculées sont ignorées et nommées (US-3950,
+  US-3960). Collées en insérant comme un texte, les dates d'une tâche automatique sont ignorées et
+  dites à l'aperçu (#5754).
 - Sans ligne sélectionnée, Ctrl+C copie la valeur de la cellule active, seule et sans en-tête,
   comme MS Project ; « Copier » au menu d'une ligne non sélectionnée copie cette ligne. Pendant une
   saisie, Ctrl+C reste celui du champ.
