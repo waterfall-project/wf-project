@@ -272,6 +272,7 @@ describe("« Déclarer survenu »", () => {
       within(within(table).getByRole("row", { name: label })).getAllByRole("cell")[0];
     // The report of a merge (EP-30, [US-3150]): a task added, an estimate line modified, the
     // provision line removed.
+    // Anchored: the example carries two lines of this name, the task and the link.
     expect(markOf(/^Ajouté Tâche Reprise du câblage des armoires/)).toHaveAccessibleName("Ajouté");
     expect(markOf(/Raccordement des borniers/)).toHaveAccessibleName("Modifié");
     expect(markOf(/Provision — Risque de reprise du câblage/)).toHaveAccessibleName("Retiré");
