@@ -237,8 +237,12 @@ Relevé du pilote du 2026-12-06, tranché par l'auteur le même jour :
   à lignes sans la chiffrer : `setPredecessors`, `updateCalendar`, `setDefaultCalendar`,
   `setDurationUnits`, `updateResourceRole`. Elles le rendent sous la forme qu'elles ont déjà pour
   un montant qui déborde sa colonne (#3401) : 422 `VALIDATION_FAILED`, au champ que la requête
-  porte ou sans champ (`refused_at`), `params.tasks` nommant la tâche. Écartés : un 409 propre au
-  référentiel, seconde forme pour le même refus ; aucune borne. US-4050 #5721, qui ajoute la
+  porte ou sans champ (`refused_at`). `params.tasks` nomme la tâche sur `setPredecessors` ; sur les
+  quatre écritures du référentiel, `params.projects` nomme chaque projet par son libellé et son
+  code, sans identifiant ni tâche, comme le refus de l'horizon : l'auteur du changement peut ne
+  pas avoir le droit de consulter le projet (WF-ADM-0110, #2505 ; décision corrigée le même jour,
+  sur la question du livreur). Écartés : un 409 propre au référentiel, seconde forme pour le même
+  refus ; aucune borne ; aucun paramètre, qui ne dit pas où corriger. US-4050 #5721, qui ajoute la
   mention au contrat et un test par écriture, sans lot de contrat à part ;
 - US-4070 #5722 et US-4090 #5725 partent sans attendre EP-30 : `reference.py`, `workloading.py` et
   `remaining/exporting.py` sont identiques dans `main` et dans `epic/EP-30` (vérifié le
@@ -252,7 +256,14 @@ Relevé du pilote du 2026-12-06, tranché par l'auteur le même jour :
 - US-4060/L2 #5731 attend EP-30 dans `main`, comme l'écrivent les « Préalables » (question du
   livreur, option 1) ; le tableau de suivi porte la dépendance, pour L2 et pour US-4080/L1. À
   rouvrir si EP-30 glisse au-delà du 15 décembre : `epic/EP-30` se reprendrait alors dans
-  `epic/EP-35`.
+  `epic/EP-35` ;
+- #5823, #5831, #5832 et #5835 — quatre constats mineurs de revue du front, que leurs issues
+  remettaient « au prochain lot qui touche ce fichier » : aucun lot restant de l'EPIC n'en touche
+  un. Un petit lot les prend, US-4100/L4 #5837 : les tests de la désactivation sortent de
+  `cost-commands.dom.test.tsx`, à 992 lignes pour une limite de 1 000 ; `offeredDeactivation` lève
+  une erreur sans commande `deactivate` ; le test du 422 au champ de la grille affirme ce que la
+  cellule montre après le refus ; l'en-tête de `project-form.tsx` reçoit sa ligne. Aucun
+  comportement ne change, aucune US ne passe `fini` par lui.
 
 ## Conception
 
@@ -546,8 +557,9 @@ frappe sur une année au lieu de lire une erreur inattendue (#3976, #4439).
 - propre à l'US : une écriture qui redate une tâche à lignes sans la chiffrer elle-même — une
   liaison posée (`setPredecessors`), un calendrier, le calendrier par défaut, les constantes des
   unités de durée ou le calendrier d'un rôle modifiés — et la porterait hors de 2000-2100 est
-  refusée de même, 422, au champ que la requête porte ou sans champ, la tâche nommée ; aucune ne
-  répond 500 (#5762, décision de l'auteur du 2026-12-06) ;
+  refusée de même, 422, au champ que la requête porte ou sans champ ; la liaison nomme la tâche,
+  les écritures du référentiel nomment le projet par son libellé et son code, sans identifiant ni
+  tâche (WF-ADM-0110) ; aucune ne répond 500 (#5762, décision de l'auteur du 2026-12-06) ;
 - propre à l'US : une structure sans ligne datée hors de 2000-2100 reste admise (décision de
   l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus.
 
