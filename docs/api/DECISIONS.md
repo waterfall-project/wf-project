@@ -13890,7 +13890,7 @@ ensemble, comme pour `1.1.0`. Aucune opération nouvelle.
   #2559 pour l'insertion.
 - **`PastePlan` rend le rapprochement** (#5586), trois champs exigés : `headers`, booléen ;
   `columns`, une `PasteColumn` par colonne du bloc — `column`, `header`, `ignored`
-  (`PasteIgnoredColumn` : `unknown`, `computed`, `not_carried`) —, vide pour des lignes copiées
+  (`PasteIgnoredColumn` : `unknown`, `computed`, `not_carried`, `duplicate`) —, vide pour des lignes copiées
   collées en insérant, qui copient les nœuds et non leur texte ; `dropped` (`PasteDropped` :
   `links`, `provision_lines`). Une colonne écartée ne refuse aucune ligne : elle est nommée.
   `accepted`, `created` et `rejected` gardent leur sens, `PasteApply` et `PasteApplied` leur forme.
@@ -13927,9 +13927,10 @@ ensemble, comme pour `1.1.0`. Aucune opération nouvelle.
   - Un sous-projet se lit par son libellé, puis par son code, comme l'export l'écrit ; un texte qui
     est le libellé de l'un et le code d'un autre n'en désigne aucun (`UNKNOWN_SUBPROJECT`).
   - Deux en-têtes qui nomment la même colonne la remplissent une fois, par la première : la
-    seconde est `ignored` à `not_carried`, nommée, ses cellules écrites nulle part. Aucune valeur de
-    `PasteIgnoredColumn` ne dit « doublon » : `not_carried`, « aucun collage ne la porte », est la
-    plus juste ; une valeur nouvelle serait une décision du contrat.
+    seconde est `ignored` à `duplicate`, nommée, ses cellules écrites nulle part. `not_carried`,
+    « aucun collage ne la porte », ne dit pas « doublon » : l'auteur a ajouté la valeur
+    `duplicate` à `PasteIgnoredColumn` le 2026-12-06 (#5701). Un repli ne compte pour une lecture
+    partielle (`PastePreview.partial_reading`) que s'il cache la fin de la structure (#5695).
   - `target_rows` n'est pas lu en insérant (« absent en insérant »), même envoyé.
 - **Le faux back** rend les champs nouveaux dans les neuf plans d'exemple
   (`wftools.mocktext.paste_plan_of`), à la forme que le service rend aujourd'hui, et engendre les

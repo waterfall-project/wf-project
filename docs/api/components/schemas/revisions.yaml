@@ -2671,7 +2671,9 @@ PastePreview:
       default: false
       description: >-
         The grid shows a part of the structure only, or in another order: a sort, a search, a
-        filter. Its end not being on the screen, a paste in replacing creates nothing.
+        filter. Its end not being on the screen, a paste in replacing creates nothing. A fold counts
+        for a partial reading only if it hides the end of the structure (decision 5 of the design
+        of EP-31, #5695).
     source:
       allOf: [{ $ref: '#/PasteSource' }]
       description: >-
@@ -2818,12 +2820,12 @@ PasteColumn:
 
 PasteIgnoredColumn:
   type: string
-  enum: [unknown, computed, not_carried]
+  enum: [unknown, computed, not_carried, duplicate]
   description: >-
     Why a column of a block is set aside: its header is no column the grid shows nor of its
-    export, the column is computed, or no write of a paste carries it (#5586) — a column no paste
-    carries is also a second column of the block that names a column an earlier one fills already,
-    the first filling it (`PasteColumn`, US-3970).
+    export, the column is computed, no write of a paste carries it (#5586), or it is a second
+    column of the block that names a column an earlier one fills already, the first filling it
+    (`duplicate`, `PasteColumn`, US-3970, #5701).
 
 PasteDropped:
   type: object

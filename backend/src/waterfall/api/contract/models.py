@@ -5335,7 +5335,7 @@ class PastePreview(ContractModel):
     partial_reading: Annotated[
         bool | None,
         Field(
-            description="The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing."
+            description="The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing. A fold counts for a partial reading only if it hides the end of the structure (decision 5 of the design of EP-31, #5695)."
         ),
     ] = False
     source: Annotated[
@@ -5381,6 +5381,7 @@ class PasteIgnoredColumn(StrEnum):
     unknown = "unknown"
     computed = "computed"
     not_carried = "not_carried"
+    duplicate = "duplicate"
 
 
 class PasteColumn(ContractModel):

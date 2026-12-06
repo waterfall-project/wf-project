@@ -5352,7 +5352,7 @@ export interface components {
             /** @description In replacing, the nodes shown from the active row, it first, in the order shown, as many as the block has rows at most, the nodes a differential removes not counted; absent in inserting. */
             target_rows?: components["schemas"]["Uuid"][];
             /**
-             * @description The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing.
+             * @description The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing. A fold counts for a partial reading only if it hides the end of the structure (decision 5 of the design of EP-31, #5695).
              * @default false
              */
             partial_reading: boolean;
@@ -5374,10 +5374,10 @@ export interface components {
             params?: components["schemas"]["ProblemParams"];
         };
         /**
-         * @description Why a column of a block is set aside: its header is no column the grid shows nor of its export, the column is computed, or no write of a paste carries it (#5586) — a column no paste carries is also a second column of the block that names a column an earlier one fills already, the first filling it (`PasteColumn`, US-3970).
+         * @description Why a column of a block is set aside: its header is no column the grid shows nor of its export, the column is computed, no write of a paste carries it (#5586), or it is a second column of the block that names a column an earlier one fills already, the first filling it (`duplicate`, `PasteColumn`, US-3970, #5701).
          * @enum {string}
          */
-        PasteIgnoredColumn: "unknown" | "computed" | "not_carried";
+        PasteIgnoredColumn: "unknown" | "computed" | "not_carried" | "duplicate";
         /** @description A column of a pasted block (`PastePlan.columns`): the column of the grid it fills; or, `ignored` saying why, the column its header names and that the paste does not fill — computed, or not carried by the paste, like the predecessors and the actual start and completion dates —, `column` absent for a header the grid does not know, that of a hidden column included. `column` is absent too for a header of the export that the grid does not have as a column — « Tâche », « ID ligne », the nature, the rates… —, `ignored` saying why; the amounts of the export name the column of the grid they stand for (« Montant » `base_amount`, « Montant Waterfall » `reestimated_amount`), and « Rôle ou catégorie », which names a role or a category, is reported as `resource_role`. A column set aside refuses no row: it is named, its cells written nowhere. */
         PasteColumn: {
             column?: components["schemas"]["NodeColumn"];
