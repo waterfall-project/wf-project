@@ -166,7 +166,8 @@ class _Walk:
         self.risks = risks.Risks.read(witness)
         self.structures = amendments.Structures.read(witness)
         self.current: dict[UUID, tuple[UUID, int]] = {}
-        self.declared: set[UUID] = set()
+        # The risks declared, by project: a project's writes read its own alone (#5760).
+        self.declared: dict[UUID, set[UUID]] = {}
         self._nodes: list[tuple[int, UUID, UUID]] | None = None
 
     @staticmethod
@@ -322,8 +323,9 @@ class _Walk:
         if not self.structures.carries(write.revision):
             self._fill(Filling(revision, act, left_out=self.risks.merged()))
         made = self._made(project_id, act)
+        declared = self.declared.get(project_id, set())
         for risk in self.risks.risks:
-            if risk.risk_id in self.declared:
+            if risk.risk_id in declared:
                 risks.enter_estimate(self.session, risk, made)
 
     def _made(self, project_id: UUID, act: Act) -> risks.RiskWrite:
@@ -338,9 +340,10 @@ class _Walk:
         """Update the own estimates out of date of the revision in progress, before its marking.
 
         By the function of the update, without a report, as the merge of an amendment updates it
-        first (EP-30, "Le chargeur du témoin"): a revision without a risk declared has none.
+        first (EP-30, "Le chargeur du témoin"): a revision without a risk declared has none. The
+        risks of the project alone, not those another project declared (#5760).
         """
-        if project_id in self.current and self.declared:
+        if project_id in self.current and self.declared.get(project_id):
             made = self._made(project_id, act)
             risks.bring_all_up_to_date(self.session, self.risks, made, self.declared)
 
@@ -350,7 +353,7 @@ class _Walk:
         match write:
             case RiskDeclared():
                 risks.declare(self.session, self.risks, write, made)
-                self.declared.add(write.risk_id)
+                self.declared.setdefault(made.project_id, set()).add(write.risk_id)
             case RiskReviewed():
                 risks.review(self.session, self.risks, write, made)
             case RiskOccurred():

@@ -70,7 +70,7 @@ from waterfall.witness.filling import LineRow, Strict, TaskRow, node_identifier
 from waterfall.witness.tasks import add_tasks
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable
+    from collections.abc import Collection, Iterable, Mapping
 
     from sqlalchemy.orm import Session
 
@@ -276,16 +276,18 @@ def bring_up_to_date(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
 
 
 def bring_all_up_to_date(
-    session: Session, risks: Risks, made: RiskWrite, declared: Collection[UUID]
+    session: Session, risks: Risks, made: RiskWrite, declared: Mapping[UUID, Collection[UUID]]
 ) -> None:
-    """Update the own estimates of the risks declared that are out of date, in their order.
+    """Update the own estimates of the risks the project declared that are out of date, in order.
 
     What the loader does before a marking or the merge of an amendment, without a report (EP-30,
     "Le chargeur du témoin"): the task of the service would refuse one whose update keeps a value,
-    the witness keeps it.
+    the witness keeps it. ``declared`` the risks declared by each project: those of the project of
+    the write alone, not another's (#5760).
     """
+    own = declared.get(made.project_id, ())
     for risk in risks.risks:
-        if risk.risk_id in declared:
+        if risk.risk_id in own:
             bring_up_to_date(session, risk, made)
 
 
