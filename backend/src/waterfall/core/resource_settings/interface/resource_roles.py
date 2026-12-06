@@ -663,7 +663,9 @@ def update_role(
     a calendar does (WF-PLA-0010, US-3320): beyond fifteen years, refused naming the projects (422
     ``PROJECT_HORIZON_EXCEEDED``), and a line priced past its column at ``/calendar_id`` (#3401),
     nothing written. A role given another category prices them again too, at the rate of the new
-    category (WF-REF-0090, #4788), a line priced past its column refused at ``/cost_category_id``;
+    category (WF-REF-0090, #4788), a line priced past its column refused at ``/cost_category_id``
+    and, as for the calendar, a horizon beyond fifteen years refused (422
+    ``PROJECT_HORIZON_EXCEEDED``);
     a category without a rate changes no amount. A role that keeps both redates nothing. The
     reference is locked first, whatever changes — the effect of the write is only known under the
     lock —, then the role, then the structures, by the recalculation: the order of EP-06. The role

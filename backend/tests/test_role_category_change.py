@@ -208,12 +208,24 @@ def test_a_role_given_another_category_prices_its_lines_at_the_new_rate(setting:
 
 
 @pytest.mark.requirement("WF-REF-0090-A")
+def test_a_change_of_category_bumps_the_counter_of_no_node(setting: Setting) -> None:
+    # The lines are priced again in the transaction, "without another write": the counter of each
+    # node, lines and tasks, read before and after, stays as it was. (That of the structure moves
+    # with the recalculation, as for a change of calendar; it is not asserted.)
+    electric = labour_category(setting, "MO-002", "70.00")
+    setting.lines.made(setting.tree.made("Câblage"), **worked(setting.role))
+    counters = [(each["node_id"], each["lock_version"]) for each in setting.tree.items()]
+    assert change_role(setting, cost_category_id=str(electric)).status_code == 200
+    assert [(each["node_id"], each["lock_version"]) for each in setting.tree.items()] == counters
+
+
+@pytest.mark.requirement("WF-REF-0090-A")
 def test_a_marked_revision_keeps_its_amounts_when_its_role_changes_category(
     setting: Setting,
 ) -> None:
-    # « Après correction d'un taux horaire et changement de la catégorie d'un rôle, les montants
-    # d'une révision marquée qui les employait sont identiques à ceux relevés avant la
-    # modification. » The marked revision keeps its 650.00; the current one opened from it follows.
+    # « […] une révision marquée garde ses montants » (US-4100, critère de WF-REF-0090-A): the
+    # marked revision keeps its 650.00, its dates and its amounts as read before the change; the
+    # current one opened from it follows the new category.
     electric = labour_category(setting, "MO-002", "70.00")
     marked = setting.tree
     setting.lines.made(marked.made("Câblage"), **worked(setting.role))
@@ -335,3 +347,49 @@ def test_a_code_taken_between_the_judgement_and_the_write_is_refused_at_the_last
             changed.result(timeout=10)
     assert raised.value.code == ALREADY_EXISTS
     assert (role_state(setting), counter(setting)) == before
+
+
+@pytest.mark.requirement("WF-REF-0090-A")
+def test_the_change_of_the_race_redates_when_the_code_is_free(setting: Setting) -> None:
+    # The control of the race above: the same change with a code nobody takes moves the dates, so
+    # that the redating undone there was one that had begun.
+    made = setting.tree.made("Études", task=SIXTEEN_HOURS)
+    setting.lines.made(made, **worked(setting.role))
+    half = UUID(new_calendar(setting, "Mi-temps", *FOUR_HOURS))
+    before = dates_and_amounts(setting.tree)
+    taking_the_code(setting.stage.database, setting.role, half, "FREE")
+    assert dates_and_amounts(setting.tree) != before
+
+
+@pytest.mark.requirement("WF-REF-0090-A")
+def test_a_category_that_prices_a_line_past_its_column_is_refused_at_the_field(
+    setting: Setting,
+) -> None:
+    # « […] la catégorie, vers une catégorie de main-d'œuvre active, est acceptée » — unless a
+    # line of the role would be priced past its column (#3401): refused 422 at
+    # ``/cost_category_id``, nothing written. Nine billion hours cost 585 000 000 000.00 at 65.00
+    # and more than the column holds at 200.00.
+    dear = labour_category(setting, "MO-009", "200.00")
+    line = {"quantity": "1", "resource_role_id": str(setting.role), "hours": "9000000000"}
+    setting.lines.made(setting.tree.made("Câblage"), **line)
+    before = (role_state(setting), counter(setting), line_amounts(setting.tree))
+    refused = change_role(setting, cost_category_id=str(dear))
+    assert refused.status_code == 422, refused.text
+    assert [each["pointer"] for each in refused.json()["fields"]] == ["/cost_category_id"]
+    assert (role_state(setting), counter(setting), line_amounts(setting.tree)) == before
+
+
+@pytest.mark.requirement("WF-REF-0090-A")
+def test_a_revision_opened_after_a_marking_and_a_change_of_category_follows_the_new_category(
+    setting: Setting,
+) -> None:
+    # Mark, change the category of the role, then open a revision: the marked one keeps 650.00,
+    # the copy is priced at the rate of the new category.
+    electric = labour_category(setting, "MO-002", "70.00")
+    marked = setting.tree
+    setting.lines.made(marked.made("Câblage"), **worked(setting.role))
+    mark(setting.stage, marked.revision)
+    assert change_role(setting, cost_category_id=str(electric)).status_code == 200
+    copy = Tree(setting.api, setting.stage, opened(setting.api, setting.stage))
+    assert line_amounts(marked) == [("650.00", "650.00")]
+    assert line_amounts(copy) == [("700.00", "700.00")]
