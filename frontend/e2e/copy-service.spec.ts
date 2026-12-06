@@ -50,16 +50,18 @@ test("rows copied from the planning and pasted back in replacing on the same row
     return body.nodes[0]?.node_id ?? "";
   };
 
-  // The milestone « Réception des études » is taken out: pasted back, its duration « 0 j » is refused
-  // (« Ce champ ne se saisit pas sur cette ligne »), a defect of the service that is not the one this
-  // path proves (reported apart, #5750 follow-up). Likewise a manual task whose finish falls in the
-  // middle of a day is left out: its date, written at the day, would move the finish to the day's end.
+  // The milestone « Réception des études » is taken out: pasted back, its duration « 0 j » is
+  // refused (« Ce champ ne se saisit pas sur cette ligne »), a defect of the service that this path
+  // does not prove (reported apart, #5750 follow-up). Likewise a manual task whose finish falls in
+  // the middle of a day is left out: its date, written at the day, would move the finish to the
+  // end of the day.
   const milestone = await request.delete(
     `${base}/nodes/${seeded.nodes[4] ?? ""}?lock_version=${String(await lockOf(seeded.nodes[4] ?? ""))}`,
     { headers },
   );
   expect(milestone.status(), "DELETE node 4").toBe(200);
-  // An automatic task that begins in the middle of its day: it follows a manual task, a lag of half a day.
+  // An automatic task that begins in the middle of its day: it follows a manual task, with a lag
+  // of half a day.
   const preparation = await made("Préparation");
   const assembly = await made("Montage");
   const manual = await request.patch(`${base}/nodes/${preparation}/task`, {
@@ -76,7 +78,11 @@ test("rows copied from the planning and pasted back in replacing on the same row
     headers,
     data: {
       predecessors: [
-        { predecessor_node_id: preparation, link_type: "finish_to_start", lag: { value: "0.5", unit: "d" } },
+        {
+          predecessor_node_id: preparation,
+          link_type: "finish_to_start",
+          lag: { value: "0.5", unit: "d" },
+        },
       ],
       lock_version: await lockOf(assembly),
     },
@@ -92,15 +98,13 @@ test("rows copied from the planning and pasted back in replacing on the same row
   const handle = (number: number) =>
     grid.getByRole("gridcell", { name: `${String(number)} — poignée de la ligne`, exact: true });
   const shown = () =>
-    grid
-      .getByRole("row")
-      .evaluateAll((rows) =>
-        rows.map((row) =>
-          Array.from(row.querySelectorAll("td"))
-            .map((cell) => cell.textContent)
-            .join("|"),
-        ),
-      );
+    grid.getByRole("row").evaluateAll((rows) =>
+      rows.map((row) =>
+        Array.from(row.querySelectorAll("td"))
+          .map((cell) => cell.textContent)
+          .join("|"),
+      ),
+    );
   await expect(handle(1)).toBeVisible({ timeout: WORKING });
   await expect(handle(7)).toBeVisible({ timeout: WORKING });
   const shownBefore = await shown();
@@ -130,6 +134,6 @@ test("rows copied from the planning and pasted back in replacing on the same row
 
   // No value changed: what the grid shows, and what the service holds, dates included.
   expect(await shown()).toEqual(shownBefore);
-  const values = (nodes: Read) => nodes.items.map(({ lock_version: _lock, ...item }) => item);
+  const values = (nodes: Read) => nodes.items.map((item) => ({ ...item, lock_version: 0 }));
   expect(values(await read())).toEqual(values(before));
 });
