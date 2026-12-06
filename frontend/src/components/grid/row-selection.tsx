@@ -990,7 +990,7 @@ export function SelectionNotes({
       <p id={hint} hidden>
         {t(hintOf(pick, moves, copies))}
       </p>
-      <p role="status" aria-live="polite" className="sr-only">
+      <p role="status" aria-live="polite" className="sr-only" data-testid="selection-status">
         {status === null ? null : t(status, { count })}
       </p>
     </>

@@ -458,8 +458,12 @@ describe("what no command undoes", () => {
     expect(screen.queryByRole("button", { name: "Rétablir" })).toBeNull();
     const cell = focusLabel();
     expect(press(cell)).toBe(true);
-    // Nothing is said: the one status, the count of the rows selected (US-3980), stays empty.
-    expect(screen.queryAllByRole("status").map((status) => status.textContent)).toEqual([""]);
+    // Nothing is said: the count of the rows selected (US-3980) stays empty, and no other status
+    // speaks.
+    expect(screen.getByTestId("selection-status")).toBeEmptyDOMElement();
+    expect(screen.queryAllByRole("status").filter((status) => status.textContent !== "")).toEqual(
+      [],
+    );
     // The menu of the cell holds the folding of its row, a tree grid's, and neither command.
     await userEvent.pointer({ keys: "[MouseRight]", target: cell });
     expect(

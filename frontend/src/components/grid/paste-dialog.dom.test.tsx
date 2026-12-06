@@ -94,6 +94,47 @@ describe("the report of a paste", () => {
   });
 });
 
+describe("the report of a paste whose every cell was skipped", () => {
+  it("says no row will be written nor refused, and offers only to abandon [WF-IHM-0180-A] [US-3980]", () => {
+    // Computed cells pasted back unchanged, replacing: skipped, neither written nor refused.
+    const plan: PastePlan = {
+      ...(example("paste_plan") as PastePlan),
+      accepted: 0,
+      created: 0,
+      rejected: [],
+    };
+    const onApply = vi.fn();
+    inLanguage(
+      <PasteDialog
+        pasting={{
+          block: UNKNOWN,
+          width: 4,
+          mode: "replace",
+          target: report.target,
+          plan,
+          shown: [],
+          applying: false,
+        }}
+        onApply={onApply}
+        onAbandon={vi.fn()}
+        onMode={vi.fn()}
+        onClosed={vi.fn()}
+      />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Coller depuis un tableur" });
+    const status = within(dialog).getByRole("status");
+    expect(status).toHaveTextContent("Aucune ligne ne sera écrite.");
+    expect(status).toHaveTextContent("Aucune ligne n’est refusée.");
+    expect(status).not.toHaveTextContent(/lignes? (sera|seront) écrites?\./u);
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Abandonner"]);
+    expect(onApply).not.toHaveBeenCalled();
+  });
+});
+
 describe("the report of a paste that creates tasks", () => {
   it("says how many tasks will be created, beside the rows written, and nothing for a plan that creates none [WF-IHM-0050-A]", () => {
     const plan = example("paste_plan_creating") as PastePlan;

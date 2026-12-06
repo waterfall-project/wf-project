@@ -128,6 +128,11 @@ test("rows copied from the planning and pasted back in replacing on the same row
   await expect(dialog).toBeVisible({ timeout: WORKING });
   await expect(dialog.getByRole("radio", { name: /Remplacer les valeurs/ })).toBeChecked();
   await expect(dialog).toContainText("Aucune ligne n’est refusée.", { timeout: WORKING });
+  // The mode, the label and the duration of each row are written, unchanged: the seven rows are to
+  // be written, whatever is skipped of them (the computed cells, the dates of a summary). A block
+  // whose every cell is skipped announces none, the dialog then offering to abandon alone (the test
+  // of the dialog).
+  await expect(dialog).toContainText("7 lignes seront écrites.");
   await dialog.getByRole("button", { name: "Appliquer le collage" }).click();
   await expect(dialog).toHaveCount(0, { timeout: WORKING });
   await expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
