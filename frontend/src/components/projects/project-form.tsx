@@ -17,7 +17,8 @@
  *
  * The modification follows the command the project lists (`update`, `available_commands`): absent,
  * available, or unavailable with the conditions it lacks — a terminal project (WF-CYC-0100). It
- * takes what `ProjectUpdate` takes: the label, the code, the client — entered and erased as long as
+ * takes what `ProjectUpdate` takes: the label, the code — erased only before the state in progress,
+ * corrected but not cleared from then on (US-4110) —, the client — entered and erased as long as
  * the project is not terminal, which the command lists; no other screen shows it (EP-16/US-0610) —,
  * the description, the date the order was received — which no transition requires (WF-PRJ-0080) —,
  * the inflation rate and the probability of winning, both entered as percentages and sent as the

@@ -620,6 +620,7 @@ describe("the modification of a project", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     expect(code).toHaveFocus();
     expect(code).toBeInvalid();
+    expect(code).toHaveAccessibleDescription("Une valeur est requise.");
     expect(client.calls).toHaveLength(0);
     // Replaced by another, it is accepted.
     await userEvent.type(code, "PRJ-002");
@@ -628,6 +629,24 @@ describe("the modification of a project", () => {
       expect(client.calls).toHaveLength(1);
     });
     expect(client.calls[0]?.body).toMatchObject({ code: "PRJ-002" });
+  });
+
+  it("tells under the form the code cleared refused by the server, the project passed in progress while the dialog was open [WF-PRJ-0010-A]", async () => {
+    // Le projet est passé En cours pendant que le dialogue était ouvert : le formulaire l'ignore,
+    // efface le code, et le serveur refuse en nommant la condition.
+    serve({
+      [UPDATE]: {
+        problem: example("project_code_cleared_in_progress") as Problem & { status: 409 },
+      },
+    });
+    const form = await openModification(pricing);
+    await userEvent.clear(within(form).getByRole("textbox", { name: "Code projet" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "L’état actuel ne permet pas cette opération. Condition non remplie : projet non encore en cours.",
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBe(form);
   });
 
   it("still lets the code of a project before In progress be cleared [WF-PRJ-0010-A]", async () => {
