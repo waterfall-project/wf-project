@@ -55,9 +55,16 @@ const UPDATE = {
   [REBASE]: "structure_rebased_risk",
   [NODES]: "nodes_risk_estimate",
 } as const;
-const [LABOUR, REWORK, RECABLING] = [4, 5, 6];
-// The task before the one that is indented, which the gesture rests on, and a node the update
-// left none of.
+const [LABOUR, RECABLING] = [4, 6];
+// The task of the clean estimate the gestures of structure are offered on: the second root task
+// of the page, which a first one precedes among its siblings. The rework the update takes back
+// (678) is no longer such a task here: it ranks after two siblings the page does not hold (the
+// rule of `_insert`, #5761), and the grid offers a move only where the rows shown hold the
+// neighbour it rests on.
+const [PREVIOUS_ROOT, REWORK] = [0, 2];
+// The rework the update takes back, a task of one line, which is deleted without a question.
+const TAKEN_BACK = 5;
+// A task that holds lines, which one is inserted under, and a node the update left none of.
 const PREVIOUS_TASK = 3;
 const UNKNOWN = "01926f3a-7c00-7000-8000-00000000dead";
 const read = example("nodes_risk_estimate") as NodeList;
@@ -419,11 +426,11 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     server.client = client;
     // The grid read the rows before the update: the one the gesture moves is still there after
     // it, and the anchor it rests on — a variant, passed to the grid and never served — is not.
-    const gone = read.items[PREVIOUS_TASK]?.node_id;
+    const gone = read.items[PREVIOUS_ROOT]?.node_id;
     const readBefore: NodeList = {
       ...estimate,
       items: estimate.items.map((node, row) =>
-        row === PREVIOUS_TASK
+        row === PREVIOUS_ROOT
           ? { ...node, node_id: UNKNOWN }
           : node.parent_id === gone
             ? { ...node, parent_id: UNKNOWN }
@@ -453,7 +460,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
   });
 
   it.each([
-    ["Supprimer", REWORK],
+    ["Supprimer", TAKEN_BACK],
     ["Monter", REWORK],
     ["Indenter", REWORK],
   ])(
