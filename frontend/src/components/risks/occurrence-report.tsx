@@ -10,7 +10,10 @@
  * to commit; the motives that refuse it, with which the declaration is not offered. A declaration
  * asked while no revision is in progress says it first creates one by copy
  * (`creates_current_revision`). The report does not tell an own estimate starting before the day
- * of the declaration, nor the tasks the engine redates (WF-RIS-0060-A, #4133, #4134).
+ * of the declaration, nor the tasks the engine redates (WF-RIS-0060-A, #4133, #4134). A report the
+ * server cannot read in time — 503, the copy of a large project without a revision in progress
+ * outlasting its bound — says to open a revision, recompose the own estimate in it, then ask again
+ * (#5666).
  *
  * The front computes nothing of the report: the differences are in the order received, and the
  * amounts are the ones the server rendered.
@@ -97,6 +100,20 @@ export function ReportBody({ report }: { readonly report: OccurrenceReport }) {
   );
 }
 
+/**
+ * Whether the report could not be read in time: the API answered 503 `COMPONENT_UNAVAILABLE`, which
+ * for this read, without a revision in progress, is the copy that outlasts the bound (#4693,
+ * #5666). The contract tells the way round — a revision opened, the own estimate recomposed in it,
+ * the report asked again — and the screen says it.
+ */
+function isUnavailable(report: Outcome<OccurrenceReport>): boolean {
+  return (
+    report.kind === "refused" &&
+    report.problem.status === 503 &&
+    report.problem.code === "COMPONENT_UNAVAILABLE"
+  );
+}
+
 /** What the confirmation shows of the report, read when it opens and read anew on demand. */
 export function OccurrencePanel({
   projectId,
@@ -144,6 +161,7 @@ export function OccurrencePanel({
           }}
         />
       ) : null}
+      {report !== undefined && isUnavailable(report) ? <p role="note">{t("unavailable")}</p> : null}
     </section>
   );
 }

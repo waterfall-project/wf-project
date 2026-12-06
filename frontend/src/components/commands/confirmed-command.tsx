@@ -110,6 +110,9 @@ export function ConfirmedCommand<T>({
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLFormElement>(null);
+  // Whether it mounted open: read once, at the mounting.
+  const startedOpen = useRef(initiallyOpen);
   // A write lost once sent: the confirmation waits until the screen has been read anew (US-2240),
   // read here, where it stays mounted, rather than by the notice of the form, which may close.
   const reading = useReadAnew(outcome);
@@ -117,6 +120,14 @@ export function ConfirmedCommand<T>({
   // The page read again may no longer offer the command: its confirmation is not shown.
   const offered = presented && offer.is_available;
   const shown = open && offered;
+  useEffect(() => {
+    // Mounted open — after a step that was done in the page (`initiallyOpen`) — the confirmation
+    // takes the focus the step held: its button, removed with it, or the command it was opened by,
+    // replaced, would have left it on the page.
+    if (startedOpen.current) {
+      panel.current?.focus();
+    }
+  }, []);
   useEffect(() => {
     if (!shown) {
       return undefined;
@@ -195,6 +206,8 @@ export function ConfirmedCommand<T>({
           id={form}
           aria-label={label}
           aria-busy={busy}
+          ref={panel}
+          tabIndex={-1}
           onSubmit={confirm}
           className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
         >

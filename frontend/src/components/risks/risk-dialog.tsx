@@ -79,6 +79,7 @@ export function OpensForm({
   writing,
   trigger,
   onOpen,
+  disclosure,
 }: {
   readonly offer: CommandOffer | undefined;
   readonly label: string;
@@ -88,6 +89,11 @@ export function OpensForm({
   readonly writing: boolean;
   readonly trigger: Ref<HTMLButtonElement>;
   readonly onOpen: () => void;
+  /**
+   * The step the press opens before the form, in the page: the command says whether it is open and
+   * which region it controls, as « Déclarer survenu » does (`Command`, `disclosure`).
+   */
+  readonly disclosure?: { readonly expanded: boolean; readonly controls: string } | undefined;
 }) {
   const why = useId();
   if (offer === undefined) {
@@ -107,6 +113,8 @@ export function OpensForm({
           size="sm"
           aria-disabled={writing ? true : undefined}
           aria-busy={writing}
+          aria-expanded={disclosure?.expanded}
+          aria-controls={disclosure?.expanded === true ? disclosure.controls : undefined}
           className={UNAVAILABLE}
           onClick={onOpen}
         >

@@ -316,6 +316,60 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     expect(command.getAttribute("aria-controls")).toBe(step.id);
   });
 
+  it("offre « Réexaminer » comme une commande qui ouvre l'étape : aria-expanded et aria-controls disent la région [US-3140] [WF-RIS-0070-A]", async () => {
+    serve({ ...CLEAN, [REPORT]: { example: "structure_rebase_report_risk_refused", status: 200 } });
+    render(detail(LATE));
+    const command = screen.getByRole("button", { name: "Réexaminer" });
+    expect(command).toHaveAttribute("aria-expanded", "false");
+    expect(command).not.toHaveAttribute("aria-controls");
+    await userEvent.click(command);
+    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    expect(command).toHaveAttribute("aria-expanded", "true");
+    expect(command.getAttribute("aria-controls")).toBe(step.id);
+    expect(step.id).not.toBe("");
+  });
+
+  it("n'annonce aucune étape sur « Réexaminer » quand le devis propre est à jour [US-3140]", () => {
+    render(detail(IDENTIFIED));
+    const command = screen.getByRole("button", { name: "Réexaminer" });
+    expect(command).not.toHaveAttribute("aria-expanded");
+    expect(command).not.toHaveAttribute("aria-controls");
+  });
+
+  it("donne le focus au formulaire du réexamen quand l'étape réussit : il ne tombe pas sur la page [US-3140] [WF-RIS-0070-A]", async () => {
+    serve({ ...CLEAN, [REVIEW]: { example: "risk_reviewed", status: 201 } });
+    render(detail(LATE));
+    await reviewAndUpdate();
+    const form = await screen.findByRole("dialog");
+    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(form.contains(document.activeElement)).toBe(true);
+  });
+
+  it("donne le focus à la confirmation de la survenance quand l'étape réussit sans rien demander [US-3140] [WF-RIS-0070-A]", async () => {
+    serve({
+      ...CLEAN,
+      [OCCURRENCE_REPORT]: { example: "risk_occurrence_report_abandoned_task", status: 200 },
+    });
+    render(detail(LATE));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = await screen.findByRole("form", { name: "Déclarer survenu" });
+    expect(form).toHaveFocus();
+  });
+
+  it("donne le focus à la confirmation de la survenance quand la mise à jour confirmée réussit [US-3140] [WF-RIS-0070-A]", async () => {
+    serve({
+      ...CLEAN,
+      [REPORT]: { example: "structure_rebase_report_risk", status: 200 },
+      [OCCURRENCE_REPORT]: { example: "risk_occurrence_report_abandoned_task", status: 200 },
+    });
+    render(detail(LATE));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    await userEvent.click(within(step).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }));
+    const form = await screen.findByRole("form", { name: "Déclarer survenu" });
+    expect(form).toHaveFocus();
+  });
+
   it("rend le focus à « Déclarer survenu » quand l'étape est fermée", async () => {
     serve({ ...CLEAN, [REPORT]: { example: "structure_rebase_report_risk_refused", status: 200 } });
     render(detail(LATE));

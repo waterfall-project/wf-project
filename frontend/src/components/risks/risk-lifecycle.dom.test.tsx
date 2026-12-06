@@ -332,6 +332,36 @@ describe("« Déclarer survenu »", () => {
     expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
   });
 
+  it("says to open a revision, recompose the own estimate in it and ask the report again when the server answers 503 [US-3140] [WF-RIS-0060-A]", async () => {
+    const client = serve({
+      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
+    });
+    render(detail(IDENTIFIED));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    expect(await within(form).findByRole("note")).toHaveTextContent(
+      /ouvrez une révision, recomposez-y le devis propre du risque, puis redemandez le compte rendu/,
+    );
+    expect(within(form).getByRole("button", { name: "Déclarer le risque survenu" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
+  });
+
+  it("does not give that advice for another refusal of the report [US-3140]", async () => {
+    serve({
+      [OCCURRENCE_REPORT]: {
+        problem: example("risk_occurrence_not_identified") as Problem & { status: 409 },
+      },
+    });
+    render(detail(IDENTIFIED));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    await within(form).findByRole("alert");
+    expect(within(form).queryByRole("note")).toBeNull();
+  });
+
   it("proposes to read the report again on a stale version (412), and shows it anew [WF-IHM-0110-A]", async () => {
     const client = serve({
       [OCCURRENCE_REPORT]: { example: "risk_occurrence_report", status: 200 },

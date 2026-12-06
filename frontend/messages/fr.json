@@ -2403,6 +2403,7 @@
     "earnedRemoved": "Valeur acquise retirée : {amount}",
     "provision": "La ligne de provision du risque est retirée du reste à engager : {amount} de provision en moins.",
     "refusals": "{count, plural, one {# motif refuse la survenance} other {# motifs refusent la survenance}}",
+    "unavailable": "Si le projet n’a aucune révision en cours, le compte rendu est lu sur une copie que le serveur n’achève pas à temps : ouvrez une révision, recomposez-y le devis propre du risque, puis redemandez le compte rendu.",
     "reread": "Relire le compte rendu"
   },
   "projectForm": {

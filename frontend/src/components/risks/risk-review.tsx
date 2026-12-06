@@ -33,7 +33,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { reviewRisk } from "@/api/actions/risks";
 import type { components } from "@/api/generated/schema";
@@ -215,6 +215,7 @@ export function ReviewRisk({
   // The own estimate is updated first: the step runs, and the risk it read again stands in for the
   // listed one until the page read anew brings a newer one.
   const [stepping, setStepping] = useState(false);
+  const stepId = useId();
   const [fresh, setFresh] = useState<Risk>();
   const [dismissing, setDismissing] = useState(false);
   const offer = findOffer(listed.available_commands, "review");
@@ -249,6 +250,7 @@ export function ReviewRisk({
           writing={dialog.writing}
           trigger={dialog.trigger}
           onOpen={press}
+          disclosure={late ? { expanded: stepping, controls: stepId } : undefined}
         />
       </div>
       {stepping ? (
@@ -258,6 +260,7 @@ export function ReviewRisk({
           risk={listed}
           pruned={pruned}
           estimate={estimate}
+          id={stepId}
           onReady={(read) => {
             setStepping(false);
             if (read !== undefined) {

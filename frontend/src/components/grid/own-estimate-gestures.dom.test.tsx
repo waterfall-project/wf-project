@@ -12,10 +12,10 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { example, fakeClient, held } from "@/test/fixtures";
 import { SHOWN } from "@/test/grid-preferences";
 import { menuItemIn } from "@/test/menu";
-import { estimateReference } from "@/test/reference";
+import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
-import type { NodeList, NodeSortColumn } from "./nodes";
+import type { NodeList, NodeSortColumn, NodesWritten } from "./nodes";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 
@@ -56,6 +56,9 @@ const UPDATE = {
   [NODES]: "nodes_risk_estimate",
 } as const;
 const [LABOUR, REWORK, RECABLING] = [4, 5, 6];
+// The task before the one that is indented, which the gesture rests on, and a node the update left none of.
+const PREVIOUS_TASK = 3;
+const UNKNOWN = "01926f3a-7c00-7000-8000-00000000dead";
 const read = example("nodes_risk_estimate") as NodeList;
 // The rows as the page read them before the update: those the gestures touch, at a counter it
 // moved.
@@ -203,6 +206,79 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });
 
+  it("chains « Insérer, puis une autre » under the guard: one update, two creations, the second after the line the first made [US-3140] [WF-RIS-0070-A] (#5496)", async () => {
+    // The task the lines go under carries the node the fake back says its lines were created under,
+    // so that the dialog finds the line written under the parent asked and stays open; the update
+    // reads the nodes again, which list that node (`nodes_amendment`).
+    const created = ["estimate_line_created", "estimate_line_created_labelled"] as const;
+    const written = created.map((name) => (example(name) as NodesWritten).nodes[0]);
+    const parent = written[0]?.parent_id ?? "";
+    const task = estimate.items[PREVIOUS_TASK];
+    const carried: NodeList = {
+      ...estimate,
+      items: estimate.items.map((node) =>
+        node.node_id === task?.node_id
+          ? { ...node, node_id: parent }
+          : node.parent_id === task?.node_id
+            ? { ...node, parent_id: parent }
+            : node,
+      ),
+    };
+    const client = fakeClient({
+      ...UPDATE,
+      [NODES]: "nodes_amendment",
+      [CREATE]: created.map((name) => ({ example: name, status: 201 as const })),
+    });
+    server.client = client;
+    render(
+      guarded(
+        <EstimateGrid
+          nodes={carried}
+          structure={STRUCTURE}
+          structureVersion={5}
+          reference={estimateReference()}
+          editable
+          tasksEditable
+          differential
+          query={NO_QUERY}
+          filters={{}}
+          preferences={SHOWN}
+        />,
+      ),
+    );
+    await choose(PREVIOUS_TASK, "Insérer une ligne");
+    const dialog = await screen.findByRole("dialog", { name: "Insérer une ligne" });
+    const code = entryReference().categories.find(
+      (each) => each.is_active && each.cost_type_kind === "non_labor",
+    )?.code;
+    const pick = async () => {
+      await userEvent.click(within(dialog).getByRole("button", { name: "Débours" }));
+      await userEvent.type(within(dialog).getByRole("combobox", { name: "Catégorie" }), code ?? "");
+      await userEvent.keyboard("{Enter}");
+    };
+    await pick();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer, puis une autre" }));
+    await waitFor(() => {
+      expect(client.calls.filter((call) => call.route === CREATE)).toHaveLength(1);
+    });
+    // The dialog stays open on the next line: the update was made once, before the first.
+    await waitFor(() => {
+      expect(within(dialog).getByRole("combobox", { name: "Catégorie" })).toHaveValue("");
+    });
+    await pick();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Insérer" }));
+    await waitFor(() => {
+      expect(client.calls.filter((call) => call.route === CREATE)).toHaveLength(2);
+    });
+    expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES, CREATE, CREATE]);
+    const [first, second] = client.calls.filter((call) => call.route === CREATE);
+    expect(first?.body).toMatchObject({ kind: "estimate_line", parent_id: parent });
+    expect(first?.body).not.toHaveProperty("after_node_id");
+    // The second goes after the line the first made, as the answer of the first named it.
+    expect(second?.body).toMatchObject({ parent_id: parent, after_node_id: written[0]?.node_id });
+    expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
+  });
+
   it("writes the sub-project of the line once, with the counter of the line read again [US-3140] [WF-RIS-0070-A]", async () => {
     const client = fakeClient({ ...UPDATE, [LINE]: "estimate_line_subproject_changed" });
     server.client = client;
@@ -335,6 +411,44 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
       { lock_version: second?.lock_version },
     ]);
     expect(first?.lock_version).not.toBe(BEFORE);
+  });
+
+  it("writes nothing and tells the anchor gone when the update removed only the task before the one indented, the node it rests on [US-3140] [WF-RIS-0070-A] (#4877)", async () => {
+    const client = fakeClient({ ...UPDATE, [MOVE]: "nodes_moved" });
+    server.client = client;
+    // The grid read the rows before the update: the one the gesture moves is still there after
+    // it, and the anchor it rests on — a variant, passed to the grid and never served — is not.
+    const gone = read.items[PREVIOUS_TASK]?.node_id;
+    const readBefore: NodeList = {
+      ...estimate,
+      items: estimate.items.map((node, row) =>
+        row === PREVIOUS_TASK
+          ? { ...node, node_id: UNKNOWN }
+          : node.parent_id === gone
+            ? { ...node, parent_id: UNKNOWN }
+            : node,
+      ),
+    };
+    render(
+      guarded(
+        <EstimateGrid
+          nodes={readBefore}
+          structure={STRUCTURE}
+          structureVersion={5}
+          reference={estimateReference()}
+          editable
+          tasksEditable
+          differential
+          query={NO_QUERY}
+          filters={{}}
+          preferences={SHOWN}
+        />,
+      ),
+    );
+    await choose(REWORK, "Indenter");
+    expect(await screen.findByText(/cet élément n’existe pas/)).toBeVisible();
+    // The update was written and the nodes read again; nothing was moved onto the anchor gone.
+    expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES]);
   });
 
   it.each([
