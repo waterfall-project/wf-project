@@ -60,7 +60,7 @@ function serve(answers: FakeAnswers): FakeClient {
 }
 
 /** The detail of a risk, in French, in the shell that follows the tasks. */
-function detail(risk: Risk) {
+function detail(risk: Risk, inProgress = false) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <TaskTracker>
@@ -73,6 +73,7 @@ function detail(risk: Risk) {
             projectId={PROJECT}
             revisionId={REVISION}
             options={undefined}
+            inProgress={inProgress}
           />
         </PendingAddress>
       </TaskTracker>
@@ -345,6 +346,18 @@ describe("« Déclarer survenu »", () => {
     expect(
       within(form).getByRole("button", { name: "Déclarer le risque survenu" }),
     ).toHaveAttribute("aria-disabled", "true");
+    expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
+  });
+
+  it("does not give that advice when a revision is in progress, the 503 being told as a refusal [US-3140] [WF-RIS-0060-A]", async () => {
+    const client = serve({
+      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
+    });
+    render(detail(IDENTIFIED, true));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    await within(form).findByRole("alert");
+    expect(within(form).queryByRole("note")).toBeNull();
     expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
   });
 

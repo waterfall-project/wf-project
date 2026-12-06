@@ -69,10 +69,23 @@ type Step = CurveSeries["steps"][number];
  */
 function useStepCause(): (step: Step) => string {
   const t = useTranslations();
-  return (step) =>
-    step.cause === "risk_occurrence" && step.risk_label !== undefined
-      ? t("projectIndicators.curves.occurrenceOf", { risk: step.risk_label })
-      : t(`enums.CurveSeries.steps.cause.${step.cause}`);
+  // Stable while the language is: it is a dependency of the option, and an option that changes
+  // every render has the chart destroyed and drawn again.
+  return useCallback(
+    (step) =>
+      step.cause === "risk_occurrence" && step.risk_label !== undefined
+        ? t("projectIndicators.curves.occurrenceOf", { risk: step.risk_label })
+        : t(`enums.CurveSeries.steps.cause.${step.cause}`),
+    [t],
+  );
+}
+
+/** The name of the steps: occurrences of risks on the earned value, amendments on the budget. */
+function useStepsTitle(steps: CurveSeries["steps"]): string {
+  const t = useTranslations();
+  return steps.some((step) => step.cause === "risk_occurrence")
+    ? t("projectIndicators.curves.earnedSteps")
+    : t("projectIndicators.curves.steps");
 }
 
 /** The tables of the values of the curves: each point, each step, each month of cash out. */
@@ -99,10 +112,7 @@ function CurveValues({ curves }: { readonly curves: CurveSeries }) {
   };
   const cause = useStepCause();
   const steps = curves.steps;
-  // The steps of the earned value are the occurrences of risks; those of the budget, amendments.
-  const stepsTitle = steps.some((step) => step.cause === "risk_occurrence")
-    ? t("projectIndicators.curves.earnedSteps")
-    : t("projectIndicators.curves.steps");
+  const stepsTitle = useStepsTitle(steps);
   const months = curves.cash_out_by_month ?? [];
   const caption = "text-left font-medium";
   return (
@@ -200,6 +210,7 @@ export function CurveSeriesChart({
   const currency = useCurrency();
   const exported = useProvenance(provenance, title, curves.context.computed_at, file);
   const stepCause = useStepCause();
+  const stepsTitle = useStepsTitle(curves.steps);
 
   const option = useCallback(
     (palette: ChartPalette): ChartOption => {
@@ -254,9 +265,7 @@ export function CurveSeriesChart({
             : [
                 {
                   type: "line" as const,
-                  name: steps.some((step) => step.cause === "risk_occurrence")
-                    ? t("projectIndicators.curves.earnedSteps")
-                    : t("projectIndicators.curves.steps"),
+                  name: stepsTitle,
                   color: palette.mark,
                   data: [],
                   markLine: {
@@ -278,7 +287,7 @@ export function CurveSeriesChart({
         ],
       };
     },
-    [curves, currency, locale, t, stepCause],
+    [curves, currency, locale, t, stepCause, stepsTitle],
   );
 
   return (

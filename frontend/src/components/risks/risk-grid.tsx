@@ -122,7 +122,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "label",
       help: "risks.label",
       format: "text",
-      width: 176,
+      width: 144,
       pinned: true,
       contract: "label",
       value: (risk) => risk.label,
@@ -167,7 +167,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "occurrenceCost",
       help: "risks.occurrenceCost",
       format: "money",
-      width: 104,
+      width: 120,
       // Computed at the occurrence, then kept (WF-RIS-0010): a risk occurred alone bears it, the
       // cell of another empty.
       computed: computedInRisks("occurrence_cost", (risk) => risk.occurrence_cost !== null),
@@ -180,7 +180,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "occurredReestimatedAmount",
       help: "risks.occurredReestimatedAmount",
       format: "money",
-      width: 104,
+      width: 120,
       // What the lines that came of an occurred risk cost now, the server's sum, beside the cost at
       // the occurrence it drifts from (WF-RIS-0050, #1763): an information, no computed field the
       // risk names; the server sorts by it, and places its null values (#1947).

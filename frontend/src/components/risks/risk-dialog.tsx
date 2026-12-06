@@ -79,7 +79,7 @@ export function OpensForm({
   writing,
   trigger,
   onOpen,
-  disclosure,
+  controls,
 }: {
   readonly offer: CommandOffer | undefined;
   readonly label: string;
@@ -90,10 +90,11 @@ export function OpensForm({
   readonly trigger: Ref<HTMLButtonElement>;
   readonly onOpen: () => void;
   /**
-   * The step the press opens before the form, in the page: the command says whether it is open and
-   * which region it controls, as « Déclarer survenu » does (`Command`, `disclosure`).
+   * The region the press opens before the form, in the page, while it is open: the command names
+   * it (`aria-controls`). It says no `aria-expanded`: a second press does not fold the step, which
+   * is running, it presses again.
    */
-  readonly disclosure?: { readonly expanded: boolean; readonly controls: string } | undefined;
+  readonly controls?: string | undefined;
 }) {
   const why = useId();
   if (offer === undefined) {
@@ -113,8 +114,7 @@ export function OpensForm({
           size="sm"
           aria-disabled={writing ? true : undefined}
           aria-busy={writing}
-          aria-expanded={disclosure?.expanded}
-          aria-controls={disclosure?.expanded === true ? disclosure.controls : undefined}
+          aria-controls={controls}
           className={UNAVAILABLE}
           onClick={onOpen}
         >

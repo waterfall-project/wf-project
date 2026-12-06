@@ -8,13 +8,15 @@
  * the application (WF-IHM-0070), with the number of risks in it. The front deduces no zone, counts
  * no risk: it places each cell the answer gives by its two levels. The highest probability is
  * drawn at the top, as a matrix of risks reads. The lowest level of severity is told « less than »
- * its upper bound: an opportunity, of negative severity, is counted in it (WF-RIS-0080).
+ * its upper bound when an opportunity, of negative severity, is counted in it (WF-RIS-0080).
  */
 import { useLocale, useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
 import { Signal } from "@/components/signal/signal";
 import { formatPercent } from "@/i18n/format";
+
+import { isOpportunity } from "./opportunity";
 
 /** The matrix, as the contract gives it. */
 export type RiskMatrix = components["schemas"]["RiskMatrix"];
@@ -35,14 +37,15 @@ function useLevelName() {
 /**
  * The name of a level of the axis of severity: the lowest one is « less than » its upper bound, not
  * « from its lower bound »: a risk of negative severity — an opportunity — is classed there too
- * (WF-RIS-0080), and its share of the base is under the first bound.
+ * (WF-RIS-0080), and its share of the base is under the first bound. A matrix that counts none
+ * keeps the bounds of the level, « 0 % to under 1 % ».
  */
 function useSeverityName() {
   const t = useTranslations("risks.matrix");
   const locale = useLocale();
   const name = useLevelName();
-  return (level: Level, lowest: number) =>
-    level.level === lowest && level.upper !== null
+  return (level: Level, lowest: number, opportunity: boolean) =>
+    opportunity && level.level === lowest && level.upper !== null
       ? t("below", { upper: formatPercent(level.upper, locale) })
       : name(level);
 }
@@ -55,6 +58,10 @@ export function RiskCountsTable({ matrix }: { readonly matrix: RiskMatrix }) {
   const t = useTranslations("risks.matrix");
   const name = useLevelName();
   const severityName = useSeverityName();
+  // The matrix counts the identified risks alone; one of negative severity is an opportunity.
+  const opportunity = matrix.points.some(
+    (point) => point.state === "identified" && isOpportunity(point.severity_amount),
+  );
   const lowest = Math.min(...matrix.severity_levels.map(({ level }) => level));
   const cellAt = (probability: number, severity: number) =>
     matrix.cells.find(
@@ -76,7 +83,7 @@ export function RiskCountsTable({ matrix }: { readonly matrix: RiskMatrix }) {
           <td />
           {matrix.severity_levels.map((level) => (
             <th key={level.level} scope="col" className="p-1 font-normal text-muted-foreground">
-              {severityName(level, lowest)}
+              {severityName(level, lowest, opportunity)}
             </th>
           ))}
         </tr>

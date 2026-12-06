@@ -383,6 +383,34 @@ for (const screen of WALKED_SCREENS) {
     });
   }
 
+  // The bolt of a row a risk came of, on the grid of the planning where it appears: its tooltip
+  // opens on the focus of its cell, describes the mark and closes on Escape (#5561, US-3780).
+  if (screen.code === "FBS-4.3") {
+    test.describe("a workstation in light mode, the tooltip of the bolt of the planning", () => {
+      test.use({ colorScheme: "light" });
+
+      test(`${screen.code} ${screen.route}, the bolt of a row a risk came of opens its tooltip on the focus of its cell, which describes the mark, no breach of axe's rules for WCAG A and AA, Escape closing it [US-3140] [WF-IHM-0100-A]`, async ({
+        page,
+      }) => {
+        await open(page, screen);
+        await page.mouse.move(0, 0);
+        const mark = page.getByRole("img", { name: /^Issue de la survenance/ }).first();
+        await expect(mark).toBeVisible();
+        const cell = page.getByRole("gridcell").filter({ has: mark }).first();
+        const tooltip = page.getByRole("tooltip").filter({ hasText: /^Issue de la survenance/ });
+        await expect(tooltip).toHaveCount(0);
+        await cell.focus();
+        await expect(tooltip).toBeVisible();
+        await expect(mark).toHaveAccessibleDescription(/^Issue de la survenance/);
+        const { breaches } = await axeAudit(page);
+        expect.soft(breaches, "axe's rules for WCAG A and AA").toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(tooltip).toHaveCount(0);
+        await expect(cell).toBeFocused();
+      });
+    });
+  }
+
   // The panel of the help, opened by F1 on the planning (US-0580): its page and its links
   // are audited, and Escape gives the focus back to where it was.
   if (screen.code === "FBS-4.3") {

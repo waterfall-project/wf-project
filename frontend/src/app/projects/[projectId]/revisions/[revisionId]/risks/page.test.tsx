@@ -573,7 +573,7 @@ describe("the screen of the risks", () => {
     const matrix = page.slice(start, page.indexOf("</table>", start));
     expect(text(matrix)).toContain(
       "Probability Severity, as a share of the base of the project " +
-        "Less than 1% 1% to under 5% 5% to under 10% 10% and over",
+        "0% to under 1% 1% to under 5% 5% to under 10% 10% and over",
     );
     // The highest probability at the top, its cells as the server classes them, counting only the
     // identified risks (#1395).

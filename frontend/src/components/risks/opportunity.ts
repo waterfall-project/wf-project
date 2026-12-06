@@ -7,9 +7,10 @@
  */
 
 /**
- * Whether a severity, as the server gives it, is negative: the sign of the number, not of its text
+ * Whether a severity, as the server gives it, is negative: the sign of the number, read on its text
  * — « -0.00 » is nought, not an opportunity. No amount is computed.
  */
 export function isOpportunity(severity: string): boolean {
-  return Number(severity) < 0;
+  // Read on the text, never through a float: a minus sign and one digit that is not nought.
+  return /^\s*-/.test(severity) && /[1-9]/.test(severity);
 }

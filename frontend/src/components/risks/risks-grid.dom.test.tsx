@@ -116,6 +116,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/**
+ * The width of the pane of the register at 1366 points, with no detail open: the window less the
+ * menu and the margins, as `e2e/risks.spec.ts` measures it.
+ */
+const PANE_AT_1366 = 984;
+
 describe("the grid of the risks", () => {
   it("presents the columns of the register, the cost at the occurrence, the reestimated of the occurred and the cell of the matrix, each risk as the API gives it [WF-RIS-0040-A]", async () => {
     const { container } = renderRisks();
@@ -315,7 +321,10 @@ describe("the grid of the risks", () => {
       const header = within(grid()).getByRole("columnheader", { name: new RegExp(heading) });
       expect(header.querySelector(`[title="${heading}"]`)).not.toBeNull();
     }
-    expect(RISK_GRID.columns.reduce((width, column) => width + column.width, 0)).toBe(972);
+    // What counts: the columns, side by side, fit in the pane of the register at 1366 points.
+    expect(
+      RISK_GRID.columns.reduce((width, column) => width + column.width, 0),
+    ).toBeLessThanOrEqual(PANE_AT_1366);
   });
 
   it("sorts by the cost at the occurrence and by the reestimated amount of the occurred risks, as the contract does, and offers no sort on the cell of the matrix [WF-RIS-0050-A]", async () => {

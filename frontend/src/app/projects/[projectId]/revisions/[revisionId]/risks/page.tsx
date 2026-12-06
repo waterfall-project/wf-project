@@ -502,6 +502,7 @@ export default async function RisksPage({
                 revisionId={at.revision.revisionId}
                 options={choices}
                 estimate={estimate}
+                inProgress={read.revision?.status === "draft"}
               />
             </aside>
           )}

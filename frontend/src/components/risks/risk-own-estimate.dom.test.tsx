@@ -316,15 +316,15 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     expect(command.getAttribute("aria-controls")).toBe(step.id);
   });
 
-  it("offre « Réexaminer » comme une commande qui ouvre l'étape : aria-expanded et aria-controls disent la région [US-3140] [WF-RIS-0070-A]", async () => {
+  it("offre « Réexaminer » comme une commande qui ouvre l'étape : aria-controls dit la région ouverte, sans aria-expanded, qu'une seconde pression ne replie pas [US-3140] [WF-RIS-0070-A]", async () => {
     serve({ ...CLEAN, [REPORT]: { example: "structure_rebase_report_risk_refused", status: 200 } });
     render(detail(LATE));
     const command = screen.getByRole("button", { name: "Réexaminer" });
-    expect(command).toHaveAttribute("aria-expanded", "false");
+    expect(command).not.toHaveAttribute("aria-expanded");
     expect(command).not.toHaveAttribute("aria-controls");
     await userEvent.click(command);
     const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(command).toHaveAttribute("aria-expanded", "true");
+    expect(command).not.toHaveAttribute("aria-expanded");
     expect(command.getAttribute("aria-controls")).toBe(step.id);
     expect(step.id).not.toBe("");
   });

@@ -123,6 +123,7 @@ export function OccurrencePanel({
   report,
   onRead,
   names,
+  inProgress = false,
 }: {
   readonly projectId: string;
   readonly riskId: string;
@@ -132,6 +133,11 @@ export function OccurrencePanel({
   readonly report: Outcome<OccurrenceReport> | undefined;
   readonly onRead: (report: Outcome<OccurrenceReport> | undefined) => void;
   readonly names: ObjectNames;
+  /**
+   * Whether a revision is in progress: the revision shown is the draft one. The note on a report
+   * that could not be read in time is for a project without one (#5666).
+   */
+  readonly inProgress?: boolean | undefined;
 }) {
   const t = useTranslations("riskOccurrenceReport");
   useEffect(() => {
@@ -161,7 +167,9 @@ export function OccurrencePanel({
           }}
         />
       ) : null}
-      {report !== undefined && isUnavailable(report) ? <p role="note">{t("unavailable")}</p> : null}
+      {report !== undefined && !inProgress && isUnavailable(report) ? (
+        <p role="note">{t("unavailable")}</p>
+      ) : null}
     </section>
   );
 }

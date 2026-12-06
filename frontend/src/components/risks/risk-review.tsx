@@ -250,7 +250,7 @@ export function ReviewRisk({
           writing={dialog.writing}
           trigger={dialog.trigger}
           onOpen={press}
-          disclosure={late ? { expanded: stepping, controls: stepId } : undefined}
+          controls={stepping ? stepId : undefined}
         />
       </div>
       {stepping ? (

@@ -190,6 +190,26 @@ test("keeps the register within its pane at 1366 points, the trend column among 
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open: the grid scrolls in its own box, which it cannot avoid at that width @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, `${RISKS}?risk=${CABLING}`);
+  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
+  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(pane).toBeVisible();
+  // The detail takes a column beside the register, so the columns no longer fit: the grid scrolls
+  // in its own box (a table wider than its pane is the case, not a defect), never the pane or
+  // the page.
+  expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(
+    await page.evaluate(() => {
+      const root = document.scrollingElement;
+      return root !== null && root.scrollWidth <= root.clientWidth;
+    }),
+  ).toBe(true);
+});
+
 test("leads from the label of a risk to its detail from the keyboard alone @shared [WF-IHM-0100-A]", async ({
   page,
 }) => {
