@@ -755,7 +755,7 @@ actifs : la règle juge la désactivation, non l'état. La garde de la modificat
 
 ## US-4110 — Le code d'un projet En cours ne s'efface plus, et son taux d'inflation ne se change pas pendant qu'une tâche de fond le vise
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0010-A`, `WF-PRJ-0040-A`
 - **opérations** : `updateProject`, `getProject`
 - **issue** : 5727
