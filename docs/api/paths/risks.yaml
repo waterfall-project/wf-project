@@ -108,6 +108,8 @@
               empty: { $ref: ../../../fixtures/api/risks_empty.json }
               filtered: { $ref: ../../../fixtures/api/risks_filtered.json }
               opportunity: { $ref: ../../../fixtures/api/risks_opportunity.json }
+              trend_down: { $ref: ../../../fixtures/api/risks_trend_down.json }
+              trend_stable: { $ref: ../../../fixtures/api/risks_trend_stable.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422':

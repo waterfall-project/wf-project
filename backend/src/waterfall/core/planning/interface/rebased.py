@@ -26,7 +26,9 @@ the report presents is what is written, nothing kept (EP-30).
 ``rebase_unless_signalled`` is the update of an own estimate the task of a marking or of a merge
 applies without a confirmation, unless its report signals something (US-3090/L3).
 
-``load_rebase`` is the same update without a report to confirm, for the loader of the witness.
+``load_rebase`` is the same update without a report to confirm, for the loader of the witness: of
+an amendment, or of the own estimate of a risk, the nodes it creates under the identifiers the
+witness imposes (US-3150/L1).
 """
 
 from dataclasses import replace
@@ -61,6 +63,7 @@ from waterfall.platform.errors import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -106,6 +109,11 @@ def rebase_differential(
     if counters is not None and counters != read:
         expected = {"expected_lock_version": read[1]}
         raise PreconditionFailedError(STALE_LOCK_VERSION, expected)
+    _applied(session, rebasing)
+
+
+def _applied(session: Session, rebasing: StructureRebasing) -> None:
+    """Apply an update judged under its locks; refuse it by the first reason of its report (422)."""
     refusals = rebase_parts(rebasing).refusals
     if refusals:
         first = refusals[0]
@@ -184,10 +192,14 @@ def foreseen_rebase[T](
     return report, seen
 
 
-def load_rebase(session: Session, place: Place, act: Act) -> None:
+def load_rebase(
+    session: Session, place: Place, act: Act, nodes: Mapping[UUID, UUID] | None = None
+) -> None:
     """Update a differential from the main structure without a report, for the witness (US-3050).
 
     As ``rebase_differential`` writes it, the counters not confirmed: a differential that is not
-    out of date, or whose update a reason refuses, is refused.
+    out of date, or whose update a reason refuses, is refused. ``nodes`` the identifier the witness
+    imposes on each node the update creates, by lineage; the others are drawn (US-3150/L1).
     """
-    rebase_differential(session, place, Writer(act, None), None)
+    rebasing, _ = _held(session, place, Writer(act, None))
+    _applied(session, replace(rebasing, imposed=nodes or {}))

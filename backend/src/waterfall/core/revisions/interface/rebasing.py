@@ -48,6 +48,7 @@ Written by US-3050/L3; the application by US-3050/L4; extended to the own estima
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import select, update
 
@@ -68,7 +69,6 @@ from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -81,7 +81,9 @@ class StructureRebasing:
 
     ``structure_id`` the differential updated, ``base_id`` its base; ``applying`` tells the
     application, which writes, from the report, which writes nothing. ``shared`` what a part
-    computes once for the parts after it and the end, under a key of its own.
+    computes once for the parts after it and the end, under a key of its own. ``imposed`` the
+    identifier of each node the update creates in the differential, by lineage: those the witness
+    imposes (US-3150/L1); a node not named is drawn.
     """
 
     session: Session
@@ -93,6 +95,7 @@ class StructureRebasing:
     act: Act
     applying: bool
     shared: dict[str, object] = field(default_factory=dict[str, object])
+    imposed: Mapping[UUID, UUID] = field(default_factory=dict[UUID, UUID])
 
 
 @dataclass(frozen=True, slots=True)

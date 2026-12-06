@@ -84,12 +84,13 @@ def _new_node(merging: StructureMerging, plan: MergePlan, source: NodeRow, kind:
     """Give the node a merge creates in the main structure, of the lineage of the differential's.
 
     At its first version, parked above any rank at the first level, its place to be set; the trace
-    of the differential's node, or, created by an occurrence, of its risk (WF-RIS-0060).
+    of the differential's node, or, created by an occurrence, of its risk (WF-RIS-0060); under the
+    identifier the witness imposes on its lineage, if it does (``StructureMerging.imposed``).
     """
     at, author = merging.act.at, merging.act.author
     return Node(
         project_id=merging.project_id,
-        id=new_id(),
+        id=merging.imposed.get(source.lineage_id) or new_id(),
         revision_id=merging.revision_id,
         structure_id=merging.main_structure_id,
         lineage_id=source.lineage_id,

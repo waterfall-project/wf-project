@@ -572,17 +572,17 @@ StructureCommand:
     (WF-RAE-0040). On the own estimate of a risk, `edit_planning` and `edit_estimate` lack, after
     the revision's state conditions, `own_estimate_whole` on a pruned own estimate not consumed,
     which is first recomposed (`recompose`), then `own_estimate_up_to_date` on an out of date
-    one, which is first updated (`rebase`): its grid presents itself read-only until then, and the writes
-    of the tree, the paste and the application of an import on it name them in their 409
+    one, which is first updated (`rebase`): its grid presents itself read-only until then, and the
+    writes of the tree, the paste and the application of an import on it name them in their 409
     (WF-RIS-0030, WF-RIS-0070).
 
-    The quality condition comes first, `is_contributor`, which the caller lacks when they
-    take no part in the project; then the phase condition, specific to the
-    command; then the revision's state conditions, as the revision's command of the same name
-    names them — `revision_draft` on a marked revision, `no_background_task_running` during a
-    background task that writes into the current revision or freezes it —, in the same order. On a closed project, none is
-    listed (US-0702/L3). The revision's commands keep what does not read a structure: the
-    skeleton, the marking, the exports, the risks (C-358, #1067).
+    The quality condition comes first, `is_contributor`, which the caller lacks when they take no
+    part in the project; then the phase condition, specific to the command; then the revision's
+    state conditions, as the revision's command of the same name names them — `revision_draft` on
+    a marked revision, `no_background_task_running` during a background task that writes into the
+    current revision or freezes it —, in the same order. On a closed project, none is listed
+    (US-0702/L3). The revision's commands keep what does not read a structure: the skeleton, the
+    marking, the exports, the risks (C-358, #1067).
 
     `delete` is listed on a differential that is not merged, and on no other structure — the
     main structure, the own estimate of a risk, which disappears with its risk (`deleteRisk`),

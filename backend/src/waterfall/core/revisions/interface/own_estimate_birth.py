@@ -1,14 +1,13 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The own estimate of a risk born whole, with its base, and made up to date for the witness.
+"""The own estimate of a risk born whole, with its base.
 
 The declaration of a risk creates its own estimate as a differential of the main structure (EP-30,
 "La recomposition, la mise à jour et l'élagage"): the structure and its base, both of the start and
 of the dates of the main structure, the own estimate keeping the counter of the main structure read
 (``create_own_estimate``); the planning copies the main structure into each
-(``open_own_estimate``). The loader of the witness, which copies the main structure into them again
-until the update serves it (US-3090, US-3150), makes the own estimate retain the counter of the main
-structure (``own_estimate_retained``).
+(``open_own_estimate``). The loader of the witness brings it up to date by its update, as the
+service does (US-3150/L1).
 
 Written by US-3070/L3; moved out of ``structures``, which a source file of a thousand lines stops.
 """
@@ -16,9 +15,7 @@ Written by US-3070/L3; moved out of ``structures``, which a source file of a tho
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select, update
-
-from waterfall.core.revisions.interface.shared import BASE, MAIN, RISK
+from waterfall.core.revisions.interface.shared import BASE, RISK
 from waterfall.core.revisions.interface.structures import FIRST_VERSION, OpenedDifferential
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.identifiers import new_id
@@ -102,38 +99,3 @@ def create_own_estimate(
         # The base names its own estimate, which is written first.
         session.flush()
     return OpenedDifferential(structure_id, base_id)
-
-
-def own_estimate_retained(session: Session, project_id: UUID, structure_id: UUID) -> None:
-    """Make the own estimate of a risk retain the counter its main structure bears now (EP-30).
-
-    For the loader of the witness, which copies the main structure into it and its base again
-    (``load_own_estimate_again``): up to date, as its update leaves it (US-3090). To be called
-    under the lock of the main structure.
-    """
-    revision_id = session.scalar(
-        select(CostStructure.revision_id).where(
-            CostStructure.project_id == project_id, CostStructure.id == structure_id
-        )
-    )
-    session.execute(
-        update(CostStructure)
-        .where(
-            CostStructure.project_id == project_id,
-            CostStructure.id == structure_id,
-            CostStructure.kind == RISK,
-        )
-        .values(
-            main_lock_version=select(CostStructure.lock_version)
-            .where(
-                CostStructure.project_id == project_id,
-                CostStructure.revision_id == revision_id,
-                CostStructure.kind == MAIN,
-            )
-            .scalar_subquery()
-        )
-        .execution_options(synchronize_session=False)
-    )
-    for held in tuple(session.identity_map.values()):
-        if isinstance(held, CostStructure) and held.id == structure_id:
-            session.expire(held, ["main_lock_version"])

@@ -124,7 +124,6 @@ from waterfall.core.revisions.interface.merging import (
 from waterfall.core.revisions.interface.own_estimate_birth import (
     OwnEstimateKept,
     create_own_estimate,
-    own_estimate_retained,
 )
 
 # ``own_estimates`` (US-3070/L1): the states of an own estimate, what it abandons, the registries of
@@ -397,7 +396,6 @@ __all__ = [
     "open_revision_by_task",
     "own_estimate_lacks",
     "own_estimate_missing",
-    "own_estimate_retained",
     "own_estimate_state",
     "own_estimate_state_of",
     "own_estimate_states",

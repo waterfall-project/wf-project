@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+
 import { WORKING } from "./bounds";
 import { menuButton, openFilters, pick } from "./check-menu";
 import { type Download, expect, type Locator } from "@playwright/test";
@@ -20,12 +22,6 @@ const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const RISKS = `/projects/${PROJECT}/revisions/${REVISION}/risks`;
 const CABLING = "01926f3a-7c00-7000-8000-000000000751";
-
-// The witness the service serves merges the occurrence of 752 into the first level of 102 under
-// drawn identifiers: the report shows no « Modifié » line, and its provision falls into the
-// paragraph. US-3150/L1 (#4614) lifts the gap, US-3140 the provision line; this guard goes then.
-const WITNESS_MERGED =
-  "the service serves the occurrence of 752 merged apart from the fake back (US-3150/L1, #4614; the provision line, US-3140)";
 
 /** What the card of the matrix takes of its width around the figure: its padding and its border. */
 const CARD_FRAME = 42;
@@ -345,7 +341,7 @@ test("shows the report of the occurrence in the marks before confirming, and aba
 }) => {
   test.skip(
     inService,
-    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`); and ${WITNESS_MERGED}`,
+    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`)`,
   );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
@@ -353,15 +349,24 @@ test("shows the report of the occurrence in the marks before confirming, and aba
   const declare = detail.getByRole("form", { name: "Déclarer survenu" });
   const table = declare.getByRole("table", { name: /écarts/i });
   await expect(table).toBeVisible({ timeout: WORKING });
-  // The marks of the diff of the grids, each doubled by a word, and the provision withdrawn.
-  const markOf = (label: string) =>
-    table
-      .getByRole("row", { name: new RegExp(label) })
-      .getByRole("cell")
-      .first();
-  await expect(markOf("Diagnostic des défauts de câblage")).toHaveAccessibleName("Ajouté");
-  await expect(markOf("Câblage des armoires")).toHaveAccessibleName("Modifié");
-  await expect(markOf("Provision — Risque de reprise du câblage")).toHaveAccessibleName("Retiré");
+  // The marks of the diff of the grids, each doubled by a word, read on the example of the report
+  // the fake back serves (`risk_occurrence_report`), and the provision withdrawn. The task and the
+  // link added carry one label: the row names its kind to tell them apart.
+  const example = JSON.parse(
+    readFileSync(`${import.meta.dirname}/../../fixtures/api/risk_occurrence_report.json`, "utf8"),
+  ) as { value: { differences: { change: string; target: string; label: string }[] } };
+  const marks: Record<string, string> = { added: "Ajouté", updated: "Modifié", removed: "Retiré" };
+  const kinds: Record<string, string> = { task: "Tâche ", link: "Liaison " };
+  const shown = example.value.differences.filter((difference) => difference.change in marks);
+  expect(shown.length).toBeGreaterThanOrEqual(6);
+  for (const difference of shown) {
+    const mark = marks[difference.change] ?? "";
+    const kind = difference.change === "added" ? (kinds[difference.target] ?? "") : "";
+    const row = table.getByRole("row", {
+      name: new RegExp(`^${mark} ${kind}.*${difference.label}`),
+    });
+    await expect(row.getByRole("cell").first()).toHaveAccessibleName(mark);
+  }
   await expect(declare).toContainText("500 000,00 € de provision en moins");
   // Abandoned: the form closes and nothing is declared.
   await declare.getByRole("button", { name: "Annuler" }).click();

@@ -10,7 +10,6 @@ two that hold what the contract says of the confirmation of an occurrence (US-06
 import functools
 import json
 import re
-from decimal import Decimal
 from typing import Any, cast
 
 import pytest
@@ -304,10 +303,6 @@ def _structures() -> list[dict[str, Any]]:
     return cast("list[dict[str, Any]]", mockwitness.fixture("structures"))
 
 
-def _label(node: dict[str, Any]) -> str:
-    return cast("str", node[node["kind"]]["label"])
-
-
 def _difference(differences: list[dict[str, Any]], key: tuple[str, str, str]) -> dict[str, Any]:
     """Give the one difference of a (change, target, label), wherever the report puts it."""
     [found] = [
@@ -316,35 +311,34 @@ def _difference(differences: list[dict[str, Any]], key: tuple[str, str, str]) ->
     return found
 
 
-def _bearer_label() -> str:
-    """Give the label of the task that bears the line of provision of the rework."""
-    rows = {row.number: row for row in mockcore.current()}
-    line = rows[cast("int", mockwitnessrisks.REWORK.provision_line)]
-    return rows[cast("int", line.parent)].label
-
-
-def test_the_report_adds_the_own_estimate_modifies_the_bearer_and_removes_the_provision() -> None:
+@pytest.mark.story("US-3150")
+def test_the_report_merges_what_the_own_estimate_designates_and_removes_the_provision() -> None:
+    # The report of a merge (US-3100/L2): what the own estimate of 751 designates, a differential
+    # of the main structure (``mockownestimate``), in the order of the service — the rework added
+    # and its links, its line, the connection of the terminal blocks modified, the design file it
+    # abandons kept, completed, and its link removed —, then the provision line removed.
     report = example("risk_occurrence_report")["value"]
-    items = cast("list[dict[str, Any]]", mockriskwrites.nodes_risk_estimate()["items"])
-    added = [each for each in report["differences"] if each["change"] == "added"]
-    assert [(each["target"], each["label"]) for each in added] == [
-        (item["kind"], _label(item)) for item in items
-    ]
-    assert all(each["lineage_id"] is None and each["fields"] == [] for each in added)
     rows = {row.number: row for row in mockcore.current()}
     line = rows[cast("int", mockwitnessrisks.REWORK.provision_line)]
-    bearer = rows[cast("int", line.parent)]
-    assert not cast("dict[str, Any]", bearer.node["task"])["is_milestone"]
-    differences = report["differences"]
-    updated = _difference(differences, ("updated", "task", bearer.label))
-    removed = _difference(differences, ("removed", "estimate_line", line.label))
-    assert updated["lineage_id"] == bearer.node["lineage_id"]
+    assert [
+        (each["change"], each["target"], each["label"], each["predecessor_label"])
+        for each in report["differences"]
+    ] == [
+        ("added", "task", "Reprise du câblage des armoires", None),
+        ("added", "link", "Reprise du câblage des armoires", rows[N.WIRING].label),
+        ("added", "link", rows[N.COMMISSIONING].label, "Reprise du câblage des armoires"),
+        ("added", "estimate_line", "Recâblage des armoires", None),
+        ("updated", "estimate_line", rows[N.LABOUR].label, None),
+        ("removed", "link", rows[N.DESIGN_FILE].label, rows[N.DETAILED_STUDIES].label),
+        ("kept", "task", rows[N.DESIGN_FILE].label, None),
+        ("removed", "estimate_line", line.label, None),
+    ]
+    added = [each for each in report["differences"] if each["change"] == "added"]
+    assert [each["lineage_id"] is None for each in added] == [True, True, False, True]
+    removed = _difference(report["differences"], ("removed", "estimate_line", line.label))
     assert removed["lineage_id"] == line.node["lineage_id"]
-    # Neither the tasks the engine redates nor the start of the own estimate past are told any
-    # more (#4133, #4134; US-3100/L3).
-    assert len(differences) == len(added) + 2
     assert "own_estimate_past_planning_start_on" not in report
-    assert report["refusals"] == []
+    assert (report["refusals"], report["completed_tasks"], report["reopened_tasks"]) == ([], [], [])
 
 
 @pytest.mark.story("US-3060")
@@ -364,36 +358,9 @@ def test_a_completed_bearer_is_a_warning_of_the_report_which_it_does_not_change(
         variant["value"]
     )
     assert variant["value"]["refusals"] == []
-    # `differences` is not recomputed: the bearer's difference keeps the witness's fields.
-    [kept] = [each for each in variant["value"]["differences"] if each["label"] == bearer.label]
-    assert kept["fields"] == ["duration", "start", "finish"]
+    # The merge does not touch the bearer: no difference names it.
+    assert all(each["label"] != bearer.label for each in variant["value"]["differences"])
     assert variant["summary"].startswith("Variante contrefactuelle de risk_occurrence_report")
-
-
-def test_the_bearer_is_changed_by_the_dates_it_comes_to_span() -> None:
-    # The bearer becomes the summary of the tasks merged under it, which keep the dates they had in
-    # the own estimate (WF-RIS-0060, WF-PLA-0040): a date it changes is a field of its `updated`.
-    report = example("risk_occurrence_report")["value"]
-    updated = _difference(report["differences"], ("updated", "task", _bearer_label()))
-    tasks = [
-        item["task"]
-        for item in cast("list[dict[str, Any]]", mockriskwrites.nodes_risk_estimate()["items"])
-        if item["kind"] == "task"
-    ]
-    rows = {row.number: row for row in mockcore.current()}
-    bearer = cast("dict[str, Any]", rows[N.WIRING].node["task"])
-
-    def instant(value: dict[str, str]) -> tuple[str, Decimal]:
-        return value["date"], Decimal(value["hours"])
-
-    start = min(instant(task["start"]) for task in tasks)
-    finish = max(instant(task["finish"]) for task in tasks)
-    assert ("start" in updated["fields"]) == (start != instant(bearer["start"]))
-    assert ("finish" in updated["fields"]) == (finish != instant(bearer["finish"]))
-    assert updated["fields"] == [
-        field for field in mockriskwrites.SCHEDULE if field in updated["fields"]
-    ]
-    assert updated["fields"]
 
 
 def test_the_report_withdraws_the_provision_and_returns_the_counters_read() -> None:

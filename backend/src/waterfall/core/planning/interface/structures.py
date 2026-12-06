@@ -47,7 +47,6 @@ from sqlalchemy import select
 from waterfall.core.history.interface import ObjectState
 from waterfall.core.planning.calendars import default_calendar
 from waterfall.core.planning.interface.copying import copy_structure_nodes
-from waterfall.core.planning.interface.differential_deletion import delete_structure_nodes
 from waterfall.core.planning.rescheduling import Holding, replayed
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.writing import (
@@ -65,9 +64,7 @@ from waterfall.core.revisions.interface import (
     aimed_structure,
     create_differential,
     create_own_estimate,
-    differential_base,
     last_marked_revision,
-    own_estimate_retained,
     structure_facts,
     write_structure,
 )
@@ -300,12 +297,14 @@ class OwnEstimateOpening:
     """The own estimate of a risk to open: the risk and its label, what the opening keeps.
 
     ``kept`` the identifier the witness imposes, or the own estimate created again by the undoing of
-    the deletion of its risk. What is not named is drawn.
+    the deletion of its risk; ``nodes`` the identifiers the witness imposes on the copies of the
+    nodes of the main structure, by lineage (US-3150/L1, #4840). What is not named is drawn.
     """
 
     risk_id: UUID
     label: str
     kept: OwnEstimateKept | None = None
+    nodes: Mapping[UUID, UUID] | None = None
 
 
 def open_own_estimate(
@@ -334,33 +333,9 @@ def open_own_estimate(
             session,
             (project_id, revision_id, place.structure_id),
             targets,
-            ({}, act),
+            (opening.nodes or {}, act),
         )
     return opened.structure_id
-
-
-def load_own_estimate_again(session: Session, place: Place, structure_id: UUID, act: Act) -> None:
-    """Copy the main structure again into the own estimate of a risk of the witness and its base.
-
-    ``place`` the main structure of the revision, locked; then the own estimate and its base,
-    their nodes deleted and the main structure copied into each as ``open_own_estimate`` does, the
-    own estimate retaining its counter: up to date, it designates nothing, what the witness adds
-    to it entered after. What the loader does where the service updates an own estimate (US-3090),
-    until the update serves it (US-3150).
-    """
-    project_id, revision_id = place.project_id, place.revision_id
-    facts_of(session, place, lock=True)
-    facts_of(session, Place(project_id, revision_id, structure_id), lock=True)
-    base_id = differential_base(session, project_id, structure_id)
-    if base_id is None:
-        raise NotFoundError(NOT_FOUND)
-    facts_of(session, Place(project_id, revision_id, base_id), lock=True, base=True)
-    for each in (structure_id, base_id):
-        delete_structure_nodes(session, Place(project_id, revision_id, each))
-    session.flush()
-    targets = (structure_id, base_id)
-    _copied(session, (project_id, revision_id, place.structure_id), targets, ({}, act))
-    own_estimate_retained(session, project_id, structure_id)
 
 
 def hold_structure(session: Session, project_id: UUID, structure_id: UUID) -> None:

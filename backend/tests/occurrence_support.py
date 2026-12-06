@@ -27,7 +27,7 @@ from projects_support import PROJECTS, designate
 from risks_support import Costed, Risks, material
 from sqlalchemy import select, update
 
-from waterfall.core.planning.interface import Place, load_own_estimate_again
+from waterfall.core.planning.interface import Place, load_rebase
 from waterfall.core.planning.tables import Task
 from waterfall.core.resource_settings.tables import Calendar, ResourceRole
 from waterfall.platform.audit import Act
@@ -179,22 +179,18 @@ def fill_own_estimate(risks: Risks, risk: dict[str, Any], revision_id: object) -
 
 
 def filled_again(ready: Occurring) -> None:
-    """Bring the own estimate of the risk up to date with the main structure, then fill it again.
+    """Bring the own estimate of the risk up to date with the main structure (WF-RIS-0070).
 
-    The main structure copied again into it and its base, through the function the loader of the
-    witness uses (``load_own_estimate_again``), then the diagnostic and the rework written again:
-    what its update will do (US-3090) for a test that writes the main structure after the risk is
-    declared, and before it occurs, which merges the own estimate as it stands against the main
-    structure (EP-30).
+    By its update without a report, the function the loader of the witness uses (``load_rebase``,
+    US-3150/L1): what the main structure received since the risk was declared is carried into it,
+    what it designates kept — for a test that writes the main structure before the risk occurs,
+    which the service refuses on an own estimate out of date (EP-30).
     """
     revision_id = UUID(ready.revision["revision_id"])
-    main = UUID(ready.main_structure()["structure_id"])
     own = UUID(ready.read()["structure_id"])
     project_id = ready.project.project_id
     with ready.project.stage.database.transaction() as session:
-        place = Place(project_id, revision_id, main)
-        load_own_estimate_again(session, place, own, Act(None, utc_now()))
-    fill_own_estimate(ready.risks, ready.risk, revision_id)
+        load_rebase(session, Place(project_id, revision_id, own), Act(None, utc_now()))
 
 
 def occurring(api: ContractClient, project: Costed) -> Occurring:

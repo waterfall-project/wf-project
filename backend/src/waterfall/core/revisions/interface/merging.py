@@ -33,6 +33,7 @@ whose parts the planning and the estimate give from US-3100/L1 on.
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
+from uuid import UUID
 
 from sqlalchemy import select
 
@@ -56,7 +57,6 @@ from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -90,6 +90,8 @@ class StructureMerging:
     ``shared`` what a part computes once for the parts after it and the end, under a key of its own.
     ``mode`` what the parts apply (``MergeMode``, EP-30): the merge of an amendment by default; in
     the mode ``occurrence``, ``amendment_id`` is the own estimate of the risk that occurs.
+    ``imposed`` the identifier of each node the merge creates in the main structure, by lineage:
+    those the witness imposes (US-3150/L1, #4840); a node not named is drawn.
     """
 
     session: Session
@@ -101,6 +103,7 @@ class StructureMerging:
     applying: bool
     shared: dict[str, object] = field(default_factory=dict[str, object])
     mode: MergeMode = AMENDMENT_MERGE
+    imposed: Mapping[UUID, UUID] = field(default_factory=dict[UUID, UUID])
 
 
 @dataclass(frozen=True, slots=True)

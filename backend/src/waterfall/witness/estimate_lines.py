@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 LINES_FILE = "witness_lines.json"
 _NODE_NAMESPACE = uuid5(NAMESPACE_URL, "https://waterfall.example/witness/estimate_line")
 # What an entry of a line gives, null fields included (``EstimateLineWrite``).
-_ENTERED = frozenset(
+ENTERED = frozenset(
     {
         "label",
         "cost_category_id",
@@ -76,7 +76,7 @@ def _load(line: LineRow, node_id: UUID) -> LineLoad:
         unit_disbursement=line.unit_disbursement,
         payment_delay_days=line.payment_delay_days,
         subproject_id=line.subproject_id,
-        sent=_ENTERED,
+        sent=ENTERED,
     )
     return LineLoad(
         node_id,

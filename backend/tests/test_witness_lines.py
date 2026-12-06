@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 from test_witness import load
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
 from test_witness_tasks import REVISIONS, structure_of
-from witness_support import DELAY, PRJ_001, example, occurred_apart
+from witness_support import PRJ_001, example
 
 from waterfall.core.estimate.interface import LineEntry, LineLoad, load_lines
 from waterfall.core.estimate.recalling import recalled, remembering, remembers
@@ -117,21 +117,17 @@ def line_rows(
 
 
 def described_lines(revision: int) -> list[dict[str, Any]]:
-    """Give the lines the file describes for a revision, but those of the occurrence of 752.
+    """Give the lines the file describes for a revision, those of the occurrence of 752 included.
 
-    The declared deviation of US-3070/L3, which US-3150/L1 (#4614) lifts (``occurred_apart``).
+    The loader replays the occurrence under the identifiers and the lineages of the file
+    (US-3150/L1).
     """
-    apart = occurred_apart()
-    return [line for line in file_lines(revision) if line["lineage_id"] not in apart]
+    return file_lines(revision)
 
 
 def held_lines(session: Session, revision: UUID) -> dict[UUID, tuple[Node, EstimateLine]]:
-    """Give the lines of ``line_rows``, but those the occurrence of 752 merged into the 102."""
-    return {
-        lineage: (node, facet)
-        for lineage, (node, facet) in line_rows(session, revision).items()
-        if node.origin_risk_id != DELAY
-    }
+    """Give the lines of ``line_rows``, those the occurrence of 752 merged into the 102 included."""
+    return line_rows(session, revision)
 
 
 def task_lineages(session: Session, revision: UUID) -> dict[UUID, UUID]:
@@ -202,8 +198,8 @@ def test_the_revision_in_progress_holds_the_identifiers_of_the_examples_and_the_
     assert not identifiers[100] & identifiers[102]
     assert not identifiers[101] & identifiers[102]
     assert not identifiers[100] & identifiers[101]
-    # The 4 999 of the 102 but for the two the occurrence of 752 adds (``described_lines``).
-    assert [len(identifiers[number]) for number in REVISIONS] == [4997, 4997, 4997]
+    # The 4 999 of the 102 with the two the occurrence of 752 merged (``described_lines``).
+    assert [len(identifiers[number]) for number in REVISIONS] == [4997, 4997, 4999]
 
 
 def test_every_line_is_written_by_the_platform_at_the_instant_of_the_event_of_its_revision(

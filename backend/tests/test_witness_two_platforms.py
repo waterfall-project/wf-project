@@ -109,8 +109,8 @@ def test_two_platforms_loaded_with_the_witness_hold_the_same_data(
     assert [len(each) for each in second["lines"].values()] == [4997, 4997, 4999]
     costs = second["costs"]
     assert [len(costs[name]) for name in ("cost_import", "import", "cost_line")] == [5, 5, 28]
-    # The thousand of the 102 but for the three the occurrence of 752 adds (``file_tasks``).
-    assert [len(each) for each in second["tasks"].values()] == [997, 997, 997]
+    # The thousand of the 102 with the three the occurrence of 752 merged (``file_tasks``).
+    assert [len(each) for each in second["tasks"].values()] == [997, 997, 1000]
     # The workload, the costs, the risks, the milestones (US-2680): the documents of the 101.
     assert len(second["documents"]) == 21 + 4
     stored = [json.loads(row[4]) for row in second["documents"] if row[0] not in PORTFOLIO]

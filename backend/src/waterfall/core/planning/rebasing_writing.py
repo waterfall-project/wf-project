@@ -254,12 +254,17 @@ def write_tasks(rebasing: StructureRebasing, plan: RebasePlan) -> None:
     """Write the tasks and the links of the update; the tasks that leave stay until its end.
 
     The nodes: those of the differential keep theirs, a task the main structure adds takes a new
-    one under its lineage (``RebasePlan.nodes``). The tree is read under the lock of the structure.
+    one under its lineage (``RebasePlan.nodes``), the one the witness imposes if it does
+    (``StructureRebasing.imposed``). The tree is read under the lock of the structure.
     """
     session, project_id = rebasing.session, rebasing.project_id
     tree = read_tree(session, project_id, rebasing.structure_id)
     plan.conflicts = read_conflicts(session, project_id, rebasing.structure_id)
-    plan.nodes = {**plan.structure.tasks, **{each: new_id() for each in plan.added}}
+    imposed = rebasing.imposed
+    plan.nodes = {
+        **plan.structure.tasks,
+        **{each: imposed.get(each) or new_id() for each in plan.added},
+    }
     final = _places(plan, tree)
     created: dict[UUID, Node] = {}
     for lineage in plan.order:
@@ -337,7 +342,7 @@ def write_lines(
     in_main = {main.nodes[each].lineage_id: each for each in main.nodes if each not in main.tasks}
     created: dict[UUID, Node] = {}
     for lineage in lines.created:
-        node = _new_node(rebasing, new_id(), lineage, LINE)
+        node = _new_node(rebasing, rebasing.imposed.get(lineage) or new_id(), lineage, LINE)
         node.origin_risk_id = main.nodes[in_main[lineage]].origin_risk_id
         created[lineage] = node
     final: dict[UUID, tuple[UUID | None, int]] = {}

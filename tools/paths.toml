@@ -996,6 +996,8 @@ paths = [
     "fixtures/api/structures_next_revision.json",
     "fixtures/api/structure_update_own_start_read_only.json",
     "fixtures/api/risks_opportunity.json",
+    "fixtures/api/risks_trend_down.json",
+    "fixtures/api/risks_trend_stable.json",
     "fixtures/api/risk_matrix_opportunity.json",
     "fixtures/api/risk_occurrence_report_abandoned_task.json",
     "fixtures/api/earned_value_curves_occurrence.json",

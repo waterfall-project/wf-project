@@ -32,10 +32,10 @@ presented is what is written (WF-RIS-0060).
   main structure, then the risk.
 - **The witness** (``load_occurrence``) declares the occurrence of one of its risks at the instant
   it imposes, as the worker applies it, without a report to confirm (US-2650/L1); the identifiers
-  it imposes on the nodes the merge adds are US-3150's.
+  it imposes on the nodes the merge adds are those its examples read (US-3150/L1, #4840).
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -262,9 +262,14 @@ def run_occurrence_task(
 
 @dataclass(frozen=True, slots=True)
 class OccurrenceLoad:
-    """The occurrence of a risk of the witness: the risk."""
+    """The occurrence of a risk of the witness: the risk, and what it imposes on the merge.
+
+    ``nodes`` the identifier of each node the merge creates in the main structure, by its lineage,
+    the one it has in the own estimate: those the examples read (US-3150/L1, #4840).
+    """
 
     risk_id: UUID
+    nodes: Mapping[UUID, UUID] = field(default_factory=dict[UUID, UUID])
 
 
 def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad, act: Act) -> None:
@@ -285,18 +290,24 @@ def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad,
         revision_draft(session, project_id, current)
         revision_id = current
     risk, evaluation, main, _ = _locked(session, project_id, load.risk_id, revision_id)
-    _apply(session, (risk, evaluation, main), Writer(act, None))
+    _apply(session, (risk, evaluation, main), Writer(act, None), load.nodes)
     _inscribe(session, risk, revision_id, act)
 
 
-def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Writer) -> None:
+def _apply(
+    session: Session,
+    held: tuple[Risk, RiskEvaluation, UUID],
+    writer: Writer,
+    imposed: Mapping[UUID, UUID] | None = None,
+) -> None:
     """Write the occurrence of a risk judged, under the locks of its structures and of the risk.
 
     The merge is judged first, as the report presented it: a reason refuses it (422), its first,
     nothing written. The cost at occurrence is the severity recorded at that instant; the
     evaluation stops naming the provision line before it is deleted (its key and its constraint
     refuse otherwise); the merge writes the main structure, which advances its counter.
-    ``writer`` the act of the occurrence and the task that applies it, none for the witness.
+    ``writer`` the act of the occurrence and the task that applies it, none for the witness;
+    ``imposed`` the identifiers the witness imposes on the nodes the merge creates, by lineage.
     """
     risk, evaluation, main = held
     project_id, act = risk.project_id, writer.act
@@ -314,7 +325,7 @@ def _apply(session: Session, held: tuple[Risk, RiskEvaluation, UUID], writer: Wr
     evaluation.occurrence_cost = cost
     evaluation.updated_at, evaluation.updated_by = act.at, act.author
     session.flush()
-    merge_parts(replace(merging, applying=True, shared={}))
+    merge_parts(replace(merging, applying=True, shared={}, imposed=imposed or {}))
     delete_borne_line(session, Place(project_id, evaluation.revision_id, main), line, writer)
     _frozen(session, (risk, evaluation, main), cost, judged)
     consume_own_estimate(session, project_id, own)

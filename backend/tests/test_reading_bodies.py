@@ -58,6 +58,13 @@ Read before and after, field by field (epic/EP-30 at 24a10511e against the lot),
 by identifiers: in the comparison of the marked revisions, those of the two nodes the 101 creates
 and of the four links to them; in the 102, those of the five nodes of the occurrence of 752 and of
 the parents they name. No amount, label, date or mark changes.
+
+US-3150/L1 (#4614) loads the own estimates as differentials, brings them up to date by the update
+and replays the occurrence of 752 by the merge under the identifiers and the lineages of the
+witness: its five nodes go back under « Poste de commande », at the rows, the identifiers and the
+amounts of the examples, which the readings of the 102 now equal without a deviation set apart
+(``test_witness_lines_reads``, ``test_witness_tasks``); the bodies of the 102 and the comparisons
+of the marked revisions, whose identifiers drawn after the updates move, are taken again after it.
 """
 
 import hashlib
@@ -125,10 +132,10 @@ TASKS = {
 }
 TASKS_DIGESTS = {
     "kinds=task, filtered by a task": (
-        "b1f00529fd4822e6196120e0c00e9fb49db8db2f5d60a0a4f0980c07300f79dd"
+        "c9442c6ca05a9e9c98b7244d3029c4b4a4042de7478d7726c397fdd668e95b53"
     ),
     "kinds=task, by level, sorted by a line": (
-        "36dd5bb4ae924b9323a44a427a2a5309f8c1828eab018aa85ded81e32b79f3b0"
+        "90fc0d8dbdc66ddc3c5167f5a3a6bdd63203195cbb60e0b751be8f1c167020fb"
     ),
     "kinds=task of a marked revision": (
         "a5a54050ee30477cac09b5d00462809b2c5c5bd09ed185d57a834816f83eab26"
@@ -145,14 +152,14 @@ COMPARISONS = {
 # after US-1680 but the fields of the estimate grid, which ask no physical progress, and after
 # US-3060/L6 but those filtered by a task (#4274).
 DIGESTS = {
-    "whole": "c4692f7395fee0631770b05e65e0617b1ad447cf360cd0349c98292c5d032cc4",
-    "kinds=task": "a19d7a0b732afa080ae1f902281dd0517bd0e4b0d3b952dc1d14a1e98306be35",
-    "fields": "62a2e7a3998e88392eb8bb01769a3804272ac212db20eefbd9dccfa35cea70e4",
-    "filtered by a task": "35521c64c87f05daf993de56e94966d89c326f1436515de1cc45fc8954904908",
+    "whole": "ab0364282ea8a6e8f37588f988b13a231e59970e18783e98c6a47353c53d2e19",
+    "kinds=task": "d9dcefc43e9076da91accb04a790b34814447107cc12c739819bb5c96faf4c8e",
+    "fields": "63eedbe65f6a5d6ae0a7e0d130844d9fc791500e399b2bcbd8edc002a0ddd017",
+    "filtered by a task": "70811c278a893bf6ef55cb727d85fff3e767d00b49d91053099aa282eca74a99",
     "filtered by a line, sorted": (
-        "33e3978e4a9e3e32fe631c02c06e1dd6fcdf5751089db80da617c33f45ae4487"
+        "8d1e236bb53024c1e416646256f07201aa05cab4d23acc1cbc3315a598293d9f"
     ),
-    "whole comparison": "f0b15e847eb3e30eac7142bee361b7c0ea770b17ab18fd2e943486840ce30185",
+    "whole comparison": "5cb6d71264613ad9fea70b69fde827cb67302c55ecbce0f4d5b85defd757d98f",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -171,7 +178,7 @@ DIGESTS = {
 # whose updates of the own estimates before the merge of the 101 shift the identifiers drawn after.
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "f7e3c09eda9829f54f110b90325f3af75776f9fa0333f2cffdc99c739bd6b7b7"
+        "e8202d6f33a3534c3538d7e3701e5d07fde80119ecb4471baff53f68ce136e51"
     ),
 }
 

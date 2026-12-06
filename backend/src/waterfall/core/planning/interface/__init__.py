@@ -291,6 +291,9 @@ from waterfall.core.planning.interface.lines import (
     node_versions as node_versions,
 )
 from waterfall.core.planning.interface.lines import (
+    nodes_of_lineages as nodes_of_lineages,
+)
+from waterfall.core.planning.interface.lines import (
     outside_bases as outside_bases,
 )
 from waterfall.core.planning.interface.lines import (
@@ -753,9 +756,6 @@ from waterfall.core.planning.interface.structures import (
 )
 from waterfall.core.planning.interface.structures import (
     load_differential as load_differential,
-)
-from waterfall.core.planning.interface.structures import (
-    load_own_estimate_again as load_own_estimate_again,
 )
 from waterfall.core.planning.interface.structures import (
     open_differential as open_differential,
