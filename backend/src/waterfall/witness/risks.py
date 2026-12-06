@@ -334,6 +334,7 @@ def enter_estimate(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
     project_id = made.project_id
     place = Place(project_id, revision_id, structure_id)
     named = estimate.named(number)
+    where = f"the own estimate of the risk {risk.label} in revision {number}"
 
     def identified(row: TaskRow | LineRow) -> UUID:
         found = named.get(row.lineage_id)
@@ -352,21 +353,33 @@ def enter_estimate(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
     writer = made.writer
     for task in estimate.tasks:
         if task.lineage_id in held:
-            _linked(session, place, task, writer)
+            _linked(session, place, task, (writer, where))
     for line in estimate.lines:
         if line.lineage_id in held:
             _changed(session, place, line, writer)
     for lineage in estimate.removed_lineage_ids:
         found = nodes_of_lineages(session, project_id, structure_id, [lineage]).get(lineage)
-        if found is not None:
-            delete_node(session, place, found[0], found[1], writer)
+        if found is None:
+            message = f"{where} abandons the task {lineage}, which it does not hold"
+            raise ValueError(message)
+        delete_node(session, place, found[0], found[1], writer)
     return True
 
 
-def _linked(session: Session, place: Place, task: TaskRow, writer: Writer) -> None:
-    """Replace the predecessors of a task of the own estimate by those described, at its counter."""
+def _linked(session: Session, place: Place, task: TaskRow, by: tuple[Writer, str]) -> None:
+    """Replace the predecessors of a task of the own estimate by those described, at its counter.
+
+    ``by`` the writer, and the words that name the own estimate where a node is not held.
+    """
+    writer, where = by
     ends = [task.lineage_id, *(each.predecessor_lineage_id for each in task.predecessors)]
     held = nodes_of_lineages(session, place.project_id, place.structure_id, ends)
+    missing = [each for each in ends if each not in held]
+    if missing:
+        message = (
+            f"{where} links the task {task.lineage_id} to {missing[0]}, which it does not hold"
+        )
+        raise ValueError(message)
     node_id, version = held[task.lineage_id]
     sent = tuple(
         PredecessorSent(
