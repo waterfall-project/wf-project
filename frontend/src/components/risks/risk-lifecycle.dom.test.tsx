@@ -342,10 +342,9 @@ describe("« Déclarer survenu »", () => {
     expect(await within(form).findByRole("note")).toHaveTextContent(
       /ouvrez une révision, recomposez-y le devis propre du risque, puis redemandez le compte rendu/,
     );
-    expect(within(form).getByRole("button", { name: "Déclarer le risque survenu" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(
+      within(form).getByRole("button", { name: "Déclarer le risque survenu" }),
+    ).toHaveAttribute("aria-disabled", "true");
     expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
   });
 

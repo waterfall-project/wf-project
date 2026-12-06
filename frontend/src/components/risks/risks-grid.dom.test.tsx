@@ -43,7 +43,7 @@ const NARROW = "\u202f";
 const CABLING = "01926f3a-7c00-7000-8000-000000000751";
 
 /** The risks of an example, as the page hands them to the grid. */
-function risksOf(name: "risks" | "risks_empty"): RiskRows {
+function risksOf(name: "risks" | "risks_empty" | "risks_opportunity"): RiskRows {
   const list = example(name) as RiskList;
   return { items: list.items.map(riskRow), totals: list.totals };
 }
@@ -151,6 +151,26 @@ describe("the grid of the risks", () => {
     expect(cell("Retard de livraison des armoires", STATE)).toHaveTextContent("Survenu");
     expect(cell("Indisponibilité de l'automaticien", STATE)).toHaveTextContent("Écarté");
     await expectAccessible(container);
+  });
+
+  it("presents an opportunity with its negative severity, a provision of nought and the mention « Opportunité », and no other risk with it [US-3140] [WF-RIS-0040-A]", async () => {
+    const { container } = renderRisks(risksOf("risks_opportunity"));
+    const label = "Mise en service par l'automaticien du client";
+    const cells = cellsOf(label).map((each) => each.textContent);
+    expect(cells[0]).toBe(`${label}Opportunité`);
+    expect(cells[SEVERITY]).toBe(`-6${NARROW}018,00`);
+    expect(cells[PROVISION]).toBe("0,00");
+    // The mention is in words, beside the label; the others bear none.
+    expect(within(grid()).getAllByText("Opportunité")).toHaveLength(1);
+    expect(cellsOf("Risque de reprise du câblage")[0]?.textContent).toBe(
+      "Risque de reprise du câblage",
+    );
+    await expectAccessible(container);
+  });
+
+  it("names the mention in English too [US-3140]", () => {
+    renderRisks(risksOf("risks_opportunity"), "en");
+    expect(within(screen.getByRole("grid")).getByText("Opportunity")).toBeVisible();
   });
 
   it("leads from the label of a risk to its detail — its notes and the history of its reviews —, the rest of the address kept [WF-RIS-0040-A]", () => {
@@ -321,6 +341,31 @@ describe("the grid of the risks", () => {
     }
   });
 
+  it("tells the trend in a tooltip the focus of its cell opens, as the pointer over the icon does, Escape dismissing it [US-3140] [WF-IHM-0070-A] (#5561)", async () => {
+    renderRisks();
+    const trend = cell("Risque de reprise du câblage", TREND);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    // The keyboard: the grid gives the focus to the cell, which bears the mark.
+    trend.focus();
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent(
+      /En hausse : le risque pèse plus qu’à la dernière révision marquée/,
+    );
+    expect(within(trend).getByRole("img", { name: "En hausse" })).toHaveAccessibleDescription(
+      /pèse plus qu’à la dernière révision marquée/,
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    // The pointer: over the icon.
+    trend.blur();
+    await userEvent.hover(within(trend).getByRole("img", { name: "En hausse" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/pèse plus/);
+    await userEvent.unhover(within(trend).getByRole("img", { name: "En hausse" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+  });
+
   it("shows the trend of a risk by an icon of its own — up, down, stable, new — with its name and its tooltip, and nothing for a risk without one [US-3160, WF-RIS-0040-A, WF-IHM-0070-A]", () => {
     const rows = risksOf("risks");
     const [, second, third] = rows.items;
@@ -340,7 +385,7 @@ describe("the grid of the risks", () => {
       const icon = within(cell("Risque de reprise du câblage", TREND)).getByRole("img", {
         name: named[trend],
       });
-      expect(icon).toHaveAttribute("title", expect.stringContaining(named[trend]));
+      expect(icon).not.toHaveAttribute("title");
       expect(icon.querySelector(`.${shapes[trend]}`)).not.toBeNull();
       unmount();
     }

@@ -7,7 +7,8 @@
  * the reference budget —, and in each cell the zone the server classes it in, by the one signal of
  * the application (WF-IHM-0070), with the number of risks in it. The front deduces no zone, counts
  * no risk: it places each cell the answer gives by its two levels. The highest probability is
- * drawn at the top, as a matrix of risks reads.
+ * drawn at the top, as a matrix of risks reads. The lowest level of severity is told « less than »
+ * its upper bound: an opportunity, of negative severity, is counted in it (WF-RIS-0080).
  */
 import { useLocale, useTranslations } from "next-intl";
 
@@ -32,12 +33,29 @@ function useLevelName() {
 }
 
 /**
+ * The name of a level of the axis of severity: the lowest one is « less than » its upper bound, not
+ * « from its lower bound »: a risk of negative severity — an opportunity — is classed there too
+ * (WF-RIS-0080), and its share of the base is under the first bound.
+ */
+function useSeverityName() {
+  const t = useTranslations("risks.matrix");
+  const locale = useLocale();
+  const name = useLevelName();
+  return (level: Level, lowest: number) =>
+    level.level === lowest && level.upper !== null
+      ? t("below", { upper: formatPercent(level.upper, locale) })
+      : name(level);
+}
+
+/**
  * Render the counts of the matrix: its axes named by their bounds, each cell by its signal and
  * count.
  */
 export function RiskCountsTable({ matrix }: { readonly matrix: RiskMatrix }) {
   const t = useTranslations("risks.matrix");
   const name = useLevelName();
+  const severityName = useSeverityName();
+  const lowest = Math.min(...matrix.severity_levels.map(({ level }) => level));
   const cellAt = (probability: number, severity: number) =>
     matrix.cells.find(
       (cell) => cell.probability_level === probability && cell.severity_level === severity,
@@ -58,7 +76,7 @@ export function RiskCountsTable({ matrix }: { readonly matrix: RiskMatrix }) {
           <td />
           {matrix.severity_levels.map((level) => (
             <th key={level.level} scope="col" className="p-1 font-normal text-muted-foreground">
-              {name(level)}
+              {severityName(level, lowest)}
             </th>
           ))}
         </tr>

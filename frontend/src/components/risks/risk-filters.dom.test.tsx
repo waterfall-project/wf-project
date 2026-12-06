@@ -222,6 +222,27 @@ describe("the filters of the register on its columns", () => {
     );
   });
 
+  it("accepts a negative bound of the severity, which retains the opportunities, and writes it as the contract does [US-3140] [WF-RIS-0040-A]", async () => {
+    renderFilters();
+    const amounts = screen.getByRole("form", { name: "Bornes des montants" });
+    await userEvent.type(within(amounts).getByRole("textbox", { name: "Gravité, du" }), "-10000,5");
+    await userEvent.type(within(amounts).getByRole("textbox", { name: "Gravité, au" }), "-1");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalled();
+    });
+    expect(String(router.push.mock.lastCall?.[0])).toBe(
+      `${PATHNAME}?severity_min=-10000.5&severity_max=-1`,
+    );
+    // Read back from the address, the server is asked the same bounds.
+    const filters = readRiskFilters(
+      new URLSearchParams("severity_min=-10000.5&severity_max=-1"),
+      [],
+      [],
+    );
+    expect(riskFilterQuery(filters)).toEqual({ severity_min: "-10000.5", severity_max: "-1" });
+  });
+
   it("writes the bounds of the probability as a rate [WF-IHM-0130-A]", async () => {
     renderFilters();
     const form = screen.getByRole("form", { name: "Bornes de la probabilité, de 0 à 1" });

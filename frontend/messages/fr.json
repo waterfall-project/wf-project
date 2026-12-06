@@ -636,6 +636,7 @@
       "dismissed": "Risques écartés",
       "total": "Total général"
     },
+    "opportunity": "Opportunité",
     "trend": {
       "up": "En hausse : le risque pèse plus qu’à la dernière révision marquée",
       "down": "En baisse : le risque pèse moins qu’à la dernière révision marquée",
@@ -664,6 +665,7 @@
       "file": "matrice-des-risques",
       "probability": "Probabilité",
       "severity": "Gravité, en part de l’assiette du projet",
+      "below": "Moins de {upper}",
       "between": "{lower} à moins de {upper}",
       "from": "{lower} et plus",
       "tooltip": {

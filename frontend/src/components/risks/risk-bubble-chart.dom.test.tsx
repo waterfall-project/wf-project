@@ -416,6 +416,30 @@ describe("the risk matrix as a bubble chart", () => {
     expect(within(counts).getAllByRole("img", { hidden: true, name: "Alert" })).toHaveLength(3);
   });
 
+  it("tells the lowest level of severity as « less than » its upper bound, where an opportunity is counted with the count the server gave [US-3140] [WF-RIS-0040-A]", () => {
+    const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
+    project(opportunity);
+    const counts = screen.getByRole("table", {
+      name: "Count of the risks identified by cell of the matrix",
+      hidden: true,
+    });
+    const heads = within(counts).getAllByRole("columnheader", { hidden: true });
+    // The group head, then the four levels of severity: the first is open below, the last above.
+    expect(heads.map((head) => head.textContent)).toEqual([
+      "Probability",
+      "Severity, as a share of the base of the project",
+      "Less than 1%",
+      "1% to under 5%",
+      "5% to under 10%",
+      "10% and over",
+    ]);
+    // The opportunity is in the cell of the lowest level, as the server counted it.
+    const cell = opportunity.cells.find(
+      (each) => each.severity_level === 1 && each.probability_level === 3,
+    );
+    expect(cell?.count).toBe(1);
+  });
+
   it("counts the cells as the server gave them, the risks identified alone, and says so in the name of the table [WF-RIS-0040-A]", () => {
     project();
     const counts = screen.getByRole("table", {

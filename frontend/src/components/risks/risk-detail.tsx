@@ -26,7 +26,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { formatPercent, formatPlanningDate } from "@/i18n/format";
 
 import type { ProvisionOptions } from "./provision-choices";
-import { CloseRiskDetail } from "./risk-cells";
+import { CloseRiskDetail, OpportunityBadge } from "./risk-cells";
 import { RiskCommands } from "./risk-commands";
 
 /** A risk, as the contract gives it. */
@@ -185,7 +185,10 @@ export function RiskDetail({
         <Fact name={t("grid.columns.state")}>{t(`enums.RiskState.${risk.state}`)}</Fact>
         <Fact name={t("grid.columns.probability")}>{formatPercent(risk.probability, locale)}</Fact>
         <Fact name={t("grid.columns.severity")}>
-          <ComputedAmount amount={risk.severity} />
+          <span className="flex flex-wrap items-center gap-1.5">
+            <ComputedAmount amount={risk.severity} />
+            <OpportunityBadge severity={risk.severity} />
+          </span>
         </Fact>
         <Fact
           name={

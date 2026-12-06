@@ -365,7 +365,9 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
     const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    await userEvent.click(within(step).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }));
+    await userEvent.click(
+      within(step).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+    );
     const form = await screen.findByRole("form", { name: "Déclarer survenu" });
     expect(form).toHaveFocus();
   });
@@ -440,6 +442,16 @@ describe("le détail d'un risque survenu [US-3140] [WF-RIS-0050-A]", () => {
     expect(cost.closest("div")).toHaveTextContent(/-\s?4\s000,00/);
     const today = screen.getByText("Ce qu’il coûte aujourd’hui");
     expect(today.closest("div")).toHaveTextContent(/1\s500,00/);
+  });
+
+  it("présente une opportunité par la mention « Opportunité » à côté de sa gravité négative, et aucun autre risque [US-3140] [WF-RIS-0040-A]", () => {
+    const view = render(detail({ ...IDENTIFIED, severity: "-6018.00", provision_amount: "0.00" }));
+    const severity = screen.getByText("Gravité").closest("div");
+    expect(severity).toHaveTextContent(/-\s?6\s018,00/);
+    expect(severity).toHaveTextContent("Opportunité");
+    view.unmount();
+    render(detail(IDENTIFIED));
+    expect(screen.queryByText("Opportunité")).toBeNull();
   });
 
   it("ne présente aucun coût aujourd'hui pour un risque qui n'est pas survenu", () => {

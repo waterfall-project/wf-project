@@ -17,11 +17,14 @@ import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext } from "react";
 
 import { usePendingLink } from "@/components/grid/pending-address";
+import { MarkTip } from "@/components/mark-tip";
 import { Signal } from "@/components/signal/signal";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
 import { originHref, readRisk, type RiskTrend, riskHref } from "./address";
+import { isOpportunity } from "./opportunity";
 import type { RiskRow } from "./risk-grid";
 
 /**
@@ -35,22 +38,37 @@ export function useRiskNavigation(risk: string | undefined) {
   return usePendingLink((query) => riskHref(pathname, query, risk));
 }
 
-/** Render the label of a risk, as a link to its detail; the risk shown says so. */
+/**
+ * The mention « Opportunité » of a risk of negative severity (WF-RIS-0040, WF-RIS-0080): in words,
+ * beside what it qualifies, as a badge says its state; nothing for any other risk.
+ */
+export function OpportunityBadge({ severity }: { readonly severity: string }) {
+  const t = useTranslations("risks");
+  return isOpportunity(severity) ? <Badge variant="outline">{t("opportunity")}</Badge> : null;
+}
+
+/**
+ * Render the label of a risk, as a link to its detail; the risk shown says so. A risk of negative
+ * severity bears the mention « Opportunité » after it.
+ */
 export function RiskLabelCell({ risk }: { readonly risk: RiskRow }) {
   const shown = readRisk(useSearchParams()) === risk.risk_id;
   const { href, onClick } = useRiskNavigation(risk.risk_id);
   return (
-    <Link
-      href={href}
-      onClick={onClick}
-      tabIndex={-1}
-      aria-current={shown ? "true" : undefined}
-      title={risk.label}
-      className="block truncate underline-offset-2 hover:underline aria-[current]:font-semibold"
-      scroll={false}
-    >
-      {risk.label}
-    </Link>
+    <span className="flex min-w-0 items-center gap-1.5">
+      <Link
+        href={href}
+        onClick={onClick}
+        tabIndex={-1}
+        aria-current={shown ? "true" : undefined}
+        title={risk.label}
+        className="block min-w-0 truncate underline-offset-2 hover:underline aria-[current]:font-semibold"
+        scroll={false}
+      >
+        {risk.label}
+      </Link>
+      <OpportunityBadge severity={risk.severity} />
+    </span>
   );
 }
 
@@ -118,7 +136,7 @@ const TREND_ICONS = {
 
 /**
  * Render the trend of a risk since the marked revision that precedes the one read, by an icon with
- * its name and its tooltip; a risk without a trend — occurred, dismissed, or read without a marked
+ * its name and its tooltip, which the pointer and the focus of the cell open (`MarkTip`); a risk without a trend — occurred, dismissed, or read without a marked
  * revision before — shows nothing. The server compares: the cell only draws what it says.
  */
 export function RiskTrendCell({ risk }: { readonly risk: RiskRow }) {
@@ -130,9 +148,11 @@ export function RiskTrendCell({ risk }: { readonly risk: RiskRow }) {
   const { icon: Icon, colour } = TREND_ICONS[risk.trend];
   const name = t(risk.trend);
   return (
-    <span role="img" aria-label={name} title={tips(risk.trend)} className="inline-flex">
-      <Icon aria-hidden="true" className={cn("size-4", colour)} />
-    </span>
+    <MarkTip text={tips(risk.trend)}>
+      <span role="img" aria-label={name} className="inline-flex">
+        <Icon aria-hidden="true" className={cn("size-4", colour)} />
+      </span>
+    </MarkTip>
   );
 }
 

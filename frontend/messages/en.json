@@ -636,6 +636,7 @@
       "dismissed": "Dismissed risks",
       "total": "General total"
     },
+    "opportunity": "Opportunity",
     "trend": {
       "up": "Up: the risk weighs more than at the last marked revision",
       "down": "Down: the risk weighs less than at the last marked revision",
@@ -664,6 +665,7 @@
       "file": "risk-matrix",
       "probability": "Probability",
       "severity": "Severity, as a share of the base of the project",
+      "below": "Less than {upper}",
       "between": "{lower} to under {upper}",
       "from": "{lower} and over",
       "tooltip": {
