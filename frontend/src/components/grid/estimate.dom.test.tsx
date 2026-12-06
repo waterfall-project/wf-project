@@ -188,6 +188,9 @@ describe("the hours a column does not keep, refused at the field [WF-DEV-0020-A]
       expect(cell(LABOUR, "hours")).toHaveAttribute("aria-invalid", "true");
     });
     expect(alert).toHaveTextContent("Les données saisies ne sont pas valides.");
+    // The refused entry is not kept: the cell shows the hours as read, the editor closed.
+    expect(within(cell(LABOUR, "hours")).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(cell(LABOUR, "hours")).toHaveTextContent(/^12,5$/);
   });
 });
 
