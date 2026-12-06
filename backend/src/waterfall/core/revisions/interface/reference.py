@@ -4,11 +4,11 @@
 
 A marked revision is designated reference while the project has neither an actual cost
 (``project_has_actual_costs``, US-4070) nor a revision marked since the last designation
-(``reference_correctable``, WF-REV-0040); it must
-bear tasks and lines (``revision_has_tasks_and_lines``, WF-CYC-0030), two questions this module
-asks of the planning (``tasks``, EP-06) and of the estimate (``lines``, EP-07), which each
-registers under its part (``register_tasks_and_lines``): false while a part has no question, so
-that a revision with tasks but no line is refused until EP-07 answers for the lines.
+(``reference_correctable``, WF-REV-0040); it must bear tasks and lines
+(``revision_has_tasks_and_lines``, WF-CYC-0030), two questions this module asks of the planning
+(``tasks``, EP-06) and of the estimate (``lines``, EP-07), which each registers under its part
+(``register_tasks_and_lines``): false while a part has no question, so that a revision with tasks
+but no line is refused until EP-07 answers for the lines.
 
 The moment of the last designation is the one of its last inscription in the journal, taken under
 the lock of the project, so that a marking validated meanwhile is judged against it.

@@ -9,6 +9,7 @@ of its subprojects, excluded from the scope tracked or not, closes the correctio
 first reference and the entering of its code, the actual costs being imported only then.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -20,8 +21,9 @@ from fastapi.testclient import TestClient
 from imports_trial import apply, import_worker, read, run
 from projects_support import Scene
 from projects_support import scene as make_scene
-from sqlalchemy import update
-from support import ContractClient
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+from support import ContractClient, wait_for_a_lock
 from test_reference_designation import (
     EARLY,
     STATE_FORBIDS,
@@ -40,7 +42,7 @@ from test_reference_designation import read as read_revision
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.costs.tables import CostLine
-from waterfall.core.projects.interface import project_has_actual_costs
+from waterfall.core.projects.interface import lock_project, project_has_actual_costs
 from waterfall.core.revisions.interface import reference_correctable
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 
@@ -233,6 +235,28 @@ def test_a_project_without_a_line_of_cost_has_no_actual_cost(
     with stage.database.transaction() as session:
         assert project_has_actual_costs(session, project_id) is False
         assert reference_correctable(session, project_id) is True
-    receive(api, stage, worker, line(element="A.ABC.26002", number="FA-3"))
+    done = receive(api, stage, worker, line(element="A.ABC.26002", number="FA-3"))
+    assert [(each["code"], each["params"]) for each in done["report"]["rejected"]] == [
+        ("WBS_ELEMENT_OUTSIDE_PROJECT", {"wbs_element": "A.ABC.26002"})
+    ]
     with stage.database.transaction() as session:
+        assert session.scalars(select(CostLine)).all() == []
         assert project_has_actual_costs(session, project_id) is False
+
+
+@pytest.mark.requirement("WF-REV-0040-A")
+def test_the_designation_waits_for_the_lock_of_the_project_the_import_takes(
+    api: ContractClient, stage: Scene, database: Database
+) -> None:
+    # The import of the actual costs (``lock_project``, see the application under the lock of the
+    # project in test_actual_costs_apply) and the designation lock the same row: a designation
+    # waits for a transaction that holds it, so that it judges ``reference_correctable`` after it.
+    v2 = marked(api, stage, "v2", EARLY)
+    project_id = UUID(stage.project["project_id"])
+    with ThreadPoolExecutor(1) as others, Session(database.engine) as holding:
+        lock_project(holding, project_id)
+        designation = others.submit(designate, api, stage, v2["revision_id"])
+        wait_for_a_lock(database, 1)
+        assert not designation.done()
+        holding.commit()
+        assert designation.result(timeout=20).status_code == 200
