@@ -519,9 +519,9 @@ def judged(
             held_line = None if current is None else current.node_id
             judged_amounts(session, (held.project_id, bearer, held_line), draft)
     except ConsumptionYearError as refusal:
-        # The line cannot be priced in a year its column keeps: the file fails, as the write of the
-        # structure would, naming the task by its lineage as a report does (US-4050, #4439).
-        raise ConsumptionYearError(refusal.code, {"tasks": [named_task(held, task_id)]}) from None
+        # The line cannot be priced in a year its column keeps: rejected at the report, as a
+        # figure that overflows is, naming the task by its lineage as a report does (US-4050).
+        return [rejection(line, refusal.code, {"tasks": [named_task(held, task_id)]})]
     except UnprocessableError as refusal:
         found: list[dict[str, Any]] = []
         if refusal.code == HOURLY_RATE_MISSING:

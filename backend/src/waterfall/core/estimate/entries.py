@@ -47,7 +47,7 @@ from waterfall.core.estimate.tables import (
     QUANTITY_SCALE,
     YEARS,
 )
-from waterfall.core.planning.interface import RepricedBeyondColumnError
+from waterfall.core.planning.interface import RepricedBeyondColumnError, RepricedBeyondYearError
 from waterfall.core.projects.interface import subproject_has_actual_costs, subproject_labels
 from waterfall.core.resource_settings.interface import read_roles
 from waterfall.platform.decimals import exceeds_precision, rounded_to
@@ -113,7 +113,7 @@ class AmountOverflowError(RepricedBeyondColumnError):
     """
 
 
-class ConsumptionYearError(RepricedBeyondColumnError):
+class ConsumptionYearError(RepricedBeyondYearError):
     """A line, priced, falls in a year its column does not keep: 2000 to 2100 (US-4050, #4439).
 
     Refused as an amount that crosses its column is (``AmountOverflowError``): at the fields of the

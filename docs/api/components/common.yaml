@@ -297,7 +297,8 @@ Problem:
         without a code), without identifier or task — "without further detail", since the author
         may not consult the project (WF-PLA-0010, WF-ADM-0110); the same for the horizon
         (`PROJECT_HORIZON_EXCEEDED`) and for the consumption year (`VALIDATION_FAILED`) on
-        these writes and `setDurationUnits`, the first project refused alone for the latter
+        these writes and `setDurationUnits`, each project refused for the latter, in the order of
+        its label, as for the horizon, the horizon's refusal winning when both meet
         (US-4050, #5762); `estimate_lines` for the
         deletion of a subproject that estimate lines of the current revision carry
         (`STATE_FORBIDS_OPERATION`, `missing_condition` at `subproject_without_estimate_lines`,

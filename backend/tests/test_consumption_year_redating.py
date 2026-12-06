@@ -12,13 +12,15 @@ project by its label and its code (``params.projects``), without identifier or t
 of the horizon does (WF-ADM-0110, #2505; decision of the author of the 2026-12-06, #5762).
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
 import test_consumption_year as scene
 from estimate_support import Costing, Lines, add_role
 from installed_reference import holding
-from nodes_support import Tree, faults, refusal
+from nodes_support import Tree, faults, opened, refusal
+from projects_support import create
 from test_consumption_year import (
     FAR,
     FIRST_MONDAY,
@@ -88,6 +90,7 @@ def task_with_a_line(tree: Tree, lines: Lines, costs: Costing, day: date) -> dic
     return task
 
 
+@pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_predecessors_that_carry_a_line_into_2101_are_refused_at_the_predecessors(
     tree: Tree, lines: Lines, costs: Costing
@@ -116,6 +119,7 @@ def test_predecessors_that_carry_a_line_into_2101_are_refused_at_the_predecessor
     assert tree.node(task["node_id"])["task"] == read["task"]
 
 
+@pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_hours_of_the_default_calendar_that_carry_a_line_into_2101_are_refused_at_the_day(
     realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
@@ -140,6 +144,7 @@ def test_hours_of_the_default_calendar_that_carry_a_line_into_2101_are_refused_a
     assert finish_of(tree, task) == task["task"]["finish"]
 
 
+@pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_a_default_calendar_designated_that_carries_a_line_into_2101_is_refused_without_a_field(
     realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
@@ -162,6 +167,7 @@ def test_a_default_calendar_designated_that_carries_a_line_into_2101_is_refused_
     assert kept(tree) == before
 
 
+@pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_hours_per_day_that_carry_a_line_into_2101_are_refused_at_the_constant(
     realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
@@ -204,6 +210,7 @@ def test_hours_per_day_that_carry_a_line_into_2101_are_refused_at_the_constant(
     assert kept(tree) == before
 
 
+@pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 @pytest.mark.usefixtures("costs")
 def test_a_role_calendar_that_carries_a_line_into_2101_is_refused_at_the_calendar(
@@ -236,3 +243,36 @@ def test_a_role_calendar_that_carries_a_line_into_2101_is_refused_at_the_calenda
     assert refusal(refused) == (422, REFUSED, projects_named(tree))
     assert kept(tree) == before
     assert the_line(tree)["estimate_line"]["consumption_year"] == 2100
+
+
+@pytest.mark.story("US-4050")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_two_projects_refused_for_the_year_are_both_named_in_the_order_of_their_label(
+    realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # Deux projets portent une tâche du vendredi 31 décembre 2100 avec une ligne : le calendrier
+    # par défaut du lundi au jeudi les mène en 2101. Le refus les nomme tous deux, par libellé et
+    # code, dans l'ordre du libellé (celui du second précède celui du premier), `fields` au jour
+    # changé ; rien n'est écrit.
+    api, stage = tree.api, tree.stage
+    task_with_a_line(tree, lines, costs, LAST_FRIDAY)
+    other = create(api, stage.manager, label="Ancien poste de commande", code="APC")
+    second_stage = replace(stage, project=other)
+    second = Tree(api, second_stage, opened(api, second_stage))
+    task_with_a_line(second, Lines(second), costs, LAST_FRIDAY)
+    before = (kept(tree), kept(second))
+    headers = changing(stage, realm)
+    calendar = default_of(api, headers)
+    sent = {
+        "label": calendar["label"],
+        "weekly_hours": week(*THURSDAY_ON),
+        "lock_version": calendar["lock_version"],
+    }
+    refused = api.patch(f"{CALENDARS}/{calendar['calendar_id']}", headers=headers, json=sent)
+    named_projects = [
+        {"project_label": other["label"], "project_code": "APC"},
+        {"project_label": stage.project["label"], "project_code": stage.project["code"]},
+    ]
+    assert faults(refused) == [("/weekly_hours/friday", REFUSED, {})]
+    assert refusal(refused) == (422, REFUSED, {"projects": named_projects})
+    assert (kept(tree), kept(second)) == before

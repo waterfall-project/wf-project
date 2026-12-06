@@ -13806,6 +13806,11 @@ de planning. Les pointeurs :
   `fields`, la tâche nommée par sa lignée et son libellé (`ProblemImportedTask`), la lignée nulle
   pour une tâche que le fichier crée, comme le rapport nomme ses objets ; rien n'est écrit, la
   transaction étant unique (WF-INTF-0080).
+  Une ligne de devis que l'analyse d'`openImport` trouve chiffrée dans une telle année, sous la
+  tâche telle qu'elle est, n'en fait pas échouer l'analyse (#5762) : elle est rejetée au compte
+  rendu, comme un montant qui déborde (`judged_amounts`), `VALIDATION_FAILED`,
+  `params.tasks` nommant sa tâche par sa lignée et son libellé, les autres lignes étant
+  appliquées.
 
 `params.tasks` reprend la forme de `TASK_WITHOUT_WORKING_HOURS` : `project_id`, `node_id`, `label`
 pour une saisie et un collage, `lineage_id` et `label` pour un import. Écartés : traduire
@@ -13824,9 +13829,11 @@ ou sans champ. `setPredecessors`, écriture du projet, nomme la tâche par son p
 son libellé (`params.tasks`). Les quatre écritures du référentiel nomment le projet par son
 libellé et son code (`params.projects`, `project_label`, `project_code`), sans identifiant ni
 tâche, comme le refus de l'horizon sur ces mêmes opérations : leur auteur peut ne consulter aucun
-projet (WF-ADM-0110, #2505). Un seul projet est nommé, celui de la première structure refusée :
-le refus de colonne est levé à la première structure, quand l'horizon rassemble les siens. Les
-pointeurs :
+projet (WF-ADM-0110, #2505). Chaque projet refusé est nommé, rassemblés comme ceux de l'horizon et
+triés comme eux, par libellé puis code, le refus étant levé une fois à la fin, les `fields` ceux
+du premier refus (décision de l'auteur, #5721). Quand l'horizon et l'année se rencontrent, le
+refus de l'horizon l'emporte, `PROJECT_HORIZON_EXCEEDED` ; le refus d'une colonne de montant, levé à
+la première structure, l'emporte sur les deux. Les pointeurs :
 
 - `setPredecessors` : `/predecessors` ;
 - `updateCalendar` : `/weekly_hours/<jour>` de chaque jour dont les heures changent ;

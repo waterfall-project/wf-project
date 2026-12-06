@@ -789,9 +789,9 @@
           Or a calendar given to the role
           that would carry the consumption year of an estimate line out of 2000 to 2100, the
           years it is kept in, by redating its task: `VALIDATION_FAILED`,
-          `fields` on `/calendar_id` with `VALIDATION_FAILED`, without a parameter,
-          `params.projects` naming the first project refused by its label and its code
-          (`project_label`, `project_code`), without identifier or task: the caller may not be
+          `fields` on `/calendar_id`, its reason `VALIDATION_FAILED` bearing no parameter,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
           allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
           is written.
         content:
@@ -953,9 +953,9 @@
           that would carry the consumption year of an estimate line out of 2000 to 2100, the
           years it is kept in, by redating its task: `VALIDATION_FAILED`,
           `fields` on each constant changed, `/hours_per_day`, `/hours_per_week` or
-          `/days_per_month`, with `VALIDATION_FAILED`, without a parameter,
-          `params.projects` naming the first project refused by its label and its code
-          (`project_label`, `project_code`), without identifier or task: the caller may not be
+          `/days_per_month`, each reason `VALIDATION_FAILED` bearing no parameter,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
           allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
           is written.
         content:
@@ -1181,10 +1181,10 @@
           Or hours
           that would carry the consumption year of an estimate line out of 2000 to 2100, the
           years it is kept in, by redating its task: `VALIDATION_FAILED`,
-          `fields` on each day whose hours change, `/weekly_hours/<day>`, with
-          `VALIDATION_FAILED`, without a parameter,
-          `params.projects` naming the first project refused by its label and its code
-          (`project_label`, `project_code`), without identifier or task: the caller may not be
+          `fields` on each day whose hours change, `/weekly_hours/<day>`, each
+          reason `VALIDATION_FAILED` bearing no parameter,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
           allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
           is written.
         content:
@@ -1279,8 +1279,8 @@
           that would carry the consumption year of an estimate line out of 2000 to 2100, the
           years it is kept in, by redating its task: `VALIDATION_FAILED`,
           without `fields`, the request carrying none of them,
-          `params.projects` naming the first project refused by its label and its code
-          (`project_label`, `project_code`), without identifier or task: the caller may not be
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
           allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
           is written.
         content:

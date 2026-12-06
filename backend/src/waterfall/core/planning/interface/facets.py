@@ -256,6 +256,14 @@ class RepricedBeyondColumnError(UnprocessableError):
     """
 
 
+class RepricedBeyondYearError(RepricedBeyondColumnError):
+    """A line, priced again, falls in a year its column does not keep (``ConsumptionYearError``).
+
+    The change of the reference gathers it by project, as it does the horizon's refusal
+    (``reschedule_current_structures``), whereas the other refusals of the class are raised at once.
+    """
+
+
 @contextmanager
 def refused_at(entered: tuple[str, ...]) -> Generator[None]:
     """Refuse a node priced past a column at ``entered``, the fields that carry the change.

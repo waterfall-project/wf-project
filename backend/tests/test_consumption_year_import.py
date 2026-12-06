@@ -109,12 +109,12 @@ def test_a_planning_that_dates_a_task_with_a_line_before_2000_fails_naming_the_t
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")
-def test_an_estimate_that_creates_a_line_under_a_task_dated_in_2101_fails_naming_the_task(
+def test_an_estimate_that_creates_a_line_under_a_task_dated_in_2101_rejects_the_line(
     api: ContractClient, stage: Scene, worker: Worker
 ) -> None:
-    # Un devis qui crée une ligne sous une tâche datée en 2101 (sans ligne, donc admise) : le
-    # fichier échoue, la tâche nommée par sa lignée et son libellé, au lieu que la ligne soit
-    # écartée sans mot ; rien n'est écrit.
+    # Un devis qui crée une ligne sous une tâche datée en 2101 (sans ligne, donc admise) : la ligne
+    # est rejetée au compte rendu, comme un montant qui déborde (#5762), VALIDATION_FAILED, la
+    # tâche nommée par sa lignée et son libellé ; l'analyse n'échoue pas, rien n'est écrit.
     revision = opened(api, stage)
     tree = far(Tree(api, stage, revision))
     costs = costing(stage.database)
@@ -123,13 +123,11 @@ def test_an_estimate_that_creates_a_line_under_a_task_dated_in_2101_fails_naming
     rows = [row("1 Mise en service", stuff, {"Quantité": 1, "Débours unitaire": 350})]
     content = workbook(rows, {"1 Mise en service": later["lineage_id"]})
     import_id = analysed_import(api, stage, worker, content)
-    failed = read(api, stage, import_id)
-    assert failed["status"] == "failed"
-    problem = failed["task"]["problem"]
+    analysed_read = read(api, stage, import_id)
+    assert analysed_read["status"] == "analysed"
     named = [{"lineage_id": later["lineage_id"], "label": "Mise en service"}]
-    assert (problem["status"], problem["code"], problem["params"]) == (
-        422,
-        "VALIDATION_FAILED",
-        {"tasks": named},
-    )
+    rejected = analysed_read["report"]["rejected"]
+    assert [(each["code"], each["params"]) for each in rejected] == [
+        ("VALIDATION_FAILED", {"tasks": named})
+    ]
     assert tree.items("?kinds=estimate_line") == []

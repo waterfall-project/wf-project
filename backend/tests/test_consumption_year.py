@@ -343,3 +343,45 @@ def test_a_paste_that_carries_a_line_into_2101_is_refused_without_a_field(
     assert refused.json().get("fields", []) == []
     assert kept(tree) == before
     assert tree.node(task["node_id"])["task"] == read["task"]
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.requirement("WF-DEV-0040-A")
+def test_a_role_that_prices_a_line_past_its_column_is_refused_at_the_role_as_a_year_is(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # Le champ que la requête porte : un rôle changé dont le calendrier fait déborder un montant
+    # de la tâche est refusé à `/resource_role_id`, comme une année hors bornes. Une tâche de
+    # trente jours du lundi au vendredi finit en 2026 ; du lundi au mercredi, elle déborde sur 2027
+    # et la part de la ligne de débours à son plus, projetée à 3 %, passe sa colonne.
+    inflate(tree.api, tree.stage, "0.03")
+    three_days = add_role(tree.stage.database, "TRI", (8, 8, 8, 0, 0, 0, 0))
+    task = tree.made("Câblage", task={"duration": {"value": "30", "unit": "d"}})
+    held = {"quantity": "1", "hours": "1", "resource_role_id": str(costs.role)}
+    labour = lines.made(task, **held)["nodes"][0]
+    lines.made(task, **material(costs, "999999999999.99"))
+    before = tree.items("?kinds=estimate_line")
+    refused = lines.change(labour, resource_role_id=str(three_days))
+    assert refused.status_code == 422
+    assert faults(refused) == [("/resource_role_id", REFUSED, {})]
+    assert tree.items("?kinds=estimate_line") == before
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_a_role_cell_pasted_that_carries_a_line_into_2101_is_refused_on_its_cell(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # Le collage d'une cellule rôle : le calendrier du lundi seul répartit la ligne de la tâche du
+    # vendredi 31 décembre 2100 au lundi 3 janvier 2101 sur 2101 seule ; le refus tombe sur la
+    # cellule du rôle, la tâche nommée par `params.tasks` ; rien n'est écrit.
+    add_role(tree.stage.database, "LUN", (8, 0, 0, 0, 0, 0, 0))
+    task = made_manual(far(tree), "Mise en service", LAST_FRIDAY, FIRST_MONDAY)
+    held = {"quantity": "1", "hours": "8", "resource_role_id": str(costs.role)}
+    line = lines.made(task, **held)["nodes"][0]
+    before = kept(tree)
+    plan = planned(tree, line, "resource_role", [["Rôle LUN"]])
+    assert plan["accepted"] == 0
+    [rejected] = plan["rejected"]
+    assert (rejected["row"], rejected["column"], rejected["code"]) == (0, "resource_role", REFUSED)
+    assert rejected["params"] == named(tree, task)
+    assert kept(tree) == before
