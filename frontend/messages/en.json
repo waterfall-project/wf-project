@@ -2371,6 +2371,7 @@
     "modifyHint": "The severity and the provision are computed from the own estimate and the probability: they are not entered. The probability changes by a review alone.",
     "probability": "Probability (%)",
     "task": "Task of the provision",
+    "taskNote": "It now only names where the provision weighs: its work package and its dates; the occurrence places nothing on it.",
     "firstTask": "First task of the first level",
     "saved": "Risk “{name}” modified.",
     "review": "Review",

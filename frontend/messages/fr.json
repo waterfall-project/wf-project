@@ -2371,6 +2371,7 @@
     "modifyHint": "La gravité et la provision se calculent à partir du devis propre et de la probabilité : elles ne se saisissent pas. La probabilité ne change que par un réexamen.",
     "probability": "Probabilité (%)",
     "task": "Tâche de la provision",
+    "taskNote": "Elle ne désigne plus que l’endroit où la provision pèse : son lot et ses dates ; la survenance n’y place rien.",
     "firstTask": "Première tâche de premier niveau",
     "saved": "Risque « {name} » modifié.",
     "review": "Réexaminer",
