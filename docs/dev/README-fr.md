@@ -3232,7 +3232,7 @@ et de ce qu'elle décrit, et deux engendrements écrivent les mêmes octets :
   (`wftools.mocksnapshot`), ses révisions comparées (`wftools.mockcomparisons`) et ses risques, et
   les réponses des saisies d'un risque, avec le devis propre du risque 751 et le compte rendu
   préalable de sa survenance (`wftools.mockriskwrites`), et, en variantes déclarées, une
-  opportunité au registre et dans la matrice, sa survenance qui abandonne une tâche, avec sa marche
+  opportunité au registre, dans la matrice et dans le nuage de points, sa survenance qui abandonne une tâche, avec sa marche
   de valeur acquise, et son coût à la survenance négatif dans la couverture
   (`wftools.mockopportunity`, US-3080/L1) ; ses indicateurs, ses courbes, son plan
   de charge détaillé par tâche et sa projection de dépenses aujourd'hui, sur toute la structure de
@@ -5488,7 +5488,11 @@ la garde et l'entrée ci-dessus :
   chacun des fichiers, jouent la provision d'un risque identifié et le collage dans son devis propre
   sur un projet de la course), le parcours de `risks.spec.ts` qui identifie, réexamine et déclare
   survenu un risque de PRJ-001 (ses jumeaux sont dans `risks-service.spec.ts`, sur un projet de la
-  course : identification, réexamen, devis propre saisi, survenance), les
+  course : identification, réexamen, devis propre saisi, survenance ; depuis EP-30 (US-3150/L2),
+  `risks-prepared-service.spec.ts` y joue, contre le service seul, le parcours de la définition de
+  fini — un devis propre préparé par une tâche ajoutée, une ligne modifiée et une tâche abandonnée,
+  mis à jour après une saisie du projet, réexaminé et déclaré survenu — et celui de l'opportunité,
+  lue au registre et dans la matrice ; aucune entrée d'EP-30 ne reste à lever), les
   parcours sans étiquette du reste à engager (`undo.spec.ts` : fond mémoire sans historique, le service
   étant couvert par ses parcours d'annulation `@shared` ; `grid.spec.ts`) et l'écran des imports de PRJ-001
   (`exchanges.spec.ts`), qui ne fait que lire cet écran : le parcours `@shared` d'export et de

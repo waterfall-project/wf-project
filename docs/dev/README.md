@@ -3210,7 +3210,7 @@ of what it describes, and two generations write the same bytes:
   (`wftools.mocksnapshot`), its compared revisions (`wftools.mockcomparisons`) and its risks, and
   the responses of the entries of a risk, with the own estimate of risk 751 and the preliminary
   report of its occurrence (`wftools.mockriskwrites`), and, as declared variants, an opportunity
-  in the register and in the matrix, its occurrence that abandons a task, with its step of earned
+  in the register, in the matrix and in the scatter plot, its occurrence that abandons a task, with its step of earned
   value, and its negative cost at occurrence in the coverage (`wftools.mockopportunity`,
   US-3080/L1); its indicators, its curves, its workload
   detailed by task and its spending projection today, over the whole structure of a thousand
@@ -6469,7 +6469,11 @@ the guard and the entry above:
   the provision of an identified risk and the paste in its own estimate on a project of the run), the
   path of `risks.spec.ts` that identifies, reviews and declares occurred a risk of PRJ-001 (its twins
   are in `risks-service.spec.ts`, on a project of the run: identification, review, own estimate
-  entered, occurrence), the untagged paths of the
+  entered, occurrence; since EP-30 (US-3150/L2), `risks-prepared-service.spec.ts` plays, against the
+  service alone, the path of the definition of done — an own estimate prepared by a task added, a
+  line modified and a task abandoned, updated after an entry of the project, reviewed and declared
+  occurred — and that of the opportunity, read in the register and in the matrix; no entry of EP-30
+  is left to lift), the untagged paths of the
   remaining to commit (`undo.spec.ts`: memory background without history, the service being covered by
   its `@shared` undo paths; `grid.spec.ts`) and the imports screen of PRJ-001 (`exchanges.spec.ts`), which only reads that
   screen: the `@shared` path exporting and re-importing the remaining to commit covers another

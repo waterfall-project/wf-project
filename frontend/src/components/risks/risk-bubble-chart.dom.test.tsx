@@ -274,7 +274,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
-  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3160, WF-RIS-0040-A]", () => {
+  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3140, US-3160, WF-RIS-0040-A]", () => {
     // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn at the foot of
     // the axis, the lower bound of the lowest level, its negative share under the first bound.
     const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
@@ -289,6 +289,12 @@ describe("the risk matrix as a bubble chart", () => {
     const by = Object.fromEntries(bubbles.map((each) => [each.id, each] as const));
     const drawnOpportunity = by[opportunity.points[negative]?.risk_id ?? ""];
     expect(drawnOpportunity?.value[1]).toBe(opportunity.severity_levels[0]?.lower);
+    // The mark that names the bubble is where the bubble is drawn, not at the raw negative share.
+    const marks = charts.props.at(-1)?.marks ?? [];
+    const mark = marks.find((each) =>
+      each.name.startsWith(`${opportunity.points[negative]?.label ?? ""},`),
+    );
+    expect(mark?.value[1]).toBe(drawnOpportunity?.value[1]);
     expect(drawnOpportunity?.symbolSize).toBeGreaterThanOrEqual(12);
     expect(drawnOpportunity?.symbolSize).toBeLessThanOrEqual(40);
     // The others stay at the share the server gave.
@@ -300,7 +306,7 @@ describe("the risk matrix as a bubble chart", () => {
     }
   });
 
-  it("does not take a share written « -0.0000 » for an opportunity [US-3160, WF-RIS-0040-A]", () => {
+  it("does not take a share written « -0.0000 » for an opportunity [US-3140, US-3160, WF-RIS-0040-A]", () => {
     const base = example("risk_matrix_opportunity") as RiskMatrix;
     const nought: RiskMatrix = {
       ...base,

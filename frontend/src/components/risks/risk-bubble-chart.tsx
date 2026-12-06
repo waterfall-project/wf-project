@@ -115,6 +115,15 @@ function ordinateOf(ratio: string, lowest: Level | undefined): string {
   return isOpportunity(ratio) ? (lowest?.lower ?? "0") : ratio;
 }
 
+/**
+ * The ordinate a point is drawn at, for the series and for the marks that name its bubble alike;
+ * none when its share cannot be computed.
+ */
+function plottedAt(point: Point, lowest: Level | undefined): string | undefined {
+  const ratio = ratioOf(point);
+  return ratio === undefined ? undefined : ordinateOf(ratio, lowest);
+}
+
 /** The bounds of a level on an axis that ends at `top`: its lower bound, its upper one or `top`. */
 function span({ lower, upper }: Level, top: number): readonly [number, number] {
   return [Number(lower), upper === null ? top : Number(upper)];
@@ -188,8 +197,8 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
   const marks = useMemo((): readonly ChartMark[] => {
     const largest = largestOf(points);
     return points.flatMap((point) => {
-      const ratio = ratioOf(point);
-      return ratio === undefined
+      const ordinate = plottedAt(point, matrix.severity_levels[0]);
+      return ordinate === undefined
         ? []
         : [
             {
@@ -197,12 +206,12 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
                 label: point.label,
                 zone: t(`enums.AlertZone.${point.zone}`),
               }),
-              value: [point.probability, ratio] as const,
+              value: [point.probability, ordinate] as const,
               size: bubbleSize(point.severity_amount, largest),
             },
           ];
     });
-  }, [points, t]);
+  }, [points, matrix.severity_levels, t]);
   const open = useCallback(
     (id: string) => {
       const point = points.find((each) => each.risk_id === id);
@@ -394,16 +403,16 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
             data: points
               .filter((point) => point.zone === zone)
               .flatMap((point) => {
-                const ratio = ratioOf(point);
+                const ordinate = plottedAt(point, matrix.severity_levels[0]);
                 // A risk without a ratio has no ordinate: no bubble, its cell still counting it.
-                return ratio === undefined
+                return ordinate === undefined
                   ? []
                   : [
                       {
                         id: point.risk_id,
                         name: point.label,
                         // The strings of the API as they are: ECharts reads the position from them.
-                        value: [point.probability, ordinateOf(ratio, matrix.severity_levels[0])],
+                        value: [point.probability, ordinate],
                         symbolSize: bubbleSize(point.severity_amount, largest),
                       },
                     ];
