@@ -13090,15 +13090,17 @@ recomposition offerte (`recompose`) sur le devis propre élagué non consommé d
 `structure_update_own_start_read_only` le refus `FIELD_READ_ONLY` de sa date de début, renvoyée
 inchangée comprise. `own_estimate_whole` ne se dit que d'un devis propre non consommé : le devis
 propre consommé, élagué aussi, n'est pas jugé par ces deux conditions, sa mise à jour et sa
-recomposition étant refusées par `risk_not_occurred`.
-Le faux back sert `risk_estimate` à l'adresse de chaque devis propre que liste `structures`
-(`wftools.mock`, #4409). Depuis US-3150/L1 (#4614), le chargeur du témoin saisit les devis propres
-comme des différentiels — 751 ajoute, modifie et abandonne, 752 et 753 ajoutent seulement —, les
-met à jour sans compte rendu avant chaque marquage, fusion, réexamen et survenance, et rejoue la
-survenance de 752 par la fusion, sous les identifiants du témoin : les lectures du témoin chargé
-sont les exemples, compteurs compris, sans écart déclaré. `risk_occurrence_report` est le compte
-rendu de la fusion de ce que désigne le devis propre de 751 ; `task_merge_own_estimates_failed`
-est l'échec d'une fusion dont la mise à jour préalable garde une valeur (#4834).
+recomposition étant refusées par `risk_not_occurred`. Le faux back sert `risk_estimate` à l'adresse
+de chaque devis propre que liste `structures` (`wftools.mock`, #4409). Depuis US-3150/L1 (#4614),
+le chargeur du témoin saisit les devis propres comme des différentiels — 751 ajoute, modifie et
+abandonne, 752 et 753 ajoutent seulement —, les met à jour sans compte rendu avant chaque marquage,
+fusion, réexamen et survenance, et rejoue la survenance de 752 par la fusion, sous les identifiants
+du témoin : les lectures du témoin chargé sont les exemples, compteurs compris, à deux écarts
+déclarés près, dans le devis propre de 751 : le nœud abandonné porte un identifiant tiré (#5757),
+et les tâches que la principale a démarrées après la mise à jour se lisent modifiées par leur
+avancement (#5758). `risk_occurrence_report` est le compte rendu de la fusion de ce que désigne le
+devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec d'une fusion dont la mise à
+jour préalable garde une valeur (#4834).
 
 ### Les risques lus comme des différentiels : gravité et coût signés, tendance, survenance, marche (US-3080/L1, #4627 à #4631)
 
