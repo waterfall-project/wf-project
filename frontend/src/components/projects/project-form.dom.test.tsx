@@ -596,6 +596,51 @@ describe("the modification of a project", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("tells under the form the inflation rate refused while a background task targets the project, naming the condition [WF-PRJ-0040-A]", async () => {
+    // Un refus d'état comme les autres : la condition manquante nommée, le formulaire reste ouvert.
+    serve({
+      [UPDATE]: {
+        problem: example("project_inflation_rate_background_task") as Problem & { status: 409 },
+      },
+    });
+    const form = await openModification();
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "L’état actuel ne permet pas cette opération. Condition non remplie : aucun traitement de fond en cours sur l’objet.",
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBe(form);
+  });
+
+  it("does not let the code of a project in progress be cleared, and sends no null code [WF-PRJ-0010-A]", async () => {
+    const client = serve();
+    const form = await openModification();
+    const code = within(form).getByRole("textbox", { name: "Code projet" });
+    await userEvent.clear(code);
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(code).toHaveFocus();
+    expect(code).toBeInvalid();
+    expect(client.calls).toHaveLength(0);
+    // Replaced by another, it is accepted.
+    await userEvent.type(code, "PRJ-002");
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await vi.waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    expect(client.calls[0]?.body).toMatchObject({ code: "PRJ-002" });
+  });
+
+  it("still lets the code of a project before In progress be cleared [WF-PRJ-0010-A]", async () => {
+    const client = serve();
+    const form = await openModification(pricing);
+    await userEvent.clear(within(form).getByRole("textbox", { name: "Code projet" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await vi.waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    expect(client.calls[0]?.body).toMatchObject({ code: null });
+  });
+
   it("says at each rate the bound it crosses, in percentages as the field enters it, the first refused taking the focus", async () => {
     // The probability sent at 40 % — refused above 100 — and the inflation under 0 (EP-14/L42i).
     serve({
