@@ -65,14 +65,10 @@ function escapeRegExp(text: string): string {
 /**
  * Abandon a task of the own estimate of a risk open in its grid, from the menu of its cell: the own
  * estimate then designates it as retired, which the main structure keeps until the occurrence
- * (US-3140). A task that bears lines asks for a confirmation first (`confirm`).
+ * (US-3140). Only a summary asks for a confirmation (its subordinates go with it); a task that
+ * bears lines, as the ones of these paths, is deleted at once.
  */
-export async function abandonOwnTask(
-  page: Page,
-  grid: Locator,
-  label: string,
-  confirm = false,
-): Promise<void> {
+export async function abandonOwnTask(page: Page, grid: Locator, label: string): Promise<void> {
   const cell = grid.getByRole("gridcell", {
     name: new RegExp(`^(Plier )?Tâche ${escapeRegExp(label)}$`),
   });
@@ -82,12 +78,6 @@ export async function abandonOwnTask(
     .getByRole("menu", { name: "Menu de la cellule" })
     .getByRole("menuitem", { name: "Supprimer" })
     .click();
-  if (confirm) {
-    await page
-      .getByRole("dialog", { name: `Supprimer « ${label} » ?` })
-      .getByRole("button", { name: "Supprimer" })
-      .click();
-  }
   await expect(page.getByText(`« ${label} » supprimée.`)).toBeVisible({ timeout: WORKING });
 }
 

@@ -146,6 +146,18 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
       }),
     ).toBeVisible();
     await expect(main.getByRole("gridcell", { name: /Tâche Revue de conception$/ })).toBeVisible();
+    // The line modified in the own estimate is the one of the main structure now: 20 h, 1 600,00 €.
+    const received = await columnsOf(main, {
+      effort: "Charge (h)",
+      reference: /Montant \(année de réf\.\)$/,
+    });
+    const modified = main.getByRole("row", { name: /Mise en service — Monteur câbleur/ });
+    await expect(modified.getByRole("gridcell").nth(received.effort)).toContainText("20", {
+      timeout: WORKING,
+    });
+    await expect(modified.getByRole("gridcell").nth(received.reference)).toHaveAccessibleName(
+      /^Calculé 1\s600,00\s€$/,
+    );
   } finally {
     await calls.dispose();
   }
@@ -182,7 +194,7 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     const register = page.getByRole("grid", { name: "Registre des risques" });
     const row = register.getByRole("row", { name: /Chantier raccourci/ });
     await expect(row).toContainText("Opportunité", { timeout: WORKING });
-    await expect(row).toContainText(/-\s?800,00/);
+    await expect(row).toContainText(/[-\u2212\u2010-\u2013]\s?800,00/);
     await expect(register.getByText("Opportunité")).toHaveCount(1);
 
     // The matrix: counted in the cell of the lowest level of severity, the first of its row.
@@ -209,8 +221,8 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     const bubble = figure.getByRole("img", { name: /^Chantier raccourci, zone / });
     await expect(bubble).toHaveCount(1);
     // Its position at the foot of the axis is not asserted here: the mark that names the bubble
-    // takes the raw negative share, not the ordinate the series is drawn at (a finding of
-    // US-3150/L2, to open); the drawing itself is a canvas, which only the unit tests read.
+    // takes the raw negative share, not the ordinate the series is drawn at (finding of
+    // US-3150/L2, #5842); the drawing itself is a canvas, which only the unit tests read.
     await expect(drawing).toBeVisible();
   } finally {
     await calls.dispose();
