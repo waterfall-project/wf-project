@@ -5352,7 +5352,7 @@ export interface components {
             /** @description In replacing, the nodes shown from the active row, it first, in the order shown, as many as the block has rows at most, the nodes a differential removes not counted; absent in inserting. */
             target_rows?: components["schemas"]["Uuid"][];
             /**
-             * @description The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing. A fold counts for a partial reading only if it hides the end of the structure (decision 5 of the design of EP-31, #5695).
+             * @description The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing. A fold counts for a partial reading only if it hides the end of the structure (#5695).
              * @default false
              */
             partial_reading: boolean;
