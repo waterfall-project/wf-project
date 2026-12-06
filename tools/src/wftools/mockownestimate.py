@@ -69,7 +69,7 @@ from wftools.mockwitnessrisks import REWORK
 from wftools.mockwrites import LABOUR_HOURS, RENAMED
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from wftools.mockstructure import JsonObject, JsonValue
 
@@ -124,8 +124,35 @@ def base() -> tuple[Task, ...]:
     return rewritten(described(), copied)
 
 
-def designated(rework: Decimal) -> tuple[Task, ...]:
-    """Return the own estimate described, its subcontracted rework priced at the amount given."""
+ENTERED = (N.WIRING,)
+"""The tasks under the control station when the 101 entered the rework after the wiring: those of
+the offer it was opened from. The factory acceptance the merge of the amendment 1 brought, and the
+delay of 752 its occurrence merged, the own estimate received from the main structure since."""
+
+
+def _updated(main: Sequence[Task], entered: Sequence[Task]) -> tuple[Task, ...]:
+    """Return the children an update leaves under a task: ``entered``, and what the main received.
+
+    The rule of the update (``rebasing._insert`` of the back, #5761): a task the main structure adds
+    enters after the nearest sibling that precedes it there and that the own estimate holds, first
+    if none.
+    """
+    children = list(entered)
+    for index, task in enumerate(main):
+        if task in children:
+            continue
+        before = next((each for each in reversed(main[:index]) if each in children), None)
+        children.insert(0 if before is None else children.index(before) + 1, task)
+    return tuple(children)
+
+
+def designated(rework: Decimal, *, updated: bool = True) -> tuple[Task, ...]:
+    """Return the own estimate described, its subcontracted rework priced at the amount given.
+
+    The rework is entered after the wiring, among the tasks of the control station of the 101
+    (``ENTERED``); ``updated``, the own estimate is then brought up to date with the main structure
+    of today, which places what it received since after the wiring, before the rework (#5761).
+    """
     added = Task(
         N.CABINETS_REWORK,
         "Reprise du câblage des armoires",
@@ -145,12 +172,14 @@ def designated(rework: Decimal) -> tuple[Task, ...]:
 
     def change(task: Task) -> Task:
         if task.number == N.CONTROL_STATION:
-            children: list[Task] = []
+            entered: list[Task] = []
             for child in task.children:
-                children.append(child)
+                if child.number in ENTERED or not updated:
+                    entered.append(child)
                 if child.number == N.WIRING:
-                    children.append(added)
-            return replace(task, children=tuple(children))
+                    entered.append(added)
+            children = _updated(task.children, entered) if updated else tuple(entered)
+            return replace(task, children=children)
         if task.number == N.WIRING:
             lines = tuple(
                 replace(line, hours=DESIGNED_HOURS, budgeted=budgets[line.number])

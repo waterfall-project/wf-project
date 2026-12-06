@@ -79,6 +79,33 @@ def test_the_own_estimate_designates_an_addition_a_charge_and_an_abandonment() -
 
 
 @pytest.mark.story("US-3150")
+def test_the_rework_lies_after_what_the_updates_carried_under_the_control_station() -> None:
+    # The update places a task the main structure adds after the sibling that precedes it there
+    # (#5761): the reception and the delay of 752, received since the 101 entered the rework after
+    # the wiring, come before it; entered, the rework follows the wiring.
+    def station(roots: tuple[Any, ...]) -> list[int]:
+        [found] = [each for each in roots if each.number == N.CONTROL_STATION]
+        return [each.number for each in found.children]
+
+    rework = mockownestimate.rework_amount()
+    assert station(mockownestimate.designated(rework, updated=False)) == [
+        N.WIRING,
+        N.CABINETS_REWORK,
+        N.FACTORY_ACCEPTANCE,
+        N.MERGED,
+    ]
+    assert station(mockownestimate.own_estimate()) == [
+        N.WIRING,
+        N.FACTORY_ACCEPTANCE,
+        N.MERGED,
+        N.CABINETS_REWORK,
+    ]
+    items = fixture("nodes_risk_estimate")["items"]
+    [added] = [item for item in items if _label(item) == "Reprise du câblage des armoires"]
+    assert added["position"] == 4
+
+
+@pytest.mark.story("US-3150")
 def test_the_own_estimate_keeps_the_severity_of_the_register() -> None:
     # « à gravité égale » (#4585): the gap of the totals of the own estimate and of its base is the
     # severity the register reads, so that the reserve and what depends on it hold.

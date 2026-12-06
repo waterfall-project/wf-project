@@ -65,8 +65,6 @@ The chronology dates PRJ-001 alone (``project_created``). PRJ-002 has no instant
 PRJ-002 and PRJ-001 from ``projects.json`` before the events, and the events write into PRJ-001.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from wftools import mocktext, mockwitness, mockwitnessrisksfile

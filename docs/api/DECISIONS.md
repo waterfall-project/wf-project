@@ -13096,13 +13096,37 @@ le chargeur du témoin saisit les devis propres comme des différentiels — 751
 abandonne, 752 et 753 ajoutent seulement —, les met à jour sans compte rendu avant chaque marquage,
 fusion, réexamen et survenance, et rejoue la survenance de 752 par la fusion, sous les identifiants
 du témoin : les lectures du témoin chargé sont les exemples, compteurs compris, à des écarts
-déclarés près, dans le devis propre de 751 : le nœud abandonné porte un identifiant tiré (#5757),
-les tâches que la principale a démarrées après la mise à jour se lisent modifiées par leur
-avancement (#5758), et les compteurs et la place de ce que le premier écrit ajoute et modifie
-(`lock_version`, `position`, `row_number`, `changes`, `editable_fields`) diffèrent de l'exemple
-(#5761, à trancher). `risk_occurrence_report` est le compte rendu de la fusion de ce que désigne le
-devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec d'une fusion dont la mise à
-jour préalable garde une valeur (#4834).
+déclarés près, dans le devis propre de 751. Depuis US-3150/L1b (#5770), la mise à jour d'un
+différentiel, avenant ou devis propre, donne à chaque tâche l'état d'avancement de la principale —
+avancement, date de démarrage, date de fin —, qu'un différentiel ne désigne jamais (#5758) : une
+tâche que le projet a démarrée s'y lit démarrée et inchangée, comme dans sa base, et une ligne sous
+une tâche démarrée n'y accepte plus de sous-projet. Restent des écarts permanents, déclarés par
+lignée dans `backend/tests/test_witness_risks.py` : les `lock_version` de ce que le chargement
+écrit — la saisie, puis chaque mise à jour, l'avancement repris compris —, que l'exemple lit à la
+première écriture ; le nœud abandonné, lu sous l'identifiant de sa base, tiré, aucun identifiant
+n'étant imposé à une base (#5757) ; `finish_overdue`, lu à l'instant où le moteur a daté le devis
+propre, qui suit les écritures du chargement comme `scheduled_at` ; les heures précédentes du
+raccordement des borniers (`previous_hours`, #5765). Un autre est déclaré sans être tranché : les
+inscriptions d'une récapitulative à une chronologie, que le service lit par la lignée sur toute
+tâche d'un différentiel, devis propre ou avenant, et que l'exemple ne porte pas ; le contrat ne dit
+pas qu'une tâche d'un différentiel n'en lit aucune (`TaskFacet.tracking`), seulement que
+l'inscription s'écrit sur la principale (`setNodeTracking`, #5785). Deux écarts du devis propre sont
+levés par US-3150/L1b. La lecture d'un différentiel (`listNodes`) ne dit plus `other` dans `changes`,
+comme `NodeChange` le veut : un nœud qui ne diffère que par des valeurs qu'aucun changement ne
+nomme — les heures d'une ligne, ses montants au barème de référence, les montants d'une tâche, ses
+prédécesseurs — reste `modified`, `changes` vide (#5761). Le faux back marque un tel nœud
+`unchanged` (`mockdiff.marked`) : la mise en service (665), que le devis propre fait suivre la
+reprise, et l'installation sur site (661) au-dessus d'elle, que la lecture filtrée du service rend
+`modified`, manquent à `nodes_risk_estimate`, dont la comparaison ne lit que les nœuds ; le contrat
+ne tient pas les deux phrases ensemble pour ce nœud (`NodeDifference`, `NodeChange`), à trancher
+(#5794). Et le faux back range la tâche que le
+devis propre ajoute comme la mise à jour : ce que la principale a reçu depuis la saisie (la
+réception usine, le retard de 752 fusionné par sa survenance) entre après la sœur qui le précède
+dans la principale, donc avant elle (#5761). L'ordre des `predecessors` d'un nœud, que le service
+range par rang et le faux back dans l'ordre de leur saisie, n'est pas un écart : le contrat ne
+l'ordonne pas (`Node.predecessors`, #5786). `risk_occurrence_report` est le compte rendu de la
+fusion de ce que désigne le devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec
+d'une fusion dont la mise à jour préalable garde une valeur (#4834).
 
 ### Les risques lus comme des différentiels : gravité et coût signés, tendance, survenance, marche (US-3080/L1, #4627 à #4631)
 

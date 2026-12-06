@@ -375,7 +375,6 @@ OWN_ESTIMATE_APART = {
     "/items[]/task/physical_progress/reason",
     "/items[]/task/physical_progress/value",
     "/items[]/estimate_line/budgeted_amount",
-    "/items[]/estimate_line/previous_hours",
     "/items[]/estimate_line/previous_quantity",
     "/items[]/estimate_line/previous_reestimated_amount",
     "/items[]/estimate_line/previous_unit_disbursement",
@@ -412,27 +411,36 @@ def _lineage(number: int) -> str:
 
 
 # What the own estimate of 751 in the 102 reads otherwise than its example, beyond its budget
-# (OWN_ESTIMATE_APART), by lineage: what is declared, and not lifted, and nothing else; the added
-# and the modified lines, the amounts and the totals are compared.
+# (OWN_ESTIMATE_APART), by lineage: what is declared, and nothing else; the added and the modified
+# lines, the amounts and the totals are compared. The update gives a task the state the main
+# structure has, which the own estimate never designates (#5758, US-3150/L1b): the tasks the project
+# started read started, as in the example, and the connection of the terminal blocks, under a task
+# started, no longer accepts a subproject. What stays, the permanent deviations named in
+# ``docs/api/DECISIONS.md`` (« Révisions et risques »), then those to decide:
+# - the counters of what the loading wrote — entered, then updated, the state of a task the project
+#   started taken —, which the example reads at the first write;
+# - the task it abandons, read under the identifier of its base, drawn: no identifier is imposed on
+#   a base (#5757);
+# - the flag of an overdue finish, read at the instant the engine dated the own estimate, which
+#   follows the writes of the loading, as ``/meta/scheduled_at``;
+# - the hours the 101 gave the connection of the terminal blocks, which the example does not read
+#   (#5765): the previous figures but for the hours are apart for every line;
+# - to decide: the inscriptions of a summary to a timeline, by its lineage, which the service reads
+#   on an own estimate as on any differential, and the example does not (#5785: the contract does
+#   not say a task of a differential reads none).
+# The read of a differential no longer says ``other`` (``NodeChange``; #5761), and the fake back
+# places the task the own estimate adds after those the updates carried there from the main
+# structure, the reception and the delay of 752 merged by its occurrence, as the update does
+# (#5761): their changes, their places and their rows are compared. The commissioning, which the
+# own estimate makes follow the rework, differs by its predecessors alone: the service reads it
+# modified, the fake back unchanged, and the example does not hold it (#5794, to decide).
 OWN_ESTIMATE_DECLARED = {
-    # The task it abandons is read under the identifier of its base, drawn (#5757).
     _lineage(626): {"/node_id"},
-    # The tasks the main structure started since its update, and the summary over them, are read
-    # modified by their progress, which the example does not tell (#5758).
-    _lineage(621): {
-        "/changes[len]",
-        "/task/finish_overdue",
-        "/task/progress",
-        "/task/started_on",
-        "/task/tracking",
-    },
-    _lineage(651): {"/changes[len]"},
-    _lineage(652): {"/changes[len]", "/task/progress", "/task/started_on"},
-    # The counters and the place of what it adds and modifies, which the example reads at the
-    # first write and in the order of its differences: tracked by #5761.
-    _lineage(653): {"/changes[len]", "/editable_fields[len]", "/lock_version"},
-    _lineage(678): {"/lock_version", "/position", "/row_number"},
-    _lineage(679): {"/lock_version", "/row_number"},
+    _lineage(621): {"/task/finish_overdue", "/task/tracking"},
+    _lineage(652): {"/lock_version"},
+    _lineage(653): {"/lock_version", "/estimate_line/previous_hours"},
+    _lineage(678): {"/lock_version"},
+    _lineage(679): {"/lock_version"},
 }
 
 
@@ -542,3 +550,26 @@ def test_an_own_estimate_that_links_a_task_to_one_it_does_not_hold_is_refused(
     risk, made = _entered(monkeypatch, held)
     with pytest.raises(ValueError, match=rf"{risk.label} in revision 101 links .*{UNIVERSE}652"):
         loader.enter_estimate(cast("Any", None), risk, made)
+
+
+@pytest.mark.story("US-3150")
+def test_the_loader_brings_up_to_date_the_own_estimates_of_the_risks_of_the_project_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Before a marking or a merge, the loader updates the own estimates of the risks the project
+    # declared, not those another project of the witness declared (#5760); a project that declared
+    # none updates nothing.
+    risks = loader.Risks.model_validate(example("witness_risks"))
+    other, third = UUID(int=1), UUID(int=2)
+    declared = {PRJ_001: {REWORK, DELAY}, other: {AUTOMATION}}
+    asked: list[UUID] = []
+
+    def bring_up_to_date(_session: object, risk: loader.RiskRow, _made: object) -> bool:
+        asked.append(risk.risk_id)
+        return True
+
+    monkeypatch.setattr(loader, "bring_up_to_date", bring_up_to_date)
+    for project in (other, PRJ_001, third):
+        made = SimpleNamespace(project_id=project, revision=(UUID(int=3), 102), writer=None)
+        loader.bring_all_up_to_date(cast("Any", None), risks, cast("Any", made), declared)
+    assert asked == [AUTOMATION, REWORK, DELAY]

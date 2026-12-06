@@ -53,6 +53,7 @@ from waterfall.core.estimate.uniting import (
     PlacedNode,
     Union,
     UnitedNode,
+    named_alone,
     unite,
 )
 from waterfall.core.planning.interface import (
@@ -464,11 +465,12 @@ def compare_differential(
     revision — the copy of the main structure it keeps, and not the main structure, which may have
     moved since (US-3050) —, which the union matches by lineage (WF-REV-0100, WF-DAT-0030): a node
     of the differential that its base lacks is added, a node of the base that the differential
-    lacks removed, at its place, read-only, and every other node unchanged or modified (C-361).
-    The base holds no provision line, which the differential does not present removed (#4035). A
-    differential merged is read so in the revision its merge marked, against the base it had. The
-    totals are the differential's, the removed nodes left out of them; ``differences`` the marks
-    ``difference`` keeps, none to keep them all.
+    lacks removed, at its place, read-only, and every other node unchanged or modified (C-361),
+    its changes never ``other`` (``NodeChange``; #5761). The base holds no provision line, which
+    the differential does not present removed (#4035). A differential merged is read so in the
+    revision its merge marked, against the base it had. The totals are the differential's, the
+    removed nodes left out of them; ``differences`` the marks ``difference`` keeps, none to keep
+    them all.
 
     The own estimate of a risk is read so while it is whole (EP-30); once pruned, by
     ``compare_pruned``.
@@ -480,7 +482,8 @@ def compare_differential(
         raise NotFoundError(NOT_FOUND)
     asked = ComparisonAsked(revision_id, revision_id, filters, differences)
     places = (Place(project_id, revision_id, base_id), place)
-    return _compare(session, project_id, asked, _Compared((read, read), places), written)
+    compared = _Compared((read, read), places, differential=True)
+    return _compare(session, project_id, asked, compared, written)
 
 
 @dataclass(frozen=True, slots=True)
@@ -519,9 +522,8 @@ def compare_pruned(
     )
     compared = ComparisonAsked(named, revision_id, asked.filters, asked.differences)
     places = (Place(project_id, named, main_id), place)
-    return _compare(
-        session, project_id, compared, _Compared(reads, places, asked.presented), written
-    )
+    read = _Compared(reads, places, asked.presented, differential=True)
+    return _compare(session, project_id, compared, read, written)
 
 
 @dataclass(frozen=True, slots=True)
@@ -592,12 +594,15 @@ class _Compared:
     """The two structures a comparison reads: their revisions, their places, the base one first.
 
     ``presented`` what an own estimate pruned presents, read against a main structure; none for
-    any other comparison.
+    any other comparison. ``differential`` the read of a differential (``listNodes``), whose
+    ``changes`` never say ``other`` (``NodeChange``, EP-27; #5761): a node that differs by a value
+    no change names alone reads modified, its changes empty, as a summary modified by its content.
     """
 
     reads: tuple[RevisionRead, RevisionRead]
     places: tuple[Place, Place]
     presented: Presented | None = None
+    differential: bool = False
 
 
 def _compare(
@@ -629,6 +634,8 @@ def _compare(
     union = unite(base_nodes, compared_nodes, constants_of(session))
     if presented is not None:
         presented.mark(union)
+    if revisions.differential:
+        named_alone(union)
     views = {each.node_id: each for each in (*base.nodes, *compared.nodes)}
     sides = (base.kept | base.lines, compared.kept | compared.lines)
     counted = _retained(union, sides, filters.subtree_of)

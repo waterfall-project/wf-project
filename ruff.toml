@@ -54,6 +54,11 @@ runtime-evaluated-base-classes = [
     "waterfall.witness.filling.Strict",
 ]
 
+[lint.flake8-tidy-imports.banned-api]
+# Python 3.14 evaluates annotations lazily (PEP 649 and 749): the future import is never needed, in
+# the back as in the tools (`docs/dev/python.md`, « Les annotations sous Python 3.14 »; #5759).
+"__future__.annotations".msg = "Python 3.14 evaluates annotations lazily: write them bare"
+
 [lint.mccabe]
 # Cyclomatic complexity under 15 (US-0050): Ruff reports a value above the maximum.
 max-complexity = 14
