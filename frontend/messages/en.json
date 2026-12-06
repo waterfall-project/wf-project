@@ -1133,7 +1133,8 @@
       "date": "Date",
       "value": "Index",
       "zone": "Zone",
-      "currentRevision": "Current revision"
+      "currentRevision": "Current revision",
+      "currentDay": "At the current day"
     },
     "milestones": {
       "title": "Milestone tracking",

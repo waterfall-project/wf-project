@@ -326,6 +326,35 @@ describe("the screen of the indicators of a project", () => {
     expect(page).toContain("Whole project Current revision");
   });
 
+  it("names the revision under way, not unnamed, in the notice of the evolution computed on another revision, when a date reads the indicators on a marked one [US-4130]", async () => {
+    // The revision shown is the one under way, the date reads the indicators on the last marked
+    // revision before it: the evolution is computed on the revision shown, which has no version
+    // name and which the screen does not read again (FCO-07).
+    server.answers = {
+      ...server.answers,
+      [REVISION_ROUTE]: ["revision", "revision_marked"],
+      "GET /projects/{project_id}/indicators": "project_indicators_marked",
+    };
+    const page = text(html(await IndicatorsPage(at({ as_of: "2026-03-16" }))));
+    expect(page).toContain(
+      "The evolution of the indices is computed on the revision “Current revision”, not on the one of the indicators.",
+    );
+    expect(page).not.toContain("“unnamed”");
+  });
+
+  it("names the last point of a project without a revision under way the current day, each row of its table with a key of its own [WF-IND-0130-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/indicators": "project_indicators_without_current_revision",
+      "GET /projects/{project_id}/indicators/index-history":
+        "index_history_without_current_revision",
+    };
+    const page = text(html(await IndicatorsPage(at())));
+    expect(page.match(/Whole project Référence/g)).toHaveLength(2);
+    expect(page.match(/Whole project At the current day/g)).toHaveLength(2);
+    expect(page).not.toContain("Whole project Current revision");
+  });
+
   it("reads the indicators and the curves of a marked revision, as its marking kept them, and says the evolution of the indices computed on the revision under way [WF-IHM-0020-A]", async () => {
     // The reference, marked, is read: its indicators are its own; the evolution of the indices,
     // computed today, is on the revision under way, which the screen reads then by its identifier.
