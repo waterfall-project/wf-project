@@ -119,7 +119,9 @@ Aucune opération ne manque.
 ## Préalables
 
 EP-30 fusionné dans `main` : il réécrit `core/revisions`, `keeping.py` et `marking.py`, que
-US-4060, US-4070, US-4080 et US-4120 touchent après lui. WF-REV-0040-A est close par EP-08 (US-2560)
+US-4060/L2, US-4080 et US-4120 touchent après lui ; US-4060/L1 (le contrat), US-4070 et US-4090
+ne l'attendent pas (décisions de l'auteur des 2026-12-05 et 06 : EP-30 ne touche pas leurs
+fichiers). WF-REV-0040-A est close par EP-08 (US-2560)
 avec la condition du coût réel manquante : cet EPIC la porte (US-4070).
 
 Deux décisions du cadrage ajoutent à la spécification, chacune par un constat de spécification que
@@ -228,6 +230,19 @@ lot qui touche la courbe de coûts cumulés (`core/indicators/curving.py`,
   étant en vigueur depuis le passage En cours (WF-IND-0100) ; remplace #4651, fermée
 - #4815 — back : une correction de la référence dessine une marche dans la courbe du budget
   (WF-IND-0100, WF-REV-0040) ; le texte de la 1.0.10 (#4260)
+
+Relevé du pilote du 2026-12-06, tranché par l'auteur le même jour :
+
+- #5762 — le refus de l'année de consommation ne nommait pas les écritures qui redatent une tâche
+  à lignes sans la chiffrer : `setPredecessors`, `updateCalendar`, `setDefaultCalendar`,
+  `setDurationUnits`, `updateResourceRole`. Elles le rendent sous la forme qu'elles ont déjà pour
+  un montant qui déborde sa colonne (#3401) : 422 `VALIDATION_FAILED`, au champ que la requête
+  porte ou sans champ (`refused_at`), `params.tasks` nommant la tâche. Écartés : un 409 propre au
+  référentiel, seconde forme pour le même refus ; aucune borne. US-4050 #5721, qui ajoute la
+  mention au contrat et un test par écriture, sans lot de contrat à part ;
+- US-4070 #5722 et US-4090 #5725 partent sans attendre EP-30 : `reference.py`, `workloading.py` et
+  `remaining/exporting.py` sont identiques dans `main` et dans `epic/EP-30` (vérifié le
+  2026-12-06), et aucun lot restant d'EP-30 n'y touche. US-4080/L1 attend EP-30, pour le témoin.
 
 ## Conception
 
@@ -496,7 +511,8 @@ ce qu'elles deviennent.
 - **statut** : à faire
 - **exigences** : `WF-DEV-0040-A`, `WF-DAT-0100-A`
 - **opérations** : `listNodes`, `createNode`, `updateEstimateLine`, `updateTaskFacet`, `moveNodes`,
-  `updateCostStructure`, `applyPaste`, `applyImport`
+  `updateCostStructure`, `applyPaste`, `applyImport`, `setPredecessors`, `updateCalendar`,
+  `setDefaultCalendar`, `setDurationUnits`, `updateResourceRole`
 - **issue** : 5721
 
 **En tant que** chef de projet, **je veux** que l'année de consommation d'une ligne soit celle que
@@ -517,6 +533,11 @@ frappe sur une année au lieu de lire une erreur inattendue (#3976, #4439).
 - écart : `WF-DAT-0100-A` — « Un montant calculé de 75,705 est présenté 75,71. » : ajouté par la spécification 1.0.7 (#3369), tenu depuis #2618 (`round_to_cent`) ; US-4140 en reprend l'arrondi de deux réponses.
 - écart : `WF-DAT-0100-A` — « Sur une installation au fuseau de Paris, une saisie datée faite à 0 h 30, heure de Paris, propose le jour de Paris. » : tenu depuis EP-25 (US-2200, #2527), inchangé ; US-4060 porte l'année de référence au même jour.
 - écart : `WF-DAT-0100-A` — « Deux tâches de quatre heures liées fin à début, sur un calendrier de huit heures, commencent et finissent le même jour. » : constaté par EP-06, inchangé.
+- propre à l'US : une écriture qui redate une tâche à lignes sans la chiffrer elle-même — une
+  liaison posée (`setPredecessors`), un calendrier, le calendrier par défaut, les constantes des
+  unités de durée ou le calendrier d'un rôle modifiés — et la porterait hors de 2000-2100 est
+  refusée de même, 422, au champ que la requête porte ou sans champ, la tâche nommée ; aucune ne
+  répond 500 (#5762, décision de l'auteur du 2026-12-06) ;
 - propre à l'US : une structure sans ligne datée hors de 2000-2100 reste admise (décision de
   l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus.
 
