@@ -52,7 +52,7 @@ from waterfall.core.estimate.pricing import CENT
 from waterfall.core.estimate.provisioning import ProvisionEntry, create_provision
 from waterfall.core.estimate.recalling import recalled, remembers
 from waterfall.core.estimate.tables import AMOUNT_PRECISION, AMOUNT_SCALE, EstimateLine
-from waterfall.core.resource_settings.interface import role_calendars
+from waterfall.core.resource_settings.interface import role_calendars, role_categories
 from waterfall.platform.database import among
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError
 
@@ -409,8 +409,9 @@ def reprice(
 ) -> frozenset[UUID]:
     """Price again the lines named on the dates of their tasks; give those whose amounts moved.
 
-    A rate gone since — the reference never takes one away — leaves the base amount as it was, from
-    which the shares are cut (EP-07, "Le calcul des montants"). A provision line is never
+    The labour lines first take the category of their role, as it is now. A rate gone since — the
+    reference never takes one away — leaves the base amount as it was, from which the shares are
+    cut (EP-07, "Le calcul des montants"). A provision line is never
     projected (WF-RIS-0010): it keeps its amount, the severity weighted by the probability that
     its risk sets, and only its year of consumption follows the dates of its task, also when a
     revision is opened a year later (#3995). The amounts are computed here, line by line, and those
@@ -432,6 +433,12 @@ def reprice(
     roles = {row.resource_role_id for row in rows if row.resource_role_id is not None}
     calendars = role_calendars(session, roles)
     weeks = calendar_hours(session, calendars.values())
+    # The category of a labour line is its role's: a role given another category carries its lines
+    # to it, priced below at the rate of the new one (WF-REF-0090, #4788).
+    categories = role_categories(session, roles)
+    for row in rows:
+        if row.resource_role_id is not None:
+            row.cost_category_id = categories.get(row.resource_role_id, row.cost_category_id)
     labour = {row.cost_category_id for row in rows if row.resource_role_id is not None}
     rates = rates_of(session, project_id, basis, labour)
     provisions = categories_of_kind(session, PROVISION)
