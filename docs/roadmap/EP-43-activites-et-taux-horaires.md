@@ -1,7 +1,7 @@
 ---
 id: EP-43
 titre: Chiffrer un projet au taux horaire de son activité — une activité facultative au référentiel et sur le projet, sans rien changer pour l'installation qui n'en déclare aucune
-statut: à planifier
+statut: prêt
 depend_de: EP-35
 famille: front, back
 issue:
