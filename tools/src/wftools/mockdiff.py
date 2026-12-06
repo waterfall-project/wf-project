@@ -366,13 +366,16 @@ def marked(
         elif number not in now:
             marks[number] = REMOVED
         else:
+            differs = differing(now[number], was[number], ids, same)
             own[number] = (
-                named(now[number].kind, differing(now[number], was[number], ids, same))
-                if compared
-                else changes(now[number], was[number])
+                named(now[number].kind, differs) if compared else changes(now[number], was[number])
             )
             below = any(marks[child] != UNCHANGED for child in children.get(number, []))
-            marks[number] = MODIFIED if own[number] or below or number in left else UNCHANGED
+            # A node read as a differential that differs by values no change names is modified
+            # all the same, its changes empty (``NodeDifference``, #5794).
+            marks[number] = (
+                MODIFIED if own[number] or differs or below or number in left else UNCHANGED
+            )
     source = {number: (now.get(number) or was[number]).node for number, _, _ in order}
     rows = {number: at for at, (number, _, _) in enumerate(order, start=1)}
     rendered = {node_id: rows[number] for node_id, number in lineage.items()}
@@ -384,12 +387,15 @@ def marked(
         node["row_number"] = rows[number]
         node["level"] = level
         if "predecessors" in node:
-            node["predecessors"] = [
-                {
-                    **link,
-                    "predecessor_row_number": rendered[cast("str", link["predecessor_node_id"])],
-                }
+            # In the order of the plan, by the row of the task each names, as the service ranges
+            # them (``Node.predecessors``, #5786).
+            links: list[tuple[int, JsonObject]] = [
+                (rendered[cast("str", link["predecessor_node_id"])], link)
                 for link in cast("list[JsonObject]", node["predecessors"])
+            ]
+            node["predecessors"] = [
+                {**link, "predecessor_row_number": row}
+                for row, link in sorted(links, key=lambda each: each[0])
             ]
         if marks[number] == REMOVED:
             node["editable_fields"] = []

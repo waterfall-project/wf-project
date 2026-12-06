@@ -572,8 +572,7 @@ def test_two_occurrences_of_one_day_keep_each_its_step_and_a_task_done_otherwise
 @pytest.mark.requirement("WF-IND-0140-A")
 def test_a_lineage_without_a_line_of_reference_leaves_the_project_a_step_of_nought() -> None:
     # A task withdrawn by a revision of the reference after the occurrence: its lineage is still in
-    # the detail, no line of Ref bears it. The project keeps a step of nought, a scope none; the
-    # step is the jump of the series, nought, so the series does not jump.
+    # the detail, no line of Ref bears it. The project keeps a step of nought, a scope none.
     day = date(2026, 6, 20)
     gone = UUID(int=16)
     sources = CurveSources(

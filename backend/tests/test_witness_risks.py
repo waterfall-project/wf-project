@@ -425,20 +425,22 @@ def _lineage(number: int) -> str:
 #   follows the writes of the loading, as ``/meta/scheduled_at``;
 # - the hours the 101 gave the connection of the terminal blocks, which the example does not read
 #   (#5765): the previous figures but for the hours are apart for every line;
-# - to decide: the inscriptions of a summary to a timeline, by its lineage, which the service reads
+# - to decide: the inscriptions of a task to a timeline, by its lineage, which the service reads
 #   on an own estimate as on any differential, and the example does not (#5785: the contract does
 #   not say a task of a differential reads none).
 # The read of a differential no longer says ``other`` (``NodeChange``; #5761), and the fake back
 # places the task the own estimate adds after those the updates carried there from the main
 # structure, the reception and the delay of 752 merged by its occurrence, as the update does
 # (#5761): their changes, their places and their rows are compared. The commissioning, which the
-# own estimate makes follow the rework, differs by its predecessors alone: the service reads it
-# modified, the fake back unchanged, and the example does not hold it (#5794, to decide).
+# own estimate makes follow the rework, and the installation above it, differ by values no change
+# names: both are modified, their changes empty, in the service and in the example (#5794), and
+# their predecessors are ranged by row in both (#5786).
 OWN_ESTIMATE_DECLARED = {
     _lineage(626): {"/node_id"},
     _lineage(621): {"/task/finish_overdue", "/task/tracking"},
     _lineage(652): {"/lock_version"},
     _lineage(653): {"/lock_version", "/estimate_line/previous_hours"},
+    _lineage(665): {"/lock_version", "/task/tracking"},
     _lineage(678): {"/lock_version"},
     _lineage(679): {"/lock_version"},
 }

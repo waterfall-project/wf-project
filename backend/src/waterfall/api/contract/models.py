@@ -4080,7 +4080,12 @@ class ComparedNodeRead(ContractModel):
     estimate_line: Annotated[
         ComparedEstimateLineFacet | None, Field(description="Null for a task.")
     ] = None
-    predecessors: list[Predecessor] | None = None
+    predecessors: Annotated[
+        list[Predecessor] | None,
+        Field(
+            description="The task's predecessors, in the order of the plan: by the row, in the structure read, of the task each names (`Predecessor.predecessor_row_number`)."
+        ),
+    ] = None
     computed_fields: Annotated[
         list[ComputedField] | None,
         Field(
@@ -4608,7 +4613,12 @@ class Node(ContractModel):
     ]
     task: Annotated[TaskFacet | None, Field(description="Null for an estimate line.")] = None
     estimate_line: Annotated[EstimateLineFacet | None, Field(description="Null for a task.")] = None
-    predecessors: list[Predecessor] | None = None
+    predecessors: Annotated[
+        list[Predecessor] | None,
+        Field(
+            description="The task's predecessors, in the order of the plan: by the row, in the structure read, of the task each names (`Predecessor.predecessor_row_number`)."
+        ),
+    ] = None
     computed_fields: Annotated[
         list[ComputedField],
         Field(
@@ -4990,7 +5000,12 @@ class NodeProjection(ContractModel):
     estimate_line: Annotated[
         ComparedEstimateLineFacet | None, Field(description="Null for a task.")
     ] = None
-    predecessors: list[Predecessor] | None = None
+    predecessors: Annotated[
+        list[Predecessor] | None,
+        Field(
+            description="The task's predecessors, in the order of the plan: by the row, in the structure read, of the task each names (`Predecessor.predecessor_row_number`)."
+        ),
+    ] = None
     computed_fields: Annotated[
         list[ComputedField] | None,
         Field(
