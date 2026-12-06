@@ -912,10 +912,10 @@ ProblemParams:
         EP-14/L42r); the active roles alone, in the order of their code, for the refused
         deactivation of a category, a cost type or a calendar they carry
         (`cost_category_without_active_role`, `cost_type_without_active_role`,
-        `calendar_without_active_role`, WF-REF-0010; US-4100); and those of any refusal that would leave a task without a working hour
-        (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010) — a write to the reference data or to a
-        revision, a pasted (`PasteRejection.params`) or imported line
-        (`ImportRejection.params`), a merge, the report of an MS Project import
+        `calendar_without_active_role`, WF-REF-0010; US-4100); and those of any refusal that would
+        leave a task without a working hour (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010) — a write
+        to the reference data or to a revision, a pasted (`PasteRejection.params`) or imported
+        line (`ImportRejection.params`), a merge, the report of an MS Project import
         (`ImportReport.refusals`) —, empty when only tasks without a labour
         line lose their hours (#768; #1684).
       items: { $ref: '#/ProblemResourceRole' }

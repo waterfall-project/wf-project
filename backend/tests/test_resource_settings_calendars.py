@@ -754,11 +754,11 @@ def without_audit(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def served(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Give calendars as the service serves them until US-4100 reaches it.
+    """Give calendars as the service serves them until US-4100/L1 (#5734) reaches it.
 
     The contract 1.2.0 says the deactivation of a calendar an active role carries unavailable
-    (`calendar_without_active_role`, US-4060/L1); the service states it with the lot of US-4100,
-    which removes this reading.
+    (`calendar_without_active_role`, US-4060/L1); the service states it with the lot US-4100/L1
+    (#5734), which removes this reading (finding #5763).
     """
     pending = "calendar_without_active_role"
     result: list[dict[str, Any]] = []
