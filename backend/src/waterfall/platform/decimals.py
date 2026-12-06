@@ -7,7 +7,8 @@ reached it so would be a failure of the database, a 500 that names no field. A t
 index or a bound of the matrix of risks is refused before, at its field, beyond ten decimals or ten
 digits before the point (#2234): ten decimals as an hour is kept (``Hours``, a ten-billionth),
 enough for a percentage entered at three decimals. The decimals are counted as written, a final
-zero included — the column keeps them —; the digits before the point, from the first that is not
+zero included — the column keeps them —, whereas the refusal of the scale of a column judges the
+value, not its writing (7.330 is kept); the digits before the point, from the first that is not
 zero.
 
 This departs from ``RATIO_DECIMALS`` (``core/projects/interface/projects.py``), which counts the

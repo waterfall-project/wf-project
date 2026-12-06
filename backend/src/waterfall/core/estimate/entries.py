@@ -210,8 +210,9 @@ def _kept(
     whole_digits, scale = columns
     if value is None or value < 0:
         return
-    too_fine = entry.given(name) and value != rounded_to(value, scale)
-    if exceeds_precision(value, whole_digits) or too_fine:
+    if exceeds_precision(value, whole_digits) or (
+        entry.given(name) and value != rounded_to(value, scale)
+    ):
         faults.add(name, VALIDATION_FAILED)
 
 
