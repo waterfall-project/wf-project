@@ -2664,10 +2664,8 @@
       three grids, as by `createNode` —, asks for `planning.write`, and is refused whole
       otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, before
       any line is judged; no plan is kept (#2775). The columns of a task's execution —
-      `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes — ask for
-      `remaining.write` in place of `planning.write`, as it does (#2805), but `physical_progress`
-      alone, `started_on` and `completed_on` being ignored by a paste: a block that writes
-      both kinds asks for both, and names `planning.write` first when neither is held.
+      `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes under
+      `remaining.write` — are set aside by a paste (#2805, #5755): a block never asks for it.
       A node of `target_rows` that the structure does not carry is refused with 404 `NOT_FOUND`.
       A cell is read in the language of the request, as the same text typed is: a duration
       pasted without a unit is read in days, not in the unit of the task, the suffixes being
@@ -2817,7 +2815,7 @@
       `PERMISSION_MISSING`, `params.missing_permission` naming `planning.write`, the first of
       them (#2601).
       A plan that writes the columns of a task asks again for `planning.write`, as its preview
-      did (`previewPaste`) — `remaining.write` for those of its execution (#2805) —: refused
+      did (`previewPaste`): refused
       whole otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it;
       nothing is written (#2775). A plan kept without the keys of 1.2.0 is refused with 404
       `NOT_FOUND`, as an expired plan is.

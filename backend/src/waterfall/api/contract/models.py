@@ -5452,7 +5452,7 @@ class PastePlan(ContractModel):
     ignored_dates: Annotated[
         int,
         Field(
-            description="In inserting, the number of accepted block rows that give a `start` or a `finish` and create an automatic task, their mode not being `manual`: the scheduling sets their dates, and their date cells are neither written nor refused (#5754). `0` in replacing, and for rows copied from a grid, which copy the nodes and not their text.",
+            description="In inserting — in the planning, the only grid whose rows create tasks, the estimate creating lines —, the number of accepted block rows that give a `start` or a `finish` and create an automatic task, their mode not being `manual`: the scheduling sets their dates, and their date cells are neither written nor refused (#5754). `0` in replacing, and for rows copied from a grid, which copy the nodes and not their text.",
             ge=0,
         ),
     ]

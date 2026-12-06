@@ -849,6 +849,9 @@ def test_lines_copied_from_the_estimate_and_pasted_back_change_no_value(
     # aucune valeur et ne refusent aucune ligne » : the copy writes the figures with every digit the
     # API gives (``editableDecimal``), so a quantity, the hours or a disbursement is not written
     # back rounded; the amounts, computed, are set aside, with headers or without (#5755).
+    # The text is built here, with the digits the API gives: that the grid copies them whole rests
+    # on the front's copy (``frontend/src/components/grid/copy.ts``, ``editableDecimal``), which
+    # this test does not exercise.
     task = tree.made("Étude", who=who)
     lines.made(task, who, **labour(costs, quantity="1.5", hours="7.25"))
     lines.made(task, who, **material(costs, quantity="2.333", unit_disbursement="12.34"))

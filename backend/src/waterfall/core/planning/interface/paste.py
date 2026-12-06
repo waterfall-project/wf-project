@@ -67,10 +67,8 @@ label, as ``createNode`` does from the three grids, is refused whole to whoever 
 ``planning.write``, by 403 ``PERMISSION_MISSING`` naming it, at its preview before any row is
 judged, and again at its confirmation; nothing is kept nor written then. The columns of the
 execution of a task — its physical progress and the days it started and completed on, the
-Kanban's ``setTaskProgress`` writes them — are the remaining to commit's (#2805, EP-09): they ask
-for ``remaining.write`` instead, and a block that writes both kinds asks for both, the planning's
-named first when neither is held; set aside by the block, the progress computed (#5755), the days
-not carried, none of them is written, and none asks for it.
+remaining to commit's (#2805, EP-09) — are set aside by the block, the progress computed (#5755),
+the days not carried: none of them is written, and the block never asks for ``remaining.write``.
 
 The plan keeps what the grid showed in its JSON and tells the columns the block fills
 (``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). A paste
@@ -717,14 +715,8 @@ def _refuse_task_columns(
 ) -> None:
     """Refuse a block that writes the columns of a task to whoever may not write them.
 
-    The planning's for the columns of a task's own, the remaining to commit's for those of its
-    execution (#2805); whoever holds both writes both, a block that mixes them asks for both.
-
-    The ``REMAINING_WRITE`` branch is defensive: the paste sets aside the progress, computed
-    (#5755), and the days of execution, so no plan kept holds one of the three columns and the
-    replay at the confirmation never asks for it. It stays so that the day the paste writes them,
-    the permission is already asked on both paths; no test carries it, a plan holding such a cell
-    being buildable only by hand in the database.
+    ``planning.write`` is asked for the columns of a task's own (#2775); the progress, computed
+    (#5755), and the days of execution being set aside, no block asks for ``remaining.write``.
     """
     written: set[str] = set()
     for each in rows:
@@ -755,7 +747,7 @@ def preview_paste(
     or is refused under a partial reading; in inserting, every row creates a node below the active
     row (``_placed``, ``_anchored``), by the rules and refusals of ``createNode``. A block that
     writes the columns of a task is refused first to whoever does not hold ``permissions``
-    ``planning.write`` — ``remaining.write`` for the columns of its execution (403, #2775, #2805).
+    ``planning.write`` (403, #2775).
 
     A block aimed at a node ``block.removed`` names, one a differential removes and returns in its
     place, is refused whole (``PASTE_TARGET_REMOVED``, one refusal, row 0, no row judged), its plan
@@ -919,9 +911,9 @@ def apply_paste(
     gives the nodes written and created, and those a creation moved down (``shifted``). Without
     any row to write, nothing is written: no entry, the counter as it was. A plan that writes the
     columns of a task is refused, under the lock, to whoever no longer holds ``planning.write``
-    among ``permissions`` — ``remaining.write`` for the columns of its execution — (403, #2775,
-    #2805); nothing is written then. A line the paste prices past its column is refused without a
-    field: the request carries the plan, not the cells (422, ``docs/api/DECISIONS.md``, #3401).
+    among ``permissions`` (403, #2775); nothing is written then. A line the paste prices past its
+    column is refused without a field: the request carries the plan, not the cells (422,
+    ``docs/api/DECISIONS.md``, #3401).
     """
     facts = facts_of(session, place, lock=False)
     judge_revision(session, place.project_id, place.revision_id)

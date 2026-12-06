@@ -277,6 +277,33 @@ def test_a_paste_in_replacing_counts_no_date_ignored(tree: Tree) -> None:
     assert (plan["ignored_dates"], reasons(plan)) == (0, [(0, "start", "COMPUTED_VALUE")])
 
 
+@pytest.mark.story("US-3980b")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_task_created_in_replacing_keeps_the_refusal_of_its_dates(tree: Tree) -> None:
+    # Only the insertion ignores the dates of an automatic task it creates (#5754): a row past the
+    # last row, which creates a task in replacing, has its date refused as computed, none counted.
+    study = tree.made("Étude")
+    sent = block(
+        tree,
+        study["node_id"],
+        "label",
+        [["Étude"], ["Essais", "", "", "", "05/11/2026"]],
+        shown_columns=[
+            {"column": "label", "header": "Nom"},
+            {"column": "description", "header": "Description"},
+            {"column": "scheduling_mode", "header": "Mode"},
+            {"column": "duration", "header": "Durée"},
+            {"column": "start", "header": "Début"},
+        ],
+    )
+    answer = tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["ignored_dates"], reasons(plan)) == (0, [(1, "start", "COMPUTED_VALUE")])
+
+
 @pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_paste_in_inserting_is_one_entry_undone_and_redone_whole(tree: Tree, who: Person) -> None:
     # « Un collage en insérant est une seule entrée de l'historique : son annulation supprime les
