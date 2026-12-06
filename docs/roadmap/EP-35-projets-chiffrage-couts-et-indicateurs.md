@@ -715,7 +715,7 @@ au classeur est en cause.
 
 ## US-4100 — La désactivation d'une catégorie, d'un calendrier ou d'une nature que portent des rôles actifs est refusée en les nommant, et un rôle changé de catégorie rechiffre les révisions en cours
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REF-0010-A`, `WF-REF-0090-A`
 - **opérations** : `setCostCategoryActivation`, `setCostTypeActivation`, `setCalendarActivation`,
   `listCostCategories`, `listCostTypes`, `listCalendars`, `updateResourceRole`

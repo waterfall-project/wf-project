@@ -117,9 +117,10 @@ def test_the_commands_of_a_nature_are_those_of_a_caller_who_changes_the_cost_set
     # bootstrap wrote, which nothing employs, can. The deactivation always is available.
     assert all(item["available_commands"] == [] for item in listed(api, sessions.reading)["items"])
     managed = {item["code"]: commands(item) for item in listed(api, sessions.changing)["items"]}
+    # The nature of labour bears active roles on its categories (US-4100).
     assert managed == {
         "MO": [
-            AVAILABLE[0],
+            ("deactivate", False, ["cost_type_without_active_role"]),
             (
                 "change_kind",
                 False,
