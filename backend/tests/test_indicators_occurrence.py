@@ -452,7 +452,9 @@ def test_an_occurrence_that_completes_and_reopens_tasks_for_a_net_of_nought_step
     # (+400) and reopens the first, completed (-400); the net of the occurrence is nought. The
     # project keeps its step of nought (#4630), the subproject none, and no series jumps.
     lot = subproject(api, risk.project.stage, "10001", "Lot 10001")
-    change_lines(risk, STUDY, reestimated_amount="400.00", budgeted_amount="400.00", subproject_id=UUID(lot))
+    change_lines(
+        risk, STUDY, reestimated_amount="400.00", budgeted_amount="400.00", subproject_id=UUID(lot)
+    )
     change_lines(risk, MAKING, subproject_id=UUID(lot))
     # The line the risk modifies, in its own estimate, bears the subproject: the merge keeps it.
     with risk.project.stage.owner.begin() as connection:
@@ -476,13 +478,13 @@ def test_an_occurrence_that_completes_and_reopens_tasks_for_a_net_of_nought_step
 
 
 @pytest.mark.requirement("WF-IND-0140-A")
-def test_a_reference_changed_after_the_occurrence_moves_the_step_of_the_scope_not_the_project(
+def test_a_reference_changed_after_the_occurrence_moves_the_step_of_the_project_as_of_each_scope(
     api: Client, owner: Engine, database: Database, realm: TestRealm, worker: Worker
 ) -> None:
-    # The gap assumed by the author (#5751): « Réalisation » bears 400 in the subproject A and 100
-    # in B, the risk abandons it. The reference then fixes the line of A at 450: the project keeps
-    # the amount written with the occurrence (500), the subproject the budgeted amount of its
-    # lines of reference (450), and each step is the jump of its own series.
+    # #5751, option A: « Réalisation » bears 400 in the subproject A and 100 in B, the risk
+    # abandons it. The reference then fixes the line of A at 450: the project, as each subproject,
+    # reads its step at the budgeted amount of the lines of reference (550, 450, 100), each step is
+    # the jump of its own series, and the steps of the subprojects add up to that of the project.
     risk, first, other = split_in_two(
         api, costed_project(api, owner, database, realm), MAKING, "100.00"
     )
@@ -493,13 +495,19 @@ def test_a_reference_changed_after_the_occurrence_moves_the_step_of_the_scope_no
     with risk.project.stage.owner.begin() as connection:
         connection.execute(
             update(EstimateLine)
-            .where(EstimateLine.node_id.in_(select(Node.id).where(Node.parent_id == risk.project.tasks[MAKING])), EstimateLine.subproject_id == UUID(first))
+            .where(
+                EstimateLine.node_id.in_(
+                    select(Node.id).where(Node.parent_id == risk.project.tasks[MAKING])
+                ),
+                EstimateLine.subproject_id == UUID(first),
+            )
             .values(reestimated_amount="450.00", budgeted_amount="450.00")
         )
     amounts = {
         each: [step["amount"] for step in steps_of(api, risk, f"?scope={each}")] for each in scopes
     }
-    assert amounts == {PROJECT: ["500.00"], first: ["450.00"], other: ["100.00"]}
+    assert amounts == {PROJECT: ["550.00"], first: ["450.00"], other: ["100.00"]}
+    assert D(amounts[first][0]) + D(amounts[other][0]) == D(amounts[PROJECT][0])
     for each in scopes:
         assert earned_at_end(api, risk, each) - before[each] == D(amounts[each][0])
 

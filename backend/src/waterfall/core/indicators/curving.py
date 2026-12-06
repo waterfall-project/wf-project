@@ -204,14 +204,15 @@ def occurrence_marks(
 ) -> tuple[OccurrenceMark, ...]:
     """Give the steps of the earned value of a scope: the occurrences up to the day, what they did.
 
-    The project counts what the occurrence brought, written with it. A narrower scope counts what
-    changes in it: of each lineage of the detail (``OccurrenceStep.tasks``), the budgeted amount of
-    the lines of the scope, signed as the amount written is (plus a task completed, minus a task
-    reopened) — the part of the lineage the scope carries, as the series of the earned value
-    reads it, which a task completes or reopens by its lines in the scope; none when nothing does
-    (the contract). A task with lines in two subprojects steps in each by its lines there, and in
-    the project by their sum. An occurrence written without that detail gives a step to the
-    project alone.
+    A scope counts what changes in it, the project as a narrower one: of each lineage of the
+    detail (``OccurrenceStep.tasks``), the budgeted amount of the lines of the scope, signed as
+    the amount written is (plus a task completed, minus a task reopened) — the part of the
+    lineage the scope carries, as the series of the earned value reads it, which a task
+    completes or reopens by its lines in the scope; none when nothing does (the contract). A task
+    with lines in two subprojects steps in each by its lines there, and in the project by their
+    sum, so that the step of the project is the sum of the steps of the subprojects. An
+    occurrence written without that detail gives a step to the project alone, the amount written
+    with it; the project keeps a step of nought when the lineages net to nothing.
     """
     held = tuple(budgeted)
     marks: list[OccurrenceMark] = []
@@ -219,15 +220,16 @@ def occurrence_marks(
         if each.day > day:
             continue
         amount = each.amount
-        if scope != PROJECT:
-            if each.tasks is None:
+        if each.tasks is None:
+            if scope != PROJECT:
                 continue
+        else:
             amount = Decimal(0)
             for line in held:
                 if line.task_origin_risk_id is None:
                     written = each.tasks.get(line.task_lineage_id, Decimal(0))
                     amount += line.budgeted_amount * _sign(written)
-            if amount == 0:
+            if amount == 0 and scope != PROJECT:
                 continue
         marks.append(OccurrenceMark(each.risk_id, each.label, each.day, amount))
     return tuple(marks)
