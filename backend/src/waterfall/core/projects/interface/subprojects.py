@@ -214,9 +214,12 @@ class CostFacts:
 
     ``subproject_has_actual_costs`` gives, of the subprojects named, those a line of cost is
     imputed to, tracked or excluded. A creation imputes nothing (WF-CRE-0020; #3966).
+    ``project_has_actual_costs`` tells whether a line of cost is imputed to the project or to one of
+    its subprojects, tracked or excluded (WF-REV-0040-A; US-4070).
     """
 
     subproject_has_actual_costs: Callable[[Session, Collection[UUID]], frozenset[UUID]]
+    project_has_actual_costs: Callable[[Session, UUID], bool]
 
 
 # What the actual costs answer of their lines, registered at the import of their interface.
@@ -242,6 +245,16 @@ def subprojects_with_actual_costs(
 def subproject_has_actual_costs(session: Session, subproject_id: UUID) -> bool:
     """Tell whether an actual cost is imputed to the subproject, tracked or excluded."""
     return subproject_id in subprojects_with_actual_costs(session, [subproject_id])
+
+
+def project_has_actual_costs(session: Session, project_id: UUID) -> bool:
+    """Tell whether an actual cost is imputed to the project or a subproject, tracked or excluded.
+
+    The rule of ``subproject_has_actual_costs``: a line excluded from the scope tracked still
+    counts, so that excluding it does not reopen what the reference closed (WF-REV-0040-A).
+    False while no actual cost is registered.
+    """
+    return any(facts.project_has_actual_costs(session, project_id) for facts in _COSTS.entries())
 
 
 @dataclass(frozen=True, slots=True)

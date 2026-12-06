@@ -8,6 +8,10 @@ subprojects, its filter and its sort, and the subproject a line of a started tas
 (``SUBPROJECT_HAS_ACTUAL_COSTS``, EP-07) —, which fills ``register_cost_facts`` of the projects, at
 the import of this interface. Neither the creation nor the recoding of a subproject imputes a line:
 only the reimport of its extraction does (WF-CRE-0020; #3966, EP-09 D-10).
+
+``project_has_actual_costs`` tells whether a line of cost is imputed to the project, whatever its
+subproject, excluded or not: the reference of a project that has one is no longer correctable
+(WF-REV-0040-A; US-4070).
 """
 
 from typing import TYPE_CHECKING
@@ -35,3 +39,11 @@ def subproject_has_actual_costs(
         .distinct()
     )
     return frozenset(each for each in session.scalars(imputed) if each is not None)
+
+
+def project_has_actual_costs(session: Session, project_id: UUID) -> bool:
+    """Tell whether a line of cost is imputed to the project or to a subproject, excluded or not."""
+    return (
+        session.scalar(select(CostLine.id).where(CostLine.project_id == project_id).limit(1))
+        is not None
+    )

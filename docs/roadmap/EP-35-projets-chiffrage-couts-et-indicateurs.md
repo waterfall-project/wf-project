@@ -580,7 +580,7 @@ ouvertes sur une autre année que la précédente : la conception dit ce qu'elle
 
 ## US-4070 — La référence ne se corrige plus dès que le projet a reçu un coût réel
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0040-A`
 - **opérations** : `designateReferenceRevision`, `listRevisions`, `getProject`, `applyImport`
 - **issue** : 5722
