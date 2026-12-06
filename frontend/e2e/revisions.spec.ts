@@ -253,7 +253,7 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowRight");
   await expect(differing).toBeFocused();
-  // The cell may carry a mark of its own (« Calculé ») whose tooltip opens with its focus: the one of the base is read by its text.
+  // The cell may carry a mark whose tooltip opens too (« Calculé »): the base is read by its text.
   await expect(page.getByRole("tooltip").filter({ hasText: /^Base\s*:/ })).toBeVisible();
   await page.keyboard.press("Escape");
 
