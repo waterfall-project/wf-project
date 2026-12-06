@@ -35,7 +35,7 @@ import {
 import { CalculationDate } from "@/components/context/indicator";
 import { LocalTime } from "@/components/local-time";
 import { Signal } from "@/components/signal/signal";
-import { formatDecimal, formatLocale } from "@/i18n/format";
+import { compareDecimals, formatDecimal, formatLocale } from "@/i18n/format";
 
 /** The evolution of the indices, as the API reads it. */
 export type IndexHistory = components["schemas"]["IndexHistory"];
@@ -89,21 +89,18 @@ function IndexFigure({ index }: { readonly index: IndexValue }) {
 /**
  * The name of a point: its version name, or for the last point the revision under way — or, on a
  * project that has none, the current day: that point is computed on the last marked revision, and
- * carries the identifier of the point before it (`IndexHistoryPoint`).
+ * carries the identifier of a marked revision (`IndexHistoryPoint`), whichever scope bears the
+ * marked point: a revision under way is never marked, so its identifier is on no marked point.
  */
 function pointName(
   point: IndexHistoryScope["points"][number],
-  points: IndexHistoryScope["points"],
+  marked: ReadonlySet<string>,
   t: (key: "currentRevision" | "currentDay") => string,
 ): string {
   if (point.version_name !== null) {
     return point.version_name;
   }
-  const marked = points.some(
-    (other) =>
-      other !== point && other.version_name !== null && other.revision_id === point.revision_id,
-  );
-  return t(marked ? "currentDay" : "currentRevision");
+  return t(marked.has(point.revision_id) ? "currentDay" : "currentRevision");
 }
 
 /** The evolution of one index, its thresholds, for every scope. */
@@ -118,6 +115,11 @@ export function IndexChart({ kind, history }: IndexChartProps) {
   const locale = useLocale();
   const scopeName = useScopeName();
   const fields = FIELDS[kind];
+  const markedRevisions = new Set(
+    history.scopes.flatMap((scope) =>
+      scope.points.filter((point) => point.version_name !== null).map((point) => point.revision_id),
+    ),
+  );
   const watch = history.thresholds[fields.watch];
   const alert = history.thresholds[fields.alert];
 
@@ -155,7 +157,8 @@ export function IndexChart({ kind, history }: IndexChartProps) {
           // reaches the highest threshold too, which ECharts does not do for a marked line: both
           // thresholds would be cut when every point is under them (WF-IND-0130).
           min: 0,
-          max: ({ max }: { readonly max: number }) => Math.max(max, Number(watch), Number(alert)),
+          max: ({ max }: { readonly max: number }) =>
+            Math.max(max, Number(compareDecimals(watch, alert) < 0 ? alert : watch)),
         },
         series: [
           ...curves,
@@ -213,7 +216,7 @@ export function IndexChart({ kind, history }: IndexChartProps) {
                   <th scope="row" className="font-normal">
                     {scopeName(scope)}
                   </th>
-                  <td>{pointName(point, scope.points, t)}</td>
+                  <td>{pointName(point, markedRevisions, t)}</td>
                   <td>
                     <LocalTime value={point.at} />
                   </td>

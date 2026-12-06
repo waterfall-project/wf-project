@@ -163,6 +163,22 @@ describe("the evolution of an index", () => {
     errors.mockRestore();
   });
 
+  it("names the last point of a scope that bears no marked point the current day, the marked revision being known from any scope [WF-IND-0130-A]", () => {
+    const [project, sub, ...others] = WITHOUT_CURRENT.scopes;
+    const last = sub?.points.at(-1);
+    if (project === undefined || sub === undefined || last === undefined) {
+      throw new Error("the example has no point");
+    }
+    // A scope reduced to its last point: no marked point of its own to pair it with.
+    const history = {
+      ...WITHOUT_CURRENT,
+      scopes: [project, { ...sub, points: [last] }, ...others],
+    };
+    english(<IndexChart kind="cost" history={history} />);
+    expect(screen.getAllByText("At the current day").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Current revision")).toBeNull();
+  });
+
   it("bears the date its evolution is computed at, under its caption [WF-IHM-0020-A]", () => {
     english(<IndexChart kind="cost" history={HISTORY} />);
     const figure = screen.getByRole("figure", { name: "Evolution of the cost index" });
