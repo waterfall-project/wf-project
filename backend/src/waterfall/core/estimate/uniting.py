@@ -133,6 +133,18 @@ def changes_of(kind: str, differing: Sequence[str]) -> tuple[str, ...]:
     return tuple(found)
 
 
+def named_alone[K](union: Union[K]) -> None:
+    """Leave ``other`` out of the changes of each node of a union, as a differential is read.
+
+    The read of a differential (``listNodes``) keeps the values of ``NodeChange`` and never says
+    ``other`` (EP-27; #5761): a node that differs by values no change names alone stays modified,
+    its changes empty, as a summary modified by its content.
+    """
+    for node_id, changes in union.changes.items():
+        if OTHER in changes:
+            union.changes[node_id] = tuple(each for each in changes if each != OTHER)
+
+
 class LineAmounts(NamedTuple):
     """What a line counts in the differences of amounts and in the totals: its keys, its figures.
 
