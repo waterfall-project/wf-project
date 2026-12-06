@@ -30,11 +30,12 @@ if TYPE_CHECKING:
 class OccurrenceStep:
     """An occurrence that completed or reopened tasks: its risk, its day, the earned value it made.
 
-    ``amount`` is signed: the budgeted amount of the tasks it completed less that of the tasks it
-    reopened. It is nought for an occurrence that did both for the same amount. ``tasks`` its
-    detail by the lineage of each task (``RiskEvaluation.occurrence_tasks``), whose sum ``amount``
-    is; none for an occurrence written without it, which a scope narrower than the project cannot
-    count.
+    ``amount`` is the amount written, signed: the budgeted amount of the tasks it completed less
+    that of the tasks it reopened, nought for an occurrence that did both for the same amount. It
+    serves as the step only for an evaluation without detail; otherwise the step is read from
+    ``tasks``, the detail by the lineage of each task (``RiskEvaluation.occurrence_tasks``, whose
+    sum ``amount`` is), at the current budgeted amount of the lines of reference. None for an
+    occurrence written without it, which a scope narrower than the project cannot count.
     """
 
     risk_id: UUID
