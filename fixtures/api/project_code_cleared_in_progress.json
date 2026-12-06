@@ -1,0 +1,11 @@
+{
+  "summary": "Le code du projet témoin, en cours, effacé (code null) : refusé — à partir de l'état En cours, le code se corrige mais ne s'efface plus, et l'import des coûts réels le lit ; le remplacer par un autre code reste accepté. Aucune commande ne le disait d'avance, le 409 nomme la condition ; rien n'est écrit (WF-PRJ-0010).",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {
+      "missing_condition": "project_before_in_progress"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-bea2805962ab"
+  }
+}

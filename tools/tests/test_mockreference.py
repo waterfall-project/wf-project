@@ -349,8 +349,21 @@ def test_the_conditions_of_the_reference_are_named_where_their_state_misses_them
         assert role["org_node_label"] == nodes[role["org_node_id"]]["label"]
         blocked = not role["is_active"] and not nodes[role["org_node_id"]]["is_active"]
         assert _command(role)[2] == (["org_node_active"] if blocked else [])
+    # A calendar an active role carries does not deactivate either, named after the default
+    # (WF-REF-0010; US-4100).
+    carrying = {
+        role["calendar_id"] for role in fixture("resource_roles")["items"] if role["is_active"]
+    }
     for calendar in fixture("calendars_with_inactive")["items"]:
-        assert _command(calendar)[2] == (["calendar_not_default"] if calendar["is_default"] else [])
+        expected = [
+            condition
+            for condition, held in (
+                ("calendar_not_default", calendar["is_default"]),
+                ("calendar_without_active_role", calendar["calendar_id"] in carrying),
+            )
+            if held and calendar["is_active"]
+        ]
+        assert _command(calendar)[2] == expected, calendar["label"]
     for entry in [*nodes.values(), *fixture("resource_roles")["items"]]:
         _, available, missing = _command(entry)
         assert available == (not missing)
@@ -403,7 +416,12 @@ def test_the_refused_deactivation_is_that_of_the_default_calendar() -> None:
     refused = fixture("calendar_deactivation_refused")
     [default] = [entry for entry in fixture("calendars")["items"] if entry["is_default"]]
     assert default["label"] == "Semaine standard"
-    assert _command(default) == ("deactivate", False, ["calendar_not_default"])
+    # The engineer and the commissioning technician carry it too, named after (US-4100).
+    assert _command(default) == (
+        "deactivate",
+        False,
+        ["calendar_not_default", "calendar_without_active_role"],
+    )
     assert (refused["status"], refused["code"]) == (409, "STATE_FORBIDS_OPERATION")
     assert refused["params"] == {"missing_condition": "calendar_not_default"}
 

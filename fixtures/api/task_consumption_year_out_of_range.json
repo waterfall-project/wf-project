@@ -1,0 +1,27 @@
+{
+  "summary": "Les dates de la « Mise en service », en mode manuel (task_mode_changed), saisies du 4 janvier 2101 au 15 janvier 2101 — une faute de frappe sur l'année, pour 2027 — : sa ligne serait consommée en 2101, hors des années 2000 à 2100 que l'année de consommation tient ; refusées sur chaque date envoyée, la tâche nommée, au lieu d'une erreur inattendue ; rien n'est écrit (WF-DAT-0100, WF-DEV-0040).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "params": {
+      "tasks": [
+        {
+          "project_id": "01926f3a-7c00-7000-8000-000000000001",
+          "node_id": "01926f3a-7c00-7000-8000-000000000565",
+          "label": "Mise en service"
+        }
+      ]
+    },
+    "fields": [
+      {
+        "pointer": "/start",
+        "code": "VALIDATION_FAILED"
+      },
+      {
+        "pointer": "/finish",
+        "code": "VALIDATION_FAILED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-98372713aa27"
+  }
+}

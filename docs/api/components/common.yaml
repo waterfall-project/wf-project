@@ -33,7 +33,11 @@ Hours:
     instants the engine places a task at, a duration drawn from dates, a total float — are
     rendered at ten decimals at most, a half to the even, then stored so: a ten-billionth of an
     hour, finer than any entry, so that an hour read and sent back as the date of a manual task is
-    the one the engine placed (#2460, #2506). An entry keeps the decimals it was sent with.
+    the one the engine placed (#2460, #2506). An entry keeps the decimals it was sent with,
+    except the effort of an estimate line, kept at two decimals, as its column keeps it: an
+    effort sent with more is refused at its field, never rounded (`EstimateLineWrite`,
+    `EstimateLineUpdate`, `RemainingUpdate`), and one an estimate import reads with more is
+    rounded to two (`openImport`; WF-DEV-0020, WF-INTF-0100; #3338, US-4040).
 
 Percent:
   allOf:
@@ -259,6 +263,13 @@ Problem:
         deactivated, each by its identifier, its code and its label (`resource_role_id`, `code`,
         `label`) — the cost settings screen does not read deactivated roles —, to be attached
         first to a labour category outside the refused category, or cost type (WF-IHM-0090);
+        `resource_roles` when `missing_condition` names `cost_category_without_active_role`,
+        `cost_type_without_active_role` or `calendar_without_active_role`
+        (`STATE_FORBIDS_OPERATION`, `setCostCategoryActivation`, `setCostTypeActivation`,
+        `setCalendarActivation`, WF-REF-0010; US-4100): the active roles that carry the category,
+        a category of the cost type or the calendar whose deactivation is refused, each by its
+        identifier, its code and its label (`resource_role_id`, `code`, `label`), in the order of
+        their code — to be deactivated or attached to another category or calendar first;
         `cost_categories` when `missing_condition` names `cost_type_unused` or
         `cost_type_unrated` (`updateCostType`, WF-REF-0030): all the categories of the cost type
         in use for `cost_type_unused`, all those that carry an hourly rate for
@@ -272,6 +283,13 @@ Problem:
         its project, its node and its label (`project_id`, `node_id`, `label`), the author of
         the entry consulting their project — in the reason of an imported line, by its lineage
         and its label (`lineage_id`, `label`), as the report names its objects (#768, point 2);
+        `tasks` also for a write that prices an estimate line on a task dated so that the line's
+        consumption year would leave 2000 to 2100, the years `consumption_year` holds
+        (`VALIDATION_FAILED`, WF-DAT-0100, WF-DEV-0040; #4439, US-4050): the task that carries
+        the line, by its project, its node and its label, or, for an import, by its lineage and
+        its label — the lineage null for a task the file creates —; `fields` names the field of
+        the request that carries the change, as a derived amount that overflows its column
+        (#3093, #3401);
         `projects` for a modification of the reference data that would produce the same effect
         (`updateCalendar`, `setDefaultCalendar`, `updateResourceRole`), one element per project
         involved, by its label and its code (`project_label`, `project_code`, null for a project
@@ -827,6 +845,12 @@ ErrorCode:
     # every operation declares; J-07, US-0702/L1).
     - COMPONENT_UNAVAILABLE
     - INTERNAL_ERROR
+    # Also 503, without parameter: a write that the database interrupted to resolve a deadlock
+    # between two transactions (SQLSTATE `40P01`), under the `ServiceUnavailable` that every
+    # guarded operation declares. Nothing is written, the service replays nothing, and the same
+    # request, sent again, goes through: no component is down, which `COMPONENT_UNAVAILABLE`
+    # would say (#924), and the front tells the user to try again (US-4120, #4442).
+    - WRITE_INTERRUPTED
 
 FieldProblem:
   type: object
@@ -885,10 +909,13 @@ ProblemParams:
         The roles involved, active or deactivated, each by its identifier, its code and its
         label, whether or not the author reads roles (`STATE_FORBIDS_OPERATION`,
         `cost_type_without_role`, `cost_category_without_role`, WF-REF-0030, WF-REF-0040;
-        EP-14/L42r); and those of any refusal that would leave a task without a working hour
-        (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010) — a write to the reference data or to a
-        revision, a pasted (`PasteRejection.params`) or imported line
-        (`ImportRejection.params`), a merge, the report of an MS Project import
+        EP-14/L42r); the active roles alone, in the order of their code, for the refused
+        deactivation of a category, a cost type or a calendar they carry
+        (`cost_category_without_active_role`, `cost_type_without_active_role`,
+        `calendar_without_active_role`, WF-REF-0010; US-4100); and those of any refusal that would
+        leave a task without a working hour (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010) — a write
+        to the reference data or to a revision, a pasted (`PasteRejection.params`) or imported
+        line (`ImportRejection.params`), a merge, the report of an MS Project import
         (`ImportReport.refusals`) —, empty when only tasks without a labour
         line lose their hours (#768; #1684).
       items: { $ref: '#/ProblemResourceRole' }
@@ -927,7 +954,10 @@ ProblemParams:
         the tasks that carry the ambiguous label an imported line cites
         (`AMBIGUOUS_TASK_LABEL`, annex B). Each task follows one form only: both are closed,
         and each requires what the other does not declare — `project_id` and `node_id`, or
-        `lineage_id` (#2635).
+        `lineage_id` (#2635). And the task whose dates would carry the consumption year of one of
+        its estimate lines out of 2000 to 2100 (`VALIDATION_FAILED`, WF-DAT-0100; US-4050), by
+        its project, its node and its label for an entry or a paste, by its lineage and its label
+        for an import.
       items:
         oneOf:
           - $ref: '#/ProblemTask'
@@ -1029,7 +1059,10 @@ ProblemImportedTask:
     (`ProblemParams.tasks`, #4245); or, by the report of an MS Project schedule, a task left
     without a working hour, by its lineage — null for a task that the file creates, which has
     neither node nor lineage yet, and that its label names (`TASK_WITHOUT_WORKING_HOURS`,
-    `ImportReport.refusals`; #4799). Closed:
+    `ImportReport.refusals`; #4799); or, by the failure of the application of an import, the
+    task whose dates would carry the consumption year of one of its lines out of 2000 to 2100,
+    its lineage null for a task the file creates (`VALIDATION_FAILED`,
+    `BackgroundTaskRef.problem`, WF-DAT-0100; US-4050). Closed:
     no project nor node beside its lineage, which would make it a task of an entry as well
     (`ProblemTask`, #2635).
   properties:

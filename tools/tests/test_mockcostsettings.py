@@ -221,7 +221,7 @@ def _natures_of(categories: set[str]) -> set[str]:
 
 
 def _nature_commands(nature: Entry, employed: set[str], examples: dict[str, Any]) -> list[Entry]:
-    """Return the commands a nature bears: its state's, always available, then its kind's.
+    """Return the commands a nature bears after its state's, which `test_contractep35` holds.
 
     The kind misses, in that order, a category employed, one that bears hourly rates and one a role
     is attached to (WF-REF-0030).
@@ -232,14 +232,7 @@ def _nature_commands(nature: Entry, employed: set[str], examples: dict[str, Any]
         (WITHOUT_ROLE, _natures_of(_attached())),
     )
     frozen = [condition for condition, natures in held if nature["cost_type_id"] in natures]
-    return [
-        {
-            "command": "deactivate" if nature["is_active"] else "reactivate",
-            "is_available": True,
-            "missing_conditions": [],
-        },
-        {"command": CHANGE_KIND, "is_available": not frozen, "missing_conditions": frozen},
-    ]
+    return [{"command": CHANGE_KIND, "is_available": not frozen, "missing_conditions": frozen}]
 
 
 # --- The kind of a nature: frozen once one of its categories is employed ------------------------
@@ -256,7 +249,7 @@ def test_the_kind_of_a_nature_is_frozen_by_a_category_employed_rated_or_attached
     listed = [*natures, *fixture("cost_types_with_inactive")["items"], *written]
     for nature in listed:
         expected = _nature_commands(nature, employed, examples)
-        assert nature["available_commands"] == expected, nature["label"]
+        assert nature["available_commands"][1:] == expected, nature["label"]
     # The labour (461) alone misses the three: its categories bear rates, two of them roles.
     [labour] = [n for n in natures if n["kind"] == "labor"]
     assert labour["cost_type_id"] == universe(461)
@@ -264,7 +257,7 @@ def test_the_kind_of_a_nature_is_frozen_by_a_category_employed_rated_or_attached
     # The nature created today has no category yet: its kind may still change.
     created = fixture("cost_type_created")
     assert created["cost_type_id"] not in {c["cost_type_id"] for c in _categories().values()}
-    assert created["available_commands"] == _nature_commands(created, employed, examples)
+    assert created["available_commands"][1:] == _nature_commands(created, employed, examples)
     assert created["available_commands"][1]["is_available"] is True
 
 
@@ -359,12 +352,8 @@ def test_a_category_changes_kind_only_unemployed_without_rates_and_without_role(
             if held
         ]
         seen.add(tuple(missing))
-        assert category["available_commands"] == [
-            {
-                "command": "deactivate" if category["is_active"] else "reactivate",
-                "is_available": True,
-                "missing_conditions": [],
-            },
+        # The command of its state, its deactivation by the active roles, `test_contractep35`.
+        assert category["available_commands"][1:] == [
             {
                 "command": CHANGE_COST_TYPE,
                 "is_available": not missing,
@@ -412,8 +401,10 @@ def test_no_file_of_the_contract_names_the_conditions_of_the_withdrawn_rule() ->
         for condition in WITHDRAWN:
             assert condition not in text, (path.name, condition)
     text = (API / "paths" / "reference.yaml").read_text(encoding="utf-8")
-    block = text.split("operationId: setCostTypeActivation\n", 1)[1].split("operationId:", 1)[0]
-    assert "\n      '409':" not in block
+    # Its one 409 is that of the active roles (US-4100), never the last nature of provision.
+    said = " ".join(conflict_said(text, "setCostTypeActivation").split())
+    assert "`cost_type_without_active_role`" in said
+    assert "provision" not in said
     # The reactivation of a category refused under a deactivated nature is C-291, not #578.
     said = conflict_said(text, "setCostCategoryActivation")
     assert "`params.missing_condition` at `cost_type_active`" in " ".join(said.split())

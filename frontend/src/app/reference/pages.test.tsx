@@ -287,11 +287,12 @@ describe("the settings of the costs", () => {
   it("present the natures of cost by their type, and each category by its nature and its accounting code, on dense grids sorted by each of their columns [WF-IHM-0060-A]", async () => {
     const page = await costsAt();
     // The session may modify the cost settings: each row offers its modification, and the
-    // deactivation each object lists — the last nature of provision too since EP-14/L42p.
+    // deactivation each object lists — the last nature of provision too since EP-14/L42p; the
+    // nature an active role carries through a category says it unavailable (US-4060/L1).
     expect(rows(page, "Natures de coût")).toEqual([
       "Code Libellé Type État Modifier",
       "DEB Débours Hors main-d’œuvre Actif Désactiver Modifier",
-      "MO Main-d'œuvre Main-d’œuvre Actif Désactiver Modifier",
+      "MO Main-d'œuvre Main-d’œuvre Actif Désactiver Condition non remplie : aucune catégorie de la nature portée par un rôle de ressource actif. Modifier",
       "PRV Provision Provision pour risques Actif Désactiver Modifier",
       "3 natures",
     ]);

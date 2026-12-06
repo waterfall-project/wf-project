@@ -635,7 +635,7 @@ describe("a write whose dialog is closed, and the focus", () => {
     await userEvent.keyboard("{Escape}");
     // Another row: the commands of the one modified wait for its answer (#2260).
     await userEvent.click(
-      screen.getByRole("button", { name: "Désactiver «\u00a0Main-d'œuvre\u00a0»" }),
+      screen.getByRole("button", { name: "Désactiver «\u00a0Provision\u00a0»" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Vous n’avez pas la permission nécessaire.",
@@ -874,7 +874,7 @@ describe("the activation of a nature or a category", () => {
     // way: the state of the command lifted with the answer, never by a transition (#1484). Another
     // row: the commands of the one modified wait for its answer (#2260).
     const deactivate = screen.getByRole("button", {
-      name: "Désactiver «\u00a0Main-d'œuvre\u00a0»",
+      name: "Désactiver «\u00a0Provision\u00a0»",
     });
     const busyWhenTold = atCommit(
       container,
@@ -887,7 +887,7 @@ describe("the activation of a nature or a category", () => {
     );
     expect(busyWhenTold.stop()).toEqual(["false"]);
     expect(
-      screen.getByRole("button", { name: "Désactiver «\u00a0Main-d'œuvre\u00a0»" }),
+      screen.getByRole("button", { name: "Désactiver «\u00a0Provision\u00a0»" }),
     ).toBeInTheDocument();
     modification.release();
     await vi.waitFor(() => {

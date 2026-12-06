@@ -223,6 +223,9 @@ def values() -> dict[str, JsonValue]:
         ),
         "index_history": index_history(points, costs),
         "index_history_subproject": index_history(points, costs, SUBPROJECT_CONTROL),
+        "index_history_without_current_revision": index_history(
+            [*points[:-1], Point(latest_today(base), base, None)], costs
+        ),
         "milestone_tracking": milestone_tracking(points[:-1], points[-1]),
         "cost_curve": cost_curve(now, found.eras, costs),
         "cost_curve_payment_delays": cost_curve(now, found.eras, costs, delays=True),
@@ -495,6 +498,8 @@ def _project_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[
     completed = _count(_completed_drawn(read_once.today))
     history = _get(found, "index_history")
     indices = " ; ".join(_indices(scope) for scope in _objs(history["scopes"]))
+    latest_history = _get(found, "index_history_without_current_revision")
+    latest_indices = " ; ".join(_indices(scope) for scope in _objs(latest_history["scopes"]))
     [control] = _objs(_get(found, "index_history_subproject")["scopes"])
     scoped = _get(found, "project_indicators_subproject")
     thresholds = _obj(history["thresholds"])
@@ -557,6 +562,16 @@ def _project_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[
             f"révision en cours : {indices} ; les seuils du référentiel, "
             f"{_value(thresholds['cost_watch'])} et {_value(thresholds['cost_alert'])} "
             f"(WF-IND-0130, WF-REF-0170)."
+        ),
+        "index_history_without_current_revision": (
+            f"Variante contrefactuelle : l'évolution des indices du projet au {_TODAY} s'il "
+            f"n'avait pas de révision en cours — la révision 102 abandonnée ce matin, comme "
+            f"project_indicators_without_current_revision la suppose — : le même point par "
+            f"révision marquée à partir de l'état En cours, {marked_names}, et le dernier au "
+            f"{_TODAY}, calculé à la demande sur la dernière révision marquée, « Référence », "
+            f"avec le coût réel du jour : {latest_indices} ; ce dernier point porte la révision "
+            f"du point qui le précède et aucun nom de version, que l'écran nomme « Au jour "
+            f"courant » et non « Révision en cours » (WF-IND-0010, WF-IND-0130 ; US-4130)."
         ),
         "index_history_subproject": (
             f"L'évolution des indices du seul sous-projet « {control['label']} » (scope) : les "

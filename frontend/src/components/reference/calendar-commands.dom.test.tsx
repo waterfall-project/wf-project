@@ -359,7 +359,7 @@ describe("the calendars", () => {
     });
     expect(command).toHaveAttribute("aria-disabled", "true");
     expect(command).toHaveAccessibleDescription(
-      "Condition non remplie\u00A0: calendrier autre que celui par défaut.",
+      "Conditions non remplies\u00A0: calendrier autre que celui par défaut et calendrier non porté par un rôle de ressource actif.",
     );
     await userEvent.click(command);
     expect(client.calls).toEqual([]);

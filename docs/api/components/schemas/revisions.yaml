@@ -311,7 +311,9 @@ RevisionCreate:
       description: >-
         Applies the rate update proposed by WF-REV-0060. False or absent, the revision is
         priced at the source revision's rates projected by the project's inflation rate up to
-        its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the update remaining
+        its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its
+        non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`;
+        US-4060), the update remaining
         offered (`getRateUpdateProposal`). True, each category that the proposal would present
         at the year's reference data rate (`reference_rate`) is priced at that rate, like
         `applyRateUpdate` on all of them; the others keep their projected rate. Never
@@ -676,7 +678,8 @@ StructureMergeReport:
       description: >-
         True when the project has no current revision: the differential is that of the
         last marked revision, and the merge first creates the current revision by copying
-        it, priced at the kept rates, projected, merges the copy of the differential into it and
+        it, priced at the kept rates, projected, its unit disbursements with them
+        (`EstimateLineFacet.unit_disbursement`; US-4060), merges the copy of the differential into it and
         marks it, in the same background task — "When the project has no current revision, it
         first creates one" (WF-REV-0050, WF-REV-0010, WF-REV-0060; #790).
         Its differences and its refusal reasons are then judged on the main structure of the
@@ -964,7 +967,10 @@ NodeChange:
     `modified`, and "Differences only" (`difference`) retains it. Between two revisions of
     different reference years, an estimate line of which only the rate changed — updated or
     projected to the new reference year (WF-REV-0060) — is `modified` by `reestimated_amount`
-    alone: its budgeted amount does not move (WF-REV-0080, #1754). The amount of a task is
+    alone: its budgeted amount does not move (WF-REV-0080, #1754). A non-labour line whose unit
+    disbursement is projected keeps its re-estimated amount, but for the rounding of the projected
+    disbursement to the cent, and is `modified` by that rounding alone when there is one
+    (WF-REV-0080; US-4060). The amount of a task is
     that of its lines, which express it. `other`, last, is of a comparison of two revisions
     alone (`compareRevisions`): another value of the node differs, entered or computed, of
     either facet — a label, a description, a predecessor, an amount at the rates of the
@@ -1885,7 +1891,16 @@ EstimateLineFacet:
       anyOf: [{ $ref: ../common.yaml#/Money }, { type: 'null' }]
       description: >-
         Unit disbursement of a non-labour line (WF-DEV-0020). Null for a labour line, which carries
-        none.
+        none. Kept at two decimals. When a revision is opened on another reference year than the
+        revision it copies — whichever way it is opened (`createRevision`) —, the unit
+        disbursement of each non-labour line of each of its structures is projected by the
+        inflation rate of the project up to the new reference year, as a kept rate is, and
+        rounded to the cent, a half going away from zero: a line of 8,000 consumed in 2028, at 3 %
+        inflation, carries 8,240 in the revision of 2027, and the same re-estimated amount
+        (WF-REV-0060; US-4060, #3983). A provision line is not projected; nor are the reference
+        figures of the line nor those of its previous remaining to commit
+        (`previous_unit_disbursement`), which say what was kept, at its year; the budgeted amount
+        does not move.
     payment_delay_days:
       anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }]
       description: >-
@@ -2243,7 +2258,16 @@ EstimateLineWrite:
     sent, the role's is accepted, another refused with 422 `VALIDATION_FAILED`, `fields` on
     `/estimate_line/cost_category_id`, reason `COMPUTED_VALUE`, the grid naming what it
     depends on (`resource_role`, `getComputedValueDependencies`, WF-IHM-0030). Without a role,
-    the category is required: absent, refused with `VALUE_REQUIRED` on the same field.
+    the category is required: absent, refused with `VALUE_REQUIRED` on the same field. The
+    figures are kept at the scale of their columns — the quantity at four decimals, the effort
+    and the unit disbursement at two —, and a figure sent with more decimals is refused, never
+    rounded: 422 `VALIDATION_FAILED`, `fields` on the figure (`/estimate_line/quantity`,
+    `/estimate_line/hours`, `/estimate_line/unit_disbursement`), reason `VALIDATION_FAILED`,
+    without a parameter, as a figure beyond its column (#2875), nothing written; the amounts are
+    computed on the figures kept, so that no repricing changes them without an entry
+    (WF-DEV-0020, WF-INTF-0100; #3338, US-4040). A line under a task whose dates would carry its
+    consumption year out of 2000 to 2100 is refused with 422 `VALIDATION_FAILED`, `params.tasks`
+    naming the task (`createNode`, WF-DAT-0100; US-4050).
   properties:
     label:
       type: string
@@ -2261,17 +2285,23 @@ EstimateLineWrite:
       description: >-
         Required without a role; for a labour line, that of the role, computed — sent, it
         must be its own.
-    quantity: { $ref: ../common.yaml#/Decimal }
+    quantity:
+      allOf: [{ $ref: ../common.yaml#/Decimal }]
+      description: Four decimals at most; more is refused at the field (US-4040).
     resource_role_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
         Null or absent for a line of another category than labour, whose category is then required.
     hours:
       anyOf: [{ $ref: ../common.yaml#/Hours }, { type: 'null' }]
-      description: Null or absent for a line without a role, which carries no effort.
+      description: >-
+        Null or absent for a line without a role, which carries no effort. Two decimals at most;
+        more is refused at the field (US-4040).
     unit_disbursement:
       anyOf: [{ $ref: ../common.yaml#/Money }, { type: 'null' }]
-      description: Null or absent for a labour line, which carries no disbursement.
+      description: >-
+        Null or absent for a labour line, which carries no disbursement. Two decimals at most, as
+        any `Money`.
     payment_delay_days:
       anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }]
       description: >-
@@ -2302,7 +2332,11 @@ EstimateLineUpdate:
     on it that is not that of its role — the role sent in the same body, or the one
     it carries — is refused with 422 `VALIDATION_FAILED`, `fields` on `/cost_category_id`,
     reason `COMPUTED_VALUE`, like any computed value (`resource_role`, WF-DEV-0020,
-    WF-IHM-0030); its own changes nothing, as at creation (`EstimateLineWrite`).
+    WF-IHM-0030); its own changes nothing, as at creation (`EstimateLineWrite`). A figure sent
+    with more decimals than its column keeps — four for the quantity, two for the effort and the
+    unit disbursement — is refused, never rounded: 422 `VALIDATION_FAILED`, `fields` on the
+    figure (`/quantity`, `/hours`, `/unit_disbursement`), reason `VALIDATION_FAILED`, without a
+    parameter, nothing written (WF-DEV-0020; #3338, US-4040).
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     cost_category_id:
@@ -2439,7 +2473,12 @@ RemainingUpdate:
         changes, an absent figure remaining what it was; a figure the line does not accept —
         the unit disbursement of a labour line, the hours of another line — is refused with
         422, reason `FIELD_NOT_ACCEPTED` on its field, and nothing is written (WF-DEV-0020,
-        WF-RAE-0040).
+        WF-RAE-0040). A figure sent with more decimals than its column keeps — four for the
+        quantity, two for the effort and the unit disbursement — is refused, never rounded:
+        422 `VALIDATION_FAILED`, `fields` on the figure
+        (`/reestimated_amount_basis/quantity`, `/reestimated_amount_basis/hours`,
+        `/reestimated_amount_basis/unit_disbursement`), reason `VALIDATION_FAILED`, without a
+        parameter, nothing written (WF-DEV-0020; #3338, US-4040).
       properties:
         quantity: { $ref: ../common.yaml#/Decimal }
         hours:

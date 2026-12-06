@@ -139,7 +139,14 @@ ServiceUnavailable:
     `getLiveness`, which reports the maintenance (WF-ADM-0160, #604), and `getMetrics`, which
     Prometheus keeps collecting so that it sees the instance during the restore (#4226). Every
     guarded operation declares it: reading the realm keys and admitting an account wait on the
-    identity provider (`identity_provider`).
+    identity provider (`identity_provider`). A write that the database interrupted to resolve a
+    deadlock (SQLSTATE `40P01`) — two writes that each wait for what the other holds, a marking,
+    an abandonment or a designation of the reference at the same instant — is refused here too,
+    `WRITE_INTERRUPTED`, without parameter: no component is down, nothing is written, the
+    service replays nothing, and the same request, sent again, goes through; the front says to
+    try again (US-4120, #4442).
   content:
     application/problem+json:
       schema: { $ref: common.yaml#/Problem }
+      examples:
+        write_interrupted: { $ref: ../../../fixtures/api/write_interrupted.json }

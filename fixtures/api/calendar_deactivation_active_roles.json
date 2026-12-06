@@ -1,0 +1,18 @@
+{
+  "summary": "La désactivation de la semaine de quatre jours refusée : le monteur câbleur, rôle actif, la porte ; le refus le nomme par son code et son libellé, et la désactivation aboutira une fois le rôle désactivé ou passé à un autre calendrier, comme sa commande deactivate le disait d'avance ; rien n'est écrit (WF-REF-0010, WF-IHM-0090).",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {
+      "missing_condition": "calendar_without_active_role",
+      "resource_roles": [
+        {
+          "resource_role_id": "01926f3a-7c00-7000-8000-000000000454",
+          "code": "MONT-CAB",
+          "label": "Monteur câbleur"
+        }
+      ]
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-f465e023963d"
+  }
+}

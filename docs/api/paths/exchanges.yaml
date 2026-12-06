@@ -338,7 +338,14 @@
       used by an import, hence deleted (WF-DAT-0120), and an unknown structure or one of another
       revision are refused with 404 (I-03, #1789). A new line under a completed task of the main
       structure is rejected in the report, the task named, like its entry (`ImportRejection`,
-      `task_not_completed`; I-05, #1793).
+      `task_not_completed`; I-05, #1793). An estimate keeps the figures of a line at the scale of
+      their columns: a quantity read with more than four decimals, an effort or a unit
+      disbursement with more than two, is rounded to that scale, to nearest, a half going away
+      from zero, before the line is priced — neither rejected nor signalled, unlike an entry,
+      which refuses it (`EstimateLineWrite`) —, so that a second import of the same file finds
+      no line modified (WF-INTF-0100; #3338, US-4040). A current revision the import creates is
+      opened as `createRevision` opens one, the unit disbursements of its non-labour lines
+      projected when its reference year changes (WF-REV-0060; US-4060).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     requestBody:
@@ -575,7 +582,13 @@
       in no structure, is not concerned. The client sends no counter: the service keeps it, and
       compares it at the request and again at the execution, under the lock of the structure.
       An import expired or abandoned is refused by its state until the pass of the purge that
-      follows deletes it; it is then a 404, like an unknown import (§4.4.1; #4425).
+      follows deletes it; it is then a 404, like an unknown import (§4.4.1; #4425). A schedule,
+      an estimate or a remaining to commit that would date a task carrying estimate lines so
+      that the consumption year of one of them leaves 2000 to 2100, the years it is kept in, is
+      not applied: the background task fails with 422 `VALIDATION_FAILED`
+      (`BackgroundTaskRef.problem`), without `fields` — the request carries none of the dates —,
+      `params.tasks` naming the task by its lineage and its label, the lineage null for a task
+      the file creates, and nothing is written (WF-DAT-0100; US-4050, #4439).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/ImportId
