@@ -37,7 +37,7 @@ const OTHERWISE_OPENED: Readonly<Record<string, string>> = {
     "the dialog of the node of arrival is opened by the gestures of gesture-engine.tsx — the menu and the keys of a row —, not by a button of this source",
   "components/grid/completion-date.tsx":
     "the date is asked when the service refuses an entry that completes a task, not by a button",
-  "components/grid/paste-dialog.tsx": "the paste of a block is opened by Ctrl+V, not by a button",
+  "components/grid/paste-dialog.tsx": "the paste of a block is opened by Ctrl+V and by the entries of the menu of a cell, not by a button",
   "components/reference/reference-form.tsx":
     "the form is mounted by the commands of reference/commands.tsx and settings-forms.tsx, which bear aria-haspopup",
   "components/admin/user-dialogs.tsx":

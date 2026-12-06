@@ -700,7 +700,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     },
     closeRefusal: keyboard.closeRefusal,
     dismissRefusal: keyboard.dismissRefusal,
-    menu: hasCellMenu(undoable, folding.menu, screenCommands.menu, copy),
+    menu: hasCellMenu(undoable, folding.menu, screenCommands.menu, copy, paste.menu),
     foldKeys: FOLD_KEYS[foldReach],
     selection,
     handle: {
@@ -899,6 +899,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           commands={screenCommands.menu}
           rows={menuRowsOf(model, config.rowKey)}
           copy={copy}
+          paste={paste.menu}
           folding={
             folding.menu === undefined
               ? undefined

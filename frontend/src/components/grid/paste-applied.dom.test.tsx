@@ -171,6 +171,17 @@ describe("a paste applied", () => {
     expect(within(refusals()).getByText("Mise en service")).toBeVisible();
   });
 
+  it("counts once the row the preview refuses and the confirmation refuses again, on a partial plan [WF-IHM-0050-A, #5708]", async () => {
+    // The plan refuses the second row (`paste_plan_unknown_category`: two rows accepted) and the
+    // confirmation judges it again, refused once more (`paste_applied_rejudged`): the rows written
+    // are the two the plan accepted, not those less a refusal that was never among them.
+    serve({ [PREVIEW]: "paste_plan_unknown_category", [APPLY]: "paste_applied_rejudged" });
+    renderGrid();
+    await pasteAndApply(UNKNOWN);
+    expect(told()).toHaveTextContent("2 lignes ont été écrites.");
+    expect(within(refusals()).getAllByRole("listitem")).toHaveLength(1);
+  });
+
   it("refused for a structure changed since its preview offers to read it anew, the grid left as it was", async () => {
     serve({ [APPLY]: { problem: example("paste_stale") as Problem & { status: 412 } } });
     renderGrid();

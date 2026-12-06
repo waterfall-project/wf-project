@@ -3,10 +3,13 @@
 /**
  * A block of cells pasted from a spreadsheet into a grid, in two steps (WF-IHM-0050). The block
  * is read where the browser hands it, at the event `paste`, heard on the document — the browser
- * aims it at the node the caret was left in — never by `navigator.clipboard`, which asks a
- * permission —, as the tab-separated values a spreadsheet copies (`readBlock`). The cell pasted
- * on is the one that holds the focus in this grid; an entry under way holds it in its field,
- * which takes what is pasted as a field does.
+ * aims it at the node the caret was left in —, as the tab-separated values a spreadsheet copies
+ * (`readBlock`). The cell pasted on is the one that holds the focus in this grid; an entry under
+ * way holds it in its field, which takes what is pasted as a field does. The menu of a cell reads
+ * the clipboard by `navigator.clipboard` (« Coller en insérant », « Coller en remplaçant », US-3970;
+ * `MenuPaste`), which only a secure context gives and the user may refuse: the block then lands
+ * from the cell the menu opened on, in the mode the entry names; without it, or refused once, the
+ * entry says so and names Ctrl+V, which pastes all the same.
  *
  * The block lands from that cell, named by its column of the contract. The grid judges nothing of
  * it: it tells the server what it shows — its columns in their order on the screen with their
@@ -163,13 +166,12 @@ interface Landed<Row, Sort extends string, Totals> {
   readonly named: Sort;
 }
 
-/** The cell a paste landed on, among the rows shown; none when the focus holds no cell. */
+/** The cell a paste landed on, among the rows shown; none when it holds no row or no column. */
 function landedAt<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   rows: readonly Row[],
-  focused: Element | null,
+  at: CellPosition | undefined,
 ): Landed<Row, Sort, Totals> | undefined {
-  const at = positionOf(focused);
   const row = at === undefined ? undefined : rows[at.row];
   const column = at === undefined ? undefined : landing(config, at);
   // A column the contract does not name — a drawing, a mark — takes no paste.
@@ -179,16 +181,23 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
     : { at, row, column, named };
 }
 
-/** Where a block landed and the block: what a paste asks the plan of, in any mode. */
+/**
+ * A block that landed, before any question: where it landed and the block. What a paste asks the
+ * plan of, in any mode.
+ */
 type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sort, Totals> & {
   readonly block: PastedBlock;
-  /**
-   * What the grid showed when the block was pasted, kept to ask the plan again in another mode:
-   * the rows shown at that moment, not those of a later reading — a grid read anew meanwhile may
-   * have reordered or inserted rows, and an index kept would name another row than the one pasted
-   * on. None before the first question.
-   */
-  readonly shown?: PasteShown<Row, Sort>;
+};
+
+/**
+ * A block that landed and was asked once: what the grid showed when it was pasted, kept to ask the
+ * plan again in another mode — the rows shown at that moment, not those of a later reading: a grid
+ * read anew meanwhile may have reordered or inserted rows, and an index kept would name another row
+ * than the one pasted on. `row`, like `shown`, is the row of that moment, not of a later reading:
+ * the row pasted on does not change its meaning, and the target is worked out on it again.
+ */
+type Questioned<Row extends RowData, Sort extends string, Totals> = Landing<Row, Sort, Totals> & {
+  readonly shown: PasteShown<Row, Sort>;
 };
 
 /** What a grid shows, as a paste tells it the server. */
@@ -258,6 +267,23 @@ function endHidden<Row>(answered: readonly Row[] | undefined, rows: readonly Row
   return last !== undefined && !rows.includes(last);
 }
 
+/** Whether the browser gives the clipboard to a script to read: in a secure context alone. */
+function clipboardReadable(): boolean {
+  const { clipboard } = navigator as { readonly clipboard?: Clipboard };
+  return typeof clipboard?.readText === "function";
+}
+
+/** What the menu of a cell pastes: the block of the clipboard, from the cell it opened on. */
+export interface MenuPaste {
+  /** Whether the browser does not give the clipboard to the menu, which then names Ctrl+V. */
+  readonly unavailable: boolean;
+  /**
+   * Read the clipboard and ask the plan of its block, in a mode, from the cell the menu opened on,
+   * which has the focus back once the report closes; nothing is written.
+   */
+  readonly paste: (at: CellPosition, mode: PasteMode, cell: HTMLElement | undefined) => void;
+}
+
 /** What a paste works on. */
 export interface GridPasteOptions<Row extends RowData, Sort extends string, Totals> {
   readonly config: GridConfig<Row, Sort, Totals>;
@@ -311,6 +337,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const reading = useReadAnew(outcome);
   // What the last paste applied wrote and did not write, kept until the next one.
   const [applied, setApplied] = useState<PasteReport>();
+  // The menu found the clipboard refused once: it says so from then on, and names the shortcut.
+  const [refused, setRefused] = useState(false);
   // The paste an answer belongs to: one abandoned, or another started, drops the answer.
   const current = useRef(0);
   const held = useHeldCommand();
@@ -324,11 +352,11 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     setApplied(undefined);
   };
   // What the paste under way was asked from, kept to ask it again in another mode.
-  const landing = useRef<Landing<Row, Sort, Totals>>(undefined);
+  const landing = useRef<Questioned<Row, Sort, Totals>>(undefined);
   /** Ask the server the plan of a block in a mode, from a row and the first column it fills. */
   const ask = (
     asking: NonNullable<typeof paste>,
-    from: Landing<Row, Sort, Totals>,
+    from: Landing<Row, Sort, Totals> | Questioned<Row, Sort, Totals>,
     mode: PasteMode,
   ) => {
     const { row, at, column, named, block } = from;
@@ -338,7 +366,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     forget();
     const partial = narrowed === true || sorted === true || endHidden(answered, rows);
     const shown =
-      from.shown ?? pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+      "shown" in from
+        ? from.shown
+        : pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
     landing.current = { ...from, shown };
     setPasting({
       block,
@@ -369,7 +399,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const onPaste = (event: ClipboardEvent) => {
     const focused = scroller.current?.ownerDocument.activeElement ?? null;
     const within = scroller.current?.contains(focused) === true;
-    const landed = within ? landedAt(config, rows, focused) : undefined;
+    const landed = within ? landedAt(config, rows, positionOf(focused)) : undefined;
     if (paste === undefined || landed === undefined) {
       return;
     }
@@ -381,6 +411,25 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const block = readBlock(text);
     origin.current = focused instanceof HTMLElement ? focused : undefined;
     ask(paste, { ...landed, block }, openingMode());
+  };
+
+  /** « Coller en insérant » and « Coller en remplaçant »: the clipboard read, the mode named. */
+  const fromMenu = (at: CellPosition, mode: PasteMode, cell: HTMLElement | undefined) => {
+    const landed = landedAt(config, rows, at);
+    if (paste === undefined || landed === undefined || reading) {
+      return;
+    }
+    navigator.clipboard.readText().then(
+      (text) => {
+        if (text !== "") {
+          origin.current = cell;
+          ask(paste, { ...landed, block: readBlock(text) }, mode);
+        }
+      },
+      () => {
+        setRefused(true);
+      },
+    );
   };
 
   // The event is heard on the document, where the browser lets it bubble whatever node the
@@ -442,6 +491,11 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   };
 
   return {
+    /** The paste of the menu of a cell; none for a grid that takes no paste. */
+    menu:
+      paste === undefined
+        ? undefined
+        : ({ unavailable: refused || !clipboardReadable(), paste: fromMenu } satisfies MenuPaste),
     pasting,
     /** Whether the paste shown waits for another write of the grid before it may be applied. */
     waiting: (busy || reading) && pasting?.applying !== true,

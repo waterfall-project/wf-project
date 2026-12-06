@@ -48,9 +48,10 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import type { MenuCopy } from "./copy";
-import { CopyMenuItem } from "./copy-menu";
+import { ClipboardMenuItems } from "./copy-menu";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
+import type { MenuPaste } from "./paste";
 import type { RowsApplied } from "./row-choices";
 import type { RowDrag } from "./row-selection";
 
@@ -466,15 +467,22 @@ export function busyOf<Row>(commands: RowCommands<Row> | undefined, lost = false
 
 /**
  * Whether the cells of a grid have a menu, which they announce: the commands of its screen, undo
- * and redo, its folding, or the copy of its rows.
+ * and redo, its folding, or the copy and the paste of its rows.
  */
 export function hasCellMenu(
   undoable: boolean | undefined,
   folding: unknown,
   commands: MenuCommands | undefined,
   copy?: MenuCopy,
+  paste?: MenuPaste,
 ): boolean {
-  return undoable === true || folding !== undefined || commands !== undefined || copy !== undefined;
+  return (
+    undoable === true ||
+    folding !== undefined ||
+    commands !== undefined ||
+    copy !== undefined ||
+    paste !== undefined
+  );
 }
 
 /** The commands of the screen in the menu of a cell, on the cell it opened on. */
@@ -517,7 +525,8 @@ function positionFound(
 
 /**
  * Give the cells of a grid their menu — by a right click, Shift+F10 or the Menu key —, which holds
- * « Copier » first, in a grid that copies its rows (`CopyMenuItem`); the commands its screen gives
+ * « Copier » first, in a grid that copies its rows, then « Coller en insérant » and « Coller en
+ * remplaçant », in one that takes a paste (`ClipboardMenuItems`); the commands its screen gives
  * it (`MenuCommands`); undo and redo, unavailable and saying why, on the body of a grid that offers
  * them; and, in a tree grid, the folding of the row of the cell, which the keys of the folding do
  * not reach in every browser (`FoldMenuItems`). Nothing in a grid that offers none of them. The
@@ -532,6 +541,7 @@ export function CellMenu({
   rows,
   disabled,
   copy,
+  paste,
   children,
 }: {
   readonly offered: boolean | undefined;
@@ -554,6 +564,8 @@ export function CellMenu({
   readonly disabled: boolean;
   /** The copy of the rows of a grid that copies them; none for a grid that does not. */
   readonly copy?: MenuCopy | undefined;
+  /** The paste of a block from the clipboard; none for a grid that takes none. */
+  readonly paste?: MenuPaste | undefined;
   readonly children: ReactElement;
 }) {
   const t = useTranslations("grid.undo");
@@ -579,7 +591,7 @@ export function CellMenu({
   }
   const folded = useRef(false);
   const took = useRef(false);
-  if (!hasCellMenu(offered, folding, commands, copy)) {
+  if (!hasCellMenu(offered, folding, commands, copy, paste)) {
     return children;
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -629,7 +641,7 @@ export function CellMenu({
           }
         }}
       >
-        {copy === undefined ? null : <CopyMenuItem copy={copy} at={at} />}
+        <ClipboardMenuItems copy={copy} paste={paste} at={at} cell={cell} />
         {commands === undefined ? null : (
           <ScreenMenuItems
             commands={commands}
