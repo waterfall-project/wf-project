@@ -202,7 +202,7 @@ def _rework_estimates() -> list[JsonValue]:
     identifiers there.
     """
     added = {N.CABINETS_REWORK}, {N.CABINETS_REWORK_LINE}
-    identified = mockownestimate.rows(mockownestimate.designated(REWORK_IDENTIFIED))
+    identified = mockownestimate.rows(mockownestimate.designated(REWORK_IDENTIFIED, updated=False))
     first = _estimate(REFERENCE, CURRENT, _rework_entries(identified, *added, REFERENCE))
     first["removed_lineage_ids"] = [lineage_id(mockownestimate.ABANDONED)]
     rows = mockownestimate.rows(mockownestimate.own_estimate())
