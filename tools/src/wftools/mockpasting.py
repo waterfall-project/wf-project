@@ -166,7 +166,9 @@ def paste_applied_inserting() -> JsonObject:
 def paste_plan_refused_motive() -> JsonObject:
     """Return what previewPaste answers to a block whose cells of figures are not read.
 
-    The block has five columns, the amount a unit disburses last. The first row has a quantity that
+    The block is the four columns of ``mockwrites.BLOCK``; the fifth, the amount a unit disburses
+    (``unit_disbursement``), is named in ``columns`` and shows in the refusals only, its cells
+    are not given. The first row has a quantity that
     is not a number, the second an amount of three decimals: each is refused with the motive of the
     entry of a cell (`params.motive`, #5658), and the third row is written.
     """
@@ -253,8 +255,10 @@ def examples() -> dict[str, JsonObject]:
             paste_applied_inserting(),
         ),
         "paste_plan_refused_motive.json": mocktext.example(
-            "Un bloc de trois lignes et cinq colonnes (libellé, catégorie, rôle, quantité, montant "
-            "par unité), collé en remplaçant sur le libellé d'une ligne : la première ligne porte "
+            "Un bloc de trois lignes (libellé, catégorie, rôle, quantité, et une cinquième "
+            "colonne, le montant par unité, nommée dans columns et dont seules les cellules "
+            "refusées sont montrées), collé en remplaçant sur le libellé d'une ligne : la première "
+            "ligne porte "
             "une quantité qui n'est pas un nombre et la deuxième un montant de trois décimales ; "
             "chaque cellule est refusée avec son motif (params.motive), la troisième ligne serait "
             "écrite ; rien n'est encore écrit (WF-IHM-0050, #5658).",
