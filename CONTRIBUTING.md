@@ -9,6 +9,55 @@ French, the code and the contract stay in English; that split is deliberate and 
 for renegotiation file by file. Taking part means holding to the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
+## What is in this repository
+
+| Path | Contents |
+|---|---|
+| `docs/spec` | the specification: its requirements, its Word and draw.io sources, the generated Markdown projection, the tools that produce it, and the reviews that shaped it |
+| `docs/api` | the interface contract, hand-written OpenAPI, with the endpoint inventory (which gives the count) and the design decisions |
+| `docs/roadmap` | the plan: the epics in the order they are built, their stories, their design, and the rules that take an epic from its stories to delivered code |
+| `docs/dev` | the development guide, the coding rules per language, and the rules the agents follow |
+| `docs/legal` | the contributor licence agreement and the project's commitments to its community edition, in French |
+| `backend/` | one Python package: the business core, the API service and the worker |
+| `frontend/` | the Next.js application, its client generated from the contract, its end-to-end paths |
+| `tools/` | the repository tools: requirement coverage, roadmap check, source rules, lot size |
+| `fixtures/` | the numeric examples of the specification; the witness, the contract's examples that the fake back serves and `make service-witness` loads on the service (`fixtures/api`); the corpus of MS Project schedules the date computation is tested against (`fixtures/msproject`) |
+| `deploy/` | packaging: the Compose files (development, service, tests, demonstration, production), the Keycloak image and its extension, the test directory, and the Helm chart for Kubernetes |
+| `.github/workflows/` | the chain, run on every pull request |
+| `.claude/agents/` | the agents that frame an epic, deliver its lots, develop and review |
+
+**The specification is in French**, and so is most of the documentation. It is a formal
+requirements document — every requirement carries an identifier, a rationale and an observable
+acceptance criterion — and translating it would double the source of truth. The contract, the
+code, the README, this file and the README of each `docs/` directory are in English; each of those READMEs
+sits next to its French original, `README-fr.md`, which remains the reference when the two
+differ.
+
+### Where to start reading
+
+- [`docs/api/INVENTORY.md`](docs/api/INVENTORY.md) — every endpoint, and which requirement
+  it serves. The fastest way to see what the product does.
+- [`docs/api/DECISIONS.md`](docs/api/DECISIONS.md) — what the contract had to decide, and why.
+- [`docs/spec/waterfall-spec.md`](docs/spec/waterfall-spec.md) — the whole specification,
+  generated from Word so that a machine can read it.
+- [`docs/spec/revue/constats/`](docs/spec/revue/constats/) — the reviews. This is where
+  the reasoning lives: what was wrong, what replaced it, and why.
+- [`docs/roadmap/README.md`](docs/roadmap/README.md) — in what order the product is built,
+  and how work moves from an epic to reviewed code.
+- [`docs/dev/README.md`](docs/dev/README.md) — the development guide: where each piece lives
+  and which check holds each rule.
+
+## How the work is done
+
+Every requirement is closed by exactly one epic. An epic is framed — stories whose acceptance
+criteria quote the specification word for word, a design, a plan of lots — then delivered one
+lot at a time: one issue, one branch, one pull request into the epic's integration branch,
+merged only when the local review and the chain are green. The chain lints, type-checks and
+tests only what a change touches, runs coverage and end-to-end tests when a pull request is
+merged, and fails on any requirement a test cites wrongly. Agents can do the framing, the
+development, the review and the delivery; merging an epic into `main` is always a person's
+decision.
+
 ## Getting set up
 
 [`INSTALL.md`](INSTALL.md) (in French) walks a new workstation through it, from the clone to the
@@ -19,6 +68,29 @@ npm install --global pnpm         # once: it then runs the version the front pin
 make check-tools                  # tells you what is missing
 make check-all                    # every family of checks, as the chain runs them
 make check BASE=origin/epic/EP-nn # only what your change touches, before you push
+```
+
+The commands of the repository, `make` alone listing them all:
+
+```bash
+make                      # list the commands
+npm install --global pnpm # pnpm, once
+make check-tools          # tell me what is missing
+make check BASE=origin/epic/EP-nn  # the checks of what my change touches
+make check-all            # run every family of checks
+make dev                  # the front against the fake back, on http://localhost:3000
+make mock                 # the fake back alone, served from the contract's examples
+make mock-data            # regenerate the volumes and the witness readings the fake back serves
+make e2e                  # the end-to-end paths, in a browser
+make service-up           # the service platform: databases, API, worker, Keycloak, directory
+make service-install      # bootstrap the installation, and print the first administrator's link
+make service-witness      # load the witness on the bootstrapped service platform
+make e2e-service          # the end-to-end paths against the real service
+make service-down         # stop the service platform
+make requirements         # which requirements the tests cover
+make roadmap              # the roadmap confronted with the specification
+make build-doc            # regenerate the Markdown projection from Word and draw.io
+make generate-client      # regenerate the front's API client from the contract
 ```
 
 You need [uv](https://docs.astral.sh/uv/), which installs Python 3.14 for the back and the tools; a
