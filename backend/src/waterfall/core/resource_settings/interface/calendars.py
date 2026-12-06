@@ -25,7 +25,11 @@ from waterfall.core.resource_settings.interface.extensions import (
     recalculate,
 )
 from waterfall.core.resource_settings.interface.readiness import lock_reference
-from waterfall.core.resource_settings.interface.resource_roles import idle_tasks_refused
+from waterfall.core.resource_settings.interface.resource_roles import (
+    idle_tasks_refused,
+    named_roles,
+    roles_of_calendar,
+)
 from waterfall.core.resource_settings.tables import DAYS, Calendar, ResourceRole
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
@@ -127,8 +131,8 @@ class CalendarView:
     updated_by: UUID | None
     lock_version: int
     # Whether an active role of resources works to this calendar, which keeps it from being
-    # deactivated (WF-REF-0010, US-4100).
-    with_active_roles: bool = False
+    # deactivated (WF-REF-0010, US-4100). None when the reading did not look (``with_roles``).
+    with_active_roles: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -264,6 +268,9 @@ def calendar_commands(calendar: CalendarView, *, may_change: bool) -> tuple[Cale
     """
     if not may_change:
         return ()
+    if calendar.with_active_roles is None:
+        message = "the roles of the calendar were not read: read it with_roles"
+        raise ValueError(message)
     state = (
         _command(
             "deactivate",
@@ -304,19 +311,6 @@ def _with_active_roles(session: Session, calendar_ids: Collection[UUID]) -> froz
     return frozenset(found)
 
 
-def _active_roles(session: Session, calendar_id: UUID) -> list[dict[str, str]]:
-    """Name the active roles that work to a calendar, by their code (``params.resource_roles``)."""
-    rows = session.execute(
-        select(ResourceRole.id, ResourceRole.code, ResourceRole.label)
-        .where(ResourceRole.calendar_id == calendar_id, ResourceRole.is_active)
-        .order_by(ResourceRole.code, ResourceRole.id)
-    )
-    return [
-        {"resource_role_id": str(role_id), "code": code, "label": label}
-        for role_id, code, label in rows
-    ]
-
-
 def _views(
     session: Session, calendars: Sequence[Calendar], *, with_roles: bool
 ) -> list[CalendarView]:
@@ -340,7 +334,7 @@ def _views(
             updated_at=calendar.updated_at,
             updated_by=calendar.updated_by,
             lock_version=calendar.lock_version,
-            with_active_roles=calendar.id in bearing,
+            with_active_roles=calendar.id in bearing if with_roles else None,
         )
         for calendar in calendars
     ]
@@ -574,7 +568,7 @@ def _refuse_deactivation(session: Session, calendar: Calendar) -> None:
         return
     params: dict[str, object] = {"missing_condition": missing[0]}
     if missing[0] == CALENDAR_WITHOUT_ACTIVE_ROLE:
-        params["resource_roles"] = _active_roles(session, calendar.id)
+        params["resource_roles"] = named_roles(roles_of_calendar(session, calendar.id))
     raise ConflictError(STATE_FORBIDS_OPERATION, params)
 
 

@@ -28,6 +28,7 @@ from waterfall.core.resource_settings.interface import (
     CalendarWindow,
     IdleProject,
     WeeklyHours,
+    calendar_commands,
     create_calendar,
     get_duration_units,
     install_duration_units,
@@ -324,6 +325,24 @@ def test_a_deactivated_calendar_is_not_designated_and_the_default_one_answers_as
 
 
 @pytest.mark.requirement("WF-REF-0120-A")
+@pytest.mark.requirement("WF-REF-0010-A")
+def test_the_commands_of_a_calendar_read_without_its_roles_are_refused_not_guessed(
+    database: Database,
+) -> None:
+    # A view read without the roles does not know whether an active one binds the calendar: its
+    # commands would state a deactivation available that may not be.
+    calendar_id = seed(database, "Semaine de quatre jours", *FOUR_DAYS)
+    with database.transaction() as session:
+        unread = read_calendar(session, calendar_id)
+        read = read_calendar(session, calendar_id, with_roles=True)
+        assert unread.with_active_roles is None
+        assert read.with_active_roles is False
+        with pytest.raises(ValueError, match="roles of the calendar"):
+            calendar_commands(unread, may_change=True)
+        assert calendar_commands(unread, may_change=False) == ()
+        assert calendar_commands(read, may_change=True)[0].is_available
+
+
 def test_the_default_calendar_is_not_deactivated_until_another_is_designated(
     api: ContractClient, database: Database, sessions: PartSessions
 ) -> None:

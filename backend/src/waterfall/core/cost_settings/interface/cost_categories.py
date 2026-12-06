@@ -43,6 +43,7 @@ from waterfall.core.cost_settings.tables import CostCategory, CostType
 from waterfall.core.resource_settings.interface import (
     category_has_roles,
     lock_reference,
+    named_roles,
     roles_of_categories,
 )
 from waterfall.platform.database import contains, unique_violated
@@ -165,12 +166,11 @@ def role_refusal(session: Session, category_ids: Sequence[UUID], missing: str) -
     """
     params: dict[str, object] = {"missing_condition": missing}
     if missing.endswith(("_without_role", "_without_active_role")):
-        params["resource_roles"] = [
-            {"resource_role_id": str(role.resource_role_id), "code": role.code, "label": role.label}
-            for role in roles_of_categories(
+        params["resource_roles"] = named_roles(
+            roles_of_categories(
                 session, category_ids, active_only=missing.endswith("_without_active_role")
             )
-        ]
+        )
     return ConflictError(STATE_FORBIDS_OPERATION, params)
 
 

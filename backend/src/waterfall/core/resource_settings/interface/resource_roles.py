@@ -859,3 +859,24 @@ def roles_of_categories(
         roles = roles.where(ResourceRole.is_active)
     rows = session.execute(roles.order_by(ResourceRole.code, ResourceRole.id))
     return [RoleOfCategory(role_id, code, label) for role_id, code, label in rows]
+
+
+def roles_of_calendar(session: Session, calendar_id: UUID) -> list[RoleOfCategory]:
+    """Give the active roles that work to a calendar, in the order of code.
+
+    Those a refused deactivation of the calendar names (WF-REF-0010, US-4100).
+    """
+    rows = session.execute(
+        select(ResourceRole.id, ResourceRole.code, ResourceRole.label)
+        .where(ResourceRole.calendar_id == calendar_id, ResourceRole.is_active)
+        .order_by(ResourceRole.code, ResourceRole.id)
+    )
+    return [RoleOfCategory(role_id, code, label) for role_id, code, label in rows]
+
+
+def named_roles(roles: Sequence[RoleOfCategory]) -> list[dict[str, str]]:
+    """Name the roles of a refusal as its ``params.resource_roles`` give them (WF-IHM-0090)."""
+    return [
+        {"resource_role_id": str(role.resource_role_id), "code": role.code, "label": role.label}
+        for role in roles
+    ]
