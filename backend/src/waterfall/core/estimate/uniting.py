@@ -139,6 +139,9 @@ def named_alone[K](union: Union[K]) -> None:
     The read of a differential (``listNodes``) keeps the values of ``NodeChange`` and never says
     ``other`` (EP-27; #5761): a node that differs by values no change names alone stays modified,
     its changes empty, as a summary modified by its content.
+
+    That node stays ``modified`` with ``changes`` empty (#5794): ``named_alone`` and
+    ``mockdiff.marked`` will move together once #5794 is decided.
     """
     for node_id, changes in union.changes.items():
         if OTHER in changes:

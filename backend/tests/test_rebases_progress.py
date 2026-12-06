@@ -10,11 +10,13 @@ estimate of a risk, the same update (US-3150/L1b). Every answer is checked again
 (``ContractClient``).
 """
 
+from datetime import date
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from amendments_support import OutOfDate, node_labelled, on, opened_amendment
 from estimate_support import Costing, costing
+from indicators_support import zeroed
 from projects_support import Scene, put_in_state
 from projects_support import scene as make_scene
 from rebases_support import designations, rebased, state_of
@@ -31,6 +33,7 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 STARTED_ON = "2026-06-03"
+COMPLETED_ON = "2026-06-20"
 
 
 @pytest.fixture
@@ -88,6 +91,41 @@ def test_an_amendment_updated_reads_started_and_unchanged_a_task_the_project_sta
     assert answer.status_code == 200, answer.text
     assert study(amendment) == ("unchanged", "started", STARTED_ON)
     assert designations(amendment) == {}
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-3150")
+def test_a_task_the_project_lengthens_and_completes_is_written_once_by_the_update(
+    api: ContractClient, project: Costed
+) -> None:
+    # The columns the main structure changes and the state it gives overlap on one task
+    # (``plan.carried`` and ``plan.progressed``): the update carries its dates and its state, and
+    # writes the task once — its lock version is revised once.
+    structure_id = opened_amendment(api, project)
+    amendment = on(project.tree, structure_id)
+    main = project.tree
+    main.changed(node_labelled(main, STUDY), duration={"value": "20", "unit": "d"})
+    started(project)
+    zeroed(main, node_labelled(main, "Plans"), date.fromisoformat(COMPLETED_ON))
+    done = node_labelled(main, STUDY)["task"]
+    assert (done["progress"], done["started_on"], done["completed_on"]) == (
+        "completed",
+        STARTED_ON,
+        COMPLETED_ON,
+    )
+    before = node_labelled(amendment, STUDY)
+    answer = rebased(api, OutOfDate(project, structure_id, amendment))
+    assert answer.status_code == 200, answer.text
+    mine, theirs = node_labelled(amendment, STUDY), node_labelled(main, STUDY)
+    assert mine["difference"] == "unchanged"
+    assert (mine["task"]["progress"], mine["task"]["started_on"]) == ("completed", STARTED_ON)
+    assert mine["task"]["completed_on"] == COMPLETED_ON
+    assert mine["task"]["duration"] == theirs["task"]["duration"] != before["task"]["duration"]
+    assert (mine["task"]["start"], mine["task"]["finish"]) == (
+        theirs["task"]["start"],
+        theirs["task"]["finish"],
+    )
+    assert mine["lock_version"] == before["lock_version"] + 1
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")
