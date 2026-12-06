@@ -274,7 +274,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
-  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3160, WF-RIS-0040-A]", () => {
+  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3140, US-3160, WF-RIS-0040-A]", () => {
     // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn at the foot of
     // the axis, the lower bound of the lowest level, its negative share under the first bound.
     const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
@@ -306,7 +306,7 @@ describe("the risk matrix as a bubble chart", () => {
     }
   });
 
-  it("does not take a share written « -0.0000 » for an opportunity [US-3160, WF-RIS-0040-A]", () => {
+  it("does not take a share written « -0.0000 » for an opportunity [US-3140, US-3160, WF-RIS-0040-A]", () => {
     const base = example("risk_matrix_opportunity") as RiskMatrix;
     const nought: RiskMatrix = {
       ...base,

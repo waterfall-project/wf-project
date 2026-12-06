@@ -7,7 +7,6 @@ import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { abandonOwnTask, addOwnTask, identifyRisk } from "./risk-seed";
-import { withinBox } from "./scroll";
 import { API } from "./service/realm";
 
 // The risk prepared as a differential (EP-30, US-3150): the whole path of the definition of fini
@@ -221,10 +220,18 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
     const bubble = figure.getByRole("img", { name: /^Chantier raccourci, zone / });
     await expect(bubble).toHaveCount(1);
-    // Its position: the mark takes the ordinate the series is drawn at, the foot of the axis, so it
-    // lies within the box of the drawing, at the lowest level of severity (US-3140).
+    // Its position, read in the page without the canvas: the mark is the centre of the bubble, and
+    // the plot of the drawing ends 44 px above its box (its `grid.bottom`), where the lowest level
+    // of severity starts. The raw negative share would put the mark below that foot (#5842).
     await expect(drawing).toBeVisible();
-    await expect.poll(() => withinBox(drawing, bubble)).toBe(true);
+    await expect
+      .poll(async () => {
+        const [plot, mark] = await Promise.all([drawing.boundingBox(), bubble.boundingBox()]);
+        return plot === null || mark === null
+          ? undefined
+          : Math.abs(mark.y + mark.height / 2 - (plot.y + plot.height - 44)) <= 1;
+      })
+      .toBe(true);
   } finally {
     await calls.dispose();
   }
