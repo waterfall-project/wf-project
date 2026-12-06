@@ -61,7 +61,7 @@ const [LABOUR, RECABLING] = [4, 6];
 // (678) is no longer such a task here: it ranks after two siblings the page does not hold (the
 // rule of `_insert`, #5761), and the grid offers a move only where the rows shown hold the
 // neighbour it rests on.
-const [PREVIOUS_ROOT, REWORK] = [0, 2];
+const [PREVIOUS_ROOT, SECOND_ROOT] = [0, 2];
 // The rework the update takes back, a task of one line, which is deleted without a question.
 const TAKEN_BACK = 5;
 // A task that holds lines, which one is inserted under, and a node the update left none of.
@@ -69,7 +69,8 @@ const PREVIOUS_TASK = 3;
 const UNKNOWN = "01926f3a-7c00-7000-8000-00000000dead";
 const read = example("nodes_risk_estimate") as NodeList;
 // The rows as the page read them before the update: those the gestures touch, at a counter it
-// moved.
+// moved. `BEFORE` holds only for the rows from `LABOUR` on: the rows above, the second root task
+// among them, are not at the counter of before.
 const BEFORE = 0;
 const estimate: NodeList = {
   ...read,
@@ -188,13 +189,20 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     const client = fakeClient({ ...UPDATE, [MOVE]: "nodes_moved" });
     server.client = client;
     render(estimateGrid());
-    await choose(REWORK, "Monter");
+    await choose(SECOND_ROOT, "Monter");
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES, MOVE]);
     });
+    // "Monter" moves the sibling just above the task to after it (`byRank`, `up`): the task
+    // passes before it, under the same parent.
+    const [previous, task] = [read.items[PREVIOUS_ROOT], read.items[SECOND_ROOT]];
     expect(client.calls[3]?.body).toMatchObject({
       lock_version: UPDATED,
+      node_ids: [previous?.node_id],
+      parent_id: task?.parent_id,
+      after_node_id: task?.node_id,
     });
+    expect(task?.parent_id).toBeNull();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });
 
@@ -202,7 +210,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     const client = fakeClient({ ...UPDATE, [CREATE]: { example: "node_created", status: 201 } });
     server.client = client;
     render(estimateGrid());
-    await choose(REWORK, "Insérer au-dessous");
+    await choose(SECOND_ROOT, "Insérer au-dessous");
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Libellé" }), {
       target: { value: "Essais" },
@@ -352,7 +360,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
       expect(client.calls.map((call) => call.route)).toContain(LINE);
     });
     // The entry is on its way, unanswered: the grid is busy, and the gesture is not offered.
-    const menu = await openMenu(REWORK);
+    const menu = await openMenu(SECOND_ROOT);
     const deletion = within(menu).getByRole("menuitem", { name: "Supprimer" });
     expect(deletion).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(deletion);
@@ -453,7 +461,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
         />,
       ),
     );
-    await choose(REWORK, "Indenter");
+    await choose(SECOND_ROOT, "Indenter");
     expect(await screen.findByText(/cet élément n’existe pas/)).toBeVisible();
     // The update was written and the nodes read again; nothing was moved onto the anchor gone.
     expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES]);
@@ -461,8 +469,8 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
 
   it.each([
     ["Supprimer", TAKEN_BACK],
-    ["Monter", REWORK],
-    ["Indenter", REWORK],
+    ["Monter", SECOND_ROOT],
+    ["Indenter", SECOND_ROOT],
   ])(
     "writes nothing and tells the node gone when the update removed it: %s [US-3140] [WF-RIS-0070-A]",
     async (gesture, row) => {
