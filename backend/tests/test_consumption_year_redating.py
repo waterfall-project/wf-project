@@ -146,7 +146,7 @@ def test_a_default_calendar_designated_that_carries_a_line_into_2101_is_refused_
 ) -> None:
     # La désignation n'envoie que son compteur : aucun champ ne porte le changement.
     api, stage = tree.api, tree.stage
-    task = task_with_a_line(tree, lines, costs, LAST_FRIDAY)
+    task_with_a_line(tree, lines, costs, LAST_FRIDAY)
     before = kept(tree)
     headers = changing(stage, realm)
     former = default_of(api, headers)
