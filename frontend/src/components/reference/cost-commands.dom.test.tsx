@@ -10,7 +10,6 @@ import { example, held, type Problem } from "@/test/fixtures";
 import { heldLink } from "@/test/held-link";
 
 import type { CostCategory, CostType } from "./cost-grids";
-
 import {
   CATEGORY,
   CATEGORY_ACTIVATION,
@@ -29,16 +28,16 @@ import {
   TYPES,
   types,
   writes,
-} from "./cost-lists-kit";
-import { address, refresh, router } from "./cost-lists-state";
+} from "@/test/cost-lists-kit";
+import { address, refresh, router } from "@/test/cost-lists-state";
 
 vi.mock("@/api/server", async () => {
-  const { server } = await import("./cost-lists-state");
+  const { server } = await import("@/test/cost-lists-state");
   return { serverClient: () => server.client };
 });
-vi.mock("next/cache", async () => ({ refresh: (await import("./cost-lists-state")).refresh }));
+vi.mock("next/cache", async () => ({ refresh: (await import("@/test/cost-lists-state")).refresh }));
 vi.mock("next/navigation", async (original) => {
-  const { address, router } = await import("./cost-lists-state");
+  const { address, router } = await import("@/test/cost-lists-state");
   return {
     ...(await original<typeof import("next/navigation")>()),
     useRouter: () => router,

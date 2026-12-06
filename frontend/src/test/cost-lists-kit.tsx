@@ -16,11 +16,10 @@ import {
   type FakeTiming,
 } from "@/test/fixtures";
 import { found } from "@/test/example-rows";
-
-import type { CostCategory, CostType } from "./cost-grids";
-import { type NatureChoice, natureChoice } from "./cost-kinds";
-import { CostCategoryList, CostTypeList } from "./cost-lists";
-import { address, refresh, router, server } from "./cost-lists-state";
+import type { CostCategory, CostType } from "@/components/reference/cost-grids";
+import { type NatureChoice, natureChoice } from "@/components/reference/cost-kinds";
+import { CostCategoryList, CostTypeList } from "@/components/reference/cost-lists";
+import { address, refresh, router, server } from "@/test/cost-lists-state";
 
 // What the tests of the lists of natures and categories share: the server of Next as far as they
 // need it (the fake back, the page rendered again once an object is created, the address they read

@@ -22,16 +22,16 @@ import {
   TYPE_ACTIVATION,
   types,
   writes,
-} from "./cost-lists-kit";
-import { refresh } from "./cost-lists-state";
+} from "@/test/cost-lists-kit";
+import { refresh } from "@/test/cost-lists-state";
 
 vi.mock("@/api/server", async () => {
-  const { server } = await import("./cost-lists-state");
+  const { server } = await import("@/test/cost-lists-state");
   return { serverClient: () => server.client };
 });
-vi.mock("next/cache", async () => ({ refresh: (await import("./cost-lists-state")).refresh }));
+vi.mock("next/cache", async () => ({ refresh: (await import("@/test/cost-lists-state")).refresh }));
 vi.mock("next/navigation", async (original) => {
-  const { address, router } = await import("./cost-lists-state");
+  const { address, router } = await import("@/test/cost-lists-state");
   return {
     ...(await original<typeof import("next/navigation")>()),
     useRouter: () => router,
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(restore);
 
-describe("the deactivation of a nature or a category", () => {
+describe("the activation of a nature or a category", () => {
   it("presents the deactivation of a nature one of whose categories an active role carries unavailable, with its condition [WF-REF-0010-A]", async () => {
     const client = serve();
     render(natures());
