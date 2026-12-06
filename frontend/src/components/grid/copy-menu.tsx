@@ -32,11 +32,13 @@ import type { MenuPaste } from "./paste";
 const PASTE_KEYS = "Control+V Meta+V";
 
 /** The two pastes of the menu, each with the name of its entry and its tooltip. */
-const PASTES: readonly { readonly mode: PasteMode; readonly name: "pasteInsert" | "pasteReplace" }[] =
-  [
-    { mode: "insert", name: "pasteInsert" },
-    { mode: "replace", name: "pasteReplace" },
-  ];
+const PASTES: readonly {
+  readonly mode: PasteMode;
+  readonly name: "pasteInsert" | "pasteReplace";
+}[] = [
+  { mode: "insert", name: "pasteInsert" },
+  { mode: "replace", name: "pasteReplace" },
+];
 
 /**
  * Render « Copier » and the two pastes for the row of the cell the menu opened on, then a

@@ -6,10 +6,10 @@
  * aims it at the node the caret was left in —, as the tab-separated values a spreadsheet copies
  * (`readBlock`). The cell pasted on is the one that holds the focus in this grid; an entry under
  * way holds it in its field, which takes what is pasted as a field does. The menu of a cell reads
- * the clipboard by `navigator.clipboard` (« Coller en insérant », « Coller en remplaçant », US-3970;
- * `MenuPaste`), which only a secure context gives and the user may refuse: the block then lands
- * from the cell the menu opened on, in the mode the entry names; without it, or refused once, the
- * entry says so and names Ctrl+V, which pastes all the same.
+ * the clipboard by `navigator.clipboard` (« Coller en insérant », « Coller en remplaçant »,
+ * US-3970; `MenuPaste`), which only a secure context gives and the user may refuse: the block
+ * then lands from the cell the menu opened on, in the mode the entry names; without it, or
+ * refused once, the entry says so and names Ctrl+V, which pastes all the same.
  *
  * The block lands from that cell, named by its column of the contract. The grid judges nothing of
  * it: it tells the server what it shows — its columns in their order on the screen with their
