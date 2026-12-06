@@ -42,6 +42,16 @@ const RELANCE = row("Relance du fournisseur");
 const TRANSPORT = row("Transport exceptionnel");
 const MILESTONE = row("Réception usine");
 
+const risks = example("nodes_risk_estimate") as NodeList;
+/** The task of `nodes_risk_estimate` with a label. */
+function riskTask(label: string) {
+  const found = risks.items.find((node) => node.task?.label === label);
+  if (found === undefined) {
+    throw new Error(`no task ${label}`);
+  }
+  return found;
+}
+
 const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
 // What a line is created from, read from the examples of the contract: a category of expense, a
 // role and the category of labour that role belongs to.
@@ -82,6 +92,19 @@ function offered(patch: Partial<StructureGestures> = {}): StructureGestures {
 const PRESSED = { key: "Insert", ctrlKey: false, altKey: false, shiftKey: false };
 
 describe("the gestures a row takes", () => {
+  it("refuses « Monter » and « Indenter » on a task whose previous sibling the page does not show, and offers them where it does [US-3150] (#5820)", () => {
+    // `nodes_risk_estimate` is a page: the task "Reprise du câblage des armoires" is the fourth
+    // child of "Poste de commande", the three before it are not listed; "Poste de commande" has
+    // "Études" just above it.
+    const scope = offered({ rows: risks.items });
+    const unseen = riskTask("Reprise du câblage des armoires");
+    const seen = riskTask("Poste de commande");
+    expect(gesturesOn(unseen, scope)).not.toContain("up");
+    expect(gesturesOn(unseen, scope)).not.toContain("indent");
+    expect(gesturesOn(seen, scope)).toContain("up");
+    expect(gesturesOn(seen, scope)).toContain("indent");
+  });
+
   it("gives a task a task below, a sub-task, a line and its deletion, a summary no line", () => {
     expect(gesturesOn(LEAF, offered())).toEqual([
       "below",

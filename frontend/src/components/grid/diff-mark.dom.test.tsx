@@ -155,6 +155,40 @@ describe("the grid of an own estimate a marking pruned [US-3140] [WF-RIS-0030-A]
   });
 });
 
+// The own estimate of a risk (`nodes_risk_estimate`): two tasks modified by values `NodeChange`
+// does not name, "Installation sur site" and "Mise en service", are `modified` with no change.
+const ownEstimate = example("nodes_risk_estimate") as NodeList;
+
+describe("the mark of a node modified by values the changes do not name", () => {
+  it("writes M for a node modified whose changes are empty, as for one that names its changes [US-3150] [WF-REV-0080-A]", () => {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <EstimateGrid
+          nodes={ownEstimate}
+          structure={{ ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000209" }}
+          structureVersion={1}
+          reference={estimateReference()}
+          editable={false}
+          tasksEditable={false}
+          query={NO_QUERY}
+          filters={{}}
+          preferences={undefined}
+          differential
+        />
+      </NextIntlClientProvider>,
+    );
+    const bare = ownEstimate.items
+      .map((node, row) => ({ node, row }))
+      .filter(({ node }) => node.difference === "modified" && node.changes?.length === 0);
+    expect(bare.map(({ node }) => node.task?.label)).toEqual(
+      expect.arrayContaining(["Installation sur site", "Mise en service"]),
+    );
+    for (const { row } of bare) {
+      expect(cell(row, "diff_mark").textContent).toBe("MModifié");
+    }
+  });
+});
+
 describe("the mark of a difference", () => {
   it("writes + for a node added, - for a node removed and M for a node modified, in a column at the start of the grid", async () => {
     const { container } = render(estimate(true));
