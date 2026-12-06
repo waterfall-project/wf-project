@@ -161,7 +161,10 @@ describe("« Coller en insérant » and « Coller en remplaçant » in the menu 
       expect(read).toHaveBeenCalledTimes(1);
     });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    // The live regions of the grid are always there: none of them has a word to say.
+    for (const region of screen.queryAllByRole("status")) {
+      expect(region).toBeEmptyDOMElement();
+    }
     expect(screen.queryByRole("alert")).toBeNull();
     expect(client.calls.some((call) => call.route === PREVIEW || call.route === APPLY)).toBe(false);
   });
