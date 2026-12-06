@@ -13121,9 +13121,9 @@ nomme pas est `modified`, `changes` vide — l'option (b) aurait caché un vrai 
 seulement » et fait diverger la lecture de `compareRevisions`, qui dit ce nœud `modified` avec
 `other`. Le faux back le marque ainsi (`mockdiff.marked`), et `nodes_risk_estimate` porte la mise en
 service (665), que le devis propre fait suivre la reprise, et l'installation sur site (661) au-dessus
-d'elle. Le faux back range aussi les `predecessors` d'un nœud par la ligne de la tâche qu'ils
+d'elle. Le faux back range aussi, partout où il en rend (`mockcore.in_plan_order`), les `predecessors` d'un nœud par la ligne de la tâche qu'ils
 nomment, comme le service, et `Node.predecessors` dit cet ordre (#5786) : ce n'est plus un écart,
-et 665 est comparé à l'ordre près. Et le faux back range la tâche que le
+et 665 est comparé, son ordre compris. Et le faux back range la tâche que le
 devis propre ajoute comme la mise à jour : ce que la principale a reçu depuis la saisie (la
 réception usine, le retard de 752 fusionné par sa survenance) entre après la sœur qui le précède
 dans la principale, donc avant elle (#5761). `risk_occurrence_report` est le compte rendu de la

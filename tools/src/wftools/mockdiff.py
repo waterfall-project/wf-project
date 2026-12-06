@@ -284,14 +284,13 @@ def base_and_deltas(
     now, then = _values(row, ids, same), _values(was, ids, same)
     base = {name: then.get(name) for name in names}
     if "predecessors" in base:
-        base["predecessors"] = [
-            {
-                **link,
-                "predecessor_node_id": (named := _same(link["predecessor_node_id"], same)),
-                "predecessor_row_number": rows[cast("str", named)],
-            }
-            for link in cast("list[JsonObject]", was.node.get("predecessors") or [])
-        ]
+        base["predecessors"] = mockcore.in_plan_order(
+            [
+                {**link, "predecessor_node_id": _same(link["predecessor_node_id"], same)}
+                for link in cast("list[JsonObject]", was.node.get("predecessors") or [])
+            ],
+            rows.get,
+        )
     deltas = {
         name: _delta(name, now.get(name), then.get(name))
         for name in names
@@ -387,16 +386,9 @@ def marked(
         node["row_number"] = rows[number]
         node["level"] = level
         if "predecessors" in node:
-            # In the order of the plan, by the row of the task each names, as the service ranges
-            # them (``Node.predecessors``, #5786).
-            links: list[tuple[int, JsonObject]] = [
-                (rendered[cast("str", link["predecessor_node_id"])], link)
-                for link in cast("list[JsonObject]", node["predecessors"])
-            ]
-            node["predecessors"] = [
-                {**link, "predecessor_row_number": row}
-                for row, link in sorted(links, key=lambda each: each[0])
-            ]
+            node["predecessors"] = mockcore.in_plan_order(
+                cast("list[JsonObject]", node["predecessors"]), rendered.get
+            )
         if marks[number] == REMOVED:
             node["editable_fields"] = []
         node["difference"] = marks[number]

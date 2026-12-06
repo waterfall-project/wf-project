@@ -220,8 +220,8 @@ def occurrence_marks(
     sum, so that the step of the project is the sum of the steps of the subprojects. An
     occurrence written without that detail gives a step to the project alone, the amount written
     with it; the project keeps a step of nought when the lineages net to nothing, and when a
-    lineage of the detail has no line of reference (a task the reference withdrew since the
-    occurrence), which no scope carries.
+    lineage of the detail has no line of reference — a task the reference withdrew since the
+    occurrence: no scope carries such a lineage.
     """
     held = tuple(budgeted)
     marks: list[OccurrenceMark] = []
