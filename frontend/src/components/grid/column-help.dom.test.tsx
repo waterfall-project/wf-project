@@ -66,6 +66,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The tooltip that says the help of a header, among those its focus opens (the mark Σ has one). */
+async function helpTooltip(said: string | RegExp): Promise<HTMLElement> {
+  return waitFor(() => {
+    const found = screen
+      .getAllByRole("tooltip")
+      .find((tip) =>
+        typeof said === "string" ? tip.textContent === said : said.test(tip.textContent),
+      );
+    if (found === undefined) {
+      throw new Error("no tooltip says it");
+    }
+    return found;
+  });
+}
+
 describe("the tooltip of the header of a column", () => {
   it("gives a column its definition of the catalogue [WF-IHM-0140-A]", async () => {
     renderGrid();
@@ -80,9 +95,10 @@ describe("the tooltip of the header of a column", () => {
     renderGrid("en");
     const header = screen.getByRole("columnheader", { name: /Amount \(reference year\)/ });
     header.focus();
-    const tooltip = await screen.findByRole("tooltip");
+    const tooltip = await helpTooltip(CATALOGUES.en.columns.estimate.referenceAmount.help);
     expect(tooltip).toHaveTextContent(CATALOGUES.en.columns.estimate.referenceAmount.help);
-    await userEvent.keyboard("{Escape}");
+    // The mark Σ of the header opens its own tooltip on the same focus: one Escape each.
+    await userEvent.keyboard("{Escape}{Escape}");
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(header).toHaveFocus();
   });
@@ -104,7 +120,7 @@ describe("the tooltip of the header of a column", () => {
     const { unmount } = renderGrid("en", { referenceYear: 2027, rate: "0.025" });
     const header = screen.getByRole("columnheader", { name: /Re-estimated amount/ });
     header.focus();
-    const tooltip = await screen.findByRole("tooltip");
+    const tooltip = await helpTooltip(/reference year \(2027\)/);
     expect(tooltip).toHaveTextContent(/reference year \(2027\)/);
     expect(tooltip).toHaveTextContent(/inflation rate of the revision \(2\.5% a year\)/);
     unmount();

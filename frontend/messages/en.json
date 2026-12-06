@@ -636,6 +636,8 @@
       "dismissed": "Dismissed risks",
       "total": "General total"
     },
+    "pane": "Register pane",
+    "opportunity": "Opportunity",
     "trend": {
       "up": "Up: the risk weighs more than at the last marked revision",
       "down": "Down: the risk weighs less than at the last marked revision",
@@ -664,6 +666,7 @@
       "file": "risk-matrix",
       "probability": "Probability",
       "severity": "Severity, as a share of the base of the project",
+      "below": "Less than {upper}",
       "between": "{lower} to under {upper}",
       "from": "{lower} and over",
       "tooltip": {
@@ -1180,6 +1183,8 @@
       "afterStep": "{series}, after the step",
       "steps": "Steps of the reference budget",
       "cause": "Cause",
+      "earnedSteps": "Steps of the earned value",
+      "occurrenceOf": "Occurrence of the risk “{risk}”",
       "stepAmount": "Amount of the step",
       "cashOut": "Cash-out by month",
       "month": "Month",
@@ -2366,6 +2371,7 @@
     "modifyHint": "The severity and the provision are computed from the own estimate and the probability: they are not entered. The probability changes by a review alone.",
     "probability": "Probability (%)",
     "task": "Task of the provision",
+    "taskNote": "It now only names where the provision weighs: its work package and its dates; the occurrence places nothing on it.",
     "firstTask": "First task of the first level",
     "saved": "Risk “{name}” modified.",
     "review": "Review",
@@ -2403,6 +2409,7 @@
     "earnedRemoved": "Earned value withdrawn: {amount}",
     "provision": "The line of provision of the risk is withdrawn from the remaining to commit: {amount} of provision less.",
     "refusals": "{count, plural, one {# reason refuses the occurrence} other {# reasons refuse the occurrence}}",
+    "unavailable": "If the project has no revision in progress, the report is read on a copy that the server does not complete in time: open a revision, recompose the own estimate of the risk in it, then ask for the report again.",
     "reread": "Read the report again"
   },
   "projectForm": {

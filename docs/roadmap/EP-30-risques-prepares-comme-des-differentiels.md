@@ -401,6 +401,33 @@ US-3150/L1b #5770, opus, qu'US-3150/L2 attend) :
 - #4859 — le gain du chargement du gabarit n'est pas démontré (137 à 180 s sous charge, pour 129 s
   avant) : US-3150/L2 le mesure au calme et ramène les délais à la mesure, ou rouvre le constat.
 
+Le second relevé du 2026-12-06 (constats d'US-3070/L6, d'US-3120 et d'US-3140/L3), tranché par
+l'auteur le même jour (un lot ajouté, US-3120b #5776, sonnet, qu'US-3150/L2 attend) :
+
+- #5751 — d'abord l'option (a), l'écart assumé ; le test d'US-3120b #5776 a montré que la marche
+  du projet ne valait plus le saut de sa série après un changement de référence (500 pour 550) :
+  le lot corrige `occurrence_marks`, le projet lisant sa marche au budgété courant, par lignée
+  (« Les indicateurs »), et ajoute les deux tests ;
+- #5772 — option (1) : un parcours de bout en bout contre le service seul prépare une opportunité
+  et la lit au registre, dans la matrice et dans le nuage de points : US-3150/L2 #4617 ;
+- #5747 — `_lines_of` et `_line_criteria` écrivent deux fois les mêmes critères : reporté → EP-40,
+  avec #5714 qui touche déjà `lines.py` ;
+- #5773 — quatre mineurs du front : le premier est sans suite (le contrat ne borne pas
+  `RiskMatrix.points`, une opportunité comptée dans une cellule y est toujours) ; les trois autres
+  (Échap de deux infobulles, largeurs du registre, description d'`inProgress`) sont reportés →
+  EP-42, aucun lot restant ne touchant ces composants.
+
+Deux questions de livreurs, tranchées par l'auteur le 2026-12-06 après leur exécution, qui
+corrigent les décisions du matin sur #5761 :
+
+- la place de 678 — le chargeur n'est pas en cause : la mise à jour range ce que la principale
+  ajoute (656, 641) après la sœur qui le précède dans la principale, donc avant 678. Le faux back
+  applique cette règle et l'exemple se régénère ; la règle ne change pas ;
+- `changes` — le contrat interdit `other` à la lecture d'un différentiel (`NodeChange`, EP-27) :
+  le service se corrige, le faux back ne gagne pas ce cas ;
+- #5785 (`tracking` rendu sur les tâches d'un devis propre) et #5786 (l'ordre de `predecessors`
+  du faux back) : US-3150/L1b, si le contrat les confirme et en une cinquantaine de lignes chacun.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
@@ -877,6 +904,14 @@ dans l'un, +100 dans l'autre et +400 dans le projet, et le saut de chaque série
 par un autre moyen, ou par une autre survenance, n'y entre pas. L'empreinte du cache lit déjà le
 compteur des structures de la révision,
 bases exclues, et ceux des risques.
+
+Au projet comme dans un périmètre étroit, la marche se lit du détail par lignée, au budgété courant
+des lignes de référence (#5751, décision de l'auteur du 2026-12-06 corrigée après l'exécution
+d'US-3120b) : le montant écrit à la survenance (`occurrence_earned_value`) ne sert de marche qu'à
+une évaluation sans détail. Après une révision de référence qui change le budgété d'une ligne d'une
+tâche que la survenance a terminée ou rouverte, chaque marche reste égale au saut de sa série, et
+la somme des marches des sous-projets à celle du projet. Sur un net nul, le projet garde une marche
+de 0,00 (#4630). Écarté : assumer un écart entre la marche du projet et le saut de sa série.
 
 ### Le chargeur du témoin
 
@@ -1598,7 +1633,7 @@ d'une opportunité (US-3140).
 
 ## US-3140 — Les écrans des risques : le devis propre sur le projet, sa mise à jour, la survenance, l'opportunité
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune en propre — WF-IHM-0020, dont le texte ne change pas, reste close par EP-08
 - **opérations** : celles des US-3070 à US-3130, par le client engendré
 - **issue** : #4582

@@ -262,16 +262,18 @@ function RisksBlock({
   /** The filters, in the bar of the grid, or above the sentence that stands for it. */
   readonly panel: ReactNode;
 }) {
+  const t = useTranslations("risks");
+  const pane = "flex min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1";
   if (risks.kind === "refused") {
     return (
-      <>
+      <section aria-label={t("pane")} className={pane}>
         {panel}
         <FiltersRefused />
-      </>
+      </section>
     );
   }
   return (
-    <>
+    <section aria-label={t("pane")} className={pane}>
       <RisksGrid
         risks={risks}
         query={query}
@@ -288,7 +290,7 @@ function RisksBlock({
         page={risks.page}
         shown={risks.items.length}
       />
-    </>
+    </section>
   );
 }
 
@@ -480,20 +482,18 @@ export default async function RisksPage({
         <div
           className={`flex flex-col gap-4 lg:flex-1 lg:flex-row ${detail === undefined ? "lg:min-h-0" : "lg:min-h-96"}`}
         >
-          <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1">
-            <RisksBlock
-              risks={risks}
-              query={query}
-              preferences={preferences}
-              originGrid={occurredGrid}
-              states={states}
-              filters={filters}
-              lastMarkedOn={marked}
-              panel={
-                <RiskFilterPanel states={states} filters={filters} fields={refusedFields(risks)} />
-              }
-            />
-          </div>
+          <RisksBlock
+            risks={risks}
+            query={query}
+            preferences={preferences}
+            originGrid={occurredGrid}
+            states={states}
+            filters={filters}
+            lastMarkedOn={marked}
+            panel={
+              <RiskFilterPanel states={states} filters={filters} fields={refusedFields(risks)} />
+            }
+          />
           {detail === undefined ? null : (
             <aside className="flex shrink-0 flex-col gap-4 lg:w-96 lg:overflow-y-auto">
               <RiskDetail
@@ -502,6 +502,7 @@ export default async function RisksPage({
                 revisionId={at.revision.revisionId}
                 options={choices}
                 estimate={estimate}
+                inProgress={read.revision?.status === "draft"}
               />
             </aside>
           )}

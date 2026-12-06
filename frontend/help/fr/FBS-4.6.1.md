@@ -24,6 +24,8 @@ La gravité, la provision et le coût à la survenance sont calculés, colonnes 
 
 La tendance compare le risque identifié à ce qu’il était dans la révision marquée qui précède celle qui est lue : le produit de sa gravité, signée, par sa probabilité, aujourd’hui et alors. Une flèche rouge qui monte dit un risque en hausse, une flèche verte qui descend un risque en baisse, le signe égal un risque stable, une étincelle un risque nouveau — déclaré depuis, ou écarté alors et de nouveau identifié ; la forme se lit sans la couleur, et le survol donne le nom. Une opportunité suit la même règle : de −30 à −45, elle est en baisse. Un risque survenu ou écarté n’a pas de tendance, ni aucun risque tant qu’aucune révision n’a été marquée avant celle qui est lue. La tendance d’une révision marquée ne change plus ; celle de la révision en cours suit chaque saisie, mise à jour et réexamen. Le serveur la calcule, la filtre et la trie.
 
+Une gravité négative est une **opportunité** : sa survenance ferait une économie. Le registre la présente avec sa gravité négative, une provision nulle et la mention « Opportunité » à côté du libellé ; la matrice la compte au plus bas niveau de gravité, dit « moins de » sa borne haute. Les bornes de la gravité acceptent un minimum ou un maximum négatif, qui retient les opportunités.
+
 ## Les gestes au clavier
 
 - Le registre est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne.

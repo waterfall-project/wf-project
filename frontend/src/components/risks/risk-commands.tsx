@@ -170,6 +170,7 @@ export function RiskCommands({
   risk,
   options,
   estimate,
+  inProgress,
 }: {
   readonly projectId: string;
   readonly revisionId: string;
@@ -180,6 +181,11 @@ export function RiskCommands({
   readonly options: ProvisionOptions | undefined;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
+  /**
+   * Whether a revision is in progress: the revision shown is the draft one. The note on a report
+   * that could not be read in time is for a project without one (#5666).
+   */
+  readonly inProgress?: boolean | undefined;
 }) {
   const [writes, setWrites] = useState<Readonly<Record<string, Write>>>({});
   useRereadWhenShown();
@@ -233,6 +239,7 @@ export function RiskCommands({
         revisionId={revisionId}
         risk={shown}
         estimate={estimate}
+        inProgress={inProgress}
       />
       <DeleteRisk key={`delete-${id}`} projectId={projectId} risk={shown} />
     </div>

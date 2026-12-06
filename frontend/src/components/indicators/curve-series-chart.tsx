@@ -59,6 +59,35 @@ export interface CurveSeriesChartProps {
   readonly provenance: ChartProvenance;
 }
 
+/** A step of the curves, as the contract gives it. */
+type Step = CurveSeries["steps"][number];
+
+/**
+ * What a step says of its cause: an amendment is named as such; an occurrence names the risk the
+ * server attributes it to (`risk_label`, WF-IND-0140), as the computation read it — the chart reads
+ * no register.
+ */
+function useStepCause(): (step: Step) => string {
+  const t = useTranslations();
+  // Stable while the language is: it is a dependency of the option, and an option that changes
+  // every render has the chart destroyed and drawn again.
+  return useCallback(
+    (step) =>
+      step.cause === "risk_occurrence" && step.risk_label !== undefined
+        ? t("projectIndicators.curves.occurrenceOf", { risk: step.risk_label })
+        : t(`enums.CurveSeries.steps.cause.${step.cause}`),
+    [t],
+  );
+}
+
+/** The name of the steps: occurrences of risks on the earned value, amendments on the budget. */
+function useStepsTitle(steps: CurveSeries["steps"]): string {
+  const t = useTranslations();
+  return steps.some((step) => step.cause === "risk_occurrence")
+    ? t("projectIndicators.curves.earnedSteps")
+    : t("projectIndicators.curves.steps");
+}
+
 /** The tables of the values of the curves: each point, each step, each month of cash out. */
 function CurveValues({ curves }: { readonly curves: CurveSeries }) {
   const t = useTranslations();
@@ -81,7 +110,9 @@ function CurveValues({ curves }: { readonly curves: CurveSeries }) {
       ? t("projectIndicators.curves.beforeStep", { series: name })
       : name;
   };
+  const cause = useStepCause();
   const steps = curves.steps;
+  const stepsTitle = useStepsTitle(steps);
   const months = curves.cash_out_by_month ?? [];
   const caption = "text-left font-medium";
   return (
@@ -116,7 +147,7 @@ function CurveValues({ curves }: { readonly curves: CurveSeries }) {
       </table>
       {steps.length === 0 ? null : (
         <table className="w-full text-left">
-          <caption className={caption}>{t("projectIndicators.curves.steps")}</caption>
+          <caption className={caption}>{stepsTitle}</caption>
           <thead className="bg-muted text-muted-foreground">
             <tr>
               <th scope="col">{t("projectIndicators.curves.date")}</th>
@@ -128,11 +159,11 @@ function CurveValues({ curves }: { readonly curves: CurveSeries }) {
           </thead>
           <tbody>
             {steps.map((step) => (
-              <tr key={`${step.date}-${step.cause}`}>
+              <tr key={`${step.date}-${step.cause}-${step.risk_id ?? ""}`}>
                 <th scope="row" className="font-normal">
                   {formatPlanningDate(step.date, locale)}
                 </th>
-                <td>{t(`enums.CurveSeries.steps.cause.${step.cause}`)}</td>
+                <td>{cause(step)}</td>
                 <td className="tabular-nums">{formatMoney(step.amount, locale, currency)}</td>
               </tr>
             ))}
@@ -178,6 +209,8 @@ export function CurveSeriesChart({
   const locale = useLocale();
   const currency = useCurrency();
   const exported = useProvenance(provenance, title, curves.context.computed_at, file);
+  const stepCause = useStepCause();
+  const stepsTitle = useStepsTitle(curves.steps);
 
   const option = useCallback(
     (palette: ChartPalette): ChartOption => {
@@ -232,7 +265,7 @@ export function CurveSeriesChart({
             : [
                 {
                   type: "line" as const,
-                  name: t("projectIndicators.curves.steps"),
+                  name: stepsTitle,
                   color: palette.mark,
                   data: [],
                   markLine: {
@@ -240,7 +273,7 @@ export function CurveSeriesChart({
                     silent: true,
                     label: { color: palette.mark, position: "insideEndTop" as const },
                     data: steps.map((step) => {
-                      const cause = t(`enums.CurveSeries.steps.cause.${step.cause}`);
+                      const cause = stepCause(step);
                       return {
                         xAxis: planningInstant(step.date),
                         name: cause,
@@ -254,7 +287,7 @@ export function CurveSeriesChart({
         ],
       };
     },
-    [curves, currency, locale, t],
+    [curves, currency, locale, t, stepCause, stepsTitle],
   );
 
   return (

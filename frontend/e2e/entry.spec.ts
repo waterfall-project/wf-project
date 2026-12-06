@@ -424,7 +424,15 @@ test("leaves the grid from the label of the provision the service names for the 
       .toBe(false);
     await page.keyboard.press("Shift+Tab");
     await expect(label).toBeFocused();
-    for (const column of [at.label, at.category, at.role, at.quantity, at.hours, at.delay]) {
+    for (const column of [
+      at.label,
+      at.category,
+      at.role,
+      at.quantity,
+      at.hours,
+      at.delay,
+      at.reference,
+    ]) {
       await expect(provision.getByRole("gridcell").nth(column)).toHaveAttribute(
         "aria-readonly",
         "true",

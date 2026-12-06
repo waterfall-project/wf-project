@@ -625,7 +625,7 @@ describe("the screen of the risks", () => {
       page.indexOf("<dl", page.indexOf("Risque de reprise du câblage</h2>")),
     );
     expect(facts).toMatch(
-      /Severity<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Severity<\/dt><dd[^>]*>(?:<span[^>]*>)+<svg[^>]*role="img" aria-label="Computed"/,
     );
     expect(facts).toMatch(
       /Provision<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
