@@ -14,6 +14,7 @@ included: where the two disagree, the specification arbitrates and the example i
 """
 
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
@@ -31,6 +32,7 @@ from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
 from waterfall.platform.audit import AuditEntry
+from waterfall.witness import risks as loader
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -297,6 +299,7 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
 
 
 @pytest.mark.story("US-2650")
+@pytest.mark.story("US-3150")
 def test_the_register_the_risk_and_the_matrix_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -310,6 +313,7 @@ def test_the_register_the_risk_and_the_matrix_read_are_the_examples(
 
 
 @pytest.mark.story("US-2650")
+@pytest.mark.story("US-3150")
 def test_the_reviews_and_the_coverage_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -323,6 +327,7 @@ def test_the_reviews_and_the_coverage_read_are_the_examples(
 
 
 @pytest.mark.story("US-2650")
+@pytest.mark.story("US-3150")
 def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -340,6 +345,7 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
 
 
 @pytest.mark.story("US-2650")
+@pytest.mark.story("US-3150")
 def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -369,6 +375,7 @@ OWN_ESTIMATE_APART = {
     "/items[]/task/physical_progress/reason",
     "/items[]/task/physical_progress/value",
     "/items[]/estimate_line/budgeted_amount",
+    "/items[]/estimate_line/previous_hours",
     "/items[]/estimate_line/previous_quantity",
     "/items[]/estimate_line/previous_reestimated_amount",
     "/items[]/estimate_line/previous_unit_disbursement",
@@ -399,17 +406,58 @@ WHOLE_APART = {
 }
 
 
-# The own estimates the examples read: of 752 in the 101 that froze it, under the control station
-# and the lineages its occurrence keeps (US-3150/L1). That of 751 in the 102,
-# ``nodes_risk_estimate``, read by its differences, is not compared yet: the loaded one marks
-# modified by their progress the tasks the main structure started since its update, and names the
-# task it abandons by the node of its base, drawn — reported to the pilot, not lifted here.
-OWN_ESTIMATES = {
-    "nodes_risk_estimate_occurred": (REVISION_101, OWN_101[DELAY]),
+def _lineage(number: int) -> str:
+    """Give the lineage of the witness a number names."""
+    return f"{UNIVERSE}{number}"
+
+
+# What the own estimate of 751 in the 102 reads otherwise than its example, beyond its budget
+# (OWN_ESTIMATE_APART), by lineage: what is declared, and not lifted, and nothing else; the added
+# and the modified lines, the amounts and the totals are compared.
+OWN_ESTIMATE_DECLARED = {
+    # The task it abandons is read under the identifier of its base, drawn (#5757).
+    _lineage(626): {"/node_id"},
+    # The tasks the main structure started since its update, and the summary over them, are read
+    # modified by their progress, which the example does not tell (#5758).
+    _lineage(621): {
+        "/changes[len]",
+        "/task/finish_overdue",
+        "/task/progress",
+        "/task/started_on",
+        "/task/tracking",
+    },
+    _lineage(651): {"/changes[len]"},
+    _lineage(652): {"/changes[len]", "/task/progress", "/task/started_on"},
+    # The counters and the place of what it adds and modifies, which the example reads at the
+    # first write and in the order of its differences: not yet declared by an issue.
+    _lineage(653): {"/changes[len]", "/editable_fields[len]", "/lock_version"},
+    _lineage(678): {"/lock_version", "/position", "/row_number"},
+    _lineage(679): {"/lock_version", "/row_number"},
+}
+
+
+# The own estimates the examples read, with the lineages whose node is read under a drawn
+# identifier and the deviations declared by lineage: of 751 in the 102, ``nodes_risk_estimate``,
+# which adds, modifies and abandons (US-3150/L1); of 752 in the 101 that froze it, under the
+# control station and the lineages its occurrence keeps, whole.
+OWN_ESTIMATES: dict[str, tuple[UUID, UUID, tuple[set[str], dict[str, set[str]]], set[UUID]]] = {
+    "nodes_risk_estimate": (
+        REVISION_102,
+        OWN_102[REWORK],
+        (OWN_ESTIMATE_APART, OWN_ESTIMATE_DECLARED),
+        {UUID(_lineage(626))},
+    ),
+    "nodes_risk_estimate_occurred": (
+        REVISION_101,
+        OWN_101[DELAY],
+        (OWN_ESTIMATE_APART | WHOLE_APART, {}),
+        set(),
+    ),
 }
 
 
 @pytest.mark.story("US-2650")
+@pytest.mark.story("US-3150")
 @pytest.mark.parametrize("name", list(OWN_ESTIMATES))
 def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     api: ContractClient, witness: Database, realm: TestRealm, name: str
@@ -417,12 +465,80 @@ def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     # The own estimate of 751 in the 102, of 752 in the 101 that froze it before its occurrence:
     # the same nodes under the same identifiers, the same tasks, lines and amounts.
     read = managing(api, witness, realm)
-    revision, structure = OWN_ESTIMATES[name]
+    revision, structure, (apart, declared), drawn = OWN_ESTIMATES[name]
     body = read(f"{BASE}/revisions/{revision}/structures/{structure}/nodes")
     expected = example(name)
-    wanted = [each["node_id"] for each in expected["items"]]
-    # The nodes the example reads, in its order, among those the whole copy holds.
+    by_node, by_lineage = keyed(body["items"], "node_id"), keyed(body["items"], "lineage_id")
+    # Each node the example reads, by its identifier; the abandoned task, by its lineage, its
+    # identifier being drawn (#5757): no other.
+    designated_items: list[dict[str, Any]] = []
+    read_by_lineage: set[UUID] = set()
+    for each in expected["items"]:
+        found = by_node.get(each["node_id"])
+        if found is None:
+            found = by_lineage[each["lineage_id"]]
+            read_by_lineage.add(UUID(each["lineage_id"]))
+        designated_items.append(found)
+    assert read_by_lineage == drawn
+    # In the order of the example, among the nodes the whole copy holds.
+    wanted: list[str] = [each["node_id"] for each in designated_items]
     assert [each["node_id"] for each in body["items"] if each["node_id"] in wanted] == wanted
-    held = keyed(body["items"], "node_id")
-    designated = {**body, "items": [held[node_id] for node_id in wanted]}
-    assert deviations(designated, expected) <= OWN_ESTIMATE_APART | WHOLE_APART
+    designated: dict[str, Any] = {**body, "items": designated_items}
+    # The reading but for its nodes, then each node by its lineage.
+    whole: dict[str, Any] = {"items": []}
+    extra = deviations({**designated, **whole}, {**expected, **whole}) - apart
+    assert not extra, "\n".join(sorted(extra))
+    listed = {path.removeprefix("/items[]") for path in apart}
+    for mine, theirs in zip(designated_items, expected["items"], strict=True):
+        lineage = theirs["lineage_id"]
+        extra = deviations(mine, theirs) - listed - declared.get(lineage, set())
+        assert not extra, f"{lineage}: " + ", ".join(sorted(extra))
+
+
+def _entered(monkeypatch: pytest.MonkeyPatch, held: set[UUID]) -> tuple[Any, Any]:
+    """Give a risk and the write of its own estimate in the 101, whose nodes are ``held``."""
+    risk = loader.Risks.model_validate(example("witness_risks")).named(REWORK)
+
+    def nodes_of_lineages(
+        _session: object, _project: object, _structure: object, lineages: list[UUID]
+    ) -> dict[UUID, tuple[UUID, int]]:
+        return {each: (UUID(int=1), 1) for each in lineages if each in held}
+
+    def nothing(*_: object, **__: object) -> None:
+        return None
+
+    def nowhere(*_: object) -> bool:
+        return False
+
+    monkeypatch.setattr(loader, "bring_up_to_date", nowhere)
+    for name in ("add_tasks", "write_lines", "_changed"):
+        monkeypatch.setattr(loader, name, nothing)
+    monkeypatch.setattr(loader, "nodes_of_lineages", nodes_of_lineages)
+    made = SimpleNamespace(
+        project_id=UUID(int=2), revision=(UUID(int=3), 101), at=None, writer=None
+    )
+    return risk, made
+
+
+@pytest.mark.story("US-3150")
+def test_an_own_estimate_that_abandons_a_task_it_does_not_hold_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The abandonment of the 101 of 751 names a lineage no node of the own estimate holds: the
+    # loader says so, with the risk, the revision and the lineage, and does not ignore it.
+    risk, made = _entered(monkeypatch, set())
+    lineage = UUID(f"{UNIVERSE}626")
+    with pytest.raises(ValueError, match=rf"{risk.label} in revision 101 abandons .*{lineage}"):
+        loader.enter_estimate(cast("Any", None), risk, made)
+
+
+@pytest.mark.story("US-3150")
+def test_an_own_estimate_that_links_a_task_to_one_it_does_not_hold_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The task 678 is held, its predecessor 652 is not: the loader says which, instead of a bare
+    # missing key.
+    held = {UUID(f"{UNIVERSE}678"), UUID(f"{UNIVERSE}679")}
+    risk, made = _entered(monkeypatch, held)
+    with pytest.raises(ValueError, match=rf"{risk.label} in revision 101 links .*{UNIVERSE}652"):
+        loader.enter_estimate(cast("Any", None), risk, made)
