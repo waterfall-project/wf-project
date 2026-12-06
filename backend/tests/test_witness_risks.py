@@ -425,22 +425,22 @@ def _lineage(number: int) -> str:
 #   follows the writes of the loading, as ``/meta/scheduled_at``;
 # - the hours the 101 gave the connection of the terminal blocks, which the example does not read
 #   (#5765): the previous figures but for the hours are apart for every line;
-# - to decide: ``other``, which the service says of a value no change names — the hours of a line,
-#   the amounts of the tasks over it — and the contract keeps from the read of a differential
-#   (``NodeChange``; #5761);
 # - to decide: the inscriptions of a summary to a timeline, by its lineage, which the service reads
-#   on an own estimate and the example, as on any differential, does not;
-# - to decide: the place of the task it adds after the tasks the updates carried there from the
-#   main structure, the reception and the delay of 752 merged by its occurrence, which the example
-#   reads before them (#5761).
+#   on an own estimate as on any differential, and the example does not (#5785: the contract does
+#   not say a task of a differential reads none).
+# The read of a differential no longer says ``other`` (``NodeChange``; #5761), and the fake back
+# places the task the own estimate adds after those the updates carried there from the main
+# structure, the reception and the delay of 752 merged by its occurrence, as the update does
+# (#5761): their changes, their places and their rows are compared. The commissioning, which the
+# own estimate makes follow the rework, differs by its predecessors alone: the service reads it
+# modified, the fake back unchanged, and the example does not hold it (#5794, to decide).
 OWN_ESTIMATE_DECLARED = {
     _lineage(626): {"/node_id"},
     _lineage(621): {"/task/finish_overdue", "/task/tracking"},
-    _lineage(651): {"/changes[len]"},
-    _lineage(652): {"/changes[len]", "/lock_version"},
-    _lineage(653): {"/changes[len]", "/lock_version", "/estimate_line/previous_hours"},
-    _lineage(678): {"/lock_version", "/position", "/row_number"},
-    _lineage(679): {"/lock_version", "/row_number"},
+    _lineage(652): {"/lock_version"},
+    _lineage(653): {"/lock_version", "/estimate_line/previous_hours"},
+    _lineage(678): {"/lock_version"},
+    _lineage(679): {"/lock_version"},
 }
 
 
