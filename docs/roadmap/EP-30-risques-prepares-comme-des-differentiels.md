@@ -227,12 +227,17 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
     mesure de référence ne rejoue pas les devis propres (`backend/measure/reference.py`) —, et en
     écrire un (un projet de mille tâches avec vingt risques déclarés) dépasse un lot de
     vérification ; la grille du devis propre de 751, lue dans `make measure`, n'est pas celle d'un
-    devis de mille tâches ;
-  - le chargement du gabarit du témoin (#4859), mesuré par le test de risques du témoin, trois
-    passages au moins de chaque côté, alternés sur le même poste (charge de 5,8 à 13) : 140, 155 et
-    166 s avant US-3150/L1 (commit 2175ad75b^), 152, 165, 171 et 173 s après lui (L1b compris). **Pas
-    de gain démontré** : les délais (`LOADING_TIMEOUT` 780 s, le test 900 s, le travail de la chaîne
-    25 minutes) restent où ils étaient, et #4859 est à rouvrir.
+    devis de mille tâches. Constat #5851, à trancher par l'auteur ;
+  - le chargement du gabarit du témoin (#4859), mesuré par le test de risques du témoin
+    (`tests/test_witness_risks.py`, lancé comme test, non par une cible de mesure en mode
+    exclusif), trois passages au moins de chaque côté, alternés sur le même poste. Cette mesure
+    n'a **pas été prise au calme**, à la différence des deux précédentes : le poste portait d'autres
+    livreurs (charge de 5,8 à 13 sur 32 cœurs). 140, 155 et 166 s avant US-3150/L1 (commit
+    2175ad75b^), 152, 165, 171 et 173 s après lui (L1b compris) ; médiane 155 s avant, 168 s après.
+    **Pas de gain démontré**, et sans régression démontrée non plus, le bruit étant de l'ordre de
+    ±15 s : les délais (`LOADING_TIMEOUT` 780 s, le test 900 s, le travail de la chaîne
+    25 minutes) tiennent. #4859 reste ouverte, reportée à EP-40 (#5714) par décision de l'auteur
+    du 2026-12-06.
 
 ## Constats reçus
 

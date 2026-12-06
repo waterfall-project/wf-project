@@ -3232,7 +3232,7 @@ et de ce qu'elle décrit, et deux engendrements écrivent les mêmes octets :
   (`wftools.mocksnapshot`), ses révisions comparées (`wftools.mockcomparisons`) et ses risques, et
   les réponses des saisies d'un risque, avec le devis propre du risque 751 et le compte rendu
   préalable de sa survenance (`wftools.mockriskwrites`), et, en variantes déclarées, une
-  opportunité au registre et dans la matrice, sa survenance qui abandonne une tâche, avec sa marche
+  opportunité au registre, dans la matrice et dans le nuage de points, sa survenance qui abandonne une tâche, avec sa marche
   de valeur acquise, et son coût à la survenance négatif dans la couverture
   (`wftools.mockopportunity`, US-3080/L1) ; ses indicateurs, ses courbes, son plan
   de charge détaillé par tâche et sa projection de dépenses aujourd'hui, sur toute la structure de
