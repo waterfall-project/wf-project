@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 from indicators_support import clock_setter, marked
 from merges_support import AT_ONCE, costed_project
 from nodes_support import set_progress
-from own_estimates_support import risk_differential
+from own_estimates_support import MODIFIED, risk_differential
 from projects_support import PROJECTS
 from risk_own_estimate_support import rebased, reestimated
 from risks_support import MAKING, STUDY, Risks
@@ -434,6 +434,84 @@ def test_a_task_reopened_with_lines_in_two_subprojects_steps_down_in_each_by_its
         assert earned_at_end(api, risk, each) - before[each] == D(amounts[each][0])
 
 
+def change_lines(risk: RiskDifferential, task: str, **values: Any) -> None:
+    """Change the lines of a task in the reference revision, around the service, after the fact."""
+    found = risk.project
+    with found.stage.owner.begin() as connection:
+        lines = select(Node.id).where(Node.parent_id == found.tasks[task])
+        connection.execute(
+            update(EstimateLine).where(EstimateLine.node_id.in_(lines)).values(**values)
+        )
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_an_occurrence_that_completes_and_reopens_tasks_for_a_net_of_nought_steps_nowhere(
+    api: Client, risk: RiskDifferential, worker: Worker
+) -> None:
+    # « Étude » and « Réalisation » bear 400 each, in a subproject: the risk abandons the second
+    # (+400) and reopens the first, completed (-400); the net of the occurrence is nought. The
+    # project keeps its step of nought (#4630), the subproject none, and no series jumps.
+    lot = subproject(api, risk.project.stage, "10001", "Lot 10001")
+    change_lines(
+        risk, STUDY, reestimated_amount="400.00", budgeted_amount="400.00", subproject_id=UUID(lot)
+    )
+    change_lines(risk, MAKING, subproject_id=UUID(lot))
+    # The line the risk modifies, in its own estimate, bears the subproject: the merge keeps it.
+    with risk.project.stage.owner.begin() as connection:
+        connection.execute(
+            update(EstimateLine)
+            .where(EstimateLine.node_id == risk.nodes[MODIFIED[0]])
+            .values(subproject_id=UUID(lot))
+        )
+    completing(risk, STUDY)
+    scopes = (PROJECT, lot)
+    before = {each: earned_at_end(api, risk, each) for each in scopes}
+    assert before == {PROJECT: D(400), lot: D(400)}
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    assert evaluation(risk).occurrence_earned_value == D(0)
+    amounts = {
+        each: [step["amount"] for step in steps_of(api, risk, f"?scope={each}")] for each in scopes
+    }
+    assert amounts == {PROJECT: ["0.00"], lot: []}
+    for each in scopes:
+        assert earned_at_end(api, risk, each) == before[each]
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_a_reference_changed_after_the_occurrence_moves_the_step_of_the_project_as_of_each_scope(
+    api: Client, owner: Engine, database: Database, realm: TestRealm, worker: Worker
+) -> None:
+    # #5751, option A: « Réalisation » bears 400 in the subproject A and 100 in B, the risk
+    # abandons it. The reference then fixes the line of A at 450: the project, as each subproject,
+    # reads its step at the budgeted amount of the lines of reference (550, 450, 100), each step is
+    # the jump of its own series, and the steps of the subprojects add up to that of the project.
+    risk, first, other = split_in_two(
+        api, costed_project(api, owner, database, realm), MAKING, "100.00"
+    )
+    scopes = (PROJECT, first, other)
+    before = {each: earned_at_end(api, risk, each) for each in scopes}
+    assert occurred(api, risk, worker)["status"] == "succeeded"
+    assert evaluation(risk).occurrence_earned_value == D(500)
+    with risk.project.stage.owner.begin() as connection:
+        connection.execute(
+            update(EstimateLine)
+            .where(
+                EstimateLine.node_id.in_(
+                    select(Node.id).where(Node.parent_id == risk.project.tasks[MAKING])
+                ),
+                EstimateLine.subproject_id == UUID(first),
+            )
+            .values(reestimated_amount="450.00", budgeted_amount="450.00")
+        )
+    amounts = {
+        each: [step["amount"] for step in steps_of(api, risk, f"?scope={each}")] for each in scopes
+    }
+    assert amounts == {PROJECT: ["550.00"], first: ["450.00"], other: ["100.00"]}
+    assert D(amounts[first][0]) + D(amounts[other][0]) == D(amounts[PROJECT][0])
+    for each in scopes:
+        assert earned_at_end(api, risk, each) - before[each] == D(amounts[each][0])
+
+
 @pytest.mark.requirement("WF-IND-0140-A")
 def test_an_occurrence_written_without_its_detail_gives_a_step_to_the_project_alone(
     api: Client, risk: RiskDifferential, worker: Worker
@@ -489,6 +567,24 @@ def test_two_occurrences_of_one_day_keep_each_its_step_and_a_task_done_otherwise
     ]
     only_other = occurrence_marks(sources, (held[2],), day, UNASSIGNED)
     assert only_other == ()
+
+
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_a_lineage_without_a_line_of_reference_leaves_the_project_a_step_of_nought() -> None:
+    # A task withdrawn by a revision of the reference after the occurrence: its lineage is still in
+    # the detail, no line of Ref bears it. The project keeps a step of nought, a scope none; the
+    # step is the jump of the series, nought, so the series does not jump.
+    day = date(2026, 6, 20)
+    gone = UUID(int=16)
+    sources = CurveSources(
+        (),
+        (),
+        {},
+        {},
+        occurrences=(OccurrenceStep(UUID(int=11), "Un", day, D("100.00"), {gone: D("100.00")}),),
+    )
+    assert [each.amount for each in occurrence_marks(sources, (), day, PROJECT)] == [D("0.00")]
+    assert occurrence_marks(sources, (), day, UNASSIGNED) == ()
 
 
 @pytest.mark.requirement("WF-DAT-0010-A")

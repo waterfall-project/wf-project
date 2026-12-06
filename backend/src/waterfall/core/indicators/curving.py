@@ -25,8 +25,10 @@ reference in force now alone: after an amendment, it totals the new budget (WF-D
 
 The earned value is marked, as the budget is by an amendment, by the occurrence of a risk that
 completes the tasks it abandons or reopens completed ones: a step on the day of its review of
-occurrence, by what it brought to the earned value less what it withdrew, attributed to the risk
-(``OccurrenceMark``; WF-IND-0140-A, US-3120). The series already carries it at the point of its
+occurrence, attributed to the risk (``OccurrenceMark``; WF-IND-0140-A, US-3120). The step follows
+the current budgeted amount of the lines of Ref of each lineage of the detail of the occurrence,
+signed (plus a task completed, minus a task reopened); the amount written serves only an
+evaluation without detail. The series already carries it at the point of its
 month, the step names it there and adds no point; a reading at a day before it does not carry it.
 
 With the payment delays, the budget and the projection are those of the cash-out, each line shifted
@@ -96,7 +98,11 @@ class Step:
 
 @dataclass(frozen=True, slots=True)
 class OccurrenceMark:
-    """A step of the earned value: an occurrence, its day, and by how much it moved the value."""
+    """A step of the earned value: an occurrence, its day, and by how much it moves the value.
+
+    ``amount`` is read from the current budgeted amount of the lines of Ref of each lineage of the
+    detail of the occurrence; the amount written serves only an evaluation without detail.
+    """
 
     risk_id: UUID
     label: str
@@ -116,7 +122,8 @@ class CurveReading:
     ``since`` the day this one stands from, the marking of the revision it designates (a merge
     marks and designates at once): none while the project has had a single reference.
     ``occurrences`` the steps of the earned value in the scope, those of the occurred risks of the
-    revision up to the day.
+    revision up to the day, each read from the budgeted amount of the lines of Ref of the scope in
+    each lineage of its detail.
     """
 
     day: date
@@ -204,14 +211,15 @@ def occurrence_marks(
 ) -> tuple[OccurrenceMark, ...]:
     """Give the steps of the earned value of a scope: the occurrences up to the day, what they did.
 
-    The project counts what the occurrence brought, written with it. A narrower scope counts what
-    changes in it: of each lineage of the detail (``OccurrenceStep.tasks``), the budgeted amount of
-    the lines of the scope, signed as the amount written is (plus a task completed, minus a task
-    reopened) — the part of the lineage the scope carries, as the series of the earned value
-    reads it, which a task completes or reopens by its lines in the scope; none when nothing does
-    (the contract). A task with lines in two subprojects steps in each by its lines there, and in
-    the project by their sum. An occurrence written without that detail gives a step to the
-    project alone.
+    A scope counts what changes in it, the project as a narrower one: of each lineage of the
+    detail (``OccurrenceStep.tasks``), the budgeted amount of the lines of the scope, signed as
+    the amount written is (plus a task completed, minus a task reopened) — the part of the
+    lineage the scope carries, as the series of the earned value reads it, which a task
+    completes or reopens by its lines in the scope; none when nothing does (the contract). A task
+    with lines in two subprojects steps in each by its lines there, and in the project by their
+    sum, so that the step of the project is the sum of the steps of the subprojects. An
+    occurrence written without that detail gives a step to the project alone, the amount written
+    with it; the project keeps a step of nought when the lineages net to nothing.
     """
     held = tuple(budgeted)
     marks: list[OccurrenceMark] = []
@@ -219,15 +227,16 @@ def occurrence_marks(
         if each.day > day:
             continue
         amount = each.amount
-        if scope != PROJECT:
-            if each.tasks is None:
+        if each.tasks is None:
+            if scope != PROJECT:
                 continue
+        else:
             amount = Decimal(0)
             for line in held:
                 if line.task_origin_risk_id is None:
                     written = each.tasks.get(line.task_lineage_id, Decimal(0))
                     amount += line.budgeted_amount * _sign(written)
-            if amount == 0:
+            if amount == 0 and scope != PROJECT:
                 continue
         marks.append(OccurrenceMark(each.risk_id, each.label, each.day, amount))
     return tuple(marks)
