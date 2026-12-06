@@ -481,6 +481,7 @@
       "createdLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} sous la dernière tâche.",
       "insertedTasks": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la tâche active et ses subordonnées.",
       "insertedLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} après la ligne active.",
+      "ignoredDates": "{count, plural, one {# ligne crée une tâche automatique : ses dates sont ignorées, le calcul les pose.} other {# lignes créent des tâches automatiques : leurs dates sont ignorées, le calcul les pose.}}",
       "modeTitle": "Mode du collage",
       "mode": {
         "replace": "Remplacer les valeurs des lignes à partir de la ligne active",

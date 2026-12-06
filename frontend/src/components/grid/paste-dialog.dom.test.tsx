@@ -462,6 +462,42 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
     );
   });
 
+  it("says how many rows inserted create an automatic task whose dates are ignored, and nothing of it when none does [WF-IHM-0050-A] [US-3980]", () => {
+    // `paste_plan_inserting_dates_ignored`: an automatic task and a manual one, with their dates.
+    const plan = example("paste_plan_inserting_dates_ignored") as PastePlan;
+    expect(plan.ignored_dates).toBe(1);
+    const pasting: Pasting = {
+      block: UNKNOWN,
+      width: 4,
+      mode: "insert",
+      target: report.target,
+      shown: [],
+      plan,
+      applying: false,
+    };
+    const one = inLanguage(<PasteDialog pasting={pasting} {...props} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "1 ligne crée une tâche automatique : ses dates sont ignorées, le calcul les pose.",
+    );
+    one.unmount();
+    const two = inLanguage(
+      <PasteDialog pasting={{ ...pasting, plan: { ...plan, ignored_dates: 2 } }} {...props} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 lignes créent des tâches automatiques : leurs dates sont ignorées, le calcul les pose.",
+    );
+    two.unmount();
+    const english = inLanguage(<PasteDialog pasting={pasting} {...props} />, "en");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "1 row creates an automatic task: its dates are ignored, the scheduling sets them.",
+    );
+    english.unmount();
+    inLanguage(
+      <PasteDialog pasting={{ ...pasting, plan: { ...plan, ignored_dates: 0 } }} {...props} />,
+    );
+    expect(screen.getByRole("status")).not.toHaveTextContent(/automatique|dates sont ignorées/u);
+  });
+
   it("offers both modes, the one chosen checked, and asks the block again when the other is chosen [US-3970] [WF-IHM-0050-A]", async () => {
     const onMode = vi.fn();
     const pasting: Pasting = {

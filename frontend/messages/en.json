@@ -481,6 +481,7 @@
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
       "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
       "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
+      "ignoredDates": "{count, plural, one {# row creates an automatic task: its dates are ignored, the scheduling sets them.} other {# rows create automatic tasks: their dates are ignored, the scheduling sets them.}}",
       "modeTitle": "Paste mode",
       "mode": {
         "replace": "Replace the values of the rows from the active row",
