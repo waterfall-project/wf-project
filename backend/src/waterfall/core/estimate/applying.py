@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Any
 
 from waterfall.core.cost_settings.interface import share_natures
 from waterfall.core.estimate import importing
+from waterfall.core.estimate.entries import ConsumptionYearError
 from waterfall.core.estimate.writing import HoursJudged, change_line
 from waterfall.core.planning.interface import (
     LinesWrite,
@@ -86,7 +87,10 @@ def apply(
     place = Place(project_id, revision_id, structure_id)
     lines = _lines(held, found.planned, found.removed)
     if lines.removed or lines.moved or lines.changed or lines.created:
-        write_lines(session, place, lines, Writer(act, None, target.running))
+        try:
+            write_lines(session, place, lines, Writer(act, None, target.running))
+        except ConsumptionYearError as refused:
+            raise importing.by_lineage(refused, held) from None
 
 
 def confirmed_by(report: Mapping[str, Any]) -> importing.Confirmed:

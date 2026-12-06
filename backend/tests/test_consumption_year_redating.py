@@ -1,0 +1,231 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The writes that redate a task bearing lines refuse a year outside 2000-2100 (US-4050, #5762).
+
+``setPredecessors`` and the writes of the reference data — ``updateCalendar``,
+``setDefaultCalendar``, ``setDurationUnits``, ``updateResourceRole`` — redate the structures
+without pricing a line of their own: a task they carry into 2101 is refused as a line priced past
+its column is (#3401), 422 ``VALIDATION_FAILED`` at the field the request carries, or without one,
+``params.tasks`` naming the task; never a 500, nothing written. The reference data are changed by
+a holder of no project, who consults none: the decision of the author of the 2026-12-06 has the
+refusal name the task all the same (#5762), as the line does for the one who enters it.
+"""
+
+from typing import TYPE_CHECKING, Any
+
+import pytest
+import test_consumption_year as scene
+from estimate_support import Costing, Lines, add_role
+from installed_reference import holding
+from nodes_support import Tree, faults, refusal
+from test_consumption_year import (
+    FAR,
+    FIRST_MONDAY,
+    LAST_FRIDAY,
+    REFUSED,
+    UNITS,
+    WEEKDAYS,
+    far,
+    kept,
+    made_manual,
+    material,
+    named,
+    the_line,
+)
+
+if TYPE_CHECKING:
+    from datetime import date
+
+    from projects_support import Scene
+    from realm import TestRealm
+    from support import ContractClient
+
+CALENDARS = "/api/v1/reference/calendars"
+ROLES = "/api/v1/reference/resource-roles"
+THURSDAY_ON = ("8", "8", "8", "8", "0", "0", "0")
+
+# The fixtures of the tests of the writes of the tree, read by their names (``paste_support``).
+stage = scene.stage
+tree = scene.tree
+costs = scene.costs
+lines = scene.lines
+
+
+def changing(stage: Scene, realm: TestRealm) -> dict[str, str]:
+    """Give the headers of one who changes the reference data and holds no project."""
+    return holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
+
+
+def week(*hours: str) -> dict[str, str]:
+    """Name the hours of a week by day, Monday first."""
+    return dict(zip(WEEKDAYS, hours, strict=True))
+
+
+def default_of(api: ContractClient, headers: dict[str, str]) -> dict[str, Any]:
+    """Read the default calendar."""
+    listed = api.get(f"{CALENDARS}?sort_by=is_default", headers=headers).json()["items"]
+    return next(each for each in listed if each["is_default"])
+
+
+def finish_of(tree: Tree, task: dict[str, Any]) -> dict[str, str]:
+    """Read the finish of a task."""
+    return tree.node(task["node_id"])["task"]["finish"]
+
+
+def task_with_a_line(tree: Tree, lines: Lines, costs: Costing, day: date) -> dict[str, Any]:
+    """Start the planning on a day; give a task of a day with a line of material."""
+    far(tree, day)
+    task = tree.made("Mise en service")
+    lines.made(task, **material(costs))
+    assert kept(tree)[2] == 2100
+    return task
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_predecessors_that_carry_a_line_into_2101_are_refused_at_the_predecessors(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # La tâche de la ligne, rendue successeur d'une tâche qui finit en janvier 2101, commence
+    # après elle : refusé à `/predecessors`, la tâche nommée ; rien n'est écrit.
+    api, stage = tree.api, tree.stage
+    task = task_with_a_line(tree, lines, costs, FAR)
+    first = made_manual(tree, "Reprise", FIRST_MONDAY, FIRST_MONDAY)
+    before, read = kept(tree), tree.node(task["node_id"])
+    sent = {
+        "predecessors": [
+            {
+                "predecessor_node_id": first["node_id"],
+                "link_type": "finish_to_start",
+                "lag": {"value": "0", "unit": "d"},
+            }
+        ],
+        "lock_version": read["lock_version"],
+    }
+    path = f"{tree.path}/nodes/{task['node_id']}/predecessors"
+    refused = api.put(path, headers=stage.manager.headers, json=sent)
+    assert faults(refused) == [("/predecessors", REFUSED, {})]
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert kept(tree) == before
+    assert tree.node(task["node_id"])["task"] == read["task"]
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_hours_of_the_default_calendar_that_carry_a_line_into_2101_are_refused_at_the_day(
+    realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # Le vendredi 31 décembre 2100 n'est plus ouvré : la tâche du jour commence le lundi 3 janvier
+    # 2101. Le jour modifié est nommé, les autres non ; rien n'est écrit.
+    api, stage = tree.api, tree.stage
+    task = task_with_a_line(tree, lines, costs, LAST_FRIDAY)
+    before = kept(tree)
+    headers = changing(stage, realm)
+    calendar = default_of(api, headers)
+    sent = {
+        "label": calendar["label"],
+        "weekly_hours": week(*THURSDAY_ON),
+        "lock_version": calendar["lock_version"],
+    }
+    refused = api.patch(f"{CALENDARS}/{calendar['calendar_id']}", headers=headers, json=sent)
+    assert faults(refused) == [("/weekly_hours/friday", REFUSED, {})]
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert default_of(api, headers)["weekly_hours"] == calendar["weekly_hours"]
+    assert kept(tree) == before
+    assert finish_of(tree, task) == task["task"]["finish"]
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_a_default_calendar_designated_that_carries_a_line_into_2101_is_refused_without_a_field(
+    realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # La désignation n'envoie que son compteur : aucun champ ne porte le changement.
+    api, stage = tree.api, tree.stage
+    task = task_with_a_line(tree, lines, costs, LAST_FRIDAY)
+    before = kept(tree)
+    headers = changing(stage, realm)
+    former = default_of(api, headers)
+    body = {"label": "Quatre jours", "weekly_hours": week(*THURSDAY_ON)}
+    created = api.post(CALENDARS, headers=headers, json=body)
+    assert created.status_code == 201, created.text
+    shorter = created.json()
+    path = f"{CALENDARS}/{shorter['calendar_id']}/default"
+    refused = api.put(path, headers=headers, json={"lock_version": shorter["lock_version"]})
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert refused.json().get("fields", []) == []
+    assert default_of(api, headers)["calendar_id"] == former["calendar_id"]
+    assert kept(tree) == before
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_hours_per_day_that_carry_a_line_into_2101_are_refused_at_the_constant(
+    realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # Une tâche de quatre jours du lundi 27 décembre 2100 laisse son successeur, et sa ligne, au
+    # vendredi 31 ; à seize heures par jour elle dure huit jours ouvrés et le successeur passe en
+    # 2101 : la constante changée est nommée.
+    api, stage = tree.api, tree.stage
+    far(tree)
+    first = tree.made("Études", task={"duration": {"value": "4", "unit": "d"}})
+    task = tree.made("Mise en service")
+    lines.made(task, **material(costs))
+    sent = {
+        "predecessors": [
+            {
+                "predecessor_node_id": first["node_id"],
+                "link_type": "finish_to_start",
+                "lag": {"value": "0", "unit": "d"},
+            }
+        ],
+        "lock_version": tree.node(task["node_id"])["lock_version"],
+    }
+    path = f"{tree.path}/nodes/{task['node_id']}/predecessors"
+    linked = api.put(path, headers=stage.manager.headers, json=sent)
+    assert linked.status_code == 200, linked.text
+    assert kept(tree)[2] == 2100
+    before = kept(tree)
+    headers = changing(stage, realm)
+    read = api.get(UNITS, headers=headers).json()
+    body = {
+        "hours_per_day": "16",
+        "hours_per_week": read["hours_per_week"],
+        "days_per_month": read["days_per_month"],
+        "lock_version": read["lock_version"],
+    }
+    refused = api.put(UNITS, headers=headers, json=body)
+    assert faults(refused) == [("/hours_per_day", REFUSED, {})]
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert api.get(UNITS, headers=headers).json()["hours_per_day"] == read["hours_per_day"]
+    assert kept(tree) == before
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.usefixtures("costs")
+def test_a_role_calendar_that_carries_a_line_into_2101_is_refused_at_the_calendar(
+    realm: TestRealm, tree: Tree, lines: Lines
+) -> None:
+    # Le rôle R, du lundi au vendredi, porte la tâche du vendredi 31 décembre 2100 ; sur un
+    # calendrier du lundi au jeudi, la tâche commence le lundi 3 janvier 2101 : refusé à
+    # `/calendar_id`, la tâche nommée ; rien n'est écrit.
+    api, stage = tree.api, tree.stage
+    role = add_role(stage.database, "R", (8, 8, 8, 8, 8, 0, 0))
+    far(tree, LAST_FRIDAY)
+    task = tree.made("Mise en service")
+    lines.made(task, quantity="1", resource_role_id=str(role), hours="8")
+    assert kept(tree)[2] == 2100
+    before = kept(tree)
+    headers = changing(stage, realm)
+    body = {"label": "Quatre jours", "weekly_hours": week(*THURSDAY_ON)}
+    shorter = api.post(CALENDARS, headers=headers, json=body)
+    assert shorter.status_code == 201, shorter.text
+    listed = api.get(f"{ROLES}?include_inactive=true", headers=headers).json()["items"]
+    held = next(each for each in listed if each["resource_role_id"] == str(role))
+    sent = {
+        **{name: held[name] for name in ("code", "label", "cost_category_id")},
+        "calendar_id": shorter.json()["calendar_id"],
+        "capacity": {"headcount": held["capacity"]["headcount"]},
+        "lock_version": held["lock_version"],
+    }
+    refused = api.patch(f"{ROLES}/{role}", headers=headers, json=sent)
+    assert faults(refused) == [("/calendar_id", REFUSED, {})]
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert kept(tree) == before
+    assert the_line(tree)["estimate_line"]["consumption_year"] == 2100

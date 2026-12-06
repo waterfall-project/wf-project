@@ -47,6 +47,7 @@ from waterfall.core.estimate.entries import (
     LineEntry,
     judged_line,
     overflowing,
+    refuse_year,
 )
 from waterfall.core.estimate.pricing import CENT
 from waterfall.core.estimate.provisioning import ProvisionEntry, create_provision
@@ -158,6 +159,7 @@ def _priced_draft(
         raise AmountOverflowError(
             VALIDATION_FAILED, fields=(FieldError(pointer, VALIDATION_FAILED),)
         )
+    refuse_year(amounts.consumption_year, project_id, bearer)
     return amounts
 
 
@@ -415,7 +417,8 @@ def reprice(
     its risk sets, and only its year of consumption follows the dates of its task, also when a
     revision is opened a year later (#3995). The amounts are computed here, line by line, and those
     that moved written by set (``_write_priced``): a revision opened a year later moves most of
-    its lines (#3535).
+    its lines (#3535). A line the dates of its task carry outside 2000-2100 refuses the whole
+    repricing, nothing written (``ConsumptionYearError``, US-4050).
     """
     if not lines:
         return frozenset()
@@ -439,6 +442,7 @@ def reprice(
     for row in rows:
         if row.cost_category_id in provisions:
             year = priced(row.base_amount, lines[row.node_id], basis, None).consumption_year
+            refuse_year(year, project_id, lines[row.node_id])
             if year != row.consumption_year:
                 moved.append((row, Priced(row.base_amount, row.reestimated_amount, year)))
             continue
@@ -454,6 +458,7 @@ def reprice(
         )
         if overflowing(amounts.base, amounts.reestimated):
             raise AmountOverflowError(VALIDATION_FAILED)
+        refuse_year(amounts.consumption_year, project_id, lines[row.node_id])
         before = (row.base_amount, row.reestimated_amount, row.consumption_year)
         if before != (amounts.base, amounts.reestimated, amounts.consumption_year):
             moved.append((row, amounts))

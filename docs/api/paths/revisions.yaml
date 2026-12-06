@@ -2273,6 +2273,13 @@
           (`unknown_task`; #2506); or a value outside the rules, `fields` locating it, as the
           common response `UnprocessableEntity` says. The code names the reason, which the
           predecessors column states at its cell.
+          Or links
+          that would carry the consumption year of an estimate line out of 2000 to 2100, the
+          years it is kept in, by redating its task: `VALIDATION_FAILED`,
+          `fields` on `/predecessors` with `VALIDATION_FAILED`, without a parameter,
+          `params.tasks` naming the task by its project, its node and its label, as a derived
+          amount that overflows its column is refused (WF-DAT-0100; US-4050, #5762). Nothing
+          is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

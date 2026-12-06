@@ -13813,10 +13813,34 @@ l'`IntegrityError` de la contrainte, qui tombe à l'écriture, la transaction pe
 inconnu ; `VALUE_OUT_OF_RANGE` avec `params.minimum` et `maximum`, qui diraient une borne du champ
 envoyé quand c'est l'année calculée qui sort de la sienne ; nommer la tâche dans
 `fields[].params`, que `refused_at` ne porte pas : le refus garde ses paramètres au niveau du
-problème, et la règle « jamais un champ que la requête ne porte pas » vaut. La conception ne nomme
-pas les autres écritures qui redatent une tâche — `setPredecessors`, et celles du référentiel,
-`updateCalendar`, `setDefaultCalendar`, `setDurationUnits`, `updateResourceRole` — : leur refus
-reste à décider (relevé au compte rendu du lot). Un exemple,
+problème, et la règle « jamais un champ que la requête ne porte pas » vaut.
+
+**Les écritures qui redatent sans chiffrer** (#5762, décision de l'auteur du 2026-12-06,
+option 1). `setPredecessors` et celles du référentiel — `updateCalendar`, `setDefaultCalendar`,
+`setDurationUnits`, `updateResourceRole` — redatent une tâche à lignes sans chiffrer de ligne
+elles-mêmes ; elles la refusent de la même façon, dans la forme d'un montant qui déborde sa
+colonne (#3401) : 422 `VALIDATION_FAILED`, `fields` sur le champ que la requête porte, ou sans
+champ, `params.tasks` nommant la tâche par son projet, son nœud et son libellé. Les pointeurs :
+
+- `setPredecessors` : `/predecessors` ;
+- `updateCalendar` : `/weekly_hours/<jour>` de chaque jour dont les heures changent ;
+- `setDefaultCalendar` : sans `fields`, la requête ne portant que son compteur ;
+- `setDurationUnits` : chaque constante changée, `/hours_per_day`, `/hours_per_week`,
+  `/days_per_month` ;
+- `updateResourceRole` : `/calendar_id`.
+
+Écartés : un 409 propre au référentiel, qui nommerait les tâches comme `params.projects` nomme les
+projets — une seconde forme pour un même refus, et un refus de plus à décrire au front ; aucune
+borne. L'auteur de ces écritures peut ne pas consulter le projet : le refus lui nomme pourtant la
+tâche, ce que `params.projects` ne fait pas, parce qu'une année hors bornes est une erreur de
+saisie qu'il faut pouvoir corriger ; la décision l'a prise ainsi. La version reste `1.2.0` : le
+contrat n'est pas encore sorti de la branche de l'EPIC, et ce refus est de la nature de ceux
+que ce bloc déclare déjà.
+
+Le service rend désormais l'année de la première part d'une ligne, celle du début de sa tâche, non
+plus celle de la plus grande part (#3976, F-07) ; le faux back fait de même (`Span.year`), et
+les exemples d'une ligne à cheval sur deux années sont engendrés de nouveau (`make mock-data`) :
+la ligne « Consommables d'essais » de la tâche qui finit en janvier 2027 est de 2026. Un exemple,
 `task_consumption_year_out_of_range` (`updateTaskFacet`) : les dates de la « Mise en service »
 saisies en 2101 au lieu de 2027.
 
