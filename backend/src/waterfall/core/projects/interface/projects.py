@@ -32,6 +32,9 @@ from waterfall.core.cost_settings.interface import (
     read_actual_cost_mapping,
 )
 from waterfall.core.projects.commands import (
+    BEFORE_IN_PROGRESS,
+    NO_BACKGROUND_TASK_RUNNING,
+    PROJECT_BEFORE_IN_PROGRESS,
     PROJECT_NOT_TERMINAL,
     TERMINAL,
     Running,
@@ -40,7 +43,7 @@ from waterfall.core.projects.commands import (
 )
 from waterfall.core.projects.interface.contributors import require_project_manager, rescued_projects
 from waterfall.core.projects.interface.estimate_facts import hold_estimate, reinflate_estimate
-from waterfall.core.projects.interface.lifecycle import advance
+from waterfall.core.projects.interface.lifecycle import advance, no_background_task_running
 from waterfall.core.projects.interface.partition_reserve import take_partitions
 from waterfall.core.projects.interface.skeleton import opening_main_with_tasks
 from waterfall.core.projects.interface.work_breakdown import BORN_LOCK_VERSION, follow_project_label
@@ -804,7 +807,10 @@ def update_project(
     when the reference is designated already (WF-PRJ-0010, WF-CYC-0030). A new rate of inflation
     prices the current revision again (WF-PRJ-0040, US-1500): its lock is shared before the
     project is locked, the order of the marking, and its lines priced under the lock of each
-    structure; a marked revision keeps the rate of its marking.
+    structure; a marked revision keeps the rate of its marking. A code sent null to a project In
+    progress is refused (409, ``project_before_in_progress``), and a rate that differs from the
+    project's while a background task targets it (409, ``no_background_task_running``): nothing
+    is written, and the same request goes through once the task has ended (US-4110).
     """
     values = change.values
     faults = _ratio_faults(values)
@@ -830,7 +836,19 @@ def update_project(
             raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": lacking[0]})
     if project.state in TERMINAL:
         raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_NOT_TERMINAL})
+    if "code" in values and values["code"] is None and project.state not in BEFORE_IN_PROGRESS:
+        # The code of a project In progress is corrected, not cleared: the import of the actual
+        # costs finds the project by it (WF-PRJ-0010, US-4110).
+        raise ConflictError(
+            STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_BEFORE_IN_PROGRESS}
+        )
     changed = {name: value for name, value in values.items() if getattr(project, name) != value}
+    if "inflation_rate" in changed and not no_background_task_running(session, project.id):
+        # A passing refusal, read under the lock of the project: the rate would price the current
+        # revision again under the task that writes in it (WF-PRJ-0040, WF-ARC-0100, US-4110).
+        raise ConflictError(
+            STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}
+        )
     _refuse_code_of_subproject(session, project.id, _written_code(changed))
     if changed:
         with _unique_code(session, project.id, _written_code(changed)):
