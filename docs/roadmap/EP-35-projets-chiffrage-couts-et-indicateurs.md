@@ -464,7 +464,7 @@ Sept modifications, chacune avec son entrée dans `docs/api/DECISIONS.md` ; elle
 
 ## US-4040 — Une grandeur saisie à plus de décimales que sa colonne est refusée au champ, arrondie à l'import : le montant conservé est celui des grandeurs conservées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0020-A`, `WF-INTF-0100-A`
 - **opérations** : `createNode`, `updateEstimateLine`, `setLineRemaining`, `previewPaste`,
   `applyPaste`, `openImport`, `applyImport`
