@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 type PasteMode = Literal["replace", "insert"]
 type PasteGrid = Literal["planning", "estimate", "remaining"]
 # Why a column of a block is set aside (``PasteIgnoredColumn``).
-type IgnoredColumn = Literal["unknown", "computed", "not_carried"]
+type IgnoredColumn = Literal["unknown", "computed", "not_carried", "duplicate"]
 # The columns the server computes, by kind: a block sets the column aside and names it
 # (``computed``), with headers (US-3970) or without (#5755), refusing no row. The estimate reads
 # those of its line here, so that the two never drift.

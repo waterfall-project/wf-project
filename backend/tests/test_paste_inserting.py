@@ -715,7 +715,7 @@ def test_a_header_given_twice_fills_its_column_once_and_names_the_second_set_asi
     assert plan["columns"] == [
         {"column": "label", "header": "Nom"},
         {"column": "duration", "header": "Durée"},
-        {"column": "label", "header": "nom", "ignored": "not_carried"},
+        {"column": "label", "header": "nom", "ignored": "duplicate"},
     ]
     assert (plan["accepted"], plan["rejected"]) == (1, [])
     confirmed(tree, plan)

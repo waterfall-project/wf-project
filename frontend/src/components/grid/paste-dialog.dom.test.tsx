@@ -462,6 +462,35 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
     );
   });
 
+  it("names a second column of the block that names a column already filled as a duplicate [US-3970] [WF-IHM-0050-A]", () => {
+    const base = example("paste_plan_inserting_headers") as PastePlan;
+    const plan: PastePlan = {
+      ...base,
+      columns: [
+        { column: "label", header: "Désignation" },
+        { header: "Désignation", ignored: "duplicate" },
+      ],
+    };
+    inLanguage(
+      <PasteDialog
+        pasting={{
+          block: UNKNOWN,
+          width: 2,
+          mode: "insert",
+          target: report.target,
+          shown: [],
+          plan,
+          applying: false,
+        }}
+        {...props}
+      />,
+    );
+    const told = within(screen.getByRole("dialog"))
+      .getAllByRole("paragraph")
+      .map((item) => item.textContent);
+    expect(told).toContain("Colonne 2 du bloc, « Désignation » : ignorée — Colonne en double");
+  });
+
   it("says how many rows inserted create an automatic task whose dates are ignored, and nothing of it when none does [WF-IHM-0050-A] [US-3980]", () => {
     // `paste_plan_inserting_dates_ignored`: an automatic task and a manual one, with their dates.
     const plan = example("paste_plan_inserting_dates_ignored") as PastePlan;
