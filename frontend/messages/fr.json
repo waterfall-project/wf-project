@@ -526,7 +526,10 @@
     },
     "copy": {
       "copy": "Copier",
-      "unavailable": "La copie par le menu demande une connexion sécurisée (HTTPS) : copiez avec Ctrl+C ou Cmd+C."
+      "unavailable": "La copie par le menu demande une connexion sécurisée (HTTPS) : copiez avec Ctrl+C ou Cmd+C.",
+      "pasteInsert": "Coller en insérant",
+      "pasteReplace": "Coller en remplaçant",
+      "pasteUnavailable": "Le collage par le menu demande une connexion sécurisée (HTTPS) et l’accès au presse-papiers : collez avec Ctrl+V ou Cmd+V."
     }
   },
   "estimateGrid": {
@@ -1568,7 +1571,13 @@
       "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois."
     },
     "copy": {
-      "help": "Copie les lignes sélectionnées, ou la ligne, avec les colonnes affichées et leurs en-têtes, pour un tableur ou une grille."
+      "help": "Copie les lignes sélectionnées, ou la ligne, avec les colonnes affichées et leurs en-têtes, pour un tableur ou une grille.",
+      "pasteInsert": {
+        "help": "Colle le bloc du presse-papiers en créant des lignes nouvelles sous la ligne, sans rien écraser ; l’aperçu s’ouvre avant toute écriture."
+      },
+      "pasteReplace": {
+        "help": "Colle le bloc du presse-papiers sur les lignes à partir de la ligne, sans en créer ; l’aperçu s’ouvre avant toute écriture."
+      }
     }
   },
   "columns": {
