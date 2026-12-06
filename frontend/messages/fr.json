@@ -3986,7 +3986,8 @@
     "PasteIgnoredColumn": {
       "unknown": "Colonne inconnue",
       "computed": "Colonne calculée",
-      "not_carried": "Colonne que le collage ne porte pas"
+      "not_carried": "Colonne que le collage ne porte pas",
+      "duplicate": "Colonne en double"
     },
     "UndoneKind": {
       "cell": "Cellule modifiée",

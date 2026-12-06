@@ -3986,7 +3986,8 @@
     "PasteIgnoredColumn": {
       "unknown": "Unknown column",
       "computed": "Computed column",
-      "not_carried": "Column the paste does not carry"
+      "not_carried": "Column the paste does not carry",
+      "duplicate": "Duplicate column"
     },
     "UndoneKind": {
       "cell": "Cell edit",
