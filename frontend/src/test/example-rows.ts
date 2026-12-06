@@ -13,6 +13,9 @@ export function found<Row>(row: Row | undefined): Row {
 export function offeredDeactivation<
   Row extends { available_commands: readonly { command: string }[] },
 >(row: Row): Row {
+  if (!row.available_commands.some(({ command }) => command === "deactivate")) {
+    throw new Error("the example holds the deactivation the scenario needs");
+  }
   return {
     ...row,
     available_commands: row.available_commands.map((command) =>
