@@ -13,6 +13,7 @@
       {"column":"label","header":"Désignation"},
       {"column":"resource_role","header":"Rôle ou catégorie"}
     ],
-    "dropped": {"links":0,"provision_lines":0}
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
   }
 }

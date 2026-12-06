@@ -17,6 +17,7 @@
       {"column":"quantity"},
       {"column":"unit_disbursement"}
     ],
-    "dropped": {"links":0,"provision_lines":0}
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
   }
 }

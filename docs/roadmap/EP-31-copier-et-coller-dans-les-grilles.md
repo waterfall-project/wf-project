@@ -263,8 +263,9 @@ cran mineur. Aucune opération nouvelle.
 `PastePlan` rend ce que l'aperçu doit dire : `headers`, si la première ligne a été lue comme des
 en-têtes ; `columns`, pour chaque colonne du bloc, la colonne de la grille qu'elle remplit ou la
 raison de son abandon — inconnue, calculée, non portée par le collage — ; `dropped`, le nombre de
-liaisons abandonnées et de lignes de provision non copiées. `accepted`, `created` et `rejected`
-gardent leur sens ; `PasteApply` et `PasteApplied` leur forme.
+liaisons abandonnées et de lignes de provision non copiées ; `ignored_dates`, le nombre de lignes
+insérées dont les dates d'une tâche automatique sont ignorées (#5754, US-3980b). `accepted`,
+`created` et `rejected` gardent leur sens ; `PasteApply` et `PasteApplied` leur forme.
 
 Trois codes s'ajoutent à `ErrorCode` : une ligne du bloc au-delà des lignes montrées d'une lecture
 partielle ; des lignes copiées dont la grille ne montre pas le genre ; une source que le projet ne

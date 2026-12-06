@@ -21,7 +21,10 @@ Without headers, the block fills, from the active cell, the columns the grid sho
 on the screen (``shown_columns``): a column the grid hides is never filled, and the order of
 ``NodeColumn`` decides nothing (#200). A column no write of a paste carries — the predecessors,
 the dates of actual start and completion — is set aside and named (``not_carried``), its cells
-written nowhere and refusing no row (US-3950/L2). A paste of copied rows, or in inserting in the
+written nowhere and refusing no row (US-3950/L2); a column computed for every row — the physical
+progress, the total float, the critical path, the amounts and the year of consumption of a line —
+as well (``computed``), as with headers (#5755): a cell copied alone by Ctrl+C, or a block of a
+spreadsheet, refuses no row for it. A paste of copied rows, or in inserting in the
 remaining to commit, is refused (422 ``VALIDATION_FAILED``, ``FIELD_NOT_ACCEPTED`` on ``/source``
 or ``/mode``) until US-3990 and US-4010 serve them.
 
@@ -104,7 +107,7 @@ def _reads_as_value(text: str, language: str) -> bool:
 
 
 def _set_aside(column: str) -> IgnoredColumn | None:
-    """Give why a block with headers sets a column of the grid aside, none if it fills it."""
+    """Give why a block sets a column of the grid aside, with headers or not; none if filled."""
     if column in NOT_CARRIED:
         return "not_carried"
     if column in COMPUTED_COLUMNS:
@@ -187,8 +190,9 @@ def matched(
     Refused, nothing being kept, when the active column is not one its node bears (``borne``) or
     that the grid shows (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``). A first row read as
     headers matches the columns by them (``_headed``). Without, the columns shown from ``target``,
-    in their order on the screen, as many as the widest row has cells; refused when the block is
-    wider than the columns shown from it (422 ``PASTE_TOO_WIDE``, ``max_columns``).
+    in their order on the screen, as many as the widest row has cells, a computed column or one no
+    paste carries set aside (``_set_aside``); refused when the block is wider than the columns
+    shown from it (422 ``PASTE_TOO_WIDE``, ``max_columns``).
     """
     columns: list[NodeColumn] = [each.column for each in shown.columns]
     if target not in borne or target not in columns:
@@ -201,10 +205,7 @@ def matched(
     width = max(map(len, rows))
     if width > len(spanned):
         raise UnprocessableError(PASTE_TOO_WIDE, {"max_columns": len(spanned)})
-    spread = tuple(
-        MatchedColumn(column, ignored="not_carried" if column in NOT_CARRIED else None)
-        for column in spanned[:width]
-    )
+    spread = tuple(MatchedColumn(column, ignored=_set_aside(column)) for column in spanned[:width])
     return PasteMatching(headers=False, columns=spread)
 
 

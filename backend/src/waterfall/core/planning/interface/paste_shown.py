@@ -27,8 +27,8 @@ type PasteMode = Literal["replace", "insert"]
 type PasteGrid = Literal["planning", "estimate", "remaining"]
 # Why a column of a block is set aside (``PasteIgnoredColumn``).
 type IgnoredColumn = Literal["unknown", "computed", "not_carried"]
-# The columns the server computes, by kind: a cell on one is refused (``COMPUTED_VALUE``), and a
-# block with headers sets the column aside and names it (``computed``, US-3970). The estimate reads
+# The columns the server computes, by kind: a block sets the column aside and names it
+# (``computed``), with headers (US-3970) or without (#5755), refusing no row. The estimate reads
 # those of its line here, so that the two never drift.
 TASK_COMPUTED: frozenset[str] = frozenset({"physical_progress", "total_float", "is_critical"})
 LINE_COMPUTED: frozenset[str] = frozenset(

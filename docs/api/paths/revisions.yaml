@@ -2755,8 +2755,10 @@
           columns matched by their headers, the computed one and the one no paste carries named
           and set aside (US-3970), `inserting_reordered` a block with its headers in another
           order than the grid's, pasted in inserting in the estimate, the header the grid does
-          not know named and set aside (US-3970), `refused_motive` cells of figures that are not
-          read, each refused with its motive (`params.motive`, #5658).
+          not know named and set aside (US-3970), `inserting_dates_ignored` two tasks with their
+          dates pasted in inserting in the planning, the dates of the automatic one ignored and
+          counted (`ignored_dates`, #5754), `refused_motive` cells of figures that are not read,
+          each refused with its motive (`params.motive`, #5658).
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PastePlan }
@@ -2777,6 +2779,8 @@
                 $ref: ../../../fixtures/api/paste_plan_inserting_headers.json
               inserting_reordered:
                 $ref: ../../../fixtures/api/paste_plan_inserting_reordered.json
+              inserting_dates_ignored:
+                $ref: ../../../fixtures/api/paste_plan_inserting_dates_ignored.json
               refused_motive: { $ref: ../../../fixtures/api/paste_plan_refused_motive.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }

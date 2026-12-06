@@ -296,46 +296,25 @@ def test_a_plan_of_the_columns_of_a_task_is_not_applied_once_planning_write_is_w
     assert (counter(tree), tree.items()) == before
 
 
-REMAINING_MISSING = (403, "PERMISSION_MISSING", {"missing_permission": "remaining.write"})
-
-
-@pytest.mark.requirement("WF-ADM-0100-A")
-def test_pasting_the_progress_of_a_task_asks_for_remaining_write_as_set_task_progress_does(
-    stage: Scene, tree: Tree, realm: TestRealm
-) -> None:
-    # The progress of a task is written by ``setTaskProgress`` under ``remaining.write`` (#2805): a
-    # paste of one is judged for that permission, not for the planning's, whose grid does not
-    # enter it. Whoever holds ``remaining.write`` alone is answered cell by cell (the column is no
-    # input of the paste, its cell refused with its own reason); whoever holds ``planning.write``
-    # or ``estimate.write`` alone is refused whole by 403, naming ``remaining.write``; nothing is
-    # kept.
-    task = tree.made("Câblage")
-    before = (counter(tree), tree.items())
-    rows = [["50"]]
-    for held in ("planning.write", "estimate.write"):
-        who = contributor(stage, realm, held)
-        answer = pasted(tree, task, "physical_progress", rows, who)
-        assert refusal(answer) == REMAINING_MISSING, held
-    for held in (("remaining.write",), ("planning.write", "remaining.write")):
-        who = contributor(stage, realm, *held)
-        answer = pasted(tree, task, "physical_progress", rows, who)
-        assert answer.status_code == 200, answer.text
-        body = answer.json()
-        assert [(each["column"], each["code"]) for each in body["rejected"]] == [
-            ("physical_progress", "COMPUTED_VALUE")
-        ]
-        assert body["accepted"] == 0
-    assert (counter(tree), tree.items()) == before
-
-
 @pytest.mark.requirement("WF-IHM-0050-A")
-@pytest.mark.parametrize(("column", "text"), [("started_on", "2026-06-01"), ("completed_on", "x")])
-def test_the_days_of_execution_a_paste_does_not_carry_are_set_aside_asking_for_no_permission(
-    stage: Scene, tree: Tree, realm: TestRealm, column: str, text: str
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("started_on", "2026-06-01", "not_carried"),
+        ("completed_on", "x", "not_carried"),
+        ("physical_progress", "50", "computed"),
+    ],
+)
+def test_the_columns_of_execution_a_paste_does_not_write_are_set_aside_asking_for_no_permission(
+    stage: Scene, tree: Tree, realm: TestRealm, case: tuple[str, str, str]
 ) -> None:
     # « une colonne que le collage ne porte pas — [...] les dates de démarrage et de fin réelles —
-    # est ignorée et nommée à l'aperçu, sans refuser la ligne » (US-3950): a cell that writes
-    # nothing, whatever it holds, asks for no permission, whoever pastes it.
+    # est ignorée et nommée à l'aperçu, sans refuser la ligne » (US-3950), and so is a column
+    # computed for every row, the physical progress, without headers as with them (#5755): a cell
+    # that writes nothing, whatever it holds, asks for no permission, whoever pastes it — the
+    # progress no longer asks for ``remaining.write``, which ``setTaskProgress`` alone writes it
+    # under (#2805).
+    column, text, ignored = case
     task = tree.made("Câblage")
     before = (counter(tree), tree.items())
     for held in ("planning.write", "estimate.write", "remaining.write"):
@@ -344,45 +323,31 @@ def test_the_days_of_execution_a_paste_does_not_carry_are_set_aside_asking_for_n
         assert answer.status_code == 200, answer.text
         body = answer.json()
         assert (body["accepted"], body["rejected"]) == (0, [])
-        assert body["columns"] == [{"column": column, "ignored": "not_carried"}]
+        assert body["columns"] == [{"column": column, "ignored": ignored}]
     assert (counter(tree), tree.items()) == before
 
 
 @pytest.mark.requirement("WF-ADM-0100-A")
-def test_a_row_that_mixes_the_columns_of_a_task_and_its_execution_asks_for_both_permissions(
+def test_a_row_with_the_progress_and_a_column_of_the_task_asks_for_the_planning_s_alone(
     stage: Scene, tree: Tree, realm: TestRealm
 ) -> None:
-    # A block that writes a column of the planning (the duration) and one of the execution (its
-    # progress) asks for both permissions (#2805): refused whole to whoever holds one alone,
-    # naming the one it lacks, the planning's first when it holds neither; judged cell by cell to
-    # whoever holds both, the row refused whole for its progress. A column of the planning alone
-    # still asks for ``planning.write`` alone, and ``remaining.write`` does not open it.
+    # A block that writes a column of the planning (the duration) asks for ``planning.write``
+    # (#2775), refused whole to whoever does not hold it; the progress beside it, set aside
+    # (#5755), asks for nothing, and the duration is written.
     task = tree.made("Câblage")
     mixed = [["3", "", "", "50"]]
     before = (counter(tree), tree.items())
-    for held, missing in (
-        (("planning.write",), REMAINING_MISSING),
-        (("remaining.write",), PLANNING_MISSING),
-        (("estimate.write",), PLANNING_MISSING),
-    ):
-        who = contributor(stage, realm, *held)
-        assert refusal(pasted(tree, task, "duration", mixed, who)) == missing, held
-    alone = contributor(stage, realm, "remaining.write")
-    assert refusal(pasted(tree, task, "duration", [["3"]], alone)) == PLANNING_MISSING
-    both = contributor(stage, realm, "planning.write", "remaining.write")
-    answer = pasted(tree, task, "duration", mixed, both)
-    assert answer.status_code == 200, answer.text
-    body = answer.json()
-    assert [(each["column"], each["code"]) for each in body["rejected"]] == [
-        ("physical_progress", "COMPUTED_VALUE")
-    ]
+    for held in ("remaining.write", "estimate.write"):
+        who = contributor(stage, realm, held)
+        assert refusal(pasted(tree, task, "duration", mixed, who)) == PLANNING_MISSING, held
     assert (counter(tree), tree.items()) == before
-    # The row is refused whole for its progress, the duration with it; the duration alone is
-    # written.
-    assert body["accepted"] == 0
-    plan = pasted(tree, task, "duration", [["3"]], both)
+    planner = contributor(stage, realm, "planning.write")
+    plan = pasted(tree, task, "duration", mixed, planner)
     assert plan.status_code == 200, plan.text
-    assert apply(tree, plan.json(), both).status_code == 200
+    body = plan.json()
+    assert (body["accepted"], body["rejected"]) == (1, [])
+    assert body["columns"][3] == {"column": "physical_progress", "ignored": "computed"}
+    assert apply(tree, body, planner).status_code == 200
     assert tree.items()[0]["task"]["duration"] == {"value": "3", "unit": "d"}
 
 

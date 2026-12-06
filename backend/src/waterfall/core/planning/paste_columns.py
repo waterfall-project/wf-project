@@ -60,7 +60,7 @@ COLUMNS_OF: dict[str, tuple[NodeColumn, ...]] = {
     LINE: ("label", *LINE_COLUMNS),
 }
 ALL_COLUMNS: tuple[NodeColumn, ...] = (*TASK_COLUMNS, *LINE_COLUMNS)
-# The columns the server computes, of both kinds: a block with headers sets them aside (US-3970).
+# The columns the server computes, of both kinds: a block sets them aside (US-3970, #5755).
 COMPUTED_COLUMNS: frozenset[str] = TASK_COMPUTED | LINE_COMPUTED
 
 

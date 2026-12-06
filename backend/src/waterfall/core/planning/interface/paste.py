@@ -15,9 +15,11 @@ their order on the screen, never one the grid hides, nor in the order of ``NodeC
 from the active row, in the order shown (``PasteShown.rows``), never a node the grid does not show —
 folded, set aside by a search or a filter, and, under ``planning``, of another kind than the task
 (the estimate shows tasks and lines) (#3339). An empty cell writes nothing,
-and a column no write of a paste carries — the dates of start and completion, which only the Kanban
-writes, and the predecessors, which ``setPredecessors`` writes — is set aside and named, refusing no
-row. A cell is refused by its reason, named by its row and its column: a computed value
+and a column computed for every row, or that no write of a paste carries — the dates of start and
+completion, which only the Kanban writes, and the predecessors, which ``setPredecessors`` writes —,
+is set aside and named, refusing no row, with headers or without (#5755). In replacing, a cell that
+says what its node holds, to the precision the grid shows, is skipped (US-3980, #5764). A cell is
+refused by its reason, named by its row and its column: a value computed for its row
 (``COMPUTED_VALUE``), a column its node does not bear (``FIELD_NOT_ACCEPTED``), a value that is no
 number, no date, no mode, no element of the work breakdown, and what the entry of a cell refuses (a
 non-working day, a summary's dates, an attachment already borne). A row one of whose cells is
@@ -43,7 +45,9 @@ decision 6): in the planning, a task, sibling of the active task, after it and i
 in the estimate, a line, after the active line, or at the end of the lines of the active task. The
 rows are placed in the order of the block, each after the one before, by the functions of the
 creation above, anchored on the active row instead of the last node; a line created without a
-label takes the one ``createNode`` composes. Nothing of a node that exists is written, and the
+label takes the one ``createNode`` composes. A task created without the mode « Manuel » is
+automatic: the dates of its row are neither written nor refused, and the preview counts the row
+(``ignored_dates``, #5754). Nothing of a node that exists is written, and the
 confirmation names the nodes created and those whose rank they moved (``paste_writing``).
 
 A row on a node of another kind than the task — the estimate line, EP-07 — is judged by the hooks
@@ -65,7 +69,8 @@ judged, and again at its confirmation; nothing is kept nor written then. The col
 execution of a task — its physical progress and the days it started and completed on, the
 Kanban's ``setTaskProgress`` writes them — are the remaining to commit's (#2805, EP-09): they ask
 for ``remaining.write`` instead, and a block that writes both kinds asks for both, the planning's
-named first when neither is held.
+named first when neither is held; set aside by the block, the progress computed (#5755), the days
+not carried, none of them is written, and none asks for it.
 
 The plan keeps what the grid showed in its JSON and tells the columns the block fills
 (``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). A paste
@@ -104,10 +109,12 @@ from waterfall.core.planning.interface.nodes import (
     traced_creation,
 )
 from waterfall.core.planning.paste_cells import (
+    DATES,
     CellFault,
+    dates_ignored,
     items_by_label,
     read_cell,
-    without_unchanged_computed,
+    without_unchanged,
 )
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
@@ -208,10 +215,11 @@ class PasteRefusal:
 class PastePlanned:
     """What a paste will write and refuse (``PastePlan``): the plan kept under ``paste_id``.
 
-    ``accepted`` counts the rows the paste writes: a row whose cells are all left as they are, a
-    computed cell that says what its node holds, is neither counted nor refused (US-3980);
-    ``created`` counts the rows accepted that create a task, counted in ``accepted`` too;
-    ``matching`` tells its headers, its columns and what a copy leaves (#5586).
+    ``accepted`` counts the rows the paste writes: a row whose cells all say what its node holds
+    is neither counted nor refused (US-3980); ``created`` counts the rows accepted that create a
+    task, counted in ``accepted`` too; ``matching`` tells its headers, its columns and what a copy
+    leaves (#5586); ``ignored_dates`` counts the rows accepted in inserting whose dates are ignored,
+    their task created automatic (#5754).
     """
 
     paste_id: UUID
@@ -219,6 +227,7 @@ class PastePlanned:
     created: int
     rejected: tuple[PasteRefusal, ...]
     matching: PasteMatching
+    ignored_dates: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -491,7 +500,7 @@ def _judged(board: _Board, row: PastedRow) -> RowJudged:
     if task is None:
         return _judged_line(board, row)
     sent, refusals = _cells(board, row)
-    sent = without_unchanged_computed(ground.tree, row.node_id, sent)
+    sent = without_unchanged(ground.tree, row.node_id, sent)
     entry = _entry(sent) if sent else None
     judged = None
     if entry is not None:
@@ -516,6 +525,10 @@ def _creating(board: _Board, row: PastedRow) -> RowJudged:
     if kind != TASK:
         return _creating_line(board, row, kind)
     sent, refusals = _cells(board, row)
+    ignored = board.anchor.inserting and dates_ignored(sent, row.cells)
+    if ignored:
+        sent = {column: read for column, read in sent.items() if column not in DATES}
+        refusals = [each for each in refusals if each.column not in DATES]
     label = sent.pop("label", None)
     if label is None:
         if all(each.column != "label" for each in refusals):
@@ -546,7 +559,7 @@ def _creating(board: _Board, row: PastedRow) -> RowJudged:
     if entry is not None and judged is not None:
         apply_cell(ground.tree.tasks[row.node_id], entry, judged)
     board.ground, board.anchor.after_task = ground, row.node_id
-    return RowJudged(entry, judged, (), created)
+    return RowJudged(entry, judged, (), created, dates_ignored=ignored)
 
 
 def _settled(board: _Board, row: PastedRow) -> RowJudged:
@@ -707,8 +720,8 @@ def _refuse_task_columns(
     The planning's for the columns of a task's own, the remaining to commit's for those of its
     execution (#2805); whoever holds both writes both, a block that mixes them asks for both.
 
-    The ``REMAINING_WRITE`` branch is defensive: the paste refuses the progress cell by cell and
-    sets aside the days of execution, so no plan kept holds one of the three columns and the
+    The ``REMAINING_WRITE`` branch is defensive: the paste sets aside the progress, computed
+    (#5755), and the days of execution, so no plan kept holds one of the three columns and the
     replay at the confirmation never asks for it. It stays so that the day the paste writes them,
     the permission is already asked on both paths; no test carries it, a plan holding such a cell
     being buildable only by hand in the database.
@@ -776,12 +789,14 @@ def preview_paste(
     accepted: list[PastedRow] = []
     written: list[PastedRow] = []
     rejected: list[PasteRefusal] = []
+    ignored = 0
     for row in given_rows:
         outcome = _settled(board, row)
         if outcome.refusals:
             rejected += outcome.refusals
         else:
             accepted.append(row)
+            ignored += outcome.dates_ignored
             if outcome.writes:
                 written.append(row)
     rejected += beyond
@@ -797,7 +812,7 @@ def preview_paste(
     )
     kept = keep_plan(session, plan, writer.act.at)
     created = sum(each.creates for each in written)
-    return PastePlanned(kept.plan_id, len(written), created, tuple(rejected), matching)
+    return PastePlanned(kept.plan_id, len(written), created, tuple(rejected), matching, ignored)
 
 
 def _refused_whole(

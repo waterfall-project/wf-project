@@ -13,6 +13,7 @@
       {"column":"resource_role"},
       {"column":"quantity"}
     ],
-    "dropped": {"links":0,"provision_lines":0}
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
   }
 }

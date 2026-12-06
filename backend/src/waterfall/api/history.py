@@ -150,6 +150,7 @@ def post_paste_preview(
         "created": planned.created,
         "rejected": [_refused(each) for each in planned.rejected],
         **_matched(planned.matching),
+        "ignored_dates": planned.ignored_dates,
     }
 
 

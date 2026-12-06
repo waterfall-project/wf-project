@@ -14,6 +14,7 @@
       {"column":"base_amount","header":"Montant","ignored":"computed"},
       {"header":"ID ligne","ignored":"not_carried"}
     ],
-    "dropped": {"links":0,"provision_lines":0}
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
   }
 }

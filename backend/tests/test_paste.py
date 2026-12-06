@@ -206,15 +206,16 @@ def test_a_cell_refused_is_named_by_its_row_and_its_column_and_its_row_is_not_wr
     tree: Tree, who: Person
 ) -> None:
     # Vérif : « Un bloc dont une cellule porte une catégorie inconnue signale cette ligne ;
-    # confirmé, il écrit les autres lignes et non celle-ci. » : here a value computed, a value that
-    # is no number, and the others written; a column that no write carries, the date of actual
-    # start, is set aside and named, without refusing its row (US-3950/L2).
+    # confirmé, il écrit les autres lignes et non celle-ci. » : here a mode unknown, a value that is
+    # no number, and the others written; a column that no write carries, the date of actual start,
+    # is set aside and named, without refusing its row (US-3950/L2), and so is a column computed
+    # for every row, the physical progress, without headers (#5755).
     first = tree.made("Étude", who=who)
     tree.made("Travaux", who=who)
     tree.made("Essais", who=who)
     tree.made("Recette", who=who)
     block = [
-        ["Études", "", "", "", "", "", "50"],
+        ["Études", "", "hybrid", "", "", "", "50"],
         ["Travaux 2", "", "", "", "", "", "", "", "", "2026-11-03"],
         ["Essais 2", "", "", "dix"],
         ["Recette 2", "Finale"],
@@ -222,9 +223,10 @@ def test_a_cell_refused_is_named_by_its_row_and_its_column_and_its_row_is_not_wr
     plan = planned(tree, first, "label", block, who)
     assert plan["accepted"] == 2
     assert reasons(plan) == [
-        (0, "physical_progress", "COMPUTED_VALUE"),
+        (0, "scheduling_mode", "VALIDATION_FAILED"),
         (2, "duration", "NUMBER_INVALID"),
     ]
+    assert plan["columns"][6] == {"column": "physical_progress", "ignored": "computed"}
     assert plan["columns"][9] == {"column": "started_on", "ignored": "not_carried"}
     body = applied(tree, plan, who)
     assert body["rejected"] == plan["rejected"]
@@ -473,7 +475,7 @@ def test_a_cell_refused_on_a_row_past_the_last_node_refuses_the_row_as_an_entry_
     first = tree.made("Étude", who=who)
     anchor = tree.made("Travaux", who=who)
     block = [
-        ["", "", "", "", "", "", "50"],
+        ["", "", "", "dix"],
         ["Essais", "", "hybrid"],
         ["Recette", "", "", "", "2026-11-04"],
         ["Réglage", "", "manual", "", SATURDAY.isoformat()],
@@ -482,7 +484,7 @@ def test_a_cell_refused_on_a_row_past_the_last_node_refuses_the_row_as_an_entry_
     plan = planned(tree, anchor, "label", block, who)
     assert (plan["accepted"], plan["created"]) == (1, 1)
     assert reasons(plan) == [
-        (0, "physical_progress", "COMPUTED_VALUE"),
+        (0, "duration", "NUMBER_INVALID"),
         (1, "scheduling_mode", "VALIDATION_FAILED"),
         (2, "start", "COMPUTED_VALUE"),
         (3, "start", "NON_WORKING_DAY"),
@@ -558,7 +560,7 @@ def test_the_plan_names_the_node_it_creates_and_the_cell_of_the_work_breakdown_i
     child = tree.made("Sous-étude", who=who, parent_id=parent["node_id"])
     applied(tree, planned(tree, parent, "work_breakdown", [["Lot"]], who), who)
     assert tree.node(parent["node_id"])["task"]["work_package_id"] == str(package)
-    block = [["Sous-étude"], ["Plan", *[""] * 11, "Poste"]]
+    block = [["Sous-étude 2"], ["Plan", *[""] * 11, "Poste"]]
     plan = planned(tree, child, "label", block, who)
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
     [kept] = plans(stage)
@@ -625,7 +627,8 @@ def test_a_paste_that_creates_reads_the_calendar_and_the_constants_once_not_at_e
     task = tree.made("Étude", who=who)
     reads: dict[int, tuple[int, int]] = {}
     for height in (2, 12):
-        block = [["Étude"], *([f"Ligne {height}-{at}", "", "", "2"] for at in range(height))]
+        created = ([f"Ligne {height}-{at}", "", "", "2"] for at in range(height))
+        block = [[f"Étude {height}"], *created]
         with listened() as previewing:
             plan = planned(tree, task, "label", block, who)
         with listened() as confirming:
@@ -837,11 +840,11 @@ def test_a_plan_with_no_row_left_to_write_writes_nothing_leaves_the_counter_and_
     assert len(entries(stage)) == kept
     assert plans(stage) == []
     # A plan all of whose rows were refused at the preview is the same: nothing to write.
-    refused = planned(tree, task, "physical_progress", [["50"]], who)
+    refused = planned(tree, task, "duration", [["dix"]], who)
     assert refused["accepted"] == 0
     again = applied(tree, refused, who)
     assert (again["nodes"], again["structure_lock_version"]) == ([], before)
-    assert reasons(again) == [(0, "physical_progress", "COMPUTED_VALUE")]
+    assert reasons(again) == [(0, "duration", "NUMBER_INVALID")]
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")

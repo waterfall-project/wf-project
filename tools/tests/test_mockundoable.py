@@ -30,6 +30,7 @@ PLANS = {
     "paste_plan_amendment_target_removed",
     "paste_plan_creating",
     "paste_plan_creating_lines",
+    "paste_plan_inserting_dates_ignored",
     "paste_plan_inserting_headers",
     "paste_plan_inserting_reordered",
     "paste_plan_kind_not_shown",
@@ -54,6 +55,7 @@ def test_the_rows_past_the_last_node_create_tasks_and_the_one_without_a_label_is
         "headers": False,
         "columns": [{"column": "label"}, {"column": "description"}],
         "dropped": {"links": 0, "provision_lines": 0},
+        "ignored_dates": 0,
     }
     applied = fixture("paste_applied_creating")
     anchor, *created = cast("list[Node]", applied["nodes"])
@@ -107,6 +109,7 @@ def test_every_plan_counts_its_rows_that_create_among_those_it_accepts() -> None
     assert {name: plan["created"] for name, plan in plans.items() if plan["created"]} == {
         "paste_plan_creating": 2,
         "paste_plan_creating_lines": 2,
+        "paste_plan_inserting_dates_ignored": 2,
         "paste_plan_inserting_headers": 2,
         "paste_plan_inserting_reordered": 2,
     }

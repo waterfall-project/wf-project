@@ -402,6 +402,7 @@ MATCHED = {
     "headers": False,
     "columns": [{"column": column} for column in mocktext.LINE_BLOCK],
     "dropped": {"links": 0, "provision_lines": 0},
+    "ignored_dates": 0,
 }
 """What a plan tells of a block of four columns on the label of a line: no headers, its columns
 in the order of the facet, nothing a copy leaves (#5586)."""
