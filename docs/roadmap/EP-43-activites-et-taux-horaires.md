@@ -50,12 +50,17 @@ conception et ses lots se décident à son cadrage, après la révision de la sp
 
 ## Exigences réalisées
 
-À établir au cadrage : l'EPIC demande une révision de la spécification (WF-REF-0050, et par
-conséquence WF-REF-0060, WF-REF-0130, WF-REV-0030, WF-REV-0060, le modèle conceptuel), portée par
-#4939.
+La spécification 1.0.12 (#4939) écrit l'activité en trois exigences nouvelles, que l'EPIC clôt, et
+ajoute une phrase au Vérif de WF-REV-0030, de WF-REV-0060 et de WF-DEV-0010, que les US qui les
+citent notent en écart ; elle retouche le corps de WF-REF-0050, WF-PRJ-0080, WF-REV-0090,
+WF-DAT-0090 et WF-INTF-0020, le modèle conceptuel du référentiel et le glossaire. Les US se
+décident au cadrage.
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
+| `WF-REF-0200-A` | Activités | entière | — |
+| `WF-REF-0210-A` | Taux horaire propre à une activité | entière | — |
+| `WF-PRJ-0100-A` | Activité d’un projet | entière | — |
 
 ## Opérations du contrat
 
@@ -63,7 +68,7 @@ conséquence WF-REF-0060, WF-REF-0130, WF-REV-0030, WF-REV-0060, le modèle conc
 
 ## Préalables
 
-La spécification révisée : #4939 intégrée au document.
+La spécification révisée : #4939 intégrée au document par la révision 1.0.12.
 
 ## Définition de fini
 

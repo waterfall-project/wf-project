@@ -1075,6 +1075,9 @@ sans construire un second arbre.
 - écart : `WF-DEV-0010-A` — « Un devis qui ne porte que des lignes hors main-d’œuvre et une ligne
   de provision se calcule sans aucun taux horaire. » : les lignes hors main-d'œuvre, ici ; la ligne
   de provision est d'EP-08, qui clôt ;
+- écart : `WF-DEV-0010-A` — « Sur un projet qui relève d’une activité, une catégorie sans taux par
+  défaut mais pourvue d’un taux propre à cette activité pour l’année de référence ne bloque pas le
+  calcul. » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise ;
 - `WF-PLA-0010-A` — « Une tâche de seize heures en mode automatique, commencée un lundi matin sur
   un calendrier de huit heures du lundi au vendredi, finit le mardi ; sur un calendrier de quatre
   heures, elle finit le jeudi. » : constaté par EP-06 (US-1390) ;
@@ -1287,6 +1290,9 @@ ne réécrive une offre remise.
   laisse inchangées les valeurs conservées par une révision marquée. » : `revision.inflation_rate`
   et `win_probability` écrits au marquage, lus par `getRevision` et `listRevisions`, nuls jusque-là
   et lus comme ceux du projet ;
+- écart : `WF-REV-0030-A` — « Après le changement de l’activité d’un projet, une révision marquée
+  affiche toujours l’activité et les montants d’origine. » : ajouté par la spécification 1.0.12
+  (#4939) ; EP-43 le réalise ;
 - `WF-REV-0060-A` — « Une révision créée en 2027 porte l’année de référence 2027. » : l'horloge
   du service posée en 2027 par les tests ;
 - `WF-REV-0060-A` — « À sa création, lorsque la précédente portait 2026, l’écart est présenté
@@ -1311,6 +1317,10 @@ ne réécrive une offre remise.
 - écart : `WF-REV-0060-A` — « Avec une inflation de 3 %, une ligne de débours 8 000 consommée en
   2028 vaut 8 487,20 dans la révision de 2026 comme dans celle créée en 2027, où son débours est de
   8 240. » : ajouté par la spécification 1.0.7 (#3366) ; #3983 l'éprouve ;
+- écart : `WF-REV-0060-A` — « Sur un projet passé de l’activité A à l’activité B, la révision en
+  cours garde ses taux tant que la mise à jour n’est pas acceptée ; l’accepter pour une catégorie la
+  rechiffre au taux de l’activité B pour l’année de référence, et la refuser lui laisse son taux.
+  » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise ;
 - `WF-REV-0010-A` — « La création d’une seconde révision en cours est refusée tant que la première
   n’est pas marquée. » : constaté par EP-04 ;
 - `WF-REV-0010-A` — « Une révision créée à partir d’une révision marquée porte les mêmes tâches et
@@ -1451,6 +1461,9 @@ mon chiffrage sans le lire ligne à ligne.
 - écart : `WF-DEV-0010-A` — « Un devis qui ne porte que des lignes hors main-d’œuvre et une ligne
   de provision se calcule sans aucun taux horaire. » : les lignes hors main-d'œuvre, ici ; la ligne
   de provision est d'EP-08, qui clôt ;
+- écart : `WF-DEV-0010-A` — « Sur un projet qui relève d’une activité, une catégorie sans taux par
+  défaut mais pourvue d’un taux propre à cette activité pour l’année de référence ne bloque pas le
+  calcul. » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise ;
 - propre à l'US : `getEstimateIndicators` lit la révision nommée ou la révision en cours, ou la
   dernière marquée sans elle, pour le projet, un sous-projet ou « hors sous-projet » (`scope`,
   `UNKNOWN_SUBPROJECT`) ; `total` vaut le réestimé des totaux de la structure principale,
