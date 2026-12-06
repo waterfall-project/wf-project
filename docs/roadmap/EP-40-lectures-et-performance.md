@@ -152,6 +152,12 @@ Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), relevé à la revue d'US
 - #5747 — dette : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) écrivent deux
   fois les critères des lignes d'une révision ; avec #5714, qui touche déjà ce fichier
 
+Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), rouvert par US-3150/L2 #4617 :
+
+- #4859 — back : le chargement du témoin recopie deux devis propres entiers ; la correction
+  d'US-3150/L1 n'a pas montré de gain (médiane 155 s avant, 168 s après, bruit de ± 15 s), les
+  délais tiennent ; à mesurer poste entier, avec #5714
+
 ## Conception
 
 À écrire au cadrage.
