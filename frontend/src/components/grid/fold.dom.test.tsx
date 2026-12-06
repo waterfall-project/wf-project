@@ -598,6 +598,14 @@ describe("the tree of the grids of the estimate and of the remaining to commit",
     expect(cellOf(WIRING, "label")).toHaveFocus();
   });
 
+  it("opens no menu with a separator first on a grid that copies and pastes nothing [WF-IHM-0050-A] [US-3970]", async () => {
+    render(remaining(["started"]));
+    const menu = await openMenuOf(cellOf(WIRING, "label"));
+    expect(within(menu).getByRole("menuitem", { name: "Plier la ligne" })).toBeVisible();
+    expect(within(menu).queryByRole("menuitem", { name: /^(Copier|Coller)/ })).toBeNull();
+    expect(menu.firstElementChild).not.toHaveAttribute("role", "separator");
+  });
+
   it("unfolds the row of a cell from its menu, and unfolds the whole tree, the focus given back to the cell", async () => {
     render(remaining(["started"]));
     await userEvent.click(within(cellOf(WIRING, "label")).getByRole("button"));

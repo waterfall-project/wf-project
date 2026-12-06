@@ -58,7 +58,7 @@ export function ClipboardMenuItems({
 }) {
   const t = useTranslations("grid.copy");
   const said = useTranslations("commands");
-  if (at === undefined || at.row < 0) {
+  if (at === undefined || at.row < 0 || (copy === undefined && paste === undefined)) {
     return null;
   }
   return (

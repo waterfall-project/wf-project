@@ -17,9 +17,13 @@ import {
   copied,
   FIRST,
   LINE_4,
+  nodes,
+  pasteOn,
   PREVIEW,
   renderGrid,
 } from "@/test/paste-grid";
+
+import { ROW_NUMBER_KEY } from "./columns";
 
 // The server of Next, as far as the grid needs it, as for the other tests of the grid.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -127,5 +131,56 @@ describe("« Coller en insérant » and « Coller en remplaçant » in the menu 
     fireEvent.contextMenu(cell(FIRST, "label"), { clientX: 300, clientY: 200 });
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
     expect(within(menu).queryByRole("menuitem", { name: /^Coller/ })).toBeNull();
+  });
+
+  it("opens on the row the menu opened on, in the mode asked, from a selection of rows [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve();
+    clipboard(() => Promise.resolve(copied(BLOCK)));
+    renderGrid();
+    fireEvent.click(cell(FIRST, ROW_NUMBER_KEY));
+    fireEvent.click(cell(FIRST + 1, ROW_NUMBER_KEY), { shiftKey: true });
+    fireEvent.contextMenu(cell(FIRST + 1, "label"), { clientX: 300, clientY: 200 });
+    const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
+    await userEvent.click(await menuItemIn(menu, "Coller en remplaçant"));
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const [ask] = bodies(client, PREVIEW) as { mode: string; target_node_id: string }[];
+    expect(ask).toMatchObject({
+      mode: "replace",
+      target_node_id: nodes.items[FIRST + 1]?.node_id,
+    });
+    expect(ask?.target_node_id).not.toBe(LINE_4);
+  });
+
+  it("does nothing, and says nothing, of an empty clipboard [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve();
+    const read = vi.fn(() => Promise.resolve(""));
+    clipboard(read);
+    renderGrid();
+    await userEvent.click(await menuItemIn(await openMenu(FIRST), "Coller en insérant"));
+    await vi.waitFor(() => {
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(client.calls.some((call) => call.route === PREVIEW || call.route === APPLY)).toBe(false);
+  });
+
+  it("drops a clipboard read that resolves after another paste started [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve();
+    let resolve: (text: string) => void = () => undefined;
+    clipboard(
+      () =>
+        new Promise<string>((done) => {
+          resolve = done;
+        }),
+    );
+    renderGrid();
+    await userEvent.click(await menuItemIn(await openMenu(FIRST), "Coller en insérant"));
+    // Another paste, by Ctrl+V, opens its preview while the clipboard is still being read.
+    await pasteOn(cell(FIRST + 1, "label"), copied(BLOCK));
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const before = bodies(client, PREVIEW).length;
+    resolve(copied(BLOCK));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(bodies(client, PREVIEW)).toHaveLength(before);
   });
 });

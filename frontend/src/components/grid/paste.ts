@@ -419,14 +419,22 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     if (paste === undefined || landed === undefined || reading) {
       return;
     }
+    // A paste started while the clipboard is read — another preview, a reading of the grid —
+    // makes the lines captured above old: the answer is dropped, as those of the server are.
+    const asked = current.current;
     navigator.clipboard.readText().then(
       (text) => {
-        if (text !== "") {
+        // An empty clipboard has nothing to preview: nothing opens, nothing is written, and the
+        // menu, closed by the choice, says nothing (the criterion asks for no message).
+        if (text !== "" && current.current === asked) {
           origin.current = cell;
           ask(paste, { ...landed, block: readBlock(text) }, mode);
         }
       },
       () => {
+        // Whatever the reason of the rejection — permission denied, no focus, no secure context —
+        // the entries are greyed for the life of the grid, as « Copier » is (`useGridCopy`): the
+        // menu then names Ctrl+V, which the browser never refuses.
         setRefused(true);
       },
     );
