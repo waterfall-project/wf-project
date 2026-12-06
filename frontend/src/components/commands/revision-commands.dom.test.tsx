@@ -489,10 +489,22 @@ describe("the designation of the reference", () => {
     expect(screen.queryByRole("region", { name: "Désignation de la référence" })).toBeNull();
   });
 
-  it("is refused once it no longer corrects: unavailable, naming the condition in its description, and nothing is asked [WF-REV-0040-A]", async () => {
+  it("is refused once it no longer corrects: unavailable, naming the condition in its description, and nothing is asked [WF-REV-0040-A] [US-4070]", async () => {
+    // The server closes the same condition, reference_correctable, after a marking as after a real
+    // cost received (US-4070): the screen does not tell the two causes apart, and the one example
+    // of each history stands for both.
     for (const name of ["revisions", "revisions_marked"]) {
       const client = serve({});
-      const { unmount } = show(designations(history(name)));
+      const listed = history(name);
+      const { unmount } = show(designations(listed));
+      const commands = listed.flatMap((revision) =>
+        revision.available_commands.filter((one) => one.command === "designate_reference"),
+      );
+      expect(commands.length).toBeGreaterThanOrEqual(2);
+      for (const command of commands) {
+        expect(command.is_available).toBe(false);
+        expect(command.missing_conditions).toContain("reference_correctable");
+      }
       // Every marked revision lists it, and none can take it.
       const offers = screen.getAllByRole("button", { name: "Désigner comme référence" });
       expect(offers).toHaveLength(2);
@@ -507,34 +519,6 @@ describe("the designation of the reference", () => {
       expect(screen.queryByRole("form")).toBeNull();
       unmount();
     }
-  });
-
-  it("is no longer offered once the project has received a real cost, and names the same condition as after a marking [US-4070] [WF-REV-0040-A]", async () => {
-    // The server lists designate_reference of every marked revision unavailable, lacking
-    // reference_correctable, whether a marking or a real cost closed the correction: the contract
-    // example of the marked history carries both, and the screen tells the one condition.
-    const listed = history("revisions_marked");
-    for (const revision of listed) {
-      const command = revision.available_commands.find(
-        (one) => one.command === "designate_reference",
-      );
-      if (command !== undefined) {
-        expect(command.is_available).toBe(false);
-        expect(command.missing_conditions).toContain("reference_correctable");
-      }
-    }
-    const client = serve({});
-    show(designations(listed));
-    const offers = screen.getAllByRole("button", { name: "Désigner comme référence" });
-    for (const offer of offers) {
-      expect(offer).toHaveAttribute("aria-disabled", "true");
-      expect(offer).toHaveAccessibleDescription(
-        /^Condition non remplie\s: référence encore corrigeable\.$/,
-      );
-      await userEvent.click(offer);
-    }
-    expect(client.calls).toHaveLength(0);
-    expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("closes its confirmation once the server no longer lists it available, and does not reopen it with the command", async () => {
