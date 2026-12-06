@@ -6,9 +6,10 @@
 ``setDefaultCalendar``, ``setDurationUnits``, ``updateResourceRole`` — redate the structures
 without pricing a line of their own: a task they carry into 2101 is refused as a line priced past
 its column is (#3401), 422 ``VALIDATION_FAILED`` at the field the request carries, or without one,
-``params.tasks`` naming the task; never a 500, nothing written. The reference data are changed by
-a holder of no project, who consults none: the decision of the author of the 2026-12-06 has the
-refusal name the task all the same (#5762), as the line does for the one who enters it.
+``params.tasks`` naming the task for ``setPredecessors``; never a 500, nothing written. The
+reference data are changed by a holder of no project, who consults none: their refusal names each
+project by its label and its code (``params.projects``), without identifier or task, as the refusal
+of the horizon does (WF-ADM-0110, #2505; decision of the author of the 2026-12-06, #5762).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -54,6 +55,12 @@ lines = scene.lines
 def changing(stage: Scene, realm: TestRealm) -> dict[str, str]:
     """Give the headers of one who changes the reference data and holds no project."""
     return holding(stage.database, realm, "resource_settings.read", "resource_settings.write")
+
+
+def projects_named(tree: Tree) -> dict[str, Any]:
+    """Give the parameters of the refusal of a write of the reference data: the project, named."""
+    project = tree.stage.project
+    return {"projects": [{"project_label": project["label"], "project_code": project["code"]}]}
 
 
 def week(*hours: str) -> dict[str, str]:
@@ -127,7 +134,7 @@ def test_hours_of_the_default_calendar_that_carry_a_line_into_2101_are_refused_a
     }
     refused = api.patch(f"{CALENDARS}/{calendar['calendar_id']}", headers=headers, json=sent)
     assert faults(refused) == [("/weekly_hours/friday", REFUSED, {})]
-    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert refusal(refused) == (422, REFUSED, projects_named(tree))
     assert default_of(api, headers)["weekly_hours"] == calendar["weekly_hours"]
     assert kept(tree) == before
     assert finish_of(tree, task) == task["task"]["finish"]
@@ -149,7 +156,7 @@ def test_a_default_calendar_designated_that_carries_a_line_into_2101_is_refused_
     shorter = created.json()
     path = f"{CALENDARS}/{shorter['calendar_id']}/default"
     refused = api.put(path, headers=headers, json={"lock_version": shorter["lock_version"]})
-    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert refusal(refused) == (422, REFUSED, projects_named(tree))
     assert refused.json().get("fields", []) == []
     assert default_of(api, headers)["calendar_id"] == former["calendar_id"]
     assert kept(tree) == before
@@ -192,7 +199,7 @@ def test_hours_per_day_that_carry_a_line_into_2101_are_refused_at_the_constant(
     }
     refused = api.put(UNITS, headers=headers, json=body)
     assert faults(refused) == [("/hours_per_day", REFUSED, {})]
-    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert refusal(refused) == (422, REFUSED, projects_named(tree))
     assert api.get(UNITS, headers=headers).json()["hours_per_day"] == read["hours_per_day"]
     assert kept(tree) == before
 
@@ -226,6 +233,6 @@ def test_a_role_calendar_that_carries_a_line_into_2101_is_refused_at_the_calenda
     }
     refused = api.patch(f"{ROLES}/{role}", headers=headers, json=sent)
     assert faults(refused) == [("/calendar_id", REFUSED, {})]
-    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    assert refusal(refused) == (422, REFUSED, projects_named(tree))
     assert kept(tree) == before
     assert the_line(tree)["estimate_line"]["consumption_year"] == 2100

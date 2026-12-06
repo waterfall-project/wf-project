@@ -13815,12 +13815,18 @@ envoyé quand c'est l'année calculée qui sort de la sienne ; nommer la tâche 
 `fields[].params`, que `refused_at` ne porte pas : le refus garde ses paramètres au niveau du
 problème, et la règle « jamais un champ que la requête ne porte pas » vaut.
 
-**Les écritures qui redatent sans chiffrer** (#5762, décision de l'auteur du 2026-12-06,
-option 1). `setPredecessors` et celles du référentiel — `updateCalendar`, `setDefaultCalendar`,
-`setDurationUnits`, `updateResourceRole` — redatent une tâche à lignes sans chiffrer de ligne
-elles-mêmes ; elles la refusent de la même façon, dans la forme d'un montant qui déborde sa
-colonne (#3401) : 422 `VALIDATION_FAILED`, `fields` sur le champ que la requête porte, ou sans
-champ, `params.tasks` nommant la tâche par son projet, son nœud et son libellé. Les pointeurs :
+**Les écritures qui redatent sans chiffrer** (#5762, décision de l'auteur du 2026-12-06, option 2
+après la question du livreur). `setPredecessors` et celles du référentiel — `updateCalendar`,
+`setDefaultCalendar`, `setDurationUnits`, `updateResourceRole` — redatent une tâche à lignes sans
+chiffrer de ligne elles-mêmes ; elles la refusent de la même façon, dans la forme d'un montant qui
+déborde sa colonne (#3401) : 422 `VALIDATION_FAILED`, `fields` sur le champ que la requête porte,
+ou sans champ. `setPredecessors`, écriture du projet, nomme la tâche par son projet, son nœud et
+son libellé (`params.tasks`). Les quatre écritures du référentiel nomment le projet par son
+libellé et son code (`params.projects`, `project_label`, `project_code`), sans identifiant ni
+tâche, comme le refus de l'horizon sur ces mêmes opérations : leur auteur peut ne consulter aucun
+projet (WF-ADM-0110, #2505). Un seul projet est nommé, celui de la première structure refusée :
+le refus de colonne est levé à la première structure, quand l'horizon rassemble les siens. Les
+pointeurs :
 
 - `setPredecessors` : `/predecessors` ;
 - `updateCalendar` : `/weekly_hours/<jour>` de chaque jour dont les heures changent ;
@@ -13829,13 +13835,12 @@ champ, `params.tasks` nommant la tâche par son projet, son nœud et son libell�
   `/days_per_month` ;
 - `updateResourceRole` : `/calendar_id`.
 
-Écartés : un 409 propre au référentiel, qui nommerait les tâches comme `params.projects` nomme les
-projets — une seconde forme pour un même refus, et un refus de plus à décrire au front ; aucune
-borne. L'auteur de ces écritures peut ne pas consulter le projet : le refus lui nomme pourtant la
-tâche, ce que `params.projects` ne fait pas, parce qu'une année hors bornes est une erreur de
-saisie qu'il faut pouvoir corriger ; la décision l'a prise ainsi. La version reste `1.2.0` : le
-contrat n'est pas encore sorti de la branche de l'EPIC, et ce refus est de la nature de ceux
-que ce bloc déclare déjà.
+Écartés : `params.tasks` sur le référentiel, qui exposerait à l'auteur le libellé d'une tâche d'un
+projet qu'il ne peut pas consulter (c'était la décision du matin du 2026-12-06, corrigée) ; aucun
+paramètre, comme le montant qui déborde, qui ne dirait pas où corriger ; un 409 propre au
+référentiel, une seconde forme pour un même refus, et un refus de plus à décrire au front ;
+aucune borne. La version reste `1.2.0` : le contrat n'est pas encore sorti de la branche de
+l'EPIC, et ce refus est de la nature de ceux que ce bloc déclare déjà.
 
 Le service rend désormais l'année de la première part d'une ligne, celle du début de sa tâche, non
 plus celle de la plus grande part (#3976, F-07) ; le faux back fait de même (`Span.year`), et

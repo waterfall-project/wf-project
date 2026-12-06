@@ -39,7 +39,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from waterfall.core.planning.dating import PROJECT_HORIZON_EXCEEDED
-from waterfall.core.planning.interface.facets import named_calendars, refused_at
+from waterfall.core.planning.interface.facets import (
+    RepricedBeyondColumnError,
+    named_calendars,
+    refused_at,
+)
 from waterfall.core.planning.interface.structures import reschedule
 from waterfall.core.planning.rescheduling import Holding
 from waterfall.core.planning.tables import Node
@@ -104,13 +108,19 @@ def reschedule_current_structures(
     may consult none of them. A line priced again past its column refuses the change at
     ``entered``, the fields of the request that carry it, or without a field (``refused_at``,
     #3401). That refusal is raised at once, whereas the horizon's is gathered and raised at the end:
-    the first wins, whatever the order of the structures.
+    the first wins, whatever the order of the structures. A line dated outside the years its column
+    keeps (``ConsumptionYearError``, US-4050) names the project of the first structure refused, as
+    the horizon does, not the task: the author may consult none (WF-ADM-0110, #2505).
     """
     beyond: set[UUID] = set()
     for each in current_structures(session, lock=True):
         try:
             with refused_at(entered):
                 _repriced_whole(session, each.project_id, each.structure_id, at)
+        except RepricedBeyondColumnError as refused:
+            if "tasks" in refused.params:
+                raise _without_tasks(session, refused, each.project_id) from None
+            raise
         except UnprocessableError as refused:
             if refused.code != PROJECT_HORIZON_EXCEEDED:
                 raise
@@ -119,6 +129,15 @@ def reschedule_current_structures(
         named = sorted(projects_named(session, beyond).values(), key=_by_label)
         projects = [{"project_label": label, "project_code": code} for code, label in named]
         raise UnprocessableError(PROJECT_HORIZON_EXCEEDED, {"projects": projects})
+
+
+def _without_tasks(
+    session: Session, refused: RepricedBeyondColumnError, project_id: UUID
+) -> RepricedBeyondColumnError:
+    """Rename a refusal that names a task by the project that bears it, label and code only."""
+    ((code, label),) = projects_named(session, [project_id]).values()
+    projects = [{"project_label": label, "project_code": code}]
+    return type(refused)(refused.code, {"projects": projects}, refused.fields)
 
 
 def _repriced_whole(session: Session, project_id: UUID, structure_id: UUID, at: datetime) -> None:

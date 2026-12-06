@@ -242,9 +242,7 @@ def test_the_refusal_of_a_calendar_names_each_project_by_its_label_and_its_code_
         assert "(`project_label`, `project_code`), without identifier or task" in refusals, (
             operation
         )
-        # The refusal of the working hours names no task; that of the year of consumption, which
-        # the same writes can give, names it (US-4050, #5762).
-        assert "params.tasks" not in refusals.split(" that would carry the consumption year", 1)[0]
+        assert "params.tasks" not in refusals, operation
     # The task whose role is the only one loses its hours by the role's calendar alone: each text
     # of the refusal says it beside the calendars that never meet (#766, EP-14/L42s, relecture 1).
     revisions = (API / "paths" / "revisions.yaml").read_text(encoding="utf-8")
