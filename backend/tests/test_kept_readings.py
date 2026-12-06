@@ -64,8 +64,8 @@ FORMAT_SHAPES = {
 # task of a conflict named (US-3300): the same body, the revision bearing no conflict.
 FORMAT_BODIES = {
     1: "eaadbe84e77482ac75b037e5a3269ab44183badd3154112f6d9818a503967dae",
-    2: "29cbdfd16bd179c92aed66a6684a5bb5d7086c7a6fe4e679bd0669980dea3f75",
-    3: "29cbdfd16bd179c92aed66a6684a5bb5d7086c7a6fe4e679bd0669980dea3f75",
+    2: "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7",
+    3: "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7",
 }
 # A body no reading gives, which a reading kept is replaced by to tell it is read.
 FORGED = b'{"items":[],"totals":{},"meta":{}}'

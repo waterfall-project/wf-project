@@ -13806,6 +13806,11 @@ de planning. Les pointeurs :
   `fields`, la tâche nommée par sa lignée et son libellé (`ProblemImportedTask`), la lignée nulle
   pour une tâche que le fichier crée, comme le rapport nomme ses objets ; rien n'est écrit, la
   transaction étant unique (WF-INTF-0080).
+  Une ligne de devis que l'analyse d'`openImport` trouve chiffrée dans une telle année, sous la
+  tâche telle qu'elle est, n'en fait pas échouer l'analyse (#5762) : elle est rejetée au compte
+  rendu, comme un montant qui déborde (`judged_amounts`), `VALIDATION_FAILED`,
+  `params.tasks` nommant sa tâche par sa lignée et son libellé, les autres lignes étant
+  appliquées.
 
 `params.tasks` reprend la forme de `TASK_WITHOUT_WORKING_HOURS` : `project_id`, `node_id`, `label`
 pour une saisie et un collage, `lineage_id` et `label` pour un import. Écartés : traduire
@@ -13813,10 +13818,41 @@ l'`IntegrityError` de la contrainte, qui tombe à l'écriture, la transaction pe
 inconnu ; `VALUE_OUT_OF_RANGE` avec `params.minimum` et `maximum`, qui diraient une borne du champ
 envoyé quand c'est l'année calculée qui sort de la sienne ; nommer la tâche dans
 `fields[].params`, que `refused_at` ne porte pas : le refus garde ses paramètres au niveau du
-problème, et la règle « jamais un champ que la requête ne porte pas » vaut. La conception ne nomme
-pas les autres écritures qui redatent une tâche — `setPredecessors`, et celles du référentiel,
-`updateCalendar`, `setDefaultCalendar`, `setDurationUnits`, `updateResourceRole` — : leur refus
-reste à décider (relevé au compte rendu du lot). Un exemple,
+problème, et la règle « jamais un champ que la requête ne porte pas » vaut.
+
+**Les écritures qui redatent sans chiffrer** (#5762, décision de l'auteur du 2026-12-06, option 2
+après la question du livreur). `setPredecessors` et celles du référentiel — `updateCalendar`,
+`setDefaultCalendar`, `setDurationUnits`, `updateResourceRole` — redatent une tâche à lignes sans
+chiffrer de ligne elles-mêmes ; elles la refusent de la même façon, dans la forme d'un montant qui
+déborde sa colonne (#3401) : 422 `VALIDATION_FAILED`, `fields` sur le champ que la requête porte,
+ou sans champ. `setPredecessors`, écriture du projet, nomme la tâche par son projet, son nœud et
+son libellé (`params.tasks`). Les quatre écritures du référentiel nomment le projet par son
+libellé et son code (`params.projects`, `project_label`, `project_code`), sans identifiant ni
+tâche, comme le refus de l'horizon sur ces mêmes opérations : leur auteur peut ne consulter aucun
+projet (WF-ADM-0110, #2505). Chaque projet refusé est nommé, rassemblés comme ceux de l'horizon et
+triés comme eux, par libellé puis code, le refus étant levé une fois à la fin, les `fields` ceux
+du premier refus (décision de l'auteur, #5721). Quand l'horizon et l'année se rencontrent, le
+refus de l'horizon l'emporte, `PROJECT_HORIZON_EXCEEDED` ; le refus d'une colonne de montant, levé à
+la première structure, l'emporte sur les deux. Les pointeurs :
+
+- `setPredecessors` : `/predecessors` ;
+- `updateCalendar` : `/weekly_hours/<jour>` de chaque jour dont les heures changent ;
+- `setDefaultCalendar` : sans `fields`, la requête ne portant que son compteur ;
+- `setDurationUnits` : chaque constante changée, `/hours_per_day`, `/hours_per_week`,
+  `/days_per_month` ;
+- `updateResourceRole` : `/calendar_id`.
+
+Écartés : `params.tasks` sur le référentiel, qui exposerait à l'auteur le libellé d'une tâche d'un
+projet qu'il ne peut pas consulter (c'était la décision du matin du 2026-12-06, corrigée) ; aucun
+paramètre, comme le montant qui déborde, qui ne dirait pas où corriger ; un 409 propre au
+référentiel, une seconde forme pour un même refus, et un refus de plus à décrire au front ;
+aucune borne. La version reste `1.2.0` : le contrat n'est pas encore sorti de la branche de
+l'EPIC, et ce refus est de la nature de ceux que ce bloc déclare déjà.
+
+Le service rend désormais l'année de la première part d'une ligne, celle du début de sa tâche, non
+plus celle de la plus grande part (#3976, F-07) ; le faux back fait de même (`Span.year`), et
+les exemples d'une ligne à cheval sur deux années sont engendrés de nouveau (`make mock-data`) :
+la ligne « Consommables d'essais » de la tâche qui finit en janvier 2027 est de 2026. Un exemple,
 `task_consumption_year_out_of_range` (`updateTaskFacet`) : les dates de la « Mise en service »
 saisies en 2101 au lieu de 2027.
 

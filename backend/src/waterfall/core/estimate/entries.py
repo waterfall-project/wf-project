@@ -45,8 +45,9 @@ from waterfall.core.estimate.tables import (
     LABEL_LENGTH,
     QUANTITY_PRECISION,
     QUANTITY_SCALE,
+    YEARS,
 )
-from waterfall.core.planning.interface import RepricedBeyondColumnError
+from waterfall.core.planning.interface import RepricedBeyondColumnError, RepricedBeyondYearError
 from waterfall.core.projects.interface import subproject_has_actual_costs, subproject_labels
 from waterfall.core.resource_settings.interface import read_roles
 from waterfall.platform.decimals import exceeds_precision, rounded_to
@@ -110,6 +111,23 @@ class AmountOverflowError(RepricedBeyondColumnError):
     and the designation of the default calendar, whose requests send no field it follows from,
     leave it without one (#3303, US-2400).
     """
+
+
+class ConsumptionYearError(RepricedBeyondYearError):
+    """A line, priced, falls in a year its column does not keep: 2000 to 2100 (US-4050, #4439).
+
+    Refused as an amount that crosses its column is (``AmountOverflowError``): at the fields of the
+    request that carry the change (``refused_at``), or without one, 422 ``VALIDATION_FAILED``,
+    ``params.tasks`` naming the task that bears the line.
+    """
+
+
+def refuse_year(year: int, project_id: UUID, bearer: BearingTask) -> None:
+    """Refuse the year of consumption of a line the column ``consumption_year`` cannot keep."""
+    if YEARS[0] <= year <= YEARS[1]:
+        return
+    task = {"project_id": str(project_id), "node_id": str(bearer.task_id), "label": bearer.label}
+    raise ConsumptionYearError(VALIDATION_FAILED, {"tasks": [task]})
 
 
 def overflowing(*amounts: Decimal) -> bool:

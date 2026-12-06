@@ -17,12 +17,14 @@ subordinates gave it (WF-PLA-0040). The undo history receives nothing (WF-IHM-01
 from dataclasses import replace
 from itertools import count
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import insert
 
 # By its module: its own imports reach the interface, which reaches this module again.
 from waterfall.core.planning import importing
 from waterfall.core.planning.dating import MANUAL
+from waterfall.core.planning.interface.facets import RepricedBeyondColumnError
 from waterfall.core.planning.provisioning import lines_reported
 from waterfall.core.planning.rescheduling import Holding, replayed
 from waterfall.core.planning.scheduling import WorkInstant
@@ -35,8 +37,6 @@ from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.importing import Facet, Pair, Plan, Row
@@ -213,6 +213,23 @@ def _update(plan: Plan, row: Row) -> bool:
     return changed
 
 
+def _named_by_lineage(refused: RepricedBeyondColumnError, plan: Plan) -> RepricedBeyondColumnError:
+    """Name the tasks a refusal of the replay carries as a report names its objects (US-4050).
+
+    By their lineage and their label, the lineage null for a task the file creates, which bears no
+    line; a refusal that names none is given as it is.
+    """
+    named = refused.params.get("tasks")
+    if not named:
+        return refused
+    tasks = [
+        {"lineage_id": None if lineage is None else str(lineage), "label": each["label"]}
+        for each in named
+        for lineage in (plan.lineage_of(UUID(each["node_id"])),)
+    ]
+    return type(refused)(refused.code, {**refused.params, "tasks": tasks}, refused.fields)
+
+
 def apply_plan(session: Session, plan: Plan, act: Act) -> None:
     """Write the plan of an import into its structure, held under its lock, and redate it."""
     _refuse(plan)
@@ -240,6 +257,10 @@ def apply_plan(session: Session, plan: Plan, act: Act) -> None:
     if added:
         session.execute(insert(TaskLink), added)
     repriced = tuple(dict.fromkeys(plan.carried.values()))
-    replayed(session, project_id, structure_id, act.at, Holding(facts, None, conflicts, repriced))
+    try:
+        held = Holding(facts, None, conflicts, repriced)
+        replayed(session, project_id, structure_id, act.at, held)
+    except RepricedBeyondColumnError as refused:
+        raise _named_by_lineage(refused, plan) from None
     if plan.carried:
         lines_reported(session, project_id, facts.revision_id, tuple(plan.carried))

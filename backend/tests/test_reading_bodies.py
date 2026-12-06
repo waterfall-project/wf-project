@@ -125,16 +125,18 @@ COMPARISONS = {
 
 # The SHA-256 of each body, taken before US-2220/L1 (commit 587127f0c of epic/EP-26), then again
 # after US-1680 but the fields of the estimate grid, which ask no physical progress, and after
-# US-3060/L6 but those filtered by a task (#4274).
+# US-3060/L6 but those filtered by a task (#4274). Those that read the lines, and the marked
+# revision, were taken again at US-4050: the year of a line on a task across two years is that of
+# the start of the task, not of its largest share (#3976).
 DIGESTS = {
-    "whole": "ab0364282ea8a6e8f37588f988b13a231e59970e18783e98c6a47353c53d2e19",
+    "whole": "20ecea8a442f13ecac15b2ffd3b14dfbac83de531eea19574404e759ee65676f",
     "kinds=task": "d9dcefc43e9076da91accb04a790b34814447107cc12c739819bb5c96faf4c8e",
     "fields": "63eedbe65f6a5d6ae0a7e0d130844d9fc791500e399b2bcbd8edc002a0ddd017",
-    "filtered by a task": "70811c278a893bf6ef55cb727d85fff3e767d00b49d91053099aa282eca74a99",
+    "filtered by a task": "92e5d68b705aaaa0f967ba957b42552e34fafe8bd95257bd2d07b0b4b7debc40",
     "filtered by a line, sorted": (
-        "8d1e236bb53024c1e416646256f07201aa05cab4d23acc1cbc3315a598293d9f"
+        "78644763e85543d851b338d7bfda7cf2c06938b4fe77e6a1a749ee6a8a63c269"
     ),
-    "whole comparison": "3699796e0c85c057ed56cf42bd580c2460b7e9cbd57522960ee19e6bac67a46a",
+    "whole comparison": "19d77e173dbafe5536884ff8f195c68639d39f60f204b4ebf3ccf5d08deb2970",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -152,7 +154,7 @@ DIGESTS = {
 # by field against epic/EP-08: 12 997 identifiers, all shifted by 4).
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "709e123f35d91b44a3c2faf867d479fc6d825de902a2284339f9355fe29ead34"
+        "e1e476b78c317aca1d87756d25019961d21d6cab504891ec05105bca8b1f1920"
     ),
 }
 
@@ -178,7 +180,7 @@ def gains_digest(body: bytes) -> str:
 # The SHA-256 of ``listNodes`` of the marked revision REVISION_100, whole: its labels are read
 # through the revisions of the tasks bearing the lines. Taken at 587127f0c, as the others, and
 # again after US-1680.
-MARKED_DIGEST = "29cbdfd16bd179c92aed66a6684a5bb5d7086c7a6fe4e679bd0669980dea3f75"
+MARKED_DIGEST = "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7"
 
 
 def digest(api: ContractClient, witness: Database, realm: TestRealm, url: str) -> str:

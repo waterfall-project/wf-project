@@ -312,7 +312,9 @@ def test_an_amount_is_spread_over_the_years_of_a_task_by_the_hours_worked_in_eac
     week = Calendar("standard", tuple(Decimal(hours) for hours in (8, 8, 8, 8, 8, 0, 0)))
     span = mockdating.Span(week, Instant(date(2026, 12, 28)), Instant(date(2027, 1, 8), Decimal(8)))
     assert span.years(Decimal(1000)) == {2026: Decimal(400), 2027: Decimal(600)}
-    assert span.year(Decimal(1000)) == 2027
+    # The year of the line is that of the first part, the year the task starts in, not that of the
+    # largest part (F-07, #3976).
+    assert span.year(Decimal(1000)) == 2026
     assert span.projected(Decimal(1000), mockstructure.WITNESS) == Decimal("1018.00")
     # The parts add up to the amount whatever the shares: the last takes what the others leave.
     third = mockdating.Span(

@@ -444,8 +444,8 @@ class Span:
         return parts
 
     def year(self, amount: Decimal) -> int:
-        """Return the year where the task consumes the most of an amount, the first of a tie."""
-        return max(self.years(amount).items(), key=lambda part: part[1])[0]
+        """Return the year of the first part of an amount: that of the start of the task (F-07)."""
+        return min(self.years(amount))
 
     def projected(self, amount: Decimal, projection: Projection) -> Decimal:
         """Return an amount spread over the years, each part projected, rounded to the cent once."""

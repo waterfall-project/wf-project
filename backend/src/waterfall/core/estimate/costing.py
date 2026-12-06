@@ -174,6 +174,8 @@ def priced(
 ) -> Priced:
     """Share a product on the years of its task, project each share; give the amounts and year.
 
+    The year is the earliest of the shares: the year the task starts in, as the contract says.
+
     ``week`` the hours of the calendar the line is worked on — its role's —, the task's if none.
     """
     placement = Placement(weekly_calendar(week or bearer.week), bearer.start, bearer.finish)
@@ -183,8 +185,8 @@ def priced(
         basis.reference_year,
         basis.inflation_rate,
     )
-    year = max(shares.items(), key=lambda share: share[1])[0]
-    return Priced(round_to_cent(product), reestimated, year)
+    # The year of the start of the task: the first share, whichever is the largest (F-07, #3976).
+    return Priced(round_to_cent(product), reestimated, min(shares))
 
 
 def calendar_hours(

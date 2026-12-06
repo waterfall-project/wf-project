@@ -588,7 +588,11 @@
       not applied: the background task fails with 422 `VALIDATION_FAILED`
       (`BackgroundTaskRef.problem`), without `fields` — the request carries none of the dates —,
       `params.tasks` naming the task by its lineage and its label, the lineage null for a task
-      the file creates, and nothing is written (WF-DAT-0100; US-4050, #4439).
+      the file creates, and nothing is written (WF-DAT-0100; US-4050, #4439). An estimate line
+      that the analysis of `openImport` finds priced in such a year, under a task as it stands, is
+      not a failure of the analysis: it is rejected at the report, as a figure that overflows its
+      column is, `VALIDATION_FAILED`, `params.tasks` naming its task by its lineage and its label,
+      and the other lines are applied.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/ImportId

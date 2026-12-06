@@ -57,6 +57,7 @@ from waterfall.core.planning.interface.facets import (
     FacetCreation,
     FacetWrite,
     facets,
+    refused_at,
 )
 from waterfall.core.planning.shaping import deleted, stamp
 from waterfall.core.planning.shaping import place as put_in_place
@@ -100,12 +101,15 @@ class FacetChange:
 
     ``sent`` names the fields of the facet the write sends, as its body names them (``label``): a
     write that sends none but the inert fields of its kind takes the short path (US-2250).
+    ``redating`` the pointers of the fields it sends that change the calendar its task and its lines
+    are dated on, where a line priced past what its columns keep is refused (``refused_at``).
     """
 
     node_id: UUID
     lock_version: int
     apply: Callable[[FacetWrite], None]
     sent: frozenset[str]
+    redating: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -532,7 +536,11 @@ def create_line_node(
         refuse_completed(write, (judge_bearer(tree, creation.parent_id),))
         judged = judge_line_creation(tree, creation, node_id)
         write.before(judged.touched)
-        write_line_node(write, judged, creation.facet)
+        # A line priced in a year its column does not keep is refused at the field that places it
+        # under its task (``ConsumptionYearError``, US-4050); a field of the facet it carries
+        # itself, as an amount, keeps its own.
+        with refused_at(("/parent_id",)):
+            write_line_node(write, judged, creation.facet)
         parent = judged.parent_id
         redated = write.redate((parent, tree.tasks[parent].label), None, (parent,))
         write.after(judged.touched)
@@ -594,12 +602,15 @@ def _facet_written[N: NodeColumns, T: TaskColumns](
         refuse_completed_on(tree, (parent,))
     bearer = bearing(session, place.project_id, tree, parent, is_main=is_main)
     write.before((node_id,))
-    change.apply(FacetWrite(session, place.project_id, place.revision_id, node_id, bearer, act))
+    with refused_at(change.redating):
+        change.apply(FacetWrite(session, place.project_id, place.revision_id, node_id, bearer, act))
     stamp(node, act)
     redated = (
         write.count()
         if node.kind in inert
-        else write.redate((parent, tree.tasks[parent].label), None, (parent,))
+        else write.redate(
+            (parent, tree.tasks[parent].label), None, (parent,), entered=change.redating
+        )
     )
     write.after((node_id,))
     return redated.written((node_id,))

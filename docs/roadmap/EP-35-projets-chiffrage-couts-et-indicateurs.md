@@ -529,7 +529,7 @@ ce qu'elles deviennent.
 
 ## US-4050 — L'année de consommation d'une ligne est celle du début de sa tâche, et une tâche à lignes datée hors de 2000-2100 est refusée au champ au lieu d'une erreur inattendue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0040-A`, `WF-DAT-0100-A`
 - **opérations** : `listNodes`, `createNode`, `updateEstimateLine`, `updateTaskFacet`, `moveNodes`,
   `updateCostStructure`, `applyPaste`, `applyImport`, `setPredecessors`, `updateCalendar`,

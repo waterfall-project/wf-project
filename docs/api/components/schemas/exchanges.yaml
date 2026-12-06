@@ -854,7 +854,10 @@ ImportRejection:
     (WF-INTF-0120), or carrying another subproject, or an empty cell, in the column of an
     estimate (WF-INTF-0100) —: `SUBPROJECT_HAS_ACTUAL_COSTS`, `params.subproject` naming the
     subproject it cannot leave (`subproject_id`, `label`), like the refusal of
-    `updateEstimateLine` (WF-PRJ-0050; C-359, #1152, #1153). A line of a not started task
+    `updateEstimateLine` (WF-PRJ-0050; C-359, #1152, #1153). An estimate line priced in
+    a year its column does not keep, 2000 to 2100: `VALIDATION_FAILED`, `params.tasks` naming its
+    task by its lineage and its label, as a figure that overflows is rejected (WF-DAT-0100;
+    US-4050). A line of a not started task
     changes subproject, and the report presents it as a difference (`ImportDifference`, `fields`
     set to `subproject`). A task that the file would place outside the subtree of the task of
     the work package of its order item does not reject its line but the whole file

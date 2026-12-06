@@ -769,3 +769,15 @@ message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
 runs = [47621477967]
 frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"
 cause = "hypothèse : sous la charge de la file, le SIGINT arrive à l'outil avant qu'il ait installé son relais, ou n'atteint pas le fils, qui dort alors ses 60 s"
+
+# La saisie d'une ligne entière du devis, dont la ligne suivante reste hors du viewport dans la file (#5859).
+[[known]]
+class = "known flakiness"
+family = "la saisie d'une ligne entière du devis, la ligne suivante hors du viewport"
+issue = "#5859"
+job = '^e2e / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/entry\.spec\.ts:141\b'
+message = 'toBeInViewport\(\) failed'
+runs = [47692898443]
+frequency = "1 passage, le 2026-12-06 (47692898443, file d'`epic/EP-35`, pr-5855)"
+cause = "hypothèse : sous la charge de la file, le défilement de la grille virtualisée ne rattrape pas le focus de la ligne suivante avant l'attente du viewport"

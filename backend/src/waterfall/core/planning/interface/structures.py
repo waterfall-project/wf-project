@@ -173,7 +173,8 @@ def update_cost_structure(
             label=facts.label if change.label is None else change.label,
         )
         write.facts = written
-        redated = write.redate(None)
+        entered = () if change.planning_start_on is None else ("/planning_start_on",)
+        redated = write.redate(None, entered=entered)
         # The structure after is the one written, at the instant and the counter of its redating:
         # built from what the write holds, not read again under the lock (#2492, #2513).
         after = replace(written, scheduled_at=writer.act.at, lock_version=redated.counter)

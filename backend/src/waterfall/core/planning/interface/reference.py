@@ -39,7 +39,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from waterfall.core.planning.dating import PROJECT_HORIZON_EXCEEDED
-from waterfall.core.planning.interface.facets import named_calendars, refused_at
+from waterfall.core.planning.interface.facets import (
+    RepricedBeyondYearError,
+    named_calendars,
+    refused_at,
+)
 from waterfall.core.planning.interface.structures import reschedule
 from waterfall.core.planning.rescheduling import Holding
 from waterfall.core.planning.tables import Node
@@ -104,21 +108,36 @@ def reschedule_current_structures(
     may consult none of them. A line priced again past its column refuses the change at
     ``entered``, the fields of the request that carry it, or without a field (``refused_at``,
     #3401). That refusal is raised at once, whereas the horizon's is gathered and raised at the end:
-    the first wins, whatever the order of the structures.
+    the first wins, whatever the order of the structures. A line dated outside the years its column
+    keeps (``ConsumptionYearError``, US-4050) is gathered as the horizon's is, by project, and
+    refused at the end naming each project by its label and its code, in the order of its label
+    (``params.projects``), at the fields ``refused_at`` gave the first: the author may consult no
+    task (WF-ADM-0110, #2505). Both refused at the end, the horizon's refusal wins.
     """
     beyond: set[UUID] = set()
+    outside: set[UUID] = set()
+    first: RepricedBeyondYearError | None = None
     for each in current_structures(session, lock=True):
         try:
             with refused_at(entered):
                 _repriced_whole(session, each.project_id, each.structure_id, at)
+        except RepricedBeyondYearError as refused:
+            first = first or refused
+            outside.add(each.project_id)
         except UnprocessableError as refused:
             if refused.code != PROJECT_HORIZON_EXCEEDED:
                 raise
             beyond.add(each.project_id)
     if beyond:
-        named = sorted(projects_named(session, beyond).values(), key=_by_label)
-        projects = [{"project_label": label, "project_code": code} for code, label in named]
-        raise UnprocessableError(PROJECT_HORIZON_EXCEEDED, {"projects": projects})
+        raise UnprocessableError(PROJECT_HORIZON_EXCEEDED, {"projects": _named(session, beyond)})
+    if first is not None:
+        raise type(first)(first.code, {"projects": _named(session, outside)}, first.fields)
+
+
+def _named(session: Session, project_ids: set[UUID]) -> list[dict[str, str | None]]:
+    """Name projects by their label and their code, in the order of their label."""
+    named = sorted(projects_named(session, project_ids).values(), key=_by_label)
+    return [{"project_label": label, "project_code": code} for code, label in named]
 
 
 def _repriced_whole(session: Session, project_id: UUID, structure_id: UUID, at: datetime) -> None:
