@@ -1183,6 +1183,8 @@
       "afterStep": "{series}, après la marche",
       "steps": "Marches du budget de référence",
       "cause": "Motif",
+      "earnedSteps": "Marches de la valeur acquise",
+      "occurrenceOf": "Survenance du risque « {risk} »",
       "stepAmount": "Montant de la marche",
       "cashOut": "Décaissements par mois",
       "month": "Mois",

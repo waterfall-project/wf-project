@@ -1183,6 +1183,8 @@
       "afterStep": "{series}, after the step",
       "steps": "Steps of the reference budget",
       "cause": "Cause",
+      "earnedSteps": "Steps of the earned value",
+      "occurrenceOf": "Occurrence of the risk “{risk}”",
       "stepAmount": "Amount of the step",
       "cashOut": "Cash-out by month",
       "month": "Month",
