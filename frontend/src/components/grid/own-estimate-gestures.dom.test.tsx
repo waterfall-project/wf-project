@@ -56,7 +56,8 @@ const UPDATE = {
   [NODES]: "nodes_risk_estimate",
 } as const;
 const [LABOUR, REWORK, RECABLING] = [4, 5, 6];
-// The task before the one that is indented, which the gesture rests on, and a node the update left none of.
+// The task before the one that is indented, which the gesture rests on, and a node the update
+// left none of.
 const PREVIOUS_TASK = 3;
 const UNKNOWN = "01926f3a-7c00-7000-8000-00000000dead";
 const read = example("nodes_risk_estimate") as NodeList;

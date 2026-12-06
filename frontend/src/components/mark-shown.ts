@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Whether the tooltip of a mark is shown (`MarkTip`): the pointer is over the mark, or the cell that
- * bears it has the focus of the keyboard. It listens to the elements, never to what React renders
- * for the mark: the cell is the one the keyboard reaches, and the tooltip mounts only once shown.
+ * Whether the tooltip of a mark is shown (`MarkTip`): the pointer is over the mark, or the cell
+ * that bears it has the focus of the keyboard. It listens to the elements, never to what React
+ * renders for the mark: the cell is the one the keyboard reaches, and the tooltip mounts only once
+ * shown.
  */
 "use client";
 

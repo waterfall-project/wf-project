@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The one mark of a computed value, Σ (WF-IHM-0030): an image named « computed », whose name the
- * pointer reads on hover and the keyboard on the focus of its cell, in a tooltip (`MarkTip`, #5561)
- * — never a `<title>`, which would enter the text of a cell —: the header of a column the server computes whole, the cell it computes, an amount
- * it computes. The help of each screen that shows it names it (US-3780).
+ * pointer reads on hover and the keyboard on the focus of its cell, in a tooltip (`MarkTip`,
+ * #5561) — never a `<title>`, which would enter the text of a cell —: the header of a column the
+ * server computes whole, the cell it computes, an amount it computes. The help of each screen that
+ * shows it names it (US-3780).
  */
 "use client";
 

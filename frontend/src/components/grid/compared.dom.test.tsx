@@ -152,7 +152,14 @@ describe("the grid of the planning on a comparison", () => {
     act(() => {
       finish.focus();
     });
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
+    // The mark Σ of a computed cell opens its own tooltip on the same focus: the base is the other.
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByRole("tooltip")
+          .some((tip) => /Base\s*:\s*15\/04\/2026/.test(tip.textContent)),
+      ).toBe(true);
+    });
     act(() => {
       finish.blur();
     });

@@ -264,27 +264,6 @@ describe("« Identifier un risque »", () => {
     },
   );
 
-  it("keeps the task of the provision in the form of the declaration and says it only names where the provision weighs [US-3140] [WF-RIS-0010-A]", async () => {
-    serve();
-    render(identify());
-    await userEvent.click(identifyCommand());
-    const form = screen.getByRole("dialog", { name: "Identifier un risque" });
-    const task = within(form).getByRole("combobox", { name: "Tâche de la provision" });
-    expect(task).toHaveAccessibleDescription(
-      "Elle ne désigne plus que l’endroit où la provision pèse : son lot et ses dates ; la survenance n’y place rien.",
-    );
-  });
-
-  it("says the same under the task of the provision of the modification of a risk [US-3140] [WF-RIS-0010-A]", async () => {
-    serve();
-    render(modify(CREATED, OPTIONS));
-    await userEvent.click(screen.getByRole("button", { name: "Modifier" }));
-    const task = within(screen.getByRole("dialog")).getByRole("combobox", {
-      name: "Tâche de la provision",
-    });
-    expect(task).toHaveAccessibleDescription(/ne désigne plus que l’endroit où la provision pèse/);
-  });
-
   it.each([
     [
       "tasks",

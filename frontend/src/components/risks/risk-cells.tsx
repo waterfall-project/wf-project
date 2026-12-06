@@ -136,8 +136,9 @@ const TREND_ICONS = {
 
 /**
  * Render the trend of a risk since the marked revision that precedes the one read, by an icon with
- * its name and its tooltip, which the pointer and the focus of the cell open (`MarkTip`); a risk without a trend — occurred, dismissed, or read without a marked
- * revision before — shows nothing. The server compares: the cell only draws what it says.
+ * its name and its tooltip, which the pointer and the focus of the cell open (`MarkTip`); a risk
+ * without a trend — occurred, dismissed, or read without a marked revision before — shows nothing.
+ * The server compares: the cell only draws what it says.
  */
 export function RiskTrendCell({ risk }: { readonly risk: RiskRow }) {
   const t = useTranslations("enums.RiskTrend");
