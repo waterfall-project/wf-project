@@ -220,10 +220,18 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
     const bubble = figure.getByRole("img", { name: /^Chantier raccourci, zone / });
     await expect(bubble).toHaveCount(1);
-    // Its position at the foot of the axis is not asserted here: the mark that names the bubble
-    // takes the raw negative share, not the ordinate the series is drawn at (finding of
-    // US-3150/L2, #5842); the drawing itself is a canvas, which only the unit tests read.
+    // Its position, read in the page without the canvas: the mark is the centre of the bubble, and
+    // the plot of the drawing ends 44 px above its box (its `grid.bottom`), where the lowest level
+    // of severity starts. The raw negative share would put the mark below that foot (#5842).
     await expect(drawing).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [plot, mark] = await Promise.all([drawing.boundingBox(), bubble.boundingBox()]);
+        return plot === null || mark === null
+          ? undefined
+          : Math.abs(mark.y + mark.height / 2 - (plot.y + plot.height - 44)) <= 1;
+      })
+      .toBe(true);
   } finally {
     await calls.dispose();
   }
