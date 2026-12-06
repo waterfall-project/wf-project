@@ -62,6 +62,9 @@ def lock_reference(session: Session) -> None:
     that does not take it: the default calendar, which the minimal reference reads, is never
     deactivated (``calendar_not_default``), so that no deactivation can empty it. Were that refusal
     lifted, the activation would take the lock; a test pins the refusal (``test_reference_lock``).
+    It judges ``calendar_without_active_role`` under the lock of the calendar row, not this one:
+    the ``FOR SHARE`` of the row that the attachment of a role takes (``_calendar_fault``) makes
+    that safe, so that it is not to be removed.
     The units of duration take it too (``set_duration_units``), as every write that redates the
     plannings of the current revisions, which the opening of a revision shares (EP-06): the update
     of a role among them (``update_role``), whatever it changes, since a calendar given to it

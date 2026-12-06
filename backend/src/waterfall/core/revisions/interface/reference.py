@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The reference revision of a project: its designation, and what it asks of the revision.
 
-A marked revision is designated reference while the project has neither an actual cost (EP-09)
-nor a revision marked since the last designation (``reference_correctable``, WF-REV-0040); it must
-bear tasks and lines (``revision_has_tasks_and_lines``, WF-CYC-0030), two questions this module
-asks of the planning (``tasks``, EP-06) and of the estimate (``lines``, EP-07), which each
-registers under its part (``register_tasks_and_lines``): false while a part has no question, so
-that a revision with tasks but no line is refused until EP-07 answers for the lines.
+A marked revision is designated reference while the project has neither an actual cost
+(``project_has_actual_costs``, US-4070) nor a revision marked since the last designation
+(``reference_correctable``, WF-REV-0040); it must bear tasks and lines
+(``revision_has_tasks_and_lines``, WF-CYC-0030), two questions this module asks of the planning
+(``tasks``, EP-06) and of the estimate (``lines``, EP-07), which each registers under its part
+(``register_tasks_and_lines``): false while a part has no question, so that a revision with tasks
+but no line is refused until EP-07 answers for the lines.
 
 The moment of the last designation is the one of its last inscription in the journal, taken under
 the lock of the project, so that a marking validated meanwhile is judged against it.
@@ -36,6 +37,7 @@ from waterfall.core.projects.interface import (
     TERMINAL,
     lock_for_designation,
     no_background_task_running,
+    project_has_actual_costs,
     require_project_manager,
     set_reference_revision,
 )
@@ -90,9 +92,13 @@ def reference_correctable(session: Session, project_id: UUID) -> bool:
     by the journal). A revision marked at that very moment closes it too: the merge of a
     differential marks a revision and makes it the reference in one act (US-2560/L2), and its
     reference is no longer correctable (WF-REV-0040); a designation by the command is never at the
-    instant of a marking, each taken under its own locks. The actual costs, which also close it,
-    are EP-09's.
+    instant of a marking, each taken under its own locks. An actual cost closes it too, for good: a
+    line of cost imputed to the project or to one of its subprojects, excluded from the scope
+    tracked or not (WF-REV-0040-A; US-4070). The import of the actual costs locks the project, as
+    the designation does, so that the two never cross.
     """
+    if project_has_actual_costs(session, project_id):
+        return False
     designated_at = session.scalar(
         select(func.max(AuditEntry.occurred_at)).where(
             AuditEntry.action == "reference_designate",

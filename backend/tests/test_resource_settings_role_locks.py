@@ -29,13 +29,20 @@ from waterfall.core.cost_settings.interface import (
 )
 from waterfall.core.cost_settings.records import NATURES_LOCK
 from waterfall.core.resource_settings.interface import (
+    CalendarContent,
+    RoleChange,
     RoleDraft,
+    WeeklyHours,
     category_has_roles,
+    create_calendar,
     create_role,
+    read_calendar,
     read_node,
     read_role,
     set_activation,
+    set_calendar_activation,
     set_role_activation,
+    update_role,
 )
 from waterfall.core.resource_settings.interface.org_nodes import TREE_LOCK
 from waterfall.core.resource_settings.tables import OrgNode, ResourceRole
@@ -235,7 +242,8 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
         )
 
     # Both wait for the lock of the natures, the one the case says first: the role created first
-    # binds the nature, deactivated after; the nature deactivated first refuses the role.
+    # keeps the nature active, its deactivation refused naming the role (US-4100); the nature
+    # deactivated first refuses the role.
     jobs = (role_job(category_id), nature_off)
     results = crossed(
         witness, *(jobs if role_first else jobs[::-1]), key=NATURES_LOCK, in_order=True
@@ -244,7 +252,10 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
     with witness.transaction() as session:
         bound = category_has_roles(session, [category_id])
     if role_first:
-        assert refused == []
+        assert [(each.code, each.params["missing_condition"]) for each in refused] == [
+            ("STATE_FORBIDS_OPERATION", "cost_type_without_active_role")
+        ]
+        assert [each["code"] for each in refused[0].params["resource_roles"]] == ["INT"]
         assert bound == {category_id}
     else:
         assert [(each.code, [(f.pointer, f.code) for f in each.fields]) for each in refused] == [
@@ -254,7 +265,7 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
     costs = reference_sessions("cost_settings").changing
     natures = api.get("/api/v1/reference/cost-types?include_inactive=true", headers=costs)
     own = next(each for each in natures.json()["items"] if each["code"] == "MO2")
-    assert own["is_active"] is False
+    assert own["is_active"] is role_first
     missing = own["available_commands"][1]["missing_conditions"]
     assert ("cost_type_without_role" in missing) is bool(bound)
 
@@ -387,3 +398,158 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
         if not connection.closed:
             transaction.rollback()
             connection.close()
+
+
+# A role attached to a calendar while the calendar is deactivated: the attachment shares the row of
+# the calendar, which the deactivation locks (``_calendar_fault``). The deactivation takes neither
+# the tree nor the reference, so that the two cannot wait for each other in a cycle.
+
+
+def spare_calendar(database: Database) -> UUID:
+    """Create a calendar no role works to and that is not the default; give its identifier."""
+    week = WeeklyHours(
+        Decimal(8), Decimal(8), Decimal(8), Decimal(8), Decimal(8), Decimal(0), Decimal(0)
+    )
+    content = CalendarContent("Équipe de nuit", week)
+    with database.transaction() as session:
+        return create_calendar(session, content, Act(None, utc_now())).calendar_id
+
+
+def calendar_off(calendar_id: UUID) -> Any:
+    """Give a job that deactivates a calendar at the version it is read at."""
+    act = Act(None, utc_now())
+
+    def job(session: Session) -> object:
+        version = read_calendar(session, calendar_id).lock_version
+        return set_calendar_activation(session, calendar_id, version, act, is_active=False)
+
+    return job
+
+
+def role_on_calendar(calendar_id: UUID) -> Any:
+    """Give a job that creates a role working to a calendar, as the API does."""
+
+    def job(session: Session) -> RoleView:
+        category = read_role(session, UUID(ING_ELEC), may_change=False).cost_category_id
+        draft = RoleDraft(
+            "NUIT",
+            "De nuit",
+            UUID(BE_ELEC),
+            category,
+            category_admission(session, category),
+            calendar_id,
+            Decimal(1),
+        )
+        return create_role(session, draft, Act(None, utc_now()))
+
+    return job
+
+
+def role_moved_to(calendar_id: UUID) -> Any:
+    """Give a job that gives the role ING-ELEC another calendar."""
+
+    def job(session: Session) -> RoleView:
+        role = read_role(session, UUID(ING_ELEC), may_change=True)
+        change = RoleChange(
+            role.code,
+            role.label,
+            None,
+            role.cost_category_id,
+            None,
+            calendar_id,
+            role.capacity.headcount,
+        )
+        act = Act(None, utc_now())
+        return update_role(session, role.resource_role_id, change, role.lock_version, act)
+
+    return job
+
+
+def crossed_on_a_calendar(database: Database, first: Any, second: Any) -> list[Any]:
+    """Run two jobs, the second started once the first has done its writes and not yet ended.
+
+    The first runs in the transaction of the test, which holds what it took; the second, in a
+    thread, must wait for it; both end, the first committing, and the results come in that order.
+    """
+    results: list[Any] = []
+
+    def run() -> None:
+        try:
+            with database.transaction() as session:
+                results.append(second(session))
+        except ServiceError as refused:
+            results.append(refused)
+
+    other = threading.Thread(target=run)
+    try:
+        with database.transaction() as session:
+            results.append(first(session))
+            other.start()
+            other.join(timeout=1)
+            assert other.is_alive()
+    finally:
+        other.join(timeout=10)
+    assert not other.is_alive()
+    assert len(results) == 2
+    return results
+
+
+@pytest.mark.requirement("WF-REF-0010-A")
+def test_a_role_created_on_a_calendar_makes_its_crossed_deactivation_refuse_naming_it(
+    witness: Database,
+) -> None:
+    calendar_id = spare_calendar(witness)
+    created, refused = crossed_on_a_calendar(
+        witness, role_on_calendar(calendar_id), calendar_off(calendar_id)
+    )
+    assert isinstance(refused, ConflictError)
+    assert refused.params["missing_condition"] == "calendar_without_active_role"
+    assert [each["code"] for each in refused.params["resource_roles"]] == [created.code]
+    with witness.transaction() as session:
+        assert read_calendar(session, calendar_id).is_active is True
+
+
+@pytest.mark.requirement("WF-REF-0010-A")
+def test_a_calendar_deactivated_first_refuses_the_role_created_on_it_crossed(
+    witness: Database,
+) -> None:
+    calendar_id = spare_calendar(witness)
+    _, refused = crossed_on_a_calendar(
+        witness, calendar_off(calendar_id), role_on_calendar(calendar_id)
+    )
+    assert isinstance(refused, ServiceError)
+    assert [(f.pointer, f.code) for f in refused.fields] == [
+        ("/calendar_id", "INACTIVE_REFERENCE_OBJECT")
+    ]
+    with witness.transaction() as session:
+        assert read_calendar(session, calendar_id).is_active is False
+        assert session.scalar(select(func.count()).where(ResourceRole.code == "NUIT")) == 0
+
+
+@pytest.mark.requirement("WF-REF-0010-A")
+def test_a_role_moved_to_a_calendar_makes_its_crossed_deactivation_refuse_naming_it(
+    witness: Database,
+) -> None:
+    calendar_id = spare_calendar(witness)
+    moved, refused = crossed_on_a_calendar(
+        witness, role_moved_to(calendar_id), calendar_off(calendar_id)
+    )
+    assert isinstance(refused, ConflictError)
+    assert refused.params["missing_condition"] == "calendar_without_active_role"
+    assert [each["code"] for each in refused.params["resource_roles"]] == [moved.code]
+
+
+@pytest.mark.requirement("WF-REF-0010-A")
+def test_a_calendar_deactivated_first_refuses_the_role_moved_to_it_crossed(
+    witness: Database,
+) -> None:
+    calendar_id = spare_calendar(witness)
+    _, refused = crossed_on_a_calendar(
+        witness, calendar_off(calendar_id), role_moved_to(calendar_id)
+    )
+    assert isinstance(refused, ServiceError)
+    assert [(f.pointer, f.code) for f in refused.fields] == [
+        ("/calendar_id", "INACTIVE_REFERENCE_OBJECT")
+    ]
+    with witness.transaction() as session:
+        assert read_role(session, UUID(ING_ELEC), may_change=False).calendar_id == UUID(STANDARD)

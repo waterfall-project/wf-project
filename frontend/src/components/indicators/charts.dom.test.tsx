@@ -60,6 +60,7 @@ const PALETTE: ChartPalette = {
 };
 
 const HISTORY = example("index_history") as IndexHistory;
+const WITHOUT_CURRENT = example("index_history_without_current_revision") as IndexHistory;
 
 /** Render in English. */
 function english(node: ReactNode) {
@@ -137,6 +138,45 @@ describe("the evolution of an index", () => {
     expect(
       screen.getByText(/with the watch threshold at 0\.9 and the alert threshold at 0\.8/),
     ).toBeInTheDocument();
+  });
+
+  it("reaches the highest threshold when every point is under it, ECharts counting no marked line in its axis [WF-IND-0130-A]", () => {
+    english(<IndexChart kind="cost" history={HISTORY} />);
+    const { max } = lastOption()?.yAxis as { max: (range: { max: number }) => number };
+    // Indices at 0.6 before thresholds at 0.9 and 0.8: the axis goes to 0.9, both are drawn.
+    expect(max({ max: 0.6 })).toBe(0.9);
+    expect(max({ max: 1.4 })).toBe(1.4);
+  });
+
+  it("names the last point of a project without a revision under way the current day, and gives every row a key of its own [WF-IND-0130-A]", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    english(<IndexChart kind="cost" history={WITHOUT_CURRENT} />);
+    const rows = screen.getAllByRole("row").slice(1);
+    const project = rows.filter((row) => within(row).queryByText("Whole project") !== null);
+    expect(project.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
+      "Référence",
+      "At the current day",
+    ]);
+    expect(screen.queryByText("Current revision")).toBeNull();
+    // React warns of two rows of a key.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("names the last point of a scope that bears no marked point the current day, the marked revision being known from any scope [WF-IND-0130-A]", () => {
+    const [project, sub, ...others] = WITHOUT_CURRENT.scopes;
+    const last = sub?.points.at(-1);
+    if (project === undefined || sub === undefined || last === undefined) {
+      throw new Error("the example has no point");
+    }
+    // A scope reduced to its last point: no marked point of its own to pair it with.
+    const history = {
+      ...WITHOUT_CURRENT,
+      scopes: [project, { ...sub, points: [last] }, ...others],
+    };
+    english(<IndexChart kind="cost" history={history} />);
+    expect(screen.getAllByText("At the current day").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Current revision")).toBeNull();
   });
 
   it("bears the date its evolution is computed at, under its caption [WF-IHM-0020-A]", () => {

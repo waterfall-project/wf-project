@@ -208,13 +208,12 @@ def test_a_task_of_no_hour_is_kept_in_the_detail_with_no_month_and_the_role_has_
     site: Site, clock: Clock
 ) -> None:
     # A line of no hour bears a task of the role, which the detail keeps, empty of months; a line of
-    # half a thousandth of an hour bears one too, which the column of its hours (two decimals)
-    # records as a hundredth, not the rounding of the parts, which would give it nought a half to
-    # the even (``test_parting``): the months of a role are those of the tasks that load some.
+    # a hundredth of an hour, the least its column keeps (two decimals; a thousandth is refused
+    # since US-4040), bears one too: the months of a role are those of the tasks that load some.
     clock(date(2026, 10, 15))
     other = add_role(site.stage.database, "ZER", WORKED_DAYS)
     site.labour(site.task("Vide"), "0", role=other)
-    site.labour(site.task("Infime"), "0.005")
+    site.labour(site.task("Infime"), "0.01")
     site.referenced()
     read = site.plan("reference_budget")
     assert tasks_of(read, other) == [("Vide", "0", [])]

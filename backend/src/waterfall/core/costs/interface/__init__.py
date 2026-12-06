@@ -79,6 +79,9 @@ from waterfall.core.costs.interface.portfolio import (
 
 # ``subprojects`` (US-1580/L1; US-1610/L3): what the projects ask the actual costs of a subproject.
 from waterfall.core.costs.interface.subprojects import (
+    project_has_actual_costs as project_has_actual_costs,
+)
+from waterfall.core.costs.interface.subprojects import (
     subproject_has_actual_costs as subproject_has_actual_costs,
 )
 
@@ -143,4 +146,4 @@ from waterfall.core.projects.interface import CostFacts, register_cost_facts
 # The registrations, once, at the import: the format of an extraction; what the projects ask of a
 # subproject (US-1610/L3).
 register_format("actual_costs", ACTUAL_COSTS_FORMAT)
-register_cost_facts(CostFacts(subproject_has_actual_costs))
+register_cost_facts(CostFacts(subproject_has_actual_costs, project_has_actual_costs))

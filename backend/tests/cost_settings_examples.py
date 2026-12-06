@@ -107,7 +107,10 @@ def bind(
     rated: Collection[UUID] = (),
     roles: Mapping[UUID, RoleOfCategory] | None = None,
 ) -> None:
-    """Make the categories given employed, rated, held by roles: what later stories write."""
+    """Make the categories given employed, rated, held by roles: what later stories write.
+
+    A role given is an active one: ``active_only`` leaves it.
+    """
     held = dict(roles or {})
 
     def employing(_: object, ids: Collection[UUID]) -> frozenset[UUID]:
@@ -116,10 +119,14 @@ def bind(
     def rating(_: object, ids: Collection[UUID]) -> frozenset[UUID]:
         return frozenset(ids) & set(rated)
 
-    def holding(_: object, ids: Collection[UUID]) -> frozenset[UUID]:
+    def holding(_: object, ids: Collection[UUID], *, active_only: bool = False) -> frozenset[UUID]:
+        del active_only
         return frozenset(ids) & set(held)
 
-    def naming(_: object, ids: Collection[UUID]) -> list[RoleOfCategory]:
+    def naming(
+        _: object, ids: Collection[UUID], *, active_only: bool = False
+    ) -> list[RoleOfCategory]:
+        del active_only
         return [role for each, role in held.items() if each in ids]
 
     monkeypatch.setattr(cost_categories, "category_is_employed", employing)

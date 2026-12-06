@@ -28,6 +28,7 @@ from waterfall.core.resource_settings.interface import (
     CalendarWindow,
     IdleProject,
     WeeklyHours,
+    calendar_commands,
     create_calendar,
     get_duration_units,
     install_duration_units,
@@ -321,6 +322,24 @@ def test_a_deactivated_calendar_is_not_designated_and_the_default_one_answers_as
     assert refusal(stale)[:3] == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     unknown = put(api, sessions.changing, f"{uuid4()}/default", lock_version=1)
     assert refusal(unknown)[:2] == (404, "NOT_FOUND")
+
+
+@pytest.mark.requirement("WF-REF-0010-A")
+def test_the_commands_of_a_calendar_read_without_its_roles_are_refused_not_guessed(
+    database: Database,
+) -> None:
+    # A view read without the roles does not know whether an active one binds the calendar: its
+    # commands would state a deactivation available that may not be.
+    calendar_id = seed(database, "Semaine de quatre jours", *FOUR_DAYS)
+    with database.transaction() as session:
+        unread = read_calendar(session, calendar_id)
+        read = read_calendar(session, calendar_id, with_roles=True)
+        assert unread.with_active_roles is None
+        assert read.with_active_roles is False
+        with pytest.raises(ValueError, match="roles of the calendar"):
+            calendar_commands(unread, may_change=True)
+        assert calendar_commands(unread, may_change=False) == ()
+        assert calendar_commands(read, may_change=True)[0].is_available
 
 
 @pytest.mark.requirement("WF-REF-0120-A")
@@ -753,24 +772,6 @@ def without_audit(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{name: each[name] for name in each if name not in unshared} for each in items]
 
 
-def served(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Give calendars as the service serves them until US-4100/L1 (#5734) reaches it.
-
-    The contract 1.2.0 says the deactivation of a calendar an active role carries unavailable
-    (`calendar_without_active_role`, US-4060/L1); the service states it with the lot US-4100/L1
-    (#5734), which removes this reading (finding #5763).
-    """
-    pending = "calendar_without_active_role"
-    result: list[dict[str, Any]] = []
-    for each in items:
-        commands: list[dict[str, Any]] = []
-        for command in each["available_commands"]:
-            missing = [c for c in command["missing_conditions"] if c != pending]
-            commands.append({**command, "is_available": not missing, "missing_conditions": missing})
-        result.append({**each, "available_commands": commands})
-    return result
-
-
 @pytest.mark.heavy
 @pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_witness_loads_the_calendars_and_designates_its_default_one(
@@ -795,7 +796,7 @@ def test_the_witness_loads_the_calendars_and_designates_its_default_one(
     wanted = {each["calendar_id"] for each in example}
     read = listing(api, sessions.changing, "include_inactive=true")["items"]
     ours = sorted((each for each in read if each["calendar_id"] in wanted), key=identifier)
-    assert without_audit(ours) == without_audit(served(sorted(example, key=identifier)))
+    assert without_audit(ours) == without_audit(sorted(example, key=identifier))
     assert [each["label"] for each in read if each["is_default"]] == ["Semaine standard"]
     with database.transaction() as session:
         retired = read_calendar(session, held)

@@ -242,7 +242,17 @@ Relevé du pilote du 2026-12-06, tranché par l'auteur le même jour :
   mention au contrat et un test par écriture, sans lot de contrat à part ;
 - US-4070 #5722 et US-4090 #5725 partent sans attendre EP-30 : `reference.py`, `workloading.py` et
   `remaining/exporting.py` sont identiques dans `main` et dans `epic/EP-30` (vérifié le
-  2026-12-06), et aucun lot restant d'EP-30 n'y touche. US-4080/L1 attend EP-30, pour le témoin.
+  2026-12-06), et aucun lot restant d'EP-30 n'y touche. US-4080/L1 attend EP-30, pour le témoin ;
+- #5788 — `basis_of` lit le taux d'inflation du projet pour une révision marquée, qui conserve le
+  sien depuis son marquage ; US-4090 l'a contourné dans `remaining_of`. Reporté à US-4140 #5729 :
+  `basis_of` lit le taux conservé. L'analyse d'un import qui vise la dernière révision marquée,
+  faute de révision en cours, garde le taux du projet : l'application écrit dans la révision en
+  cours qu'elle crée, et le rapport doit dire ce qui sera écrit ; ce n'est pas le défaut de BCH-08 ;
+- #5790 — l'essai du SIGINT relayé de `slots.py` expire une fois dans la file : suivi, sans lot ;
+- US-4060/L2 #5731 attend EP-30 dans `main`, comme l'écrivent les « Préalables » (question du
+  livreur, option 1) ; le tableau de suivi porte la dépendance, pour L2 et pour US-4080/L1. À
+  rouvrir si EP-30 glisse au-delà du 15 décembre : `epic/EP-30` se reprendrait alors dans
+  `epic/EP-35`.
 
 ## Conception
 
@@ -454,7 +464,7 @@ Sept modifications, chacune avec son entrée dans `docs/api/DECISIONS.md` ; elle
 
 ## US-4040 — Une grandeur saisie à plus de décimales que sa colonne est refusée au champ, arrondie à l'import : le montant conservé est celui des grandeurs conservées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0020-A`, `WF-INTF-0100-A`
 - **opérations** : `createNode`, `updateEstimateLine`, `setLineRemaining`, `previewPaste`,
   `applyPaste`, `openImport`, `applyImport`
@@ -601,7 +611,7 @@ ouvertes sur une autre année que la précédente : la conception dit ce qu'elle
 
 ## US-4070 — La référence ne se corrige plus dès que le projet a reçu un coût réel
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0040-A`
 - **opérations** : `designateReferenceRevision`, `listRevisions`, `getProject`, `applyImport`
 - **issue** : 5722
@@ -705,7 +715,7 @@ au classeur est en cause.
 
 ## US-4100 — La désactivation d'une catégorie, d'un calendrier ou d'une nature que portent des rôles actifs est refusée en les nommant, et un rôle changé de catégorie rechiffre les révisions en cours
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REF-0010-A`, `WF-REF-0090-A`
 - **opérations** : `setCostCategoryActivation`, `setCostTypeActivation`, `setCalendarActivation`,
   `listCostCategories`, `listCostTypes`, `listCalendars`, `updateResourceRole`
@@ -745,7 +755,7 @@ actifs : la règle juge la désactivation, non l'état. La garde de la modificat
 
 ## US-4110 — Le code d'un projet En cours ne s'efface plus, et son taux d'inflation ne se change pas pendant qu'une tâche de fond le vise
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0010-A`, `WF-PRJ-0040-A`
 - **opérations** : `updateProject`, `getProject`
 - **issue** : 5727
@@ -820,7 +830,7 @@ propre. L'ordre des verrous d'un devis propre, qu'EP-30 tient (US-3090/L3).
 
 ## US-4130 — L'évolution des indices : les seuils toujours tracés, le dernier point d'un projet sans révision en cours nommé pour ce qu'il est
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0130-A`
 - **opérations** : `getIndexHistory`, `getProjectIndicators`
 - **issue** : 5728
@@ -878,6 +888,11 @@ WF-ARC-0010 sans exemption et qu'un arrondi de montant ne dépende pas de l'endr
   ou par son type (#3951).
 - propre à l'US : la docstring d'`Instants` (`backend/tests/test_indicators_day_cache.py`) dit « the
   counts and last instants of the stamps, and the number of imports » (#3727).
+- propre à l'US : `basis_of` (`core/estimate/costing.py`) lit le taux d'inflation conservé d'une
+  révision marquée, celui du projet pour une révision en cours, et sa docstring le dit ; le
+  `replace` de `remaining_of` est retiré ; un test affirme que l'analyse d'un import qui vise la
+  dernière révision marquée lit le taux du projet ; un test dit si les écritures de `writing.py` et
+  de `provisioning.py` refusent une révision marquée — sinon, un constat ouvert à part (#5788).
 
 **Notes de réalisation.** `periods.py` copie `month_of`, `end_of`, `_index` et `_from_index` de
 `core/indicators/series/months.py`, que l'interface des indicateurs n'exporte pas ; `Month`

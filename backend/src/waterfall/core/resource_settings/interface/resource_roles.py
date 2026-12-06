@@ -468,13 +468,14 @@ def _category_fault(category: CategoryAdmission | None) -> FieldError | None:
 def _calendar_fault(session: Session, calendar_id: UUID) -> FieldError | None:
     """Name the fault of a calendar given a role: unknown, or deactivated (422).
 
-    Read without a lock, which would hold nothing: a role attached to a calendar deactivated
-    afterwards stays valid — it keeps it, and only a calendar given is judged —, so a deactivation
-    that comes just after the role is attached leaves the state a deactivation that comes later
-    would. The calendar is never deleted (WF-DAT-0080), and the key of the role holds it anyway.
+    Read under a share lock of the row, which the deactivation of the calendar (``FOR UPDATE``)
+    waits for, then reads the active roles that work to it: a role attached meanwhile is not
+    missed by the refusal (``calendar_without_active_role``, US-4100). Read without it, a
+    deactivation that came just after would leave an active role on a deactivated calendar. The
+    calendar is never deleted (WF-DAT-0080).
     """
     is_active = session.scalars(
-        select(Calendar.is_active).where(Calendar.id == calendar_id)
+        select(Calendar.is_active).where(Calendar.id == calendar_id).with_for_update(read=True)
     ).first()
     if is_active is None:
         return FieldError("/calendar_id", UNKNOWN_CALENDAR)
@@ -819,34 +820,63 @@ class RoleOfCategory:
     label: str
 
 
-def category_has_roles(session: Session, category_ids: Collection[UUID]) -> frozenset[UUID]:
+def category_has_roles(
+    session: Session, category_ids: Collection[UUID], *, active_only: bool = False
+) -> frozenset[UUID]:
     """Give, of the categories given, those a role of resources is attached to, deactivated or not.
 
     What binds a category to labour, and its nature with it (WF-REF-0030, WF-REF-0040). A role
     created or moved to a category meanwhile shares the lock of the natures, which a change of the
-    category or of its nature takes first, and waits for (``category_labels``).
+    category or of its nature takes first, and waits for (``category_labels``). ``active_only``
+    keeps the categories an active role is attached to: what binds the deactivation of a category,
+    which a deactivated role does not (WF-REF-0010, US-4100).
     """
     if not category_ids:
         return frozenset()
-    found = session.scalars(
-        select(ResourceRole.cost_category_id)
-        .where(ResourceRole.cost_category_id.in_(category_ids))
-        .distinct()
+    attached = select(ResourceRole.cost_category_id).where(
+        ResourceRole.cost_category_id.in_(category_ids)
     )
-    return frozenset(found)
+    if active_only:
+        attached = attached.where(ResourceRole.is_active)
+    return frozenset(session.scalars(attached.distinct()))
 
 
-def roles_of_categories(session: Session, category_ids: Collection[UUID]) -> list[RoleOfCategory]:
+def roles_of_categories(
+    session: Session, category_ids: Collection[UUID], *, active_only: bool = False
+) -> list[RoleOfCategory]:
     """Give the roles attached to the categories given, deactivated ones too, in the order of code.
 
     The roles a refusal to change the kind of a nature or of a category names (WF-REF-0030,
-    WF-REF-0040).
+    WF-REF-0040). ``active_only`` leaves the deactivated ones out: those a refused deactivation
+    names (WF-REF-0010, US-4100).
     """
     if not category_ids:
         return []
+    roles = select(ResourceRole.id, ResourceRole.code, ResourceRole.label).where(
+        ResourceRole.cost_category_id.in_(category_ids)
+    )
+    if active_only:
+        roles = roles.where(ResourceRole.is_active)
+    rows = session.execute(roles.order_by(ResourceRole.code, ResourceRole.id))
+    return [RoleOfCategory(role_id, code, label) for role_id, code, label in rows]
+
+
+def roles_of_calendar(session: Session, calendar_id: UUID) -> list[RoleOfCategory]:
+    """Give the active roles that work to a calendar, in the order of code.
+
+    Those a refused deactivation of the calendar names (WF-REF-0010, US-4100).
+    """
     rows = session.execute(
         select(ResourceRole.id, ResourceRole.code, ResourceRole.label)
-        .where(ResourceRole.cost_category_id.in_(category_ids))
+        .where(ResourceRole.calendar_id == calendar_id, ResourceRole.is_active)
         .order_by(ResourceRole.code, ResourceRole.id)
     )
     return [RoleOfCategory(role_id, code, label) for role_id, code, label in rows]
+
+
+def named_roles(roles: Sequence[RoleOfCategory]) -> list[dict[str, str]]:
+    """Name the roles of a refusal as its ``params.resource_roles`` give them (WF-IHM-0090)."""
+    return [
+        {"resource_role_id": str(role.resource_role_id), "code": role.code, "label": role.label}
+        for role in roles
+    ]

@@ -170,6 +170,103 @@ describe("the objects a refusal names", () => {
     );
   });
 
+  it("names the active roles that carry a calendar whose deactivation is refused, by their codes and labels, in both languages [WF-REF-0010-A]", () => {
+    const refused = fromExample("calendar_deactivation_active_roles", {
+      code: "STATE_FORBIDS_OPERATION",
+      params: {
+        missing_condition: "calendar_without_active_role",
+        resource_roles: [
+          {
+            resource_role_id: "01926f3a-7c00-7000-8000-000000000454",
+            code: "MONT-CAB",
+            label: "Monteur câbleur",
+          },
+        ],
+      },
+    });
+    expect(say(refused, "fr")).toBe(
+      "L’état actuel ne permet pas cette opération. Condition non remplie\u00a0: calendrier non " +
+        "porté par un rôle de ressource actif. Rôles actifs à désactiver d’abord, ou à rattacher " +
+        "à un autre calendrier\u00a0: Monteur câbleur (MONT-CAB).",
+    );
+    expect(say(refused, "en")).toBe(
+      "The current state does not allow this operation. Unmet condition: calendar not carried by " +
+        "an active resource role. Active roles to deactivate first, or to attach to another " +
+        "calendar: Monteur câbleur (MONT-CAB).",
+    );
+  });
+
+  it("names the active roles that carry a category whose deactivation is refused, by their codes and labels, in both languages [WF-REF-0010-A]", () => {
+    const refused = fromExample("cost_category_deactivation_active_roles", {
+      code: "STATE_FORBIDS_OPERATION",
+      params: {
+        missing_condition: "cost_category_without_active_role",
+        resource_roles: [
+          {
+            resource_role_id: "01926f3a-7c00-7000-8000-000000000451",
+            code: "ING-ELEC",
+            label: "Ingénieur électricien",
+          },
+          {
+            resource_role_id: "01926f3a-7c00-7000-8000-000000000454",
+            code: "MONT-CAB",
+            label: "Monteur câbleur",
+          },
+        ],
+      },
+    });
+    expect(say(refused, "fr")).toBe(
+      "L’état actuel ne permet pas cette opération. Condition non remplie\u00a0: catégorie de " +
+        "coût non portée par un rôle de ressource actif. Rôles actifs à désactiver d’abord, ou à " +
+        "rattacher à une autre catégorie de main-d’œuvre\u00a0: Ingénieur électricien (ING-ELEC) " +
+        "et Monteur câbleur (MONT-CAB).",
+    );
+    expect(say(refused, "en")).toBe(
+      "The current state does not allow this operation. Unmet condition: cost category not " +
+        "carried by an active resource role. Active roles to deactivate first, or to attach to " +
+        "another labour category: Ingénieur électricien (ING-ELEC) and Monteur câbleur " +
+        "(MONT-CAB).",
+    );
+  });
+
+  it("names the active roles that carry a category of a nature whose deactivation is refused, to attach to a category of another nature [WF-REF-0010-A]", () => {
+    const refused = fromExample("cost_type_deactivation_active_roles", {
+      code: "STATE_FORBIDS_OPERATION",
+      params: {
+        missing_condition: "cost_type_without_active_role",
+        resource_roles: [
+          {
+            resource_role_id: "01926f3a-7c00-7000-8000-000000000451",
+            code: "ING-ELEC",
+            label: "Ingénieur électricien",
+          },
+          {
+            resource_role_id: "01926f3a-7c00-7000-8000-000000000454",
+            code: "MONT-CAB",
+            label: "Monteur câbleur",
+          },
+          {
+            resource_role_id: "01926f3a-7c00-7000-8000-000000000452",
+            code: "TECH-MES",
+            label: "Technicien de mise en service",
+          },
+        ],
+      },
+    });
+    expect(say(refused, "fr")).toBe(
+      "L’état actuel ne permet pas cette opération. Condition non remplie\u00a0: aucune catégorie " +
+        "de la nature portée par un rôle de ressource actif. Rôles actifs à désactiver d’abord, " +
+        "ou à rattacher à une catégorie de main-d’œuvre d’une autre nature\u00a0: Ingénieur " +
+        "électricien (ING-ELEC), Monteur câbleur (MONT-CAB) et Technicien de mise en service " +
+        "(TECH-MES).",
+    );
+    expect(say(refused, "en")).toContain(
+      "Active roles to deactivate first, or to attach to a labour category of another cost type: " +
+        "Ingénieur électricien (ING-ELEC), Monteur câbleur (MONT-CAB) and Technicien de mise en " +
+        "service (TECH-MES).",
+    );
+  });
+
   it("names the roles a nature keeps in labour, to attach first to a category of another nature", () => {
     // The refusal of a nature has no example of its own: it takes the form of that of a category
     // (EP-14/L42r), whose condition this variant of `cost_category_role_kind_refused` alone

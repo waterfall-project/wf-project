@@ -489,10 +489,22 @@ describe("the designation of the reference", () => {
     expect(screen.queryByRole("region", { name: "Désignation de la référence" })).toBeNull();
   });
 
-  it("is refused once it no longer corrects: unavailable, naming the condition in its description, and nothing is asked [WF-REV-0040-A]", async () => {
+  it("is refused once it no longer corrects: unavailable, naming the condition in its description, and nothing is asked [WF-REV-0040-A] [US-4070]", async () => {
+    // The server closes the same condition, reference_correctable, after a marking as after a real
+    // cost received (US-4070): the screen does not tell the two causes apart, and the one example
+    // of each history stands for both.
     for (const name of ["revisions", "revisions_marked"]) {
       const client = serve({});
-      const { unmount } = show(designations(history(name)));
+      const listed = history(name);
+      const { unmount } = show(designations(listed));
+      const commands = listed.flatMap((revision) =>
+        revision.available_commands.filter((one) => one.command === "designate_reference"),
+      );
+      expect(commands.length).toBeGreaterThanOrEqual(2);
+      for (const command of commands) {
+        expect(command.is_available).toBe(false);
+        expect(command.missing_conditions).toContain("reference_correctable");
+      }
       // Every marked revision lists it, and none can take it.
       const offers = screen.getAllByRole("button", { name: "Désigner comme référence" });
       expect(offers).toHaveLength(2);
