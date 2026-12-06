@@ -645,7 +645,7 @@ révision marquée : la conception dit ce qu'elles deviennent.
 
 ## US-4090 — Une révision marquée se lit à ses valeurs conservées : le plan de charge « référence » et l'export de son reste à engager
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0070-A`, `WF-REV-0030-A`
 - **opérations** : `getProjectWorkload`, `requestExport`
 - **issue** : 5725

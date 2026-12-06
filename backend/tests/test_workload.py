@@ -18,9 +18,9 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import add_role
 from nodes_support import faults, mark, refusal, set_progress
-from sqlalchemy import update
+from sqlalchemy import select, update
 
-from waterfall.core.resource_settings.tables import OrgNode, ResourceRole
+from waterfall.core.resource_settings.tables import Calendar, OrgNode, ResourceRole
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -420,3 +420,39 @@ def test_a_request_without_a_basis_or_with_an_unknown_one_is_refused_on_the_basi
     ]
     unknown = site.asked("zz")
     assert [pointer for pointer, _, _ in faults(unknown)] == ["/query/basis"]
+
+
+@pytest.mark.requirement("WF-DEV-0070-A")
+@pytest.mark.story("US-4090")
+def test_the_plan_of_the_reference_keeps_the_calendar_of_its_marking_and_its_context_stays_read(
+    site: Site, clock: Clock
+) -> None:
+    # « La charge d'une ligne portée par une tâche qui couvre exactement deux mois civils apparaît
+    # sur ces deux mois, au prorata des heures travaillées de la tâche dans chacun. » : sur la base
+    # de la référence, au prorata des heures du calendrier que la révision a conservé pour le rôle
+    # (BCH-04). Les heures du calendrier changent après le marquage : la répartition est celle
+    # d'avant, et le contexte garde son `is_stored` (critère propre à US-4090).
+    clock(date(2026, 10, 15))
+    site.labour(site.task("Câblage"), "352")
+    site.referenced()
+    before = site.plan("reference_budget")
+    assert totals_of(before) == [("2026-11", "168.00"), ("2026-12", "184.00")]
+    calendar = select(ResourceRole.calendar_id).where(ResourceRole.id == site.worker)
+    with site.stage.owner.begin() as connection:
+        connection.execute(
+            update(Calendar)
+            .where(Calendar.id == calendar.scalar_subquery())
+            .values(
+                monday=Decimal(8),
+                tuesday=Decimal(8),
+                wednesday=Decimal(8),
+                thursday=Decimal(8),
+                friday=Decimal(0),
+            )
+        )
+    after = site.plan("reference_budget")
+    assert totals_of(after) == totals_of(before)
+    assert months_of(role_of(after, site.worker)) == months_of(role_of(before, site.worker))
+    assert after["context"]["is_stored"] == before["context"]["is_stored"]
+    # The remaining of the current revision reads the calendar as it stands now, so it differs.
+    assert totals_of(site.plan("current_remaining")) != totals_of(before)

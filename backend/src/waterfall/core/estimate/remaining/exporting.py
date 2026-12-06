@@ -30,7 +30,7 @@ sees it, writing nothing.
   the day of the request when it carries none.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -155,7 +155,11 @@ def remaining_of(
     by_node = {row.node_id: row for row in rows}
     lineages = lineages_of(session, project_id, list(by_node))
     held_provisions = provisions_of(session, rows)
-    pricing = _Pricing(basis_of(session, project_id, revision_id), structure.is_main)
+    basis = basis_of(session, project_id, revision_id)
+    if revision.status == "marked":
+        # A marked revision keeps the inflation of its marking (WF-REV-0030), not the project's.
+        basis = replace(basis, inflation_rate=revision.inflation_rate)
+    pricing = _Pricing(basis, structure.is_main)
     number = exporting.outline(items)
     codes = {
         node: (
