@@ -406,6 +406,9 @@ test("shows the report of the occurrence in the marks before confirming, and aba
     });
     await expect(row.getByRole("cell").first()).toHaveAccessibleName(mark);
   }
+  // No row beyond the example's (#5766): the table holds its head and one row for each difference
+  // — the task kept, which bears no mark, included — and the six marked rows above are among them.
+  await expect(table.getByRole("row")).toHaveCount(example.value.differences.length + 1);
   await expect(declare).toContainText("500 000,00 € de provision en moins");
   // Abandoned: the form closes and nothing is declared.
   await declare.getByRole("button", { name: "Annuler" }).click();

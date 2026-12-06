@@ -93,6 +93,11 @@ _TAIL = 4000
 # 570, as it says (run 45209389445): 780 seconds leave the slowest 210 more, as 420 left 130 to the
 # 290 measured before (#4657). Under the fifteen minutes of a test (``timeout``, pyproject.toml), so
 # that the test that waits fails with what the loading said, rather than by its own timeout.
+# US-3150/L1 was to speed it up, and the measure of 2026-12-06 (#4859) shows no gain: three passes
+# before it and four after it, interleaved on one workstation that carried other work (a load of
+# 5.8 to 13 on 32 cores), 140, 155 and 166 seconds before it and 152, 165, 171 and 173 after it
+# (L1b included), within about 15 seconds of noise. The delays stay where they were; #4859 stays
+# open, put off to EP-40 (#5714).
 LOADING_TIMEOUT = 780
 # The seconds the end of a run waits past the deadline, for the process that started the loading to
 # kill it, before it drops the template whatever still holds it.
