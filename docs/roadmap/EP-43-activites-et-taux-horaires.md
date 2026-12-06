@@ -1,10 +1,10 @@
 ---
 id: EP-43
 titre: Chiffrer un projet au taux horaire de son activité — une activité facultative au référentiel et sur le projet, sans rien changer pour l'installation qui n'en déclare aucune
-statut: prêt
+statut: en cours
 depend_de: EP-35
 famille: front, back
-issue:
+issue: 5814
 ---
 
 # EP-43 — Activités et taux horaires par activité
@@ -134,7 +134,8 @@ Constatée sur `epic/EP-43`, avant sa fusion dans `main` :
 - #4939 — [spec] WF-REF-0050 : un taux horaire qui varie selon l'entité de l'organisation — fermée
   par la spécification 1.0.12 (#5789), que l'EPIC réalise ;
 - #5795 — [EP-43] spec : annexe B, WF-INTF-0110-A et WF-INTF-0130-A, le devis et le reste à engager
-  exportés portent l'activité — retenue (décision de l'auteur du 2026-12-06), réalisée par US-4190.
+  exportés portent l'activité — retenue (décision de l'auteur du 2026-12-06), réalisée par US-4190 ;
+  rattachée à l'issue de l'EPIC à son ouverture.
 
 ## Conception
 
@@ -331,7 +332,7 @@ Les étapes 2 et 3 touchent toutes deux `core/cost_settings` et la page « Coût
 - **statut** : à faire
 - **exigences** : `WF-REF-0200-A`
 - **opérations** : `listActivities`, `createActivity`, `updateActivity`, `setActivityActivation` — à créer (« Opérations du contrat »)
-- **issue** :
+- **issue** : 5796
 
 **En tant que** manager, **je veux** déclarer les activités de mon entreprise — celles qui consomment
 le travail des équipes — dans le référentiel, **afin de** pouvoir donner à chacune ses taux horaires
@@ -362,7 +363,7 @@ un jeu à part, deux activités et deux projets, que les tests chargent.
 - **statut** : à faire
 - **exigences** : `WF-REF-0210-A`
 - **opérations** : `getHourlyRateGrid`, `listHourlyRates`, `setHourlyRate`, et le retrait d'un taux propre — à créer (« Opérations du contrat »)
-- **issue** :
+- **issue** : 5797
 
 **En tant que** manager, **je veux** saisir, pour une activité, les seuls taux horaires qui diffèrent
 du taux par défaut, **afin que** les projets de cette activité se chiffrent à ses taux sans que je
@@ -394,7 +395,7 @@ fournit — piste A de #4939, écartée.
 - **statut** : à faire
 - **exigences** : `WF-PRJ-0100-A`, `WF-DEV-0010-A`
 - **opérations** : `createProject`, `getProject`, `listProjects`, `listNodes`, `getEstimateIndicators`, et `listActivities` — à créer
-- **issue** :
+- **issue** : 5798
 
 **En tant que** chef de projet, **je veux** dire à la création de mon projet de quelle activité il
 relève, **afin que** son devis, ses avenants et les devis propres de ses risques se chiffrent aux
@@ -430,7 +431,7 @@ par différentiel — écartée (décision du 2026-12-04). Un filtre du portefeu
 - **statut** : à faire
 - **exigences** : `WF-PRJ-0100-A`, `WF-REV-0060-A`, `WF-REV-0030-A`
 - **opérations** : `updateProject`, `getProject`, `getRateUpdateProposal`, `applyRateUpdate`, `createRevision`, `listRevisions`, `getRevision`
-- **issue** :
+- **issue** : 5799
 
 **En tant que** chef de projet, **je veux** changer l'activité de mon projet sans que son chiffrage
 bouge de lui-même, **afin de** décider, catégorie par catégorie, des taux que je reprends, comme je
@@ -473,7 +474,7 @@ de la nouvelle activité. La conception dit comment. EP-35 réécrit la mise à 
 - **statut** : à faire
 - **exigences** : `WF-INTF-0110-A`, `WF-INTF-0130-A`
 - **opérations** : `requestExport`
-- **issue** :
+- **issue** : 5800
 
 **En tant que** chef de projet, **je veux** que le fichier Excel d'un devis ou d'un reste à engager
 porte l'activité de sa révision, **afin que** celui qui le lit hors de Waterfall sache à quels taux
