@@ -13095,10 +13095,12 @@ de chaque devis propre que liste `structures` (`wftools.mock`, #4409). Depuis US
 le chargeur du témoin saisit les devis propres comme des différentiels — 751 ajoute, modifie et
 abandonne, 752 et 753 ajoutent seulement —, les met à jour sans compte rendu avant chaque marquage,
 fusion, réexamen et survenance, et rejoue la survenance de 752 par la fusion, sous les identifiants
-du témoin : les lectures du témoin chargé sont les exemples, compteurs compris, à deux écarts
+du témoin : les lectures du témoin chargé sont les exemples, compteurs compris, à des écarts
 déclarés près, dans le devis propre de 751 : le nœud abandonné porte un identifiant tiré (#5757),
-et les tâches que la principale a démarrées après la mise à jour se lisent modifiées par leur
-avancement (#5758). `risk_occurrence_report` est le compte rendu de la fusion de ce que désigne le
+les tâches que la principale a démarrées après la mise à jour se lisent modifiées par leur
+avancement (#5758), et les compteurs et la place de ce que le premier écrit ajoute et modifie
+(`lock_version`, `position`, `row_number`, `changes`, `editable_fields`) diffèrent de l'exemple
+(#5761, à trancher). `risk_occurrence_report` est le compte rendu de la fusion de ce que désigne le
 devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec d'une fusion dont la mise à
 jour préalable garde une valeur (#4834).
 

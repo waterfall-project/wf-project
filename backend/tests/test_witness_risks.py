@@ -429,7 +429,7 @@ OWN_ESTIMATE_DECLARED = {
     _lineage(651): {"/changes[len]"},
     _lineage(652): {"/changes[len]", "/task/progress", "/task/started_on"},
     # The counters and the place of what it adds and modifies, which the example reads at the
-    # first write and in the order of its differences: not yet declared by an issue.
+    # first write and in the order of its differences: tracked by #5761.
     _lineage(653): {"/changes[len]", "/editable_fields[len]", "/lock_version"},
     _lineage(678): {"/lock_version", "/position", "/row_number"},
     _lineage(679): {"/lock_version", "/row_number"},
