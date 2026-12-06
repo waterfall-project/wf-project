@@ -191,6 +191,18 @@ const KEPT_IN_LABOUR: Readonly<Record<string, "cost_type" | "cost_category">> = 
 };
 
 /**
+ * The conditions a deactivation misses while active roles carry what it deactivates
+ * (`resource_roles`, WF-REF-0010, US-4100), and the object the roles are to be moved away from.
+ */
+const CARRIED_BY_ACTIVE_ROLES: Readonly<
+  Record<string, "cost_type" | "cost_category" | "calendar">
+> = {
+  cost_type_without_active_role: "cost_type",
+  cost_category_without_active_role: "cost_category",
+  calendar_without_active_role: "calendar",
+};
+
+/**
  * The conditions a refusal names for an object that no longer changes — a project terminal, a
  * revision marked (`STATE_FORBIDS_OPERATION`, US-0702/L1) —, said as that fact rather than as a
  * condition unmet.
@@ -253,6 +265,19 @@ const DETAILS: readonly Reader[] = [
     return of === undefined || named.length === 0
       ? undefined
       : ["resource_roles", { roles: conjunction(named, locale), of }];
+  },
+  // The active roles that carry what a deactivation would deactivate, each by its code and its
+  // label, to be deactivated or attached elsewhere first (WF-REF-0010, US-4100).
+  ({ resource_roles = [], missing_condition }, _label, locale, say) => {
+    const of =
+      typeof missing_condition === "string" &&
+      Object.hasOwn(CARRIED_BY_ACTIVE_ROLES, missing_condition)
+        ? CARRIED_BY_ACTIVE_ROLES[missing_condition]
+        : undefined;
+    const named = resource_roles.map(({ code, label }) => say("codedName", { code, label }));
+    return of === undefined || named.length === 0
+      ? undefined
+      : ["resource_roles_active", { roles: conjunction(named, locale), of }];
   },
   // Why a task would have no working hour (WF-PLA-0010): the roles whose calendars never overlap,
   // each by its code and its label (`resource_roles`, #768, #1684); none, the default calendar of a

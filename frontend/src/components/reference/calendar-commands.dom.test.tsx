@@ -16,6 +16,7 @@ import {
   fakeClient,
   type Problem,
 } from "@/test/fixtures";
+import { found, offeredDeactivation } from "@/test/example-rows";
 
 import { type Calendar } from "./resource-grids";
 import { CalendarList } from "./resource-lists";
@@ -38,6 +39,7 @@ vi.mock("next/navigation", async (original) => ({
 
 const CALENDARS = "POST /reference/calendars";
 const CALENDAR = "PATCH /reference/calendars/{calendar_id}";
+const CALENDAR_ACTIVATION = "PUT /reference/calendars/{calendar_id}/activation";
 const DEFAULT = "PUT /reference/calendars/{calendar_id}/default";
 
 const NO_QUERY = { sort: undefined, search: undefined, size: undefined };
@@ -348,6 +350,45 @@ describe("the calendars", () => {
     const alert = await within(form).findByRole("alert");
     expect(alert).toHaveTextContent("Quelqu’un a modifié cette donnée entre-temps");
     expect(within(alert).getByRole("button", { name: "Recharger" })).toBeInTheDocument();
+  });
+
+  it("presents the deactivation of a calendar an active role carries unavailable, with its condition, a press asking nothing [WF-REF-0010-A]", async () => {
+    const client = serve();
+    render(calendarList());
+    const command = screen.getByRole("button", {
+      name: "Désactiver «\u00a0Semaine de quatre jours\u00a0»",
+    });
+    expect(command).toHaveAttribute("aria-disabled", "true");
+    expect(command).toHaveAccessibleDescription(
+      "Condition non remplie\u00a0: calendrier non porté par un rôle de ressource actif.",
+    );
+    await userEvent.click(command);
+    expect(announced()).toContain(
+      "La désactivation de «\u00a0Semaine de quatre jours\u00a0» est indisponible. Condition non remplie\u00a0: calendrier non porté par un rôle de ressource actif.",
+    );
+    expect(client.calls).toEqual([]);
+  });
+
+  it("tells above the list the refusal of the deactivation of a calendar an active role carries, naming the role by its code and its label [WF-REF-0010-A]", async () => {
+    // The row as the page read it before a role was attached to the calendar elsewhere: the
+    // command is offered, and the server refuses it.
+    const row = offeredDeactivation(
+      found(calendars.items.find((calendar) => calendar.label === "Semaine de quatre jours")),
+    );
+    const client = serve({
+      [CALENDAR_ACTIVATION]: {
+        problem: example("calendar_deactivation_active_roles") as Problem & { status: 409 },
+      },
+    });
+    render(calendarList([row]));
+    await userEvent.click(
+      screen.getByRole("button", { name: `Désactiver «\u00a0${row.label}\u00a0»` }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("calendrier non porté par un rôle de ressource actif");
+    expect(alert).toHaveTextContent("Monteur câbleur (MONT-CAB)");
+    expect(writes(client)).toHaveLength(1);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("presents the deactivation of the default calendar unavailable, with its condition [WF-REF-0120-A]", async () => {
