@@ -332,6 +332,57 @@ for (const screen of WALKED_SCREENS) {
     }
   }
 
+  // The marks no one presses — the trend of a risk, Σ of a computed column — tell their text in a
+  // tooltip the focus of their cell opens, not the pointer alone (#5561, WCAG 1.4.13 and 2.1.1).
+  if (screen.route === "/projects/[projectId]/revisions/[revisionId]/risks") {
+    test.describe("a workstation in light mode, the tooltips of the marks of the register", () => {
+      test.use({ colorScheme: "light" });
+
+      test(`${screen.code} ${screen.route}, the trend and Σ of the register open their tooltip on the focus of their cell, which describes the mark, no breach of axe's rules for WCAG A and AA, Escape closing it [US-3140] [WF-IHM-0100-A]`, async ({
+        page,
+      }) => {
+        await open(page, screen);
+        const grid = page.getByRole("grid", { name: "Registre des risques" });
+        // Out of the way of the pointer: only the keyboard shows the text.
+        await page.mouse.move(0, 0);
+        const marks = [
+          {
+            cell: grid
+              .getByRole("gridcell")
+              .filter({ has: page.getByRole("img", { name: "En hausse" }) }),
+            mark: "En hausse",
+            said: /pèse plus qu’à la dernière révision marquée/,
+            escapes: 1,
+          },
+          {
+            cell: grid.getByRole("columnheader", { name: /Gravité/ }),
+            mark: "Calculé",
+            said: /^Calculé$/,
+            // The header also opens its own help on the focus: Escape dismisses one tooltip at a
+            // time, the last opened first.
+            escapes: 2,
+          },
+        ];
+        for (const { cell, mark, said, escapes } of marks) {
+          const tooltip = page.getByRole("tooltip").filter({ hasText: said });
+          await expect(tooltip).toHaveCount(0);
+          await cell.first().focus();
+          await expect(tooltip).toBeVisible();
+          await expect(cell.first().getByRole("img", { name: mark })).toHaveAccessibleDescription(
+            said,
+          );
+          const { breaches } = await axeAudit(page);
+          expect.soft(breaches, "axe's rules for WCAG A and AA").toEqual([]);
+          for (let pressed = 0; pressed < escapes; pressed += 1) {
+            await page.keyboard.press("Escape");
+          }
+          await expect(tooltip).toHaveCount(0);
+          await expect(cell.first()).toBeFocused();
+        }
+      });
+    });
+  }
+
   // The panel of the help, opened by F1 on the planning (US-0580): its page and its links
   // are audited, and Escape gives the focus back to where it was.
   if (screen.code === "FBS-4.3") {

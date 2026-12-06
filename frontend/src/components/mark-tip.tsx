@@ -36,14 +36,17 @@ export function MarkTip({
   return (
     <span ref={mark} className="inline-flex shrink-0">
       {open ? (
-        <Tooltip
-          open
-          onOpenChange={(next) => {
-            setOpen(next);
-          }}
-        >
+        // Shown by `open` alone, dismissed by Escape alone: Radix would also close it on the scroll
+        // that bringing the cell into view makes, as soon as the focus has opened it.
+        <Tooltip open>
           <TooltipTrigger asChild>{children}</TooltipTrigger>
-          <TooltipContent>{text}</TooltipContent>
+          <TooltipContent
+            onEscapeKeyDown={() => {
+              setOpen(false);
+            }}
+          >
+            {text}
+          </TooltipContent>
         </Tooltip>
       ) : (
         children

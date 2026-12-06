@@ -305,7 +305,7 @@ describe("the grid of the risks", () => {
     expect(within(cell("Retard de livraison des armoires", STATE)).queryByRole("link")).toBeNull();
   });
 
-  it("names in a tooltip a label and a heading the width cuts, the register as wide as before [WF-IHM-0070-A]", () => {
+  it("names in a tooltip a label and a heading the width cuts, the register narrow enough for its pane at 1366 points [WF-IHM-0070-A] [US-3140]", () => {
     renderRisks();
     expect(screen.getByRole("link", { name: "Retard de livraison des armoires" })).toHaveAttribute(
       "title",
@@ -315,7 +315,7 @@ describe("the grid of the risks", () => {
       const header = within(grid()).getByRole("columnheader", { name: new RegExp(heading) });
       expect(header.querySelector(`[title="${heading}"]`)).not.toBeNull();
     }
-    expect(RISK_GRID.columns.reduce((width, column) => width + column.width, 0)).toBe(1060);
+    expect(RISK_GRID.columns.reduce((width, column) => width + column.width, 0)).toBe(972);
   });
 
   it("sorts by the cost at the occurrence and by the reestimated amount of the occurred risks, as the contract does, and offers no sort on the cell of the matrix [WF-RIS-0050-A]", async () => {

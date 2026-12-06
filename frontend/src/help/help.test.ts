@@ -403,9 +403,7 @@ describe("the help of the screens of the risks and of the review [US-3140]", () 
   async function textOf(target: Parameters<typeof readHelpPage>[0], locale: Locale) {
     const page = await readHelpPage(target, locale);
     expect(page.kind).toBe("written");
-    return page.kind === "written"
-      ? JSON.stringify(page.sections.map((section) => section.markdown ?? section))
-      : "";
+    return page.kind === "written" ? page.sections.map((section) => section.body).join(" ") : "";
   }
 
   it.each([
