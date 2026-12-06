@@ -525,7 +525,10 @@
     },
     "copy": {
       "copy": "Copy",
-      "unavailable": "Copying from the menu needs a secure connection (HTTPS): copy with Ctrl+C or Cmd+C."
+      "unavailable": "Copying from the menu needs a secure connection (HTTPS): copy with Ctrl+C or Cmd+C.",
+      "pasteInsert": "Paste inserting",
+      "pasteReplace": "Paste replacing",
+      "pasteUnavailable": "Pasting from the menu needs a secure connection (HTTPS) and access to the clipboard: paste with Ctrl+V or Cmd+V."
     }
   },
   "estimateGrid": {
@@ -1567,7 +1570,13 @@
       "help": "Opens the spending projection of the revision, by cost type and by month."
     },
     "copy": {
-      "help": "Copies the rows selected, or the row, with the columns shown and their headers, for a spreadsheet or a grid."
+      "help": "Copies the rows selected, or the row, with the columns shown and their headers, for a spreadsheet or a grid.",
+      "pasteInsert": {
+        "help": "Pastes the block of the clipboard as new rows below the row, overwriting nothing; the preview opens before anything is written."
+      },
+      "pasteReplace": {
+        "help": "Pastes the block of the clipboard over the rows from the row, creating none; the preview opens before anything is written."
+      }
     }
   },
   "columns": {
