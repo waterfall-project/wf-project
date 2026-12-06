@@ -17,11 +17,12 @@ import pytest
 import test_estimate_paste as pasting
 import test_line_remaining as remaining
 from estimate_support import Costing, Lines, costing
-from nodes_support import Tree, faults, opened, signed_in
+from nodes_support import Tree, faults, mark, opened, signed_in
 from projects_support import Scene
 from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named
 from test_decimal_precision import in_years, inflated
+from test_rate_update import LATER, amounts, apply, open_next, rate_next_year
 
 from waterfall.platform.decimals import rounded_to
 
@@ -129,7 +130,7 @@ def test_a_figure_at_the_scale_of_its_column_and_a_figure_read_from_the_base_are
     task = tree.made("Câblage")
     line = lines.made(task, quantity="1.2345", resource_role_id=str(costs.role), hours="7.33")
     changed = lines.changed(line["nodes"][0], label="Raccordement")
-    facet = changed["nodes"][0]["estimate_line"] if "nodes" in changed else changed["estimate_line"]
+    facet = changed["nodes"][0]["estimate_line"]
     assert (facet["quantity"], facet["hours"]) == ("1.2345", "7.33")
 
 
@@ -195,6 +196,40 @@ def test_hours_of_7_33_on_a_unit_at_100_give_733_kept_through_a_redating_and_an_
         "733.00",
         "733.00",
     )
+
+
+@pytest.mark.requirement("WF-DEV-0020-A")
+@pytest.mark.story("US-4040")
+def test_hours_of_7_33_on_a_unit_at_100_give_733_kept_through_an_applied_rate_update(
+    api: ContractClient,
+    stage: Scene,
+    lines: Lines,
+    costs: Costing,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tree = lines.tree
+    task = tree.made("Câblage")
+    lines.made(task, quantity="1", resource_role_id=str(costs.role), hours="7.33")
+    mark(stage, tree.revision)
+    rate_next_year(stage.database, costs.labour, "100.00")
+    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: LATER)
+    revision = open_next(api, stage)
+    applied = apply(api, stage, revision, costs.labour)
+    assert applied.status_code == 200, applied.text
+    assert list(amounts(stage, revision).values()) == [(Decimal("733.00"), Decimal("733.00"))]
+
+
+@pytest.mark.requirement("WF-DEV-0020-A")
+@pytest.mark.story("US-4040")
+def test_a_figure_worth_its_rounding_is_kept_whatever_its_final_zeros(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    task = tree.made("Câblage")
+    line = lines.made(task, quantity="1.00000", resource_role_id=str(costs.role), hours="7.330")
+    facet = line["nodes"][0]["estimate_line"]
+    assert (Decimal(facet["quantity"]), Decimal(facet["hours"])) == (1, Decimal("7.33"))
+    assert facet["base_amount"] == "733.00"
 
 
 @pytest.mark.parametrize(

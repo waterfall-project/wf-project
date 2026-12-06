@@ -40,12 +40,6 @@ def exceeds_precision(value: Decimal, whole_digits: int = MOST_WHOLE_DIGITS) -> 
     return decimals > MOST_DECIMALS or before_point > whole_digits
 
 
-def decimals_of(value: Decimal) -> int:
-    """Count the decimals of a value as written, a final zero included (``1.50`` has two)."""
-    exponent = value.as_tuple().exponent
-    return -exponent if isinstance(exponent, int) and exponent < 0 else 0
-
-
 def rounded_to(value: Decimal, scale: int) -> Decimal:
     """Round a value to ``scale`` decimals, the half away from zero: 7.325 gives 7.33 (US-4040).
 

@@ -49,7 +49,7 @@ from waterfall.core.estimate.tables import (
 from waterfall.core.planning.interface import RepricedBeyondColumnError
 from waterfall.core.projects.interface import subproject_has_actual_costs, subproject_labels
 from waterfall.core.resource_settings.interface import read_roles
-from waterfall.platform.decimals import decimals_of, exceeds_precision
+from waterfall.platform.decimals import exceeds_precision, rounded_to
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 
 if TYPE_CHECKING:
@@ -199,17 +199,19 @@ def _kept(
     value: Decimal | None,
     columns: tuple[int, int],
 ) -> None:
-    """Refuse a figure of more decimals than its column, or of more digits than it keeps.
+    """Refuse a figure worth more than its column keeps, or of more digits than it keeps.
 
     ``columns`` is the digits before the point and the scale of the column. A figure the write
-    sends with more decimals than the scale is refused (US-4040); one read from the base is already
+    sends is refused when it is not worth its rounding to the scale (US-4040), the value judged and
+    not its writing: 7.330 is kept as 7.33, 7.333 is refused; one read from the base is already
     at it. Beyond ten decimals or the digits of the column, the refusal is the one of #2875. One
     fault per field, as the first refusal stops: a figure below nought is refused as such.
     """
     whole_digits, scale = columns
     if value is None or value < 0:
         return
-    if exceeds_precision(value, whole_digits) or (entry.given(name) and decimals_of(value) > scale):
+    too_fine = entry.given(name) and value != rounded_to(value, scale)
+    if exceeds_precision(value, whole_digits) or too_fine:
         faults.add(name, VALIDATION_FAILED)
 
 
