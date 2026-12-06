@@ -13941,6 +13941,36 @@ rendus à l'aperçu (les deux voies de #3339) ; garder les gardes du front ; une
 `duplicateNodes` (décision 9) ; des colonnes de `paste_plan` (décision 10) ; des champs nouveaux
 facultatifs dans `PastePreview`, dont l'absence aurait gardé à `NodeColumn` l'ordre du collage.
 
+### L'aller-retour d'une copie : cellules inchangées sautées, dates ignorées comptées (US-3980b, #5764, #5756, #5755, #5754, #5768)
+
+Décisions de l'auteur du 2026-12-06 sur les constats d'US-3980, qui autorisent l'ajout au contrat
+figé sans issue « contrat » de plus ; `info.version` reste `1.2.0`, celle du contrat du collage
+d'EP-31, que le front et le service livrent ensemble.
+
+- **En remplaçant, toute cellule inchangée est sautée** (#5764, #5756 ; étend #5750) : une cellule
+  dont la valeur relue, à la précision de ce que la grille affiche, est celle que le nœud porte
+  n'est ni écrite ni refusée, qu'elle soit calculée pour sa ligne ou saisie. Une tâche manuelle qui
+  finit en cours de journée, recollée inchangée, garde ses heures et ne déplace pas la tâche qui la
+  suit ; la durée `0` d'un jalon est sautée, une autre reste refusée `FIELD_NOT_ACCEPTED`. Dans la
+  couche du collage seulement : la saisie d'une cellule refuse toujours une valeur calculée, même
+  inchangée. Les lignes de devis n'ont pas eu à suivre : la copie écrit leurs nombres avec tous les
+  chiffres que l'API rend, et recollés ils ne se réécrivent pas arrondis (un test le fixe).
+- **Une colonne calculée pour toute ligne est écartée et nommée, avec ou sans en-têtes** (#5755) :
+  `PasteColumn.ignored` à `computed` pour l'avancement physique, la marge totale, le chemin critique,
+  les montants et l'année de consommation d'une ligne, au lieu du refus `COMPUTED_VALUE` d'un bloc
+  sans en-têtes. `COMPUTED_VALUE` reste le refus d'une valeur calculée pour sa ligne qui change.
+- **En insérant dans le planning, les dates d'une tâche automatique sont ignorées et comptées**
+  (#5754) : une ligne dont le mode n'est pas `manual` crée une tâche automatique, ses cellules
+  `start` et `finish` ne sont ni écrites ni refusées ; une ligne `manual` écrit ses dates ; une date
+  ne change jamais un mode. `PastePlan` gagne **`ignored_dates`**, entier exigé, au moins `0` : le
+  nombre de lignes acceptées dont les dates sont ainsi ignorées, `0` en remplaçant ; l'aperçu le
+  dit. Exemple : `paste_plan_inserting_dates_ignored`, deux tâches insérées, la première
+  automatique (`ignored_dates` à `1`), la seconde manuelle. Écartés : un champ par ligne ou une
+  `PasteRejection` d'un code nouveau, qui aurait fait d'une cellule ignorée un refus ; un compteur
+  dans `PasteDropped`, qui dit ce qu'une copie de nœuds ne reporte pas.
+- **La phrase de `PastePreview` sur le refus d'une colonne calculée** est réécrite avec la règle
+  étendue, l'incise d'US-3980 sortie de la phrase (#5768).
+
 ### Les risques du portefeuille servis (US-2730, #3865)
 
 Ce que le service fait là où le contrat laissait un choix ; aucune forme du contrat ne change.

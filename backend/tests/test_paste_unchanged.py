@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A cell copied from a grid and pasted back, on a column computed for its row (US-3980, #5750).
+"""A cell copied from a grid and pasted back in replacing on the same rows (US-3980, #5750, #5764).
 
-The copy writes what the grid shows; pasted in replacing on the same rows, the cells of the dates of
-an automatic task, of the mode, the duration and the dates of a summary say what the nodes hold
-already: they are left aside, neither refused nor written, and their row is not refused for them.
-Changed, they are refused with their motive as before; the entry of a task refuses a computed value
-sent unchanged too, and an insertion is as it was.
+The copy writes what the grid shows; pasted in replacing on the same rows, every cell says what its
+node holds already, to the precision the grid shows: the dates of an automatic task, the mode, the
+duration and the dates of a summary (#5750), the dates of a manual task that ends within its day
+(#5764), the duration « 0 j » of a milestone (#5756). They are left aside, neither refused nor
+written, and their row is not refused for them. Changed, they are judged as before; the entry of a
+task refuses a computed value sent unchanged too. A column computed for every row is set aside and
+named, with headers or without (#5755).
 """
 
 from datetime import date
@@ -50,8 +52,8 @@ def copied(read: dict[str, Any], **changes: str) -> list[str]:
     return [shown[column] for column in COPIED]
 
 
-def after_a_half_day(tree: Tree, who: Person) -> dict[str, Any]:
-    """Give an automatic task that begins in the middle of its day, after a task of half a day."""
+def half_day(tree: Tree, who: Person) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Give a manual task of half a day, from 0 h to 4 h, and the automatic task it precedes."""
     first = tree.made(
         "Préparation",
         who=who,
@@ -60,7 +62,12 @@ def after_a_half_day(tree: Tree, who: Person) -> dict[str, Any]:
     second = tree.made("Montage", who=who)
     answer = link(tree, second, who, first)
     assert answer.status_code == 200, answer.text
-    read = tree.node(second["node_id"])
+    return tree.node(first["node_id"]), tree.node(second["node_id"])
+
+
+def after_a_half_day(tree: Tree, who: Person) -> dict[str, Any]:
+    """Give an automatic task that begins in the middle of its day, after a task of half a day."""
+    _, read = half_day(tree, who)
     assert read["task"]["start"]["hours"] != "0"
     return read
 
@@ -111,14 +118,117 @@ def test_the_date_of_an_automatic_task_pasted_changed_is_refused_the_other_skipp
 
 @pytest.mark.story("US-3980")
 @pytest.mark.requirement("WF-IHM-0050-A")
-def test_the_dates_of_a_task_that_a_row_makes_manual_are_written_not_skipped(
+def test_a_task_a_row_makes_manual_keeps_the_hours_of_its_dates_pasted_unchanged(
     tree: Tree, who: Person
 ) -> None:
+    # The mode changes and is written; the dates, unchanged to their day, are skipped (#5764): the
+    # task becomes manual at the instants it held, not at the start of their days.
     read = after_a_half_day(tree, who)
     plan = planned(tree, read, "label", [copied(read, scheduling_mode="Manuel")], who)
     assert (plan["accepted"], plan["rejected"]) == (1, [])
     applied(tree, plan, who)
-    assert tree.node(read["node_id"])["task"]["scheduling_mode"] == "manual"
+    after = tree.node(read["node_id"])["task"]
+    assert after["scheduling_mode"] == "manual"
+    assert (after["start"], after["finish"]) == (read["task"]["start"], read["task"]["finish"])
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_manual_task_that_ends_within_its_day_pasted_back_keeps_its_hours_and_moves_nothing(
+    tree: Tree, who: Person
+) -> None:
+    # « recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne changent
+    # aucune valeur et ne refusent aucune ligne, [...] une tâche manuelle qui finit en cours de
+    # journée compris » (#5764): « 0,5 j | 02/11/2026 | 02/11/2026 » says what the task holds.
+    first, second = half_day(tree, who)
+    rows = [copied(first), copied(second)]
+    plan = planned(tree, first, "label", rows, who)
+    assert (plan["accepted"], plan["rejected"]) == (0, [])
+    renamed = planned(tree, first, "label", [copied(first, label="Préparation du site")], who)
+    assert (renamed["accepted"], renamed["rejected"]) == (1, [])
+    applied(tree, renamed, who)
+    after = tree.node(first["node_id"])["task"]
+    assert after["label"] == "Préparation du site"
+    held = ("scheduling_mode", "duration", "start", "finish")
+    assert {key: after[key] for key in held} == {key: first["task"][key] for key in held}
+    assert after["finish"]["hours"] == "4"
+    assert tree.node(second["node_id"])["task"]["start"] == second["task"]["start"]
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_duration_of_a_milestone_pasted_back_unchanged_is_skipped_another_refused(
+    tree: Tree, who: Person
+) -> None:
+    # « un jalon [...] compris » (#5756): « 0 j » says what the milestone holds; another duration
+    # is refused as the entry of a milestone refuses it.
+    milestone = tree.made("Livraison", who=who, task={"duration": {"value": "0", "unit": "d"}})
+    read = tree.node(milestone["node_id"])
+    assert copied(read)[3] == "0 j"
+    plan = planned(tree, read, "label", [copied(read, label="Livraison finale")], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    applied(tree, plan, who)
+    after = tree.node(read["node_id"])["task"]
+    assert (after["label"], after["is_milestone"]) == ("Livraison finale", True)
+    plan = planned(tree, read, "label", [copied(read, duration="2 j")], who)
+    assert [(each["column"], each["code"]) for each in plan["rejected"]] == [
+        ("duration", "FIELD_NOT_ACCEPTED")
+    ]
+
+
+# The columns the planning shows when the user shows the three computed for every row, in French.
+SHOWN = [
+    ("label", "Nom"),
+    ("scheduling_mode", "Mode"),
+    ("duration", "Durée"),
+    ("start", "Début"),
+    ("finish", "Fin"),
+    ("physical_progress", "Avancement physique"),
+    ("total_float", "Marge totale"),
+    ("is_critical", "Critique"),
+]
+COMPUTED_SHOWN = {"physical_progress": "0%", "total_float": "0 j", "is_critical": "Oui"}
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_rows_copied_with_the_columns_computed_for_every_row_and_headers_change_nothing(
+    tree: Tree, who: Person
+) -> None:
+    # « les colonnes calculées sont ignorées et nommées » (#5755): with its headers, the block sets
+    # aside the physical progress, the total float and the critical path, refusing no row.
+    pair = half_day(tree, who)
+    first, second = pair
+    shown = [{"column": column, "header": header} for column, header in SHOWN]
+    rows = [
+        [header for _, header in SHOWN],
+        *([*copied(each)[:1], *copied(each)[2:], *COMPUTED_SHOWN.values()] for each in pair),
+    ]
+    plan = planned(tree, first, "label", rows, who, shown_columns=shown)
+    assert (plan["headers"], plan["accepted"], plan["rejected"]) == (True, 0, [])
+    assert [(each["column"], each.get("ignored")) for each in plan["columns"][5:]] == [
+        (column, "computed") for column in COMPUTED_SHOWN
+    ]
+    assert tree.node(first["node_id"]) == first
+    assert tree.node(second["node_id"]) == second
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_computed_cell_copied_alone_without_headers_is_set_aside_and_named(
+    tree: Tree, who: Person
+) -> None:
+    # A cell copied alone by Ctrl+C, without its header, or a block of a spreadsheet: the column
+    # computed for every row is set aside and named as with headers, refusing no row (#5755).
+    _, read = half_day(tree, who)
+    shown = [{"column": column, "header": header} for column, header in SHOWN]
+    alone = planned(tree, read, "total_float", [["0 j"]], who, shown_columns=shown)
+    assert (alone["headers"], alone["accepted"], alone["rejected"]) == (False, 0, [])
+    assert alone["columns"] == [{"column": "total_float", "ignored": "computed"}]
+    rows = [[*copied(read)[2:], *COMPUTED_SHOWN.values()]]
+    block = planned(tree, read, "scheduling_mode", rows, who, shown_columns=shown)
+    assert (block["accepted"], block["rejected"]) == (0, [])
+    assert [each.get("ignored") for each in block["columns"]] == [None] * 4 + ["computed"] * 3
 
 
 @pytest.mark.story("US-3980")

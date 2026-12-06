@@ -2584,18 +2584,24 @@ PastePreview:
     no other row being judged; the anchor is not carried over to the next node, which would write
     elsewhere than where the user clicked (decision of the author, reframing of EP-16, #1361). A
     cell that falls on a column that its row does not accept is refused, the row and the column
-    named (`PastePlan.rejected`), unless it is empty, which writes nothing — a field computed for
-    this node with `COMPUTED_VALUE` (but in replacing, a cell computed for its row — a task
-    scheduled automatically, a summary — that says what the node already holds, to the precision
-    shown, is skipped without refusal: US-3980), like the amounts and the year of consumption of an estimate
-    line, a field that its kind refuses or a column that no write carries, like the `previous_*`
-    columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s); the subproject of a line that cannot
-    leave it, with `SUBPROJECT_HAS_ACTUAL_COSTS` (`PasteRejection`); any column of a line of the
-    main structure whose task is completed, which accepts none, with `STATE_FORBIDS_OPERATION`,
-    `params.missing_condition` at `task_not_completed`, the line not being written (WF-RAE-0040;
-    F-01, #1766). A block without headers wider than the columns of `shown_columns` from the
-    targeted column onwards is refused with 422 (`PASTE_TOO_WIDE`, `params.max_columns`). The plan
-    says which column of the grid each column of the block fills (`PastePlan.columns`).
+    named (`PastePlan.rejected`), unless it is empty, which writes nothing: a value computed for its
+    row — the dates of a task scheduled automatically, the mode, the duration and the dates of a
+    summary — with `COMPUTED_VALUE`; a field that its kind refuses or a column that no write
+    carries, like the `previous_*` columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s); the
+    subproject of a line that cannot leave it, with `SUBPROJECT_HAS_ACTUAL_COSTS`
+    (`PasteRejection`); any column of a line of the main structure whose task is completed, which
+    accepts none, with `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+    `task_not_completed`, the line not being written (WF-RAE-0040; F-01, #1766). In replacing, a
+    cell that says what its node already holds, to the precision the grid shows it, is skipped,
+    neither written nor refused, whatever its column, computed for its row or entered: rows copied
+    from a grid and pasted back on the same rows change nothing, the dates of a manual task that
+    ends within its day and the duration `0` of a milestone included (US-3980, #5750, #5764,
+    #5756). A column computed for every row — the physical progress, the total float, the critical
+    path, the amounts and the year of consumption of an estimate line — is set aside and named,
+    with headers or without, refusing no row (`PasteColumn`, `ignored` at `computed`, #5755). A
+    block without headers wider than the columns of `shown_columns` from the targeted column
+    onwards is refused with 422 (`PASTE_TOO_WIDE`, `params.max_columns`). The plan says which
+    column of the grid each column of the block fills (`PastePlan.columns`).
 
     The block has no limit of height but the size of the request (413): in replacing, a row past the
     last of `target_rows`, outside a partial reading, creates a node, which `PastePlan.created`
@@ -2620,13 +2626,17 @@ PastePreview:
     (decision of the author of 2026-12-03, which goes back on #2559 for the insertion). A first row
     read as headers matches the columns of the block to those of the grid by their headers, shown or
     of the export of the grid, a column unknown, computed or not carried by the paste being ignored
-    and named (`PastePlan.headers`, `PastePlan.columns`). Rows copied from a grid (`source`) are
-    copied whole, the nodes of the source and not their text: subordinates, estimate lines and the
-    links between the nodes copied; the links that leave the block and the provision lines of a risk
-    are not copied (`PastePlan.dropped`). A row copied whose kind the grid does not show — estimate
-    lines alone pasted in the planning — is refused with `PASTE_KIND_NOT_SHOWN`, a node the source
-    no longer holds with `PASTE_SOURCE_UNKNOWN` (`PasteRejection`, `column` absent); a source that
-    is not, or no longer, of the project, with 422 `PASTE_SOURCE_UNKNOWN`.
+    and named (`PastePlan.headers`, `PastePlan.columns`). In the planning, a row whose mode is not
+    `manual` creates an automatic task, whose dates the scheduling sets: its `start` and `finish`
+    cells are neither written nor refused, and `PastePlan.ignored_dates` counts the row; a row that
+    gives the `manual` mode writes its dates, a date never changing a mode (#5754). Rows copied
+    from a grid (`source`) are copied whole, the nodes of the source and not their text:
+    subordinates, estimate lines and the links between the nodes copied; the links that leave the
+    block and the provision lines of a risk are not copied (`PastePlan.dropped`). A row copied whose
+    kind the grid does not show — estimate lines alone pasted in the planning — is refused with
+    `PASTE_KIND_NOT_SHOWN`, a node the source no longer holds with `PASTE_SOURCE_UNKNOWN`
+    (`PasteRejection`, `column` absent); a source that is not, or no longer, of the project, with
+    422 `PASTE_SOURCE_UNKNOWN`.
   properties:
     mode:
       allOf: [{ $ref: '#/PasteMode' }]
@@ -2724,7 +2734,7 @@ PasteSource:
 
 PastePlan:
   type: object
-  required: [paste_id, accepted, created, rejected, headers, columns, dropped]
+  required: [paste_id, accepted, created, rejected, headers, columns, dropped, ignored_dates]
   description: >-
     What a paste will write and what it will refuse, each refusal with its reason and, when it
     concerns a cell, its column (WF-IHM-0050). A block row one of whose cells is
@@ -2776,6 +2786,15 @@ PastePlan:
     dropped:
       allOf: [{ $ref: '#/PasteDropped' }]
       description: What rows copied from a grid leave behind; zero for any other block.
+    ignored_dates:
+      type: integer
+      minimum: 0
+      description: >-
+        In inserting — in the planning, the only grid whose rows create tasks, the estimate creating
+        lines —, the number of accepted block rows that give a `start` or a `finish` and
+        create an automatic task, their mode not being `manual`: the scheduling sets their
+        dates, and their date cells are neither written nor refused (#5754). `0` in replacing, and
+        for rows copied from a grid, which copy the nodes and not their text.
 
 PasteColumn:
   type: object

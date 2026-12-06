@@ -221,6 +221,8 @@ function Report({
       <Columns plan={plan} shown={shown} />
       {inserting ? null : <p>{t("accepted", { count: plan.accepted })}</p>}
       {plan.created > 0 ? <p>{t(created, { count: plan.created })}</p> : null}
+      {/* Inserting, the dates of an automatic task are ignored: scheduling sets them (#5754). */}
+      {plan.ignored_dates > 0 ? <p>{t("ignoredDates", { count: plan.ignored_dates })}</p> : null}
       {refused ? (
         <>
           <RefusedCount rejected={plan.rejected} />

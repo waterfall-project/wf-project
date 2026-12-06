@@ -53,7 +53,9 @@ class RowJudged:
     """A row judged: what it sends and how the entry of a cell judged it, or why it is refused.
 
     ``creation`` is the task the row creates, as judged, for a row past the last node; ``cells``
-    what the hooks of a line judged of the row, ``placed`` the line it creates and where.
+    what the hooks of a line judged of the row, ``placed`` the line it creates and where;
+    ``dates_ignored`` that the row, inserted, gives the dates of the automatic task it creates,
+    neither written nor refused (#5754).
     """
 
     entry: TaskEntry | None
@@ -62,6 +64,7 @@ class RowJudged:
     creation: CreationJudged | None = None
     cells: CellsJudged | None = None
     placed: LineJudged | None = None
+    dates_ignored: bool = False
 
     @property
     def writes(self) -> bool:

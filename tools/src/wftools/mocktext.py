@@ -325,6 +325,7 @@ def paste_plan_of(
         "headers": False,
         "columns": [{"column": column} for column in columns],
         "dropped": {"links": 0, "provision_lines": 0},
+        "ignored_dates": 0,
     }
 
 

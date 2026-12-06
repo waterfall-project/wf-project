@@ -280,8 +280,6 @@ def test_the_columns_a_line_bears_are_its_label_then_those_of_the_estimate(
 REFUSED = [
     ("labour", "cost_category", MATERIAL, "COMPUTED_VALUE"),
     ("labour", "unit_disbursement", "10", "FIELD_NOT_ACCEPTED"),
-    ("labour", "base_amount", "1", "COMPUTED_VALUE"),
-    ("labour", "consumption_year", "2026", "COMPUTED_VALUE"),
     ("labour", "previous_quantity", "1", "FIELD_NOT_ACCEPTED"),
     ("labour", "resource_role", "Fantôme", "UNKNOWN_RESOURCE_ROLE"),
     ("material", "hours", "5", "FIELD_NOT_ACCEPTED"),
@@ -820,3 +818,75 @@ def test_a_block_whose_labour_product_crosses_the_base_amount_is_refused_at_the_
     body = applied(tree, plan, who)
     assert (body["nodes"], reasons(body)) == ([], reasons(plan))
     assert estimate_lines(tree) == before
+
+
+# The columns the estimate shows by default, in their order on the screen, with their headers.
+SHOWN_LINE = [
+    ("label", "Libellé"),
+    ("cost_category", "Catégorie"),
+    ("resource_role", "Rôle"),
+    ("quantity", "Quantité"),
+    ("hours", "Heures"),
+    ("unit_disbursement", "Débours unitaire"),
+    ("payment_delay_days", "Délai de paiement"),
+    ("base_amount", "Montant"),
+    ("reestimated_amount", "Montant réestimé"),
+]
+
+
+def shown_text(value: object) -> str:
+    """Give a figure as a copy writes it in French: every digit the API gives, a comma for point."""
+    return "" if value is None else str(value).replace(".", ",")
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.parametrize("headed", [True, False])
+def test_lines_copied_from_the_estimate_and_pasted_back_change_no_value(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, *, headed: bool
+) -> None:
+    # « recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne changent
+    # aucune valeur et ne refusent aucune ligne » : the copy writes the figures with every digit the
+    # API gives (``editableDecimal``), so a quantity, the hours or a disbursement is not written
+    # back rounded; the amounts, computed, are set aside, with headers or without (#5755).
+    # The text is built here, with the digits the API gives: that the grid copies them whole rests
+    # on the front's copy (``frontend/src/components/grid/copy.ts``, ``editableDecimal``), which
+    # this test does not exercise.
+    task = tree.made("Étude", who=who)
+    lines.made(task, who, **labour(costs, quantity="1.5", hours="7.25"))
+    lines.made(task, who, **material(costs, quantity="2.333", unit_disbursement="12.34"))
+    targets = [each for each in tree.items() if each["kind"] == "estimate_line"]
+    before = estimate_lines(tree)
+    rows = [
+        [
+            line["label"],
+            line.get("cost_category_label") or "",
+            line.get("resource_role_label") or "",
+            *(shown_text(line.get(column)) for column, _ in SHOWN_LINE[3:]),
+        ]
+        for line in before
+    ]
+    assert rows[1][3] == "2,333"
+    head = [[header for _, header in SHOWN_LINE]] if headed else []
+    shown = [{"column": column, "header": header} for column, header in SHOWN_LINE]
+    plan = planned(tree, targets[0], "label", [*head, *rows], who, shown_columns=shown)
+    assert (plan["headers"], plan["rejected"]) == (headed, [])
+    assert [each.get("ignored") for each in plan["columns"][-2:]] == ["computed", "computed"]
+    applied(tree, plan, who)
+    assert estimate_lines(tree) == before
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.parametrize("column", ["base_amount", "consumption_year"])
+def test_a_computed_cell_of_a_line_without_headers_is_set_aside_and_named(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, column: str
+) -> None:
+    # A cell copied alone, without its header, on a column computed for every line: set aside and
+    # named, as with headers, refusing no row (#5755), where it was refused ``COMPUTED_VALUE``.
+    task = tree.made("Étude", who=who)
+    target = lines.made(task, who, **labour(costs))["nodes"][0]
+    shown = [{"column": column, "header": column}]
+    plan = planned(tree, target, column, [["1"]], who, shown_columns=shown)
+    assert (plan["accepted"], plan["rejected"]) == (0, [])
+    assert plan["columns"] == [{"column": column, "ignored": "computed"}]

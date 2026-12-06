@@ -171,8 +171,8 @@ def test_a_column_the_paste_does_not_carry_is_set_aside_and_named_without_refusi
     tree: Tree,
 ) -> None:
     # « une colonne que le collage ne porte pas — les prédécesseurs, les dates de démarrage et de
-    # fin réelles — est ignorée et nommée à l'aperçu, sans refuser la ligne » ; a cell on a column
-    # computed is refused with its reason, as before.
+    # fin réelles — est ignorée et nommée à l'aperçu, sans refuser la ligne » ; a column computed
+    # for every row, the total float, too, without headers as with them (#5755).
     [study, works] = tasks(tree, "Étude", "Travaux")
     columns = ["label", "predecessors", "started_on", "completed_on", "duration", "total_float"]
     block_rows = [
@@ -186,9 +186,9 @@ def test_a_column_the_paste_does_not_carry_is_set_aside_and_named_without_refusi
         {"column": "started_on", "ignored": "not_carried"},
         {"column": "completed_on", "ignored": "not_carried"},
         {"column": "duration"},
-        {"column": "total_float"},
+        {"column": "total_float", "ignored": "computed"},
     ]
-    assert (plan["accepted"], reasons(plan)) == (1, [(1, "total_float", "COMPUTED_VALUE")])
+    assert (plan["accepted"], reasons(plan)) == (2, [])
     body = confirmed(tree, plan)
     assert reasons(body) == reasons(plan)
     read = tree.node(study["node_id"])
@@ -201,7 +201,7 @@ def test_a_column_the_paste_does_not_carry_is_set_aside_and_named_without_refusi
         None,
         None,
     )
-    assert task_of(tree, works)["label"] == "Travaux"
+    assert task_of(tree, works)["label"] == "Travaux 2"
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")

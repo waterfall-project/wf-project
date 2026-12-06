@@ -90,6 +90,27 @@ def test_every_column_a_plan_refuses_is_a_column_of_the_plan() -> None:
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_dates_of_an_automatic_task_inserted_are_counted_ignored_not_refused() -> None:
+    # « Collées en insérant comme un texte, les dates d'une tâche automatique sont ignorées et
+    # dites à l'aperçu » (US-3980, #5754): the automatic row counted, the manual one not.
+    plan = fixture("paste_plan_inserting_dates_ignored")
+    assert plan == mockpasting.paste_plan_inserting_dates_ignored()
+    counted = (plan["accepted"], plan["created"], plan["rejected"], plan["ignored_dates"])
+    assert counted == (2, 2, [], 1)
+    assert [each["header"] for each in plan["columns"]] == list(mockpasting.DATED_HEADERS)
+    assert all("ignored" not in each for each in plan["columns"])
+
+
+def test_every_plan_but_one_inserting_dates_ignores_none() -> None:
+    plans = {
+        path.stem: json.loads(path.read_text(encoding="utf-8"))["value"]
+        for path in mockwitness.FIXTURES.glob("paste_plan*.json")
+    }
+    ignoring = {name: n for name, each in plans.items() if (n := each["ignored_dates"])}
+    assert ignoring == {"paste_plan_inserting_dates_ignored": 1}
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_cell_that_is_not_read_is_refused_with_its_motive() -> None:
     plan = fixture("paste_plan_refused_motive")
     assert plan == mockpasting.paste_plan_refused_motive()
@@ -114,6 +135,7 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
         plans["kind_not_shown"]["$ref"],
         plans["inserting_headers"]["$ref"],
         plans["inserting_reordered"]["$ref"],
+        plans["inserting_dates_ignored"]["$ref"],
         plans["refused_motive"]["$ref"],
         refusals["source_unknown"]["$ref"],
     }
@@ -122,6 +144,7 @@ def test_previewpaste_cites_one_example_for_each_new_code() -> None:
         "paste_plan_kind_not_shown.json",
         "paste_plan_inserting_headers.json",
         "paste_plan_inserting_reordered.json",
+        "paste_plan_inserting_dates_ignored.json",
         "paste_plan_refused_motive.json",
         "paste_source_unknown.json",
     }

@@ -722,7 +722,8 @@ def test_two_lines_pasted_under_a_summary_held_open_by_its_line_are_both_accepte
         ["Revue", "Matériel électrique", "", "1", "", "10"],
     ]
     plan = pasted(tree, line_named(tree, "Pilotage"), rows)
-    assert (plan["accepted"], plan["created"]) == (4, 2)
+    # The row of the task « Étude », unchanged, is skipped (#5764); that of a line is written.
+    assert (plan["accepted"], plan["created"]) == (3, 2)
     lines = [each for each in tree.items() if each["kind"] == "estimate_line"]
     assert [each["estimate_line"]["label"] for each in lines] == ["Pilotage", "Suivi", "Revue"]
 
@@ -737,7 +738,8 @@ def test_a_subtask_created_by_a_paste_under_a_summary_held_open_by_its_line_is_a
     # so that this test holds the acceptance, and removing that carry is seen by the one above.
     tree = held_phase.tree
     plan = pasted(tree, task_named(tree, "Étude"), [["Étude"], ["Essais"]])
-    assert (plan["accepted"], plan["created"]) == (2, 1)
+    # The row of « Étude », unchanged, is skipped (#5764): the row that creates is the one counted.
+    assert (plan["accepted"], plan["created"]) == (1, 1)
     assert state(task_named(tree, "Phase"))[0] == "started"
     assert task_named(tree, "Essais")["parent_id"] == task_named(tree, "Phase")["node_id"]
 

@@ -531,8 +531,9 @@ def test_the_deletion_of_the_task_of_a_provision_undone_brings_the_line_back_and
 def pasted(project: Costed, who: Person, task_id: UUID, **columns: object) -> None:
     """Keep in the history of a contributor the paste that writes these columns of a task.
 
-    The paste still refuses the columns of the execution, cell by cell (#2805): the entry is kept
-    around the service as the paste would keep it, its write made by the owner of the tables.
+    An entry kept as a paste once could write the columns of the execution (#2805, since set aside,
+    #5755): the entry is kept around the service as the paste would have kept it, its write made
+    by the owner of the tables. Its undoing still asks for ``remaining.write``.
     """
     project_id, revision_id = project.project_id, project.revision_id
     change = RecordedChange(
@@ -549,9 +550,10 @@ def pasted(project: Costed, who: Person, task_id: UUID, **columns: object) -> No
 def test_the_undoing_of_a_paste_of_the_execution_of_a_task_asks_for_the_remaining_to_commit(
     project: Costed, who: Person
 ) -> None:
-    # The paste writes the days a task started and completed on under ``remaining.write`` (#2805):
-    # its undoing asks for it, and not for the planning (#2905); a paste of the label besides asks
-    # for both, the planning's named first. Refused by 403, nothing is undone.
+    # An entry kept as a paste once could write the days a task started and completed on (#2805,
+    # since set aside, #5755): its undoing still asks for ``remaining.write``,
+    # and not for the planning (#2905); a paste of the label besides asks for both, the
+    # planning's named first. Refused by 403, nothing is undone.
     task_id = project.tasks[STUDY]
     started = {"progress": "started", "started_on": date(2026, 11, 3)}
 

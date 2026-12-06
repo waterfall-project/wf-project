@@ -2664,10 +2664,8 @@
       three grids, as by `createNode` —, asks for `planning.write`, and is refused whole
       otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, before
       any line is judged; no plan is kept (#2775). The columns of a task's execution —
-      `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes — ask for
-      `remaining.write` in place of `planning.write`, as it does (#2805), but `physical_progress`
-      alone, `started_on` and `completed_on` being ignored by a paste: a block that writes
-      both kinds asks for both, and names `planning.write` first when neither is held.
+      `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes under
+      `remaining.write` — are set aside by a paste (#2805, #5755): a block never asks for it.
       A node of `target_rows` that the structure does not carry is refused with 404 `NOT_FOUND`.
       A cell is read in the language of the request, as the same text typed is: a duration
       pasted without a unit is read in days, not in the unit of the task, the suffixes being
@@ -2755,8 +2753,10 @@
           columns matched by their headers, the computed one and the one no paste carries named
           and set aside (US-3970), `inserting_reordered` a block with its headers in another
           order than the grid's, pasted in inserting in the estimate, the header the grid does
-          not know named and set aside (US-3970), `refused_motive` cells of figures that are not
-          read, each refused with its motive (`params.motive`, #5658).
+          not know named and set aside (US-3970), `inserting_dates_ignored` two tasks with their
+          dates pasted in inserting in the planning, the dates of the automatic one ignored and
+          counted (`ignored_dates`, #5754), `refused_motive` cells of figures that are not read,
+          each refused with its motive (`params.motive`, #5658).
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/PastePlan }
@@ -2777,6 +2777,8 @@
                 $ref: ../../../fixtures/api/paste_plan_inserting_headers.json
               inserting_reordered:
                 $ref: ../../../fixtures/api/paste_plan_inserting_reordered.json
+              inserting_dates_ignored:
+                $ref: ../../../fixtures/api/paste_plan_inserting_dates_ignored.json
               refused_motive: { $ref: ../../../fixtures/api/paste_plan_refused_motive.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
@@ -2813,7 +2815,7 @@
       `PERMISSION_MISSING`, `params.missing_permission` naming `planning.write`, the first of
       them (#2601).
       A plan that writes the columns of a task asks again for `planning.write`, as its preview
-      did (`previewPaste`) — `remaining.write` for those of its execution (#2805) —: refused
+      did (`previewPaste`): refused
       whole otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it;
       nothing is written (#2775). A plan kept without the keys of 1.2.0 is refused with 404
       `NOT_FOUND`, as an expired plan is.

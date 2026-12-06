@@ -7,7 +7,7 @@ Private to the planning: the paste judges a block against the columns of the nod
 
 from typing import TYPE_CHECKING
 
-from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE, REMAINING_WRITE
+from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE
 from waterfall.core.planning.interface.paste_shown import LINE_COMPUTED, TASK_COMPUTED
 from waterfall.core.planning.tree import LINE, TASK
 from waterfall.platform.errors import ForbiddenError
@@ -60,7 +60,7 @@ COLUMNS_OF: dict[str, tuple[NodeColumn, ...]] = {
     LINE: ("label", *LINE_COLUMNS),
 }
 ALL_COLUMNS: tuple[NodeColumn, ...] = (*TASK_COLUMNS, *LINE_COLUMNS)
-# The columns the server computes, of both kinds: a block with headers sets them aside (US-3970).
+# The columns the server computes, of both kinds: a block sets them aside (US-3970, #5755).
 COMPUTED_COLUMNS: frozenset[str] = TASK_COMPUTED | LINE_COMPUTED
 
 
@@ -70,15 +70,10 @@ def own_columns(columns: set[str], *, is_task: bool) -> set[str]:
 
 
 def refuse_written(written: set[str], permissions: Collection[str]) -> None:
-    """Refuse the columns of a task a block writes to whoever holds not the permission of each.
+    """Refuse the columns of a task a block writes to whoever holds not ``planning.write`` (#2775).
 
-    ``planning.write`` for the columns of a task's own, ``remaining.write`` for those of its
-    execution (403 ``PERMISSION_MISSING``, #2775, #2805), the planning's named first.
+    The paste sets aside the progress, computed (#5755), and the days of execution, so a block
+    writes the columns of a task's own alone: 403 `PERMISSION_MISSING`, whichever they are.
     """
-    asked = (
-        (PLANNING_WRITE, bool(written - EXECUTION_COLUMNS)),
-        (REMAINING_WRITE, bool(written & EXECUTION_COLUMNS)),
-    )
-    for permission, needed in asked:
-        if needed and permission not in permissions:
-            raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": permission})
+    if written and PLANNING_WRITE not in permissions:
+        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": PLANNING_WRITE})

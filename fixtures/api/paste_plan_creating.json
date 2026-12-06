@@ -13,6 +13,7 @@
       {"column":"label"},
       {"column":"description"}
     ],
-    "dropped": {"links":0,"provision_lines":0}
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
   }
 }

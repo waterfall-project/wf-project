@@ -220,18 +220,88 @@ def test_a_row_refused_in_inserting_is_not_created_and_the_others_are(tree: Tree
 
 @pytest.mark.story("US-3980")
 @pytest.mark.requirement("WF-IHM-0050-A")
-def test_the_dates_of_a_task_inserted_are_refused_as_those_of_an_automatic_task(
+def test_the_dates_of_an_automatic_task_inserted_are_ignored_and_counted_a_manual_one_writes_them(
     tree: Tree,
 ) -> None:
-    # In inserting the row creates its task, automatic unless the row says otherwise: a date in the
-    # text is refused whether or not a task holds it (US-3980, #5750 leaves insertion as it was).
+    # « Collées en insérant comme un texte, les dates d'une tâche automatique sont ignorées et
+    # dites à l'aperçu » (#5754): a row whose mode is not « Manuel » creates an automatic task, its
+    # dates neither written nor refused — an unreadable one neither —, and the preview counts it;
+    # « Manuel » writes its dates; a date never changes a mode.
     study = tree.made("Étude")
     shown = [{"column": column, "header": header} for column, header in PLANNING[:1]]
-    shown += [{"column": "start", "header": "Début"}, {"column": "finish", "header": "Fin"}]
-    rows = [["Nom", "Début", "Fin"], ["Essais", "04/11/2026", "05/11/2026"], ["Recette", "", ""]]
+    shown += [
+        {"column": "scheduling_mode", "header": "Mode"},
+        {"column": "start", "header": "Début"},
+        {"column": "finish", "header": "Fin"},
+    ]
+    rows = [
+        ["Nom", "Mode", "Début", "Fin"],
+        ["Essais", "", "04/11/2026", "05/11/2026"],
+        ["Recette", "Automatique", "demain", ""],
+        ["Réglage", "Manuel", "04/11/2026", "05/11/2026"],
+        ["Mise en service", "Automatique", "", ""],
+    ]
     plan = plan_of(tree, study, rows, shown_columns=shown)
-    assert (plan["accepted"], plan["created"]) == (1, 1)
-    assert reasons(plan) == [(1, "start", "COMPUTED_VALUE"), (1, "finish", "COMPUTED_VALUE")]
+    counted = (plan["accepted"], plan["created"], plan["rejected"], plan["ignored_dates"])
+    assert counted == (4, 4, [], 2)
+    body = confirmed(tree, plan)
+    assert reasons(body) == []
+    assert outline(tree) == ["Étude", "Essais", "Recette", "Réglage", "Mise en service"]
+    created = {each["task"]["label"]: each["task"] for each in tree.items()}
+    automatic = created["Essais"]
+    assert automatic["scheduling_mode"] == "automatic"
+    assert automatic["start"]["date"] != "2026-11-04"
+    manual = created["Réglage"]
+    assert manual["scheduling_mode"] == "manual"
+    assert (manual["start"]["date"], manual["finish"]["date"]) == ("2026-11-04", "2026-11-05")
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_paste_in_replacing_counts_no_date_ignored(tree: Tree) -> None:
+    # The dates a row ignores are those of a task inserted: in replacing, a date of an automatic
+    # task that changes is refused with its motive, as before (#5750), and none is counted.
+    study = tree.made("Étude")
+    sent = block(
+        tree,
+        study["node_id"],
+        "start",
+        [["05/11/2026"]],
+        shown_columns=[{"column": "start", "header": "Début"}],
+    )
+    answer = tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["ignored_dates"], reasons(plan)) == (0, [(0, "start", "COMPUTED_VALUE")])
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_task_created_in_replacing_keeps_the_refusal_of_its_dates(tree: Tree) -> None:
+    # Only the insertion ignores the dates of an automatic task it creates (#5754): a row past the
+    # last row, which creates a task in replacing, has its date refused as computed, none counted.
+    study = tree.made("Étude")
+    sent = block(
+        tree,
+        study["node_id"],
+        "label",
+        [["Étude"], ["Essais", "", "", "", "05/11/2026"]],
+        shown_columns=[
+            {"column": "label", "header": "Nom"},
+            {"column": "description", "header": "Description"},
+            {"column": "scheduling_mode", "header": "Mode"},
+            {"column": "duration", "header": "Durée"},
+            {"column": "start", "header": "Début"},
+        ],
+    )
+    answer = tree.api.post(
+        f"{tree.path}/nodes/paste-preview", headers=tree.stage.manager.headers, json=sent
+    )
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["ignored_dates"], reasons(plan)) == (0, [(1, "start", "COMPUTED_VALUE")])
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")

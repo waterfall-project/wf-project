@@ -18,11 +18,13 @@ column (``UNKNOWN_RESOURCE_ROLE``, as the import); « Désignation » fills the 
 leaves the label a creation composes; « Tâche » and « ID ligne » no paste carries, the computed
 columns none either.
 
-A computed column is refused by ``COMPUTED_VALUE`` (the amounts and the year of consumption), a
-column of the remaining to commit by ``FIELD_NOT_ACCEPTED``; a name that designates no object, or
-several, is refused as an object unknown (``UNKNOWN_COST_CATEGORY``, ``UNKNOWN_RESOURCE_ROLE``,
-``UNKNOWN_SUBPROJECT``). What is read then goes through the very judgement of ``updateEstimateLine``
-and ``createNode`` (``entries``, ``writing.judged_priced``): the category of a labour line computed,
+A computed column — the amounts and the year of consumption — is set aside by the planning before
+a cell reaches here, with headers or without (#5755), and would be refused by ``COMPUTED_VALUE``; a
+column of the remaining to commit is refused by ``FIELD_NOT_ACCEPTED``; a name that designates no
+object, or several, is refused as an object unknown (``UNKNOWN_COST_CATEGORY``,
+``UNKNOWN_RESOURCE_ROLE``, ``UNKNOWN_SUBPROJECT``). What is read then goes through the very
+judgement of ``updateEstimateLine`` and ``createNode`` (``entries``, ``writing.judged_priced``):
+the category of a labour line computed,
 the fields a kind does not accept, the category of provision reserved to the risks, the hours of the
 task left by the role (``TASK_WITHOUT_WORKING_HOURS``), the rate found (``HOURLY_RATE_MISSING``),
 every fault named at once on its column; a provision line takes its label alone, its other cells

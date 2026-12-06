@@ -6,8 +6,10 @@ A block pasted in replacing writes the rows its grid shows from the active row; 
 search or a filter, a row past them is refused alone (`PASTE_ROW_NOT_SHOWN`): the end of the
 structure is not on the screen. A block copied from a tab of lines of the export of the estimate,
 with its headers, pasted in inserting, matches its columns by them: the amount, computed, and the
-lineage, which no paste carries, are named and set aside (US-3970/L1, #5578). Lines of the estimate
-copied alone and pasted in the planning, which does not show them, are refused each
+lineage, which no paste carries, are named and set aside (US-3970/L1, #5578). Two tasks copied from
+the planning with their mode and dates, inserted, create an automatic task whose dates are ignored
+and counted, and a manual one that writes them (`ignored_dates`, US-3980b, #5754). Lines of the
+estimate copied alone and pasted in the planning, which does not show them, are refused each
 (`PASTE_KIND_NOT_SHOWN`); a copy whose revision or structure the project does not hold is refused
 whole (422 `PASTE_SOURCE_UNKNOWN`).
 
@@ -32,6 +34,9 @@ KIND_PASTE = universe(999)
 HEADED_PASTE = universe(1005)
 REORDERED_PASTE = universe(1006)
 MOTIVE_PASTE = universe(1007)
+DATED_PASTE = universe(1008)
+DATED_HEADERS = ("Nom", "Mode", "Début", "Fin")
+"""The headers of a block of tasks copied from the planning in French, with their mode and dates."""
 REORDERED_HEADERS = ("Quantité", "Couleur", "Désignation", "Rôle ou catégorie")
 """The headers of a block in another order than the grid's, one of its columns unknown."""
 EXPORT_HEADERS = ("Rôle ou catégorie", "Désignation", "Quantité", "Montant", "ID ligne")
@@ -90,6 +95,23 @@ def paste_plan_inserting_reordered() -> JsonObject:
     ]
     plan = mocktext.paste_plan_of(REORDERED_PASTE, 2, [], 2, columns=())
     return {**plan, "headers": True, "columns": columns}
+
+
+def paste_plan_inserting_dates_ignored() -> JsonObject:
+    """Return what previewPaste answers to two tasks with their dates, inserted in the planning.
+
+    Both rows create a task: the first, whose mode is « Automatique », an automatic task whose
+    dates the scheduling sets, its two date cells neither written nor refused, which
+    ``ignored_dates`` counts; the second, « Manuel », a manual task that writes its dates (#5754).
+    """
+    columns: list[JsonValue] = [
+        {"column": column, "header": header}
+        for column, header in zip(
+            ("label", "scheduling_mode", "start", "finish"), DATED_HEADERS, strict=True
+        )
+    ]
+    plan = mocktext.paste_plan_of(DATED_PASTE, 2, [], 2, columns=())
+    return {**plan, "headers": True, "columns": columns, "ignored_dates": 1}
 
 
 INSERTED = 2
@@ -244,6 +266,15 @@ def examples() -> dict[str, JsonObject]:
             f"et ignorée. Les deux lignes sont créées après la ligne active ; rien n'est encore "
             f"écrit (WF-IHM-0050-A, US-3970).",
             paste_plan_inserting_reordered(),
+        ),
+        "paste_plan_inserting_dates_ignored.json": mocktext.example(
+            f"Deux tâches copiées du planning avec leur ligne d'en-têtes "
+            f"({', '.join(DATED_HEADERS)}) et collées en insérant dans le planning : la première, "
+            f"« Automatique », crée une tâche automatique dont le calcul pose les dates, ses deux "
+            f"dates ni écrites ni refusées, que ignored_dates compte ; la seconde, « Manuel », "
+            f"écrit ses dates. Les deux tâches sont créées sous la ligne active ; rien n'est "
+            f"encore écrit (WF-IHM-0050, #5754).",
+            paste_plan_inserting_dates_ignored(),
         ),
         "paste_applied_inserting.json": mocktext.example(
             f"Le bloc de paste_plan_inserting_reordered confirmé : les deux lignes, "

@@ -714,6 +714,7 @@ paths = [
     "fixtures/api/paste_plan_kind_not_shown.json",
     "fixtures/api/paste_plan_inserting_headers.json",
     "fixtures/api/paste_plan_inserting_reordered.json",
+    "fixtures/api/paste_plan_inserting_dates_ignored.json",
     "fixtures/api/paste_applied_inserting.json",
     "fixtures/api/paste_plan_refused_motive.json",
     "fixtures/api/paste_source_unknown.json",

@@ -28,7 +28,7 @@ from waterfall.core.planning.scheduling import Duration
 from waterfall.core.projects.interface import work_breakdown_items
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -41,10 +41,8 @@ COMPUTED_VALUE = "COMPUTED_VALUE"
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 UNKNOWN_WORK_BREAKDOWN_ITEM = "UNKNOWN_WORK_BREAKDOWN_ITEM"
 LABEL_LENGTH = 300
-AUTOMATIC = "automatic"
-# What a summary derives from its subordinates, and the dates of an automatic task (WF-PLA-0020,
-# WF-PLA-0040): a paste judges them as the entry of a task does, unless they are left as they are.
-SUMMARY_DERIVED = ("scheduling_mode", "duration", "start", "finish")
+MANUAL = "manual"
+# The dates of a task: those of an automatic task are computed (WF-PLA-0040).
 DATES = ("start", "finish")
 # The columns the server computes for a task.
 COMPUTED = TASK_COMPUTED
@@ -93,8 +91,8 @@ def read_cell(
 
     ``language`` is the one the user reads the cell in (``PastePreview.language``), ``items`` the
     elements of the work breakdown by label.
-    A column no write of a paste carries is refused here too, though the block sets it aside
-    before (``paste_matching.filled``).
+    A column computed for every row, or that no write of a paste carries, is refused here too,
+    though the block sets it aside before (``paste_matching.filled``, #5755).
     """
     if column not in TASK_COLUMNS or column in NOT_CARRIED:
         return CellFault(FIELD_NOT_ACCEPTED, {})
@@ -124,40 +122,43 @@ def _held(task: Any, column: str, read: Any) -> bool:
     """Tell whether a cell read says what the task holds already, to what the grid shows of it.
 
     The grid shows a date to its day, whatever the hours the task begins or ends at, the mode by
-    its name, and the duration with every digit and its unit: so the cell is compared.
+    its name, the duration with every digit and its unit, the label, the description and the
+    element of the work breakdown as they are: so the cell is compared.
     """
-    if column == "scheduling_mode":
-        return read == task.scheduling_mode
+    if column in DATES:
+        held = task.start_date if column == "start" else task.finish_date
+        return isinstance(read, InstantSent) and read.hours is None and read.day == held
     if column == "duration":
         return (
             isinstance(read, Duration)
             and read.unit == task.duration_unit
             and read.value == task.duration_value
         )
-    held = task.start_date if column == "start" else task.finish_date
-    return isinstance(read, InstantSent) and read.hours is None and read.day == held
+    return read == getattr(task, column)
 
 
-def without_unchanged_computed(
-    tree: Tree, node_id: UUID, sent: Mapping[str, Any]
-) -> dict[str, Any]:
-    """Give what a row on a task sends, less the cells computed for it that say what it holds.
+def without_unchanged(tree: Tree, node_id: UUID, sent: Mapping[str, Any]) -> dict[str, Any]:
+    """Give what a row on a task sends, less the cells that say what it holds already.
 
-    A cell copied from the grid and pasted back says what the task holds: on a column the server
-    computes for this task — the dates of an automatic task, whatever its mode after the row; the
-    mode, the duration and the dates of a summary — it is left aside, neither refused nor written
-    (US-3980, #5750). Changed, it is judged as an entry is, and refused with its motive. Only the
-    paste does so: the entry of a task refuses a computed value, sent unchanged too.
+    A cell copied from the grid and pasted back in replacing says what the task holds: whatever its
+    column — computed for this task, the dates of an automatic task, the mode, the duration and the
+    dates of a summary (#5750), or entered, the dates of a manual task that ends within its day,
+    the duration « 0 j » of a milestone (#5764, #5756) —, it is left aside, neither refused nor
+    written, to the precision the grid shows it (US-3980). A manual task keeps so the hours it
+    begins and ends at, and moves no task after it. Changed, a cell is judged as an entry is, and
+    refused with its motive. Only the paste does so: the entry of a task refuses a computed value,
+    sent unchanged too.
     """
     task = tree.tasks[node_id]
-    if tree.is_summary(node_id):
-        computed = SUMMARY_DERIVED
-    elif sent.get("scheduling_mode", task.scheduling_mode) == AUTOMATIC:
-        computed = DATES
-    else:
-        return dict(sent)
-    return {
-        column: read
-        for column, read in sent.items()
-        if column not in computed or not _held(task, column, read)
-    }
+    return {column: read for column, read in sent.items() if not _held(task, column, read)}
+
+
+def dates_ignored(sent: Mapping[str, Any], cells: Iterable[tuple[str, str]]) -> bool:
+    """Tell whether a row inserted gives the dates of the automatic task it creates (#5754).
+
+    A row whose mode is not « Manuel » creates an automatic task, whose dates the scheduling sets:
+    its cells of the start and the finish are neither written nor refused, and the preview counts
+    the row (``ignored_dates``). A row that says « Manuel » writes its dates; a date never changes a
+    mode.
+    """
+    return sent.get("scheduling_mode") != MANUAL and any(column in DATES for column, _ in cells)
