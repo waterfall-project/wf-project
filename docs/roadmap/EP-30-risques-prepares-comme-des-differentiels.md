@@ -401,6 +401,23 @@ US-3150/L1b #5770, opus, qu'US-3150/L2 attend) :
 - #4859 — le gain du chargement du gabarit n'est pas démontré (137 à 180 s sous charge, pour 129 s
   avant) : US-3150/L2 le mesure au calme et ramène les délais à la mesure, ou rouvre le constat.
 
+Le second relevé du 2026-12-06 (constats d'US-3070/L6, d'US-3120 et d'US-3140/L3), tranché par
+l'auteur le même jour (un lot ajouté, US-3120b #5776, sonnet, qu'US-3150/L2 attend) :
+
+- #5751 — option (a) : l'écart entre la somme des marches des sous-projets et celle du projet,
+  après un changement de référence, est assumé et écrit dans « Les indicateurs » ; les deux tests
+  qui manquent (une lignée terminée et rouverte par la même survenance, la référence modifiée après
+  coup) sont l'objet d'US-3120b #5776, aucun lot du back restant ne touchant `core/indicators`.
+  Écarté : le détail par ligne ;
+- #5772 — option (1) : un parcours de bout en bout contre le service seul prépare une opportunité
+  et la lit au registre, dans la matrice et dans le nuage de points : US-3150/L2 #4617 ;
+- #5747 — `_lines_of` et `_line_criteria` écrivent deux fois les mêmes critères : reporté → EP-40,
+  avec #5714 qui touche déjà `lines.py` ;
+- #5773 — quatre mineurs du front : le premier est sans suite (le contrat ne borne pas
+  `RiskMatrix.points`, une opportunité comptée dans une cellule y est toujours) ; les trois autres
+  (Échap de deux infobulles, largeurs du registre, description d'`inProgress`) sont reportés →
+  EP-42, aucun lot restant ne touchant ces composants.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
@@ -877,6 +894,14 @@ dans l'un, +100 dans l'autre et +400 dans le projet, et le saut de chaque série
 par un autre moyen, ou par une autre survenance, n'y entre pas. L'empreinte du cache lit déjà le
 compteur des structures de la révision,
 bases exclues, et ceux des risques.
+
+Un écart est assumé (#5751, décision de l'auteur du 2026-12-06). Le projet marche du montant écrit
+à la survenance (`occurrence_earned_value`, les budgétés de la révision jugée) ; un périmètre étroit
+marche du budgété courant de ses lignes de référence. Si une révision de référence ultérieure change
+le budgété d'une ligne, ou en ajoute une, dans une tâche que la survenance a terminée ou rouverte,
+la somme des marches des sous-projets peut s'écarter de celle du projet. Chaque marche reste égale
+au saut de sa propre série, et le contrat (`steps` de `getEarnedValueCurves`) ne promet pas
+l'égalité des sommes. Écarté : écrire le détail par ligne plutôt que par lignée.
 
 ### Le chargeur du témoin
 
