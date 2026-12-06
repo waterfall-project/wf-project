@@ -662,13 +662,18 @@ def update_role(
     revisions in the transaction, once it is written (``recalculate``), as a change of the hours of
     a calendar does (WF-PLA-0010, US-3320): beyond fifteen years, refused naming the projects (422
     ``PROJECT_HORIZON_EXCEEDED``), and a line priced past its column at ``/calendar_id`` (#3401),
-    nothing written. A role that keeps its calendar redates nothing. The reference is locked first,
-    whatever changes — the effect of the write is only known under the lock —, then the role, then
-    the structures, by the recalculation: the order of EP-06. The role is locked ``FOR NO KEY
-    UPDATE`` (``key_share``): a write of the planning that holds a structure and adds a line of the
-    role is not waited for while the change waits for that structure. A code changed with the
-    calendar is written last, once the structures are held: a write of a unique column takes the
-    role ``FOR UPDATE``, which such a line would wait for while the change waits for its structure.
+    nothing written. A role given another category prices them again too, at the rate of the new
+    category (WF-REF-0090, #4788), a line priced past its column refused at ``/cost_category_id``
+    and, as for the calendar, a horizon beyond fifteen years refused (422
+    ``PROJECT_HORIZON_EXCEEDED``);
+    a category without a rate changes no amount. A role that keeps both redates nothing. The
+    reference is locked first, whatever changes — the effect of the write is only known under the
+    lock —, then the role, then the structures, by the recalculation: the order of EP-06. The role
+    is locked ``FOR NO KEY UPDATE`` (``key_share``): a write of the planning that holds a
+    structure and adds a line of the role is not waited for while the change waits for that
+    structure. A code changed with the calendar is written last, once the structures are held: a
+    write of a unique column takes the role ``FOR UPDATE``, which such a line would wait for while
+    the change waits for its structure.
     A code another role holds is refused (409) before the recalculation, as the refusals come in
     the order above; the unique index still decides a race, at that last write.
     """
@@ -676,14 +681,11 @@ def update_role(
     role = _lock_role(session, role_id, lock_version, key_share=True)
     moved = change.org_node_id is not None and change.org_node_id != role.org_node_id
     recalendared = change.calendar_id != role.calendar_id
+    recategorised = change.cost_category_id != role.cost_category_id
     _refuse(
         [
             FieldError("/org_node_id", FIELD_READ_ONLY) if moved else None,
-            (
-                _category_fault(change.category)
-                if change.cost_category_id != role.cost_category_id
-                else None
-            ),
+            (_category_fault(change.category) if recategorised else None),
             _calendar_fault(session, change.calendar_id) if recalendared else None,
             _capacity_fault(change.headcount),
         ]
@@ -706,8 +708,12 @@ def update_role(
         calendar_id=change.calendar_id,
         headcount=change.headcount,
     )
-    if recalendared:
-        recalculate(session, act.at, ("/calendar_id",))
+    if recalendared or recategorised:
+        # The rate of the line follows the category (WF-REF-0090, #4788), its dates the calendar.
+        carried = (("/calendar_id",) if recalendared else ()) + (
+            ("/cost_category_id",) if recategorised else ()
+        )
+        recalculate(session, act.at, carried)
     if code_changed:
         # Last: a write of a unique column takes the role ``FOR UPDATE``, which a line naming the
         # role, holding a structure, would wait for while this change waits for that structure.
@@ -768,6 +774,20 @@ def role_calendars(session: Session, role_ids: Collection[UUID]) -> dict[UUID, U
         return {}
     rows = session.execute(
         select(ResourceRole.id, ResourceRole.calendar_id).where(ResourceRole.id.in_(role_ids))
+    )
+    return dict(rows.all())
+
+
+def role_categories(session: Session, role_ids: Collection[UUID]) -> dict[UUID, UUID]:
+    """Give the category of each role given, deactivated or not: what a labour line follows.
+
+    The category of a labour line is its role's (WF-REF-0090, #4788). An identifier no role bears
+    is left out.
+    """
+    if not role_ids:
+        return {}
+    rows = session.execute(
+        select(ResourceRole.id, ResourceRole.cost_category_id).where(ResourceRole.id.in_(role_ids))
     )
     return dict(rows.all())
 
