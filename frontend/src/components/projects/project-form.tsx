@@ -36,8 +36,9 @@
  * A refusal by field is said at its field — a code another project bears (409), named by the label
  * the refusal gives it, the screen not showing the other projects; a rate out of its bounds (422),
  * the bound said in percentages as the field enters it —, any other under the form — the
- * probability frozen meanwhile or the inflation rate changed while a background task targets the
- * project (409, the condition it lacks named), the version stale (412) with
+ * probability frozen meanwhile, the inflation rate changed while a background task targets the
+ * project or the code cleared of a project that passed in progress meanwhile (409, the condition
+ * it lacks named), the version stale (412) with
  * the offer to read the page anew; the code of a project in progress, replaced but not cleared
  * (US-4110), refused at its field before asking; a refusal answered once the dialog is gone is
  * told above the facts (`Reactivations`).
