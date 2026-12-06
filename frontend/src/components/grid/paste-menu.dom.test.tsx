@@ -161,6 +161,8 @@ describe("« Coller en insérant » and « Coller en remplaçant » in the menu 
       expect(read).toHaveBeenCalledTimes(1);
     });
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(client.calls.some((call) => call.route === PREVIEW || call.route === APPLY)).toBe(false);
   });
 

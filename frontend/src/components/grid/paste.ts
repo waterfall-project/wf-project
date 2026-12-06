@@ -419,7 +419,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     if (paste === undefined || landed === undefined || reading) {
       return;
     }
-    // A paste started while the clipboard is read — another preview, a reading of the grid —
+    // A paste started while the clipboard is read — another preview opened, applied or closed —
     // makes the lines captured above old: the answer is dropped, as those of the server are.
     const asked = current.current;
     navigator.clipboard.readText().then(
