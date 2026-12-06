@@ -324,7 +324,6 @@ def test_a_deactivated_calendar_is_not_designated_and_the_default_one_answers_as
     assert refusal(unknown)[:2] == (404, "NOT_FOUND")
 
 
-@pytest.mark.requirement("WF-REF-0120-A")
 @pytest.mark.requirement("WF-REF-0010-A")
 def test_the_commands_of_a_calendar_read_without_its_roles_are_refused_not_guessed(
     database: Database,
@@ -343,6 +342,7 @@ def test_the_commands_of_a_calendar_read_without_its_roles_are_refused_not_guess
         assert calendar_commands(read, may_change=True)[0].is_available
 
 
+@pytest.mark.requirement("WF-REF-0120-A")
 def test_the_default_calendar_is_not_deactivated_until_another_is_designated(
     api: ContractClient, database: Database, sessions: PartSessions
 ) -> None:
