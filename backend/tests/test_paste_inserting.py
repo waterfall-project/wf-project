@@ -277,7 +277,7 @@ def test_a_paste_in_replacing_counts_no_date_ignored(tree: Tree) -> None:
     assert (plan["ignored_dates"], reasons(plan)) == (0, [(0, "start", "COMPUTED_VALUE")])
 
 
-@pytest.mark.story("US-3980b")
+@pytest.mark.story("US-3980")
 @pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_task_created_in_replacing_keeps_the_refusal_of_its_dates(tree: Tree) -> None:
     # Only the insertion ignores the dates of an automatic task it creates (#5754): a row past the
