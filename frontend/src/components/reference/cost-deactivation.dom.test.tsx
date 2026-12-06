@@ -4,6 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { forgetMessages } from "@/components/notices/message-history";
 import { atCommit } from "@/test/committed";
 import { found, offeredDeactivation } from "@/test/example-rows";
 import { example, held, type Problem } from "@/test/fixtures";
@@ -39,7 +40,10 @@ vi.mock("next/navigation", async (original) => {
   };
 });
 
-beforeEach(prepare);
+beforeEach(() => {
+  prepare();
+  forgetMessages();
+});
 afterEach(restore);
 
 describe("the deactivation of a nature or a category", () => {

@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { vi } from "vitest";
 
 import { PendingAddress } from "@/components/grid/pending-address";
-import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { ListPage } from "@/navigation/pages";
 import {
@@ -143,12 +142,11 @@ export function dialog(name: string): HTMLElement {
   return screen.getByRole("dialog", { name });
 }
 
-/** The setup each test of the lists starts from. */
+/** The setup each test of the lists starts from, the messages of the history forgotten apart. */
 export function prepare(): void {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1600);
   sessionStorage.clear();
-  forgetMessages();
 }
 
 /** What each test of the lists leaves behind, put back. */

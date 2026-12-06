@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readMessages } from "@/components/notices/message-history";
+import { forgetMessages, readMessages } from "@/components/notices/message-history";
 import { expectAccessible } from "@/test/axe";
 import { example, held, type Problem } from "@/test/fixtures";
 import { heldLink } from "@/test/held-link";
@@ -47,7 +47,10 @@ vi.mock("next/navigation", async (original) => {
   };
 });
 
-beforeEach(prepare);
+beforeEach(() => {
+  prepare();
+  forgetMessages();
+});
 afterEach(restore);
 
 describe("the creation of a nature or a category", () => {
