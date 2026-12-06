@@ -379,6 +379,28 @@ Le relevé du pilote du 2026-12-05, tranché par l'auteur le même jour :
 - les noms `grafted`, `_Grafted` et `RiskFile.grafted()` du témoin deviennent `merged` : US-3150/L1
   #4614, avec le rejeu de la survenance de 752 par la fusion.
 
+Les constats d'US-3150/L1 (PR #5767), tranchés par l'auteur le 2026-12-06 (un lot ajouté,
+US-3150/L1b #5770, opus, qu'US-3150/L2 attend) :
+
+- #5758 — le service se corrige, non le faux back : le devis propre de 751 est à jour dans la 102,
+  et c'est la mise à jour d'un différentiel qui recopie sa base de la principale, avancement
+  compris, sans reporter l'avancement dans le différentiel ; une tâche que le projet a démarrée s'y
+  lit alors modifiée, pour un avenant comme pour un devis propre. La mise à jour reporte l'état
+  d'avancement. Écarté : ne plus comparer l'avancement, qui laisserait fausse la règle des champs
+  modifiables ;
+- #5761 — par cause : le chargeur place la tâche ajoutée où le fichier du témoin le dit ; les
+  champs modifiables de 653 suivent #5758 ; le faux back gagne le cas « autre » de `changes` ;
+  les `lock_version` qui restent sont un écart permanent, nommé dans `docs/api/DECISIONS.md` ;
+- #5757 — l'identifiant du nœud retiré, celui de sa base, reste tiré : écart permanent, nommé dans
+  `docs/api/DECISIONS.md`. Deux chargements donnent les mêmes identifiants, le critère d'US-3150
+  tient. Écarté : imposer les identifiants de la base ;
+- #5765, #5759, #5760 — trois mineurs (`previous_hours` écarté trop largement, `from __future__
+  import annotations` dans quatre modules de `wftools`, la mise à jour du chargeur non filtrée par
+  projet) : US-3150/L1b ;
+- #5766 — les libellés d'un exemple dans une `RegExp` sans échappement : US-3150/L2 #4617 ;
+- #4859 — le gain du chargement du gabarit n'est pas démontré (137 à 180 s sous charge, pour 129 s
+  avant) : US-3150/L2 le mesure au calme et ramène les délais à la mesure, ou rouvre le constat.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
