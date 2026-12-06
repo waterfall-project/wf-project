@@ -49,7 +49,7 @@ from waterfall.core.estimate.tables import (
 from waterfall.core.planning.interface import RepricedBeyondColumnError
 from waterfall.core.projects.interface import subproject_has_actual_costs, subproject_labels
 from waterfall.core.resource_settings.interface import read_roles
-from waterfall.platform.decimals import exceeds_precision
+from waterfall.platform.decimals import decimals_of, exceeds_precision
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 
 if TYPE_CHECKING:
@@ -192,15 +192,24 @@ def _not_negative[T: (Decimal, int)](faults: _Faults, name: str, value: T | None
         faults.add(name, VALUE_OUT_OF_RANGE, {"minimum": 0})
 
 
-def _kept(faults: _Faults, name: str, value: Decimal | None, whole_digits: int) -> None:
-    """Refuse a figure of more than ten decimals or than the digits its column keeps (#2875).
+def _kept(
+    faults: _Faults,
+    entry: LineEntry,
+    name: str,
+    value: Decimal | None,
+    columns: tuple[int, int],
+) -> None:
+    """Refuse a figure of more decimals than its column, or of more digits than it keeps.
 
-    One fault per field, as the first refusal stops: a figure below nought is refused as such. The
-    decimals of a disbursement are bounded by ``Money`` before the service; the digits are its.
+    ``columns`` is the digits before the point and the scale of the column. A figure the write
+    sends with more decimals than the scale is refused (US-4040); one read from the base is already
+    at it. Beyond ten decimals or the digits of the column, the refusal is the one of #2875. One
+    fault per field, as the first refusal stops: a figure below nought is refused as such.
     """
-    if value is not None and value < 0:
+    whole_digits, scale = columns
+    if value is None or value < 0:
         return
-    if value is not None and exceeds_precision(value, whole_digits):
+    if exceeds_precision(value, whole_digits) or (entry.given(name) and decimals_of(value) > scale):
         faults.add(name, VALIDATION_FAILED)
 
 
@@ -301,9 +310,9 @@ def _figure(
         faults.add(name, VALUE_REQUIRED)
     _not_negative(faults, name, value)
     if name == "unit_disbursement":
-        _kept(faults, name, value, DISBURSEMENT_DIGITS)
+        _kept(faults, entry, name, value, (DISBURSEMENT_DIGITS, DISBURSEMENT_SCALE))
     elif name == "hours":
-        _kept(faults, name, value, HOURS_DIGITS)
+        _kept(faults, entry, name, value, (HOURS_DIGITS, HOURS_SCALE))
     return value
 
 
@@ -361,7 +370,7 @@ def _scalars(
     if quantity is None:
         faults.add("quantity", VALUE_REQUIRED)
     _not_negative(faults, "quantity", quantity)
-    _kept(faults, "quantity", quantity, QUANTITY_DIGITS)
+    _kept(faults, entry, "quantity", quantity, (QUANTITY_DIGITS, QUANTITY_SCALE))
     delay = entry.payment_delay_days if entry.given("payment_delay_days") else _delay(current)
     if delay is None:
         faults.add("payment_delay_days", VALUE_REQUIRED)

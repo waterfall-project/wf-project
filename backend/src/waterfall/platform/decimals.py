@@ -21,10 +21,7 @@ digits before the point), the quantity (``numeric(14, 4)``, ten) and the unit di
 (``numeric(14, 2)``, twelve) of an estimate line.
 """
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 MOST_DECIMALS = 10
 MOST_WHOLE_DIGITS = 10
@@ -41,3 +38,20 @@ def exceeds_precision(value: Decimal, whole_digits: int = MOST_WHOLE_DIGITS) -> 
     decimals = -exponent if isinstance(exponent, int) and exponent < 0 else 0
     before_point = max(value.adjusted() + 1, 0)
     return decimals > MOST_DECIMALS or before_point > whole_digits
+
+
+def decimals_of(value: Decimal) -> int:
+    """Count the decimals of a value as written, a final zero included (``1.50`` has two)."""
+    exponent = value.as_tuple().exponent
+    return -exponent if isinstance(exponent, int) and exponent < 0 else 0
+
+
+def rounded_to(value: Decimal, scale: int) -> Decimal:
+    """Round a value to ``scale`` decimals, the half away from zero: 7.325 gives 7.33 (US-4040).
+
+    The one rounding of a figure to the scale of its column: the import of an estimate and the
+    import of the remaining to engage both take it.
+    """
+    with localcontext() as context:
+        context.prec = max(context.prec, value.adjusted() + scale + 2, 28)
+        return value.quantize(Decimal(1).scaleb(-scale), rounding=ROUND_HALF_UP)
