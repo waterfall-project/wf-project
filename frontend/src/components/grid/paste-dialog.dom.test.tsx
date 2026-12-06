@@ -492,10 +492,16 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
       "1 row creates an automatic task: its dates are ignored, the scheduling sets them.",
     );
     english.unmount();
-    inLanguage(
+    const none = inLanguage(
       <PasteDialog pasting={{ ...pasting, plan: { ...plan, ignored_dates: 0 } }} {...props} />,
     );
     expect(screen.getByRole("status")).not.toHaveTextContent(/automatique|dates sont ignorées/u);
+    none.unmount();
+    inLanguage(
+      <PasteDialog pasting={{ ...pasting, plan: { ...plan, ignored_dates: 0 } }} {...props} />,
+      "en",
+    );
+    expect(screen.getByRole("status")).not.toHaveTextContent(/automatic|dates are ignored/u);
   });
 
   it("offers both modes, the one chosen checked, and asks the block again when the other is chosen [US-3970] [WF-IHM-0050-A]", async () => {

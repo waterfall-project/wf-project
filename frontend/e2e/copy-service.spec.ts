@@ -3,7 +3,7 @@
 import { expect } from "@playwright/test";
 
 import { WORKING } from "./bounds";
-import { columnsOf } from "./columns";
+import { columnsOf, showColumns } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { seedPlanning } from "./planning-seed";
@@ -102,6 +102,10 @@ test("rows copied from the planning and pasted back in replacing on the same row
   expect(taskOf(before, control)).toMatch(/"hours":"4"/);
 
   await openHydrated(page, seeded.planning);
+  // The computed columns the paste drops (#5755) are hidden by default: shown, the copy carries
+  // them, and the round trip proves that none of them refuses a row. The critical path is no
+  // column of its own, the margin cell bears it.
+  await showColumns(page, ["Avancement physique", "Marge"]);
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
   const at = await columnsOf(grid, { label: "Libellé" });
   const handle = (number: number) =>
@@ -117,6 +121,13 @@ test("rows copied from the planning and pasted back in replacing on the same row
   await expect(handle(1)).toBeVisible({ timeout: WORKING });
   await expect(handle(10)).toBeVisible({ timeout: WORKING });
   const shownBefore = await shown();
+  const renaming = (text: string) => text.replace("Réglage fin", "Réglage");
+  const values = (nodes: Read) =>
+    nodes.items.map((item) => ({
+      ...item,
+      lock_version: 0,
+      task: JSON.parse(renaming(JSON.stringify(item.task ?? null))) as unknown,
+    }));
 
   // The summary and its tasks, the milestone among them, the other tasks and the four written
   // above: selected, then copied.
@@ -143,6 +154,8 @@ test("rows copied from the planning and pasted back in replacing on the same row
   await expect(dialog.getByRole("button", { name: "Appliquer le collage" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Abandonner" }).click();
   await expect(dialog).toHaveCount(0, { timeout: WORKING });
+  expect(await shown()).toEqual(shownBefore);
+  expect(values(await read())).toEqual(values(before));
 
   // The same block, one label renamed, writes that row alone and refuses none: confirmed, it
   // changes that label and no other value — no hour of a manual task, no task after it moved.
@@ -171,13 +184,6 @@ test("rows copied from the planning and pasted back in replacing on the same row
   });
 
   // No other value changed: what the grid shows, and what the service holds, dates included.
-  const renaming = (text: string) => text.replace("Réglage fin", "Réglage");
   expect((await shown()).map(renaming)).toEqual(shownBefore);
-  const values = (nodes: Read) =>
-    nodes.items.map((item) => ({
-      ...item,
-      lock_version: 0,
-      task: JSON.parse(renaming(JSON.stringify(item.task ?? null))) as unknown,
-    }));
   expect(values(await read())).toEqual(values(before));
 });
