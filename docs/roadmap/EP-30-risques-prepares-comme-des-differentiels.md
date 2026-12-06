@@ -428,6 +428,29 @@ corrigent les décisions du matin sur #5761 :
 - #5785 (`tracking` rendu sur les tâches d'un devis propre) et #5786 (l'ordre de `predecessors`
   du faux back) : US-3150/L1b, si le contrat les confirme et en une cinquantaine de lignes chacun.
 
+Relevé du pilote du 2026-12-06 au soir, tranché par l'auteur : ce qu'US-3150/L1b a laissé, et les
+constats de la revue des derniers lots. Deux lots avant la livraison.
+
+- #5794 — un nœud d'un différentiel qui ne diffère de sa base que par une valeur que `NodeChange`
+  ne nomme pas (une liaison, un libellé, des heures) : `modified`, `changes` vide, comme le
+  service le rend. Le dire `unchanged` cacherait de « Écarts seulement » ce que le différentiel
+  change, et contredirait `compareRevisions`, qui le dit `modified` ; nommer ces valeurs dans
+  `NodeChange` change le contrat et le front, hors de l'EPIC. Le contrat le dit, le faux back
+  suit, `nodes_risk_estimate` gagne 661 et 665 : US-3150/L3 #5844 ;
+- #5786 — 665 entrant dans l'exemple, l'ordre de `predecessors` se compare : le faux back les
+  range par le rang de la tâche, comme le service, et le contrat dit cet ordre (US-3150/L3) ;
+- #5785 — `tracking` lu sur les tâches d'un différentiel : écart permanent, déclaré et nommé dans
+  `DECISIONS.md`, comme #5757. Le contrat dit l'inscription portée par la lignée ; ni le service
+  ni le faux back ne lui sont contraires ;
+- #5820 — « Monter » et « Indenter » refusés sur une tâche dont la sœur précédente n'est pas dans
+  la page : le refus reste (`placeOf`), un test le fixe sur `nodes_risk_estimate` (US-3150/L3) ;
+- #5822, #5825, #5826 — un commentaire de test, deux docstrings, une lecture d'exemple par
+  chaînage optionnel : US-3150/L3, le dernier lot à passer dans ces fichiers ;
+- #5842 — les marques accessibles du nuage de points nomment une opportunité sous le pied de
+  l'axe, loin de sa bulle : US-3140b #5845, après US-3150/L2, dont il complète le parcours ;
+- #4859 — rouvert par US-3150/L2 : pas de gain démontré au chargement du témoin (médiane 155 s
+  avant US-3150/L1, 168 s après, bruit de ± 15 s), les délais tiennent. Reporté à EP-40.
+
 ## Conception
 
 Écrite au cadrage du 2026-11-21, sur le code d'`epic/EP-08` et d'`epic/EP-11` à cette date, après la
