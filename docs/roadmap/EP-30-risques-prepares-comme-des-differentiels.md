@@ -204,6 +204,36 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
   **14 086 ms** après US-3070/L6 #5668, pour 17 954 ms avant lui ; ce qui reste à gagner est d'EP-40
   (#5714).
 
+  Les mesures de la vérification d'ensemble (US-3150/L2), prises le 2026-12-06 sur le témoin chargé
+  de la branche du lot, seules sur le poste pendant leur mesure (le mode exclusif retient les
+  exécutions lourdes des autres livreurs, non leur travail léger), sur un poste de 32 cœurs dont la
+  charge n'était pas au calme (la charge moyenne sur une minute, avant et après chaque mesure, est
+  donnée à côté du chiffre) :
+  - `make measure-core` (cinq passages ; charge 6,9 au lancement, 2,3 à la fin) : la lecture
+    entière de PRJ-001 a pour médiane 343 ms (référence 432), la lecture des tâches 100 ms (222),
+    l'écriture d'un libellé 239 ms (413), l'écriture d'une durée avec redatation 1 026 ms (886, ×1,16,
+    sous le quart). Seule l'ouverture d'une révision dépasse : 14 346 ms (référence 4 640, médiane du
+    2026-12-05 : 14 086), l'exception ci-dessus. Relevés sans référence : le marquage de la révision
+    en cours 7 235 ms, la fusion d'un différentiel 10 410 ms, la survenance d'un risque 5 516 ms ;
+  - `make measure` (un, quatre et huit utilisateurs, cinq passages ; charge 5,3 au lancement, 5,5 à
+    la fin, 15,9 minutes) : à un utilisateur, le planning par son adresse a pour médiane 539 ms
+    (API 355 ms, pour 841 ms visés) et la grille du devis 874 ms (API 770 ms, pour 850 ms visés),
+    sous l'objectif de 1 000 ms ; aucun des neuf pas de la référence n'est à plus de ×1,06 d'elle à
+    un, quatre et huit utilisateurs (le plus haut : la modification d'une durée, 1 356 ms pour
+    1 280), la plupart à moins de sa moitié ;
+  - la grille d'un devis propre entier sur le projet de mille tâches, et la recomposition, la mise à
+    jour et le marquage d'un projet à vingt risques : **non relevés**. Aucun outil ne les mesure —
+    le témoin ne porte que trois devis propres sur un projet d'une seule révision en cours, et la
+    mesure de référence ne rejoue pas les devis propres (`backend/measure/reference.py`) —, et en
+    écrire un (un projet de mille tâches avec vingt risques déclarés) dépasse un lot de
+    vérification ; la grille du devis propre de 751, lue dans `make measure`, n'est pas celle d'un
+    devis de mille tâches ;
+  - le chargement du gabarit du témoin (#4859), mesuré par le test de risques du témoin, trois
+    passages au moins de chaque côté, alternés sur le même poste (charge de 5,8 à 13) : 140, 155 et
+    166 s avant US-3150/L1 (commit 2175ad75b^), 152, 165, 171 et 173 s après lui (L1b compris). **Pas
+    de gain démontré** : les délais (`LOADING_TIMEOUT` 780 s, le test 900 s, le travail de la chaîne
+    25 minutes) restent où ils étaient, et #4859 est à rouvrir.
+
 ## Constats reçus
 
 - #4400 — back : la gravité d'un risque survenu se lit à son coût à la survenance dans les révisions
@@ -1781,7 +1811,7 @@ graphique ; l'évolution d'un risque sur plus de deux révisions, piste d'après
 
 ## US-3150 — Le témoin et les exemples du contrat : les risques de PRJ-001 relus comme des différentiels
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-QUA-0040-A`
 - **opérations** : celles des US-3070 à US-3130, lues sur le témoin chargé
 - **issue** : #4583

@@ -6469,7 +6469,11 @@ the guard and the entry above:
   the provision of an identified risk and the paste in its own estimate on a project of the run), the
   path of `risks.spec.ts` that identifies, reviews and declares occurred a risk of PRJ-001 (its twins
   are in `risks-service.spec.ts`, on a project of the run: identification, review, own estimate
-  entered, occurrence), the untagged paths of the
+  entered, occurrence; since EP-30 (US-3150/L2), `risks-prepared-service.spec.ts` plays, against the
+  service alone, the path of the definition of done — an own estimate prepared by a task added, a
+  line modified and a task abandoned, updated after an entry of the project, reviewed and declared
+  occurred — and that of the opportunity, read in the register and in the matrix; no entry of EP-30
+  is left to lift), the untagged paths of the
   remaining to commit (`undo.spec.ts`: memory background without history, the service being covered by
   its `@shared` undo paths; `grid.spec.ts`) and the imports screen of PRJ-001 (`exchanges.spec.ts`), which only reads that
   screen: the `@shared` path exporting and re-importing the remaining to commit covers another
