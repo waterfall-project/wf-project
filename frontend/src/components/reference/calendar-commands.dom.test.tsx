@@ -16,6 +16,7 @@ import {
   fakeClient,
   type Problem,
 } from "@/test/fixtures";
+import { found, offeredDeactivation } from "@/test/example-rows";
 
 import { type Calendar } from "./resource-grids";
 import { CalendarList } from "./resource-lists";
@@ -354,7 +355,6 @@ describe("the calendars", () => {
   it("presents the deactivation of a calendar an active role carries unavailable, with its condition, a press asking nothing [WF-REF-0010-A]", async () => {
     const client = serve();
     render(calendarList());
-    // La commande deactivate du calendrier porte la condition manquante.
     const command = screen.getByRole("button", {
       name: "Désactiver «\u00a0Semaine de quatre jours\u00a0»",
     });
@@ -372,14 +372,9 @@ describe("the calendars", () => {
   it("tells above the list the refusal of the deactivation of a calendar an active role carries, naming the role by its code and its label [WF-REF-0010-A]", async () => {
     // The row as the page read it before a role was attached to the calendar elsewhere: the
     // command is offered, and the server refuses it.
-    const offered = calendars.items.find((calendar) => calendar.is_active);
-    if (offered === undefined) {
-      throw new Error("the example holds an active calendar");
-    }
-    const row = {
-      ...offered,
-      available_commands: [{ command: "deactivate", is_available: true, missing_conditions: [] }],
-    } as Calendar;
+    const row = offeredDeactivation(
+      found(calendars.items.find((calendar) => calendar.label === "Semaine de quatre jours")),
+    );
     const client = serve({
       [CALENDAR_ACTIVATION]: {
         problem: example("calendar_deactivation_active_roles") as Problem & { status: 409 },
@@ -389,7 +384,6 @@ describe("the calendars", () => {
     await userEvent.click(
       screen.getByRole("button", { name: `Désactiver «\u00a0${row.label}\u00a0»` }),
     );
-    // La désactivation d'un calendrier que porte un rôle actif est refusée et nomme ce rôle.
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("calendrier non porté par un rôle de ressource actif");
     expect(alert).toHaveTextContent("Monteur câbleur (MONT-CAB)");

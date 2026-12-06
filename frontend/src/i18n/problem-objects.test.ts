@@ -171,8 +171,6 @@ describe("the objects a refusal names", () => {
   });
 
   it("names the active roles that carry a calendar whose deactivation is refused, by their codes and labels, in both languages [WF-REF-0010-A]", () => {
-    // La désactivation d'un calendrier que porte un rôle de ressource actif est refusée et nomme
-    // ce rôle ; le refus le nomme par son code et son libellé.
     const refused = fromExample("calendar_deactivation_active_roles", {
       code: "STATE_FORBIDS_OPERATION",
       params: {
@@ -199,8 +197,6 @@ describe("the objects a refusal names", () => {
   });
 
   it("names the active roles that carry a category whose deactivation is refused, by their codes and labels, in both languages [WF-REF-0010-A]", () => {
-    // La désactivation d'une catégorie que porte un rôle de ressource actif est refusée et nomme
-    // ce rôle.
     const refused = fromExample("cost_category_deactivation_active_roles", {
       code: "STATE_FORBIDS_OPERATION",
       params: {
@@ -234,8 +230,6 @@ describe("the objects a refusal names", () => {
   });
 
   it("names the active roles that carry a category of a nature whose deactivation is refused, to attach to a category of another nature [WF-REF-0010-A]", () => {
-    // La désactivation d'une nature est refusée quand une de ses catégories est portée par un rôle
-    // actif, et nomme ces rôles.
     const refused = fromExample("cost_type_deactivation_active_roles", {
       code: "STATE_FORBIDS_OPERATION",
       params: {
