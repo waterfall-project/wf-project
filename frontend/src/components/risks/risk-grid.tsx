@@ -122,7 +122,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "label",
       help: "risks.label",
       format: "text",
-      width: 192,
+      width: 176,
       pinned: true,
       contract: "label",
       value: (risk) => risk.label,
@@ -144,7 +144,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "severity",
       help: "risks.severity",
       format: "money",
-      width: 120,
+      width: 104,
       computed: computedInRisks("severity"),
       contract: "severity",
       value: (risk) => risk.severity,
@@ -155,7 +155,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "provisionAmount",
       help: "risks.provisionAmount",
       format: "money",
-      width: 120,
+      width: 104,
       computed: computedInRisks("provision_amount"),
       contract: "provision_amount",
       value: (risk) => risk.provision_amount,
@@ -167,7 +167,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "occurrenceCost",
       help: "risks.occurrenceCost",
       format: "money",
-      width: 120,
+      width: 104,
       // Computed at the occurrence, then kept (WF-RIS-0010): a risk occurred alone bears it, the
       // cell of another empty.
       computed: computedInRisks("occurrence_cost", (risk) => risk.occurrence_cost !== null),
@@ -180,7 +180,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "occurredReestimatedAmount",
       help: "risks.occurredReestimatedAmount",
       format: "money",
-      width: 120,
+      width: 104,
       // What the lines that came of an occurred risk cost now, the server's sum, beside the cost at
       // the occurrence it drifts from (WF-RIS-0050, #1763): an information, no computed field the
       // risk names; the server sorts by it, and places its null values (#1947).
@@ -205,7 +205,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "lastReview",
       help: "risks.lastReview",
       format: "date",
-      width: 96,
+      width: 88,
       contract: "last_review_on",
       value: (risk) => risk.last_review_on,
     },

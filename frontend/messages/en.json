@@ -636,6 +636,7 @@
       "dismissed": "Dismissed risks",
       "total": "General total"
     },
+    "pane": "Register pane",
     "opportunity": "Opportunity",
     "trend": {
       "up": "Up: the risk weighs more than at the last marked revision",
