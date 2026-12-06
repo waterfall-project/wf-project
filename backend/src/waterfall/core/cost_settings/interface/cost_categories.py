@@ -147,21 +147,29 @@ def category_holdings(session: Session, category_ids: Collection[UUID]) -> dict[
     employed = category_is_employed(session, category_ids)
     rated = category_is_rated(session, category_ids)
     with_roles = category_has_roles(session, category_ids)
+    with_active_roles = category_has_roles(session, category_ids, active_only=True)
     return {
-        each: Holdings(each in employed, each in rated, each in with_roles) for each in category_ids
+        each: Holdings(
+            each in employed, each in rated, each in with_roles, each in with_active_roles
+        )
+        for each in category_ids
     }
 
 
 def role_refusal(session: Session, category_ids: Sequence[UUID], missing: str) -> ConflictError:
-    """Refuse a change of kind for the first condition a nature or a category lacks (409).
+    """Refuse a change of kind or a deactivation for the first condition it lacks (409).
 
-    A role is named, with its code and its label, wherever the refusal is for a role.
+    A role is named, with its code and its label, wherever the refusal is for a role: those
+    attached to the categories, deactivated ones too, for a change of kind (``…_without_role``),
+    the active ones alone for a deactivation (``…_without_active_role``, WF-REF-0010).
     """
     params: dict[str, object] = {"missing_condition": missing}
-    if missing.endswith("_without_role"):
+    if missing.endswith(("_without_role", "_without_active_role")):
         params["resource_roles"] = [
             {"resource_role_id": str(role.resource_role_id), "code": role.code, "label": role.label}
-            for role in roles_of_categories(session, category_ids)
+            for role in roles_of_categories(
+                session, category_ids, active_only=missing.endswith("_without_active_role")
+            )
         ]
     return ConflictError(STATE_FORBIDS_OPERATION, params)
 
@@ -514,8 +522,10 @@ def set_cost_category_activation(
     """Deactivate or reactivate a category whose version is the one read.
 
     Refused if unknown (404) or stale (412); its reactivation under a nature that is deactivated
-    is refused (409, ``cost_type_active`` lacking, the nature named), as its command says in
-    advance. A category already in the state asked for is not written.
+    is refused (409, ``cost_type_active`` lacking, the nature named), and its deactivation while an
+    active role of resources is attached to it (409, ``cost_category_without_active_role`` lacking,
+    the active roles named): as its command says in advance, by the same function. Nothing is
+    written then. A category already in the state asked for is not written.
     """
     if not is_active:
         lock_reference(session)
@@ -523,18 +533,25 @@ def set_cost_category_activation(
     category = lock_row(session, CostCategory, category_id, lock_version)
     if category.is_active != is_active:
         nature = session.get_one(CostType, category.cost_type_id, populate_existing=True)
-        # The command of the reactivation, as the list says it, decides the refusal.
+        # The command of the state, as the list says it, decides the refusal.
+        held = Holdings(
+            with_active_roles=not is_active
+            and bool(category_has_roles(session, [category_id], active_only=True))
+        )
         command = cost_category_commands(
-            is_active=False, type_is_active=nature.is_active, holdings=Holdings(), may_change=True
+            is_active=not is_active,
+            type_is_active=nature.is_active,
+            holdings=held,
+            may_change=True,
         )[0]
-        if is_active and not command.is_available:
-            raise ConflictError(
-                STATE_FORBIDS_OPERATION,
-                {
-                    "missing_condition": command.missing_conditions[0],
-                    "conflicting_object_id": str(nature.id),
-                },
-            )
+        if not command.is_available:
+            missing = command.missing_conditions[0]
+            if is_active:
+                raise ConflictError(
+                    STATE_FORBIDS_OPERATION,
+                    {"missing_condition": missing, "conflicting_object_id": str(nature.id)},
+                )
+            raise role_refusal(session, [category_id], missing)
         change_row(
             session, CostCategory, category_id, {"is_active": is_active}, (lock_version, act)
         )

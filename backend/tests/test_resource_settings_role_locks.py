@@ -235,7 +235,8 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
         )
 
     # Both wait for the lock of the natures, the one the case says first: the role created first
-    # binds the nature, deactivated after; the nature deactivated first refuses the role.
+    # keeps the nature active, its deactivation refused naming the role (US-4100); the nature
+    # deactivated first refuses the role.
     jobs = (role_job(category_id), nature_off)
     results = crossed(
         witness, *(jobs if role_first else jobs[::-1]), key=NATURES_LOCK, in_order=True
@@ -244,7 +245,10 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
     with witness.transaction() as session:
         bound = category_has_roles(session, [category_id])
     if role_first:
-        assert refused == []
+        assert [(each.code, each.params["missing_condition"]) for each in refused] == [
+            ("STATE_FORBIDS_OPERATION", "cost_type_without_active_role")
+        ]
+        assert [each["code"] for each in refused[0].params["resource_roles"]] == ["INT"]
         assert bound == {category_id}
     else:
         assert [(each.code, [(f.pointer, f.code) for f in each.fields]) for each in refused] == [
@@ -254,7 +258,7 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
     costs = reference_sessions("cost_settings").changing
     natures = api.get("/api/v1/reference/cost-types?include_inactive=true", headers=costs)
     own = next(each for each in natures.json()["items"] if each["code"] == "MO2")
-    assert own["is_active"] is False
+    assert own["is_active"] is role_first
     missing = own["available_commands"][1]["missing_conditions"]
     assert ("cost_type_without_role" in missing) is bool(bound)
 

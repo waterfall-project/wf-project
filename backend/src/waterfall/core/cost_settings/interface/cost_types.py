@@ -10,10 +10,11 @@ among the natures, deactivated ones included. Its kind is changed only if nothin
 category of it — no line employs one, no rate is set on one, no role of resources is attached to
 one —, and its commands say so in advance, by the very function that refuses the call
 (``kind_change_missing``). Deactivating a nature deactivates its active categories with it, each
-author and counter written; reactivating it makes active the nature alone (WF-REF-0010).
+author and counter written, unless an active role of resources is attached to one of them
+(``cost_type_without_active_role``); reactivating it makes active the nature alone (WF-REF-0010).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import ColumnElement, func, insert, not_, or_, select, update
@@ -41,7 +42,7 @@ from waterfall.core.cost_settings.records import (
     value_taken,
 )
 from waterfall.core.cost_settings.tables import CostCategory, CostType
-from waterfall.core.resource_settings.interface import lock_reference
+from waterfall.core.resource_settings.interface import category_has_roles, lock_reference
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 from waterfall.platform.identifiers import new_id
@@ -114,15 +115,23 @@ class CostTypeDraft:
 def _holdings(session: Session, type_ids: Collection[UUID]) -> dict[UUID, Holdings]:
     """Say of each nature given what binds its categories, deactivated ones included."""
     owned: dict[UUID, list[UUID]] = {type_id: [] for type_id in type_ids}
-    for type_id, category_id in session.execute(
-        select(CostCategory.cost_type_id, CostCategory.id).where(
+    active: dict[UUID, list[UUID]] = {type_id: [] for type_id in type_ids}
+    for type_id, category_id, is_active in session.execute(
+        select(CostCategory.cost_type_id, CostCategory.id, CostCategory.is_active).where(
             CostCategory.cost_type_id.in_(type_ids)
         )
     ):
         owned[type_id].append(category_id)
+        if is_active:
+            active[type_id].append(category_id)
     held = category_holdings(session, [each for owner in owned.values() for each in owner])
     return {
-        type_id: _combined(held[each] for each in category_ids)
+        type_id: replace(
+            _combined(held[each] for each in category_ids),
+            # The deactivation of the nature deactivates its active categories alone: a role on a
+            # category deactivated already does not bind it (US-4100).
+            with_active_roles=any(held[each].with_active_roles for each in active[type_id]),
+        )
         for type_id, category_ids in owned.items()
     }
 
@@ -348,14 +357,18 @@ def set_cost_type_activation(
 
     Refused if unknown (404) or stale (412). Deactivated, it deactivates each of its active
     categories, under the lock of the natures: their counters advance and their audit names the
-    author, in the same transaction. Reactivated, it alone becomes active. A nature already in the
-    state asked for is not written.
+    author, in the same transaction — unless an active role of resources is attached to one of
+    them: refused then (409, ``cost_type_without_active_role`` lacking, those roles named, as its
+    command says in advance) and no category deactivated. Reactivated, it alone becomes active. A
+    nature already in the state asked for is not written.
     """
     if not is_active:
         lock_reference(session)
     lock_natures(session)
     nature = lock_row(session, CostType, type_id, lock_version)
     if nature.is_active != is_active:
+        if not is_active:
+            _refuse_deactivation(session, type_id)
         change_row(session, CostType, type_id, {"is_active": is_active}, (lock_version, act))
         if not is_active:
             session.execute(
@@ -369,3 +382,22 @@ def set_cost_type_activation(
                 )
             )
     return _read_view(session, type_id)
+
+
+def _refuse_deactivation(session: Session, type_id: UUID) -> None:
+    """Refuse the deactivation of a nature that an active role of resources keeps in use (409).
+
+    The roles attached to its active categories, which it would deactivate, are named by the
+    command of the nature, as its list says it.
+    """
+    active = list(
+        session.scalars(
+            select(CostCategory.id).where(
+                CostCategory.cost_type_id == type_id, CostCategory.is_active
+            )
+        )
+    )
+    held = Holdings(with_active_roles=bool(category_has_roles(session, active, active_only=True)))
+    command = cost_type_commands(is_active=True, holdings=held, may_change=True)[0]
+    if not command.is_available:
+        raise role_refusal(session, active, command.missing_conditions[0])

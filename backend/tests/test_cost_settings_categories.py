@@ -135,8 +135,9 @@ def test_the_commands_of_a_category_are_those_of_a_caller_who_changes_the_cost_s
     }
     unused = "cost_category_unused"
     rated = [available[0], ("change_cost_type", False, ["cost_category_unrated"])]
+    # Each of the two bears an active role, which keeps it from being deactivated (US-4100).
     bound = [
-        available[0],
+        ("deactivate", False, ["cost_category_without_active_role"]),
         ("change_cost_type", False, ["cost_category_unrated", "cost_category_without_role"]),
     ]
     assert len(managed) == 201
