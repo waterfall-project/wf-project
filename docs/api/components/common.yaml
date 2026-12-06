@@ -292,11 +292,13 @@ Problem:
         the request that carries the change, as a derived amount that overflows its column
         (#3093, #3401);
         `projects` for a modification of the reference data that would produce the same effect
-        (`updateCalendar`, `setDefaultCalendar`, `setDurationUnits`, `updateResourceRole`), one
-        element per project involved — the first one refused, for the consumption year —, by its
-        label and its code (`project_label`, `project_code`, null for a project without a code),
-        without identifier or task — "without further detail", since the author
-        may not consult the project (WF-PLA-0010, WF-ADM-0110); `estimate_lines` for the
+        (`updateCalendar`, `setDefaultCalendar`, `updateResourceRole`), one element per project
+        involved, by its label and its code (`project_label`, `project_code`, null for a project
+        without a code), without identifier or task — "without further detail", since the author
+        may not consult the project (WF-PLA-0010, WF-ADM-0110); the same for the horizon
+        (`PROJECT_HORIZON_EXCEEDED`) and for the consumption year (`VALIDATION_FAILED`) on
+        these writes and `setDurationUnits`, the first project refused alone for the latter
+        (US-4050, #5762); `estimate_lines` for the
         deletion of a subproject that estimate lines of the current revision carry
         (`STATE_FORBIDS_OPERATION`, `missing_condition` at `subproject_without_estimate_lines`,
         WF-DAT-0080): those lines, each by its structure, the label of that structure, its node,
