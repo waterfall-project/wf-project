@@ -48,6 +48,7 @@ import type { PortfolioScope } from "@/components/portfolio/address";
 import { usePortfolioExport } from "@/components/portfolio/provenance";
 
 import { riskHref } from "./address";
+import { isOpportunity } from "./opportunity";
 import { type RiskMatrix, RiskCountsTable } from "./risk-matrix";
 
 type Point = components["schemas"]["RiskMatrixPoint"];
@@ -110,8 +111,8 @@ function bubbleSize(amount: string, largest: number): number {
  * matrix classes it (WF-RIS-0080) — the axis starts there.
  */
 function ordinateOf(ratio: string, lowest: Level | undefined): string {
-  // The sign of the number, not of its text: « -0.0000 » is nought, not an opportunity.
-  return Number(ratio) < 0 ? (lowest?.lower ?? "0") : ratio;
+  // « -0.0000 » is nought, not an opportunity.
+  return isOpportunity(ratio) ? (lowest?.lower ?? "0") : ratio;
 }
 
 /** The bounds of a level on an axis that ends at `top`: its lower bound, its upper one or `top`. */

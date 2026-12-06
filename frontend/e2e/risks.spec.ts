@@ -148,9 +148,8 @@ test("draws the matrix at once over the whole width between the cards and the gr
   expect(shown.y).toBeGreaterThan(cardsBox.y + cardsBox.height - 1);
   expect(shown.y + shown.height).toBeLessThan(registerBox.y + 1);
   // The drawing fills the card, within its padding (20 points each side, and its border): it is
-  // as wide as the pane the register is shown in less that — not the register itself, which the
-  // columns of fixed width, the trend among them (US-3160), make wider than the pane: it scrolls.
-  const paneBox = await boxOf(grid.locator(".."));
+  // as wide as the pane the register is shown in less that.
+  const paneBox = await boxOf(page.getByRole("region", { name: "Volet du registre" }));
   expect((await boxOf(drawing)).width).toBeGreaterThan(paneBox.width - CARD_FRAME - 1);
   // At 768 high the page scrolls to reach the bottom of the grid: its total row is in view then.
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -171,6 +170,44 @@ test("draws the matrix at once over the whole width between the cards and the gr
   await expect(matrix.getByRole("columnheader", { name: "10 % et plus" })).toBeVisible();
   await expect(matrix.getByRole("rowheader", { name: "60 % et plus" })).toBeVisible();
   await expect(matrix.getByRole("img", { name: "Alerte" })).toHaveCount(3);
+});
+
+test("keeps the register within its pane at 1366 points, the trend column among the others: no horizontal scroll @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  await expect(grid).toBeVisible();
+  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(pane).toBeVisible();
+  // The box of the grid that scrolls, whose width the columns fix, is no wider than the pane.
+  const overflow = await grid.evaluate((table) => {
+    const box = table.parentElement;
+    return box === null ? Number.NaN : box.scrollWidth - box.clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open: the grid scrolls in its own box, which it cannot avoid at that width @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, `${RISKS}?risk=${CABLING}`);
+  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
+  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(pane).toBeVisible();
+  // The detail takes a column beside the register, so the columns no longer fit: the grid scrolls
+  // in its own box (a table wider than its pane is the case, not a defect), never the pane or
+  // the page.
+  expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(
+    await page.evaluate(() => {
+      const root = document.scrollingElement;
+      return root !== null && root.scrollWidth <= root.clientWidth;
+    }),
+  ).toBe(true);
 });
 
 test("leads from the label of a risk to its detail from the keyboard alone @shared [WF-IHM-0100-A]", async ({
@@ -363,7 +400,9 @@ test("shows the report of the occurrence in the marks before confirming, and aba
     const mark = marks[difference.change] ?? "";
     const kind = difference.change === "added" ? (kinds[difference.target] ?? "") : "";
     const row = table.getByRole("row", {
-      name: new RegExp(`^${mark} ${kind}.*${difference.label}`),
+      name: new RegExp(
+        `^${mark} ${kind}.*${difference.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      ),
     });
     await expect(row.getByRole("cell").first()).toHaveAccessibleName(mark);
   }

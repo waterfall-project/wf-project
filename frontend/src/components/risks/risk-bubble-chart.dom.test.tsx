@@ -416,6 +416,46 @@ describe("the risk matrix as a bubble chart", () => {
     expect(within(counts).getAllByRole("img", { hidden: true, name: "Alert" })).toHaveLength(3);
   });
 
+  it("tells the lowest level of severity as « less than » its upper bound, where an opportunity is counted with the count the server gave [US-3140] [WF-RIS-0040-A]", () => {
+    const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
+    project(opportunity);
+    const counts = screen.getByRole("table", {
+      name: "Count of the risks identified by cell of the matrix",
+      hidden: true,
+    });
+    const heads = within(counts).getAllByRole("columnheader", { hidden: true });
+    // The group head, then the four levels of severity: the first is open below, the last above.
+    expect(heads.map((head) => head.textContent)).toEqual([
+      "Probability",
+      "Severity, as a share of the base of the project",
+      "Less than 1%",
+      "1% to under 5%",
+      "5% to under 10%",
+      "10% and over",
+    ]);
+    // The opportunity (probability 50 %, level 3) is in the cell of the lowest level of severity,
+    // the first of its row, as the screen shows the count the server gave; and its bubble is drawn
+    // at the foot of the axis, the lower bound of that level.
+    const row = within(counts).getByRole("row", { name: /30% to under 60%/, hidden: true });
+    expect(within(row).getAllByRole("cell", { hidden: true })[0]).toHaveTextContent(/^1$/);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[] }[],
+    );
+    const risk = opportunity.points.find((point) => point.severity_ratio.value?.startsWith("-"));
+    expect(bubbles.find((each) => each.id === risk?.risk_id)?.value[1]).toBe("0");
+  });
+
+  it("keeps the bounds of the lowest level of severity when the matrix counts no opportunity [US-3140] [WF-RIS-0040-A]", () => {
+    project();
+    const counts = screen.getByRole("table", {
+      name: "Count of the risks identified by cell of the matrix",
+      hidden: true,
+    });
+    const heads = within(counts).getAllByRole("columnheader", { hidden: true });
+    expect(heads.map((head) => head.textContent)).toContain("0% to under 1%");
+    expect(heads.map((head) => head.textContent)).not.toContain("Less than 1%");
+  });
+
   it("counts the cells as the server gave them, the risks identified alone, and says so in the name of the table [WF-RIS-0040-A]", () => {
     project();
     const counts = screen.getByRole("table", {

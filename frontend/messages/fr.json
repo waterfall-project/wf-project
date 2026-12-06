@@ -636,6 +636,8 @@
       "dismissed": "Risques écartés",
       "total": "Total général"
     },
+    "pane": "Volet du registre",
+    "opportunity": "Opportunité",
     "trend": {
       "up": "En hausse : le risque pèse plus qu’à la dernière révision marquée",
       "down": "En baisse : le risque pèse moins qu’à la dernière révision marquée",
@@ -664,6 +666,7 @@
       "file": "matrice-des-risques",
       "probability": "Probabilité",
       "severity": "Gravité, en part de l’assiette du projet",
+      "below": "Moins de {upper}",
       "between": "{lower} à moins de {upper}",
       "from": "{lower} et plus",
       "tooltip": {
@@ -1180,6 +1183,8 @@
       "afterStep": "{series}, après la marche",
       "steps": "Marches du budget de référence",
       "cause": "Motif",
+      "earnedSteps": "Marches de la valeur acquise",
+      "occurrenceOf": "Survenance du risque « {risk} »",
       "stepAmount": "Montant de la marche",
       "cashOut": "Décaissements par mois",
       "month": "Mois",
@@ -2366,6 +2371,7 @@
     "modifyHint": "La gravité et la provision se calculent à partir du devis propre et de la probabilité : elles ne se saisissent pas. La probabilité ne change que par un réexamen.",
     "probability": "Probabilité (%)",
     "task": "Tâche de la provision",
+    "taskNote": "Elle ne désigne plus que l’endroit où la provision pèse : son lot et ses dates ; la survenance n’y place rien.",
     "firstTask": "Première tâche de premier niveau",
     "saved": "Risque « {name} » modifié.",
     "review": "Réexaminer",
@@ -2403,6 +2409,7 @@
     "earnedRemoved": "Valeur acquise retirée : {amount}",
     "provision": "La ligne de provision du risque est retirée du reste à engager : {amount} de provision en moins.",
     "refusals": "{count, plural, one {# motif refuse la survenance} other {# motifs refusent la survenance}}",
+    "unavailable": "Si le projet n’a aucune révision en cours, le compte rendu est lu sur une copie que le serveur n’achève pas à temps : ouvrez une révision, recomposez-y le devis propre du risque, puis redemandez le compte rendu.",
     "reread": "Relire le compte rendu"
   },
   "projectForm": {

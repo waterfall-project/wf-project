@@ -26,7 +26,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { formatPercent, formatPlanningDate } from "@/i18n/format";
 
 import type { ProvisionOptions } from "./provision-choices";
-import { CloseRiskDetail } from "./risk-cells";
+import { CloseRiskDetail, OpportunityBadge } from "./risk-cells";
 import { RiskCommands } from "./risk-commands";
 
 /** A risk, as the contract gives it. */
@@ -149,6 +149,8 @@ export interface RiskDetailProps {
   readonly options?: ProvisionOptions | undefined;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
+  /** Whether a revision is in progress: the revision shown is the draft one. */
+  readonly inProgress?: boolean | undefined;
 }
 
 /** Render the detail of a risk. */
@@ -159,6 +161,7 @@ export function RiskDetail({
   revisionId,
   options,
   estimate,
+  inProgress,
 }: RiskDetailProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -180,12 +183,16 @@ export function RiskDetail({
         risk={risk}
         options={options}
         estimate={estimate}
+        inProgress={inProgress}
       />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <Fact name={t("grid.columns.state")}>{t(`enums.RiskState.${risk.state}`)}</Fact>
         <Fact name={t("grid.columns.probability")}>{formatPercent(risk.probability, locale)}</Fact>
         <Fact name={t("grid.columns.severity")}>
-          <ComputedAmount amount={risk.severity} />
+          <span className="flex flex-wrap items-center gap-1.5">
+            <ComputedAmount amount={risk.severity} />
+            <OpportunityBadge severity={risk.severity} />
+          </span>
         </Fact>
         <Fact
           name={

@@ -24,6 +24,8 @@ The severity, the provision and the cost at occurrence are computed, whole colum
 
 The trend compares an identified risk with what it was in the marked revision that precedes the one read: the product of its signed severity by its probability, now and then. A red arrow going up says a risk that is up, a green arrow going down a risk that is down, the equals sign a stable risk, a sparkle a new risk — declared since, or dismissed then and identified again; the shape reads without the colour, and hovering gives the name. An opportunity follows the same rule: from −30 to −45, it is down. An occurred or dismissed risk has no trend, nor has any risk as long as no revision was marked before the one read. The trend of a marked revision no longer changes; that of the current revision follows each entry, update and review. The server computes, filters and sorts it.
 
+A negative severity is an **opportunity**: its occurrence would save money. The register presents it with its negative severity, a zero provision and the mention “Opportunity” beside the label; the matrix counts it at the lowest level of severity, told “less than” its upper bound. The bounds of the severity accept a negative minimum or maximum, which keeps the opportunities.
+
 ## Keyboard gestures
 
 - The register is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row.
