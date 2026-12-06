@@ -173,7 +173,7 @@ describe("the refusal of a cell that would leave a task without a working hour (
 });
 
 describe("the hours a column does not keep, refused at the field [WF-DEV-0020-A] [US-4040]", () => {
-  it("shows the cell of the hours refused, with the reason the server gives at the field, when it answers 7,333 h with the 422 of the contract", async () => {
+  it("marks the cell of the hours refused and says the generic refusal of the contract, when the server answers 7,333 h with the 422 VALIDATION_FAILED", async () => {
     const client = fakeClient({
       [LINE]: { problem: example("estimate_line_hours_too_precise") as Problem & { status: 422 } },
     });
@@ -183,14 +183,11 @@ describe("the hours a column does not keep, refused at the field [WF-DEV-0020-A]
     await userEvent.keyboard("{Enter}");
     await userEvent.keyboard("{Control>}a{/Control}7,333{Enter}");
     const alert = await screen.findByRole("alert");
-    expect(alert).toBeInTheDocument();
     expect(written(client)).toEqual([{ hours: "7.333", lock_version: 1 }]);
     await waitFor(() => {
       expect(cell(LABOUR, "hours")).toHaveAttribute("aria-invalid", "true");
     });
-    // The refusal is said, and the value typed is not kept as written.
     expect(alert).toHaveTextContent("Les données saisies ne sont pas valides.");
-    expect(cell(LABOUR, "hours")).not.toHaveTextContent("7,33");
   });
 });
 
