@@ -61,6 +61,9 @@ const categories = example("volume/cost_categories_page") as {
 /** The first categories of the volumes: the subcontracting first, under the disbursements. */
 const first = (example("volume/cost_categories") as { items: CostCategory[] }).items.slice(0, 3);
 
+/** The category of labour an active role carries: its deactivation lists the condition it lacks. */
+const labour = (example("volume/cost_categories") as { items: CostCategory[] }).items.slice(49, 50);
+
 /** A category the server created today under the disbursements, attached to no line nor rate. */
 const created = example("cost_category_created") as CostCategory;
 
@@ -856,6 +859,71 @@ describe("the activation of a nature or a category", () => {
     expect(alert).toHaveTextContent("nature de coût active");
     expect(alert).toHaveTextContent("Débours");
     expect(writes(client)).toHaveLength(1);
+  });
+
+  it("presents the deactivation of a nature one of whose categories an active role carries unavailable, with its condition [WF-REF-0010-A]", async () => {
+    const client = serve();
+    render(natures());
+    // La commande deactivate de la nature porte la condition manquante.
+    const command = screen.getByRole("button", { name: "Désactiver «\u00a0Main-d'œuvre\u00a0»" });
+    expect(command).toHaveAttribute("aria-disabled", "true");
+    expect(command).toHaveAccessibleDescription(
+      "Condition non remplie\u00a0: aucune catégorie de la nature portée par un rôle de ressource actif.",
+    );
+    await userEvent.click(command);
+    expect(announced()).toContain(
+      "La désactivation de «\u00a0Main-d'œuvre\u00a0» est indisponible. Condition non remplie\u00a0: aucune catégorie de la nature portée par un rôle de ressource actif.",
+    );
+    expect(client.calls).toEqual([]);
+  });
+
+  it("presents the deactivation of a category an active role carries unavailable, with its condition [WF-REF-0010-A]", async () => {
+    const client = serve();
+    render(categoryList(labour));
+    const command = screen.getByRole("button", {
+      name: "Désactiver «\u00a0Ingénierie électrique\u00a0»",
+    });
+    expect(command).toHaveAttribute("aria-disabled", "true");
+    expect(command).toHaveAccessibleDescription(
+      "Condition non remplie\u00a0: catégorie de coût non portée par un rôle de ressource actif.",
+    );
+    await userEvent.click(command);
+    expect(client.calls).toEqual([]);
+  });
+
+  it("tells above the list the refusal of the deactivation of a nature, naming each active role by its code and its label [WF-REF-0010-A]", async () => {
+    // The row as the page read it before a role was attached elsewhere: the command is offered,
+    // and the server refuses it, nothing being deactivated.
+    const client = serve({
+      [TYPE_ACTIVATION]: {
+        problem: example("cost_type_deactivation_active_roles") as Problem & { status: 409 },
+      },
+    });
+    render(natures());
+    await userEvent.click(screen.getByRole("button", { name: "Désactiver «\u00a0Débours\u00a0»" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Ingénieur électricien (ING-ELEC)");
+    expect(alert).toHaveTextContent("Monteur câbleur (MONT-CAB)");
+    expect(alert).toHaveTextContent("Technicien de mise en service (TECH-MES)");
+    expect(writes(client)).toHaveLength(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("tells above the list the refusal of the deactivation of a category, naming each active role by its code and its label [WF-REF-0010-A]", async () => {
+    const client = serve({
+      [CATEGORY_ACTIVATION]: {
+        problem: example("cost_category_deactivation_active_roles") as Problem & { status: 409 },
+      },
+    });
+    render(categoryList());
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Désactiver «\u00a0.*Sous-traitance/u }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Ingénieur électricien (ING-ELEC)");
+    expect(alert).toHaveTextContent("Monteur câbleur (MONT-CAB)");
+    expect(writes(client)).toHaveLength(1);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("says the refusal of a deactivation above the list, the row as the page read it, and no longer busy while a modification of the list still runs", async () => {
