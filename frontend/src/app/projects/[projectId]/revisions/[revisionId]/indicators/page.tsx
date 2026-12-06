@@ -407,6 +407,8 @@ export default async function IndicatorsPage({
     ...(history === undefined ? [] : [history]),
     ...charted,
   ]);
+  // The revision shown is not read again: the evolution computed on it names it too (FCO-07).
+  const revisionOf = (id: string) => (id === shown?.revision_id ? shown : named.get(id));
   const nameOf: RevisionName = (id) =>
     id === shown?.revision_id ? shown.version_name : named.get(id)?.version_name;
   // The banner names the revision the indicators are computed on when it is not the one shown;
@@ -421,7 +423,7 @@ export default async function IndicatorsPage({
       <Screen density={FUNCTION_DENSITY.project_indicators}>
         <IndicatorsHeader />
         {history === undefined || history === (computedOn ?? shown?.revision_id) ? null : (
-          <ComputedElsewhere history={named.get(history)} />
+          <ComputedElsewhere history={revisionOf(history)} />
         )}
         <IndicatorsOrWhy read={read} currency={currency} />
         <Sections

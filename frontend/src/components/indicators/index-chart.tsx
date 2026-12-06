@@ -86,6 +86,26 @@ function IndexFigure({ index }: { readonly index: IndexValue }) {
     : t("projectIndicators.notComputable", { reason: t(`enums.NotComputableReason.${reason}`) });
 }
 
+/**
+ * The name of a point: its version name, or for the last point the revision under way — or, on a
+ * project that has none, the current day: that point is computed on the last marked revision, and
+ * carries the identifier of the point before it (`IndexHistoryPoint`).
+ */
+function pointName(
+  point: IndexHistoryScope["points"][number],
+  points: IndexHistoryScope["points"],
+  t: (key: "currentRevision" | "currentDay") => string,
+): string {
+  if (point.version_name !== null) {
+    return point.version_name;
+  }
+  const marked = points.some(
+    (other) =>
+      other !== point && other.version_name !== null && other.revision_id === point.revision_id,
+  );
+  return t(marked ? "currentDay" : "currentRevision");
+}
+
 /** The evolution of one index, its thresholds, for every scope. */
 export interface IndexChartProps {
   readonly kind: IndexKind;
@@ -131,8 +151,11 @@ export function IndexChart({ kind, history }: IndexChartProps) {
         ),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
-          // An index is never negative: its axis starts at zero, drawn even when no point is.
+          // An index is never negative: its axis starts at zero, drawn even when no point is. It
+          // reaches the highest threshold too, which ECharts does not do for a marked line: both
+          // thresholds would be cut when every point is under them (WF-IND-0130).
           min: 0,
+          max: ({ max }: { readonly max: number }) => Math.max(max, Number(watch), Number(alert)),
         },
         series: [
           ...curves,
@@ -186,11 +209,11 @@ export function IndexChart({ kind, history }: IndexChartProps) {
             scope.points.map((point) => {
               const index = point[fields.point];
               return (
-                <tr key={`${scope.scope}-${point.revision_id}`}>
+                <tr key={`${scope.scope}-${point.revision_id}-${point.at}`}>
                   <th scope="row" className="font-normal">
                     {scopeName(scope)}
                   </th>
-                  <td>{point.version_name ?? t("currentRevision")}</td>
+                  <td>{pointName(point, scope.points, t)}</td>
                   <td>
                     <LocalTime value={point.at} />
                   </td>

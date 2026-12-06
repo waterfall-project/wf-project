@@ -1133,7 +1133,8 @@
       "date": "Date",
       "value": "Indice",
       "zone": "Zone",
-      "currentRevision": "Révision en cours"
+      "currentRevision": "Révision en cours",
+      "currentDay": "Au jour courant"
     },
     "milestones": {
       "title": "Suivi des jalons",

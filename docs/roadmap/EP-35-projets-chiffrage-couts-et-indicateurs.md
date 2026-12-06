@@ -830,7 +830,7 @@ propre. L'ordre des verrous d'un devis propre, qu'EP-30 tient (US-3090/L3).
 
 ## US-4130 — L'évolution des indices : les seuils toujours tracés, le dernier point d'un projet sans révision en cours nommé pour ce qu'il est
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0130-A`
 - **opérations** : `getIndexHistory`, `getProjectIndicators`
 - **issue** : 5728
