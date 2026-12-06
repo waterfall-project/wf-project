@@ -63,6 +63,35 @@ function escapeRegExp(text: string): string {
 }
 
 /**
+ * Abandon a task of the own estimate of a risk open in its grid, from the menu of its cell: the own
+ * estimate then designates it as retired, which the main structure keeps until the occurrence
+ * (US-3140). A task that bears lines asks for a confirmation first (`confirm`).
+ */
+export async function abandonOwnTask(
+  page: Page,
+  grid: Locator,
+  label: string,
+  confirm = false,
+): Promise<void> {
+  const cell = grid.getByRole("gridcell", {
+    name: new RegExp(`^(Plier )?Tâche ${escapeRegExp(label)}$`),
+  });
+  await cell.click();
+  await cell.click({ button: "right" });
+  await page
+    .getByRole("menu", { name: "Menu de la cellule" })
+    .getByRole("menuitem", { name: "Supprimer" })
+    .click();
+  if (confirm) {
+    await page
+      .getByRole("dialog", { name: `Supprimer « ${label} » ?` })
+      .getByRole("button", { name: "Supprimer" })
+      .click();
+  }
+  await expect(page.getByText(`« ${label} » supprimée.`)).toBeVisible({ timeout: WORKING });
+}
+
+/**
  * Add a task to the own estimate of a risk open in its grid, and give its row. The own estimate is
  * born whole, the copy of the main structure (US-3070, WF-RIS-0030-A): the grid holds the planning
  * seeded, and offers no « Insérer une tâche » of an empty grid. The task goes below the last one
