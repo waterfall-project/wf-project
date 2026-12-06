@@ -63,6 +63,11 @@ class RowJudged:
     cells: CellsJudged | None = None
     placed: LineJudged | None = None
 
+    @property
+    def writes(self) -> bool:
+        """Tell whether the row writes anything: a row of cells all left as they are writes none."""
+        return not (self.entry is None and self.creation is None and self.cells is None)
+
 
 def touched_by(judged: list[tuple[PastedRow, RowJudged]]) -> tuple[UUID, ...]:
     """Give the nodes a paste touches: those of its rows, and what each creation moves."""

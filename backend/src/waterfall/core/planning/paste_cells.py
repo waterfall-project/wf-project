@@ -24,6 +24,7 @@ from waterfall.core.planning.interface.nodes import InstantSent
 from waterfall.core.planning.interface.paste_shown import TASK_COMPUTED
 from waterfall.core.planning.paste_columns import TASK_COLUMNS
 from waterfall.core.planning.paste_matching import NOT_CARRIED
+from waterfall.core.planning.scheduling import Duration
 from waterfall.core.projects.interface import work_breakdown_items
 
 if TYPE_CHECKING:
@@ -33,12 +34,18 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.history.interface import NodeColumn
+    from waterfall.core.planning.tree import Tree
     from waterfall.core.projects.interface import WorkBreakdownItem
 
 COMPUTED_VALUE = "COMPUTED_VALUE"
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 UNKNOWN_WORK_BREAKDOWN_ITEM = "UNKNOWN_WORK_BREAKDOWN_ITEM"
 LABEL_LENGTH = 300
+AUTOMATIC = "automatic"
+# What a summary derives from its subordinates, and the dates of an automatic task (WF-PLA-0020,
+# WF-PLA-0040): a paste judges them as the entry of a task does, unless they are left as they are.
+SUMMARY_DERIVED = ("scheduling_mode", "duration", "start", "finish")
+DATES = ("start", "finish")
 # The columns the server computes for a task.
 COMPUTED = TASK_COMPUTED
 
@@ -111,3 +118,46 @@ def items_by_label(session: Session, project_id: UUID) -> dict[str, list[WorkBre
         if not item.deleted:
             named.setdefault(label_key(item.label), []).append(item)
     return named
+
+
+def _held(task: Any, column: str, read: Any) -> bool:
+    """Tell whether a cell read says what the task holds already, to what the grid shows of it.
+
+    The grid shows a date to its day, whatever the hours the task begins or ends at, the mode by
+    its name, and the duration with every digit and its unit: so the cell is compared.
+    """
+    if column == "scheduling_mode":
+        return read == task.scheduling_mode
+    if column == "duration":
+        return (
+            isinstance(read, Duration)
+            and read.unit == task.duration_unit
+            and read.value == task.duration_value
+        )
+    held = task.start_date if column == "start" else task.finish_date
+    return isinstance(read, InstantSent) and read.hours is None and read.day == held
+
+
+def without_unchanged_computed(
+    tree: Tree, node_id: UUID, sent: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Give what a row on a task sends, less the cells computed for it that say what it holds.
+
+    A cell copied from the grid and pasted back says what the task holds: on a column the server
+    computes for this task — the dates of an automatic task, whatever its mode after the row; the
+    mode, the duration and the dates of a summary — it is left aside, neither refused nor written
+    (US-3980, #5750). Changed, it is judged as an entry is, and refused with its motive. Only the
+    paste does so: the entry of a task refuses a computed value, sent unchanged too.
+    """
+    task = tree.tasks[node_id]
+    if tree.is_summary(node_id):
+        computed = SUMMARY_DERIVED
+    elif sent.get("scheduling_mode", task.scheduling_mode) == AUTOMATIC:
+        computed = DATES
+    else:
+        return dict(sent)
+    return {
+        column: read
+        for column, read in sent.items()
+        if column not in computed or not _held(task, column, read)
+    }

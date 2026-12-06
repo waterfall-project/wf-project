@@ -103,7 +103,12 @@ from waterfall.core.planning.interface.nodes import (
     traced,
     traced_creation,
 )
-from waterfall.core.planning.paste_cells import CellFault, items_by_label, read_cell
+from waterfall.core.planning.paste_cells import (
+    CellFault,
+    items_by_label,
+    read_cell,
+    without_unchanged_computed,
+)
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
@@ -203,6 +208,8 @@ class PasteRefusal:
 class PastePlanned:
     """What a paste will write and refuse (``PastePlan``): the plan kept under ``paste_id``.
 
+    ``accepted`` counts the rows the paste writes: a row whose cells are all left as they are, a
+    computed cell that says what its node holds, is neither counted nor refused (US-3980);
     ``created`` counts the rows accepted that create a task, counted in ``accepted`` too;
     ``matching`` tells its headers, its columns and what a copy leaves (#5586).
     """
@@ -484,6 +491,7 @@ def _judged(board: _Board, row: PastedRow) -> RowJudged:
     if task is None:
         return _judged_line(board, row)
     sent, refusals = _cells(board, row)
+    sent = without_unchanged_computed(ground.tree, row.node_id, sent)
     entry = _entry(sent) if sent else None
     judged = None
     if entry is not None:
@@ -766,6 +774,7 @@ def preview_paste(
         aliases=aliases(),
     )
     accepted: list[PastedRow] = []
+    written: list[PastedRow] = []
     rejected: list[PasteRefusal] = []
     for row in given_rows:
         outcome = _settled(board, row)
@@ -773,6 +782,8 @@ def preview_paste(
             rejected += outcome.refusals
         else:
             accepted.append(row)
+            if outcome.writes:
+                written.append(row)
     rejected += beyond
     plan = PlanToKeep(
         project_id=place.project_id,
@@ -785,8 +796,8 @@ def preview_paste(
         structure_lock_version=facts.lock_version,
     )
     kept = keep_plan(session, plan, writer.act.at)
-    created = sum(each.creates for each in accepted)
-    return PastePlanned(kept.plan_id, len(accepted), created, tuple(rejected), matching)
+    created = sum(each.creates for each in written)
+    return PastePlanned(kept.plan_id, len(written), created, tuple(rejected), matching)
 
 
 def _refused_whole(
@@ -929,7 +940,7 @@ def apply_paste(
                 language=language,
                 aliases=aliases(),
             )
-            judged = _rejudged(board, rows, refused)
+            judged = [each for each in _rejudged(board, rows, refused) if each[1].writes]
             _some(judged, refused)
             node_ids = tuple(each.node_id for each, _ in judged)
             touched = touched_by(judged)

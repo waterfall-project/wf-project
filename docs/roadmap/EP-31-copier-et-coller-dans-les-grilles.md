@@ -434,8 +434,8 @@ copier, et de ne jamais écrire dans une ligne ou une colonne que l'écran ne mo
   trop sont refusées une à une, avec leur motif, et les autres s'écrivent.
 - L'aperçu dit, avant toute écriture, quelle colonne de la grille chaque colonne du bloc remplit,
   par son en-tête à l'écran, et nomme les colonnes du bloc qu'il ignore.
-- Une cellule non vide qui tombe sur une colonne calculée de sa ligne est refusée avec son motif,
-  comme aujourd'hui ; une colonne que le collage ne porte pas — les prédécesseurs, les dates de
+- Une cellule non vide qui tombe sur une colonne calculée de sa ligne est refusée avec son motif
+  quand sa valeur change ; inchangée, elle est sautée sans refus ; une colonne que le collage ne porte pas — les prédécesseurs, les dates de
   démarrage et de fin réelles — est ignorée et nommée à l'aperçu, sans refuser la ligne.
 
 **Notes de réalisation.** C'est la première US : elle porte la modification du contrat de
@@ -556,7 +556,7 @@ nomme sa colonne « Tâche » : c'est l'import du devis (WF-INTF-0100).
 
 ## US-3980 — Copier des lignes d'une grille vers un tableur, avec les colonnes affichées et leurs en-têtes
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `listNodes`
 - **issue** : 5571

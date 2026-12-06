@@ -27,8 +27,10 @@
  * to the rows it still shows. The header of the handles has a box for all the rows shown. A tree
  * keeps the contiguous selection, and its drag, whatever it is asked.
  *
- * A grid whose screen drags nothing (`RowCommands.drag`), and picks nothing, selects nothing, and
- * shows no handle. The
+ * A grid that copies its rows (`copies`, US-3980) selects them as a tree does, its screen dragging
+ * nothing — a grid read only, a revision marked or a reader who writes nothing —: the selection is
+ * what Ctrl+C and « Copier » copy (`copy.ts`). A grid whose screen drags nothing
+ * (`RowCommands.drag`), and picks or copies nothing, selects nothing, and shows no handle. The
  * active cell, in a row selected, follows its row through a reading anew that moves it, so that the
  * next move starts from the same rows; so does it the row a command moved (`RowCommands.moved`),
  * selected or not, once the reading that command asked comes, the focus given back to it unless it
@@ -59,6 +61,7 @@ import { cn } from "@/components/ui/utils";
 
 import { cellAttributes, type CellState, cellKeys, ROW_HOVER } from "./cell-attributes";
 import { ROW_NUMBER_KEY } from "./columns";
+import { COPY_KEYS } from "./copy";
 import {
   type CellPosition,
   type Cursor,
@@ -375,6 +378,11 @@ export interface RowSelectionOptions<Row> {
    * nothing: a flat table that has commands on a selection. Never for a tree.
    */
   readonly pick?: boolean | undefined;
+  /**
+   * Whether the rows are selected to be copied, though the screen drags nothing (US-3980): a grid
+   * that copies, read only or not.
+   */
+  readonly copies?: boolean | undefined;
   /** Show the rows a write answered in place of the rows read: those of a drop's move. */
   readonly applied: (written: RowsApplied<Row>) => void;
 }
@@ -570,6 +578,11 @@ function useTakenFocus(
   };
 }
 
+/** Whether a grid selects rows: it drags them, picks them, or copies them. */
+function offeredOf(dragging: boolean, pick: boolean, copies: boolean | undefined): boolean {
+  return dragging || pick || copies === true;
+}
+
 /** Select rows of a grid, and drag them. */
 export function useRowSelection<Row>({
   rows,
@@ -579,6 +592,7 @@ export function useRowSelection<Row>({
   focusAt,
   scroller,
   pick = false,
+  copies,
   applied,
 }: RowSelectionOptions<Row>) {
   const dropping = droppingOf(commands);
@@ -591,7 +605,7 @@ export function useRowSelection<Row>({
     return row === undefined ? undefined : keyOf(row);
   };
   const dragging = commands?.drag !== undefined;
-  const offered = dragging || pick;
+  const offered = offeredOf(dragging, pick, copies);
   // The extent of a contiguous selection; a selection is set only where the grid offers one.
   const extent = pick ? undefined : range;
   const bounds = boundsOf(extent, keyAt, rows.length);
@@ -781,6 +795,8 @@ export function useRowSelection<Row>({
     rows: chosen,
     /** Whether rows are picked one by one. */
     pick,
+    /** Whether the rows selected are copied, which the handles and the notes say. */
+    copies: copies === true,
     /** Whether the handles drag: where the screen moves rows. */
     dragging,
     /** Lift the selection. */
@@ -873,6 +889,7 @@ export function HandleCell({
   hint,
   draggable,
   pick,
+  copies = false,
 }: {
   readonly position: CellPosition;
   readonly state: CellState;
@@ -887,9 +904,15 @@ export function HandleCell({
   readonly draggable: boolean;
   /** Whether rows are picked one by one with it. */
   readonly pick: boolean;
+  /** Whether the rows it selects are copied. */
+  readonly copies?: boolean;
 }) {
   const Mark = selected ? Check : GripVertical;
-  const keys = [...cellKeys(menu, NO_FOLD, "", undefined), pick ? PICK_KEYS : HANDLE_KEYS];
+  const keys = [
+    ...cellKeys(menu, NO_FOLD, "", undefined),
+    pick ? PICK_KEYS : HANDLE_KEYS,
+    ...(copies ? [COPY_KEYS] : []),
+  ];
   return (
     <TableCell
       {...cellAttributes(position, state, false, false, keys)}
@@ -923,15 +946,28 @@ function statusOf(count: number, total: number, pick: boolean): "none" | "every"
   return count === 0 ? null : "count";
 }
 
+/** The hint of the handles: how they select, and move or copy, what they select. */
+function hintOf(pick: boolean, moves: boolean, copies: boolean) {
+  if (pick) {
+    return "hintPick";
+  }
+  if (copies) {
+    return moves ? "hintMoveCopy" : "hintCopy";
+  }
+  return "hint";
+}
+
 /**
- * What a grid that selects says once: how to select and move with its handles, which each handle
- * names as its description, and how many rows are selected, in a status.
+ * What a grid that selects says once: how to select, and move or copy, with its handles, which
+ * each handle names as its description, and how many rows are selected, in a status.
  */
 export function SelectionNotes({
   hint,
   count,
   total,
   pick = false,
+  moves = true,
+  copies = false,
 }: {
   readonly hint: string;
   readonly count: number | undefined;
@@ -939,6 +975,10 @@ export function SelectionNotes({
   readonly total: number;
   /** Whether rows are picked one by one, which the hint then says. */
   readonly pick?: boolean;
+  /** Whether the handles move the rows they select, which the hint says. */
+  readonly moves?: boolean;
+  /** Whether the rows selected are copied, which the hint says. */
+  readonly copies?: boolean;
 }) {
   const t = useTranslations("grid.selection");
   if (count === undefined) {
@@ -948,9 +988,9 @@ export function SelectionNotes({
   return (
     <>
       <p id={hint} hidden>
-        {t(pick ? "hintPick" : "hint")}
+        {t(hintOf(pick, moves, copies))}
       </p>
-      <p role="status" aria-live="polite" className="sr-only">
+      <p role="status" aria-live="polite" className="sr-only" data-testid="selection-status">
         {status === null ? null : t(status, { count })}
       </p>
     </>

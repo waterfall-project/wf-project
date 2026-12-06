@@ -12,14 +12,14 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import type { RowSelection } from "./row-selection";
-import type { GridColumn, GridConfig, GridName } from "./columns";
+import { type GridColumn, type GridConfig, type GridName, labelColumn } from "./columns";
 import { type RunEnd } from "./folded-runs";
 import { configColumn, type GridTable } from "./grid-table";
 import { pinningOf } from "./pinning";
 import type { ComparedTotals } from "./totals-row";
 import type { ComputedColumn } from "./computed-cell";
 import type { CellDraft, CellPosition, CellRefusal } from "./grid-keyboard";
-import type { UndoControl } from "./undo-commands";
+import type { MenuRows, UndoControl } from "./undo-commands";
 
 /** A spacer for the rows not rendered, before or after those in view. */
 export function Spacer({ height, span }: { readonly height: number; readonly span: number }) {
@@ -163,4 +163,38 @@ export function runEnds<Row extends RowData, Sort extends string, Totals>(
     pinning: pinningOf(table, column.id, "z-10"),
     content: configColumn(config, column.id)?.runCell?.(before) ?? null,
   }));
+}
+
+/**
+ * The description of the cell of a row, by its key, in a column, where a command was refused at
+ * that row: its label is marked, and described by the refusal.
+ */
+export function commandRefusal<Row, Sort extends string, Totals>(
+  refused: { readonly row: Row; readonly described: string } | undefined,
+  config: GridConfig<Row, Sort, Totals>,
+  row: string,
+  column: string,
+): string | undefined {
+  return refused !== undefined &&
+    column === labelColumn(config)?.key &&
+    row === config.rowKey(refused.row)
+    ? refused.described
+    : undefined;
+}
+
+/** How the menu of a cell finds its row again among the rows rendered, by its key (`MenuRows`). */
+export function menuRowsOf<Row>(
+  model: readonly { readonly original: Row }[],
+  rowKey: (row: Row) => string,
+): MenuRows {
+  return {
+    keyOf: (index) => {
+      const row = model[index]?.original;
+      return row === undefined ? undefined : rowKey(row);
+    },
+    indexOf: (key) => {
+      const found = model.findIndex((each) => rowKey(each.original) === key);
+      return found < 0 ? undefined : found;
+    },
+  };
 }

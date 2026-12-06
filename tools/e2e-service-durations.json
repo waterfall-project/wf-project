@@ -28,6 +28,7 @@
   "[shared] › breakdown-gestures.spec.ts": 4.2,
   "[shared] › computed.spec.ts": 42.2,
   "[shared] › context.spec.ts": 21.9,
+  "[shared] › copy-service.spec.ts": 10.0,
   "[shared] › details-panel.spec.ts": 4.4,
   "[shared] › entry.spec.ts": 15.5,
   "[shared] › exchanges.spec.ts": 64.1,

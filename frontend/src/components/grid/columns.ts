@@ -163,6 +163,12 @@ export interface GridColumn<Row, Sort extends string, Totals> {
    */
   readonly render?: (row: Row) => ReactNode;
   /**
+   * The text a copy writes of its cell where `render` shows more than its value — the name of a
+   * mode, the unit of a duration, the links of a task —, as the cell shows it, in the language of
+   * the interface (US-3980); none, and the copy writes its value formatted (`copy.ts`).
+   */
+  readonly text?: (row: Row) => string;
+  /**
    * What its cell draws in the row that stands for a run of rows folded away (`FoldedRunRow`),
    * given the index of the row shown just after it — the stretch of the links of the Gantt that
    * cross it —; none, and the cell is blank. Read of a column pinned at the end alone.
@@ -461,6 +467,13 @@ export interface GridPaste<Row, Sort extends string = string, Totals = unknown> 
   readonly apply: (plan: PastePlan) => Promise<Outcome<PasteWritten<Row, Totals>>>;
 }
 
+/** The structure rows are copied from: its project, its revision, the structure itself. */
+export interface CopiedFrom {
+  readonly project_id: string;
+  readonly revision_id: string;
+  readonly structure_id: string;
+}
+
 /** The tree of a grid: the depth of a row, the icon of its nature, how its label stands out. */
 export interface GridTree<Row> {
   /** The depth of a row, `1` at the root, as the API computes it. */
@@ -554,6 +567,12 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   readonly creates?: "tasks" | "lines";
   /** How a block pasted from a spreadsheet is written; none, and the grid takes no paste. */
   readonly paste?: GridPaste<Row, Sort, Totals> | undefined;
+  /**
+   * The structure its rows are the nodes of, which rows copied name for a paste in a grid (US-3980,
+   * `copy.ts`): given, its rows are selected and copied, read only or not; none, and Ctrl+C is the
+   * browser's.
+   */
+  readonly copied?: CopiedFrom | undefined;
   /**
    * How the totals of the reading are read anew once its writes answered, for a reading whose
    * totals the writes do not answer — narrowed by a search or a filter (#218); none, and the
