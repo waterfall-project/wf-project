@@ -13891,9 +13891,10 @@ ensemble, comme pour `1.1.0`. Aucune opération nouvelle.
 - **`PastePlan` rend le rapprochement** (#5586), trois champs exigés : `headers`, booléen ;
   `columns`, une `PasteColumn` par colonne du bloc — `column`, `header`, `ignored`
   (`PasteIgnoredColumn` : `unknown`, `computed`, `not_carried`, `duplicate`) —, vide pour des
-  lignes copiées collées en insérant, qui copient les nœuds et non leur texte ; `dropped` (`PasteDropped` :
-  `links`, `provision_lines`). Une colonne écartée ne refuse aucune ligne : elle est nommée.
-  `accepted`, `created` et `rejected` gardent leur sens, `PasteApply` et `PasteApplied` leur forme.
+  lignes copiées collées en insérant, qui copient les nœuds et non leur texte ;
+  `dropped` (`PasteDropped` : `links`, `provision_lines`). Une colonne écartée ne refuse aucune
+  ligne : elle est nommée. `accepted`, `created` et `rejected` gardent leur sens, `PasteApply` et
+  `PasteApplied` leur forme.
 - **Trois codes** (#5587), chacun avec son exemple : `PASTE_ROW_NOT_SHOWN`, une ligne au-delà des
   lignes montrées d'une lecture partielle (`paste_plan_partial_reading`) ; `PASTE_KIND_NOT_SHOWN`,
   une ligne copiée d'un genre que la grille ne montre pas (`paste_plan_kind_not_shown`) ;
