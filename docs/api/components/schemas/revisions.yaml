@@ -2585,7 +2585,9 @@ PastePreview:
     elsewhere than where the user clicked (decision of the author, reframing of EP-16, #1361). A
     cell that falls on a column that its row does not accept is refused, the row and the column
     named (`PastePlan.rejected`), unless it is empty, which writes nothing — a field computed for
-    this node with `COMPUTED_VALUE`, like the amounts and the year of consumption of an estimate
+    this node with `COMPUTED_VALUE` (but in replacing, a cell computed for its row — a task
+    scheduled automatically, a summary — that says what the node already holds, to the precision
+    shown, is skipped without refusal: US-3980), like the amounts and the year of consumption of an estimate
     line, a field that its kind refuses or a column that no write carries, like the `previous_*`
     columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s); the subproject of a line that cannot
     leave it, with `SUBPROJECT_HAS_ACTUAL_COSTS` (`PasteRejection`); any column of a line of the
@@ -2735,7 +2737,10 @@ PastePlan:
       minimum: 0
       description: >-
         The number of block rows that the confirmation will write, those that create a node
-        included (`created`). On a differential, a removed
+        included (`created`). A row whose cells are all skipped, each saying what its node holds
+        already (US-3980), writes nothing: it is neither counted nor refused, so that a block
+        copied from a grid and pasted back unchanged has `accepted` at `0` and `rejected` empty.
+        On a differential, a removed
         node that the paste skips is not counted in it, and is not refused either: each
         block row writes the next node that is not removed (`PastePreview`, #1278).
     created:

@@ -208,6 +208,8 @@ class PasteRefusal:
 class PastePlanned:
     """What a paste will write and refuse (``PastePlan``): the plan kept under ``paste_id``.
 
+    ``accepted`` counts the rows the paste writes: a row whose cells are all left as they are, a
+    computed cell that says what its node holds, is neither counted nor refused (US-3980);
     ``created`` counts the rows accepted that create a task, counted in ``accepted`` too;
     ``matching`` tells its headers, its columns and what a copy leaves (#5586).
     """
@@ -772,6 +774,7 @@ def preview_paste(
         aliases=aliases(),
     )
     accepted: list[PastedRow] = []
+    written: list[PastedRow] = []
     rejected: list[PasteRefusal] = []
     for row in given_rows:
         outcome = _settled(board, row)
@@ -779,6 +782,8 @@ def preview_paste(
             rejected += outcome.refusals
         else:
             accepted.append(row)
+            if outcome.writes:
+                written.append(row)
     rejected += beyond
     plan = PlanToKeep(
         project_id=place.project_id,
@@ -791,8 +796,8 @@ def preview_paste(
         structure_lock_version=facts.lock_version,
     )
     kept = keep_plan(session, plan, writer.act.at)
-    created = sum(each.creates for each in accepted)
-    return PastePlanned(kept.plan_id, len(accepted), created, tuple(rejected), matching)
+    created = sum(each.creates for each in written)
+    return PastePlanned(kept.plan_id, len(written), created, tuple(rejected), matching)
 
 
 def _refused_whole(

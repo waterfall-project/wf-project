@@ -88,7 +88,8 @@ def test_the_dates_of_an_automatic_task_pasted_unchanged_are_skipped_not_refused
 def test_a_block_of_cells_all_unchanged_writes_nothing(tree: Tree, who: Person) -> None:
     read = after_a_half_day(tree, who)
     plan = planned(tree, read, "start", [copied(read)[4:]], who)
-    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    # The row writes nothing: neither counted as accepted nor refused (the plan still carries it).
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (0, 0, [])
     before = counter(tree)
     body = applied(tree, plan, who)
     assert (body["nodes"], counter(tree)) == ([], before)
@@ -160,6 +161,53 @@ def test_the_cells_of_a_summary_pasted_changed_are_refused_with_their_motive(
         ("start", "SUMMARY_TASK_DERIVED"),
     ]
     assert plan["rejected"][2]["params"] == {"subordinate_node_ids": [child["node_id"]]}
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_finish_of_a_summary_pasted_changed_alone_is_refused_with_its_motive(
+    tree: Tree, who: Person
+) -> None:
+    summary = tree.made("Poste de commande", who=who)
+    child = tree.made("Câblage", who=who, parent_id=summary["node_id"])
+    read = tree.node(summary["node_id"])
+    plan = planned(tree, read, "label", [copied(read, finish=short(FRIDAY))], who)
+    assert plan["accepted"] == 0
+    assert [(each["column"], each["code"]) for each in plan["rejected"]] == [
+        ("finish", "SUMMARY_TASK_DERIVED")
+    ]
+    assert plan["rejected"][0]["params"] == {"subordinate_node_ids": [child["node_id"]]}
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_summary_copied_from_a_grid_in_english_is_skipped_unchanged_refused_changed(
+    tree: Tree, who: Person
+) -> None:
+    summary = tree.made("Control room", who=who)
+    tree.made("Wiring", who=who, parent_id=summary["node_id"])
+    tree.made(
+        "Tests",
+        who=who,
+        parent_id=summary["node_id"],
+        task={"duration": {"value": "2", "unit": "d"}},
+    )
+    read = tree.node(summary["node_id"])
+    task = read["task"]
+    start = short(task["start"]["date"])
+    english = ["Automatic", f"{task['duration']['value']} d", start]
+    plan = planned(tree, read, "scheduling_mode", [english], who, language="en")
+    assert (plan["accepted"], plan["rejected"]) == (0, [])
+    plan = planned(tree, read, "scheduling_mode", [["Automatic", "9 d", start]], who, language="en")
+    assert [(each["column"], each["code"]) for each in plan["rejected"]] == [
+        ("duration", "COMPUTED_VALUE")
+    ]
+    friday = short(FRIDAY)
+    moved = [[*english[:2], friday]]
+    plan = planned(tree, read, "scheduling_mode", moved, who, language="en")
+    assert [(each["column"], each["code"]) for each in plan["rejected"]] == [
+        ("start", "SUMMARY_TASK_DERIVED")
+    ]
 
 
 @pytest.mark.story("US-3980")

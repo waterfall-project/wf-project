@@ -2698,7 +2698,9 @@
       motive (`COMPUTED_VALUE`, `SUMMARY_TASK_DERIVED`) when its value changes: unchanged, it
       is skipped, neither refused nor written, and its line is not refused for it, so that the
       lines copied from a grid are pasted back on the same lines as they are (US-3980). A date
-      is compared as the grid shows it, to its day, and a duration with its unit; in inserting,
+      is compared as the grid shows it, to its day, and a duration with its unit; a line all
+      of whose cells are skipped writes nothing, and is neither counted in `PastePlan.accepted`
+      nor refused; in inserting,
       the line does not exist and its cells are all judged. Only the paste does so: the writes
       of a task refuse a computed value, sent unchanged too.
       On a differential, a block that covers nodes that the differential removes, returned in
@@ -2825,7 +2827,8 @@
       by line, which the confirmation did not write, with those it adds by judging the
       accepted lines again against the reference data (`PasteApplied`, `PasteRejection`,
       WF-IHM-0110) — a cell of a computed column that says what its line holds is skipped
-      again, as at the preview, and a plan whose cells are all so writes nothing: a partial success can be read from `rejected` not being empty. On a
+      again, as at the preview, and a plan whose cells are all so writes nothing: a partial
+      success can be read from `rejected` not being empty. On a
       differential, the nodes it removes, which the block
       covers, are skipped without refusal and are never written: the lines of the block write
       the following nodes, as the preview judged them (`PastePreview`, #1278); a plan whose

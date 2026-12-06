@@ -5416,7 +5416,7 @@ class PastePlan(ContractModel):
     accepted: Annotated[
         int,
         Field(
-            description="The number of block rows that the confirmation will write, those that create a node included (`created`). On a differential, a removed node that the paste skips is not counted in it, and is not refused either: each block row writes the next node that is not removed (`PastePreview`, #1278).",
+            description="The number of block rows that the confirmation will write, those that create a node included (`created`). A row whose cells are all skipped, each saying what its node holds already (US-3980), writes nothing: it is neither counted nor refused, so that a block copied from a grid and pasted back unchanged has `accepted` at `0` and `rejected` empty. On a differential, a removed node that the paste skips is not counted in it, and is not refused either: each block row writes the next node that is not removed (`PastePreview`, #1278).",
             ge=0,
         ),
     ]
