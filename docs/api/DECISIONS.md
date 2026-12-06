@@ -13096,13 +13096,25 @@ le chargeur du témoin saisit les devis propres comme des différentiels — 751
 abandonne, 752 et 753 ajoutent seulement —, les met à jour sans compte rendu avant chaque marquage,
 fusion, réexamen et survenance, et rejoue la survenance de 752 par la fusion, sous les identifiants
 du témoin : les lectures du témoin chargé sont les exemples, compteurs compris, à des écarts
-déclarés près, dans le devis propre de 751 : le nœud abandonné porte un identifiant tiré (#5757),
-les tâches que la principale a démarrées après la mise à jour se lisent modifiées par leur
-avancement (#5758), et les compteurs et la place de ce que le premier écrit ajoute et modifie
-(`lock_version`, `position`, `row_number`, `changes`, `editable_fields`) diffèrent de l'exemple
-(#5761, à trancher). `risk_occurrence_report` est le compte rendu de la fusion de ce que désigne le
-devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec d'une fusion dont la mise à
-jour préalable garde une valeur (#4834).
+déclarés près, dans le devis propre de 751. Depuis US-3150/L1b (#5770), la mise à jour d'un
+différentiel, avenant ou devis propre, donne à chaque tâche l'état d'avancement de la principale —
+avancement, date de démarrage, date de fin —, qu'un différentiel ne désigne jamais (#5758) : une
+tâche que le projet a démarrée s'y lit démarrée et inchangée, comme dans sa base, et une ligne sous
+une tâche démarrée n'y accepte plus de sous-projet. Restent des écarts permanents, déclarés par
+lignée dans `backend/tests/test_witness_risks.py` : les `lock_version` de ce que le chargement
+écrit — la saisie, puis chaque mise à jour, l'avancement repris compris —, que l'exemple lit à la
+première écriture ; le nœud abandonné, lu sous l'identifiant de sa base, tiré, aucun identifiant
+n'étant imposé à une base (#5757) ; `finish_overdue`, lu à l'instant où le moteur a daté le devis
+propre, qui suit les écritures du chargement comme `scheduled_at` ; les heures précédentes du
+raccordement des borniers (`previous_hours`, #5765). Trois autres sont déclarés sans être
+tranchés : `other`, que le service dit dans `changes` d'un différentiel — les heures d'une ligne,
+les montants des tâches au-dessus — et que `NodeChange` réserve à la comparaison de deux révisions
+(#5761) ; les inscriptions d'une récapitulative à une chronologie, que le service lit par la lignée
+sur un devis propre et que l'exemple, comme tout différentiel, ne porte pas ; et la place de la
+tâche ajoutée, que la mise à jour range après les tâches qu'elle reporte de la principale à côté
+d'elle (`position`, `row_number`, #5761). `risk_occurrence_report` est le compte rendu de la
+fusion de ce que désigne le devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec
+d'une fusion dont la mise à jour préalable garde une valeur (#4834).
 
 ### Les risques lus comme des différentiels : gravité et coût signés, tendance, survenance, marche (US-3080/L1, #4627 à #4631)
 
