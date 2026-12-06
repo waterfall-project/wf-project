@@ -138,7 +138,191 @@ Constatée sur `epic/EP-43`, avant sa fusion dans `main` :
 
 ## Conception
 
-À écrire, une fois les US validées.
+Écrite contre `main` du 2026-12-06 (spécification 1.0.12). EP-35 et EP-30 réécrivent d'ici la
+livraison une part du code nommé ici (`keeping.py`, `repricing.py`, `core/revisions`) : les noms de
+fonctions sont ceux d'aujourd'hui, et chaque lot part de ce qu'il trouve dans `main`.
+
+### Le principe : rien d'obligatoire, rien de présent
+
+L'activité est partout facultative et partout absente quand elle n'existe pas : une colonne nulle en
+base, un champ omis — et non nul — dans les réponses du contrat, un bloc d'écran qui ne se monte
+pas. C'est ce qui permet au témoin, qui n'en déclare aucune, de garder ses fixtures à l'octet près,
+et c'est la preuve de « rien ne change » (US-4150). Écarté : un champ `activity: null` dans chaque
+projet et chaque révision, qui aurait réécrit toutes les fixtures du témoin sans rien prouver.
+
+### Tables et migrations
+
+Trois migrations de schéma, sans donnée à reprendre — les lignes existantes gardent une activité
+nulle, qui est le taux par défaut et le projet sans activité :
+
+- `activity`, table du référentiel dans `core/cost_settings` : un code (texte borné, unique, WF-DAT-0090),
+  un libellé, un état actif, l'audit et le compteur des autres objets du référentiel (`Audited`,
+  `counted`). Elle naît vide ; l'installation n'y écrit rien.
+- `hourly_rate` reçoit `activity_id`, nul pour le taux par défaut, clé étrangère en refus vers
+  `activity`. Son unicité `(cost_category_id, year)` devient `(cost_category_id, year,
+  activity_id)`, les nuls tenus pour égaux (`postgresql_nulls_not_distinct`, déjà employé par
+  `core/costs` et `core/planning`) : au plus un taux par défaut, et au plus un taux propre par
+  activité, pour une catégorie et une année (WF-REF-0050, WF-REF-0210).
+- `project` reçoit `activity_id`, nul, clé étrangère en refus vers `activity`. `revision` reçoit
+  `activity_id`, `activity_code` et `activity_label`, nuls, écrits au marquage comme le sont
+  `inflation_rate` et `win_probability` : c'est l'activité que la révision conserve (WF-REV-0030),
+  avec son code et son libellé du jour. `activity_id` y est une clé étrangère en refus — une
+  activité ne se supprime pas.
+
+`revision_rate` ne change pas de forme : son énumération d'origine (`RATE_ORIGINS`) reçoit une
+valeur, celle d'un taux gardé d'une activité précédente (ci-dessous).
+
+Décisions :
+
+- **le taux propre dans `hourly_rate`, et non dans une table à lui.** La spécification ne connaît
+  qu'un objet « Taux horaire » (tableau 10) ; une seule table donne une seule lecture de la grille,
+  une seule écriture, un seul événement de rechiffrage. Écartée : `activity_hourly_rate`, qui aurait
+  doublé la grille, l'écriture et les refus.
+- **l'activité conservée en colonnes de `revision`, et non en cinquième table image.** Les images
+  (`revision_role`, `revision_calendar`, `revision_category`) gardent les objets que les lignes
+  emploient, plusieurs par révision ; l'activité est un paramètre de la révision, un seul, comme
+  l'année de référence et le taux d'inflation, déjà en colonnes. Écartée : `revision_activity`.
+- **aucune migration de données** : aucun lot n'en porte.
+
+### Modules du noyau
+
+- **`core/cost_settings`** — les activités (`interface/activities.py` : lire la liste, créer,
+  modifier, activer et désactiver ; refus du code en double, du code ou du libellé manquant), et
+  les taux. Il expose aux autres modules une seule résolution, « le taux de chaque catégorie pour
+  une année et une activité » : le taux propre, à défaut le taux par défaut, en une requête. Elle
+  remplace `reference_rates` d'`estimate/costing.py`, qui lit aujourd'hui les taux catégorie par
+  catégorie. `set_hourly_rate` reçoit l'activité ; le retrait d'un taux propre s'y ajoute, refusé
+  pour un taux par défaut. L'événement `RateWritten` porte l'activité, et vaut pour un retrait.
+  La désactivation d'une activité n'est jamais refusée : le projet qui la porte la conserve
+  (WF-REF-0200).
+- **`core/projects`** — `activity_id` à la création et à la modification, validé par l'interface de
+  `cost_settings` (au-dessous de lui dans l'ordre des modules, `pyproject.toml`) : une activité
+  inconnue ou désactivée est refusée au champ ; la valeur déjà portée, même désactivée depuis, se
+  renvoie sans refus. `project_facts` expose l'activité aux modules du dessus. Le changement
+  d'activité passe par le crochet qui porte déjà le changement du taux d'inflation
+  (`register_estimate_facts`), et reçoit le même refus pendant qu'une tâche de fond vise le projet
+  (EP-35, US-4110).
+- **`core/revisions`** — le marquage écrit les trois colonnes d'activité ; la lecture d'une révision
+  marquée les rend, celle d'une révision en cours rend l'activité du projet.
+- **`core/estimate`** — `Basis` (`costing.py`) reçoit l'activité du projet, et tout le chiffrage
+  passe par elle : `held_rates` rend le taux que la révision conserve, à défaut celui que
+  `cost_settings` résout pour l'année et l'activité ; le contrôle des taux manquants (WF-DEV-0010)
+  en découle sans autre changement. `repricing.py` : après l'écriture ou le retrait d'un taux
+  propre, les révisions en cours de l'année dont le projet porte cette activité ; après celle d'un
+  taux par défaut, celles des projets sans activité, et celles des projets dont l'activité n'a pas
+  de taux propre pour la catégorie et l'année — toujours hors des révisions qui conservent leur
+  taux, et dans l'ordre des verrous d'aujourd'hui, que rien ne change. `keeping.py` porte le
+  changement d'activité (ci-dessous). `excel/` et `remaining/excel/` écrivent la ligne
+  « Activité » (US-4190).
+- **`api`** — `reference` pour les activités, `hourly_rates.py`, `projects.py`, `revisions.py`,
+  `rate_update.py`, et les modèles engendrés du contrat.
+- **front** — `components/reference` (le bloc « Activités » de la page « Coûts », le sélecteur de
+  `rate-grid.tsx`), `components/projects` (la création et `settings-*`), la page des révisions et
+  la présentation de la mise à jour des taux. Chaque bloc lit la liste des activités et ne se
+  monte que si elle n'est pas vide.
+
+### Le changement d'activité d'un projet
+
+Une révision en cours suit le référentiel pour chaque catégorie dont elle ne conserve pas le taux,
+et la première révision d'un projet n'en conserve aucun. Le changement — ou le retrait — de
+l'activité se fait donc en deux temps, dans la transaction de `updateProject` et sous les verrous
+du changement du taux d'inflation :
+
+1. **figer** : pour chaque catégorie de main-d'œuvre que les lignes de la révision en cours
+   emploient et dont elle ne conserve pas le taux, écrire dans `revision_rate` le taux auquel elle
+   est chiffrée — celui de l'ancienne activité pour son année —, avec l'origine nouvelle ; une
+   catégorie sans taux, donc sans montant, n'a rien à figer ;
+2. **changer** l'activité du projet. Aucune ligne n'est rechiffrée : les montants sont ceux
+   d'avant (WF-PRJ-0100).
+
+La proposition (`getRateUpdateProposal`) présente alors les catégories dont le taux conservé est
+projeté — celles du changement d'année, aujourd'hui — ou gardé d'une activité précédente, en
+regard du taux que `cost_settings` résout pour l'activité du projet et l'année de la révision ; à
+défaut de tout taux, la catégorie garde le sien. Une révision qui change d'année et d'activité n'a
+ainsi qu'une présentation (décision de l'auteur du 2026-12-06). `applyRateUpdate` ne change pas :
+la catégorie acceptée conserve le taux proposé et rechiffre ses lignes, la refusée reste proposée.
+
+Sans révision en cours, `updateProject` ne fige rien. La révision suivante compare l'activité que
+sa source marquée conserve à celle du projet : si elles diffèrent, les taux qu'elle copie
+(`copy_rates`) prennent l'origine nouvelle à année égale, et restent projetés sinon — dans les deux
+cas proposés contre ceux de l'activité du projet, par les voies d'aujourd'hui (la création à la
+demande de l'utilisateur, `RevisionCreate.apply_rate_update` ; les créations par import, risque,
+survenance ou fusion, qui gardent les taux conservés).
+
+Décisions :
+
+- **figer au changement, plutôt que mémoriser l'activité de la révision en cours.** Les taux figés
+  réemploient `revision_rate`, la proposition et `applyRateUpdate` tels qu'ils sont, et le
+  chiffrage n'a qu'une règle — le taux conservé, sinon le référentiel pour l'activité du projet.
+  Écartée : une colonne « activité suivie » sur la révision en cours, qui aurait fait dépendre
+  chaque lecture d'un taux de deux activités, et laissé la correction d'un taux de l'ancienne
+  activité rechiffrer une révision qui l'a quittée.
+- **une ligne ajoutée après le changement, dans une catégorie que la révision n'employait pas, se
+  chiffre au taux de la nouvelle activité** : rien n'était à figer pour elle.
+- **un aller-retour A, B, puis A** garde les taux figés et les propose contre ceux de A : la
+  révision ne se remet pas d'elle-même à suivre le référentiel, comme après toute mise à jour
+  acceptée.
+
+### Modifications du contrat
+
+Toutes sont des ajouts — aucun champ requis nouveau dans une réponse existante, aucun champ retiré —
+et chacune passe par une issue « contrat » que l'auteur tranche avant le lot du contrat
+(`docs/api/DECISIONS.md`, « La règle d'après le gel »). Ce que la conception propose :
+
+1. **Les activités.** Un schéma `Activity` (identifiant, code, libellé, état, compteur, commandes) et
+   quatre opérations sous `/reference/activities`, à la forme de celles des catégories de coût :
+   `listActivities`, `createActivity`, `updateActivity`, `setActivityActivation`. La liste se lit
+   avec la permission de lire les paramètres de coût, ou avec celle de créer un projet ou d'en
+   modifier les paramètres ; les désactivées ne se rendent qu'à qui peut modifier les paramètres de
+   coût (WF-REF-0150). Refus : le code en double (409, `ALREADY_EXISTS`), le code ou le libellé
+   manquant (422, au champ).
+2. **Les taux.** Un paramètre de requête facultatif `activity_id` sur `getHourlyRateGrid`,
+   `listHourlyRates` et `setHourlyRate` ; `HourlyRate` reçoit `activity_id`, omis pour un taux par
+   défaut. Sous une activité, une cellule de la grille rend le taux résolu : son taux propre, qui
+   porte `activity_id`, ou le taux par défaut repris, qui ne le porte pas. Une opération nouvelle,
+   le retrait d'un taux propre (`DELETE` sur le chemin du taux, `activity_id` requis, la version
+   lue). Écartés : des chemins et des opérations à part pour les taux d'une activité, qui auraient
+   doublé trois opérations ; une cellule à deux montants, le propre et le défaut.
+3. **Le projet.** `activity_id`, facultatif, à `createProject` et à `updateProject`, où nul le
+   retire ; `Project.activity` — identifiant, code, libellé, état —, résolue à la lecture et omise
+   sans activité. Refus : l'activité inconnue ou désactivée (422, au champ), et le refus d'EP-35
+   pendant une tâche de fond.
+4. **La révision et la proposition.** `Revision.activity` — code et libellé —, celle que conserve
+   une révision marquée, celle du projet pour la révision en cours, omise sans activité ;
+   `RateUpdateProposal` reçoit, lorsque l'activité a changé, l'activité quittée et la nouvelle,
+   pour que l'écran dise pourquoi il propose. `source` garde ses deux valeurs.
+
+Les exemples de ces opérations décrivent le jeu à part — deux activités, deux projets —, hors de
+l'univers témoin, comme le sont déjà les volumes (`hourly_rate_grid.json`) : les fixtures du témoin
+ne changent pas. La raison déclarée des domaines PRJ et REF sort de l'inventaire avec le lot du
+contrat.
+
+### Le jeu à part et les preuves
+
+- **back** : les tests chargent le jeu par les interfaces du noyau — jamais par le chargeur du
+  témoin (`waterfall.witness`), qui ne reçoit rien — et portent les exemples chiffrés des Vérif
+  (100, 120, 1 200, 1 000).
+- **témoin** : un test du témoin chargé constate que la liste des activités est vide et que ses
+  réponses sont les fixtures inchangées.
+- **front et bout en bout** : le faux back sert le témoin sans activité, et les parcours d'avant
+  l'EPIC ne sont pas touchés ; le parcours des activités crée les siennes par l'écran. Une activité
+  ne se supprimant pas, ce parcours ne doit pas laisser d'activité aux parcours qui le suivent : le
+  lot qui l'écrit vérifie comment le faux back et la plateforme de service isolent l'état d'un
+  parcours, et s'y range.
+
+### Ordre de construction
+
+1. le contrat : les quatre grappes ci-dessus, leurs exemples, le client et les modèles engendrés ;
+2. les activités : la table, le noyau, l'API, le bloc de la page « Coûts » (US-4150) ;
+3. le taux propre : la colonne et l'unicité de `hourly_rate`, la résolution, l'écriture et le
+   retrait, le rechiffrage après un taux, la grille et son sélecteur (US-4160) ;
+4. l'activité du projet : la colonne, la création, la lecture, `Basis` et le chiffrage, le contrôle
+   des taux manquants, les écrans de création et de paramètres (US-4170) ;
+5. le changement d'activité : figer et proposer, le marquage et l'historique (US-4180) ;
+6. les exports (US-4190), une fois EP-31 dans `main`.
+
+Les étapes 2 et 3 touchent toutes deux `core/cost_settings` et la page « Coûts » ; 4 et 5 touchent
+`core/estimate` et les paramètres du projet : le plan de lots dit ce qui ne se livre pas ensemble.
 
 ---
 
