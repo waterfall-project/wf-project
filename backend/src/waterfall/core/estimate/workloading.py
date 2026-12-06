@@ -175,6 +175,7 @@ class Reading:
     revision_id: UUID
     status: str
     computed_at: datetime
+    # Only informs ``WorkloadView.is_stored``: a marked revision is read from its kept values.
     is_stored: bool
     # The date after which the remaining is spread; none for the budgeted load of the reference.
     as_of: date | None

@@ -453,6 +453,6 @@ def test_the_plan_of_the_reference_keeps_the_calendar_of_its_marking_and_its_con
     after = site.plan("reference_budget")
     assert totals_of(after) == totals_of(before)
     assert months_of(role_of(after, site.worker)) == months_of(role_of(before, site.worker))
-    assert after["context"]["is_stored"] == before["context"]["is_stored"]
+    assert after["context"]["is_stored"] is before["context"]["is_stored"] is False
     # The remaining of the current revision reads the calendar as it stands now, so it differs.
     assert totals_of(site.plan("current_remaining")) != totals_of(before)
