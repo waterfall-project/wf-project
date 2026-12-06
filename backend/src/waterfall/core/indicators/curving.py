@@ -25,8 +25,10 @@ reference in force now alone: after an amendment, it totals the new budget (WF-D
 
 The earned value is marked, as the budget is by an amendment, by the occurrence of a risk that
 completes the tasks it abandons or reopens completed ones: a step on the day of its review of
-occurrence, by what it brought to the earned value less what it withdrew, attributed to the risk
-(``OccurrenceMark``; WF-IND-0140-A, US-3120). The series already carries it at the point of its
+occurrence, attributed to the risk (``OccurrenceMark``; WF-IND-0140-A, US-3120). The step follows
+the current budgeted amount of the lines of Ref of each lineage of the detail of the occurrence,
+signed (plus a task completed, minus a task reopened); the amount written serves only an
+evaluation without detail. The series already carries it at the point of its
 month, the step names it there and adds no point; a reading at a day before it does not carry it.
 
 With the payment delays, the budget and the projection are those of the cash-out, each line shifted
@@ -96,7 +98,11 @@ class Step:
 
 @dataclass(frozen=True, slots=True)
 class OccurrenceMark:
-    """A step of the earned value: an occurrence, its day, and by how much it moved the value."""
+    """A step of the earned value: an occurrence, its day, and by how much it moves the value.
+
+    ``amount`` is read from the current budgeted amount of the lines of Ref of each lineage of the
+    detail of the occurrence; the amount written serves only an evaluation without detail.
+    """
 
     risk_id: UUID
     label: str
@@ -116,7 +122,8 @@ class CurveReading:
     ``since`` the day this one stands from, the marking of the revision it designates (a merge
     marks and designates at once): none while the project has had a single reference.
     ``occurrences`` the steps of the earned value in the scope, those of the occurred risks of the
-    revision up to the day.
+    revision up to the day, each read from the budgeted amount of the lines of Ref of the scope in
+    each lineage of its detail.
     """
 
     day: date

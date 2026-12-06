@@ -569,6 +569,24 @@ def test_two_occurrences_of_one_day_keep_each_its_step_and_a_task_done_otherwise
     assert only_other == ()
 
 
+@pytest.mark.requirement("WF-IND-0140-A")
+def test_a_lineage_without_a_line_of_reference_leaves_the_project_a_step_of_nought() -> None:
+    # A task withdrawn by a revision of the reference after the occurrence: its lineage is still in
+    # the detail, no line of Ref bears it. The project keeps a step of nought, a scope none; the
+    # step is the jump of the series, nought, so the series does not jump.
+    day = date(2026, 6, 20)
+    gone = UUID(int=16)
+    sources = CurveSources(
+        (),
+        (),
+        {},
+        {},
+        occurrences=(OccurrenceStep(UUID(int=11), "Un", day, D("100.00"), {gone: D("100.00")}),),
+    )
+    assert [each.amount for each in occurrence_marks(sources, (), day, PROJECT)] == [D("0.00")]
+    assert occurrence_marks(sources, (), day, UNASSIGNED) == ()
+
+
 @pytest.mark.requirement("WF-DAT-0010-A")
 def test_the_copy_of_a_revision_takes_up_the_detail_by_task_of_an_occurrence(
     api: Client,
