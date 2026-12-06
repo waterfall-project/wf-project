@@ -147,6 +147,11 @@ rattacher à un lot :
 - #5666 — back : le compte rendu de survenance d'un gros projet sans révision en cours répond
   toujours 503, la copie durant plus que la tenue de 10 s ; il suit #5714
 
+Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), relevé à la revue d'US-3070/L6 :
+
+- #5747 — dette : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) écrivent deux
+  fois les critères des lignes d'une révision ; avec #5714, qui touche déjà ce fichier
+
 ## Conception
 
 À écrire au cadrage.
