@@ -253,7 +253,8 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowRight");
   await expect(differing).toBeFocused();
-  await expect(page.getByRole("tooltip")).toContainText(/^Base\s*:/);
+  // The cell may carry a mark of its own (« Calculé ») whose tooltip opens with its focus: the one of the base is read by its text.
+  await expect(page.getByRole("tooltip").filter({ hasText: /^Base\s*:/ })).toBeVisible();
   await page.keyboard.press("Escape");
 
   // The totals say the total read, that of the base and their difference; the differences of the
