@@ -3334,7 +3334,7 @@
     "DUPLICATE_LINEAGE": "This line carries a line identifier (“ID ligne”) that other lines of the file carry too: all of them are rejected, none is preferred, and the line of the revision is left as it is. Remove or correct the copies in the file.",
     "AMOUNT_ROUNDED": "The amount of this line is rounded: the import writes the unit disbursement to the cent, and the amount written differs from the one in the file.",
     "COMPONENT_UNAVAILABLE": "A component of the service is unavailable.",
-    "WRITE_INTERRUPTED": "The write was interrupted by a concurrent access; nothing was saved. Try the operation again.",
+    "WRITE_INTERRUPTED": "The write was interrupted by a concurrent access; nothing was saved. Try again.",
     "INTERNAL_ERROR": "Unexpected service error.",
     "ACCOUNT_DEACTIVATED": "This account is deactivated; contact an administrator.",
     "ACCOUNT_NOT_ADMITTED": "This account is not admitted in Waterfall; contact an administrator.",

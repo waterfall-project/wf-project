@@ -749,10 +749,10 @@ describe("the sentence of a refusal", () => {
 
   it("says an interrupted write apart from a component unavailable, from the code alone [US-4120]", () => {
     expect(say({ code: "WRITE_INTERRUPTED" }, "fr")).toBe(
-      "L\u2019écriture a été interrompue par un accès concurrent ; rien n\u2019a été enregistré. Rejouez l\u2019opération.",
+      "L\u2019écriture a été interrompue par un accès concurrent ; rien n\u2019a été enregistré. Réessayez.",
     );
     expect(say({ code: "WRITE_INTERRUPTED" }, "en")).toBe(
-      "The write was interrupted by a concurrent access; nothing was saved. Try the operation again.",
+      "The write was interrupted by a concurrent access; nothing was saved. Try again.",
     );
   });
 
