@@ -50,8 +50,6 @@ revision 102 with its trials of the wiring resumed (``mockamendment``).
 No address and no label of a real project is here: the labels are the witness's, fictitious.
 """
 
-from __future__ import annotations
-
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
