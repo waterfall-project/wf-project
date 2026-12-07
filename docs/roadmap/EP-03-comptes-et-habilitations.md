@@ -1441,6 +1441,11 @@ cessent d'être attribuables.
 - écart : `WF-IHM-0130-A` — « Le plan de charge d’un projet exporté est une image PNG qui porte le nom du projet, la révision et la date de calcul ; le plan de charge agrégé exporté porte le périmètre et la date de calcul. » : le plan de charge arrive en EP-07 ; l'export, en EP-11.
 - écart : `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses jours ; elle se filtre sur ses autres colonnes. » : la table des calendriers arrive en
   EP-05 ; le retrait des filtres sur les heures, avec #1047, en EP-15.
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686).
 
 **Notes de réalisation.** Un compte local est créé dans Waterfall et dans le fournisseur
 d'identité, par son API d'administration (WF-ADM-0070, dernière phrase du corps), dont le
@@ -1479,8 +1484,15 @@ qu'elle se soit connectée.
 - `WF-ADM-0070-A` — « Un compte anonymisé dont la personne figure encore dans l’annuaire reste anonymisé après synchronisation, et aucun compte n’est créé à son nom. »
 - `WF-ADM-0070-A` — « Une personne ajoutée à l’annuaire a un compte dans Waterfall au terme de la périodicité choisie, sans intervention. » : la périodicité est celle de la
   tâche planifiée de lecture, quotidienne par défaut ;
-- écart : `WF-ADM-0070-A` — « Un compte que l’annuaire désactive est désactivé à la synchronisation
-  suivante. » : ajouté par la spécification 1.0.7 (#3358) ; #3986 l'éprouve.
+- écart : `WF-ADM-0070-A` — « Un compte que le fournisseur d'identité tient pour désactivé — parce
+  que l'annuaire le désactive (Active Directory), ou que sa console le désactive quand la fédération
+  n'est pas en lecture seule — est désactivé à la synchronisation suivante. » : ajouté par la
+  spécification 1.0.7 (#3358) ; #3986 l'éprouve.
+- écart : `WF-ADM-0070-A` — « Avec un annuaire qui ne porte pas l'état d'un compte, la personne est
+  retirée du filtre de la fédération, et son compte désactivé comme celui d'une personne
+  retirée. » : ajouté par la spécification 1.0.13 (#5431) ; aucun code ne change : la lecture suit
+  l'état que rend le fournisseur d'identité, et le guide d'exploitation dit cette voie (EP-29,
+  US-3570).
 - écart : `WF-ARC-0090-A` — « Le marquage d’une révision de dix mille objets n’immobilise aucune requête au-delà de la création de la tâche, et l’utilisateur en voit l’aboutissement. » : le marquage arrive en EP-04 ; ici, la lecture
   des comptes ne tient aucune requête au-delà de la création de la tâche, et l'utilisateur en
   voit l'aboutissement.
@@ -1589,6 +1601,9 @@ contourner un refus en appelant l'API.
 - écart : `WF-ADM-0110-A` — « Une adresse d’objet inexistant et une adresse d’objet non consultable mènent au même écran. » : constaté ici pour un rôle ; pour un compte, par
   US-0360 avec `getUser` ; les objets d'un projet arrivent en EP-04.
 - `WF-ADM-0110-A` — « Un utilisateur connaît la liste de ses permissions effectives, et elle change immédiatement lorsqu'un de ses rôles est modifié. »
+- écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
+  télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
+  réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
 - propre à l'US : une opération demandée sans sa permission est refusée par l'API, quel que
   soit ce que le front présente, et le refus nomme la permission manquante.
 

@@ -841,6 +841,9 @@ toucher à la principale, en préparer plusieurs à la fois, et abandonner celle
   (`structure_id`) est écrite ;
 - `WF-INTF-0100-A` — « Un fichier qui recopie une ligne avec sa lignée voit les deux lignes
   rejetées, et la ligne existante inchangée. » : tenu par EP-07, non touché ici ;
+- écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
+  heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
+  EP-35 le réalise (US-4040) ;
 - propre à l'US : `createCostStructure`, sous la commande `create_structure` de la révision, ouvre
   un différentiel, copie de la structure principale, date de début de planning comprise : à sa
   création chacun de ses nœuds est celui de la principale, par sa lignée, et se lit `unchanged`
@@ -986,12 +989,13 @@ ni ce qui a été réestimé, ni ce qui a été fait.
   lignes ajoutées ou retirées, de celles des tâches démarrées que la fusion termine et de celles
   dont l'année de consommation change ; une ligne dont seul le budgété change n'a aucun écart de
   réestimé ;
-- écart : `WF-REV-0080-A` — « Entre deux révisions d’années de référence différentes, les montants
-  réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu’à la
+- écart : `WF-REV-0080-A` — « Entre deux révisions d'années de référence différentes, les montants
+  réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu'à la
   nouvelle année de référence (WF-REV-0060) ; une ligne de débours, dont le débours unitaire est
-  projeté de même, n’y présente aucun écart de montant réestimé ; les tâches et les montants
-  budgétés restent ceux du différentiel. » : réécrit par la spécification 1.0.7 (#3366) ; une ligne
-  de débours ne présente plus d'écart, son débours étant projeté ; #3983 l'éprouve ;
+  projeté de même et arrondi au centime, n'y présente aucun écart de montant réestimé au-delà de cet
+  arrondi ; les tâches et les montants budgétés restent ceux du différentiel. » : réécrit par la
+  spécification 1.0.7 (#3366) ; une ligne de débours ne présente plus d'écart, son débours étant
+  projeté ; #3983 l'éprouve ;
 - `WF-REV-0080-A` — « Une tâche déplacée sous une autre récapitulative est présentée modifiée. » :
   tenu par EP-07 et EP-27, non touché ici ;
 - `WF-REV-0080-A` — « La révision en cours se compare à la révision marquée dont elle est issue :
@@ -1041,10 +1045,10 @@ ni ce qui a été réestimé, ni ce qui a été fait.
   structure principale tout ce que la fusion du premier y a apporté. » : la fusion du second, mis à
   jour dans la révision suivante, laisse dans la structure principale tout ce que la fusion du
   premier y a apporté ;
-- `WF-REV-0050-A` — « La fusion d'un différentiel en retard est refusée et nomme la condition ; mis
-  à jour, il se fusionne. » : `getStructureMergeReport` et `mergeCostStructure` d'un différentiel en
-  retard sont refusés par 409 `STATE_FORBIDS_OPERATION`, la condition nouvelle que le contrat
-  ajoute, nommée après les autres ; sur un différentiel à jour, le compte rendu est celui
+- `WF-REV-0050-A` — « La fusion d'un différentiel à actualiser est refusée et nomme la condition ;
+  mis à jour, il se fusionne. » : `getStructureMergeReport` et `mergeCostStructure` d'un
+  différentiel en retard sont refusés par 409 `STATE_FORBIDS_OPERATION`, la condition nouvelle que
+  le contrat ajoute, nommée après les autres ; sur un différentiel à jour, le compte rendu est celui
   d'US-2560/L1, inchangé ; une écriture de la structure principale entre le compte rendu et la
   confirmation est un 412, et rien n'est fusionné (US-3050) ;
 - `WF-REV-0050-A` — « Une ligne réestimée à dix heures, dont le différentiel change le rôle pour un
@@ -1102,7 +1106,7 @@ projet a reçu entre-temps.
   marquée postérieure tant qu'il n'est pas survenu. » : tenu par US-2570, non touché ici ; un devis
   propre n'a ni base ni mise à jour (EP-30) ;
 - `WF-REV-0110-A` — « Après l'ajout d'une tâche à la structure principale, la grille d'un
-  différentiel ouvert auparavant ne la présente pas retirée, et le dit en retard. » : `listNodes`
+  différentiel ouvert auparavant ne la présente pas retirée, et le dit à actualiser. » : `listNodes`
   d'un différentiel le compare à sa base, et `CostStructure` le dit en retard dès qu'une écriture
   avance le compteur de la structure principale ;
 - `WF-REV-0110-A` — « Un différentiel créé dans une révision, repris par la suivante puis mis à
@@ -1110,7 +1114,7 @@ projet a reçu entre-temps.
   la copie d'une révision marquée reprend avec le différentiel sa base et son état ;
   `rebaseCostStructure` y reporte ce que la structure principale a reçu, que le différentiel lit
   ensuite `unchanged` ;
-- `WF-REV-0110-A` — « Après la mise à jour, le différentiel n'est plus en retard, et ce qu'il
+- `WF-REV-0110-A` — « Après la mise à jour, le différentiel n'est plus à actualiser, et ce qu'il
   désignait est inchangé. » : le différentiel est à jour, les nœuds qu'il désignait se lisent comme
   avant, sous leur identifiant, et la structure principale n'est pas écrite ;
 - `WF-REV-0110-A` — « Une valeur changée à la fois dans le différentiel et dans la structure
@@ -1382,7 +1386,7 @@ font peser sur le projet se lise là où il se lirait s'ils survenaient.
 - `WF-PRJ-0040-A` — « Dans la révision en cours, les lignes de main-d’œuvre et hors main-d’œuvre dont l’année de consommation suit l’année de référence sont rechiffrées, les autres non. » :
   le rechiffrage des lignes de main-d'œuvre et hors main-d'œuvre est tenu par
   EP-07, non touché ici ;
-- écart : `WF-PRJ-0040-A` — « Le devis propre d’un risque n’est pas rechiffré : la modification le met en retard, comme une réestimation (WF-RIS-0070), et sa mise à jour le rechiffre. » :
+- écart : `WF-PRJ-0040-A` — « Le devis propre d'un risque n'est pas rechiffré : la modification le rend à actualiser, comme une réestimation (WF-RIS-0070), et sa mise à jour le rechiffre. » :
   ajouté par la spécification 1.0.11 (#5083), à la place de « une ligne de provision ne
   change que par son devis propre » ; EP-30 le réalise (US-3090/L4) ;
 - `WF-PRJ-0050-A` — « Un projet se chiffre sans aucun sous-projet. » : tenu par EP-04, non touché

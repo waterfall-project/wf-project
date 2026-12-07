@@ -1644,6 +1644,9 @@ périodique avec l'outil que mes interlocuteurs connaissent.
   `unchanged_count` égal à `read_count`, les lignes relues identiques ; un export de la révision en
   cours ou d'une révision marquée, de la structure principale par défaut, sur un projet terminal
   aussi ;
+- écart : `WF-INTF-0130-A` — « Le reste à engager exporté d'un projet de l'activité A porte, à sa
+  synthèse, le code et le libellé de l'activité A ; celui d'un projet sans activité ne porte aucune
+  ligne d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190) ;
 - `WF-INTF-0070-A` — « Un fichier conforme à chacun des formats de ANNEXE B: Formats d’échanges
   Excel est accepté. » : le format « Reste à engager », ici ; le devis, constaté par EP-07 ; les
   coûts réels, par US-1610 ;
