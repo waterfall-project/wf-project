@@ -224,6 +224,22 @@ attend US-3980b) :
 - l'essai de Ctrl+C sans sélection sur le Safari réel (la copie tient à `beforecopy`, sans
   repli) : #5781, à la recette des navigateurs d'EP-41 ; ne bloque pas l'EPIC.
 
+Relevé du pilote du 2026-12-07, tranché par l'auteur le même jour (deux lots ajoutés) :
+
+- la découpe — `core/planning/interface/__init__.py` (991 lignes) et
+  `core/planning/interface/paste.py` (974) touchent la limite de 1 000 de `make sources`, et
+  US-3990/L1, US-3980/L2 et US-4010/L1 y écrivent encore : US-3990/L1b #5874 les découpe, sans
+  retirer un nom de l'interface ni changer un comportement, avant la fusion d'US-3990/L1 ;
+- #5818 — une ligne de provision du devis recollée inchangée serait refusée (lu au code, non
+  reproduit) : la règle de #5750 s'y étend, une cellule inchangée sautée, une cellule qui change
+  refusée comme aujourd'hui ; le test d'abord. US-3980/L2 #5875 ;
+- #5819 — un bloc dont les cellules de tâche sont toutes sautées demandait encore
+  `planning.write` : un contributeur qui n'écrit que le devis recevait un 403 en recollant ses
+  lignes. Les permissions se lisent sur les cellules qui restent après le saut. US-3980/L2 ;
+- #5824 — les fichiers d'EP-07 et d'EP-09 gardent la décision #2805 (`remaining.write` au
+  collage de l'avancement) : une ligne de renvoi dans chacun, sur `main` ;
+- #5847 — le commentaire d'en-tête de `paste.ts` sur le repli : US-3990/L2 #5582.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
@@ -612,8 +628,9 @@ ce que la grille présente, et de savoir ce que je pourrai recoller, et dans que
   dates comme des dates.
 - Recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne changent
   aucune valeur et ne refusent aucune ligne, un jalon et une tâche manuelle qui finit en cours de
-  journée compris (#5756, #5764) ; les colonnes calculées sont ignorées et nommées (US-3950,
-  US-3960). Collées en insérant comme un texte, les dates d'une tâche automatique sont ignorées et
+  journée compris (#5756, #5764), une ligne de provision du devis aussi (#5818) ; un bloc qui
+  n'écrit aucune colonne propre d'une tâche ne demande pas `planning.write` (#5819) ; les colonnes
+  calculées sont ignorées et nommées (US-3950, US-3960). Collées en insérant comme un texte, les dates d'une tâche automatique sont ignorées et
   dites à l'aperçu (#5754).
 - Sans ligne sélectionnée, Ctrl+C copie la valeur de la cellule active, seule et sans en-tête,
   comme MS Project ; « Copier » au menu d'une ligne non sélectionnée copie cette ligne. Pendant une
