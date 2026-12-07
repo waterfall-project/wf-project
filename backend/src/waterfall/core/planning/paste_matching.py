@@ -24,40 +24,52 @@ the dates of actual start and completion — is set aside and named (``not_carri
 written nowhere and refusing no row (US-3950/L2); a column computed for every row — the physical
 progress, the total float, the critical path, the amounts and the year of consumption of a line —
 as well (``computed``), as with headers (#5755): a cell copied alone by Ctrl+C, or a block of a
-spreadsheet, refuses no row for it. A paste of copied rows, or in inserting in the
-remaining to commit, is refused (422 ``VALIDATION_FAILED``, ``FIELD_NOT_ACCEPTED`` on ``/source``
-or ``/mode``) until US-3990 and US-4010 serve them.
+spreadsheet, refuses no row for it. A paste in inserting in the remaining to commit is refused (422
+``VALIDATION_FAILED``, ``FIELD_NOT_ACCEPTED`` on ``/mode``) until US-4010 serves it. Rows copied
+from a grid are pasted whole in inserting (``duplicating``, US-3990), and as a block of a
+spreadsheet in replacing, by their text.
 
 The plan keeps what its grid showed in its JSON (``told``, EP-31, decision 10). A plan lives an
 hour: one kept before the contract 1.2.0, without those keys, is refused at its confirmation as a
-plan past its hour, without conversion (``refuse_untold``, #5614).
+plan past its hour, without conversion (``refuse_untold``, #5614); one judged on another version of
+its structure, or confirmed at another, is stale (``refuse_stale``, 412).
 
-Declared by US-3950/L1; the columns shown by US-3950/L2; the headers by US-3970/L1.
+Declared by US-3950/L1; the columns shown by US-3950/L2; the headers by US-3970/L1; the rows copied
+and the stale plan by US-3990/L1.
 """
 
 import re
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
+from uuid import UUID
 
 from waterfall.core.planning.cell_reading import SPACES, Unread, read_date, read_decimal
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.facets import facets
-from waterfall.core.planning.interface.paste_shown import MatchedColumn, PasteMatching
+from waterfall.core.planning.interface.paste_shown import CopiedRows, MatchedColumn, PasteMatching
 from waterfall.core.planning.paste_columns import COMPUTED_COLUMNS
 from waterfall.core.planning.tree import LINE
 from waterfall.platform.errors import (
     NOT_FOUND,
+    STALE_LOCK_VERSION,
     VALIDATION_FAILED,
     FieldError,
     NotFoundError,
+    PreconditionFailedError,
     UnprocessableError,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
 
-    from waterfall.core.history.interface import JsonValue, NodeColumn
+    from waterfall.core.history.interface import JsonValue, KeptPlan, NodeColumn
     from waterfall.core.planning.interface.facets import ExportHeader
-    from waterfall.core.planning.interface.paste_shown import IgnoredColumn, PasteShown
+    from waterfall.core.planning.interface.paste_shown import (
+        IgnoredColumn,
+        PasteConfirmation,
+        PasteRefusal,
+        PasteShown,
+    )
+    from waterfall.core.planning.writing import Writer
 
 PASTE_TOO_WIDE = "PASTE_TOO_WIDE"
 # The columns no write of a paste carries: the Kanban writes the dates of start and completion,
@@ -84,15 +96,10 @@ _SPACE = re.compile(f"[{re.escape(SPACES)}]")
 
 
 def refuse_unserved(shown: PasteShown) -> None:
-    """Refuse a paste of rows copied, or in inserting in the remaining, until their lots (422)."""
-    pointers: list[str] = []
+    """Refuse a paste in inserting in the remaining to commit until US-4010 serves it (422)."""
     if shown.mode == "insert" and shown.grid == "remaining":
-        pointers.append("/mode")
-    if shown.source is not None:
-        pointers.append("/source")
-    if pointers:
-        faults = tuple(FieldError(pointer, FIELD_NOT_ACCEPTED) for pointer in pointers)
-        raise UnprocessableError(VALIDATION_FAILED, fields=faults)
+        fault = FieldError("/mode", FIELD_NOT_ACCEPTED)
+        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
 
 
 def header_key(text: str) -> str:
@@ -292,3 +299,35 @@ def kept_shown(kept: JsonValue) -> tuple[str, str, str]:
     """Give the mode, the grid and the language of a plan kept (``PastePreview``)."""
     held = cast("dict[str, str]", kept)
     return held["mode"], held["grid"], held["language"]
+
+
+def kept_source(kept: JsonValue) -> CopiedRows | None:
+    """Give the rows copied from a grid a plan kept, none for a block of a spreadsheet."""
+    held = cast("dict[str, dict[str, Any] | None]", kept)
+    source = held["source"]
+    if source is None:
+        return None
+    nodes = tuple(UUID(each) for each in source["node_ids"])
+    return CopiedRows(UUID(source["revision_id"]), UUID(source["structure_id"]), nodes)
+
+
+def refuse_stale(current: int, kept: KeptPlan, confirmation: PasteConfirmation) -> None:
+    """Refuse a plan judged on another version of the structure, or confirmed at another (412)."""
+    if current != kept.plan.structure_lock_version or current != confirmation.lock_version:
+        raise PreconditionFailedError(STALE_LOCK_VERSION, {"expected_lock_version": current})
+
+
+def author_of(writer: Writer) -> UUID:
+    """Give the account that pastes: a paste is kept for its account, never for the platform."""
+    if writer.act.author is None:
+        msg = "a paste is the act of an account"
+        raise RuntimeError(msg)
+    return writer.act.author
+
+
+def encoded_refusals(refusals: Iterable[PasteRefusal]) -> list[JsonValue]:
+    """Give the refusals of a preview as the plan keeps them in its JSON, in their order."""
+    return [
+        {"row": each.row, "column": each.column, "code": each.code, "params": dict(each.params)}
+        for each in refusals
+    ]

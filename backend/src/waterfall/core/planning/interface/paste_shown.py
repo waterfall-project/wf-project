@@ -9,18 +9,24 @@ whether a first row was read as headers, which column of the grid each column of
 and what a copy leaves behind (``PastePlan``); it keeps them in its JSON, with the mode, the grid,
 the language and the copy, without a table of its own (EP-31, decision 10).
 
-The planning reads and keeps them by its private ``paste_matching``.
+The planning reads and keeps them by its private ``paste_matching``. What the plan will write and
+refuse (``PastePlanned``, ``PasteRefusal``), its confirmation and what it wrote
+(``PasteConfirmation``, ``PasteApplied``) are those of a block and of rows copied alike
+(``interface.paste``, ``duplicating``).
 
-Declared by US-3950/L1.
+Declared by US-3950/L1; the plan, its confirmation and what it wrote moved out of ``paste`` by
+US-3990/L1.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from uuid import UUID
 
     from waterfall.core.history.interface import NodeColumn
+    from waterfall.core.planning.writing import NodesWritten
 
 # The modes of a paste, and the grids that paste (``PasteMode``, ``PasteGrid``).
 type PasteMode = Literal["replace", "insert"]
@@ -98,3 +104,49 @@ class PasteMatching:
     columns: tuple[MatchedColumn, ...]
     dropped_links: int = 0
     dropped_provisions: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PasteRefusal:
+    """The refusal of a cell of the block, or of its whole row (``column`` none), and its reason."""
+
+    row: int
+    column: NodeColumn | None
+    code: str
+    params: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class PastePlanned:
+    """What a paste will write and refuse (``PastePlan``): the plan kept under ``paste_id``.
+
+    ``accepted`` counts the rows the paste writes: a row whose cells all say what its node holds
+    is neither counted nor refused (US-3980); ``created`` counts the rows accepted that create a
+    node, counted in ``accepted`` too — for rows copied from a grid, every node the copy creates,
+    subordinates and lines included (US-3990); ``matching`` tells its headers, its columns and what
+    a copy leaves (#5586); ``ignored_dates`` counts the rows accepted in inserting whose dates are
+    ignored, their task created automatic (#5754).
+    """
+
+    paste_id: UUID
+    accepted: int
+    created: int
+    rejected: tuple[PasteRefusal, ...]
+    matching: PasteMatching
+    ignored_dates: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PasteConfirmation:
+    """The confirmation of a plan, at the counter of the structure its sender read."""
+
+    paste_id: UUID
+    lock_version: int
+
+
+@dataclass(frozen=True, slots=True)
+class PasteApplied:
+    """What a confirmation wrote (``NodesWritten``) and the refusals it repeats or adds."""
+
+    written: NodesWritten
+    rejected: tuple[PasteRefusal, ...]

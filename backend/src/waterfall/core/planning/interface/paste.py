@@ -14,11 +14,11 @@ their order on the screen, never one the grid hides, nor in the order of ``NodeC
 ``paste_matching``). In replacing, each row writes the node of the rows shown at the same distance
 from the active row, in the order shown (``PasteShown.rows``), never a node the grid does not show —
 folded, set aside by a search or a filter, and, under ``planning``, of another kind than the task
-(the estimate shows tasks and lines) (#3339). An empty cell writes nothing,
-and a column computed for every row, or that no write of a paste carries — the dates of start and
-completion, which only the Kanban writes, and the predecessors, which ``setPredecessors`` writes —,
-is set aside and named, refusing no row, with headers or without (#5755). In replacing, a cell that
-says what its node holds, to the precision the grid shows, is skipped (US-3980, #5764). A cell is
+(the estimate shows tasks and lines) (#3339). An empty cell writes nothing, and a column computed
+for every row, or that no write of a paste carries — the dates of start and completion, which only
+the Kanban writes, and the predecessors, which ``setPredecessors`` writes —, is set aside and named,
+refusing no row, with headers or without (#5755). In replacing, a cell that says what its node
+holds, to the precision the grid shows, is skipped (US-3980, #5764). A cell is
 refused by its reason, named by its row and its column: a value computed for its row
 (``COMPUTED_VALUE``), a column its node does not bear (``FIELD_NOT_ACCEPTED``), a value that is no
 number, no date, no mode, no element of the work breakdown, and what the entry of a cell refuses (a
@@ -72,12 +72,14 @@ the days not carried: none of them is written, and the block never asks for ``re
 
 The plan keeps what the grid showed in its JSON and tells the columns the block fills
 (``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). A paste
-of copied rows, or in inserting in the remaining to commit, is refused until its lot
-(``paste_matching``).
+in inserting in the remaining to commit is refused until its lot (``paste_matching``). Rows copied
+from a grid (``PasteShown.source``) are pasted whole in inserting, the nodes copied and not their
+text, their plan kept and confirmed by ``paste_copying`` (WF-IHM-0180, US-3990); in replacing,
+they are a block of a spreadsheet, their text pasted by their columns.
 
 Declared by US-1380/L1; filled by US-1450/L2, L5; the lines by US-1560/L1; the permission of the
 columns of a task by US-1570/L7; what the grid shows by US-3950/L1, L2; the headers and the
-insertion by US-3970/L1.
+insertion by US-3970/L1; the rows copied by US-3990/L1.
 """
 
 from typing import TYPE_CHECKING, Any, cast
@@ -86,6 +88,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from waterfall.core.history.interface import PlanToKeep, drop_plan, keep_plan, read_plan
+from waterfall.core.planning.duplicating import PASTE_TARGET_REMOVED
 from waterfall.core.planning.interface.nodes import (
     Ground,
     read_defaults,
@@ -93,17 +96,17 @@ from waterfall.core.planning.interface.nodes import (
 )
 from waterfall.core.planning.interface.paste_judging import (
     PASTE_ROW_NOT_SHOWN,
-    PASTE_TARGET_REMOVED,
     Anchor,
     Board,
-    PasteApplied,
     PasteBlock,
-    PasteConfirmation,
-    PastePlanned,
-    PasteRefusal,
     last_task,
     ordered,
     settled,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PasteApplied,
+    PastePlanned,
+    PasteRefusal,
 )
 from waterfall.core.planning.paste_cells import (
     items_by_label,
@@ -113,12 +116,17 @@ from waterfall.core.planning.paste_columns import (
     own_columns,
     refuse_written,
 )
+from waterfall.core.planning.paste_copying import apply_copy, preview_copy
 from waterfall.core.planning.paste_matching import (
     aliases,
+    author_of,
     data_rows,
+    encoded_refusals,
     kept_columns,
     kept_shown,
+    kept_source,
     matched,
+    refuse_stale,
     refuse_unserved,
     refuse_untold,
     told,
@@ -137,9 +145,7 @@ from waterfall.core.planning.tree import LINE, TASK, Tree, read_tree
 from waterfall.core.planning.writing import NodesWritten, facts_of, judge_revision, writing
 from waterfall.platform.errors import (
     NOT_FOUND,
-    STALE_LOCK_VERSION,
     NotFoundError,
-    PreconditionFailedError,
 )
 from waterfall.platform.identifiers import new_id
 
@@ -148,8 +154,8 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.history.interface import JsonValue, KeptPlan, NodeColumn
-    from waterfall.core.planning.interface.paste_shown import PasteMatching
+    from waterfall.core.history.interface import JsonValue, NodeColumn
+    from waterfall.core.planning.interface.paste_shown import PasteConfirmation, PasteMatching
     from waterfall.core.planning.writing import Place, Writer
     from waterfall.core.revisions.interface import StructureFacts
 
@@ -160,14 +166,6 @@ class _NothingToWriteError(Exception):
     def __init__(self, refusals: list[PasteRefusal]) -> None:
         super().__init__()
         self.refusals = refusals
-
-
-def _author(writer: Writer) -> UUID:
-    """Give the account that pastes: a paste is kept for its account, never for the platform."""
-    if writer.act.author is None:
-        msg = "a paste is the act of an account"
-        raise RuntimeError(msg)
-    return writer.act.author
 
 
 def _encoded(
@@ -185,10 +183,7 @@ def _encoded(
             }
             for each in rows
         ],
-        "rejected": [
-            {"row": each.row, "column": each.column, "code": each.code, "params": dict(each.params)}
-            for each in rejected
-        ],
+        "rejected": encoded_refusals(rejected),
     }
 
 
@@ -328,18 +323,18 @@ def preview_paste(
 ) -> PastePlanned:
     """Judge a block of cells, and keep its plan (``previewPaste``).
 
-    Refused first with rows copied, or in inserting in the remaining to commit (422
-    ``FIELD_NOT_ACCEPTED`` on ``/source``, ``/mode``), then if the structure, the target node or a
-    row shown is unknown (404), the column is none of the columns shown or of those of the node —
-    of what the block creates, in inserting — (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or
-    a block without headers is wider than the columns shown from the targeted one (422
-    ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then. The plan keeps what the grid showed
-    and the columns the block fills, by its headers or from the active cell (``matched``, ``told``).
-    The counter of the structure is read before its tree: a write between the two makes the plan
-    stale, never the counter newer than the tree it judged. Each row is judged on the tree the rows
-    accepted before it leave — written on a copy, never in the session —, as the confirmation
-    judges it. In replacing, a row past the rows shown creates a node at the end of the structure,
-    or is refused under a partial reading; in inserting, every row creates a node below the active
+    Refused first in inserting in the remaining to commit (422 ``FIELD_NOT_ACCEPTED`` on
+    ``/mode``), then if the structure, the target node or a row shown is unknown (404), the column
+    is none of the columns shown or of those of the node — of what the block creates, in
+    inserting — (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or a block without headers is
+    wider than the columns shown from the targeted one (422 ``PASTE_TOO_WIDE``, ``max_columns``);
+    nothing is kept then. The plan keeps what the grid showed and the columns the block fills, by
+    its headers or from the active cell (``matched``, ``told``). The counter of the structure is
+    read before its tree: a write between the two makes the plan stale, never the counter newer than
+    the tree it judged. Each row is judged on the tree the rows accepted before it leave — written
+    on a copy, never in the session —, as the confirmation judges it. In replacing, a row past the
+    rows shown creates a node at the end of the structure, or is refused under a partial reading; in
+    inserting, every row creates a node below the active
     row (``_placed``, ``_anchored``), by the rules and refusals of ``createNode``. A block that
     writes the columns of a task is refused first to whoever does not hold ``permissions``
     ``planning.write`` (403, #2775).
@@ -351,6 +346,8 @@ def preview_paste(
     never writes it: the row shown after it takes its place (#1278).
     """
     refuse_unserved(block.shown)
+    if block.shown.mode == "insert" and block.shown.source is not None:
+        return preview_copy(session, place, block, writer, permissions)
     facts = facts_of(session, place, lock=False)
     if block.target_node_id in block.removed:
         return _refused_whole(session, place, block, facts, (writer, permissions))
@@ -391,7 +388,7 @@ def preview_paste(
         project_id=place.project_id,
         revision_id=facts.revision_id,
         structure_id=place.structure_id,
-        user_account_id=_author(writer),
+        user_account_id=author_of(writer),
         target_node_id=block.target_node_id,
         target_column=block.target_column,
         rows=_encoded(accepted, rejected, told(block.shown, matching)),
@@ -447,7 +444,7 @@ def _refused_whole(
         project_id=place.project_id,
         revision_id=facts.revision_id,
         structure_id=place.structure_id,
-        user_account_id=_author(writer),
+        user_account_id=author_of(writer),
         target_node_id=block.target_node_id,
         target_column=block.target_column,
         rows=_encoded([], [refusal], told(block.shown, matching)),
@@ -455,12 +452,6 @@ def _refused_whole(
     )
     kept = keep_plan(session, plan, writer.act.at)
     return PastePlanned(kept.plan_id, 0, 0, (refusal,), matching)
-
-
-def _stale(current: int, kept: KeptPlan, confirmation: PasteConfirmation) -> None:
-    """Refuse a plan judged on another version of the structure, or confirmed at another (412)."""
-    if current != kept.plan.structure_lock_version or current != confirmation.lock_version:
-        raise PreconditionFailedError(STALE_LOCK_VERSION, {"expected_lock_version": current})
 
 
 def _rejudged(
@@ -513,19 +504,22 @@ def apply_paste(
     facts = facts_of(session, place, lock=False)
     judge_revision(session, place.project_id, place.revision_id)
     kept = read_plan(
-        session, confirmation.paste_id, place.structure_id, _author(writer), writer.act.at
+        session, confirmation.paste_id, place.structure_id, author_of(writer), writer.act.at
     )
     if kept is None:
         raise NotFoundError(NOT_FOUND)
     refuse_untold(kept.plan.rows)
+    if kept_shown(kept.plan.rows)[0] == "insert" and kept_source(kept.plan.rows) is not None:
+        held = (confirmation, kept, facts.lock_version)
+        return apply_copy(session, place, held, writer, permissions)
     rows, refused = _decoded(kept.plan.rows)
     columns = kept_columns(kept.plan.rows)
     mode, grid, language = kept_shown(kept.plan.rows)
-    _stale(facts.lock_version, kept, confirmation)
+    refuse_stale(facts.lock_version, kept, confirmation)
     result: NodesWritten | None = None
     try:
         with writing(session, place, writer, ("paste", ())) as write:
-            _stale(write.facts.lock_version, kept, confirmation)
+            refuse_stale(write.facts.lock_version, kept, confirmation)
             anchor = _anchored(write.tree, kept.plan.target_node_id, (mode, grid))
             _refuse_task_columns(write.tree, anchor.kind, rows, permissions)
             ground = Ground(session, place.project_id, write.tree, write.facts.is_main)

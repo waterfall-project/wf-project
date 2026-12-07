@@ -31,6 +31,7 @@ from waterfall.core.planning.interface.nodes import (
     judge_creation,
     traced_creation,
 )
+from waterfall.core.planning.interface.paste_shown import PasteRefusal
 from waterfall.core.planning.paste_cells import (
     DATES,
     CellFault,
@@ -61,13 +62,12 @@ if TYPE_CHECKING:
     from waterfall.core.history.interface import NodeColumn
     from waterfall.core.planning.interface.facets import CellsJudged
     from waterfall.core.planning.interface.lines import LineJudged
-    from waterfall.core.planning.interface.paste_shown import PasteMatching, PasteShown
-    from waterfall.core.planning.writing import NodesWritten, Place
+    from waterfall.core.planning.interface.paste_shown import PasteShown
+    from waterfall.core.planning.writing import Place
     from waterfall.core.projects.interface import WorkBreakdownItem
     from waterfall.platform.audit import Act
 
 FIELD_NOT_ACCEPTED = "FIELD_NOT_ACCEPTED"
-PASTE_TARGET_REMOVED = "PASTE_TARGET_REMOVED"
 PASTE_ROW_NOT_SHOWN = "PASTE_ROW_NOT_SHOWN"
 # The column that holds the property of the entry a pointer of a refusal designates.
 COLUMN_OF: dict[str, NodeColumn] = {
@@ -97,51 +97,6 @@ class PasteBlock:
     removed: Collection[UUID] = ()
 
 
-@dataclass(frozen=True, slots=True)
-class PasteRefusal:
-    """The refusal of a cell of the block, or of its whole row (``column`` none), and its reason."""
-
-    row: int
-    column: NodeColumn | None
-    code: str
-    params: Mapping[str, Any]
-
-
-@dataclass(frozen=True, slots=True)
-class PastePlanned:
-    """What a paste will write and refuse (``PastePlan``): the plan kept under ``paste_id``.
-
-    ``accepted`` counts the rows the paste writes: a row whose cells all say what its node holds
-    is neither counted nor refused (US-3980); ``created`` counts the rows accepted that create a
-    task, counted in ``accepted`` too; ``matching`` tells its headers, its columns and what a copy
-    leaves (#5586); ``ignored_dates`` counts the rows accepted in inserting whose dates are ignored,
-    their task created automatic (#5754).
-    """
-
-    paste_id: UUID
-    accepted: int
-    created: int
-    rejected: tuple[PasteRefusal, ...]
-    matching: PasteMatching
-    ignored_dates: int = 0
-
-
-@dataclass(frozen=True, slots=True)
-class PasteConfirmation:
-    """The confirmation of a plan, at the counter of the structure its sender read."""
-
-    paste_id: UUID
-    lock_version: int
-
-
-@dataclass(frozen=True, slots=True)
-class PasteApplied:
-    """What a confirmation wrote (``NodesWritten``) and the refusals it repeats or adds."""
-
-    written: NodesWritten
-    rejected: tuple[PasteRefusal, ...]
-
-
 @dataclass(slots=True)
 class Board:
     """What the rows of a block are judged on, one after the other.
@@ -166,7 +121,7 @@ class Board:
     language: str
     aliases: Mapping[str, NodeColumn]
     lines: dict[UUID, dict[UUID, object]] = field(default_factory=dict[UUID, dict[UUID, object]])
-    cache: dict[str, Any] = field(default_factory=dict[str, Any])
+    cache: dict[str, object] = field(default_factory=dict[str, object])
 
 
 @dataclass(slots=True)

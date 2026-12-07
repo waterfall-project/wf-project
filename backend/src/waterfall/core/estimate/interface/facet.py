@@ -17,7 +17,9 @@ a reading that writes nothing read once as rows, their figures and their facets 
 US-2220/L1), and what the lines of each task count, read grouped, for a reading of the tasks alone
 (``line_tallies``, ``tallying``; US-2280/L1), which of them are of a provision (``line_provisions``;
 US-1680), and the fields of a line whose write can move no date
-nor change an amount (``LINE_INERT``; US-2250).
+nor change an amount (``LINE_INERT``; US-2250), and the lines a paste copies from a grid of the
+project, judged then created as ``createNode`` creates them (``duplicate_lines``, ``duplicating``;
+US-3990/L1).
 
 The copy of a line keeps its figures and its amounts, and takes for its budgeted amount that of the
 line of the same lineage in the reference revision, nought without one; null on a project without a
@@ -35,6 +37,7 @@ from sqlalchemy import delete, inspect, select
 from waterfall.core.cost_settings.interface import share_natures
 from waterfall.core.estimate.copying import copy_lines
 from waterfall.core.estimate.costing import judge_working_hours
+from waterfall.core.estimate.duplicating import duplicate_lines
 from waterfall.core.estimate.pasting import export_headers, judge_line_cell, write_line_cell
 from waterfall.core.estimate.pricing import Amount, dependencies_of
 from waterfall.core.estimate.reading import (
@@ -286,5 +289,6 @@ LINE_FACET = FacetHooks(
     columns=line_columns,
     tally=line_tallies,
     provisions=line_provisions,
+    duplicate=duplicate_lines,
     inert=LINE_INERT,
 )
