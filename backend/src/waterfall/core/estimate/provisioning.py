@@ -6,9 +6,9 @@ A line of the main structure, of the category of provision the risk designates a
 subproject it designates, if one, whose figures are its provision: one unit at that amount, which
 is its base amount and its re-estimated amount, never projected, without a payment delay
 (WF-RIS-0010, WF-DEV-0020, WF-DEV-0030; #733). Its year of consumption is the year of the heaviest
-share of its task, as for any line; its budgeted amount is nought on a project that has a reference
-— the risk declared since bears none in it —, null otherwise, read as the re-estimated one
-(WF-DEV-0020). Its label names its risk.
+share of its task, and refused outside 2000-2100 (``refuse_year``, #5849); its budgeted amount is
+nought on a project that has a reference — the risk declared since bears none in it —, null
+otherwise, read as the re-estimated one (WF-DEV-0020). Its label names its risk.
 
 The risks ask for it at the declaration (``ProvisionEntry``, by ``create_borne_line`` of the
 planning, whose facet hook ``create_line`` addresses here), and write its amount again each time
@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import case, select, update
 
 from waterfall.core.estimate.costing import basis_of, priced
+from waterfall.core.estimate.entries import refuse_year
 from waterfall.core.estimate.pricing import CENT
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.revisions.interface import (
@@ -72,6 +73,7 @@ def create_provision(creation: FacetCreation, entry: ProvisionEntry) -> None:
     session, project_id, act = creation.session, creation.project_id, creation.act
     basis = basis_of(session, project_id, creation.revision_id)
     year = priced(entry.amount, creation.bearer, basis, None).consumption_year
+    refuse_year(year, project_id, creation.bearer)
     session.add(
         EstimateLine(
             project_id=project_id,

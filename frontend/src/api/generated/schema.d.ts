@@ -12924,6 +12924,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The undo would recreate the provision line of a risk — it undoes the deletion of an identified risk — under a task that has been dated since so as to carry the consumption year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`, `params.tasks` naming the task by its project, its node and its label (WF-DAT-0100; US-4050, #5849); nothing is undone. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -13597,7 +13606,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG`; `/provision_cost_category_id` omitted when several active categories are of the provision-for-risks type, `VALUE_REQUIRED`, unknown, `UNKNOWN_COST_CATEGORY`, deactivated, `INACTIVE_REFERENCE_OBJECT` — a deactivated category, which every category of a deactivated cost type is (WF-REF-0010, C-291) —, or of a cost type of another type, `PROVISION_CATEGORY_REQUIRED`; `/provision_subproject_id` that the project does not have, `UNKNOWN_SUBPROJECT`; `/provision_task_id` that is not a task of the main structure of the current revision, `UNKNOWN_TASK` (WF-RIS-0010, #786); `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`. Nothing is written. */
+            /** @description `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG`; `/provision_cost_category_id` omitted when several active categories are of the provision-for-risks type, `VALUE_REQUIRED`, unknown, `UNKNOWN_COST_CATEGORY`, deactivated, `INACTIVE_REFERENCE_OBJECT` — a deactivated category, which every category of a deactivated cost type is (WF-REF-0010, C-291) —, or of a cost type of another type, `PROVISION_CATEGORY_REQUIRED`; `/provision_subproject_id` that the project does not have, `UNKNOWN_SUBPROJECT`; `/provision_task_id` that is not a task of the main structure of the current revision, `UNKNOWN_TASK` (WF-RIS-0010, #786); `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`. Or, without `fields`, the task that bears the provision is dated so that the line falls in a year out of 2000 to 2100: `params.tasks` names it (project, node and label), as for a line created under it (WF-DAT-0100; US-4050, #5849). Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;

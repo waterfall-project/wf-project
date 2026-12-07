@@ -90,6 +90,54 @@ def task_with_a_line(tree: Tree, lines: Lines, costs: Costing, day: date) -> dic
     return task
 
 
+def task_beyond_with_sixteen_hours(tree: Tree, lines: Lines, costs: Costing) -> dict[str, Any]:
+    """Give a task with a line that sixteen hours a day carry into 2101, its year now 2100.
+
+    A task of four days from Monday the 27th of December 2100 leaves its successor, and its line,
+    on Friday the 31st; at sixteen hours a day it lasts eight working days and the successor falls
+    in 2101.
+    """
+    far(tree)
+    first = tree.made("Études", task={"duration": {"value": "4", "unit": "d"}})
+    task = tree.made("Mise en service")
+    lines.made(task, **material(costs))
+    sent = {
+        "predecessors": [
+            {
+                "predecessor_node_id": first["node_id"],
+                "link_type": "finish_to_start",
+                "lag": {"value": "0", "unit": "d"},
+            }
+        ],
+        "lock_version": tree.node(task["node_id"])["lock_version"],
+    }
+    path = f"{tree.path}/nodes/{task['node_id']}/predecessors"
+    linked = tree.api.put(path, headers=tree.stage.manager.headers, json=sent)
+    assert linked.status_code == 200, linked.text
+    assert kept(tree)[2] == 2100
+    return task
+
+
+def sixteen_hours_a_day(api: ContractClient, headers: dict[str, str]) -> Any:
+    """Send the constants of the units of duration at sixteen hours a day; give the answer."""
+    read = api.get(UNITS, headers=headers).json()
+    body = {
+        "hours_per_day": "16",
+        "hours_per_week": read["hours_per_week"],
+        "days_per_month": read["days_per_month"],
+        "lock_version": read["lock_version"],
+    }
+    return api.put(UNITS, headers=headers, json=body)
+
+
+def second_project(tree: Tree) -> Tree:
+    """Create a second project, whose structure comes after the first's; give its opened tree."""
+    api, stage = tree.api, tree.stage
+    other = create(api, stage.manager, label="Ancien poste de commande", code="APC")
+    second_stage = replace(stage, project=other)
+    return Tree(api, second_stage, opened(api, second_stage))
+
+
 @pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_predecessors_that_carry_a_line_into_2101_are_refused_at_the_predecessors(
@@ -176,24 +224,7 @@ def test_hours_per_day_that_carry_a_line_into_2101_are_refused_at_the_constant(
     # vendredi 31 ; à seize heures par jour elle dure huit jours ouvrés et le successeur passe en
     # 2101 : la constante changée est nommée.
     api, stage = tree.api, tree.stage
-    far(tree)
-    first = tree.made("Études", task={"duration": {"value": "4", "unit": "d"}})
-    task = tree.made("Mise en service")
-    lines.made(task, **material(costs))
-    sent = {
-        "predecessors": [
-            {
-                "predecessor_node_id": first["node_id"],
-                "link_type": "finish_to_start",
-                "lag": {"value": "0", "unit": "d"},
-            }
-        ],
-        "lock_version": tree.node(task["node_id"])["lock_version"],
-    }
-    path = f"{tree.path}/nodes/{task['node_id']}/predecessors"
-    linked = api.put(path, headers=stage.manager.headers, json=sent)
-    assert linked.status_code == 200, linked.text
-    assert kept(tree)[2] == 2100
+    task_beyond_with_sixteen_hours(tree, lines, costs)
     before = kept(tree)
     headers = changing(stage, realm)
     read = api.get(UNITS, headers=headers).json()
@@ -275,4 +306,54 @@ def test_two_projects_refused_for_the_year_are_both_named_in_the_order_of_their_
     ]
     assert faults(refused) == [("/weekly_hours/friday", REFUSED, {})]
     assert refusal(refused) == (422, REFUSED, {"projects": named_projects})
+    assert (kept(tree), kept(second)) == before
+
+
+@pytest.mark.story("US-4050")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_a_project_beyond_the_horizon_wins_over_a_project_refused_for_the_year(
+    realm: TestRealm, tree: Tree, costs: Costing
+) -> None:
+    # #5852, « quand l'horizon et l'année se rencontrent, le refus de l'horizon l'emporte » : le
+    # premier projet, pris le premier, est mené au-delà de quinze ans par seize heures par jour
+    # (trois mille jours de huit heures, six mille jours ouvrés), le second est mené en 2101 ;
+    # `PROJECT_HORIZON_EXCEEDED` ne nomme que le premier, sans champ ; rien n'est écrit.
+    api, stage = tree.api, tree.stage
+    tree.made("Exploitation", task={"duration": {"value": "3000", "unit": "d"}})
+    second = second_project(tree)
+    task_beyond_with_sixteen_hours(second, Lines(second), costs)
+    before = kept(second)
+    headers = changing(stage, realm)
+    units = api.get(UNITS, headers=headers).json()["hours_per_day"]
+    refused = sixteen_hours_a_day(api, headers)
+    assert refusal(refused) == (422, "PROJECT_HORIZON_EXCEEDED", projects_named(tree))
+    assert refused.json().get("fields", []) == []
+    assert api.get(UNITS, headers=headers).json()["hours_per_day"] == units
+    assert kept(second) == before
+
+
+@pytest.mark.story("US-4050")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_an_amount_beyond_its_column_wins_over_a_year_refused_before_it(
+    realm: TestRealm, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # #5852, « le refus d'une colonne de montant, levé à la première structure, l'emporte sur les
+    # deux » : le premier projet est mené en 2101 par seize heures par jour, le refus de l'année
+    # est gardé pour la fin ; le second porte une ligne au plus de sa colonne sur trente jours, que
+    # seize heures par jour mènent sur l'année suivante, projetée à 3 % : le montant est refusé
+    # sur-le-champ, au champ envoyé, sans nommer de projet ; rien n'est écrit.
+    api, stage = tree.api, tree.stage
+    task_beyond_with_sixteen_hours(tree, lines, costs)
+    second = second_project(tree)
+    scene.inflate(api, second.stage, "0.03")
+    task = second.made("Câblage", task={"duration": {"value": "30", "unit": "d"}})
+    most = "999999999999.99"
+    Lines(second).made(task, **material(costs, most))
+    before = (kept(tree), kept(second))
+    headers = changing(stage, realm)
+    units = api.get(UNITS, headers=headers).json()["hours_per_day"]
+    refused = sixteen_hours_a_day(api, headers)
+    assert faults(refused) == [("/hours_per_day", REFUSED, {})]
+    assert refusal(refused) == (422, REFUSED, {})
+    assert api.get(UNITS, headers=headers).json()["hours_per_day"] == units
     assert (kept(tree), kept(second)) == before
