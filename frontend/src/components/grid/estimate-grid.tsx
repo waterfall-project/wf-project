@@ -328,6 +328,7 @@ export function EstimateGrid({
           rows: nodes.items,
           version,
           layout: LINES_FIRST,
+          duplicates: true,
         }
       : undefined,
     account,

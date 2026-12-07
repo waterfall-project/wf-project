@@ -379,6 +379,8 @@
       "insertBelow": "Insérer au-dessous",
       "insertChild": "Insérer une sous-tâche",
       "insertLine": "Insérer une ligne",
+      "duplicate": "Dupliquer",
+      "duplicateLine": "Dupliquer la ligne",
       "taskStructure": "Structure des tâches",
       "indent": "Indenter",
       "outdent": "Désindenter",
@@ -1319,6 +1321,9 @@
     },
     "insertLine": {
       "help": "Crée une ligne de devis sur la tâche, ou au-dessous de la ligne."
+    },
+    "duplicate": {
+      "help": "Copie la ligne, ou la sélection, juste après elle, sans passer par le presse-papiers."
     },
     "indent": {
       "help": "Fait de la ligne une subordonnée de celle qui la précède."

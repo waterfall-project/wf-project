@@ -93,14 +93,28 @@ export interface StructureGestures {
   readonly version: number;
   /** The order of the gestures, the key of Insert and the main button of the grid (US-3670). */
   readonly layout: GestureLayout;
+  /**
+   * Whether the grid duplicates its rows (US-4000): it copies and pastes them, and the duplication
+   * is the paste of the rows acted on, in inserting, after the last one. Absent, none.
+   */
+  readonly duplicates?: boolean | undefined;
 }
 
 /**
- * The gestures: a first task, a task below a row, a sub-task, a line, an indentation, an
- * outdentation, a move up or down by a rank, a deletion.
+ * The gestures: a first task, a task below a row, a sub-task, a line, a duplication of the rows
+ * acted on, an indentation, an outdentation, a move up or down by a rank, a deletion.
  */
 export type Gesture =
-  "first" | "below" | "child" | "line" | "indent" | "outdent" | "up" | "down" | "delete";
+  | "first"
+  | "below"
+  | "child"
+  | "line"
+  | "duplicate"
+  | "indent"
+  | "outdent"
+  | "up"
+  | "down"
+  | "delete";
 
 /** The gestures that move nodes in the tree, with no dialog to ask. */
 export type Moving = "indent" | "outdent" | "up" | "down";
@@ -279,10 +293,23 @@ function movesOf(rows: readonly GridNode[], scope: StructureGestures): readonly 
 }
 
 /**
+ * Whether the rows acted on are duplicated: the grid duplicates, and every row is a task where it
+ * lists tasks or a line where it lists lines, none a differential removes (US-4000).
+ */
+function duplicable(acted: readonly GridNode[], scope: StructureGestures): boolean {
+  return (
+    scope.duplicates === true &&
+    acted.length > 0 &&
+    acted.every((node) => !isRemoved(node) && (node.kind === "task" ? scope.tasks : scope.lines))
+  );
+}
+
+/**
  * The gestures a row takes, in the order they are offered, none the grid does not list: a task a
  * task below it, a sub-task unless it is a milestone, a line unless it is a summary or a milestone;
  * a line a line below it; no row — the header, an empty grid — a first task. The moves are those of
- * the rows acted on — the selection the row stands in, or the row alone —: an indentation unless
+ * the rows acted on — the selection the row stands in, or the row alone —, which are duplicated
+ * where the grid duplicates (`duplicable`): an indentation unless
  * the first is the first of its siblings, follows a milestone, or has the grid not show the sibling
  * that precedes it, an outdentation unless it is at the root or the grid does not show its parent,
  * up and down where the grid shows the sibling of their kind just above or just below. The deletion
@@ -304,6 +331,7 @@ export function gesturesOn(
   const deletes = (row.kind === "task" ? scope.tasks : scope.lines) && acted.length <= 1;
   return [
     ...createdOn(row, scope),
+    ...(duplicable(acted, scope) ? ["duplicate" as const] : []),
     ...movesOf(acted, scope),
     ...(deletes ? ["delete" as const] : []),
   ];
@@ -325,7 +353,18 @@ export interface GestureLayout {
 
 /** The planning: the structure of the tasks first, and no submenu. */
 export const TASKS_FIRST: GestureLayout = {
-  order: ["first", "below", "child", "line", "indent", "outdent", "up", "down", "delete"],
+  order: [
+    "first",
+    "below",
+    "child",
+    "line",
+    "duplicate",
+    "indent",
+    "outdent",
+    "up",
+    "down",
+    "delete",
+  ],
   submenu: [],
   insert: "task",
 };
@@ -335,7 +374,18 @@ export const TASKS_FIRST: GestureLayout = {
  * then the moves and the deletion of the row, then the gestures of the tasks, in their submenu.
  */
 export const LINES_FIRST: GestureLayout = {
-  order: ["first", "line", "up", "down", "delete", "below", "child", "indent", "outdent"],
+  order: [
+    "first",
+    "line",
+    "duplicate",
+    "up",
+    "down",
+    "delete",
+    "below",
+    "child",
+    "indent",
+    "outdent",
+  ],
   submenu: ["below", "child", "indent", "outdent"],
   insert: "line",
 };
@@ -434,6 +484,7 @@ const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
   below: "Insert",
   child: "Alt+Insert",
   line: "Control+Insert",
+  duplicate: "Control+D Meta+D",
   indent: "Alt+Shift+ArrowRight",
   outdent: "Alt+Shift+ArrowLeft",
   up: "Alt+Shift+ArrowUp",
@@ -483,9 +534,10 @@ function movingKey(pressed: Pressed): Moving | undefined {
  * first (`LINES_FIRST`: the estimate and the remaining to commit), Insert asks a line and
  * Ctrl+Insert the task below. Alt+Insert asks a sub-task in both; Alt+Shift+Right an indentation,
  * Alt+Shift+Left an outdentation, Alt+Shift+Up and Alt+Shift+Down a move by a rank, Ctrl+Delete the
- * deletion. Insert asks "line" of a summary or a milestone, which takes none (`createdOn`): the key
- * is then taken by no gesture and does nothing, with no fall back on the task below. Shift+Insert
- * pastes, and is the grid's; Shift and an arrow alone extend the selection, and are the grid's too;
+ * deletion, Ctrl+D or Cmd+D the duplication of the rows acted on (US-4000). Insert asks "line" of a
+ * summary or a milestone, which takes none (`createdOn`): the key is then taken by no gesture and
+ * does nothing, with no fall back on the task below. Shift+Insert pastes, and is the grid's; Shift
+ * and an arrow alone extend the selection, and are the grid's too;
  * Ctrl or Cmd with the arrows is not asked — AltGr is Ctrl and Alt together.
  */
 export function gestureOfKey(
@@ -495,6 +547,11 @@ export function gestureOfKey(
 ): Gesture | undefined {
   if (pressed.key in ARROWS) {
     return movingKey(pressed);
+  }
+  if (pressed.key.toLowerCase() === "d") {
+    return (pressed.ctrlKey || pressed.metaKey === true) && !pressed.altKey && !pressed.shiftKey
+      ? "duplicate"
+      : undefined;
   }
   if (pressed.shiftKey) {
     return undefined;

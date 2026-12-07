@@ -729,7 +729,7 @@ demande `planning.write`, comme le collage livré (#2775).
 
 ## US-4000 — « Dupliquer » une ligne ou une sélection en un geste
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0180, que cette US compose, en renvoi ; #4953)
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5573

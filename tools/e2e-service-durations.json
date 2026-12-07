@@ -30,6 +30,7 @@
   "[shared] › context.spec.ts": 15.7,
   "[shared] › copy-service.spec.ts": 10.0,
   "[shared] › details-panel.spec.ts": 3.4,
+  "[shared] › duplicate-service.spec.ts": 9.0,
   "[shared] › entry.spec.ts": 12.4,
   "[shared] › exchanges.spec.ts": 27.6,
   "[shared] › grid.spec.ts": 26.3,
