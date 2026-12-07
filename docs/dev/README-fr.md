@@ -991,7 +991,8 @@ l'année seule alors, ou tous les deux, cinq, dix ans, sur les années multiples
 `planningInstant` place à leur minuit UTC, l'option de la figure disant alors `useUTC`. Une courbe
 trace les chaînes de l'API telles quelles — ECharts en tire une position —, une valeur non
 calculable étant un trou, un cumul d'événements datés — valeur acquise, coût réel — en escalier
-(`step`), une marche verticale par deux points à la même date, et le tableau les écrit par
+(`step`), une marche à son point — l'écart des cumulés des deux références à la fin du mois de
+l'avenant, nul compris, sans second point à la même date —, et le tableau les écrit par
 `src/i18n/format.ts`, les zones par `Signal`. La matrice des risques est un nuage de bulles
 (`risks/risk-bubble-chart.tsx`, `RiskBubbleChart`, partagé par le projet et le portefeuille) : un
 `scatter` par état de risque — le cercle, le losange, le triangle, que la légende montre —, sur

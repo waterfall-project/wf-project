@@ -991,8 +991,8 @@ the step (#415) —, written in the language of the workstation, in its time zon
 axis of planning dates, which `planningInstant` places at their UTC midnight, the option of the
 figure then saying `useUTC`. A curve plots the strings of the API as they are — ECharts draws a
 position from them —, a non-computable value being a gap, a cumulation of dated events — earned
-value, actual cost — as a staircase (`step`), one vertical step by two points at the same date,
-and the table writes them through `src/i18n/format.ts`, the zones through `Signal`. The risk
+value, actual cost — as a staircase (`step`), one step at its point — the gap between the cumulative of the two references at the end of the
+month of the amendment, null included, without a second point at the same date —, and the table writes them through `src/i18n/format.ts`, the zones through `Signal`. The risk
 matrix is a bubble cloud (`risks/risk-bubble-chart.tsx`, `RiskBubbleChart`, shared by the project
 and the portfolio): one `scatter` per risk state — the circle, the diamond, the triangle, which
 the legend shows —, over sixteen `markArea` of a separate series, one per cell, which

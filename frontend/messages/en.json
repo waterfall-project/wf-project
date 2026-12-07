@@ -1183,8 +1183,6 @@
       "series": "Curve",
       "date": "Date",
       "amount": "Amount",
-      "beforeStep": "{series}, before the step",
-      "afterStep": "{series}, after the step",
       "steps": "Steps of the reference budget",
       "cause": "Cause",
       "earnedSteps": "Steps of the earned value",
