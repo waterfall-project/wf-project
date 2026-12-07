@@ -229,6 +229,17 @@ from waterfall.core.planning.interface.nodes import (
     write_creation as write_creation,
 )
 
+# ``paste_judging`` (US-3990/L1b): the judging of the lines of a paste, offered with the interface.
+from waterfall.core.planning.interface.paste_judging import (
+    last_task as last_task,
+)
+from waterfall.core.planning.interface.paste_judging import (
+    ordered as ordered,
+)
+from waterfall.core.planning.interface.paste_judging import (
+    settled as settled,
+)
+
 # Beside the interface (US-2580/L1): what names the risk of a provision line and follows its report.
 from waterfall.core.planning.provisioning import (
     ProvisionOwner as ProvisionOwner,
@@ -386,6 +397,7 @@ __all__ = [
     "judge_cell",
     "judge_creation",
     "label_key",
+    "last_task",
     "lines_of_structures",
     "list_nodes",
     "list_records",
@@ -397,6 +409,7 @@ __all__ = [
     "node_rows",
     "node_versions",
     "nodes_of_lineages",
+    "ordered",
     "outside_bases",
     "read_decimal",
     "read_defaults",
@@ -410,6 +423,7 @@ __all__ = [
     "revision_bears",
     "revision_line_nodes",
     "revision_lines",
+    "settled",
     "structure_line_nodes",
     "structures_of",
     "traced",
