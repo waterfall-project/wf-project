@@ -280,7 +280,8 @@ def test_a_category_refused_or_without_a_rate_is_priced_at_the_previous_rate_pro
     # année d'inflation. » and, of WF-REV-0010, « sinon, elle porte [...] pour chaque catégorie dont
     # la mise à jour de WF-REV-0060 n'a pas été acceptée, le taux précédent projeté par le taux
     # d'inflation du projet jusqu'à la nouvelle année de référence » : the update refused at the
-    # creation, both rates kept projected — 65.00 and 60.00 at 3 % —, and the lines priced at them.
+    # creation, both rates kept projected — 65.00 and 60.00 at 3 % —, and the lines priced at them;
+    # the disbursement of the material projected likewise, 350.00 to 360.50 (US-4060).
     del next_year
     revision = open_next(api, stage, apply_rate_update=False)
     assert kept(stage, revision) == {
@@ -290,7 +291,7 @@ def test_a_category_refused_or_without_a_rate_is_priced_at_the_previous_rate_pro
     priced = amounts(stage, revision)
     assert priced[offer.engineering][0] == Decimal("669.50")
     assert priced[offer.commissioning][0] == Decimal("618.00")
-    assert priced[offer.material][0] == Decimal("350.00")
+    assert priced[offer.material][0] == Decimal("360.50")
 
 
 @pytest.mark.requirement("WF-REV-0060-A")

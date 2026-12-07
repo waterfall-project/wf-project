@@ -15,19 +15,37 @@ reference gave the line there (``merged``; #4274).
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, Uuid, func, insert, literal, null, select
+from sqlalchemy import (
+    Integer,
+    Numeric,
+    Uuid,
+    column,
+    func,
+    insert,
+    literal,
+    null,
+    select,
+    update,
+    values,
+)
 
-from waterfall.core.estimate.keeping import keep_rates
+from waterfall.core.cost_settings.interface import categories_of_kind
+from waterfall.core.estimate.entries import DISBURSEMENT_DIGITS, PROVISION, AmountOverflowError
+from waterfall.core.estimate.keeping import keep_rates, projected_rate
 from waterfall.core.estimate.remaining.reviewing import was_reviewed
-from waterfall.core.estimate.tables import EstimateLine
+from waterfall.core.estimate.tables import DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE, EstimateLine
 from waterfall.core.planning.interface import line_lineages
 from waterfall.core.projects.interface import project_facts
+from waterfall.core.revisions.interface import reference_year_of
 from waterfall.platform.database import Base, UtcDateTime, copied_columns, copies
+from waterfall.platform.decimals import exceeds_precision
+from waterfall.platform.errors import VALIDATION_FAILED
 
 if TYPE_CHECKING:
     from typing import Any
 
     from sqlalchemy import ColumnElement, Select
+    from sqlalchemy.sql.selectable import TableValuedAlias
 
     from waterfall.core.revisions.interface import RevisionCopy
 
@@ -72,6 +90,60 @@ def _budgeted(
     return joined, budget
 
 
+def _project_disbursements(copy: RevisionCopy, copied: TableValuedAlias) -> None:
+    """Project the unit disbursements of the lines copied from a revision of another year.
+
+    ``copied`` the identifiers of the nodes copied and of their copies (``copies``). Once the lines
+    are copied, before the planning prices them again in the revision they enter — the redating of
+    the copy at the opening (``redate_copy``), the replay of a recomposition (``compose_end``) —: a
+    line priced at its disbursement projected keeps its re-estimated amount, but for the rounding
+    to the cent (WF-REV-0060, WF-REV-0080; US-4060). Every line but labour the copy wrote, of each
+    structure, the bases and the own estimates included — an own estimate recomposed from a marked
+    revision of another year likewise, as its labour lines take the rates of the revision it enters
+    —, a provision line left out; projected as a rate kept is (``projected_rate``), by the rate of
+    inflation of the project, from the year of the source to that of the revision. At an equal
+    year, the disbursement is taken as it is. Each disbursement is projected once, and the lines
+    written by one statement joined to the values projected: they never leave the database (#4912).
+
+    A disbursement projected past the digits its column keeps is refused as an amount that crosses
+    its column (``AmountOverflowError``, 422 ``VALIDATION_FAILED``), without a field: the opening
+    sends none it follows from (#3094); nothing is written.
+    """
+    session, project_id = copy.session, copy.project_id
+    years = (reference_year_of(session, copy.source), reference_year_of(session, copy.target))
+    if years[0] == years[1]:
+        return
+    criteria = (
+        EstimateLine.project_id == project_id,
+        EstimateLine.node_id.in_(select(copied.c.copy)),
+        EstimateLine.resource_role_id.is_(None),
+        EstimateLine.cost_category_id.not_in(list(categories_of_kind(session, PROVISION))),
+    )
+    found = session.scalars(select(EstimateLine.unit_disbursement).where(*criteria).distinct())
+    inflation = project_facts(session, project_id).inflation_rate
+    moved: dict[Decimal, Decimal] = {}
+    for before in found:
+        if before is None:
+            continue
+        after = projected_rate(before, inflation, years)
+        if exceeds_precision(after, DISBURSEMENT_DIGITS):
+            raise AmountOverflowError(VALIDATION_FAILED)
+        if after != before:
+            moved[before] = after
+    if not moved:
+        return
+    kept = Numeric(DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE)
+    projected = values(
+        column("before", kept), column("after", kept), name="projected_disbursement"
+    ).data(sorted(moved.items()))
+    session.execute(
+        update(EstimateLine)
+        .where(*criteria, EstimateLine.unit_disbursement == projected.c.before)
+        .values(unit_disbursement=projected.c.after)
+        .execution_options(synchronize_session=False)
+    )
+
+
 def copy_lines(copy: RevisionCopy) -> None:
     """Copy the lines of the nodes copied into the revision opened (WF-DAT-0010).
 
@@ -82,7 +154,9 @@ def copy_lines(copy: RevisionCopy) -> None:
     structure into another of the same revision (``copy.within_revision``, a differential opened)
     keeps each line as it is: its budgeted amount and its remaining to commit before, not the
     reference's again. The copy that opens a revision keeps the rates its source was priced at
-    (``keep_rates``), which the redating of the copy prices the lines at (US-3070/L6).
+    (``keep_rates``), which the redating of the copy prices the lines at (US-3070/L6). A copy from
+    another revision — an opening, a recomposition — projects the unit disbursements of the lines
+    it wrote when the year of reference moves (``_project_disbursements``, US-4060).
     """
     session, ids = copy.session, copy.identifiers
     within = copy.within_revision
@@ -114,3 +188,5 @@ def copy_lines(copy: RevisionCopy) -> None:
             names, rows.add_columns(*columns).where(LINE.c.project_id == copy.project_id)
         )
     )
+    if not within:
+        _project_disbursements(copy, copies(ids, "projected_line"))

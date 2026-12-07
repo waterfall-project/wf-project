@@ -390,6 +390,37 @@ def test_an_estimate_on_a_project_whose_revisions_are_all_marked_creates_one_at_
     assert figure(line, "hours") == 12
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
+def test_an_estimate_that_creates_the_revision_the_next_year_projects_its_disbursements(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    held: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The revision the import opens the next year has the disbursement of its line of material
+    # projected, 350.00 at 3 %, as ``createRevision`` would (US-4060): the line, under a started
+    # task and absent from the file, is kept as the opening left it; the file names the other.
+    tree = held["tree"]
+    set_progress(stage, held["first"]["node_id"], "started", date(2026, 1, 5))
+    mark(stage, tree.revision)
+    with stage.owner.begin() as connection:
+        connection.execute(
+            update(Project)
+            .where(Project.id == UUID(stage.project["project_id"]))
+            .values(inflation_rate=Decimal("0.03"))
+        )
+    content = workbook(as_exported(held, {"Heures": 12})[:1], held["tasks"])
+    import_id = analysed_import(api, stage, worker, content)
+    monkeypatch.setattr("waterfall.core.exchanges.running.utc_now", lambda: LATER)
+    applied_now(api, stage, worker, import_id)
+    lines = estimate_lines(current_items(api, stage))
+    assert figure(lines[held["labour"]["lineage_id"]][1], "hours") == 12
+    assert figure(lines[held["material"]["lineage_id"]][1], "unit_disbursement") == Decimal(
+        "360.50"
+    )
+
+
 @pytest.mark.requirement("WF-INTF-0090-A")
 def test_a_planning_of_ms_project_then_an_estimate_leave_the_marked_revision_as_it_was(
     api: ContractClient,

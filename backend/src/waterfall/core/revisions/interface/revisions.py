@@ -6,7 +6,8 @@ A project bears at most one current revision (WF-REV-0010). It is opened under t
 project, refused while another is current (409 ``no_current_revision``, #1797) — the unique
 partial index on ``draft`` is the second rampart, which decides between two openings the lock
 would not have kept apart —, and on a terminal project (``project_not_terminal``). It retains the
-current year for its reference year, and is the copy of the last marked revision of the project
+current year for its reference year — the year of the current day of the installation, in its time
+zone (``current_day``, US-4060) —, and is the copy of the last marked revision of the project
 (``copy_revision(session, source, target)``), which each epic extends table by table by
 ``register_copy``: the structures here, EP-06 the tasks, EP-07 the lines and the images, EP-08 the
 structures it adds; the first revision of a project copies nothing, and is born with its main
@@ -46,6 +47,7 @@ from waterfall.core.projects.interface import (
     CommandAvailability,
     advance,
     contributor_kind,
+    current_day,
     lock_project,
     no_background_task_running,
     project_facts,
@@ -554,7 +556,10 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
     The lock of the reference is shared first, and held until the commit: a change of the units
     of duration or of a calendar, which redates the structures of the current revisions, waits for
     the opening, and sees the revision it opens, or is waited for, and the copy is dated with what
-    it wrote (WF-PLA-0160). No holder of the reference waits for the lock of a project.
+    it wrote (WF-PLA-0160). No holder of the reference waits for the lock of a project. Its year of
+    reference is that of the current day of the installation (``current_day``): at 23:30 in
+    universal time on the 31st of December, an installation in Paris opens it on the next year
+    (WF-REV-0060, US-4060).
     """
     revision_id, description = opening.revision_id, opening.description
     share_reference(session)
@@ -566,7 +571,7 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
         project_id=project_id,
         status="draft",
         description=description,
-        reference_year=act.at.year,
+        reference_year=current_day(act.at).year,
         is_reference=False,
         lineage_id=revision_id,
         source_revision_id=source,
