@@ -687,7 +687,7 @@ cette US qui le tient.
 
 ## US-4080 — La courbe du budget : seule la fusion d'un avenant fait une marche, et le témoin porte celle de son avenant 1
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IND-0100-A`
 - **opérations** : `getCostCurve`
 - **issue** : 5723

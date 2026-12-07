@@ -9,8 +9,8 @@ revision after today (WF-IND-0100, WF-IND-0110) — and their labour hours by mo
 capacity of each role (WF-DEV-0070). A curve is read at the pace of the month, each point the
 cumulative amount at the end of its month, from the end of the month before its first amount
 (WF-IND-0100, WF-IND-0110, WF-DAT-0040); the day of the calculation is one point more on the series
-that stop or start there, and an amendment two at its day. Each value counts the work of its day;
-to be replaced by the kernel of EP-08 to EP-11.
+that stop or start there; an amendment steps the reference budget at the point of its month.
+Each value counts the work of its day; to be replaced by the kernel of EP-08 to EP-11.
 """
 
 from bisect import bisect_right
@@ -28,7 +28,6 @@ from wftools.mockindicators import (
     Flow,
     Reading,
     actual,
-    budget,
     budgeted,
     context,
     earned,
@@ -240,7 +239,7 @@ class Era:
     """A reference revision in force from a day.
 
     The first from the start, each other produced by an amendment, which steps the reference
-    budget at its day (WF-IND-0100, WF-REV-0040).
+    budget at the point of the month of its day (WF-IND-0100-A, WF-REV-0040).
     """
 
     since: date
@@ -249,26 +248,37 @@ class Era:
 
 def budget_series(
     eras: Sequence[Era], *, delays: bool = False, scope: str = PROJECT
-) -> list[JsonValue]:
-    """Return the cumulative reference budget of a scope, by the reference in force at each day.
+) -> tuple[list[JsonValue], list[JsonValue]]:
+    """Return the cumulative reference budget of a scope, by the reference in force, and its steps.
 
-    At the end of each month; at the day of an amendment, two points: the budget of the reference
-    before it, then that of the reference it produced, a vertical step (DECISIONS, « Les exemples
-    des courbes »). No point for a scope no reference budgets a line of.
+    At the end of each month, each point the cumulated of the reference in force then; from the
+    end of the month before the first amount, or before the month of an amendment if it is earlier.
+    At the point of the month of an amendment, a step: the gap of the two references cumulated at
+    that month-end, nought when neither plans anything by then — an amendment is a step all the
+    same (WF-IND-0100-A, #4814; DECISIONS, « La marche d'un avenant au point de son mois »). No
+    point and no step for a scope no reference budgets a line of.
     """
     flows = [budget_flows(era.base, delays=delays, scope=scope) for era in eras]
     if not any(flows):
-        return []
-    steps = [era.since for era in eras[1:]]
-    found = sorted({*days_of([f for each in flows for f in each], steps), *steps})
+        return [], []
+    found = days_of([f for each in flows for f in each], [era.since for era in eras[1:]])
     spreads = [Spread.of(each) for each in flows]
     values: list[tuple[date, Decimal]] = []
+    steps: list[JsonValue] = []
+    before = _in_force(eras, found[0])
     for each in found:
-        rank = max(rank for rank, era in enumerate(eras) if rank == 0 or era.since <= each)
-        if each in steps:
-            values.append((each, spreads[rank - 1].by(each)))
-        values.append((each, spreads[rank].by(each)))
-    return _points(values)
+        here = _in_force(eras, each)
+        values.append((each, spreads[here].by(each)))
+        if here != before:
+            change = spreads[here].by(each) - spreads[before].by(each)
+            steps.append({"date": each.isoformat(), "amount": money(change), "cause": "amendment"})
+        before = here
+    return _points(values), steps
+
+
+def _in_force(eras: Sequence[Era], day: date) -> int:
+    """Return the rank of the era in force at the end of a day: the last begun by then."""
+    return max(rank for rank, era in enumerate(eras) if rank == 0 or era.since <= day)
 
 
 def actual_series(costs: list[Cost], origin: date, day: date) -> list[JsonValue]:
@@ -300,14 +310,14 @@ def cost_curve(
     the remaining spread on the dates of the current revision. With the payment delays, each
     amount shifted by its line's, the provisions of the risks identified at the date of their
     task: the disbursements, past and to come, by month. Of a subproject, or of what belongs to
-    none, the lines of that scope alone, and a step what an amendment changed of its budget —
-    none where it changed nothing (`scope`, WF-IND-0020). A scope without a line in any reference
-    or in the current revision, nor a line of actual cost, has nothing to draw: its three series
-    without a point, no step, no month of disbursement.
+    none, the lines of that scope alone, and a step the gap of the cumulated of its lines — none
+    for a scope no reference budgets a line of (`scope`, WF-IND-0020). A scope without a line in any
+    reference nor in the current revision, nor a line of actual cost, has nothing to draw: its three
+    series without a point, no step, no month of disbursement.
     """
     day = reading.day
     costs = in_scope(costs, scope)
-    budget_points = budget_series(eras, delays=delays, scope=scope)
+    budget_points, steps = budget_series(eras, delays=delays, scope=scope)
     flows = remaining_flows(reading, delays=delays, scope=scope)
     drawn = bool(budget_points or costs or flows)
     if budget_points:
@@ -334,11 +344,7 @@ def cost_curve(
                 ),
             },
         ],
-        "steps": [
-            {"date": era.since.isoformat(), "amount": money(change), "cause": "amendment"}
-            for rank, era in enumerate(eras[1:])
-            if (change := budget(era.base, scope) - budget(eras[rank].base, scope)) != 0
-        ],
+        "steps": steps,
         "cash_out_by_month": cash_out,
     }
 

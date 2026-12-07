@@ -755,10 +755,12 @@ CurveSeries:
   description: >-
     Cumulative series at a monthly step, each point carrying the cumulative total at the end of
     the month (WF-IND-0100, WF-IND-0110): the first, at the end of the month preceding the first
-    amount — or that of the amendment step, if it is earlier —, zero; the computation date is
+    amount — or the month of an amendment, if it is earlier —, zero; the computation date is
     one more point on the series that stop or start there (`actual_cost`, `earned_value`,
-    `project_manager_projection`), and an amendment step two points at its date, before and
-    after (`steps`). The changes of the reference budget appear in them as dated steps. The
+    `project_manager_projection`). An amendment steps the reference budget at the point of the
+    month it is contracted in, without a point of its own: from one reference to the next, the
+    series jumps by the gap of their two cumulated at that month-end (`steps`; WF-IND-0100-A).
+    The changes of the reference budget appear in them as dated steps. The
     curves of a marked revision are stored with its indicators and presented at the same step
     (WF-DAT-0040). Requested with the payment delays, the cumulative cost curve carries the
     cash-out: its series are shifted, and `cash_out_by_month` details them by month. A
@@ -809,8 +811,12 @@ CurveSeries:
         value minus what it withdrew from it (`RiskOccurrenceReport.earned_value_added`,
         `earned_value_removed`; WF-IND-0140), an occurrence that completes and reopens no task
         carrying none — the earned value series already carries it at the point of its month
-        (WF-IND-0110), and the step names it there without adding a point. Restricted to a scope
-        (`scope`), a step counts what changes in the scope, none if nothing does. Each step
+        (WF-IND-0110), and the step names it there without adding a point. An amendment is a
+        step even when the gap of the cumulated is nought, as when neither reference plans
+        anything by the end of its month. Restricted to a scope (`scope`), an amendment step is
+        the gap of the cumulated of the lines of the scope, none for a scope no reference budgets
+        a line of; an occurrence step counts what changes in the scope, none if nothing does.
+        Each step
         belongs to the computation that reads it: those of a marked revision are kept with its
         curves at its marking, and a reading `as_of` earlier than a step does not carry it
         (WF-DAT-0040). Always returned, empty when no step falls within the curve read
@@ -822,14 +828,17 @@ CurveSeries:
           date:
             allOf: [{ $ref: ../common.yaml#/PlanningDate }]
             description: >-
-              The day of the step: that of the contracted amendment, or that of the occurrence,
-              the day of its review of occurrence (`Risk.last_review_on`).
+              The day of the step: for an amendment, the end of the month of its merge, which
+              marks the revision it designates — the point of the series it stands on —; for an
+              occurrence, the day of its review of occurrence
+              (`Risk.last_review_on`).
           amount:
             allOf: [{ $ref: ../common.yaml#/Money }]
             description: >-
               The amount of the step, signed: by how much the reference budget changes at its
               date — the contracted amendment, the only event that moves it (WF-REV-0040,
-              WF-RIS-0050) —, or by how much the earned value changes at once at the
+              WF-RIS-0050), the gap of the two references cumulated at that month-end
+              (WF-IND-0100-A) —, or by how much the earned value changes at once at the
               occurrence — the budgeted amount of the tasks it completes, minus what the tasks
               it reopens had acquired (WF-IND-0030, WF-IND-0140) —; not the value after it,
               which the series `reference_budget` or `earned_value` carries.

@@ -601,7 +601,7 @@ def _curve_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[st
     projection = _series(curve, "project_manager_projection")
     [step] = _objs(curve["steps"])
     second = _objs(amended["steps"])[1]
-    before, after = (
+    (after,) = (
         point["amount"]
         for point in _series(amended, "reference_budget")
         if point["date"] == second["date"]
@@ -629,10 +629,12 @@ def _curve_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[st
             f"La courbe de coûts cumulés du projet au {_TODAY}, au pas du mois, chaque point "
             f"portant le cumul à la fin du mois : le budget de référence cumulé sur les dates de "
             f"la référence, qui atteint ses {_money(budget[-1]['amount'])} à la fin du mois où "
-            f"elle finit, le {_on(budget[-1]['date'])} ; la marche de l'avenant 1, "
-            f"{_money(step['amount'])}, le {_on(step['date'])}, où le budget de l'offre désignée "
-            f"référence devient celui de la révision « Référence », deux points à cette date, "
-            f"avant et après, nuls tous deux — rien n'était encore prévu de dépenser — ; le coût "
+            f"elle finit, le {_on(budget[-1]['date'])} ; la marche de l'avenant 1, fusionné le "
+            f"{_day(AMENDMENT_MERGED.on)}, au point de son mois, le {_on(step['date'])}, où "
+            f"le budget de l'offre désignée référence cède la place à celui de la révision "
+            f"« Référence » : l'écart des cumulés des deux références à cette date, "
+            f"{_money(step['amount'])} — ni l'une ni l'autre ne prévoyait encore de dépenser, "
+            f"et une marche nulle reste une marche (WF-IND-0100-A) — ; le coût "
             f"réel par date de pièce, mois par mois, et à la date de calcul, un point de plus, "
             f"{_money(project['actual_cost'])} ; la projection du chef de projet, qui en part et "
             f"étale le reste à engager sur les dates de la révision courante jusqu'au "
@@ -653,20 +655,20 @@ def _curve_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[st
             f"révision courante porte sans l'avoir fusionné — la reprise des études de détail, "
             f"{mocktext.amount(OTHER_AMENDMENT)} de plus sur leur ligne de sous-traitance, que "
             f"l'avenant budgète à son montant — avait été contractualisé le "
-            f"{_day(OTHER_AMENDMENT_ON)} : une seconde marche, de {_money(second['amount'])} — "
-            f"le budget que l'offre avait fixé, de 2025 projeté sur 2026, cédant la place au "
-            f"montant de 2026 —, le budget de référence portant deux points à cette date, avant "
-            f"et après — {_money(before)} puis {_money(after)} —, puis cumulé sur la nouvelle "
+            f"{_day(OTHER_AMENDMENT_ON)} : une seconde marche, au point de son mois, le "
+            f"{_on(second['date'])}, de {_money(second['amount'])}, l'écart des cumulés des deux "
+            f"références à cette date — ce que la nouvelle prévoyait de plus à la fin du mois —, "
+            f"le budget de référence y valant {_money(after)}, puis cumulé sur la nouvelle "
             f"référence, jusqu'à {_money(_series(amended, 'reference_budget')[-1]['amount'])} ; "
             f"les études étant terminées, le reste à engager et la projection ne changent pas "
             f"(WF-IND-0100)."
         ),
         "cost_curve_subproject": (
             f"La courbe de coûts cumulés du seul sous-projet « {labels[SUBPROJECT_CONTROL]} » au "
-            f"{_TODAY} (scope), que le contexte nomme : la marche de l'avenant 1, "
-            f"{_money(control_step['amount'])}, le {_on(control_step['date'])} — tout le budget "
-            f"du sous-projet, l'offre n'en déclarant aucun —, deux points à cette date, avant et "
-            f"après, nuls tous deux, rien n'étant encore prévu de dépenser ; puis le budget de "
+            f"{_TODAY} (scope), que le contexte nomme : la marche de l'avenant 1, au point de son "
+            f"mois, le {_on(control_step['date'])}, {_money(control_step['amount'])} — l'écart "
+            f"des cumulés du sous-projet à cette date, l'offre n'en déclarant aucun et la "
+            f"référence n'y prévoyant encore rien — ; puis le budget de "
             f"référence de ses seules lignes, cumulé au pas du mois sur les dates de la référence, "
             f"qui croît à partir de {_month(rising.strftime('%Y-%m'))}, jusqu'à "
             f"{_money(control_budget[-1]['amount'])} le "

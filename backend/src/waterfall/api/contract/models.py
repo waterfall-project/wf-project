@@ -5997,13 +5997,13 @@ class Step(ContractModel):
     date: Annotated[
         PlanningDate,
         Field(
-            description="The day of the step: that of the contracted amendment, or that of the occurrence, the day of its review of occurrence (`Risk.last_review_on`)."
+            description="The day of the step: for an amendment, the end of the month of its merge, which marks the revision it designates — the point of the series it stands on —; for an occurrence, the day of its review of occurrence (`Risk.last_review_on`)."
         ),
     ]
     amount: Annotated[
         Money,
         Field(
-            description="The amount of the step, signed: by how much the reference budget changes at its date — the contracted amendment, the only event that moves it (WF-REV-0040, WF-RIS-0050) —, or by how much the earned value changes at once at the occurrence — the budgeted amount of the tasks it completes, minus what the tasks it reopens had acquired (WF-IND-0030, WF-IND-0140) —; not the value after it, which the series `reference_budget` or `earned_value` carries."
+            description="The amount of the step, signed: by how much the reference budget changes at its date — the contracted amendment, the only event that moves it (WF-REV-0040, WF-RIS-0050), the gap of the two references cumulated at that month-end (WF-IND-0100-A) —, or by how much the earned value changes at once at the occurrence — the budgeted amount of the tasks it completes, minus what the tasks it reopens had acquired (WF-IND-0030, WF-IND-0140) —; not the value after it, which the series `reference_budget` or `earned_value` carries."
         ),
     ]
     cause: Annotated[
@@ -6038,7 +6038,7 @@ class CurveSeries(ContractModel):
     steps: Annotated[
         list[Step],
         Field(
-            description="The steps of the curves read, dated, signed and with their cause, in the order of their dates. On the cost curve (`getCostCurve`), the steps of the reference budget: only amendments move it (WF-IND-0100, WF-RIS-0050). On the earned value curves (`getEarnedValueCurves`), the steps of the earned value: each occurrence of a risk that completes tasks it abandons or reopens completed tasks, what it brought to the earned value minus what it withdrew from it (`RiskOccurrenceReport.earned_value_added`, `earned_value_removed`; WF-IND-0140), an occurrence that completes and reopens no task carrying none — the earned value series already carries it at the point of its month (WF-IND-0110), and the step names it there without adding a point. Restricted to a scope (`scope`), a step counts what changes in the scope, none if nothing does. Each step belongs to the computation that reads it: those of a marked revision are kept with its curves at its marking, and a reading `as_of` earlier than a step does not carry it (WF-DAT-0040). Always returned, empty when no step falls within the curve read (`cost_curve_subproject_empty`; G-03, #1780)."
+            description="The steps of the curves read, dated, signed and with their cause, in the order of their dates. On the cost curve (`getCostCurve`), the steps of the reference budget: only amendments move it (WF-IND-0100, WF-RIS-0050). On the earned value curves (`getEarnedValueCurves`), the steps of the earned value: each occurrence of a risk that completes tasks it abandons or reopens completed tasks, what it brought to the earned value minus what it withdrew from it (`RiskOccurrenceReport.earned_value_added`, `earned_value_removed`; WF-IND-0140), an occurrence that completes and reopens no task carrying none — the earned value series already carries it at the point of its month (WF-IND-0110), and the step names it there without adding a point. An amendment is a step even when the gap of the cumulated is nought, as when neither reference plans anything by the end of its month. Restricted to a scope (`scope`), an amendment step is the gap of the cumulated of the lines of the scope, none for a scope no reference budgets a line of; an occurrence step counts what changes in the scope, none if nothing does. Each step belongs to the computation that reads it: those of a marked revision are kept with its curves at its marking, and a reading `as_of` earlier than a step does not carry it (WF-DAT-0040). Always returned, empty when no step falls within the curve read (`cost_curve_subproject_empty`; G-03, #1780)."
         ),
     ]
     cash_out_by_month: Annotated[
