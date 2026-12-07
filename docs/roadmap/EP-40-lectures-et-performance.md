@@ -171,6 +171,10 @@ Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y é
 
 - #5626 — outil : trois mineurs des étapes de `make measure` (`e2e/measure/steps.ts`,
   `scroll.ts`), avec les finitions des outils de mesure.
+- #5629 — instabilité : le test du témoin chargé sur deux plateformes au bord de son délai dans
+  la file. US-3090/L2b l'a ramené à un seul test, au délai de 1 000 s, mais le chargement du
+  gabarit y prend encore de 342 à 686 s selon le morceau (passages du 2026-12-07) ; avec #4859,
+  même cause. L'entrée de `tools/queue-known.toml` reste jusque-là.
 
 ## Conception
 
