@@ -173,7 +173,9 @@ def test_the_estimate_read_of_the_loaded_witness_is_the_example(
     base = f"{PROJECTS}/{PRJ_001}/revisions/{REVISION_102}/structures/{structure}/nodes"
     body = read(api, witness, realm, f"{base}{READS[name]}")
     expected = example(name)
-    got, wanted = keyed(body["items"]), keyed(expected["items"])
+    # The nodes the occurrence of 752 merged too, under the identifiers and at the rows of the
+    # example (US-3150/L1).
+    got, wanted, totals = keyed(body["items"]), keyed(expected["items"]), expected["totals"]
     assert list(got) == list(wanted)
     assert PROVISION in got or name == "nodes_estimate_filtered"
     read_on = date.fromisoformat(body["meta"]["scheduled_at"][:10])
@@ -186,7 +188,7 @@ def test_the_estimate_read_of_the_loaded_witness_is_the_example(
             assert not line_differences(item, theirs), (name, item["estimate_line"]["label"])
             assert item["editable_fields"] == theirs["editable_fields"], key
     # The budgeted total counts the provision the reference fixed, as the example (#4274).
-    assert deviations(body["totals"], expected["totals"]) == set()
+    assert deviations(body["totals"], totals) == set()
     assert body["meta"]["summary_depth"] == expected["meta"]["summary_depth"]
     assert body["meta"]["scheduled_at"] == instant(OCCURRED).isoformat().replace("+00:00", "Z")
 
@@ -195,7 +197,8 @@ def test_the_estimate_read_of_the_loaded_witness_is_the_example(
 def test_the_indicators_are_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None, name: str
 ) -> None:
-    # The provision of 751 and the delta measured to the 101, the reference (EP-08).
+    # The provision of 751 and the delta measured to the 101, the reference (EP-08); the lines the
+    # occurrence of 752 merged in the package of the task that bore its provision (US-3150/L1).
     del the_day
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/estimate-indicators")
     assert deviations(body, example(name)) == set()
@@ -244,7 +247,8 @@ def test_the_workload_of_the_remaining_is_the_example_within_a_rounding_of_a_hun
     del the_day
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/workload?basis=current_remaining")
     expected = example("workload")
-    # The detail of each role too, its tasks the same nodes in the same order (WF-DEV-0090).
+    # The detail of each role too, its tasks the same nodes in the same order (WF-DEV-0090), each
+    # at the row of its node.
     assert deviations(by_role(body), by_role(expected), Decimal("0.02")) == set()
     tasks_are_their_nodes(api, witness, realm, body, REVISION_102)
     assert [each["resource_role_id"][-3:] for each in body["roles"]] != [

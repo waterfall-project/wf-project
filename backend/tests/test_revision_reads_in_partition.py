@@ -14,13 +14,14 @@ getRevision, listRevisions, listCostStructures, listNodes, a structure read, the
 computed value, the resolution of a row number, getMilestoneTracking, listRisks, getRisk,
 listRiskReviews, getEstimateIndicators, getMissingRates, getProjectWorkload, getProjectNextState,
 compareRevisions, getRateUpdateProposal, what the skeleton of the planning asks of the main
-structure of a revision, and the lookups of the nodes, tasks and lines of a revision the core
-shares — are played on a platform of three projects, each with its data in every revised table.
-Every statement a reading sends that selects is explained, with its parameters; the plan of each
-reads, of each revised table it names, the partition of the project read and no other, a reading
-that filters on the revision without its project, say, failing and naming the statement and the
-partitions. Each reading explains a statement that reads a partition, and each revised table is
-named by one of them unless it is exempted here, with its reason.
+structure of a revision, what an own estimate pruned abandons, which its recomposition reads
+(EP-30), and the lookups of the nodes, tasks and lines of a revision the core shares — are played
+on a platform of three projects, each with its data in every revised table. Every statement a
+reading sends that selects is explained, with its parameters; the plan of each reads, of each
+revised table it names, the partition of the project read and no other, a reading that filters on
+the revision without its project, say, failing and naming the statement and the partitions. Each
+reading explains a statement that reads a partition, and each revised table is named by one of
+them unless it is exempted here, with its reason.
 """
 
 import re
@@ -38,6 +39,7 @@ from planning_support import DAY
 from project_rows import insert_revision, projects_with_partitions
 from projects_support import MANAGING, PROJECTS, Scene, create
 from projects_support import scene as make_scene
+from risks_support import recomposed_all
 from sqlalchemy import (
     ARRAY,
     String,
@@ -75,7 +77,11 @@ from waterfall.core.planning.interface import (
 )
 from waterfall.core.planning.reading import list_records, read_structure
 from waterfall.core.projects.interface import Viewer
-from waterfall.core.revisions.interface import list_cost_structures, read_revision
+from waterfall.core.revisions.interface import (
+    abandonments_of,
+    list_cost_structures,
+    read_revision,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -103,6 +109,7 @@ PARTITIONED_REVISED = frozenset(
         "cost_structure",
         "estimate_line",
         "node",
+        "own_estimate_abandonment",
         "revision_calendar",
         "revision_category",
         "revision_indicator",
@@ -314,6 +321,8 @@ def with_data(api: ContractClient, stage: Scene, costs: Costing, code: str) -> D
     coded = api.patch(base, headers=headers, json=sent)
     assert coded.status_code == 200, coded.text
     amendment = opened(api, stage)
+    # The own estimate the marking pruned recomposed, as the screen does before a review.
+    recomposed_all(api, stage, amendment["revision_id"])
     held = api.get(f"{base}/risks/{risk.json()['risk_id']}", headers=headers).json()
     review = {key: held[key] for key in ("probability", "state", "lock_version")}
     reviewed = api.post(f"{base}/risks/{held['risk_id']}/reviews", headers=headers, json=review)
@@ -403,6 +412,9 @@ def test_the_plans_of_the_real_readings_of_a_revision_read_the_partition_of_thei
         "getRevision": lambda each: read_revision(each, project_id, offer, viewer),
         "getRevision (what it keeps)": lambda each: kept_reference(each, project_id, offer),
         "listCostStructures": lambda each: list_cost_structures(each, project_id, offer, viewer),
+        "the abandonments of an own estimate (EP-30)": lambda each: abandonments_of(
+            each, project_id, structure_id
+        ),
         "listNodes": lambda each: list_records(each, place, NodeFilters()),
         "listNodes (tasks)": lambda each: list_records(each, place, NodeFilters(kinds=("task",))),
         "listNodes (a marked revision, its kept reading)": served(api, data, f"{structure}/nodes"),

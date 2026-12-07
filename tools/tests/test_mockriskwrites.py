@@ -10,7 +10,6 @@ two that hold what the contract says of the confirmation of an occurrence (US-06
 import functools
 import json
 import re
-from decimal import Decimal
 from typing import Any, cast
 
 import pytest
@@ -44,7 +43,6 @@ CITED = (
     ("risks.yaml", "createRisk", "422", "risk_provision_task_refused"),
     ("revisions.yaml", "moveNodes", "422", "nodes_move_provision_refused"),
     ("revisions.yaml", "setLineRemaining", "409", "remaining_provision_refused"),
-    ("revisions.yaml", "listNodes", "200", "nodes_risk_estimate"),
     ("risks.yaml", "getRiskOccurrenceReport", "200", "risk_occurrence_report"),
     ("risks.yaml", "getRiskOccurrenceReport", "200", "risk_occurrence_report_completed_task"),
     ("risks.yaml", "getRiskOccurrenceReport", "409", "risk_occurrence_not_identified"),
@@ -305,39 +303,6 @@ def _structures() -> list[dict[str, Any]]:
     return cast("list[dict[str, Any]]", mockwitness.fixture("structures"))
 
 
-def _structure(structure_id: str) -> dict[str, Any]:
-    [found] = [each for each in _structures() if each["structure_id"] == structure_id]
-    return found
-
-
-def test_the_own_estimate_of_the_rework_totals_its_severity_on_its_own_structure() -> None:
-    # The severity of a risk is the total of its own estimate (WF-RIS-0010): the structure 204,
-    # which `structures` lists as the rework's, totals the 1,250,000 the register reads.
-    estimate = example("nodes_risk_estimate")["value"]
-    risk = example("risk")["value"]
-    assert risk["risk_id"] == universe(mockwitnessrisks.REWORK.number)
-    assert estimate["totals"]["reestimated_amount"] == risk["severity"] == "1250000.00"
-    structure = _structure(risk["structure_id"])
-    assert (structure["kind"], structure["risk_id"]) == ("risk", risk["risk_id"])
-    assert risk["structure_id"] == universe(204)
-
-
-def test_the_own_estimate_is_read_unmarked_and_accepts_nothing_of_the_main_structure() -> None:
-    # WF-PLA-0170: neither a lot, nor a post, nor an inscription on an own estimate; and an own
-    # estimate is read against nothing (`Node.difference`).
-    items = example("nodes_risk_estimate")["value"]["items"]
-    assert [item["kind"] for item in items] == ["task", "estimate_line", "task", "estimate_line"]
-    for item in items:
-        assert "difference" not in item
-        assert not set(item["editable_fields"]) & set(mockamendment.MAIN_ONLY)
-    main = {row.number for row in mockcore.current()}
-    assert not {universe(number) for number in main} & {item["node_id"] for item in items}
-
-
-def _label(node: dict[str, Any]) -> str:
-    return cast("str", node[node["kind"]]["label"])
-
-
 def _difference(differences: list[dict[str, Any]], key: tuple[str, str, str]) -> dict[str, Any]:
     """Give the one difference of a (change, target, label), wherever the report puts it."""
     [found] = [
@@ -346,60 +311,34 @@ def _difference(differences: list[dict[str, Any]], key: tuple[str, str, str]) ->
     return found
 
 
-def _bearer_label() -> str:
-    """Give the label of the task that bears the line of provision of the rework."""
+@pytest.mark.story("US-3150")
+def test_the_report_merges_what_the_own_estimate_designates_and_removes_the_provision() -> None:
+    # The report of a merge (US-3100/L2): what the own estimate of 751 designates, a differential
+    # of the main structure (``mockownestimate``), in the order of the service — the rework added
+    # and its links, its line, the connection of the terminal blocks modified, the design file it
+    # abandons kept, completed, and its link removed —, then the provision line removed.
+    report = example("risk_occurrence_report")["value"]
     rows = {row.number: row for row in mockcore.current()}
     line = rows[cast("int", mockwitnessrisks.REWORK.provision_line)]
-    return rows[cast("int", line.parent)].label
-
-
-def _redated(differences: list[dict[str, Any]], bearer: str) -> list[dict[str, Any]]:
-    """Give the tasks the graft redates: the `updated` tasks other than the bearer, in order."""
-    return [
-        each
-        for each in differences
-        if (each["change"], each["target"]) == ("updated", "task") and each["label"] != bearer
+    assert [
+        (each["change"], each["target"], each["label"], each["predecessor_label"])
+        for each in report["differences"]
+    ] == [
+        ("added", "task", "Reprise du câblage des armoires", None),
+        ("added", "link", "Reprise du câblage des armoires", rows[N.WIRING].label),
+        ("added", "link", rows[N.COMMISSIONING].label, "Reprise du câblage des armoires"),
+        ("added", "estimate_line", "Recâblage des armoires", None),
+        ("updated", "estimate_line", rows[N.LABOUR].label, None),
+        ("removed", "link", rows[N.DESIGN_FILE].label, rows[N.DETAILED_STUDIES].label),
+        ("kept", "task", rows[N.DESIGN_FILE].label, None),
+        ("removed", "estimate_line", line.label, None),
     ]
-
-
-def test_the_report_adds_the_own_estimate_modifies_the_bearer_and_removes_the_provision() -> None:
-    report = example("risk_occurrence_report")["value"]
-    items = example("nodes_risk_estimate")["value"]["items"]
     added = [each for each in report["differences"] if each["change"] == "added"]
-    assert [(each["target"], each["label"]) for each in added] == [
-        (item["kind"], _label(item)) for item in items
-    ]
-    assert all(each["lineage_id"] is None and each["fields"] == [] for each in added)
-    rows = {row.number: row for row in mockcore.current()}
-    line = rows[cast("int", mockwitnessrisks.REWORK.provision_line)]
-    bearer = rows[cast("int", line.parent)]
-    assert not cast("dict[str, Any]", bearer.node["task"])["is_milestone"]
-    differences = report["differences"]
-    updated = _difference(differences, ("updated", "task", bearer.label))
-    removed = _difference(differences, ("removed", "estimate_line", line.label))
-    assert updated["lineage_id"] == bearer.node["lineage_id"]
+    assert [each["lineage_id"] is None for each in added] == [True, True, False, True]
+    removed = _difference(report["differences"], ("removed", "estimate_line", line.label))
     assert removed["lineage_id"] == line.node["lineage_id"]
-    redated = _redated(differences, bearer.label)
-    assert len(differences) == len(added) + 2 + len(redated)
-    assert report["refusals"] == []
-
-
-def test_the_report_names_the_tasks_the_graft_redates_by_their_dates_after_the_bearer() -> None:
-    # #4134: each task of the main structure the engine redates, an `updated` task difference
-    # naming `start` and `finish`, after the bearer and in the order of the plan.
-    report = example("risk_occurrence_report")["value"]
-    redated = _redated(report["differences"], _bearer_label())
-    assert redated
-    assert {(each["change"], each["target"]) for each in redated} == {("updated", "task")}
-    assert all(each["fields"] in (["finish"], ["start", "finish"]) for each in redated)
-    rows = {row.number: row for row in mockcore.current()}
-    plan = [row.node["lineage_id"] for row in mockcore.current() if row.kind == "task"]
-    named = [each["lineage_id"] for each in redated]
-    assert named == sorted(named, key=plan.index)
-    assert len(set(named)) == len(named)
-    successor = rows[N.FACTORY_ACCEPTANCE]
-    assert successor.node["lineage_id"] in named
-    assert report["own_estimate_past_planning_start_on"] == "2026-01-12"
+    assert "own_estimate_past_planning_start_on" not in report
+    assert (report["refusals"], report["completed_tasks"], report["reopened_tasks"]) == ([], [], [])
 
 
 @pytest.mark.story("US-3060")
@@ -419,36 +358,9 @@ def test_a_completed_bearer_is_a_warning_of_the_report_which_it_does_not_change(
         variant["value"]
     )
     assert variant["value"]["refusals"] == []
-    # `differences` is not recomputed: the bearer's difference keeps the witness's fields.
-    [kept] = [each for each in variant["value"]["differences"] if each["label"] == bearer.label]
-    assert kept["fields"] == ["duration", "start", "finish"]
+    # The merge does not touch the bearer: no difference names it.
+    assert all(each["label"] != bearer.label for each in variant["value"]["differences"])
     assert variant["summary"].startswith("Variante contrefactuelle de risk_occurrence_report")
-
-
-def test_the_bearer_is_changed_by_the_dates_it_comes_to_span() -> None:
-    # The bearer becomes the summary of the tasks merged under it, which keep the dates they had in
-    # the own estimate (WF-RIS-0060, WF-PLA-0040): a date it changes is a field of its `updated`.
-    report = example("risk_occurrence_report")["value"]
-    updated = _difference(report["differences"], ("updated", "task", _bearer_label()))
-    tasks = [
-        item["task"]
-        for item in example("nodes_risk_estimate")["value"]["items"]
-        if item["kind"] == "task"
-    ]
-    rows = {row.number: row for row in mockcore.current()}
-    bearer = cast("dict[str, Any]", rows[N.WIRING].node["task"])
-
-    def instant(value: dict[str, str]) -> tuple[str, Decimal]:
-        return value["date"], Decimal(value["hours"])
-
-    start = min(instant(task["start"]) for task in tasks)
-    finish = max(instant(task["finish"]) for task in tasks)
-    assert ("start" in updated["fields"]) == (start != instant(bearer["start"]))
-    assert ("finish" in updated["fields"]) == (finish != instant(bearer["finish"]))
-    assert updated["fields"] == [
-        field for field in mockriskwrites.SCHEDULE if field in updated["fields"]
-    ]
-    assert updated["fields"]
 
 
 def test_the_report_withdraws_the_provision_and_returns_the_counters_read() -> None:

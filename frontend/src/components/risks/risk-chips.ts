@@ -21,6 +21,7 @@ import {
   type RiskFilters,
   type RiskState,
   STATES,
+  TRENDS,
   ZONES,
 } from "./address";
 
@@ -56,6 +57,11 @@ export function useRiskChips(
     ZONES,
     t("risks.filters.zoneChip"),
     filters.zones.map((zone) => t(`enums.AlertZone.${zone}`)),
+  );
+  kit.values(
+    TRENDS,
+    t("grid.columns.trend"),
+    filters.trends.map((trend) => t(`enums.RiskTrend.${trend}`)),
   );
   kit.bounds(
     PROBABILITY,

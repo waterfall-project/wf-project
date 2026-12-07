@@ -597,6 +597,10 @@ et BPR-03 de la revue du 2026-11-14).
 - écart : `WF-REV-0060-A` — « Une catégorie refusée ou sans taux pour 2027 est chiffrée au taux de 2026 corrigé d'une année d'inflation. » : constaté par EP-07 (US-1500), inchangé.
 - écart : `WF-REV-0060-A` — « Une révision créée en 2027 par un import de reste à engager porte les taux de 2026 projetés d'une année ; la mise à jour catégorie par catégorie reste proposée jusqu'à son marquage, et l'accepter pour une catégorie la rechiffre au taux de 2027. » : constaté par EP-09 (US-1630), inchangé.
 - écart : `WF-REV-0060-A` — « Une mise à jour refusée à la création d'une révision est acceptée ensuite depuis la révision en cours, qui est alors rechiffrée au taux de 2027 pour cette catégorie. » : constaté par EP-09 (US-1630), inchangé.
+- écart : `WF-REV-0060-A` — « Sur un projet passé de l’activité A à l’activité B, la révision en
+  cours garde ses taux tant que la mise à jour n’est pas acceptée ; l’accepter pour une catégorie la
+  rechiffre au taux de l’activité B pour l’année de référence, et la refuser lui laisse son taux.
+  » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise.
 - écart : `WF-REV-0080-A` — « Entre deux révisions d'années de référence différentes, les montants réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu'à la nouvelle année de référence (WF-REV-0060) ; une ligne de débours, dont le débours unitaire est projeté de même, n'y présente aucun écart de montant réestimé ; les tâches et les montants budgétés restent ceux du différentiel. » : la part que l'US en doit : la ligne de débours 8 000 ne présente aucun écart de montant réestimé entre la révision de 2026 et celle de 2027. L'écart : « aucun écart » s'entend hors arrondi du débours projeté au centime — une ligne de quantité 10 000 au débours 1,23 passe à 1,27, et présente l'écart de cet arrondi, 13 081,00 pour 13 049,07 (décision de l'auteur du 2026-12-04, constat de spécification ouvert au cadrage).
 - écart : `WF-REV-0080-A` — « La comparaison d'une révision obtenue par fusion d'un différentiel avec la révision marquée qui la précède, de même année de référence, lorsqu'aucune autre modification n'a été faite entre les deux, restitue exactement les tâches et les montants budgétés de ce différentiel. » : constaté par EP-08 (US-2560), inchangé.
 - écart : `WF-REV-0080-A` — « Les montants réestimés n'y diffèrent que par les lignes que le différentiel ajoute ou retire, par celles des tâches démarrées qu'il termine et par celles dont il change l'année de consommation ; une ligne existante dont le différentiel ne modifie que le montant budgété ne présente aucun écart de montant réestimé. » : constaté par EP-08 (US-2560), inchangé.
@@ -709,6 +713,9 @@ BCH-04 et BCH-08 de la revue du 2026-11-14).
 - écart : `WF-DEV-0070-A` — « Une tâche non démarrée dont la date de début est antérieure à la date de calcul ne présente aucune charge sur les mois écoulés ; sa charge est la même avant et après son démarrage. » : constaté par EP-09 (US-1580), inchangé.
 - `WF-REV-0030-A` — « La modification du taux d'inflation ou de la probabilité de gain du projet laisse inchangées les valeurs conservées par une révision marquée. » : l'export du reste à engager d'une révision marquée porte, pour chaque tâche, le coefficient d'inflation du taux que la révision conserve : il est le même avant et après la modification du taux d'inflation du projet (BCH-08).
 - écart : `WF-REV-0030-A` — « Après désactivation d'un rôle et correction de son taux horaire, une révision marquée qui les employait affiche toujours le rôle et les montants d'origine. » : constaté par EP-07 (US-1500), inchangé.
+- écart : `WF-REV-0030-A` — « Après le changement de l’activité d’un projet, une révision marquée
+  affiche toujours l’activité et les montants d’origine. » : ajouté par la spécification 1.0.12
+  (#4939) ; EP-43 le réalise.
 - propre à l'US : `context.is_stored` du plan de charge « référence » garde sa valeur : seul le
   calendrier lu change.
 

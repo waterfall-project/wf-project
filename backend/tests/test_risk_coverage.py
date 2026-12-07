@@ -347,7 +347,7 @@ def test_the_reserve_is_written_at_the_designation_and_moved_by_nothing_after(
     first = declare(risks, project.revision_id, "Retard du fournisseur", "0.3", "200.00")
     second = declare(risks, project.revision_id, "Panne de la grue", "0.1", "400.00")
     mark_and_designate(risks, project.revision_id)
-    following = UUID(risks.revision()["revision_id"])
+    following = UUID(risks.revision(whole=True)["revision_id"])
     assert reading.body()["reserve"] == "100.00"
     # An own estimate entered: the provision of the first risk goes from 60 to 90.
     risks.costed_at(first, following, "100.00")
@@ -412,7 +412,7 @@ def test_a_designation_that_corrects_the_previous_one_writes_the_shares_again(
     # replaces the reference, whose shares go; the reserve is that of the new one.
     first = declare(risks, project.revision_id, "Retard du fournisseur", "0.3", "200.00")
     mark(project.stage, {"revision_id": str(project.revision_id)}, label="v1.0")
-    following = UUID(risks.revision()["revision_id"])
+    following = UUID(risks.revision(whole=True)["revision_id"])
     risks.costed_at(first, following, "100.00")
     mark(project.stage, {"revision_id": str(following)}, label="v2.0")
     designate(risks.api, project.stage, {"revision_id": str(following)})
@@ -458,7 +458,7 @@ def test_a_marked_revision_keeps_the_figures_of_its_risks_and_reads_the_reserve_
     ).json()
     assert registry["totals"]["reserve"] == kept["reserve"] == "60.00"
     # A later entry in the current revision moves neither the figures kept nor the reserve.
-    following = UUID(risks.revision()["revision_id"])
+    following = UUID(risks.revision(whole=True)["revision_id"])
     risks.costed_at(first, following, "100.00")
     assert reading.body()["reserve"] == "60.00"
     assert reading.figures(project.revision_id) == figures(kept)
@@ -576,7 +576,7 @@ def test_a_correction_takes_the_shares_of_the_reference_designated_last_before_t
             patch.setattr("waterfall.api.lifecycle.utc_now", lambda: at)
         risk = declare(risks, project.revision_id, "Retard du fournisseur", "0.3", "200.00")
         mark_and_designate(risks, project.revision_id)
-    held_by_a = UUID(risks.revision()["revision_id"])
+    held_by_a = UUID(risks.revision(whole=True)["revision_id"])
     risks.costed_at(risk, held_by_a, "100.00")
     mark(project.stage, {"revision_id": str(held_by_a)}, label="v2.0")
     corrected_to = UUID(risks.revision()["revision_id"])

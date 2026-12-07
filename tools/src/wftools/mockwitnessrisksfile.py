@@ -16,15 +16,24 @@ declaration (``mockwitnessrisks.REGISTER``). A risk is:
 - ``provision_lineage_id``: the lineage of its provision line, the identifier the declaration gives
   it in the revision 101; ``provision_node_id``: the identifier of its copy in the revision 102;
 - ``structures``: its own estimate in each revision, ``{"revision", "structure_id"}``;
-- ``estimates``: what its own estimate holds in a revision where it is entered,
-  ``{"revision", "read_in", "planning_start_on", "tasks", "lines"}``, the day its planning starts
-  on, the day the risk was declared, and the tasks and the lines as
-  ``witness_tasks.json`` and ``witness_lines.json`` write them; ``read_in`` tells that the examples
-  read them in that revision, under the identifiers given, which another revision derives;
-- ``grafted``: the nodes its occurrence grafts into the main structure, ``{"lineage_id",
-  "node_id", "copy_lineage_id"}`` — the lineage of a node of its own estimate, then the identifier
-  and the lineage of its copy, as the examples read them (``nodes_risk_occurred``) —, empty for a
-  risk that does not occur.
+- ``estimates``: what a revision enters into its own estimate, a differential of the main structure
+  (EP-30), ``{"revision", "read_in", "planning_start_on", "tasks", "lines", "removed_lineage_ids",
+  "node_ids"}``: the tasks and the lines it adds or changes, as ``witness_tasks.json`` and
+  ``witness_lines.json`` write them — a task it changes by its predecessors, a line by what it
+  enters —, the tasks it abandons by their lineage; ``read_in`` tells that the examples read its
+  nodes in that revision, under the identifiers given, which another revision derives, and
+  ``node_ids``, ``{"lineage_id", "node_id"}``, the identifier there of each node of the own estimate
+  the examples name, copied from the main structure or added by its update;
+- ``merged``: the nodes its occurrence merges into the main structure, ``{"lineage_id",
+  "node_id"}`` — the lineage they have in its own estimate, which the merge keeps, and the
+  identifier the examples read (``nodes_risk_occurred``) —, empty for a risk that does not occur.
+
+The risk 751 alone adds, changes and abandons, at the severity the register gives it
+(``mockownestimate``): in the 101, the rework of the cabinets added after their wiring, at the
+1,000,000 of its identification, and the design file abandoned; in the 102, the rework priced at
+the severity of its review of 2 February, the commissioning that follows it, and the charge of the
+connection of the terminal blocks carried to 25 hours. 752 and 753 add only: 752 its delay of the
+cabinets last under the control station, which its occurrence merges there (US-3150/L1).
 
 ``witness_structures.json``, ``{"main": [...], "amendments": [...]}``: the main structure of the
 revisions 101 and 102, ``{"revision", "structure_id"}``, as ``structures_amendments`` and
@@ -41,21 +50,17 @@ revision 102 with its trials of the wiring resumed (``mockamendment``).
 No address and no label of a real project is here: the labels are the witness's, fictitious.
 """
 
-from __future__ import annotations
-
-from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
-from wftools import mockamendment, mockcore, mocktext, mockwitnesslines
+from wftools import mockamendment, mockcore, mockownestimate, mocktext, mockwitnesslines
 from wftools.mockids import universe
-from wftools.mockreview import OWN_ESTIMATE_OFFSET, delivery_delay_estimate
+from wftools.mockreview import DELAY_STATION, OWN_ESTIMATE_OFFSET, delivery_delay_rows
 from wftools.mockwitness import (
     AMENDMENT_MERGED,
     CONTROL_STATION,
     GENERATED,
     LINEAGE_OFFSET,
-    REWORK_ESTIMATE,
     RISK_SCALE,
     RISKS_IDENTIFIED,
     SUBCONTRACTING,
@@ -65,7 +70,7 @@ from wftools.mockwitness import (
     lineage_id,
     node_id,
 )
-from wftools.mockwitnessrisks import REGISTER, Risk
+from wftools.mockwitnessrisks import DELIVERY_DELAY, REGISTER, REWORK, Risk
 from wftools.mockwitnesstasks import task_entry
 
 if TYPE_CHECKING:
@@ -92,10 +97,12 @@ AMENDMENT_1, AMENDMENT_2 = universe(212), universe(213)
 AMENDMENT_1_LABEL = "Avenant 1 — extension du poste"
 """The amendments of the revision 101, as ``structures_amendments`` names them."""
 
-REWIRING_IDENTIFIED = Decimal("750.00") * RISK_SCALE
-"""The rewiring of the cabinets, as the identification of 751 estimated it: the own estimate then
-totals 1,000,000, the severity its first review retained, the 250,000 more its review of 2 February
-brought coming with the rewiring (``mockwitnessrisks.REWORK``)."""
+REWORK_IDENTIFIED = Decimal("1000.00") * RISK_SCALE
+"""The rework of the cabinets, as the identification of 751 priced it in the 101: the gap its own
+estimate makes, the design file it abandons bearing no line, is the 1,000,000 its first review
+retained; its review of 2 February raised it to the severity of the register, the rework priced so
+in the 102 with the commissioning that follows it and the charge of the connection it doubles
+(``mockownestimate``, ``mockwitnessrisks.REWORK``)."""
 
 SUBSTITUTE = Task(
     575,
@@ -114,37 +121,24 @@ SUBSTITUTE = Task(
 the commissioning, 12,000,000 at the scale of the structure, its severity. No example reads it."""
 
 
-def _estimates() -> dict[int, list[tuple[int, int, tuple[Task, ...]]]]:
-    """Return the own estimate of each risk by revision entered: revision, read in, its tasks."""
-    identified = tuple(
-        replace(
-            task,
-            lines=tuple(
-                replace(line, unit=REWIRING_IDENTIFIED) if line.number == N.REWIRING_LINE else line
-                for line in task.lines
-            ),
-        )
-        for task in REWORK_ESTIMATE
-    )
-    return {
-        751: [(REFERENCE, CURRENT, identified), (CURRENT, CURRENT, REWORK_ESTIMATE)],
-        752: [(REFERENCE, REFERENCE, delivery_delay_estimate())],
-        753: [(REFERENCE, CURRENT, (SUBSTITUTE,))],
-    }
-
-
 def _rows(roots: Iterable[Task], day: date) -> list[mockcore.Row]:
     """Return an own estimate as read on a day, its planning starting the day it was declared."""
     return mockcore.core(tuple(roots), day, start=RISKS_IDENTIFIED.on)
 
 
-def _entries(revision: int, rows: list[mockcore.Row]) -> tuple[list[JsonValue], list[JsonValue]]:
-    """Return the tasks and the lines of a structure, as the files of the loader write them."""
-    lineages = {
-        cast("str", row.node["node_id"]): cast("str", row.node["lineage_id"])
-        for row in rows
-        if row.kind == mockcore.TASK
-    }
+def _entries(
+    revision: int, rows: list[mockcore.Row], lineages: dict[str, str] | None = None
+) -> tuple[list[JsonValue], list[JsonValue]]:
+    """Return the tasks and the lines of a structure, as the files of the loader write them.
+
+    ``lineages`` the lineage of each task by its node, those the rows bear by default.
+    """
+    if lineages is None:
+        lineages = {
+            cast("str", row.node["node_id"]): cast("str", row.node["lineage_id"])
+            for row in rows
+            if row.kind == mockcore.TASK
+        }
     tasks: list[JsonValue] = [
         task_entry(revision, row, lineages) for row in rows if row.kind == mockcore.TASK
     ]
@@ -156,8 +150,110 @@ def _entries(revision: int, rows: list[mockcore.Row]) -> tuple[list[JsonValue], 
     return tasks, lines
 
 
-def _grafted(risk: Risk) -> list[JsonValue]:
-    """Return the nodes the occurrence of a risk grafts, by the lineage of its own node."""
+def _estimate(
+    revision: int, read_in: int, entries: tuple[list[JsonValue], list[JsonValue]]
+) -> JsonObject:
+    """Return what a revision enters into an own estimate that only adds: its tasks and lines."""
+    tasks, lines = entries
+    return {
+        "revision": revision,
+        "read_in": read_in,
+        "planning_start_on": RISKS_IDENTIFIED.on.isoformat(),
+        "tasks": tasks,
+        "lines": lines,
+        "removed_lineage_ids": [],
+        "node_ids": [],
+    }
+
+
+def _own(entry: JsonValue, number: int) -> JsonObject:
+    """Return an entry of the own estimate of 751 under its own identifier (``own_id``)."""
+    return {**cast("JsonObject", entry), "node_id": mockownestimate.own_id(number)}
+
+
+def _rework_entries(
+    rows: list[mockcore.Row], tasks: set[int], lines: set[int], revision: int
+) -> tuple[list[JsonValue], list[JsonValue]]:
+    """Return the tasks and the lines of the own estimate of 751 named, under its identifiers."""
+    lineages = {
+        cast("str", row.node["node_id"]): cast("str", row.node["lineage_id"])
+        for row in rows
+        if row.kind == mockcore.TASK
+    }
+    found_tasks: list[JsonValue] = [
+        _own(task_entry(revision, row, lineages), row.number)
+        for row in rows
+        if row.kind == mockcore.TASK and row.number in tasks
+    ]
+    found_lines: list[JsonValue] = [
+        _own(mockwitnesslines.line_entry(revision, row, lineages), row.number)
+        for row in rows
+        if row.kind == mockcore.ESTIMATE_LINE and row.number in lines
+    ]
+    return found_tasks, found_lines
+
+
+def _rework_estimates() -> list[JsonValue]:
+    """Return what the 101 and the 102 enter into the own estimate of 751 (``mockownestimate``).
+
+    In the 101, the rework added at its price of identification and the design file abandoned; in
+    the 102, the rework priced at the severity of the register, the commissioning that follows it,
+    and the connection of the terminal blocks at 25 hours, the nodes the examples name under their
+    identifiers there.
+    """
+    added = {N.CABINETS_REWORK}, {N.CABINETS_REWORK_LINE}
+    identified = mockownestimate.rows(mockownestimate.designated(REWORK_IDENTIFIED, updated=False))
+    first = _estimate(REFERENCE, CURRENT, _rework_entries(identified, *added, REFERENCE))
+    first["removed_lineage_ids"] = [lineage_id(mockownestimate.ABANDONED)]
+    rows = mockownestimate.rows(mockownestimate.own_estimate())
+    changed = {N.COMMISSIONING}, {N.CABINETS_REWORK_LINE, N.LABOUR}
+    second = _estimate(CURRENT, CURRENT, _rework_entries(rows, *changed, CURRENT))
+    second["node_ids"] = [
+        {"lineage_id": lineage_id(row.number), "node_id": mockownestimate.own_id(row.number)}
+        for row in sorted(rows, key=lambda each: lineage_id(each.number))
+        if row.number < GENERATED
+    ]
+    return [first, second]
+
+
+def _delay_estimates() -> list[JsonValue]:
+    """Return what the 101 enters into the own estimate of 752: its delay of the cabinets.
+
+    Added last under the control station, which bore its provision, under the lineages its
+    occurrence keeps in the main structure (``merged``): each node of its own, its lineage that of
+    the node merged (``OWN_ESTIMATE_OFFSET``).
+    """
+    rows = delivery_delay_rows()
+    lineages = {
+        cast("str", row.node["node_id"]): lineage_id(row.number + OWN_ESTIMATE_OFFSET)
+        for row in rows
+        if row.kind == mockcore.TASK
+    }
+    tasks, lines = _entries(REFERENCE, rows, lineages)
+    station = lineage_id(N.CONTROL_STATION)
+    for entry in (*tasks, *lines):
+        each = cast("JsonObject", entry)
+        number = int(cast("str", each["node_id"]).rsplit("-", 1)[1])
+        each["lineage_id"] = lineage_id(number + OWN_ESTIMATE_OFFSET)
+        if "parent_lineage_id" in each and each["parent_lineage_id"] is None:
+            each["parent_lineage_id"] = station
+    estimate = _estimate(REFERENCE, REFERENCE, (tasks, lines))
+    estimate["node_ids"] = [{"lineage_id": station, "node_id": DELAY_STATION}]
+    return [estimate]
+
+
+def _estimates(risk: Risk) -> list[JsonValue]:
+    """Return what each revision enters into the own estimate of a risk."""
+    if risk.number == REWORK.number:
+        return _rework_estimates()
+    if risk.number == DELIVERY_DELAY.number:
+        return _delay_estimates()
+    rows = _rows((SUBSTITUTE,), AMENDMENT_MERGED.on)
+    return [_estimate(REFERENCE, CURRENT, _entries(REFERENCE, rows))]
+
+
+def _merged(risk: Risk) -> list[JsonValue]:
+    """Return the nodes the occurrence of a risk merges, by the lineage the merge keeps."""
     if risk.merged is None:
         return []
     [merged] = [each for each in CONTROL_STATION.children if each.number == risk.merged]
@@ -171,12 +267,7 @@ def _grafted(risk: Risk) -> list[JsonValue]:
 
     walk(merged)
     return [
-        {
-            "lineage_id": lineage_id(number - OWN_ESTIMATE_OFFSET),
-            "node_id": node_id(number),
-            "copy_lineage_id": lineage_id(number),
-        }
-        for number in sorted(numbers)
+        {"lineage_id": lineage_id(number), "node_id": node_id(number)} for number in sorted(numbers)
     ]
 
 
@@ -187,19 +278,6 @@ def _risk(risk: Risk) -> JsonObject:
         message = f"the risk {risk.number} bore no provision line in the reference"
         raise ValueError(message)
     reference, current = OWN_STRUCTURES[risk.number]
-    estimates: list[JsonValue] = []
-    for revision, read_in, roots in _estimates()[risk.number]:
-        day = AMENDMENT_MERGED.on if revision == REFERENCE else mockcore.READ_ON
-        tasks, lines = _entries(revision, _rows(roots, day))
-        estimates.append(
-            {
-                "revision": revision,
-                "read_in": read_in,
-                "planning_start_on": RISKS_IDENTIFIED.on.isoformat(),
-                "tasks": tasks,
-                "lines": lines,
-            }
-        )
     return {
         "risk_id": universe(risk.number),
         "label": risk.label,
@@ -215,8 +293,8 @@ def _risk(risk: Risk) -> JsonObject:
             {"revision": REFERENCE, "structure_id": universe(reference)},
             {"revision": CURRENT, "structure_id": universe(current)},
         ],
-        "estimates": estimates,
-        "grafted": _grafted(risk),
+        "estimates": _estimates(risk),
+        "merged": _merged(risk),
     }
 
 
@@ -306,7 +384,7 @@ def examples() -> dict[str, JsonObject]:
             "l'ordre de leur déclaration, chacun avec son identité, la probabilité de sa "
             "déclaration, la tâche, la catégorie et le sous-projet de sa ligne de provision, la "
             "lignée de cette ligne et son identifiant dans la révision 102, son devis propre dans "
-            "chaque révision et ce qu'il y porte, et les nœuds que sa survenance greffe "
+            "chaque révision et ce qu'elle y saisit, et les nœuds que sa survenance fusionne "
             "(WF-RIS-0010, WF-RIS-0060, WF-QUA-0040-A). Lus par `waterfall-api load-witness` sans "
             "importer `wftools`.",
             risks(),

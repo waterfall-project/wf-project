@@ -12,10 +12,13 @@ the commands that would write in the revision name ``no_background_task_running`
 The worker marks (``run_marking``), in the one transaction of the task, under the lock of the
 revision taken ``FOR UPDATE`` (#2104): the guard of the revised tables reads the revision under
 ``FOR KEY SHARE``, which this lock excludes, so that no row enters a revision once it is judged
-current here. It judges again what the request judged — still current, its name free —, has the
-modules registered keep their part of it (``register_marking``: the images and the rates of EP-07),
+current here. The modules registered do first what they do before a marking writes
+(``register_before_marking``: the risks update their own estimates, EP-30). It judges again what
+the request judged — still current, its name free —, has the modules registered keep their part
+of it (``register_marking``: the images and the rates of EP-07),
 computes and keeps its indicators (``compute_indicators``, which EP-10 extends by
-``register_indicators``), marks it with its moment and its name, takes it from its project as the
+``register_indicators``), prunes its own estimates whole and up to date (``prune_own_estimates``,
+EP-30, US-3070/L4), marks it with its moment and its name, takes it from its project as the
 current revision, and inscribes ``revision_mark`` in the journal, its author the requester. A
 refusal or a computation that raises fails the task with nothing written; a worker stopped during it
 leaves the database as it was (WF-DAT-0040, WF-ARC-0090). The locks are taken in one order: the
@@ -54,6 +57,8 @@ from waterfall.core.projects.interface import (
 )
 from waterfall.core.revisions.commands import REVISION_DRAFT
 from waterfall.core.revisions.interface.closing import close_revision
+from waterfall.core.revisions.interface.own_estimates import BeforeMarking, before_marking
+from waterfall.core.revisions.interface.pruning import prune_own_estimates
 from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
@@ -225,8 +230,13 @@ def submit_marking(
     return submit(session, queue, "revision_mark", act.author, payload)
 
 
-def run_marking(session: Session, payload: Mapping[str, Any], act: Act) -> None:
+def run_marking(
+    session: Session, payload: Mapping[str, Any], act: Act, task_id: UUID | None = None
+) -> None:
     """Mark the revision a task of marking names, in the transaction of the task (the worker's).
+
+    ``task_id`` the task, which what is done before the marking does not count as one that writes
+    in the project (``BeforeMarking.running``).
 
     The instant of the marking is taken once the revision and the project are locked, not when the
     task began: a designation validated while the task waited for the project is older than the
@@ -248,6 +258,7 @@ def run_marking(session: Session, payload: Mapping[str, Any], act: Act) -> None:
     if exit_state is not None:
         _judge_project_counter(session, UUID(payload[PROJECT]), payload[EXIT_LOCK_VERSION])
     description = payload.get(DESCRIPTION, KEPT)
+    _before(session, revision, act, task_id)
     mark_revision(session, UUID(payload[REVISION]), payload[NAME], description, act)
     if exit_state is not None:
         project_id = UUID(payload[PROJECT])
@@ -256,6 +267,18 @@ def run_marking(session: Session, payload: Mapping[str, Any], act: Act) -> None:
         # The requester was judged a project manager in the request. The worker judges the quality
         # again, under the lock, for an exit alone: a marking alone writes no project.
         exit_project(session, project_id, request, act, Viewer(UUID(str(act.author)), ()))
+
+
+def _before(session: Session, revision: Revision, act: Act, task_id: UUID | None) -> None:
+    """Have the modules registered do what they do before a revision still current is marked.
+
+    The revision locked and read under its lock: one marked meanwhile is refused by the marking
+    itself (``revision_draft``), nothing done before (``register_before_marking``, EP-30).
+    ``task_id`` the task of the marking, none for the witness's.
+    """
+    if revision.status == "draft":
+        before = BeforeMarking(session, revision.project_id, revision.id, act, running=task_id)
+        before_marking(before)
 
 
 def mark_revision(
@@ -276,7 +299,8 @@ def mark_revision(
     marking races this one for a name — the unique index of the names is the rampart of the base.
     What the modules registered keep of it (``register_marking``, EP-07), then its indicators, are
     computed before the revision is written: a computation that raises leaves it current. The
-    modules registered close it then (``register_closing``), before it is marked.
+    modules registered close it then (``register_closing``), and its own estimates whole and up to
+    date are pruned to what they designate (``prune_own_estimates``, EP-30), before it is marked.
     """
     revision = found_revision(session, revision_id, lock=True)
     if revision.status != "draft":
@@ -285,6 +309,7 @@ def mark_revision(
     keep_marking(RevisionMarking(session, revision.project_id, revision_id, act.at, act.author))
     compute_indicators(session, revision_id, act)
     close_revision(session, revision.project_id, revision_id, "marked")
+    prune_own_estimates(session, revision.project_id, revision_id, act)
     revision.status = "marked"
     revision.version_name = version_name
     if not isinstance(description, Kept):
@@ -388,5 +413,12 @@ def compute_indicators(session: Session, revision_id: UUID, act: Act) -> None:
 def load_marking(
     session: Session, revision_id: UUID, version_name: str, description: str | None, act: Act
 ) -> None:
-    """Mark a revision of the witness, at the instant it imposes, as the worker marks it."""
+    """Mark a revision of the witness, at the instant it imposes, as the worker marks it.
+
+    The revision locked, then its project, as ``run_marking`` locks them: what is done before the
+    marking is told under the same locks.
+    """
+    revision = found_revision(session, revision_id, lock=True)
+    lock_project(session, revision.project_id)
+    _before(session, revision, act, None)
     mark_revision(session, revision_id, version_name, description, act)

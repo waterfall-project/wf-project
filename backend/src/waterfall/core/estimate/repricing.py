@@ -16,6 +16,10 @@ calcul des montants"), each in its own transaction, under the lock of each struc
   the category are priced at the rate of the reference, keeping none of its own, is priced again
   (WF-REF-0050); one that keeps a rate is not, and a marked one keeps the rates of its marking.
 
+The last two leave the own estimates of the risks and their bases as they are: each is put out of
+date, as a re-estimate of the main structure does, its severity and its provision unchanged, and
+its update prices it again (``reprice_revision``, ``own_estimates``; WF-PRJ-0040, #5083).
+
 The order of the locks, one for every write of the service, so that no two are ever awaited both
 ways (#2104, #2615):
 
@@ -32,7 +36,7 @@ ways (#2104, #2615):
 4. each structure of the revision, ``FOR UPDATE``, in the order of its identifier, the revisions in
    the order of their project: the lines are read under it, then priced.
 
-Written by US-1500/L2.
+Written by US-1500/L2; the own estimates left to their update by US-3090/L4.
 """
 
 from decimal import Decimal
@@ -115,7 +119,7 @@ def reinflate_project(session: Session, project_id: UUID, at: datetime) -> None:
     current = hold_current_revision(session, project_id)
     if current is not None:
         with refused_at(("/inflation_rate",)):
-            reprice_revision(session, (project_id, current), at)
+            reprice_revision(session, (project_id, current), at, own_estimates=False)
 
 
 def reprice_after_rate(session: Session, written: RateWritten) -> None:
@@ -126,7 +130,7 @@ def reprice_after_rate(session: Session, written: RateWritten) -> None:
     natures, then priced under the lock of each structure. The employment of the category is
     judged under the locks, not before: a line created meanwhile would escape a judgement made
     without them. The rates kept (``RevisionRate``) are read once the revision is shared: they are
-    inserted by the copy that opens a revision (``copy_rates``, not seen before its commit) and by
+    inserted by the copy that opens a revision (``keep_rates``, not seen before its commit) and by
     the marking, deleted at its abandon (``close_rates``): the last two hold it ``FOR UPDATE``,
     which the share waits for; the acceptance of a proposal changes an amount, never the presence.
     """
@@ -144,5 +148,9 @@ def reprice_after_rate(session: Session, written: RateWritten) -> None:
         if kept is None:
             with refused_at(("/amount",)):
                 reprice_revision(
-                    session, (project_id, revision_id), written.at, {written.cost_category_id}
+                    session,
+                    (project_id, revision_id),
+                    written.at,
+                    {written.cost_category_id},
+                    own_estimates=False,
                 )

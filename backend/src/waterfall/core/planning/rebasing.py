@@ -23,6 +23,10 @@ structure, a differential and its base (EP-08, "La base d'un différentiel et sa
   likewise, its parent named (3); a link the differential adds to a task that leaves goes (4),
   judged on the differential the update leaves. A task the differential removes and the main
   structure no longer has is not signalled.
+- **The state of a task** — its progress, the day it started, the day it completed — is the
+  project's: the differential never designates it, and the update gives each task of both the
+  main structure's, which it does not signal, so that a task the project started since reads
+  started in the differential as in its new base, not modified (#5758).
 - **What refuses it** is judged once on the differential it leaves, the engine replayed: a loop, a
   link across the hierarchy, the horizon (WF-PLA-0030, WF-PLA-0150), each task named by its node in
   the differential and its label, null for a task the main structure adds.
@@ -89,6 +93,8 @@ COLUMNS: Mapping[str, tuple[str, ...]] = {
     "start": ("start_date", "start_hours"),
     "finish": ("finish_date", "finish_hours"),
 }
+# The columns of the state of a task, which the update takes from the main structure (#5758).
+STATE = ("progress", "started_on", "completed_on")
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,13 +155,18 @@ def value_of(side: Side, lineage: UUID, name: str) -> object:
     return tuple(getattr(task, column) for column in COLUMNS[name])
 
 
-def _named_fields(base: Side, structure: Side, lineage: UUID) -> frozenset[str]:
+def _named_fields(
+    base: Side, structure: Side, lineage: UUID, *, partial: bool = False
+) -> frozenset[str]:
     """Name the fields a structure changes of a task of its base.
 
-    A summary's mode, duration and dates are derived; an automatic task's dates are computed.
+    A summary's mode, duration and dates are derived; an automatic task's dates are computed. In a
+    structure that holds only part of the tasks of its base — an own estimate pruned (``partial``)
+    —, a summary of the base is held without the subtasks it does not designate, its derived
+    fields as the base computed them: they are not compared either (#5523).
     """
     task = structure.task(lineage)
-    derived = structure.is_summary(lineage)
+    derived = structure.is_summary(lineage) or (partial and base.is_summary(lineage))
     names = [
         name
         for name in FIELDS
@@ -190,16 +201,18 @@ class Gap:
     links_changed: frozenset[Pair]
 
 
-def designated(base: Side, structure: Side) -> Gap:
+def designated(base: Side, structure: Side, *, partial: bool = False) -> Gap:
     """Give what a structure designates: its gap to its base, by the lineage (WF-REV-0100).
 
     Computed on demand, never kept; the same for a differential and for the main structure, whose
-    gap to the base of a differential is what it has received since.
+    gap to the base of a differential is what it has received since. ``partial`` for an own
+    estimate pruned, read against the main structure it is exact against: it holds only part of
+    its tasks (#5523).
     """
     changed = {
         lineage: found
         for lineage in structure.tasks
-        if base.has(lineage) and (found := _named_fields(base, structure, lineage))
+        if base.has(lineage) and (found := _named_fields(base, structure, lineage, partial=partial))
     }
     return Gap(
         added=frozenset(each for each in structure.tasks if not base.has(each)),
@@ -228,6 +241,8 @@ class RebasePlan:
     node of each task in the differential, given by the application as it writes (a task the main
     structure adds takes a new one), empty while the report reads; ``conflicts`` those of the
     differential before the application wrote its links (``kept``), read as it starts to write.
+    ``progressed`` the tasks of both whose state the main structure has otherwise, which the update
+    takes without signalling it.
     """
 
     base: Side
@@ -248,6 +263,7 @@ class RebasePlan:
         default_factory=list[tuple[str, Pair, list[str]]]
     )
     summaries: set[UUID] = field(default_factory=set[UUID])
+    progressed: list[UUID] = field(default_factory=list[UUID])
     nodes: dict[UUID, UUID] = field(default_factory=dict[UUID, UUID])
     conflicts: frozenset[Conflict] = frozenset()
 
@@ -310,6 +326,22 @@ def _kept_tasks(plan: RebasePlan) -> list[UUID]:
             plan.removed.append(lineage)
     left += [each for each in plan.main.order() if each in received.added]
     return left
+
+
+def _progressed(plan: RebasePlan, left: list[UUID]) -> list[UUID]:
+    """Give the tasks the update leaves whose state the main structure has otherwise (#5758)."""
+    return [
+        lineage
+        for lineage in left
+        if plan.structure.has(lineage)
+        and plan.main.has(lineage)
+        and _state(plan.structure.task(lineage)) != _state(plan.main.task(lineage))
+    ]
+
+
+def _state(task: TaskRow) -> tuple[object, ...]:
+    """Give the state of a task: its progress, the day it started, the day it completed."""
+    return tuple(getattr(task, column) for column in STATE)
 
 
 def _intended(plan: RebasePlan, lineage: UUID) -> UUID | None:
@@ -404,6 +436,7 @@ def _placed(plan: RebasePlan) -> None:
     """
     left = _kept_tasks(plan)
     _fields(plan)
+    plan.progressed = _progressed(plan, left)
     plan.parents.update(dict.fromkeys(left))
     _unlooped(plan, left)
     for lineage in left:

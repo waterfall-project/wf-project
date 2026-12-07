@@ -6,8 +6,6 @@ Taken out of ``mockdata`` to keep that module under the size limit; ``mockdata.r
 the name the tests and the generator read it by.
 """
 
-from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING
 

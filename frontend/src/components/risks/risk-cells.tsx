@@ -10,17 +10,21 @@
  */
 "use client";
 
-import { X } from "lucide-react";
+import { Equal, type LucideIcon, Sparkles, TrendingDown, TrendingUp, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext } from "react";
 
 import { usePendingLink } from "@/components/grid/pending-address";
+import { MarkTip } from "@/components/mark-tip";
 import { Signal } from "@/components/signal/signal";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/components/ui/utils";
 
-import { originHref, readRisk, riskHref } from "./address";
+import { originHref, readRisk, type RiskTrend, riskHref } from "./address";
+import { isOpportunity } from "./opportunity";
 import type { RiskRow } from "./risk-grid";
 
 /**
@@ -34,22 +38,37 @@ export function useRiskNavigation(risk: string | undefined) {
   return usePendingLink((query) => riskHref(pathname, query, risk));
 }
 
-/** Render the label of a risk, as a link to its detail; the risk shown says so. */
+/**
+ * The mention « Opportunité » of a risk of negative severity (WF-RIS-0040, WF-RIS-0080): in words,
+ * beside what it qualifies, as a badge says its state; nothing for any other risk.
+ */
+export function OpportunityBadge({ severity }: { readonly severity: string }) {
+  const t = useTranslations("risks");
+  return isOpportunity(severity) ? <Badge variant="outline">{t("opportunity")}</Badge> : null;
+}
+
+/**
+ * Render the label of a risk, as a link to its detail; the risk shown says so. A risk of negative
+ * severity bears the mention « Opportunité » after it.
+ */
 export function RiskLabelCell({ risk }: { readonly risk: RiskRow }) {
   const shown = readRisk(useSearchParams()) === risk.risk_id;
   const { href, onClick } = useRiskNavigation(risk.risk_id);
   return (
-    <Link
-      href={href}
-      onClick={onClick}
-      tabIndex={-1}
-      aria-current={shown ? "true" : undefined}
-      title={risk.label}
-      className="block truncate underline-offset-2 hover:underline aria-[current]:font-semibold"
-      scroll={false}
-    >
-      {risk.label}
-    </Link>
+    <span className="flex min-w-0 items-center gap-1.5">
+      <Link
+        href={href}
+        onClick={onClick}
+        tabIndex={-1}
+        aria-current={shown ? "true" : undefined}
+        title={risk.label}
+        className="block min-w-0 truncate underline-offset-2 hover:underline aria-[current]:font-semibold"
+        scroll={false}
+      >
+        {risk.label}
+      </Link>
+      <OpportunityBadge severity={risk.severity} />
+    </span>
   );
 }
 
@@ -100,6 +119,41 @@ export function RiskStateCell({ risk }: { readonly risk: RiskRow }) {
     >
       {state}
     </Link>
+  );
+}
+
+/**
+ * The icon of each trend (WF-RIS-0040, WF-IHM-0070): a form that reads without its colour, and a
+ * colour that says the direction — red for a risk that weighs more, green for one that weighs less,
+ * neutral for the others. None of them has another meaning in the application.
+ */
+const TREND_ICONS = {
+  up: { icon: TrendingUp, colour: "text-trend-up" },
+  down: { icon: TrendingDown, colour: "text-trend-down" },
+  stable: { icon: Equal, colour: "text-muted-foreground" },
+  new: { icon: Sparkles, colour: "text-muted-foreground" },
+} as const satisfies Readonly<Record<RiskTrend, { icon: LucideIcon; colour: string }>>;
+
+/**
+ * Render the trend of a risk since the marked revision that precedes the one read, by an icon with
+ * its name and its tooltip, which the pointer and the focus of the cell open (`MarkTip`); a risk
+ * without a trend — occurred, dismissed, or read without a marked revision before — shows nothing.
+ * The server compares: the cell only draws what it says.
+ */
+export function RiskTrendCell({ risk }: { readonly risk: RiskRow }) {
+  const t = useTranslations("enums.RiskTrend");
+  const tips = useTranslations("risks.trend");
+  if (risk.trend === undefined || risk.trend === null) {
+    return null;
+  }
+  const { icon: Icon, colour } = TREND_ICONS[risk.trend];
+  const name = t(risk.trend);
+  return (
+    <MarkTip text={tips(risk.trend)}>
+      <span role="img" aria-label={name} className="inline-flex">
+        <Icon aria-hidden="true" className={cn("size-4", colour)} />
+      </span>
+    </MarkTip>
   );
 }
 

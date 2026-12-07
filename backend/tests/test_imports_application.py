@@ -713,6 +713,9 @@ def test_the_passing_conditions_are_among_those_the_judgments_name_and_no_other(
     }
     lacking = {*apply_lacks("applied", None), *apply_lacks("analysed", {"refusals": [{}]})}
     assert lacking == {AWAITING_DECISION, FILE_ACCEPTED}
-    assert set(judgments.PASSING) == {"no_background_task_running", "may_create_revision"}
-    assert set(judgments.PASSING) <= state
+    # The own estimate of a risk that waits for its update refuses the application as the state of
+    # the project does, without refusing the import (``judge_own_estimate_import``, WF-RIS-0070).
+    own = {"own_estimate_whole", "own_estimate_up_to_date"}
+    assert set(judgments.PASSING) == {"no_background_task_running", "may_create_revision"} | own
+    assert set(judgments.PASSING) - own <= state
     assert not set(judgments.PASSING) & ({PROJECT_NOT_TERMINAL} | lacking)

@@ -105,6 +105,8 @@ interface ProvisionTexts {
   readonly subproject: string;
   readonly outOfSubproject: string;
   readonly task: string;
+  /** What the task of the provision is for: where the provision weighs, no more. */
+  readonly taskNote: string;
   readonly firstTask: string;
 }
 
@@ -193,6 +195,7 @@ function provisionFields(choices: Asked, texts: ProvisionTexts): FormField[] {
             name: "provision_task_id",
             label: texts.task,
             control: "choice",
+            note: texts.taskNote,
             none: texts.firstTask,
             choices: choicesOf(tasks),
           } satisfies FormField,
@@ -234,6 +237,7 @@ function fixedProvision(
       name: "provision_task_id",
       label: texts.task,
       control: "fixed",
+      note: texts.taskNote,
       choices: [[task?.node_id ?? "", task?.label ?? "—"]],
     },
   ];
@@ -301,6 +305,7 @@ export function RiskForm({
     subproject: detail("provisionLine.subproject"),
     outOfSubproject: detail("provisionLine.outOfSubproject"),
     task: t("task"),
+    taskNote: t("taskNote"),
     firstTask: t("firstTask"),
   };
   const heldLabel =

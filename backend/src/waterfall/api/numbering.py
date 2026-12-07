@@ -18,7 +18,12 @@ from typing import TYPE_CHECKING, Any
 
 from waterfall.core.estimate.interface import differential_rows
 from waterfall.core.planning.interface import Place, describe_row, resolve_row_number
-from waterfall.core.revisions.interface import differential_base, structure_facts
+from waterfall.core.revisions.interface import (
+    differential_base,
+    pruned_against,
+    read_against_base,
+    structure_facts,
+)
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
@@ -33,13 +38,17 @@ if TYPE_CHECKING:
 
 
 def rows_of(session: Session, place: Place, written: Written) -> tuple[DifferentialRow, ...] | None:
-    """Give the rows a structure is read as when it is a differential of the revision; else none.
+    """Give the rows a structure is read as when it is read against its base; else none.
+
+    A differential of the revision, or the own estimate of a risk whole (EP-30).
 
     ``written`` how the reader writes a node whole, whose values the union compares. An unknown
     structure is not found (404).
     """
     facts = structure_facts(session, place.project_id, place.structure_id, lock=False)
-    if not facts.is_differential or facts.revision_id != place.revision_id:
+    if facts.revision_id != place.revision_id:
+        return None
+    if not read_against_base(session, place.project_id, facts):
         return None
     return differential_rows(session, place, written)
 
@@ -53,7 +62,8 @@ def resolved(session: Session, place: Place, row_number: int, written: Written) 
     """Give the node of a row of a structure (``resolveRowNumber``), in the numbering it is read in.
 
     A differential is numbered with the nodes it removes in their place: the row of one is that of
-    the node of its base, described there (US-3050). Beyond its last row, not found (404).
+    the node of its base, described there (US-3050), or, for an own estimate pruned, of the main
+    structure it is exact against (US-3070/L4). Beyond its last row, not found (404).
     """
     rows = rows_of(session, place, written)
     if rows is None:
@@ -63,11 +73,23 @@ def resolved(session: Session, place: Place, row_number: int, written: Written) 
         raise NotFoundError(NOT_FOUND)
     holder = place
     if row.removed:
-        base_id = differential_base(session, place.project_id, place.structure_id)
-        if base_id is None:
-            raise NotFoundError(NOT_FOUND)
-        holder = Place(place.project_id, place.revision_id, base_id)
+        holder = _removed_holder(session, place)
     return describe_row(session, holder, row.node_id, row_number)
+
+
+def _removed_holder(session: Session, place: Place) -> Place:
+    """Give the structure the removed nodes of a structure read as a diff are read from.
+
+    The base of a differential, or of an own estimate whole; the main structure of the marked
+    revision an own estimate pruned names (EP-30, US-3070/L4).
+    """
+    base_id = differential_base(session, place.project_id, place.structure_id)
+    if base_id is not None:
+        return Place(place.project_id, place.revision_id, base_id)
+    against = pruned_against(session, place.project_id, place.structure_id)
+    if against is None:
+        raise NotFoundError(NOT_FOUND)
+    return Place(place.project_id, *against)
 
 
 def renumbered(body: dict[str, Any], rows: tuple[DifferentialRow, ...]) -> dict[str, Any]:

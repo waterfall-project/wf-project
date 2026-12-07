@@ -280,6 +280,7 @@ def put_occurred_risk(stage: Scene, node_id: str, risk_id: UUID) -> None:
                 structure_id=structure["id"],
                 provision_cost_category_id=category,
                 occurrence_cost=0,
+                occurrence_frozen_cost=0,
                 **STAMP,
             )
         )

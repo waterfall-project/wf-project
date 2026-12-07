@@ -56,6 +56,7 @@ from waterfall.core.resource_settings.interface import share_reference
 from waterfall.core.revisions.commands import NO_CURRENT_REVISION, REVISION_DRAFT, revision_commands
 from waterfall.core.revisions.interface.bases import keep_differential_states
 from waterfall.core.revisions.interface.closing import close_revision
+from waterfall.core.revisions.interface.own_estimates import copy_abandonments
 from waterfall.core.revisions.interface.reference import reference_correctable
 from waterfall.core.revisions.interface.shared import (
     found_revision,
@@ -233,7 +234,11 @@ class RevisionCopy:
     ``within_revision`` tells that the copy is of one structure into another of the same revision
     (a differential opened, ``source`` and ``target`` then being that revision), the figures of the
     rows kept as they are and not drawn again from the reference. ``imposed`` the identifiers the
-    loader of the witness imposes on the copies, none for the service.
+    loader of the witness imposes on the copies, none for the service. ``opening`` tells that the
+    copy opens ``target`` (``copy_revision``): the facet of the lines keeps then the rates its
+    source was priced at, before the planning redates the copy and prices every line once
+    (US-3070/L6); a copy into a revision already open — a differential opened, an own estimate
+    recomposed — keeps none.
     """
 
     session: Session
@@ -246,6 +251,7 @@ class RevisionCopy:
     apply_rate_update: bool = False
     within_revision: bool = False
     imposed: CopyImposed = NOTHING_IMPOSED
+    opening: bool = False
 
 
 # The copies a revision opened from a marked one makes, table after table, in the order of their
@@ -643,8 +649,9 @@ def copy_revision(
     of the one it copies (#1759); the copies bear the stamp of the creation of ``target``, which is
     written already. Each epic adds its tables by ``register_copy``; ``apply_rate_update`` tells the
     copy of the rates whether the update is accepted (EP-07). Once every table is copied, each
-    differential taken up is given the state it had, up to date or out of date (US-3050).
-    ``imposed`` the identifiers the witness imposes on the copies, none for the service.
+    differential taken up is given the state it had, up to date or out of date (US-3050), and so is
+    each own estimate, with what it abandons (EP-30). ``imposed`` the identifiers the witness
+    imposes on the copies, none for the service.
     """
     revision = session.get_one(Revision, target)
     copy = RevisionCopy(
@@ -657,9 +664,11 @@ def copy_revision(
         identifiers={},
         apply_rate_update=apply_rate_update,
         imposed=imposed,
+        opening=True,
     )
     for copier in _COPIES.entries():
         copier(copy)
+    copy_abandonments(copy)
     keep_differential_states(copy)
 
 

@@ -18,7 +18,10 @@ These differences, and only these, so that the fake back answers what the contra
   repeated for each structure of kind ``amendment`` that the first example of
   ``listCostStructures`` lists, its identifier written in, and each operation there leads with its
   example ``amendment`` (#1219, #1277). Prism ranks a path by its segments written in, ahead of
-  one that templates them;
+  one that templates them. The nodes of the own estimate of a risk are read at its address too:
+  the path of ``listNodes`` is repeated for each structure of kind ``risk`` that the same example
+  lists, leading with its example ``risk_estimate``, the own estimate of the risk 751 (#4409,
+  US-3070/L2); its writes answer as the main structure's;
 - the comparison of the volume is read at the address of a project of the volume: Prism serves
   the first example of ``compareRevisions`` and cannot route on its query (``from_revision_id``,
   ``to_revision_id``), so the path of the comparison is repeated for the project of the volume
@@ -71,6 +74,17 @@ AMENDMENT_PATHS = (
 """The paths served at the address of each differential: its nodes read, its estimate entered and
 pasted (#1219, #1277). The others — its gestures, its planning — answer as the main structure's."""
 AMENDMENT_EXAMPLE = "amendment"
+REBASE_PATH = STRUCTURES_PATH + "/{structure_id}/rebase"
+RECOMPOSE_PATH = STRUCTURES_PATH + "/{structure_id}/recompose"
+RISK_PATHS: dict[str, tuple[str, ...]] = {
+    NODES_PATH: ("risk_estimate",),
+    REBASE_PATH: ("risk", "risk_rebased"),
+    RECOMPOSE_PATH: ("recomposed",),
+}
+"""The paths served at the address of the own estimate of each risk, with the examples that
+describe it: its nodes read (#4409), the report and the application of its update, its
+recomposition (#4747). Each operation of a path leads with the first of them it lists; the
+others — a gesture, a write of its lines — answer as the main structure's."""
 HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
 STRUCTURE_PARAMETER = "#/components/parameters/StructureId"
 COMPARISON_PATH = "/projects/{project_id}/revisions/comparison"
@@ -92,7 +106,8 @@ type Json = dict[str, Any]
 
 def _with_literal_paths(contract: Json, paths: Json, prefix: str) -> Json:
     """Return the paths, plus those the fake back serves at a literal address (#1219, #1201)."""
-    served = _with_volume_comparison(_with_amendment_nodes(contract, paths, prefix), prefix)
+    differentials = _with_amendment_nodes(contract, paths, prefix)
+    served = _with_volume_comparison(_with_risk_nodes(contract, differentials, prefix), prefix)
     return _with_created_project(served, prefix)
 
 
@@ -136,14 +151,35 @@ def _with_amendment_nodes(contract: Json, paths: Json, prefix: str) -> Json:
     """Return the paths, plus those of each differential structure at its own address."""
     if prefix + NODES_PATH not in paths:
         return paths
+    structures = _amendment_structures(contract, paths.get(prefix + STRUCTURES_PATH))
+    routed: dict[str, tuple[str, ...]] = dict.fromkeys(AMENDMENT_PATHS, (AMENDMENT_EXAMPLE,))
+    return _at_structures(paths, prefix, structures, routed)
+
+
+def _with_risk_nodes(contract: Json, paths: Json, prefix: str) -> Json:
+    """Return the paths, plus the nodes of the own estimate of each risk at its own address.
+
+    A listing that names no structure of kind ``risk`` routes none: a contract may have no risk.
+    """
+    listing = paths.get(prefix + STRUCTURES_PATH)
+    if prefix + NODES_PATH not in paths or listing is None:
+        return paths
+    structures = _listed_of_kind(contract, listing, "risk")
+    return _at_structures(paths, prefix, structures, RISK_PATHS)
+
+
+def _at_structures(
+    paths: Json, prefix: str, structures: list[str], routed: dict[str, tuple[str, ...]]
+) -> Json:
+    """Return the paths, plus those routed at the address of each structure, leading with one."""
     served = dict(paths)
-    for structure in _amendment_structures(contract, paths.get(prefix + STRUCTURES_PATH)):
-        for path in AMENDMENT_PATHS:
+    for structure in structures:
+        for path, examples in routed.items():
             if prefix + path not in paths:
                 continue
             address = path.replace("{structure_id}", structure)
             served[prefix + address] = _at_a_literal(
-                paths[prefix + path], STRUCTURE_PARAMETER, AMENDMENT_EXAMPLE
+                paths[prefix + path], STRUCTURE_PARAMETER, examples
             )
     return served
 
@@ -176,11 +212,7 @@ def _amendment_structures(contract: Json, path: Json | None) -> list[str]:
     if path is None:
         message = f"{NODES_PATH} is served but {STRUCTURES_PATH} is not: no amendment to route"
         raise ValueError(message)
-    examples = list(_examples(path.get("get", {})).values())
-    first = _resolved(contract, cast("Json", examples[0])) if examples else {}
-    listed = first.get("value")
-    structures = cast("list[Json]", listed) if isinstance(listed, list) else []
-    found = [str(item["structure_id"]) for item in structures if item.get("kind") == "amendment"]
+    found = _listed_of_kind(contract, path, "amendment")
     if not found:
         message = (
             f"the first example of {STRUCTURES_PATH} lists no structure of kind "
@@ -190,12 +222,23 @@ def _amendment_structures(contract: Json, path: Json | None) -> list[str]:
     return found
 
 
-def _at_a_literal(path: Json, parameter: str, example: str) -> Json:
+def _listed_of_kind(contract: Json, path: Json, kind: str) -> list[str]:
+    """Return the identifiers of the structures of a kind that the first listing example names."""
+    examples = list(_examples(path.get("get", {})).values())
+    first = _resolved(contract, cast("Json", examples[0])) if examples else {}
+    listed = first.get("value")
+    structures = cast("list[Json]", listed) if isinstance(listed, list) else []
+    return [str(item["structure_id"]) for item in structures if item.get("kind") == kind]
+
+
+def _at_a_literal(path: Json, parameter: str, examples: str | tuple[str, ...]) -> Json:
     """Return a path without one of its parameters, the example named first where it is listed.
 
     Only the HTTP methods are rewritten; the parameters declared on the path itself lose it too.
-    Each method whose answer 200 lists the example leads with it; the others keep their order.
+    Each method whose answer 200 lists one of the examples leads with the first it lists; the
+    others keep their order.
     """
+    names = (examples,) if isinstance(examples, str) else examples
     served: Json = {}
     for key, value in path.items():
         if key in HTTP_METHODS:
@@ -210,10 +253,11 @@ def _at_a_literal(path: Json, parameter: str, example: str) -> Json:
             served[key] = value
     for key in HTTP_METHODS & served.keys():
         operation = served[key]
-        examples = _examples(operation)
-        if example not in examples:
+        listed = _examples(operation)
+        example = next((name for name in names if name in listed), None)
+        if example is None:
             continue
-        reordered = {example: examples[example]} | examples
+        reordered = {example: listed[example]} | listed
         response = operation["responses"]["200"]
         media = response["content"]["application/json"]
         operation["responses"] = {

@@ -1,0 +1,25 @@
+{
+  "summary": "Une autre issue de la fusion de l'avenant 2 « reprise des essais » demandée à 14 h 09 (task_merge_queued), après les écritures de la structure principale de structure_rebase_report_risk : la tâche de fond met d'abord à jour le devis propre de chaque risque identifié ; celui de « Risque de reprise du câblage », en retard, garde contre le projet la charge du « Raccordement des borniers » (structure_rebase_report_risk), une mise à jour qui ne s'applique pas sans être présentée. Échouée à 14 h 10 sans rien écrire — ni les autres mises à jour, ni la fusion, ni le marquage qui l'accompagne —, le motif nomme le risque, que l'utilisateur met à jour depuis son devis propre avant de fusionner de nouveau (WF-REV-0050, WF-RIS-0070, WF-IHM-0080, #4834).",
+  "value": {
+    "task_id": "01926f3a-7c00-7000-8000-000000000948",
+    "kind": "structure_merge",
+    "status": "failed",
+    "progress": 10,
+    "submitted_at": "2026-06-03T14:09:00Z",
+    "finished_at": "2026-06-03T14:10:00Z",
+    "problem": {
+      "code": "OWN_ESTIMATES_OUT_OF_DATE",
+      "status": 409,
+      "params": {
+        "risks": [
+          {
+            "risk_id": "01926f3a-7c00-7000-8000-000000000751",
+            "label": "Risque de reprise du câblage"
+          }
+        ]
+      },
+      "correlation_id": "01926f3a-7c00-7000-8000-e927a204750b"
+    },
+    "result_url": null
+  }
+}

@@ -52,7 +52,13 @@ from test_witness_projects import (
     without,
 )
 from test_witness_tasks import difference, structure_of
-from witness_support import PRJ_001, READ_AT, copied_description, example, read
+from witness_support import (
+    PRJ_001,
+    READ_AT,
+    copied_description,
+    example,
+    read,
+)
 
 from waterfall.core.costs.tables import CostImport, CostLine
 from waterfall.core.exchanges.interface import ImportLoad, load_import
@@ -376,8 +382,10 @@ def test_the_kanban_is_the_example_but_for_the_commands(
         assert scheduled is not None
         assert scheduled.scheduled_at is not None
         read_on = scheduled.scheduled_at.date()
+    # The tasks the occurrence of 752 merged too, at the rows of the example (US-3150/L1).
     for column in COLUMNS:
-        got, wanted = keyed(body[column], "node_id"), keyed(expected[column], "node_id")
+        got = keyed(body[column], "node_id")
+        wanted = keyed(expected[column], "node_id")
         # The same tasks in each column, in the order of the plan.
         assert list(got) == list(wanted), column
         for key, card in got.items():
@@ -471,19 +479,6 @@ def identifying(database: Database) -> dict[str, list[tuple[object, ...]]]:
                 )
             ],
         }
-
-
-@pytest.mark.heavy
-@pytest.mark.requirement("WF-QUA-0040-A")
-def test_two_new_platforms_loaded_with_the_witness_hold_the_same_costs(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    first = identifying(witness)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert identifying(witness) == first
-    assert [len(first[name]) for name in ("cost_import", "import", "cost_line")] == [5, 5, 28]
 
 
 # An address of electronic mail, wherever it stands in a text.

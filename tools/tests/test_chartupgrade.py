@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import chartload, charttrial, chartupgrade, images
+from wftools import chartload, charttrial, chartupgrade, images, kubetools
 from wftools.chartload import Tally
 from wftools.charttrial import Tools, Trial
 from wftools.chartupgrade import (
@@ -53,14 +53,28 @@ OF_BRANCH = {"front": f"sha256:{'3' * 64}", "waterfall": f"sha256:{'4' * 64}"}
 
 
 def git(
-    tags: str = "", charts: frozenset[str] = frozenset(), first_parents: tuple[str, ...] = (BASE,)
+    tags: str = "",
+    charts: frozenset[str] = frozenset(),
+    first_parents: tuple[str, ...] = (BASE,),
+    migrations: Mapping[str, Mapping[str, str]] | None = None,
 ) -> chartupgrade.Read:
-    """Return a git that knows tags, the commits that carry the chart, and the first parents."""
+    """Return a git that knows tags, the commits that carry the chart, and the first parents.
+
+    ``migrations`` gives the files of the migrations of a commit, by name, with their blob.
+    """
 
     def read(command: list[str]) -> tuple[int, str]:
         match command:
+            case ["git", "ls-tree", "-r", commit, "--", _]:
+                folder = chartupgrade.MIGRATIONS
+                files = (migrations or {}).get(commit, {})
+                return 0, "".join(
+                    f"100644 blob {blob}\t{folder}/{name}\n" for name, blob in files.items()
+                )
             case ["git", "tag", "--list", "v*", "--merged", _]:
                 return 0, tags
+            case ["git", "rev-parse", "--verify", name]:
+                return 0, f"{name.removesuffix('^{commit}')}\n"
             case ["git", "rev-parse", name]:
                 return 0, f"{name.removesuffix('^{commit}')}-commit\n"
             case ["git", "cat-file", "-e", where]:
@@ -89,14 +103,14 @@ def test_n_is_the_last_published_version_that_carries_the_chart() -> None:
         "v0.3.0\nv0.10.0\nv0.4.0\nv1.0.0-rc\n",
         frozenset({"v0.4.0-commit", "v0.10.0-commit"}),
     )
-    found = chartupgrade.version_n(read, held(set()), BASE)
+    found = chartupgrade.version_n(read, held(set()), BASE, BRANCH)
     assert found == Version("v0.10.0", "v0.10.0-commit", "0.10.0")
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")
 def test_without_a_published_version_that_carries_the_chart_n_is_the_base() -> None:
     read = git("v0.3.0\n", frozenset({BASE, PARENT}), (BASE, PARENT))
-    assert chartupgrade.version_n(read, held({BASE, PARENT}), BASE) == Version(
+    assert chartupgrade.version_n(read, held({BASE, PARENT}), BASE, BRANCH) == Version(
         f"the base {BASE[:12]}", BASE, BASE
     )
 
@@ -104,7 +118,7 @@ def test_without_a_published_version_that_carries_the_chart_n_is_the_base() -> N
 @pytest.mark.requirement("WF-EXP-0030-A")
 def test_n_is_the_nearest_first_parent_whose_images_are_published() -> None:
     read = git("", frozenset({BASE, PARENT, OLDER}), (BASE, PARENT, OLDER))
-    found = chartupgrade.version_n(read, held({PARENT, OLDER}), BASE)
+    found = chartupgrade.version_n(read, held({PARENT, OLDER}), BASE, BRANCH)
     assert isinstance(found, Version)
     assert found.commit == PARENT
     assert found.tag == PARENT
@@ -113,19 +127,127 @@ def test_n_is_the_nearest_first_parent_whose_images_are_published() -> None:
 def test_the_search_stops_at_the_first_parent_without_the_chart() -> None:
     read = git("", frozenset({BASE}), (BASE, PARENT, OLDER))
     with pytest.raises(UpgradeError, match="no image is published for the base"):
-        chartupgrade.version_n(read, held({OLDER}), BASE)
+        chartupgrade.version_n(read, held({OLDER}), BASE, BRANCH)
 
 
 def test_a_registry_that_does_not_say_fails_rather_than_passing_over_the_base() -> None:
     read = git("", frozenset({BASE, PARENT}), (BASE, PARENT))
     with pytest.raises(UpgradeError, match="does not say whether the images of"):
-        chartupgrade.version_n(read, held({PARENT}, frozenset({BASE})), BASE)
+        chartupgrade.version_n(read, held({PARENT}, frozenset({BASE})), BASE, BRANCH)
+
+
+LINEAR = {"0058_a.py": "blob-a", "0059_own.py": "blob-own"}
+RENUMBERED = {"0058_a.py": "blob-a", "0059_other.py": "blob-o", "0062_own.py": "blob-own"}
+"""The migrations of a base, and of a branch that took 0059 for another and renumbered the first."""
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_base_whose_migrations_are_a_prefix_of_the_branchs_keeps_the_full_trial() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT}),
+        (BASE, PARENT),
+        {BASE: LINEAR, BRANCH: {**LINEAR, "0060_next.py": "blob-n"}},
+    )
+    found = chartupgrade.version_n(read, held({BASE, PARENT}), BASE, BRANCH)
+    assert found == Version(f"the base {BASE[:12]}", BASE, BASE)
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_renumbered_base_gives_way_to_the_nearest_parent_whose_history_is_a_prefix() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT, OLDER}),
+        (BASE, PARENT, OLDER),
+        {BASE: LINEAR, PARENT: LINEAR, OLDER: {"0058_a.py": "blob-a"}, BRANCH: RENUMBERED},
+    )
+    found = chartupgrade.version_n(read, held({BASE, PARENT, OLDER}), BASE, BRANCH)
+    assert found == Version(f"the base {OLDER[:12]}", OLDER, OLDER)
+    assert isinstance(found, Version)
+    assert f"migrations of {BASE[:12]} are not a prefix" in found.passed_over
+    assert found.passed_over.endswith(f"the trial starts from {OLDER[:12]}")
+    # PARENT had its images published: passed over for its migrations, not for want of images.
+    assert held({BASE, PARENT, OLDER})(PARENT) is Holding.HELD
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_renumbered_base_with_no_prefix_in_reach_is_not_executed_and_says_why() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT}),
+        (BASE, PARENT),
+        {BASE: LINEAR, PARENT: LINEAR, BRANCH: RENUMBERED},
+    )
+    found = chartupgrade.version_n(read, held({BASE, PARENT}), BASE, BRANCH)
+    assert isinstance(found, str)
+    assert f"migrations of {BASE[:12]} are not a prefix" in found
+    assert "0059_own.py (as 0059_other.py in the branch)" in found
+    assert "not a prefix" in found
+    assert "renumbered, changed or removed" in found
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_base_passed_over_for_its_migrations_then_a_registry_that_does_not_say_fails() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT, OLDER}),
+        (BASE, PARENT, OLDER),
+        {
+            BASE: LINEAR,
+            PARENT: {"0058_a.py": "blob-a"},
+            OLDER: {"0058_a.py": "blob-a"},
+            BRANCH: RENUMBERED,
+        },
+    )
+    with pytest.raises(UpgradeError, match="does not say whether the images of"):
+        chartupgrade.version_n(read, held({OLDER}, frozenset({PARENT})), BASE, BRANCH)
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_files_of_the_same_number_in_the_branch_are_all_named_and_a_changed_file_says_so() -> None:
+    ours = {"0059_own.py": "x", "0060_same.py": "y", "0061_edit.py": "z"}
+    theirs = {"0059_a.py": "1", "0059_b.py": "2", "0060_same.py": "y", "0061_edit.py": "other"}
+    assert chartupgrade.renumbered(ours, theirs) == (
+        "0059_own.py (as 0059_a.py, 0059_b.py in the branch); 0061_edit.py (changed in the branch)"
+    )
+    assert chartupgrade.renumbered(ours, ours) == ""
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_the_migrations_of_the_branch_are_read_once_whatever_the_parents_passed_over() -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT, OLDER}),
+        (BASE, PARENT, OLDER),
+        {BASE: LINEAR, PARENT: LINEAR, OLDER: {"0058_a.py": "blob-a"}, BRANCH: RENUMBERED},
+    )
+    listed: list[str] = []
+
+    def spying(command: list[str]) -> tuple[int, str]:
+        if command[:3] == ["git", "ls-tree", "-r"]:
+            listed.append(command[3])
+        return read(command)
+
+    chartupgrade.version_n(spying, held({OLDER}), BASE, BRANCH)
+    assert listed.count(BRANCH) == 1
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_published_version_whose_migrations_the_branch_renumbered_is_not_executed() -> None:
+    read = git(
+        "v0.3.0\n",
+        frozenset({"v0.3.0-commit"}),
+        migrations={"v0.3.0-commit": {"0059_own.py": "x"}, BRANCH: {"0060_own.py": "x"}},
+    )
+    found = chartupgrade.version_n(read, held(set()), BASE, BRANCH)
+    assert isinstance(found, str)
+    assert "0059_own.py (absent in the branch)" in found
 
 
 def test_a_base_that_names_no_commit_fails() -> None:
     read = git("", frozenset(), ())
     with pytest.raises(UpgradeError, match="names no commit here"):
-        chartupgrade.version_n(read, held(set()), "nowhere")
+        chartupgrade.version_n(read, held(set()), "nowhere", BRANCH)
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")
@@ -137,7 +259,7 @@ def test_a_base_that_names_no_commit_fails() -> None:
 def test_without_a_base_that_carries_the_chart_the_trial_says_it_is_not_executed(
     base: str, said: str
 ) -> None:
-    found = chartupgrade.version_n(git("v0.3.0\n"), held({BASE}), base)
+    found = chartupgrade.version_n(git("v0.3.0\n"), held({BASE}), base, BRANCH)
     assert isinstance(found, str)
     assert said in found
 
@@ -161,9 +283,11 @@ def test_a_trial_not_executed_says_so_and_what_it_does_not_hold_and_makes_no_clu
 
 @pytest.mark.requirement("WF-EXP-0030-A")
 def test_on_github_actions_a_trial_without_base_is_an_annotation_of_the_job(
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # A full tier run by hand gives no base: the job stays green, its summary says why.
+    monkeypatch.setattr(chartupgrade, "_read", git())
     assert chartupgrade.main([""], {"WATERFALL_IMAGE_TAG": BRANCH, "GITHUB_ACTIONS": "true"}) == 0
     said = capsys.readouterr().out
     assert said.startswith("::notice::wftools.chartupgrade: not executed: no base is given")
@@ -688,3 +812,76 @@ def test_the_images_of_a_version_published_before_the_renaming_keep_their_former
     chartupgrade.check_serving(found, OF_N, "0.3.0", tag="0.3.0")
     with pytest.raises(UpgradeError, match="not an image of the branch"):
         chartupgrade.check_serving(found, OF_N, "the branch")
+
+
+def all_held(_read: chartupgrade.Read, _tag: str) -> Holding:
+    return Holding.HELD
+
+
+def no_pull(_run: object, _tag: str) -> None:
+    return None
+
+
+RENUMBERED_BASE = {BASE: LINEAR, PARENT: LINEAR, OLDER: {"0058_a.py": "blob-a"}, BRANCH: RENUMBERED}
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_base_passed_over_is_said_before_the_trial_and_the_branch_is_resolved_first(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[list[str]] = []
+    read = git("", frozenset({BASE, PARENT, OLDER}), (BASE, PARENT, OLDER), RENUMBERED_BASE)
+
+    def spying(command: list[str]) -> tuple[int, str]:
+        asked.append(command)
+        return read(command)
+
+    def stop(_name: str) -> None:
+        message = "stop here"
+        raise kubetools.ToolError(message)
+
+    monkeypatch.setattr(chartupgrade, "_read", spying)
+    monkeypatch.setattr(chartupgrade, "images_held", all_held)
+    monkeypatch.setattr(charttrial, "tools_of", stop)
+    monkeypatch.setattr(chartupgrade, "pull", no_pull)
+    chartupgrade.main([BASE], {"WATERFALL_IMAGE_TAG": BRANCH, "GITHUB_ACTIONS": "true"})
+    said = capsys.readouterr().out
+    assert said.splitlines()[0].startswith(
+        f"::notice::wftools.chartupgrade: the migrations of {BASE[:12]} are not a prefix of "
+        f"those of {BRANCH[:12]}"
+    )
+    assert f"the trial starts from {OLDER[:12]}" in said.splitlines()[0]
+    resolved = asked.index(["git", "rev-parse", "--verify", f"{BRANCH}^{{commit}}"])
+    assert resolved < asked.index(["git", "rev-list", "--first-parent", "--max-count=20", BASE])
+
+
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_renumbered_base_with_no_prefix_is_not_executed_by_the_tool_and_says_why(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    read = git(
+        "",
+        frozenset({BASE, PARENT}),
+        (BASE, PARENT),
+        {BASE: LINEAR, PARENT: LINEAR, BRANCH: RENUMBERED},
+    )
+    monkeypatch.setattr(chartupgrade, "_read", read)
+    monkeypatch.setattr(chartupgrade, "images_held", all_held)
+    assert chartupgrade.main([BASE], {"WATERFALL_IMAGE_TAG": BRANCH, "GITHUB_ACTIONS": "true"}) == 0
+    said = capsys.readouterr().out
+    assert said.startswith("::notice::wftools.chartupgrade: not executed: the migrations of")
+    assert "0059_own.py (as 0059_other.py in the branch)" in said
+    assert "are not held" in said
+
+
+def test_an_image_tag_that_names_no_commit_fails_by_name(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def read(command: list[str]) -> tuple[int, str]:
+        if command[:3] == ["git", "rev-parse", "--verify"]:
+            return 128, "fatal: Needed a single revision"
+        raise AssertionError(command)
+
+    monkeypatch.setattr(chartupgrade, "_read", read)
+    assert chartupgrade.main([BASE], {"WATERFALL_IMAGE_TAG": "latest"}) == 1
+    assert "WATERFALL_IMAGE_TAG names no commit here" in capsys.readouterr().err

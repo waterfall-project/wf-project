@@ -504,7 +504,7 @@ describe("the reading of the help", () => {
     async (code) => {
       const page = await readHelpPage({ kind: "screen", code }, "fr");
       const helps = page.kind === "written" ? page.columns.map((column) => column.help) : [];
-      expect(helps).toHaveLength(9);
+      expect(helps).toHaveLength(10);
       expect(helps.every((help) => help.startsWith("risks."))).toBe(true);
       expect(helps).toEqual([
         "risks.label",
@@ -515,6 +515,7 @@ describe("the reading of the help", () => {
         "risks.occurredReestimatedAmount",
         "risks.state",
         "risks.lastReview",
+        "risks.trend",
         "risks.matrixCell",
       ]);
     },

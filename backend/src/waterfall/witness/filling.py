@@ -11,7 +11,7 @@ node of a task or a line in a revision other than the one in progress is derived
 A structure is filled from the rows a revision of the description gives (``Filling``): the main
 structure of that revision, or an amendment, which takes the rows of a revision and changes some of
 them (``Changes``), under the identifiers the examples name, the others derived from its own and the
-lineage; and the nodes the occurrence of a risk grafts later are left out of the revision they come
+lineage; and the nodes the occurrence of a risk merges later are left out of the revision they come
 into, which receives them from the occurrence (US-2650/L1).
 """
 
@@ -203,7 +203,7 @@ class Filling:
     ``revision`` the revision it belongs to, as ``revisions.json`` describes it, ``act`` the instant
     and the author of its writes; ``rows_of`` the revision whose rows fill it, its own by default;
     ``changes`` what an amendment changes of them, none for a main structure; ``left_out`` the
-    lineages written later into it, which the occurrence of a risk grafts (US-2650/L1).
+    lineages written later into it, which the occurrence of a risk merges (US-3150/L1).
     """
 
     revision: Revision

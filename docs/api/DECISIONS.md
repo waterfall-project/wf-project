@@ -9138,7 +9138,8 @@ ni le cas du jalon.
     dont `fields` nomme ce qui change de ses dates et de sa durée (`duration`, `start`, `finish`,
     dans l'ordre de `NodeColumn`) : elle couvre désormais les dates de ses subordonnées
     (WF-PLA-0040), qui gardent celles du devis propre (WF-RIS-0060). *Les tâches que ce changement
-    redate ailleurs sont des écarts de plus, depuis la décision du 2026-11-19 (#4134, ci-dessous).*
+    redate ailleurs sont des écarts de plus, depuis la décision du 2026-11-19 (#4134, ci-dessous),
+    jusqu'à leur retrait par US-3100/L3 (#4632).*
   - un jalon porteur reste un jalon sans sous-tâche (Vérif de WF-RIS-0060) : il n'est pas modifié,
     et les tâches sont ajoutées après lui.
 - **Le refus.** Un risque qui n'est pas identifié — survenu ou écarté — : 409
@@ -9229,6 +9230,8 @@ ni le cas du jalon.
   motifs de refus —, comparées à celles que la tâche porte. Une tâche qu'aucune liaison ne rattache à
   la greffe n'y figure pas. Aucun schéma ne change : la description de `differences` le dit. La
   règle est provisoire, EP-30 la reprenant pour le devis propre préparé comme un différentiel.
+  *Retirée par US-3100/L3 avec la greffe (#4632) : le compte rendu ne nomme plus les tâches que le
+  moteur redate (« Les risques lus comme des différentiels… », `RiskOccurrenceReport`, plus bas).*
 - **Le devis propre qui commence avant le jour de la déclaration est signalé, non refusé** (US-2620/L2,
   #4133, décision de l'auteur du 2026-11-19, la variante « la survenance redate » écartée). Les
   tâches fusionnées gardent les dates qu'elles avaient dans le devis propre (WF-RIS-0060) ; un
@@ -9242,6 +9245,8 @@ ni le cas du jalon.
   Le nom du champ dit ce qu'il porte, la date et non un booléen, pour que l'écran la nomme ; `_on`
   suit `planning_start_on`. Écartés : un `ReportRefusal`, qui bloquerait la survenance d'un devis
   que personne ne peut redater sans le saisir ; un booléen, qui ne nomme pas la date.
+  *Retiré par US-3100/L3 avec la greffe (#4632) : le champ sort du contrat, le devis propre n'ayant
+  plus de début de planning à lui.*
 - **L'application de la survenance** (US-2620/L2, `declareRiskOccurrence`). Une seule tâche
   `risk_occurrence`, une seule transaction, sous le verrou du projet puis du devis propre, de la
   structure principale et du risque : la requête juge les 409 dans l'ordre du contrat, puis les deux
@@ -12949,9 +12954,10 @@ précède le service : US-3060/L9 remplit le champ nouveau, que le service dit n
   `RiskOccurrenceReport.completed_provision_task`, facultatif et nul quand il n'y a rien à dire,
   la nomme alors par son nœud dans la structure principale lue et son libellé, par le schéma
   qui nomme déjà la tâche d'une provision, `ProvisionTask` (`Risk.provision_task`), comme
-  `own_estimate_past_planning_start_on` signale un devis propre qui commence dans le passé
-  (#4133) : hors de `refusals`, la survenance s'applique et la greffe n'écrit rien d'autre. Un
-  jalon, après lequel la greffe se place, n'est jamais nommé. Le nom dit la tâche, non un
+  `own_estimate_past_planning_start_on` signalait, jusqu'à US-3100/L3, un devis propre qui
+  commence dans le passé (#4133) : hors de `refusals`, la survenance s'applique et la greffe
+  n'écrit rien d'autre. Un jalon, après lequel la greffe se place, n'est jamais nommé. Le nom
+  dit la tâche, non un
   booléen, pour que l'écran la nomme. La règle est provisoire : EP-30 la reprend et étend le
   signalement à toute tâche que la survenance rouvre. Exemple :
   `risk_occurrence_report_completed_task`, variante contrefactuelle déclarée de
@@ -12974,6 +12980,246 @@ précède le service : US-3060/L9 remplit le champ nouveau, que le service dit n
   variante contrefactuelle d'un différentiel à jour sur une révision marquée, un état que le
   témoin ne charge pas ; une chronologie du témoin changée, qui touche le chargeur et les
   exemples de la mise à jour.
+
+### Le devis propre d'un risque, différentiel de la structure principale (US-3070/L2, #4619 à #4626)
+
+EP-30 fait du devis propre d'un risque un différentiel de la structure principale, entier dans la
+révision en cours et élagué au marquage (conception d'EP-30, « Les états d'un devis propre », « Le
+contrat »). Les constats « contrat » #4619, #4620, #4621, #4623, #4625 et #4626, que l'auteur a
+tranchés à la validation de la conception le 2026-11-21, laissaient au lot les noms et l'ordre des
+conditions ; ce sont eux qu'on arrête ici, avant le code qui les sert (US-3070/L3 et suivants).
+`info.version` reste `1.0.0` : une opération, deux propriétés facultatives, une commande, deux
+conditions, un code d'échec et des exemples de plus ; aucune propriété existante n'est exigée de
+plus. Les autres modifications du contrat d'EP-30 — `Risk`, `RiskReview`, `listRisks`,
+`RiskOccurrenceReport`, `getEarnedValueCurves`, `ChartPreferences` — sont d'US-3080/L1.
+
+- **`CostStructure.is_pruned`**, booléen ou nul, facultatif comme `is_up_to_date` (#4619) : faux
+  pour un devis propre entier, vrai pour un devis propre élagué, celui d'un risque survenu,
+  consommé, compris ; nul pour la principale et un différentiel. Le nom dit l'état rare, celui que
+  l'écran traite (la recomposition à l'ouverture). Écartés : `is_whole`, qui se lit vrai presque
+  toujours ; un champ qui nommerait la révision marquée contre laquelle les écarts d'un devis
+  propre élagué sont exacts, que ni le constat ni la conception ne demandent au contrat.
+- **`CostStructure.is_up_to_date`** se dit aussi d'un devis propre non consommé, entier ou élagué,
+  sur le compteur retenu de la principale, l'écriture d'une ligne de provision mise à part ; nul pour
+  un devis propre consommé, comme pour un différentiel fusionné.
+- **La date de début d'un devis propre ne se saisit pas** : `updateCostStructure` la refuse par 422,
+  `fields` sur `/planning_start_on` avec `FIELD_READ_ONLY` — le code d'une propriété déclarée
+  qu'une modification ne change pas —, qu'elle soit renvoyée inchangée ou non : le devis propre n'a
+  pas de date à lui. Son libellé reste modifiable. Les exemples des structures donnent à chaque
+  devis propre la date de la principale.
+- **La recomposition, `recomposeCostStructure`**, `POST …/structures/{structure_id}/recompose`, sans
+  corps (#4620) : 200 et la structure, entière, à jour ou en retard ; ni historique annulable ni
+  journal. « Recompose » reprend le mot de la conception ; le chemin suit `…/rebase`. Sous la
+  commande **`StructureCommand.recompose`**, rangée après `rebase`, gardée par la permission de la
+  saisie des risques (`RevisionCommand.edit_risks`) ; listée sur un devis propre élagué non consommé
+  seul, comme `delete` l'est sur un différentiel non fusionné seul. Son 409 nomme, dans l'ordre,
+  `project_not_terminal`, `revision_draft`, `no_background_task_running`, puis `risk_not_occurred`
+  pour un devis propre consommé, puis **`own_estimate_pruned`** pour une structure qui n'est pas un
+  devis propre élagué (la principale, un avenant, un devis propre entier). Cette troisième valeur de
+  `CommandCondition` complète les deux conditions de #4623 (ci-dessous) : le 409 de la recomposition,
+  décidé par #4620, doit nommer une condition qui manquait ; elle suit `own_estimate_up_to_date` dans
+  l'énumération.
+- **La mise à jour d'un devis propre** (#4621) : `getStructureRebaseReport` et `rebaseCostStructure`
+  l'acceptent, la commande `rebase` listée sur un devis propre non consommé, sous la permission de la
+  saisie des risques et non de l'ouverture d'un différentiel. Leur 409, dans l'ordre :
+  `project_not_terminal`, `revision_draft`, `no_background_task_running`,
+  `unmerged_amendment_exists` pour la principale et un différentiel fusionné (le devis propre en
+  sort), `risk_not_occurred` pour un devis propre consommé, `own_estimate_whole` pour un devis
+  propre élagué, enfin `structure_out_of_date` pour une structure à jour. **`StructureRebaseReport`**
+  reçoit **`severity`** et **`provision_amount`**, `Money` ou nuls, facultatifs : les noms de `Risk`.
+  Nuls pour un différentiel, et quand `refusals` n'est pas vide — la mise à jour n'enregistre rien,
+  et une boucle laisse les dates du devis propre sans calcul.
+- **Deux conditions, `own_estimate_whole` puis `own_estimate_up_to_date`** (#4623), rangées après
+  `structure_out_of_date` : la recomposition vient avant la mise à jour. Elles manquent, après les
+  conditions d'état de chaque opération, aux écritures de l'arbre et au collage sur un devis propre
+  (`createNode`, `updateTaskFacet`, `updateEstimateLine`, `setPredecessors`, `moveNodes`,
+  `deleteNode`, `applyPaste`, et `updateCostStructure` sous `edit_planning`), à `applyImport` sur un
+  devis propre, à `reviewRisk` qui laisse ou rend le risque identifié, et à
+  `getRiskOccurrenceReport` et `declareRiskOccurrence`, en dernier ; `own_estimate_whole` manque
+  aussi à la mise à jour. `edit_planning` et `edit_estimate` les nomment d'avance sur un devis
+  propre non consommé. Le nom dit le devis propre, non la structure : `structure_up_to_date` est la
+  condition de la fusion d'un différentiel. Écartée : `structure_up_to_date` reprise pour le devis
+  propre, que le constat veut distincte.
+  **Exception, décidée le 2026-12-03 (#4595)** : sur un devis propre **en retard**,
+  `own_estimate_up_to_date` ne manque pas aux écritures qui ne font que retirer — `deleteNode`, et
+  `setPredecessors` dont le nouvel ensemble de prédécesseurs est inclus dans l'ancien, liaisons
+  inchangées : c'est la sortie du chef de projet quand la mise à jour est refusée (boucle de
+  liaisons, par exemple). Toute autre saisie de l'arbre, le collage et l'application d'un import
+  restent refusés ; `edit_planning` reste refusé d'avance. Sur un devis propre **élagué**,
+  `own_estimate_whole` les refuse toutes, sans exception. Limite connue : un refus de la mise à
+  jour pour cause d'horizon ou de tâche sans heure travaillée ne se lève qu'en supprimant la tâche.
+  L'annulation et le rétablissement, qui ne sont pas des retraits, restent refusés sur un devis
+  propre en retard (`own_estimate_up_to_date`) comme sur un élagué (`own_estimate_whole`), sous le
+  verrou de la structure : rien n'est restauré, même d'une suppression faite quand le devis était à
+  jour.
+  Le contrat change dans ses textes, non dans sa forme.
+- **L'échec nommé du marquage et de la fusion** (#4625) : le code **`OWN_ESTIMATES_OUT_OF_DATE`**,
+  motif de l'échec des tâches `revision_mark` et `structure_merge`, `params.risks` (`ProblemRisk`,
+  déjà employé par `deleteNode`) les risques dont la mise à jour garde une valeur ou est refusée,
+  dans l'ordre de la liste des risques ; rien n'est écrit. Le nom dit l'état qui reste, ces devis
+  propres demeurant en retard. Écarté : un paramètre par motif, garder ou refuser, que l'écran lit
+  au compte rendu de chaque risque.
+- **`NodeDifference` sur un devis propre** (#4626) : contre sa base s'il est entier, contre la
+  principale de la révision marquée qu'il nomme s'il est élagué, ses ancêtres `unchanged`, ce qu'il
+  abandonne `removed`. Aucun schéma ne change ; `Node.difference` est rendu sur un devis propre.
+
+Exemples, engendrés par `wftools.mockownestimate` et tenus par
+`tools/tests/test_mockownestimate.py` : le devis propre de 751 (structure 204), entier, ajoute la
+« Reprise du câblage des armoires » après le câblage, sous-traitée, que la mise en service suit
+aussi, porte le « Raccordement des borniers » de 12,5 à 25 h et abandonne le « Dossier de
+conception », terminé ; la reprise est chiffrée pour que l'écart des totaux au réestimé reste la
+gravité du registre, 1 250 000,00 (`nodes_risk_estimate`, lu par ses écarts). Une variante déclarée
+marque la révision courante et l'élague (`nodes_risk_estimate_pruned`) ; la révision 104 ouverte
+ensuite le reprend élagué, structure 209, et le recompose (`structure_recomposed`), la mise à jour
+demandée avant étant refusée (`structure_rebase_risk_pruned_refused`) comme la recomposition sur la
+révision marquée (`structure_recompose_revision_marked`). Les écritures de la principale de
+`structure_rebase_report` le mettent en retard : son compte rendu garde la charge du raccordement
+(`structure_rebase_report_risk`), sa variante refusée ferme une boucle par la reprise
+(`structure_rebase_report_risk_refused`), et la mise à jour aboutie l'enregistre
+(`structure_rebased_risk`). Deux exemples complètent la branche principale de l'écran
+(#4775, US-3140/L1) : `structure_rebase_report_risk_clean` (clé `risk_clean`), la mise à jour
+qui ne signale rien — la principale n'ayant pas réestimé le raccordement des borniers, aucune
+valeur gardée, aucun refus — avec la gravité du registre et sa provision recalculées, et
+`structure_recomposed_late` (clé `recomposed_late`), la recomposition qui laisse le devis propre
+entier mais en retard, la principale de la révision 104 ayant changé depuis le marquage, sa mise à
+jour offerte. Dans `structures`, 204 est entier et à jour, 206, celui d'un risque
+écarté, entier et en retard, 205, consommé, élagué ; dans `structures_amendments`, que la fusion de
+l'avenant 1 a marquée, les trois sont entiers et en retard. `structures_next_revision` montre la
+recomposition offerte (`recompose`) sur le devis propre élagué non consommé de la révision 104,
+209, dont la saisie et la mise à jour manquent de `own_estimate_whole`, et
+`structure_update_own_start_read_only` le refus `FIELD_READ_ONLY` de sa date de début, renvoyée
+inchangée comprise. `own_estimate_whole` ne se dit que d'un devis propre non consommé : le devis
+propre consommé, élagué aussi, n'est pas jugé par ces deux conditions, sa mise à jour et sa
+recomposition étant refusées par `risk_not_occurred`. Le faux back sert `risk_estimate` à l'adresse
+de chaque devis propre que liste `structures` (`wftools.mock`, #4409). Depuis US-3150/L1 (#4614),
+le chargeur du témoin saisit les devis propres comme des différentiels — 751 ajoute, modifie et
+abandonne, 752 et 753 ajoutent seulement —, les met à jour sans compte rendu avant chaque marquage,
+fusion, réexamen et survenance, et rejoue la survenance de 752 par la fusion, sous les identifiants
+du témoin : les lectures du témoin chargé sont les exemples, compteurs compris, à des écarts
+déclarés près, dans le devis propre de 751. Depuis US-3150/L1b (#5770), la mise à jour d'un
+différentiel, avenant ou devis propre, donne à chaque tâche l'état d'avancement de la principale —
+avancement, date de démarrage, date de fin —, qu'un différentiel ne désigne jamais (#5758) : une
+tâche que le projet a démarrée s'y lit démarrée et inchangée, comme dans sa base, et une ligne sous
+une tâche démarrée n'y accepte plus de sous-projet. Restent des écarts permanents, déclarés par
+lignée dans `backend/tests/test_witness_risks.py` : les `lock_version` de ce que le chargement
+écrit — la saisie, puis chaque mise à jour, l'avancement repris compris —, que l'exemple lit à la
+première écriture ; le nœud abandonné, lu sous l'identifiant de sa base, tiré, aucun identifiant
+n'étant imposé à une base (#5757) ; `finish_overdue`, lu à l'instant où le moteur a daté le devis
+propre, qui suit les écritures du chargement comme `scheduled_at` ; les heures précédentes du
+raccordement des borniers (`previous_hours`, #5765). Un autre est déclaré sans être tranché : les
+inscriptions d'une tâche à une chronologie, que le service lit par la lignée sur toute
+tâche d'un différentiel, devis propre ou avenant, et que l'exemple ne porte pas ; le contrat ne dit
+pas qu'une tâche d'un différentiel n'en lit aucune (`TaskFacet.tracking`), seulement que
+l'inscription s'écrit sur la principale (`setNodeTracking`, #5785). Deux écarts du devis propre sont
+levés par US-3150/L1b. La lecture d'un différentiel (`listNodes`) ne dit plus `other` dans `changes`,
+comme `NodeChange` le veut : un nœud qui ne diffère que par des valeurs qu'aucun changement ne
+nomme — les heures d'une ligne, ses montants au barème de référence, les montants d'une tâche, ses
+prédécesseurs — reste `modified`, `changes` vide (#5761). Ce choix du service est écrit au contrat
+par US-3150/L3 (#5794, option (a) de l'auteur, le 2026-12-06) : la phrase de `NodeDifference` dit
+qu'un nœud d'un différentiel qui ne diffère de sa base que par des valeurs que `NodeChange` ne
+nomme pas est `modified`, `changes` vide — l'option (b) aurait caché un vrai changement de « Écarts
+seulement » et fait diverger la lecture de `compareRevisions`, qui dit ce nœud `modified` avec
+`other`. Le faux back le marque ainsi (`mockdiff.marked`), et `nodes_risk_estimate` porte la mise en
+service (665), que le devis propre fait suivre la reprise, et l'installation sur site (661) au-dessus
+d'elle. Le faux back range aussi, partout où il en rend (`mockcore.in_plan_order`), les `predecessors` d'un nœud par la ligne de la tâche qu'ils
+nomment, comme le service, et `Node.predecessors` dit cet ordre (#5786) : ce n'est plus un écart,
+et 665 est comparé, son ordre compris. Et le faux back range la tâche que le
+devis propre ajoute comme la mise à jour : ce que la principale a reçu depuis la saisie (la
+réception usine, le retard de 752 fusionné par sa survenance) entre après la sœur qui le précède
+dans la principale, donc avant elle (#5761). `risk_occurrence_report` est le compte rendu de la
+fusion de ce que désigne le devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec
+d'une fusion dont la mise à jour préalable garde une valeur (#4834).
+
+### Les risques lus comme des différentiels : gravité et coût signés, tendance, survenance, marche (US-3080/L1, #4627 à #4631)
+
+Les autres points de « Le contrat » de la conception d'EP-30, ceux qui touchent les risques. Les
+constats « contrat » #4627 à #4631, tranchés par l'auteur à la validation de la conception le
+2026-11-21, laissaient au lot les noms, et pour la marche la forme ; ce sont eux qu'on arrête ici,
+avant le code qui les sert (US-3080, US-3100, US-3110, US-3120, US-3130, US-3160). `info.version`
+reste `1.0.0` : un schéma, une énumération, un paramètre, une valeur de tri, une cause et des
+propriétés facultatives de plus ; aucune propriété existante n'est exigée de plus, aucune n'est
+retirée. Le service d'EP-08 répond donc encore sans les propriétés nouvelles, que les lots du
+service rendent.
+
+- **`Risk.severity` et `RiskReview.severity`** (#4627) : l'écart net des totaux réestimés de la
+  structure principale portant ce que le devis propre désigne et de la principale sans lui, lignes de
+  provision exclues, signé — négatif pour une opportunité —, enregistré avec l'évaluation et jamais
+  recalculé à la lecture ; celle d'un risque survenu est son coût à la survenance (#4400).
+  `Money` était déjà signé : seules les descriptions changent. `provision_amount` ne descend pas sous
+  zéro, la ligne d'une opportunité restant à montant nul.
+- **`Risk.occurrence_cost`** est signé, figé ; **`Risk.occurred_reestimated_amount`** est la part
+  figée du coût à la survenance qui ne tient pas aux lignes ajoutées, augmentée du réestimé courant
+  de ces lignes : égal au coût à la survenance le jour de la survenance, il ne suit ensuite que les
+  lignes ajoutées. `RiskCoverageTotals.occurred_cost` et `occurred_reestimated` les somment signés.
+- **`computed_fields`** : la gravité d'un risque identifié ou écarté dépend de `own_estimate`, dont
+  la règle devient l'écart du devis propre et de sa base ; celle d'un survenu, de
+  `occurrence_estimate`, son coût à la survenance. Écartée : une valeur de plus,
+  `own_estimate_base`, à côté de `own_estimate` — `ComputedDependency` nomme une règle par calcul
+  (`severity_and_probability` en compose deux), et la règle de la gravité est une seule différence.
+- **La tendance, `Risk.trend`**, nulle ou l'une des valeurs de **`RiskTrend`** — `up`, `down`,
+  `stable`, `new` —, facultative : le service la rend à partir d'US-3160. Le nom suit le mot de la
+  spécification (« en hausse, en baisse, stable, nouveau ») ; les valeurs en sont la traduction
+  dans cet ordre, qui est aussi celui du tri, comme l'ordre de `RiskState` est celui du tri par
+  état. Nulle pour un survenu ou un écarté, et pour tout risque d'une révision qu'aucune révision
+  marquée ne précède, comme l'écart du reste à engager (WF-RAE-0020).
+- **Les commandes d'un risque dont le devis propre est en retard** : `review` et
+  `declare_occurrence` d'un risque identifié nomment, en dernier, `own_estimate_whole` puis
+  `own_estimate_up_to_date`, les conditions d'US-3070/L2. Le `review` d'un risque écarté ne les nomme
+  pas : sa confirmation à l'état écarté ne les exige pas, et son retour à l'état identifié est
+  refusé par le 409 de `reviewRisk`, comme pour `at_least_one_task` (#787) — la commande dit ce que
+  le geste peut faire, pas chacune de ses issues.
+- **`listRisks`** (#4628) : le filtre **`trends`**, une liste comme `states` et `zones`, qui ne
+  retient aucun risque sans tendance ; la valeur de tri **`trend`**, les risques sans tendance à la
+  place des valeurs nulles (#1761). Les bornes de la gravité, du coût à la survenance et du réestimé
+  des survenus disent qu'elles acceptent une valeur négative ; la gravité d'un survenu est son coût
+  à la survenance, au tri et au filtre comme à la colonne (#4400).
+- **`RiskOccurrenceReport`** (#4629) prend la forme de `StructureMergeReport` : `differences` dit
+  les ajouts, les modifications, les tâches abandonnées conservées (`kept`) et la ligne de provision
+  retirée — la description d'`ImportDifference` dit que `kept` couvre aussi une tâche abandonnée par
+  la survenance, même non démarrée ; **`completed_tasks`** (`ImportCompletedTask`, le schéma de la fusion) les tâches
+  abandonnées non encore terminées, que la survenance termine ; **`reopened_tasks`**
+  (**`RiskOccurrenceReopenedTask`**, lignée et libellé, comme une tâche terminée) les tâches
+  terminées qu'elle rouvre ; **`earned_value_added`** et **`earned_value_removed`** la valeur
+  acquise apportée et retirée, deux montants et non un par tâche, la marche des courbes étant leur
+  différence. Tous facultatifs : le service d'EP-08 greffe encore. Les deux signalements provisoires
+  d'EP-08, `own_estimate_past_planning_start_on` et la phrase des tâches redatées de `differences`,
+  sont retirés par US-3100/L3 avec la greffe (#4632, #4133, #4134) : le champ sort du schéma, et la
+  phrase de `differences` et celle de `getRiskOccurrenceReport` qui en parlaient avec lui ; la
+  grille du devis propre, à jour, montre le planning que la survenance laissera. Un client qui lit
+  encore le champ le trouve absent. `completed_provision_task` (#4240) reste : `reopened_tasks`
+  l'étend à toute tâche rouverte.
+- **La marche d'une survenance** (#4630) entre dans **`CurveSeries.steps` par une cause de plus**,
+  **`risk_occurrence`**, et non par une liste à part : `steps` porte déjà les marches de la courbe
+  lue — celles du budget de référence sur `getCostCurve`, toujours vide sur `getEarnedValueCurves`
+  —, et les courbes conservées au marquage le portent déjà, ce qu'une liste nouvelle n'aurait pas eu
+  dans les documents anciens. Une marche de survenance porte **`risk_id`** et **`risk_label`**, le
+  risque auquel elle est attribuée, que le graphique nomme sans lire le registre ; ces deux champs
+  sont absents d'une marche d'avenant. Elle n'ajoute aucun point à la série, qui la porte déjà au
+  point du mois (WF-IND-0110), à la différence d'une marche d'avenant qui en ajoute deux. Restreinte
+  à un périmètre, elle compte ce qui change dans le périmètre, comme celle d'un avenant ; une
+  survenance qui termine et rouvre des tâches porte une marche même nulle, la spécification
+  attachant la marche au fait de terminer ou de rouvrir. Écartée : une liste
+  `earned_value_steps`, toujours vide sur la courbe des coûts.
+- **`ChartPreferences`** (#4631) : la description dit que l'état gardé sous `risk_matrix` n'est plus
+  lu, le graphique des risques d'un projet étant toujours dessiné ; le schéma reste, et l'exemple
+  `preferences_risk_matrix_unfolded` aussi, aucun client ne cassant.
+
+Exemples, engendrés par `make mock-data` et tenus par `tools/tests/test_mockopportunity.py` : le
+registre du témoin porte la tendance de chaque risque de la révision 102 contre la 101 — 751 en
+hausse, de 250 000,00 à 500 000,00 de gravité pondérée, 752 et 753 sans tendance
+(`wftools.mockwitnessrisks.trend`) —, et toute réponse qui lit un risque la porte ; la réponse de
+`updateRisk` sur la 101, la 102 abandonnée, le dit nouveau contre l'offre 100. Une variante déclarée
+(`wftools.mockopportunity`) ajoute au témoin l'opportunité 755, « Mise en service par
+l'automaticien du client », identifiée le 2 mars, dont le devis propre abandonne la « Mise en
+service », non démarrée : le registre (`risks_opportunity`) et la matrice (`risk_matrix_opportunity`)
+la lisent nouvelle, de gravité négative, de provision nulle, au niveau de gravité 1 et comptée dans
+sa case ; le compte rendu de sa survenance (`risk_occurrence_report_abandoned_task`) dans la forme
+nouvelle, la tâche conservée et terminée, sa valeur acquise apportée ; les courbes de valeur acquise
+après elle (`earned_value_curves_occurrence`), sa marche datée du jour ; la couverture
+(`risk_coverage_opportunity`), son coût à la survenance négatif compté tel quel. Le compte rendu de
+la survenance de 751 (`risk_occurrence_report`) reste celui de la greffe, que le service sert
+encore ; le portefeuille ne lit ni la tendance ni la forme du compte rendu, et ses exemples ne
+changent pas.
 
 ### Les cinq précisions d'EP-13 : la maintenance, la sonde de disponibilité, le front, l'espace de l'écran d'état, la restauration pendant une sauvegarde, la vérification d'une sauvegarde (US-2880/L3, #4226, #4227, #4297, #4128, #4365, #4230)
 

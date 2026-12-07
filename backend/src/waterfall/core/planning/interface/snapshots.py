@@ -61,7 +61,13 @@ from waterfall.core.planning.entries import (
 from waterfall.core.planning.paste_columns import EXECUTION_COLUMNS
 from waterfall.core.planning.restoring import bring_back, read_objects, structure_of
 from waterfall.core.planning.snapshotting import taken
-from waterfall.core.planning.writing import Place, facts_of, hold_before_lock, judge_revision
+from waterfall.core.planning.writing import (
+    Place,
+    facts_of,
+    hold_before_lock,
+    judge_own_estimate_write,
+    judge_revision,
+)
 from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
@@ -223,6 +229,16 @@ def _refuse_unheld(asked: tuple[tuple[str, ...], ...], permissions: Collection[s
             raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": group[0]})
 
 
+def _judge_own_estimates(session: Session, held: list[tuple[Place, StructureFacts]]) -> None:
+    """Refuse an undoing or a redoing on an own estimate that waits for its update (409).
+
+    Judged under the lock of the structures the entry names, as any entry, not as a retraction
+    (WF-RIS-0070, #4595); after the permission of the entry, the 403 before the 409 (#5624).
+    """
+    for place, _ in held:
+        judge_own_estimate_write(session, place)
+
+
 def _stack(revision_id: UUID, writer: Writer) -> UndoStack:
     """Give the stack of a writer in a revision, or refuse a writer that has none (403)."""
     author, session_id = writer.act.author, writer.session_id
@@ -264,12 +280,14 @@ def _turned(
         if undoable is not None:
             # An entry of another module, which the frame had it lock and read: it restores it.
             _refuse_unheld((undoable.asks,), permissions)
+            _judge_own_estimates(session, held)
             undoable.restore(session, project_id, restoring, writer.act)
             named = tuple(dict.fromkeys(s.object_id for side in restoring.written for s in side))
             return UndoDone(
                 restoring.kind, (), None, restoring.remaining_depth, None, object_ids=named
             )
         _refuse_unheld(_asked(restoring), permissions)
+        _judge_own_estimates(session, held)
         place, facts = held[0]
         written = restore(session, place, facts, restoring, writer)
     return UndoDone(

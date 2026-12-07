@@ -1,0 +1,8 @@
+{
+  "summary": "Une tâche budgétée à 100 qu'un risque survenu abandonne, le 20 juin 2026 : elle acquiert 100 à cette date, et la courbe de valeur acquise porte au point du mois une marche de 100, datée du 20 et attribuée à la survenance (WF-IND-0030, WF-IND-0140).",
+  "examples": ["WF-IND-0030-A#fb843cd7529a", "WF-IND-0140-A#44efc2c3b752"],
+  "occurred_on": "2026-06-20",
+  "budgeted_amount": "100.00",
+  "earned_value": [{"date": "2026-06-20", "amount": "100.00"}],
+  "step": {"date": "2026-06-20", "amount": "100.00", "cause": "risk_occurrence"}
+}

@@ -36,10 +36,12 @@ while the main structure bears it (``CostStructure.is_up_to_date``), and lists i
 (``rebase``) available once out of date.
 
 The own estimate of a risk is born with its risk, in the current revision (``create_own_estimate``,
-E-09; US-2570/L1), labelled as its risk. Its counter is the risk's too: each time it advances —
-whatever writes the tree, once the write has priced its lines —, the modules registered follow it
-(``register_own_estimate_counted``): the risks advance the counter of the risk and take its
-severity from the total of the structure again (#1453, WF-RIS-0010).
+E-09; US-2570/L1), labelled as its risk, and with its base, as a differential is (EP-30,
+US-3070/L3): both copies of the main structure, whose start is its own and whose counter it keeps.
+Its counter is the risk's too: each time it advances — whatever writes the tree, once the write has
+priced its lines —, or its base's, the modules registered follow it
+(``register_own_estimate_counted``): the risks advance the counter of the risk and record its
+severity, the gap of the totals of the own estimate and of its base (#1453, WF-RIS-0010).
 
 Filled by US-0960. The witness loads no structure of its own: the main one is born with its
 revision, the others are EP-06's and EP-07's.
@@ -61,20 +63,25 @@ from waterfall.core.revisions.commands import (
     DIFFERENTIAL_NATURE,
     MAIN_NATURE,
     UP_TO_DATE_NATURE,
+    OwnEstimateUpdate,
     StructureNature,
     phase_conditions,
     structure_commands_of,
 )
+from waterfall.core.revisions.interface.own_estimates import left_to_update, own_estimate_state_of
 from waterfall.core.revisions.interface.shared import (
     AMENDMENT,
     BASE,
     MAIN,
+    NEVER_BORNE,
     RISK,
+    bears_main_counter,
     inscribe_structure,
+    writing_provision,
 )
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.states import revision_state
-from waterfall.core.revisions.tables import CostStructure, Revision
+from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment, Revision
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -83,6 +90,7 @@ if TYPE_CHECKING:
     from datetime import date, datetime
     from uuid import UUID
 
+    from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import Viewer
@@ -99,9 +107,6 @@ MAIN_LABEL = "Structure principale"
 # The counter of a structure at its creation, its own or a copy's: every resource is born at 1
 # (``LockVersion`` of the contract; E-16, #2542).
 FIRST_VERSION = 1
-# The counter of the main structure a differential copied out of date keeps: below
-# ``FIRST_VERSION``, the main structure never bears it (US-3050).
-NEVER_BORNE = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,8 +122,11 @@ class StructureView:
     commands: tuple[CommandAvailability, ...]
     lock_version: int
     risk_id: UUID | None = None
-    # Whether a differential not merged is up to date; ``None`` for any other structure (US-3050).
+    # Whether a differential not merged, or an own estimate not consumed, is up to date; ``None``
+    # for any other structure (US-3050, EP-30).
     is_up_to_date: bool | None = None
+    # Whether the own estimate of a risk is pruned; ``None`` for any other structure (EP-30).
+    is_pruned: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,7 +152,9 @@ class OpenedDifferential:
 class OwnEstimateCounted:
     """The own estimate of a risk whose counter just advanced, in the transaction of the write.
 
-    Under the lock of the structure, once the write has written and priced its lines.
+    Under the lock of the structure, once the write has written and priced its lines. ``base``
+    tells that the structure written is its base, priced again or redated (EP-30): what the risk
+    designates does not change.
     """
 
     session: Session
@@ -152,6 +162,7 @@ class OwnEstimateCounted:
     revision_id: UUID
     structure_id: UUID
     risk_id: UUID
+    base: bool = False
 
 
 # What follows the counter of the own estimate of a risk, in the order of registration.
@@ -175,20 +186,66 @@ def _counted(
 ) -> int:
     """Advance the counter of a structure with the values given; give it, its followers told.
 
-    The own estimate of a risk tells what follows it (``register_own_estimate_counted``).
+    The own estimate of a risk tells what follows it (``register_own_estimate_counted``). The main
+    structure, written for a provision line (``provision_written``), carries the own estimates of
+    its revision that were up to date over to its new counter: the counter advances by one under
+    the lock of the structure, so those that bore the one before were up to date until now (EP-30).
+    A consumed own estimate, which its risk's occurrence merged, has no update left and is not
+    carried over, as ``keep_differential_states`` leaves it.
     """
     row = session.execute(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
         .values(lock_version=CostStructure.lock_version + 1, **values)
-        .returning(CostStructure.lock_version, CostStructure.revision_id, CostStructure.risk_id)
+        .returning(
+            CostStructure.lock_version,
+            CostStructure.revision_id,
+            CostStructure.risk_id,
+            CostStructure.kind,
+        )
         .execution_options(synchronize_session=False)
     ).first()
     if row is None:
         raise NotFoundError(NOT_FOUND)
-    counter, revision_id, risk_id = row
+    counter, revision_id, risk_id, kind = row
+    if kind == MAIN and writing_provision(session):
+        session.execute(
+            update(CostStructure)
+            .where(
+                CostStructure.project_id == project_id,
+                CostStructure.revision_id == revision_id,
+                CostStructure.kind == RISK,
+                CostStructure.is_merged.is_(False),
+                CostStructure.main_lock_version == counter - 1,
+            )
+            .values(main_lock_version=counter)
+            .execution_options(synchronize_session=False)
+        )
+        # The statement does not synchronize the session: an own estimate it holds reads its
+        # counter again, as ``rename_own_estimates`` does of a label (#4041).
+        for held in tuple(session.identity_map.values()):
+            if isinstance(held, CostStructure) and held.kind == RISK:
+                session.expire(held, ["main_lock_version"])
+    followed = structure_id
+    if kind == BASE:
+        # The base of an own estimate written — priced again, redated at the opening of a revision
+        # — changes the gap its severity is (EP-30, "La gravité et la provision"): its own
+        # estimate's followers are told, as for a write of the own estimate.
+        held = session.execute(
+            select(CostStructure.id, CostStructure.risk_id).where(
+                CostStructure.project_id == project_id,
+                CostStructure.id
+                == select(CostStructure.differential_id)
+                .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
+                .scalar_subquery(),
+            )
+        ).first()
+        if held is not None:
+            followed, risk_id = held
     if risk_id is not None:
-        counted = OwnEstimateCounted(session, project_id, revision_id, structure_id, risk_id)
+        counted = OwnEstimateCounted(
+            session, project_id, revision_id, followed, risk_id, base=kind == BASE
+        )
         for follower in _OWN_ESTIMATES.entries():
             follower(counted)
     return counter
@@ -219,52 +276,23 @@ def create_main_structure(session: Session, project_id: UUID, revision_id: UUID,
     return structure_id
 
 
-def create_own_estimate(
-    session: Session,
-    revision: tuple[UUID, UUID],
-    risk: tuple[UUID, str],
-    act: Act,
-    kept: tuple[UUID, date] | None = None,
-) -> UUID:
-    """Create the own estimate of a risk in a revision, empty, labelled as it is; give it (E-09).
-
-    ``revision`` is the project and its current revision, ``risk`` the risk and its label. Its
-    planning starts on the day of its creation, as the main structure's; the risks judge the
-    revision before. ``kept`` the identifier and the start of an own estimate deleted with its risk,
-    which the undoing of the deletion, or the redoing of the declaration, creates again
-    (US-2590/L2).
-    """
-    (project_id, revision_id), (risk_id, label) = revision, risk
-    structure_id, start = (new_id(), current_day(act.at)) if kept is None else kept
-    session.add(
-        CostStructure(
-            project_id=project_id,
-            id=structure_id,
-            revision_id=revision_id,
-            kind=RISK,
-            label=label,
-            is_merged=False,
-            lineage_id=structure_id,
-            risk_id=risk_id,
-            planning_start_on=start,
-            scheduled_at=act.at,
-            lock_version=FIRST_VERSION,
-            created_at=act.at,
-            created_by=act.author,
-            updated_at=act.at,
-            updated_by=act.author,
-        )
-    )
-    session.flush()
-    return structure_id
-
-
 def delete_own_estimate(session: Session, project_id: UUID, structure_id: UUID) -> None:
     """Delete the own estimate of a risk deleted with it, its nodes already deleted (US-2590/L1).
 
     The structure is locked by the caller, which has deleted the evaluation that names it and the
-    nodes it holds; nothing else names it.
+    nodes it holds, and those of its base; what it abandons goes with it, and its base before it,
+    which names it (EP-30).
     """
+    _delete_abandonments(session, project_id, OwnEstimateAbandonment.structure_id == structure_id)
+    session.execute(
+        delete(CostStructure)
+        .where(
+            CostStructure.project_id == project_id,
+            CostStructure.differential_id == structure_id,
+            CostStructure.kind == BASE,
+        )
+        .execution_options(synchronize_session=False)
+    )
     session.delete(
         session.scalars(
             select(CostStructure).where(
@@ -305,7 +333,8 @@ def copy_consumed_estimate(copy: RevisionCopy, structure_id: UUID) -> UUID:
     row it is — merged, its lineage and its start kept — but not its content, which the occurrence
     consumed and which is read in the revision it occurred in (WF-REV-0100, WF-RIS-0060). Its nodes,
     its lines and its images are not taken up: ``copy_structures`` leaves it out of the identifiers
-    the copies of the planning and of the estimate follow.
+    the copies of the planning and of the estimate follow. Empty, it holds no difference to be exact
+    against a marked revision: a pruned one's copy names none (``pruned_revision_id`` null).
     """
     row = copy.session.scalars(
         select(CostStructure).where(
@@ -323,6 +352,8 @@ def copy_consumed_estimate(copy: RevisionCopy, structure_id: UUID) -> UUID:
             is_merged=True,
             lineage_id=row.lineage_id,
             risk_id=row.risk_id,
+            main_lock_version=NEVER_BORNE,
+            pruned_revision_id=None,
             planning_start_on=row.planning_start_on,
             scheduled_at=row.scheduled_at or row.created_at,
             lock_version=FIRST_VERSION,
@@ -433,6 +464,7 @@ def copy_structures(copy: RevisionCopy) -> None:
                 if row.differential_id is None
                 else copy.identifiers[row.differential_id],
                 main_lock_version=None if row.main_lock_version is None else NEVER_BORNE,
+                pruned_revision_id=row.pruned_revision_id,
                 planning_start_on=row.planning_start_on,
                 scheduled_at=row.scheduled_at or row.created_at,
                 lock_version=FIRST_VERSION,
@@ -448,8 +480,10 @@ def copy_structures(copy: RevisionCopy) -> None:
 def delete_structures(session: Session, project_id: UUID, revision_id: UUID) -> None:
     """Delete the structures of a revision being abandoned, row by row (WF-DAT-0010).
 
-    The bases first, which name their differentials (US-3050).
+    What the own estimates abandon first, then the bases, which name their differentials
+    (US-3050, EP-30).
     """
+    _delete_abandonments(session, project_id, OwnEstimateAbandonment.revision_id == revision_id)
     rows = session.scalars(
         select(CostStructure).where(
             CostStructure.project_id == project_id, CostStructure.revision_id == revision_id
@@ -460,6 +494,17 @@ def delete_structures(session: Session, project_id: UUID, revision_id: UUID) -> 
         if row.kind == BASE:
             session.flush()
     session.flush()
+
+
+def _delete_abandonments(
+    session: Session, project_id: UUID, criterion: ColumnElement[bool]
+) -> None:
+    """Delete what own estimates abandon, of a project, as the criterion retains (EP-30)."""
+    session.execute(
+        delete(OwnEstimateAbandonment)
+        .where(OwnEstimateAbandonment.project_id == project_id, criterion)
+        .execution_options(synchronize_session=False)
+    )
 
 
 def _structures(
@@ -524,21 +569,24 @@ def structure_counters(
 
 
 def _up_to_date(row: CostStructure, main_counter: int | None) -> bool | None:
-    """Tell whether a differential not merged is up to date; ``None`` for any other structure.
+    """Tell whether a differential, or an own estimate, is up to date; ``None`` for another.
 
-    Up to date while the main structure bears the counter its base was taken at (US-3050); a
-    merged differential, consumed, has no update left, and says nothing of it.
+    Up to date while the main structure bears the counter its base was taken at (US-3050), the own
+    estimate of a risk alike, whole or pruned (EP-30); a merged differential, or a consumed own
+    estimate, has no update left, and says nothing of it.
     """
-    if row.kind != AMENDMENT or row.is_merged:
+    if row.kind not in (AMENDMENT, RISK) or row.is_merged:
         return None
-    return row.main_lock_version == main_counter
+    return bears_main_counter(row, main_counter)
 
 
-def _nature(row: CostStructure, main_counter: int | None) -> StructureNature:
+def _nature(row: CostStructure, main_counter: int | None) -> StructureNature | OwnEstimateUpdate:
     """Tell what the commands of a structure read of it: the main one, a differential not merged.
 
     ``main_counter`` that of the main structure of its revision: a differential up to date has
-    nothing to carry over (US-3050).
+    nothing to carry over (US-3050). Of the own estimate of a risk not consumed, whether it is
+    pruned and up to date, which its update reads; that of a risk occurred, consumed, has no
+    update left (EP-30).
     """
     if row.kind == MAIN:
         return MAIN_NATURE
@@ -546,6 +594,9 @@ def _nature(row: CostStructure, main_counter: int | None) -> StructureNature:
         if row.is_merged:
             return "amendment"
         return UP_TO_DATE_NATURE if _up_to_date(row, main_counter) else DIFFERENTIAL_NATURE
+    if row.kind == RISK and not row.is_merged:
+        state = own_estimate_state_of(row, main_counter)
+        return OwnEstimateUpdate(pruned=state.pruned, up_to_date=state.up_to_date)
     return "risk"
 
 
@@ -582,6 +633,7 @@ def list_cost_structures(
             lock_version=row.lock_version,
             risk_id=row.risk_id,
             is_up_to_date=_up_to_date(row, main_counter),
+            is_pruned=None if row.kind != RISK else row.pruned_revision_id is not None,
         )
         for row, born in rows
     ]
@@ -709,7 +761,7 @@ class StructureFacts:
 
     ``planning_start_on`` and ``scheduled_at`` are derived as the list reads them when the
     migration left them null (#2170); ``lock_version`` is the counter of its writes, ``kind`` its
-    nature.
+    nature; ``risk_id`` the risk whose own estimate it is, none for another kind (EP-30).
     """
 
     structure_id: UUID
@@ -721,11 +773,17 @@ class StructureFacts:
     label: str
     kind: str = MAIN
     is_merged: bool = False
+    risk_id: UUID | None = None
 
     @property
     def is_differential(self) -> bool:
         """Tell whether the structure is a differential, read against the main one (WF-REV-0100)."""
         return self.kind == AMENDMENT
+
+    @property
+    def is_own_estimate(self) -> bool:
+        """Tell whether the structure is the own estimate of a risk (WF-RIS-0030)."""
+        return self.kind == RISK
 
 
 def structure_facts(
@@ -765,6 +823,7 @@ def structure_facts(
         row.label,
         row.kind,
         row.is_merged,
+        row.risk_id,
     )
 
 
@@ -871,12 +930,14 @@ class CurrentStructure:
 
 
 def current_structures(
-    session: Session, *, lock: bool, reference_year: int | None = None
+    session: Session, *, lock: bool, reference_year: int | None = None, own_estimates: bool = True
 ) -> tuple[CurrentStructure, ...]:
     """Give the structures of the current revisions, in the order of (``project_id``, ``id``).
 
     ``reference_year`` keeps the revisions of that year of reference alone, before the lock: the
-    others are not shared (US-1500/L2).
+    others are not shared (US-1500/L2). ``own_estimates`` false leaves out the own estimates their
+    update prices and their bases (``left_to_update``), which a change of the reference does not
+    replay (#5083).
 
     ``lock`` reads their revisions ``FOR SHARE``: a revision marked or abandoned meanwhile is left
     out, and none is until the transaction ends — what a change of the reference takes before it
@@ -894,6 +955,8 @@ def current_structures(
     )
     if reference_year is not None:
         query = query.where(Revision.reference_year == reference_year)
+    if not own_estimates:
+        query = query.where(~left_to_update())
     if lock:
         query = query.with_for_update(read=True, of=Revision)
     return tuple(CurrentStructure(*row) for row in session.execute(query))

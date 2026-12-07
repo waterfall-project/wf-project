@@ -423,6 +423,44 @@ describe("the cumulative curves", () => {
     }
   });
 
+  it("marks the step of the earned value at the date of an occurrence, named by the risk it is attributed to, with its signed amount, and lists it [US-3140] [WF-IND-0140-A]", () => {
+    const { data } = curves("earned_value_curves_occurrence", (each) => ({
+      ...each,
+      series: each.series.map((series) => ({ ...series, points: series.points.slice(0, 4) })),
+    }));
+    const [step] = data.steps;
+    expect(step?.cause).toBe("risk_occurrence");
+    const named = `Occurrence of the risk “${step?.risk_label ?? ""}”`;
+    const marks = lastSeries().at(-1)?.markLine?.data as { name: string }[] | undefined;
+    expect(marks?.map(({ name }) => name)).toEqual([named]);
+    const table = screen.getByRole("table", { name: "Steps of the earned value" });
+    const row = within(table).getByRole("row", { name: /Occurrence of the risk/ });
+    expect(row).toHaveTextContent(named);
+    expect(row).toHaveTextContent(/6,074\.57/);
+    expect(screen.queryByRole("table", { name: "Steps of the reference budget" })).toBeNull();
+  });
+
+  it("hands the chart the same option on a second render with the same props, which draws it once [US-3140]", () => {
+    const { data, rerender } = curves("earned_value_curves_occurrence");
+    const first = drawn.options.at(-1);
+    rerender(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+        <CurrencyProvider currency={undefined}>
+          <CurveSeriesChart
+            curves={data}
+            title="Curves"
+            description="Drawn."
+            file="curves"
+            provenance={PROVENANCE}
+          />
+        </CurrencyProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(drawn.options.length).toBeGreaterThan(1);
+    // The same function: the envelope draws again only when its option changes (`chart.tsx`).
+    expect(drawn.options.at(-1)).toBe(first);
+  });
+
   it("marks a step of the reference budget at its date, named by its cause, and lists it [WF-IND-0100-A]", () => {
     // The points of the budget up to and around the step of 10 March 2026, and the first ones of
     // the other series: a window of the 1 500 rows the example makes, on which a row is found by
