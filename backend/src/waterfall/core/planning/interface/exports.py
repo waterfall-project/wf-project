@@ -240,6 +240,12 @@ from waterfall.core.planning.interface.paste_judging import (
     settled as settled,
 )
 
+# ``progress`` (US-4010/L1): the rule of the phase of an entry of the remaining to commit, shared by
+# ``setLineRemaining`` and the paste in its grid, offered with the interface.
+from waterfall.core.planning.interface.progress import (
+    remaining_phase as remaining_phase,
+)
+
 # Beside the interface (US-2580/L1): what names the risk of a provision line and follows its report.
 from waterfall.core.planning.provisioning import (
     ProvisionOwner as ProvisionOwner,
@@ -419,6 +425,7 @@ __all__ = [
     "refused_at",
     "register_facet",
     "register_provision_owners",
+    "remaining_phase",
     "resolve_row_number",
     "revision_bears",
     "revision_line_nodes",
