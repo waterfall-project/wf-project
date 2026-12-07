@@ -765,6 +765,8 @@ deux lots ajoutés à l'EPIC, avant la vérification d'ensemble US-1570/L3, qui 
     `epic/EP-09` (décision de l'auteur du 2026-11-11, au lieu d'US-1640/L1 #2412), dans
     `core/planning/interface/paste.py`. Écarté : ne pas offrir ces colonnes au
     collage sous `remaining.write` seul, qui refusait à la grille ce que le Kanban permet.
+    Remplacée depuis par EP-31 (#5755, US-3980b) : l'avancement, calculé, est écarté du collage,
+    qui ne demande plus que `planning.write` ; l'annulation d'un collage garde `remaining.write`.
 - **Les parcours e2e relisent les réponses de l'API par le schéma du client engendré** (#2771) :
   `Schemas["X"]` au lieu des types écrits à la main (`own-project.ts`, `estimate-seed.ts`,
   `task-tree.spec.ts`, `exchanges.spec.ts`, `project-start.spec.ts`), par la vérification
