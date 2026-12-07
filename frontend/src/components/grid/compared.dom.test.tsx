@@ -99,7 +99,6 @@ async function offered(): Promise<string[]> {
   return names;
 }
 
-/** The row of a node, by the label it shows. */
 /** The tooltip of the base, among those a cell opens: the mark Σ of a computed cell has its own. */
 async function baseTip(): Promise<HTMLElement> {
   return waitFor(() => {
@@ -111,6 +110,7 @@ async function baseTip(): Promise<HTMLElement> {
   });
 }
 
+/** The row of a node, by the label it shows. */
 function rowOf(label: string): HTMLElement {
   const cell = [...document.querySelectorAll<HTMLElement>('[data-column="label"]')].find(
     (candidate) => candidate.textContent.includes(label),
