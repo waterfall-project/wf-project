@@ -217,9 +217,6 @@ from waterfall.core.planning.interface.facets import (
 
 # ``indicator_stamps`` (US-1660/L3; US-1720/L2): what the key of the cache of the indicators reads.
 from waterfall.core.planning.interface.indicator_stamps import (
-    ContentStamp as ContentStamp,
-)
-from waterfall.core.planning.interface.indicator_stamps import (
     revision_content_stamp as revision_content_stamp,
 )
 
@@ -291,9 +288,6 @@ from waterfall.core.planning.interface.lines import (
 )
 from waterfall.core.planning.interface.lines import (
     lines_of_structure as lines_of_structure,
-)
-from waterfall.core.planning.interface.lines import (
-    lines_of_structures as lines_of_structures,
 )
 from waterfall.core.planning.interface.lines import (
     new_line_node as new_line_node,
@@ -505,12 +499,6 @@ from waterfall.core.planning.interface.nodes import (
 # ``open_lines`` (US-1590/L1; US-1650/L2): the own lines that hold a summary task open, and when
 # they were set to nought, which the estimate tells.
 from waterfall.core.planning.interface.open_lines import (
-    OpenLines as OpenLines,
-)
-from waterfall.core.planning.interface.open_lines import (
-    ZeroedAt as ZeroedAt,
-)
-from waterfall.core.planning.interface.open_lines import (
     held_open as held_open,
 )
 from waterfall.core.planning.interface.open_lines import (
@@ -569,9 +557,6 @@ from waterfall.core.planning.interface.paste_shown import (
 
 # ``physical_progress`` (US-1660/L3; US-1680): the physical progress of the summary tasks.
 from waterfall.core.planning.interface.physical_progress import (
-    PhysicalProgress as PhysicalProgress,
-)
-from waterfall.core.planning.interface.physical_progress import (
     PhysicalShare as PhysicalShare,
 )
 from waterfall.core.planning.interface.physical_progress import (
@@ -582,9 +567,6 @@ from waterfall.core.planning.interface.physical_progress import (
 )
 from waterfall.core.planning.interface.physical_progress import (
     earnable_amounts as earnable_amounts,
-)
-from waterfall.core.planning.interface.physical_progress import (
-    physical_progress_of as physical_progress_of,
 )
 from waterfall.core.planning.interface.physical_progress import (
     register_physical_progress as register_physical_progress,
@@ -641,9 +623,6 @@ from waterfall.core.planning.interface.progress import (
 # ``pruning`` (US-3070/L4): the part of the planning in the pruning of an own estimate, and what
 # one pruned designates against the main structure it is exact against.
 from waterfall.core.planning.interface.pruning import (
-    PrunedDesignations as PrunedDesignations,
-)
-from waterfall.core.planning.interface.pruning import (
     PrunedLines as PrunedLines,
 )
 from waterfall.core.planning.interface.pruning import (
@@ -691,9 +670,6 @@ from waterfall.core.planning.interface.rebasing import (
     RebasedLines as RebasedLines,
 )
 from waterfall.core.planning.interface.rebasing import (
-    RebasedTask as RebasedTask,
-)
-from waterfall.core.planning.interface.rebasing import (
     designated as designated,
 )
 from waterfall.core.planning.interface.rebasing import (
@@ -722,9 +698,6 @@ from waterfall.core.planning.interface.recomposed import (
 
 # ``recomposing`` (US-3070/L5): the part of the planning in the recomposition of an own estimate,
 # and the lines of its copy, for the estimate's.
-from waterfall.core.planning.interface.recomposing import (
-    ComposedLines as ComposedLines,
-)
 from waterfall.core.planning.interface.recomposing import (
     compose_end,
     compose_tasks,
@@ -814,11 +787,6 @@ from waterfall.core.planning.interface.structures import (
     update_cost_structure as update_cost_structure,
 )
 
-# ``task_tree`` (US-1380/L1; US-1440/L2): the exporter of the image of the task tree.
-from waterfall.core.planning.interface.task_tree import (
-    TASK_TREE_EXPORTER as TASK_TREE_EXPORTER,
-)
-
 # ``timelines`` (US-1380/L1; US-1400/L1): the named timelines of a project.
 from waterfall.core.planning.interface.timelines import (
     TimelineView as TimelineView,
@@ -889,9 +857,6 @@ from waterfall.core.planning.provisioning import (
 # of ``listNodes`` from, and a node as it is read made a record (``record_of``, with the views).
 from waterfall.core.planning.reading import (
     NodeRecords as NodeRecords,
-)
-from waterfall.core.planning.reading import (
-    StructureRead as StructureRead,
 )
 from waterfall.core.planning.reading import (
     list_records as list_records,
