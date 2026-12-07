@@ -416,6 +416,9 @@ export type PastedBlock = readonly (readonly string[])[];
 /** How a block is pasted: replacing what the grid shows from the active row, or inserting rows. */
 export type PasteMode = components["schemas"]["PasteMode"];
 
+/** The rows copied from a grid, which a paste in inserting copies whole (WF-IHM-0180). */
+export type PasteSource = components["schemas"]["PasteSource"];
+
 /** What the server would write and refuse of a block pasted (WF-IHM-0050). */
 export type PastePlan = components["schemas"]["PastePlan"];
 
@@ -454,7 +457,8 @@ export interface PasteShown<Row, Sort extends string> {
 export interface GridPaste<Row, Sort extends string = string, Totals = unknown> {
   /**
    * Ask the plan of a block pasted from the cell of a row, in a column, named by the contract,
-   * with what the grid shows.
+   * with what the grid shows; and, for rows copied from a grid of the same project, what was
+   * copied (US-3990).
    */
   readonly preview: (
     row: Row,
@@ -462,6 +466,7 @@ export interface GridPaste<Row, Sort extends string = string, Totals = unknown> 
     block: PastedBlock,
     shown: PasteShown<Row, Sort>,
     mode: PasteMode,
+    source?: PasteSource,
   ) => Promise<Outcome<PastePlan>>;
   /** Apply a plan confirmed: what the server wrote, as the grid reads it, and what it refused. */
   readonly apply: (plan: PastePlan) => Promise<Outcome<PasteWritten<Row, Totals>>>;

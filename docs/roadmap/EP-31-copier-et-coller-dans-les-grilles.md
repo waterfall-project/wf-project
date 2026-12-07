@@ -240,6 +240,21 @@ Relevé du pilote du 2026-12-07, tranché par l'auteur le même jour (deux lots 
   collage de l'avancement) : une ligne de renvoi dans chacun, sur `main` ;
 - #5847 — le commentaire d'en-tête de `paste.ts` sur le repli : US-3990/L2 #5582.
 
+Relevé du pilote du 2026-12-07 au soir, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- #5892 — `fromProject` (`paste.ts`) déclare un prédicat de type faux dans sa branche négative,
+  sans effet à l'exécution : il rend un `boolean`. US-4000 #5573 ;
+- #5896 — une provision à valeur non arrondie recollée inchangée n'était pas éprouvée : la copie
+  n'arrondit pas (`editableDecimal` rend la valeur entière du contrat), la comparaison exacte
+  de `without_held` reste, un test de plus. US-3980/L2 #5875 ;
+- #5893 — les descriptions de `previewPaste`, `applyPaste` et `PastePreview` ne disaient pas le
+  collage sous `grid: remaining` (`remaining.write`, les colonnes calculées nommées, les règles
+  de `setLineRemaining`) : trois phrases, sans changement de schéma. US-4010/L1 #5583 ;
+- #5882 — le collage d'un bloc rend 500 si sa cible disparaît en SQL direct entre l'aperçu et la
+  confirmation : inatteignable par l'API, qui rend 412. Sans suite ;
+- #5883 — le test de l'horizon d'une copie écrit le début du planning en SQL direct : il reste
+  tel quel. Sans suite.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
@@ -650,7 +665,7 @@ lignes. La grille du reste à engager (US-4010).
 
 ## US-3990 — Des lignes copiées d'une grille se collent entières en insérant : tâches, subordonnées, lignes de devis et liaisons
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5572
