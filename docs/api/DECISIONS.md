@@ -14148,6 +14148,11 @@ lignes, et le budget de référence ne bouge pas. Une ligne de débours n'y est 
 l'arrondi de son débours ; la marge du témoin sur son budget de référence, que l'écart d'une année
 d'inflation faisait, devient un dépassement (-356 948,27 au 3 juin 2026), l'ensemble hors
 sous-projet en alerte ; les factures tirées, au montant de leur tâche, suivent (US-4060/L2).
+La marche de l'avenant de `cost_curve_amendment` passe de 12 000 à 15 000 parce que la ligne des
+études, que la 101 reprend à son débours projeté (103 000 et non 100 000), reçoit les 15 000 de
+l'avenant par-dessus : la marche est le budget de l'avenant moins celui de l'offre (103 000), et
+l'inflation d'une année (3 000) n'en est plus retranchée ; le coût réel monte avec les factures
+tirées, au montant de leur tâche, que les débours projetés relèvent.
 
 ### La désactivation refusée tant que des rôles actifs l'emploient (US-4100, #3985)
 
