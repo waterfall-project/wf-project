@@ -14,6 +14,8 @@ import { Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext } from "react";
 
+import { MarkTip } from "@/components/mark-tip";
+
 /** The labels of the risks occurred, by their identifier. */
 type OriginNames = Readonly<Record<string, string>>;
 
@@ -51,8 +53,8 @@ export function OriginMark({ node }: { readonly node: object }) {
   const name = names[risk];
   const text = name === undefined ? t("unnamed") : t("named", { risk: name });
   return (
-    <span title={text} className="inline-flex shrink-0">
+    <MarkTip text={text}>
       <Zap role="img" aria-label={text} className="size-3.5 text-muted-foreground" />
-    </span>
+    </MarkTip>
   );
 }

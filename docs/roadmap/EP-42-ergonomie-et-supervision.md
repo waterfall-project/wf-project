@@ -99,3 +99,10 @@ Issues ouvertes aux essais manuels, rattachées à cet EPIC par le label `EP-42`
 - #5685 — front : le détail d'un risque s'ouvre à côté de la table et lui prend sa largeur — un panneau glissant
 - #5686 — back, front : les tables de ventilation mensuelle des coûts et des heures par rôle ne s'exportent pas au format Excel
 - #5687 — spec : WF-IHM-0130-A, les tables de ventilation mensuelle s'exportent au format Excel
+
+Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), relevé à la revue d'US-3140/L3 :
+
+- #5773 — front : trois mineurs des écrans des risques — Échap sur deux infobulles d'un même focus
+  n'est pas éprouvé (`mark-tip.tsx`), les largeurs du registre ne sont gardées que par un parcours à
+  1366 px, la description d'`inProgress` est recopiée à quatre endroits ; le point 1 de l'issue
+  (l'étiquette de la matrice) est sans suite

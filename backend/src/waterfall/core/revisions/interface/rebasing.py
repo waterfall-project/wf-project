@@ -23,8 +23,12 @@ may hand what it computed to those after it and to the end (``StructureRebasing.
 parts are in the forms of the contract (``ImportDifference``, ``ReportRefusal``): the API validates
 them against its models.
 
-Neither the update nor what a structure designates names the nature of the differential: the own
-estimate of a risk will take them up (EP-30).
+Neither the parts of the update nor what a structure designates name the nature of the
+differential: the own estimate of a risk whole, which has its base, takes them up as they are
+(EP-30, "La recomposition, la mise à jour et l'élagage"). Only its conditions differ: the own
+estimate of a risk occurred, consumed, is not updated, nor a pruned one before its recomposition
+(``rebase_conditions``). What the update records besides of a risk — its severity and its
+provision — is the risks' (``core/risks``), which depend on this module and not the reverse.
 
 ``rebase_report`` gives the report before an update (``getStructureRebaseReport``): the structure
 judged as its update is (``rebase_conditions``), the parts asked, writing nothing, and the counters
@@ -33,13 +37,18 @@ of the two structures read, which the confirmation sends back.
 ``rebased_structure`` is what the application leaves of the structures themselves, once the nodes
 are written: the differential bears the counter of the main structure, which it is up to date at,
 and its base takes the start (the column as it is, null included) and the dates' instant of the
-main structure it is a copy of.
+main structure it is a copy of; an own estimate takes that start too, as at its birth (EP-30,
+"Tables et migrations").
 
-Written by US-3050/L3; the application by US-3050/L4.
+``is_own_estimate`` tells the API which permission guards the update of a structure: that of the
+entry of the risks for an own estimate, that of the opening of a differential otherwise (EP-30).
+
+Written by US-3050/L3; the application by US-3050/L4; extended to the own estimate by US-3090/L1.
 """
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import select, update
 
@@ -51,7 +60,8 @@ from waterfall.core.projects.interface import (
 from waterfall.core.revisions.commands import RebaseState, rebase_conditions
 from waterfall.core.revisions.interface.bases import differential_base
 from waterfall.core.revisions.interface.merging import by_change
-from waterfall.core.revisions.interface.shared import refuse
+from waterfall.core.revisions.interface.own_estimates import own_estimate_state_of
+from waterfall.core.revisions.interface.shared import RISK, bears_main_counter, refuse
 from waterfall.core.revisions.interface.structures import AMENDMENT, BASE, MAIN, structure_facts
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.tables import CostStructure, Revision
@@ -59,7 +69,6 @@ from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -72,7 +81,9 @@ class StructureRebasing:
 
     ``structure_id`` the differential updated, ``base_id`` its base; ``applying`` tells the
     application, which writes, from the report, which writes nothing. ``shared`` what a part
-    computes once for the parts after it and the end, under a key of its own.
+    computes once for the parts after it and the end, under a key of its own. ``imposed`` the
+    identifier of each node the update creates in the differential, by lineage: those the witness
+    imposes (US-3150/L1); a node not named is drawn.
     """
 
     session: Session
@@ -84,6 +95,7 @@ class StructureRebasing:
     act: Act
     applying: bool
     shared: dict[str, object] = field(default_factory=dict[str, object])
+    imposed: Mapping[UUID, UUID] = field(default_factory=dict[UUID, UUID])
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +108,16 @@ class RebasePart:
 
     differences: tuple[Mapping[str, object], ...] = ()
     refusals: tuple[Mapping[str, object], ...] = ()
+
+    @property
+    def signals(self) -> bool:
+        """Tell whether the update must be presented before it is applied (WF-RIS-0070).
+
+        It signals when it keeps a value against the project (``kept``) or a reason refuses it;
+        what it carries alone, and the severity it computes again, are no signal (EP-30, decision
+        of the author of 2026-11-21).
+        """
+        return bool(self.refusals) or any(each["change"] == "kept" for each in self.differences)
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,15 +172,46 @@ def rebase_parts(rebasing: StructureRebasing) -> RebasePart:
 
 
 def rebasing_of(
-    session: Session, structure: tuple[UUID, UUID, UUID], act: Act, *, applying: bool
+    session: Session,
+    structure: tuple[UUID, UUID, UUID],
+    act: Act,
+    *,
+    applying: bool,
+    running: UUID | None = None,
 ) -> tuple[StructureRebasing, CostStructure, CostStructure]:
     """Judge the update of a structure and give it, with the rows of the main and the differential.
 
     ``structure`` is the project, the revision and the structure the path names; 404 for a
     revision or a structure that is not of them, a base included, which no operation serves. Then
     refused by the first condition the command ``rebase`` lacks (409, ``rebase_conditions``): only
-    a differential not merged of the current revision, out of date, is updated. The rows are read
-    as they are: the application locks them before (US-3050/L4).
+    a differential not merged of the current revision, out of date, is updated, and the own
+    estimate of a risk not occurred, whole and out of date (EP-30). The rows are read as they are:
+    the application locks them before (US-3050/L4). ``running`` the background task that updates
+    it, which is not counted: the occurrence that opens the revision (EP-30, "La survenance").
+    """
+    project_id, revision_id, structure_id = structure
+    state, main, differential = judged_structure(session, structure, running)
+    missing = rebase_conditions(state)
+    if missing:
+        raise refuse(missing[0])
+    base_id = differential_base(session, project_id, structure_id)
+    if base_id is None:
+        raise NotFoundError(NOT_FOUND)
+    rebasing = StructureRebasing(
+        session, project_id, revision_id, main.id, structure_id, base_id, act, applying=applying
+    )
+    return rebasing, main, differential
+
+
+def judged_structure(
+    session: Session, structure: tuple[UUID, UUID, UUID], running: UUID | None = None
+) -> tuple[RebaseState, CostStructure, CostStructure]:
+    """Read what the update or the recomposition of a structure judges; the main row, its row.
+
+    ``structure`` is the project, the revision and the structure the path names; 404 for a
+    revision or a structure that is not of them, a base included, which no operation serves. The
+    rows are read as they are, the caller's locks taken or not (US-3050/L4, US-3070/L5).
+    ``running`` the background task that writes, which is not counted.
     """
     project_id, revision_id, structure_id = structure
     status = session.scalar(
@@ -177,23 +230,22 @@ def rebasing_of(
     project = project_facts(session, project_id)
     [main] = [row for row in held.values() if row.kind == MAIN]
     differential = held[structure_id]
+    own = (
+        own_estimate_state_of(differential, main.lock_version)
+        if differential.kind == RISK
+        else None
+    )
     state = RebaseState(
         terminal=project.state in TERMINAL,
         current=project.current_revision_id == revision_id,
-        no_task_running=no_background_task_running(session, project_id),
+        no_task_running=no_background_task_running(session, project_id, running),
         differential=differential.kind == AMENDMENT and not differential.is_merged,
-        out_of_date=differential.main_lock_version != main.lock_version,
+        out_of_date=not bears_main_counter(differential, main.lock_version),
+        own_estimate=own is not None,
+        consumed=own is not None and own.consumed,
+        pruned=own is not None and own.pruned,
     )
-    missing = rebase_conditions(state)
-    if missing:
-        raise refuse(missing[0])
-    base_id = differential_base(session, project_id, structure_id)
-    if base_id is None:
-        raise NotFoundError(NOT_FOUND)
-    rebasing = StructureRebasing(
-        session, project_id, revision_id, main.id, structure_id, base_id, act, applying=applying
-    )
-    return rebasing, main, differential
+    return state, main, differential
 
 
 def rebase_report(session: Session, structure: tuple[UUID, UUID, UUID], act: Act) -> RebaseReport:
@@ -214,9 +266,10 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
 
     To be called under the lock of the three structures, once the nodes are written: the
     differential bears the counter the main structure bears now (``main_lock_version``), its base
-    the start and the instant of the dates of the main structure, whose nodes it copies. The
-    counter of the differential advances with the replay of its dates, not here; the main
-    structure is not written. Written by statements: the caller gives up the rows it read.
+    the start and the instant of the dates of the main structure, whose nodes it copies; an own
+    estimate the start of the main structure too, which it is born with and which it does not
+    enter (EP-30). The counter of the differential advances with the replay of its dates, not here;
+    the main structure is not written. Written by statements: the caller gives up the rows it read.
     """
     session, project_id = rebasing.session, rebasing.project_id
     main = structure_facts(session, project_id, rebasing.main_structure_id, lock=False)
@@ -237,6 +290,18 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
             CostStructure.project_id == project_id, CostStructure.id == rebasing.main_structure_id
         )
     )
+    # An own estimate starts on the day the main structure does, as its birth writes it
+    # (``own_estimate_birth``).
+    session.execute(
+        update(CostStructure)
+        .where(
+            CostStructure.project_id == project_id,
+            CostStructure.id == rebasing.structure_id,
+            CostStructure.kind == RISK,
+        )
+        .values(planning_start_on=main.planning_start_on)
+        .execution_options(synchronize_session=False)
+    )
     session.execute(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == rebasing.base_id)
@@ -244,3 +309,21 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
         .execution_options(synchronize_session=False)
     )
     session.flush()
+
+
+def is_own_estimate(
+    session: Session, project_id: UUID, revision_id: UUID, structure_id: UUID
+) -> bool:
+    """Tell whether a structure of a revision is the own estimate of a risk; false for any other.
+
+    False too for a structure that is not of the revision, which the update refuses as unknown
+    (404). The kind of a structure never changes: it may be read before the update takes its locks.
+    """
+    kind = session.scalar(
+        select(CostStructure.kind).where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id == revision_id,
+            CostStructure.id == structure_id,
+        )
+    )
+    return kind == RISK

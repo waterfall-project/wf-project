@@ -4,7 +4,7 @@
 
 A revision is priced at the rates it keeps (``revision_rate``): copied from its source, projected
 when the year of reference changes, replaced by those of the reference when its creation accepts
-the update, at the opening (``copy_rates``, registered by ``register_copy``); deleted when it is
+the update, at the opening (``keep_rates``, with the copy of the lines); deleted when it is
 abandoned (``close_rates``, by ``register_closing``); updated to those of the reference on a
 proposal (``rate_update_proposal``, ``apply_rate_update``, ``getRateUpdateProposal``,
 ``applyRateUpdate``), the command ``apply_rate_update`` asking whether the proposal presents a

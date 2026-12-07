@@ -26,7 +26,8 @@ holds, read once under the lock (#2492), at the counter of its redating, not rea
 ``open_differential`` opens a differential, the copy of the main structure of a revision
 (``createCostStructure``, US-2550/L3), and its base, a second copy (US-3050/L2);
 ``load_differential`` the same for the loader of the witness, under the identifiers it imposes on
-the differential and on the copies of its nodes, its base drawn (US-2650/L1).
+the differential and on the copies of its nodes, its base drawn (US-2650/L1). ``open_own_estimate``
+opens the own estimate of a risk declared the same way, whole with its base (EP-30, US-3070/L3).
 
 ``hold_structure`` takes the lock of a structure as a write of its tree takes it, and
 ``unwritten_since_opening`` tells whether a structure of a revision opened is as its opening left
@@ -58,9 +59,11 @@ from waterfall.core.planning.writing import (
 from waterfall.core.revisions.interface import (
     CopyImposed,
     DifferentialName,
+    OwnEstimateKept,
     RevisionCopy,
     aimed_structure,
     create_differential,
+    create_own_estimate,
     last_marked_revision,
     structure_facts,
     write_structure,
@@ -89,6 +92,7 @@ if TYPE_CHECKING:
     from waterfall.platform.audit import Act
 
 NON_WORKING_DAY = "NON_WORKING_DAY"
+FIELD_READ_ONLY = "FIELD_READ_ONLY"
 # The counter of a structure at its creation, its own or a copy's: every resource is born at 1
 # (``LockVersion`` of the contract; E-16, #2542).
 FIRST_VERSION = 1
@@ -152,8 +156,9 @@ def update_cost_structure(
 ) -> NodesWritten:
     """Write the start date and the label of a structure at the counter read, and redate it.
 
-    Refused at another version (412), on a day without hours of the default calendar or beyond
-    the horizon (422); nothing is written then.
+    Refused at another version (412); on a day without hours of the default calendar or beyond
+    the horizon, or for a start sent on the own estimate of a risk, which has none of its own
+    (``FIELD_READ_ONLY``), 422; nothing is written then.
     """
     with writing(session, place, writer, ("structure_update", ())) as write:
         facts = write.facts
@@ -162,6 +167,11 @@ def update_cost_structure(
                 STALE_LOCK_VERSION, {"expected_lock_version": facts.lock_version}
             )
         if change.planning_start_on is not None:
+            if facts.is_own_estimate:
+                # The own estimate of a risk has no start of its own: the main structure's is its
+                # (WF-RIS-0030; EP-30).
+                fault = FieldError("/planning_start_on", FIELD_READ_ONLY)
+                raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
             _judge_start(session, change.planning_start_on)
         write.frame.keep_before((structure_state(facts),))
         sent = (change.planning_start_on, change.label)
@@ -243,8 +253,31 @@ def _opened(
     main = facts_of(session, Place(project_id, revision_id, main_id), lock=True)
     imposed = None if load is None else load.structure_id
     opened = create_differential(session, revision, main, DifferentialName(label, imposed), act)
-    for target in (opened.structure_id, opened.base_id):
-        nodes = {} if load is None or target != imposed else {target: load.nodes}
+    nodes: Mapping[UUID, UUID] = {} if load is None else load.nodes
+    _copied(
+        session,
+        (project_id, revision_id, main_id),
+        (opened.structure_id, opened.base_id),
+        (nodes, act),
+    )
+    return opened.structure_id
+
+
+def _copied(
+    session: Session,
+    main: tuple[UUID, UUID, UUID],
+    targets: tuple[UUID, UUID],
+    imposed: tuple[Mapping[UUID, UUID], Act],
+) -> None:
+    """Copy the main structure, locked, into a structure opened and into its base.
+
+    ``main`` the project, the revision and the main structure; ``targets`` the structure and its
+    base; ``imposed`` the identifiers the witness imposes on the copies of the nodes of the
+    structure, by lineage — those of the base drawn —, and the act of the opening.
+    """
+    project_id, revision_id, main_id = main
+    nodes, act = imposed
+    for target in targets:
         copy = RevisionCopy(
             session,
             project_id,
@@ -254,9 +287,54 @@ def _opened(
             act.author,
             {main_id: target},
             within_revision=True,
-            imposed=CopyImposed(nodes=nodes),
+            imposed=CopyImposed(nodes={target: nodes} if target == targets[0] else {}),
         )
         copy_structure_nodes(copy)
+
+
+@dataclass(frozen=True, slots=True)
+class OwnEstimateOpening:
+    """The own estimate of a risk to open: the risk and its label, what the opening keeps.
+
+    ``kept`` the identifier the witness imposes, or the own estimate created again by the undoing of
+    the deletion of its risk; ``nodes`` the identifiers the witness imposes on the copies of the
+    nodes of the main structure, by lineage (US-3150/L1, #4840). What is not named is drawn.
+    """
+
+    risk_id: UUID
+    label: str
+    kept: OwnEstimateKept | None = None
+    nodes: Mapping[UUID, UUID] | None = None
+
+
+def open_own_estimate(
+    session: Session, place: Place, opening: OwnEstimateOpening, act: Act, *, copied: bool = True
+) -> UUID:
+    """Open the own estimate of a risk declared, whole, with its base; give it (EP-30).
+
+    ``place`` the main structure of the current revision, which the risks have judged: it is locked,
+    as a write of its nodes does, and copied whole under the lock into the own estimate and into
+    its base, as a differential opens (``open_differential``) — its tasks and links, its lines at
+    the figures they hold, each node under an identifier of its own and the lineage it has in the
+    main structure, its tasks without an attachment to the work breakdown, the provision lines left
+    out (WF-RIS-0030, WF-PLA-0170, #4008). The own estimate keeps the counter of the main structure:
+    born up to date, it designates nothing. ``copied`` false creates the two structures alone, for
+    an own estimate whose nodes the undoing writes back as an entry kept them (US-2590/L2).
+    """
+    project_id, revision_id = place.project_id, place.revision_id
+    main = facts_of(session, place, lock=True)
+    risk = (opening.risk_id, opening.label)
+    opened = create_own_estimate(
+        session, (project_id, revision_id), risk, (main, opening.kept), act
+    )
+    if copied:
+        targets = (opened.structure_id, opened.base_id)
+        _copied(
+            session,
+            (project_id, revision_id, place.structure_id),
+            targets,
+            (opening.nodes or {}, act),
+        )
     return opened.structure_id
 
 
@@ -276,11 +354,10 @@ def unwritten_since_opening(
     revision copies the revision of ``source_id``: the last marked one, which no marking can change
     while a revision is current; and the first revision when there is none. Its counter is then the
     one its opening left: ``FIRST_VERSION``, advanced once by the redating of a copy that holds a
-    node (``redate_copy``) — the source holding one —; any write of its tree since has advanced it
-    again (WF-ARC-0100). An opening that counts the copy more than that — its lines priced again
-    at a reference year changed, a provision a risk wrote again — leaves it judged written: the
-    import is refused and deposited again, never applied on what its report did not read: a false
-    refusal on the safe side, accepted rather than a column for the counter at the opening (#4791).
+    node (``redate_copy``) — the source holding one —, which prices its lines in the same replay
+    (US-3070/L6); any write of its tree since has advanced it again (WF-ARC-0100). No opening counts
+    the copy more than that — no risk writes its provision at the opening —, and no column keeps
+    the counter at the opening (#4791): the counter alone says whether the copy was written.
     To be called under the lock of the structure when its judgment decides a write.
     """
     facts = structure_facts(session, project_id, structure_id, lock=False)

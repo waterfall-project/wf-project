@@ -47,6 +47,7 @@ from waterfall.core.exchanges.judgments import (
     Judge,
     Standing,
     judge_import,
+    judge_own_estimate_import,
     judge_state,
 )
 from waterfall.core.exchanges.records import (
@@ -358,6 +359,7 @@ def _judged(
         project_id, current, aimed_by(session, row, current), task.task_id, import_id=row.id
     )
     _judge_unchanged(session, row, None if opened else target.structure_id)
+    judge_own_estimate_import(session, target)
     if not form.judged_first:
         form.judge(session, target)
     return target

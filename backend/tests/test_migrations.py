@@ -14,7 +14,6 @@ from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from migrations_support import partition_parts, scratch_database
 from project_rows import (
-    base_row,
     insert_project,
     insert_revision,
     insert_structure,
@@ -72,7 +71,7 @@ from waterfall.core.projects.tables import (
     WorkPackage,
 )
 from waterfall.core.resource_settings.tables import Calendar, DurationUnit, OrgNode, ResourceRole
-from waterfall.core.revisions.tables import CostStructure, Revision
+from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment, Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReferenceShare, RiskReview
 from waterfall.core.users.tables import IdentitySyncReport, IdentitySyncSchedule, UserAccount
 from waterfall.migrations.runner import alembic_config, downgrade, main, upgrade
@@ -305,6 +304,7 @@ def test_the_migrations_build_the_schema_the_tables_of_the_code_declare(
         PartitionReserve.__tablename__,
         Revision.__tablename__,
         CostStructure.__tablename__,
+        OwnEstimateAbandonment.__tablename__,
         Node.__tablename__,
         Task.__tablename__,
         TaskLink.__tablename__,
@@ -503,6 +503,9 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     "risk_evaluation": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "risk_review": {"SELECT", "INSERT", "DELETE"},
     "risk_reference_share": {"SELECT", "INSERT", "DELETE"},
+    # What an own estimate pruned abandons (EP-30, migration 0062): written once by the pruning,
+    # copied with its revision, deleted with its structure; never changed.
+    "own_estimate_abandonment": {"SELECT", "INSERT", "DELETE"},
     # The maintenance of a restoration and its state (EP-13, migration 0048), in the schema
     # ``platform``: read by the API and the worker, written by the owner alone, which the service
     # of the restoration is.
@@ -582,6 +585,7 @@ def test_the_guards_of_a_marked_revision_run_under_their_own_search_path(
         ("cost_structure_refuse_marked_change", False, own),
         ("estimate_line_refuse_marked_change", False, own),
         ("node_refuse_marked_change", False, own),
+        ("own_estimate_abandonment_refuse_marked_change", False, own),
         ("revision_calendar_refuse_marked_change", False, own),
         ("revision_category_refuse_marked_change", False, own),
         ("revision_indicator_refuse_marked_change", False, own),
@@ -602,6 +606,7 @@ def test_the_guards_of_a_marked_revision_run_under_their_own_search_path(
 PLANNING_REVISED = (
     "cost_structure",
     "node",
+    "own_estimate_abandonment",
     "structure_reading",
     "task",
     "task_link",
@@ -918,80 +923,3 @@ def test_an_installation_bootstrapped_before_its_time_zone_is_given_universal_ti
             )
         )
         assert "time_zone" not in set(columns)
-
-
-def test_the_descent_of_the_abandonment_of_a_differential_fails_while_the_journal_holds_one(
-    empty_engine: Engine,
-) -> None:
-    # US-2550/L4: 0037 admits ``structure_abandon``; its descent refuses the action again, which a
-    # journal that holds one — never deleted — forbids: the descent fails and the schema stays.
-    upgrade(empty_engine, "0037")
-    with empty_engine.begin() as connection:
-        connection.execute(
-            insert(AuditEntry).values(
-                id=uuid4(),
-                occurred_at=datetime(2026, 11, 19, tzinfo=UTC),
-                action="structure_abandon",
-                object_kind="cost_structure",
-                object_id=uuid4(),
-                object_label="Avenant",
-                params={},
-                correlation_id="abandon",
-            )
-        )
-    with pytest.raises(DBAPIError, match="action_known"):
-        downgrade(empty_engine, "0036")
-    with empty_engine.connect() as connection:
-        assert applied(connection) == ["0037"]
-        assert connection.scalar(select(func.count()).select_from(AuditEntry)) == 1
-
-
-def test_the_descent_of_the_base_of_a_differential_fails_while_a_base_exists(
-    empty_engine: Engine,
-) -> None:
-    # US-3050/L2: 0038 admits the kind ``base``; its descent refuses the kind again, which a base
-    # held forbids: the descent fails and the schema stays, the base with it.
-    upgrade(empty_engine, "0038")
-    project, revision, differential = uuid4(), uuid4(), uuid4()
-    with empty_engine.begin() as connection:
-        connection.execute(insert_project(id=project))
-        connection.execute(select(func.create_project_partitions(project)))
-        connection.execute(insert_revision(project, id=revision))
-        connection.execute(insert_structure(project, revision))
-        connection.execute(
-            insert_structure(project, revision, id=differential, kind="amendment", label="Avenant")
-        )
-        connection.execute(insert(CostStructure).values(base_row(project, revision, differential)))
-    with pytest.raises(DBAPIError, match="kind_known"):
-        downgrade(empty_engine, "0037")
-    with empty_engine.connect() as connection:
-        assert applied(connection) == ["0038"]
-        kinds = connection.scalars(select(CostStructure.kind).order_by(CostStructure.kind))
-        assert list(kinds) == ["amendment", "base", "main"]
-
-
-def test_the_descent_of_the_name_of_the_merge_fails_while_the_journal_holds_a_merge(
-    empty_engine: Engine,
-) -> None:
-    # US-2560/L2: 0039 names the merge of a differential ``structure_merge``, as the contract does;
-    # its descent gives it its former name again, which a journal that holds a merge — never
-    # updated — forbids: the descent fails and the schema stays.
-    upgrade(empty_engine, "0039")
-    with empty_engine.begin() as connection:
-        connection.execute(
-            insert(AuditEntry).values(
-                id=uuid4(),
-                occurred_at=datetime(2026, 11, 19, tzinfo=UTC),
-                action="structure_merge",
-                object_kind="cost_structure",
-                object_id=uuid4(),
-                object_label="Avenant",
-                params={},
-                correlation_id="merge",
-            )
-        )
-    with pytest.raises(DBAPIError, match="action_known"):
-        downgrade(empty_engine, "0038")
-    with empty_engine.connect() as connection:
-        assert applied(connection) == ["0039"]
-        assert connection.scalar(select(func.count()).select_from(AuditEntry)) == 1

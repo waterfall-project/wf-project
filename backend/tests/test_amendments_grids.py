@@ -20,11 +20,12 @@ import pytest
 from amendments_support import commands_of, listed, on, opened_amendment
 from estimate_support import Costing, Lines, costing
 from history_support import delete, link, undone
-from nodes_support import Tree, mark, set_progress, signed_in
+from nodes_support import Tree, mark, opened, set_progress, signed_in
 from paste_support import apply, counter, planned
 from projects_support import PROJECTS, Person, Scene, put_in_state
 from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, costed, material
+from test_comparison import compared
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -121,6 +122,31 @@ def test_a_differential_is_read_as_a_diff_with_the_main_structure(
     assert tree.read().json()["totals"]["estimate_line_count"] == 2
     # The rows are numbered with the node removed in its place.
     assert [each["row_number"] for each in tree.items()] == [1, 2, 3, 4, 5, 6]
+
+
+@pytest.mark.requirement("WF-REV-0100-A")
+@pytest.mark.story("US-3150")
+def test_a_rename_is_other_between_two_revisions_and_never_in_a_differential(
+    api: ContractClient, project: Costed
+) -> None:
+    # ``other`` stays in the changes of ``compareRevisions`` and is never said by the read of a
+    # differential (``NodeChange``; #5761): the task renamed alone in the differential is modified,
+    # its changes empty; renamed so in a revision opened from a marked one, it says ``other``.
+    stage = project.stage
+    tree = on(project.tree, opened_amendment(api, project))
+    tree.changed(node_of(tree, MAKING), label="Réalisation et mise au point")
+    read = {(each["task"] or each["estimate_line"])["label"]: each for each in tree.items()}
+    assert read["Réalisation et mise au point"]["difference"] == "modified"
+    assert all("other" not in each["changes"] for each in read.values())
+    assert read["Réalisation et mise au point"]["changes"] == []
+    offer = project.tree.revision
+    mark(stage, offer)
+    current = Tree(api, stage, opened(api, stage))
+    current.changed(node_of(current, MAKING), label="Réalisation et mise au point")
+    found = compared(api, stage, (offer, current.revision))["items"]
+    label = "Réalisation et mise au point"
+    renamed = next(each for each in found if each["task"] and each["task"]["label"] == label)
+    assert (renamed["difference"], renamed["changes"]) == ("modified", ["other"])
 
 
 @pytest.mark.requirement("WF-REV-0100-A")

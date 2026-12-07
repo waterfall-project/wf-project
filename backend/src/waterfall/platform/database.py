@@ -43,7 +43,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable, Mapping
+    from collections.abc import Generator, Iterable, Mapping, Sequence
     from uuid import UUID
 
     from sqlalchemy.exc import IntegrityError
@@ -104,12 +104,18 @@ def copies(mapping: Mapping[UUID, UUID], name: str) -> TableValuedAlias:
     ``INSERT … SELECT`` that joins it, the rows never leaving the database, where sending them one
     by one cost the opening of a revision most of its ten seconds (US-2240, #3102).
     """
+    return unnested(name, {"source": list(mapping), "copy": list(mapping.values())})
+
+
+def unnested(name: str, columns: Mapping[str, Sequence[UUID]]) -> TableValuedAlias:
+    """Give columns of identifiers, of one length, as a table named ``name``, one array each.
+
+    As ``copies``, for rows that carry more than one copy: a link, its structure and its two tasks.
+    """
+    arrays = (bindparam(None, list(each), type_=ARRAY(Uuid())) for each in columns.values())
     return (
-        func.unnest(
-            bindparam(None, list(mapping), type_=ARRAY(Uuid())),
-            bindparam(None, list(mapping.values()), type_=ARRAY(Uuid())),
-        )
-        .table_valued(column("source", Uuid()), column("copy", Uuid()))
+        func.unnest(*arrays)
+        .table_valued(*(column(each, Uuid()) for each in columns))
         .render_derived(name=name)
     )
 
@@ -237,6 +243,13 @@ def is_unreachable(error: BaseException) -> bool:
 def utc_now() -> datetime:
     """Read the clock, in universal time."""
     return datetime.now(UTC)
+
+
+# How long a report that holds the locks of a write waits for each of them — the update of a
+# differential (``foreseen_rebase``), the occurrence of a risk that opens the revision
+# (``report_occurrence``) —: beyond, it is refused (503) rather than queued behind a write of the
+# project. One value for both, which their tests shorten where each module reads it.
+REPORT_WAIT = timedelta(seconds=5)
 
 
 def bound_lock_waits(session: Session, waited: timedelta) -> None:

@@ -12,6 +12,11 @@ aggregation (``total_of``, ``count_by_key``, ``ratio_of``), none rewritten here 
   base of their project; each identified one is classed at the reading, once, in the cell of its
   levels on the bounds of that day — its severity as a share of the base of its own project —, so
   that a change of the bounds moves a past reading too (EP-11, "Ce que le cadrage décide");
+- a severity is signed (EP-30, US-3130): an opportunity's is negative, so under the first bound of
+  the matrix — the lowest level of severity, in the cell of its probability, as in its project —,
+  and its provision is nought, so that it adds nothing to the total and comes after any risk of
+  positive provision among the heaviest; the cost at occurrence of an occurred one is signed too,
+  and the coverage sums it as it is;
 - the total, the ten heaviest and the points of the matrix are those of the identified risks; the
   three totals of the matrix count each risk once, in the state it is held in;
 - the coverage is the sum of that of the projects In progress and Completed, a project In pricing

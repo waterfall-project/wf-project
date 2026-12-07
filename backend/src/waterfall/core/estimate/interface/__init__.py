@@ -230,6 +230,9 @@ from waterfall.core.estimate.interface.indicator_lines import (
 from waterfall.core.estimate.interface.indicator_lines import (
     planned_value_at as planned_value_at,
 )
+from waterfall.core.estimate.interface.indicator_lines import (
+    reestimated_sum as reestimated_sum,
+)
 
 # ``indicators`` (US-1490/L1; US-1510): the indicators of an estimate and the rates it lacks.
 from waterfall.core.estimate.interface.indicators import (
@@ -315,6 +318,11 @@ from waterfall.core.estimate.interface.portfolio import (
     portfolio_totals as portfolio_totals,
 )
 
+# ``pruning`` (US-3070/L4): the part of the estimate in the pruning of an own estimate.
+from waterfall.core.estimate.interface.pruning import (
+    prune_lines,
+)
+
 # ``rates`` (US-1490/L1; US-1500): the rates of a revision and what it keeps of the reference.
 from waterfall.core.estimate.interface.rates import (
     apply_rate_update as apply_rate_update,
@@ -335,9 +343,22 @@ from waterfall.core.estimate.interface.rates import (
     reinflate_project as reinflate_project,
 )
 
+# ``rebasing`` (US-3070/L4): what a structure designates of the lines of a base, by lineage.
+from waterfall.core.estimate.interface.rebasing import (
+    LineGap as LineGap,
+)
+from waterfall.core.estimate.interface.rebasing import (
+    line_gap as line_gap,
+)
+
 # ``rebasing`` (US-3050/L3): the part of the estimate in the update of a differential.
 from waterfall.core.estimate.interface.rebasing import (
     rebase_lines as rebase_lines,
+)
+
+# ``recomposing`` (US-3070/L5): the part of the estimate in the recomposition of an own estimate.
+from waterfall.core.estimate.interface.recomposing import (
+    compose_lines,
 )
 
 # ``remaining`` (US-1580/L1; US-1580/L2): a line reestimated.
@@ -438,9 +459,6 @@ from waterfall.core.estimate.keeping import (
     close_rates as close_rates,
 )
 from waterfall.core.estimate.keeping import (
-    copy_rates as copy_rates,
-)
-from waterfall.core.estimate.keeping import (
     rate_update_offered as rate_update_offered,
 )
 
@@ -485,6 +503,9 @@ from waterfall.core.estimate.provisioning import (
     provision_amount as provision_amount,
 )
 from waterfall.core.estimate.provisioning import (
+    provision_label as provision_label,
+)
+from waterfall.core.estimate.provisioning import (
     rename_provision as rename_provision,
 )
 from waterfall.core.estimate.provisioning import (
@@ -510,15 +531,14 @@ from waterfall.core.estimate.repricing import (
     reprice_after_rate as reprice_after_rate,
 )
 
-# ``severities`` (US-2570/L1): the total of an own estimate and the base of the matrix (EP-08).
+# ``severities`` (US-3070/L3): the gap of an own estimate to its base, the severity (EP-30).
+from waterfall.core.estimate.severities import (
+    own_estimate_gap as own_estimate_gap,
+)
+
+# ``severities`` (US-2570/L1): the gap of an own estimate and the base of the matrix (EP-08).
 from waterfall.core.estimate.severities import (
     risk_base as risk_base,
-)
-from waterfall.core.estimate.severities import (
-    structure_amount as structure_amount,
-)
-from waterfall.core.estimate.severities import (
-    structure_amounts as structure_amounts,
 )
 
 # ``spreading`` (US-1520/L1; US-2040/L2): the line the planned value is computed on, which EP-10
@@ -587,18 +607,19 @@ from waterfall.core.projects.interface import EstimateFacts, register_estimate_f
 from waterfall.core.resource_settings.interface import register_idle_task_guard
 from waterfall.core.revisions.interface import (
     register_closing,
-    register_copy,
+    register_compose,
     register_designation,
     register_marking,
     register_merge,
+    register_prune,
     register_rate_update,
     register_rebase,
     register_tasks_and_lines,
 )
 
 # The registrations, once, at the import, each without effect until its story: the facet of the
-# lines, whose copy the planning makes with its nodes; the copy of the rates after the planning's,
-# whose interface the facet imports first, then the lines priced at them; the rates of a revision
+# lines, whose copy the planning makes with its nodes, the rates of a revision opened with them,
+# which the planning's redating of the copy prices them at (US-3070/L6); the rates of a revision
 # abandoned deleted after its nodes, in the stage of its content; whether the proposal of the
 # rates of a revision presents a category (US-1500/L1); the categories and the subprojects the
 # lines employ, and the current revisions a rate of the reference written prices again; what a
@@ -608,10 +629,11 @@ from waterfall.core.revisions.interface import (
 # its story (US-1580/L1); the own lines that hold a summary task open, which the planning asks at
 # the reading (US-1590/L1), and when they were set to nought, which a summary completed again reads
 # (US-1650/L2, #2803). Its part of the merge of a differential, after the planning's (US-2560/L1),
-# and of the update of a differential, likewise (US-3050/L3).
+# and of the update of a differential, likewise (US-3050/L3); its part of the pruning of an own
+# estimate, what it keeps after the planning's (US-3070/L4); its part of the recomposition of an own
+# estimate, the lines laid after the planning's tasks (US-3070/L5).
 register_facet("estimate_line", LINE_FACET)
 register_tasks_and_lines("lines", revision_has_lines)
-register_copy(copy_rates)
 register_rate_update(rate_update_offered)
 register_closing("content", close_rates)
 register_employment(category_is_employed, reprice_after_rate)
@@ -638,3 +660,5 @@ register_open_lines(open_lines)
 register_zeroed_at(zeroed_lines)
 register_merge(merge_lines)
 register_rebase(rebase_lines)
+register_prune("kept", prune_lines)
+register_compose("nodes", compose_lines)

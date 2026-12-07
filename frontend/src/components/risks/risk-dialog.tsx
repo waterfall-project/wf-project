@@ -79,6 +79,7 @@ export function OpensForm({
   writing,
   trigger,
   onOpen,
+  controls,
 }: {
   readonly offer: CommandOffer | undefined;
   readonly label: string;
@@ -88,6 +89,12 @@ export function OpensForm({
   readonly writing: boolean;
   readonly trigger: Ref<HTMLButtonElement>;
   readonly onOpen: () => void;
+  /**
+   * The region the press opens before the form, in the page, while it is open: the command names
+   * it (`aria-controls`). It says no `aria-expanded`: a second press does not fold the step, which
+   * is running, it presses again.
+   */
+  readonly controls?: string | undefined;
 }) {
   const why = useId();
   if (offer === undefined) {
@@ -107,6 +114,7 @@ export function OpensForm({
           size="sm"
           aria-disabled={writing ? true : undefined}
           aria-busy={writing}
+          aria-controls={controls}
           className={UNAVAILABLE}
           onClick={onOpen}
         >

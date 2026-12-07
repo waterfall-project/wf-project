@@ -3,14 +3,17 @@
 """The occurrence of a risk applied, through the service and the worker (``declareRiskOccurrence``).
 
 US-2620/L2. The confirmation of the report, handed to the worker as a task of the kind
-``risk_occurrence``, one operation: the own estimate grafted into the main structure of the current
+``risk_occurrence``, one operation: the own estimate merged into the main structure of the current
 revision — created first, a copy of the last marked one, if the project has none —, the provision
 line removed, the cost at occurrence frozen, a review of the occurrence written, the own estimate
 marked merged; nothing marked, the reference where it was, nothing in the history that can be
 undone (WF-RIS-0060). Every answer is checked against the contract (``ContractClient``).
 """
 
+from datetime import timedelta
 from decimal import Decimal
+from threading import Event, Thread
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -26,19 +29,22 @@ from occurrence_support import (
     WIRES,
     Occurring,
     fill_own_estimate,
+    follows,
     idle_diagnostic,
     occurring,
 )
 from projects_support import PROJECTS, Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
-from risks_support import STUDY, Costed, costed, material
+from risks_support import MAKING, STUDY, Costed, costed, material
 from sqlalchemy import func, select, update
 from support import ContractClient, nowhere
 
+import waterfall.core.risks.occurring as reporting
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.projects.tables import Project
+from waterfall.core.revisions.interface import open_revision_by_task
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.interface import OccurrenceRequest, submit_occurrence
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
@@ -55,6 +61,7 @@ if TYPE_CHECKING:
     from openapi_core import OpenAPI
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
@@ -65,6 +72,8 @@ CONDITION = "STATE_FORBIDS_OPERATION"
 STALE = "STALE_LOCK_VERSION"
 TASKS = "/api/v1/tasks"
 AT_ONCE = Timing(claim_after=0, block=0.01, redeposit_every=0)
+# How long the copy of a revision is made to last, against the bound of the report.
+SLOW_COPY = timedelta(seconds=4)
 
 
 @pytest.fixture
@@ -178,13 +187,13 @@ def test_the_occurrence_merges_the_own_estimate_removes_the_provision_and_marks_
     }
     assert provision not in [each["node_id"] for each in main]
     assert counted(stage) == before
-    # The tasks of the first level of the own estimate are the last under the task that bore the
-    # provision, in their order, the whole plan following it.
-    study = next(each for each in main if each["kind"] == "task" and labels([each]) == [STUDY])
+    # The tasks of the first level of the own estimate are merged where it holds them, at the first
+    # level after those of the main structure, in their order, the whole plan following it: the
+    # occurrence is the merge of the own estimate (EP-30, "La survenance").
     top = [each for each in main if labels([each])[0] in (DIAGNOSTIC, REWORK)]
     assert [(each["parent_id"], labels([each])[0]) for each in top] == [
-        (study["node_id"], DIAGNOSTIC),
-        (study["node_id"], REWORK),
+        (None, DIAGNOSTIC),
+        (None, REWORK),
     ]
     plan = [label for _, label in OWN_PLAN]
     held = labels(main)
@@ -260,16 +269,62 @@ def test_the_own_estimate_is_merged_in_the_revision_it_occurred_in_and_the_next_
     assert STUDY in labels(ready.main(following["revision_id"]))
 
 
+@pytest.mark.requirement("WF-RIS-0010-A")
+def test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the_next_revision(
+    ready: Occurring, worker: Worker
+) -> None:
+    # « Un risque survenu dont le devis propre totalisait 200 présente une gravité de 200 dans la
+    # révision suivante, qui ne reprend pas ce devis. » (#4400): the severity of the risk occurred
+    # is its cost at occurrence, in the revision where it occurred and in the next, at the register,
+    # at its filter and its sort, and as a share of the base in the matrix.
+    assert occurred(ready, worker)["status"] == "succeeded"
+    # The column of the severity recorded is brought out of step with the cost at occurrence — the
+    # own estimate consumed no longer explains it, as in the case #4400 reports —, so that a reading
+    # of the column, not of the cost, fails here; the next revision copies it as it is.
+    with ready.project.stage.owner.begin() as connection:
+        connection.execute(
+            update(RiskEvaluation)
+            .where(
+                RiskEvaluation.risk_id == UUID(ready.risk["risk_id"]),
+                RiskEvaluation.revision_id == UUID(ready.revision["revision_id"]),
+            )
+            .values(severity=Decimal("0.00"))
+        )
+    where = ready.risks.risk(ready.risk)
+    assert (where["state"], where["severity"], where["occurrence_cost"]) == (
+        "occurred",
+        "200.00",
+        "200.00",
+    )
+    mark(ready.project.stage, ready.revision, "v2.0")
+    following = ready.risks.revision()
+    assert ready.own(following["revision_id"]) == []
+    base = f"{PROJECTS}/{ready.project.project_id}/risks"
+    revision = f"revision_id={following['revision_id']}"
+    for query in ("", "&severity_min=200&severity_max=200", "&sort_by=severity&sort_order=desc"):
+        listed = ready.api.get(f"{base}?{revision}{query}", headers=ready.risks.headers)
+        assert listed.status_code == 200, listed.text
+        risks = {each["risk_id"]: each for each in listed.json()["items"]}
+        assert risks[ready.risk["risk_id"]]["severity"] == "200.00", query
+    kept = ready.api.get(f"{base}?{revision}&severity_min=201", headers=ready.risks.headers)
+    assert ready.risk["risk_id"] not in {each["risk_id"] for each in kept.json()["items"]}
+    drawn = ready.api.get(f"{base}/matrix?{revision}", headers=ready.risks.headers)
+    assert drawn.status_code == 200, drawn.text
+    point = next(each for each in drawn.json()["points"] if each["risk_id"] == where["risk_id"])
+    assert point["severity_amount"] == "200.00"
+    assert point["severity_ratio"]["is_computable"] is True
+    assert Decimal(point["severity_ratio"]["value"]) > 0
+
+
 @pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occurring) -> None:
-    # One of the three values changed since the read: the counter of the main structure (a task
-    # added), of the risk (an entry in its own estimate), or the revision created that the report
-    # read as not to be.
+    # One of the three values changed since the read: the counter of the main structure (a
+    # provision line written), of the risk (an entry in its own estimate), or the revision created
+    # that the report read as not to be.
     report = ready.reported()
-    ready.risks.made(
-        f"{ready.main_path()}/nodes",
-        {"kind": "task", "parent_id": None, "task": {"label": "Ajout", "duration": None}},
-    )
+    # A provision line written in the main structure moves its counter and leaves the own estimate
+    # up to date, which a task added would not (``own_estimate_up_to_date``, WF-RIS-0070).
+    ready.risks.declared(label="Autre risque")
     answer = ready.api.post(
         f"{ready.path}/occurrence",
         headers=ready.risks.headers,
@@ -336,6 +391,199 @@ def test_without_a_current_revision_the_occurrence_creates_one_by_copy_and_merge
     assert held == "occurred"
     assert ready.risks.risk(ready.risk, ready.revision["revision_id"])["state"] == "identified"
     assert [each for each in labels(ready.main(str(current))) if each == DIAGNOSTIC] == [DIAGNOSTIC]
+
+
+def late_with_a_loop(ready: Occurring) -> None:
+    """Leave the own estimate out of date in the revision marked, its update closing a loop.
+
+    In the own estimate ``Étude`` follows ``Réalisation``; then, in the main structure,
+    ``Réalisation`` follows ``Étude``: the own estimate waits for its update, which the loop
+    refuses (``LINK_CYCLE``), and the marking leaves it whole and out of date (US-3070/L4).
+    """
+    stage, risks = ready.project.stage, ready.risks
+    own = risks.own(ready.risk, ready.revision["revision_id"])
+    held = {
+        each["task"]["label"]: each
+        for each in ready.api.get(own, headers=risks.headers).json()["items"]
+        if each["task"]
+    }
+    follows(risks, own, held[STUDY], held[MAKING])
+    main = f"{ready.main_path()}/nodes"
+    tasks = {each["task"]["label"]: each for each in ready.main() if each["task"]}
+    follows(risks, main, tasks[MAKING], tasks[STUDY])
+    mark(stage, ready.revision, "v2.0")
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_without_a_current_revision_an_update_refused_fails_the_whole_occurrence(
+    ready: Occurring, worker: Worker
+) -> None:
+    # Without a current revision, the occurrence updates the own estimate in the revision it opens
+    # before it merges (EP-30, "La survenance"): the report names the reason that refuses the
+    # update; the task, confirmed, fails with it, and writes nothing, not even the revision.
+    late_with_a_loop(ready)
+    report = ready.reported()
+    assert report["creates_current_revision"] is True
+    assert [each["code"] for each in report["refusals"]] == ["LINK_CYCLE"]
+    before = (ready.read(), counted(ready.project.stage))
+    answer = confirm(ready)
+    assert answer.status_code == 202, answer.text
+    assert worker.step()
+    task = ready.api.get(f"{TASKS}/{answer.json()['task_id']}", headers=ready.risks.headers).json()
+    assert task["status"] == "failed"
+    assert task["problem"]["code"] == "LINK_CYCLE"
+    assert (ready.read(), counted(ready.project.stage)) == before
+    with ready.project.stage.database.transaction() as session:
+        statuses = sorted(session.scalars(select(Revision.status)))
+        current = session.scalar(select(Project.current_revision_id))
+        written = list(
+            session.scalars(select(RiskReview.state).where(RiskReview.state == "occurred"))
+        )
+    assert (statuses, current, written) == (["marked", "marked"], None, [])
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+def test_without_a_current_revision_a_review_that_keeps_the_risk_identified_is_refused_whole(
+    ready: Occurring,
+) -> None:
+    # The review that leaves the risk identified takes the same path (reviewRisk, EP-30): the
+    # update refused in the revision it would open, it is refused by its reason (422), and nothing
+    # is written, the revision included.
+    late_with_a_loop(ready)
+    before = (ready.read(), counted(ready.project.stage))
+    answer = ready.risks.review(ready.read(), probability="0.5")
+    assert answer.status_code == 422, answer.text
+    assert answer.json()["code"] == "LINK_CYCLE"
+    assert (ready.read(), counted(ready.project.stage)) == before
+    with ready.project.stage.database.transaction() as session:
+        assert session.scalar(select(Project.current_revision_id)) is None
+
+
+def project_locked(project_id: object) -> Any:
+    """Give the statement that locks the row of a project, as a writer of the project does."""
+    return select(Project.id).where(Project.id == project_id).with_for_update()
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_without_a_current_revision_the_report_waits_a_bounded_time_for_the_lock_of_the_project(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The report that opens the revision takes the lock of the project, as the occurrence does: a
+    # write that holds it refuses the report 503 once the wait is over, and the report answers
+    # once the lock is released.
+    stage = ready.project.stage
+    mark(stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_WAIT", timedelta(milliseconds=200))
+    with stage.owner.begin() as connection:
+        connection.execute(project_locked(ready.project.project_id))
+        refused = ready.report()
+    assert refusal(refused) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+    assert ready.reported()["creates_current_revision"] is True
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_writer_of_the_project_waits_for_the_report_that_opens_the_revision_a_bounded_time(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The report holds the lock of the project for the copy of a revision, a read: the copy made
+    # slow, the report is refused 503 at its bound, and a writer of the project that waited for it
+    # gets the lock well before the copy would have ended.
+    stage = ready.project.stage
+    mark(stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
+    holding = Event()
+    opening = reporting.open_revision_by_task
+
+    def slow_opening(session: Session, *args: Any) -> Any:
+        holding.set()
+        session.execute(select(func.pg_sleep(SLOW_COPY.total_seconds())))
+        return opening(session, *args)
+
+    monkeypatch.setattr(reporting, "open_revision_by_task", slow_opening)
+    answers: list[Any] = []
+    reader = Thread(target=lambda: answers.append(ready.report()))
+    reader.start()
+    try:
+        assert holding.wait(timeout=30)
+        with stage.owner.begin() as connection:
+            started = monotonic()
+            connection.execute(project_locked(ready.project.project_id))
+            waited = monotonic() - started
+    finally:
+        reader.join(timeout=30)
+    assert waited < SLOW_COPY.total_seconds() / 2
+    assert refusal(answers[0]) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_statement_started_after_the_hold_is_refused_though_none_outlasts_the_timeout(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Two 0.2 s statements under a 0.3 s hold: none reaches the timeout, but the first statement
+    # of the opening, at about 0.4 s, is started after the hold and the listener refuses it.
+    mark(ready.project.stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
+    opening = reporting.open_revision_by_task
+
+    def two_short_statements(session: Session, *args: Any) -> Any:
+        session.execute(select(func.pg_sleep(0.2)))
+        session.execute(select(func.pg_sleep(0.2)))
+        return opening(session, *args)
+
+    monkeypatch.setattr(reporting, "open_revision_by_task", two_short_statements)
+    assert refusal(ready.report()) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_project_whose_copy_outlasts_the_bound_is_reported_once_a_revision_is_opened(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Without a current revision, the copy that opens one outlasts the bound (#4693): the report is
+    # refused 503. Once a revision is opened (here by the helper, with its pruned own estimate
+    # recomposed), the report is a 200 judged in that revision, without any copy.
+    mark(ready.project.stage, ready.revision, "v2.0")
+    monkeypatch.setattr(reporting, "REPORT_HOLD", timedelta(milliseconds=300))
+    opening = reporting.open_revision_by_task
+
+    def slow_opening(session: Session, *args: Any) -> Any:
+        session.execute(select(func.pg_sleep(SLOW_COPY.total_seconds())))
+        return opening(session, *args)
+
+    monkeypatch.setattr(reporting, "open_revision_by_task", slow_opening)
+    assert refusal(ready.report()) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
+    opened = ready.risks.revision(whole=True)
+    answer = ready.report()
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["creates_current_revision"] is False
+    with ready.project.stage.database.transaction() as session:
+        assert session.scalar(select(Project.current_revision_id)) == UUID(opened["revision_id"])
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+def test_a_revision_born_before_the_report_locks_the_project_has_the_report_judged_in_it(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A current revision opened between the read of the facts and the lock of the project: the
+    # report reads them again under the lock, and is judged in that revision, as any report with a
+    # current revision — its own estimate pruned by the marking, it names `own_estimate_whole`.
+    stage = ready.project.stage
+    mark(stage, ready.revision, "v2.0")
+    locking = reporting.lock_project
+    born: list[UUID] = []
+
+    def opened_first(session: Session, project_id: UUID) -> Any:
+        if not born:
+            act = Act(stage.manager.user_id, utc_now())
+            with stage.database.transaction() as other:
+                born.append(open_revision_by_task(other, project_id, act, None))
+        return locking(session, project_id)
+
+    monkeypatch.setattr(reporting, "lock_project", opened_first)
+    answer = ready.report()
+    assert refusal(answer) == (409, CONDITION, {"missing_condition": "own_estimate_whole"})
+    with stage.database.transaction() as session:
+        assert session.scalar(select(Project.current_revision_id)) == born[0]
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")

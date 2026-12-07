@@ -29,6 +29,7 @@ from risks_support import (
     differential,
     lock_held,
     occur,
+    recomposed_all,
     waiting_for_a_lock,
 )
 from sqlalchemy import func, select
@@ -116,7 +117,9 @@ def test_a_risk_no_marked_revision_cites_is_deleted_with_its_own_estimate_and_it
         "evaluations": 1,
         "reviews": 1,
         "structures": 1,
-        "own_nodes": 2,
+        # The main structure copied — two tasks, two lines — and the task and the line it adds
+        # (EP-30).
+        "own_nodes": 6,
         "line": 1,
     }
     answer = risks.remove(risk)
@@ -311,6 +314,8 @@ def test_the_counter_of_a_risk_never_goes_back_the_abandonment_of_a_revision_inc
     seen = [risks.risk(risk)["lock_version"]]
     opened = risks.revision()
     seen.append(risks.risk(risk)["lock_version"])
+    # The own estimate the marking pruned recomposed, as the screen does before a review.
+    recomposed_all(risks.api, project, opened["revision_id"])
     risks.reviewed(risks.risk(risk), probability="0.6")
     seen.append(risks.risk(risk)["lock_version"])
     differential(replace(project, revision_id=UUID(opened["revision_id"])))

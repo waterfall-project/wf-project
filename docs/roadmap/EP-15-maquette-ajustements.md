@@ -915,6 +915,10 @@ montre tout le cycle, de la création à la réalisation.
 - écart : `WF-REV-0060-A` — « Avec une inflation de 3 %, une ligne de débours 8 000 consommée en
   2028 vaut 8 487,20 dans la révision de 2026 comme dans celle créée en 2027, où son débours est de
   8 240. » : ajouté par la spécification 1.0.7 (#3366) ; #3983 l'éprouve.
+- écart : `WF-REV-0060-A` — « Sur un projet passé de l’activité A à l’activité B, la révision en
+  cours garde ses taux tant que la mise à jour n’est pas acceptée ; l’accepter pour une catégorie la
+  rechiffre au taux de l’activité B pour l’année de référence, et la refuser lui laisse son taux.
+  » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise.
 - propre à l'US : la page du projet porte l'encart « Démarrer le projet » tant que la structure
   principale de la révision en cours n'a aucune tâche, pour qui peut modifier le planning — et
   aussi dès la création du projet, sur un projet sans révision, où « Engendrer le planning » ouvre

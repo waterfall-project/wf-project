@@ -51,7 +51,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-01 — Une liaison DD ou DF qui part d'une récapitulative fausse les marges et le chemin critique
 
-- **Issue** : #3335.
+- **Issue** : #3335. **Clos**, relevé le 2026-12-05 : #3335 fermée.
 - **Où** : `backend/src/waterfall/core/planning/scheduling/engine.py:275-288` (`backward`) et
   `:301-331` (`bound`, dernière ligne).
 - **Quoi** : en passe avant, une liaison qui part du *début* d'une récapitulative compte depuis son
@@ -81,7 +81,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-02 — Une feuille démarrée ou terminée qui reçoit une sous-tâche perd son état, et devient supprimable
 
-- **Issue** : #3336.
+- **Issue** : #3336. **Clos**, relevé le 2026-12-05 : #3336 fermée.
 - **Où** : `core/planning/interface/nodes.py:368-380` (`_judge_parent` : aucun jugement de l'état
   du parent), `core/planning/views.py:162-179` et `:195-204` (`_derived`, `state_of` : l'état d'une
   récapitulative ne lit que ses subordonnées), `core/planning/shaping.py:60-74` (`emptied` écrit
@@ -122,7 +122,8 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-03 — Une durée écoulée de moins d'un jour donne encore une marge négative sans conflit
 
-- **Issue** : #4412 (EP-32), ouverte le 2026-11-21, avec BPL-08.
+- **Issue** : #4412 (EP-32), ouverte le 2026-11-21, avec BPL-08. **Clos**, relevé le 2026-12-05 :
+  #4412 fermée.
 - **Où** : `core/planning/scheduling/engine.py:150-171` (`latest_start`, repli des l.168-171).
 - **Quoi** : quand le départ au plus tard d'une durée écoulée tombe hors des heures travaillées, le
   repli le ramène « à la première heure du dernier jour ouvré d'avant », soit un jour entier trop
@@ -145,7 +146,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 ### BPL-04 — La passe arrière est quadratique sur une liaison entre récapitulatives, à chaque écriture
 
 - **Issue** : #4414 (EP-32), ouverte le 2026-11-21 pour ce qui en reste, une part étant corrigée
-  depuis la revue.
+  depuis la revue. **Clos**, relevé le 2026-12-05 : #4414 fermée.
 - **Où** : `core/planning/scheduling/engine.py:278-288` (trois boucles : feuille × liaisons de ses
   ancêtres × feuilles du successeur) et `scheduling/links.py:57-66` (`below`/`leaves` recalculés,
   récursifs, à chaque tour) ; appelé par toute écriture : `core/planning/rescheduling.py:90-131` (`replayed`).
@@ -176,7 +177,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-05 — « Tâche sans heure travaillée » levé par le moteur n'est traduit nulle part : 500
 
-- **Issue** : #4413 (EP-32), ouverte le 2026-11-21.
+- **Issue** : #4413 (EP-32), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4413 fermée.
 - **Où** : `core/planning/scheduling/engine.py:80-82` (`TaskWithoutWorkingHoursError`, une
   `Exception` hors `ServiceError`), `core/planning/dating.py:152-158` (`dated` ne traduit que
   `LinkCycleError` et `LinkForbiddenError`), `core/planning/interface/reference.py:120-136`
@@ -212,7 +213,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-06 — Marge négative sans signalement quand la liaison vise la récapitulative d'une tâche manuelle
 
-- **Issue** : #3335 (ouverte).
+- **Issue** : #3335 (fermée). **Clos**, relevé le 2026-12-05.
 - **Où** : `core/planning/scheduling/engine.py:335-356` (`conflicts`, l.343 : le successeur doit
   être lui-même une feuille manuelle).
 - **Quoi / scénario** (rejoué) : P 5 j → S (récapitulative) dont la subordonnée M est manuelle,
@@ -226,7 +227,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-07 — Une liaison FF ou DF vers une récapitulative retarde chaque subordonnée, pas la seule fin
 
-- **Issue** : #3335 (ouverte).
+- **Issue** : #3335 (fermée). **Clos**, relevé le 2026-12-05.
 - **Où** : `core/planning/scheduling/engine.py:228-250` (`place`, l.237-242).
 - **Quoi / scénario** (rejoué) : P 5 j (finit vendredi), fin-à-fin vers S = {A 1 j → B 1 j}.
   Chaque feuille doit finir après P : A est placée vendredi, B lundi, S finit **lundi**, un jour
@@ -240,7 +241,8 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-08 — La fin d'une tâche manuelle à durée écoulée n'est pas bornée aux heures du jour
 
-- **Issue** : #4412 (EP-32), ouverte le 2026-11-21, avec BPL-03.
+- **Issue** : #4412 (EP-32), ouverte le 2026-11-21, avec BPL-03. **Clos**, relevé le 2026-12-05 :
+  #4412 fermée.
 - **Où** : `core/planning/entries.py:122-135` (`finish_after`, l.134).
 - **Quoi / scénario** (rejoué) : tâche manuelle commençant lundi 0 h sur un calendrier de 8 h,
   durée saisie « 10 eh » : fin écrite `lundi, hours = 10`, plus que les heures travaillées du
@@ -271,7 +273,7 @@ feuilles, et liaisons FD vers/depuis une récapitulative. Écarts : DD/DF depuis
 
 ### BPL-10 — L'abandon d'une révision laisse les inscriptions des lignées qu'elle a créées
 
-- **Issue** : #4417 (EP-32), ouverte le 2026-11-21.
+- **Issue** : #4417 (EP-32), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4417 fermée.
 - **Où** : `core/planning/interface/closing.py:27-37` (`delete_nodes`), à comparer à
   `core/planning/shaping.py:172-195` (`deleted`, qui supprime les inscriptions des lignées
   qu'aucun nœud ne porte plus).

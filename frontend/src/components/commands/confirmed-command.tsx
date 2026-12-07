@@ -71,6 +71,10 @@ export interface ConfirmedCommandProps<T> {
    * What a stale confirmation (412) is read anew by, where it is not the screen that is reloaded.
    */
   readonly reread?: Reread | undefined;
+  /**
+   * Whether the confirmation is open as the command is mounted: a step that waited for it led here.
+   */
+  readonly initiallyOpen?: boolean | undefined;
 }
 
 /** Offer a command, open its confirmation when pressed, and say what followed. */
@@ -92,12 +96,13 @@ export function ConfirmedCommand<T>({
   onDone,
   onCancel,
   reread,
+  initiallyOpen = false,
 }: ConfirmedCommandProps<T>) {
   const t = useTranslations("revisionCommands");
   const form = useId();
   const sentence = `${form}-statement`;
   const held = useHeldCommand();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   // What was told is kept as it was told: the page read again may change what `done` would say.
   const [result, setResult] = useState<{ readonly data: T; readonly title: string }>();
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
@@ -105,6 +110,9 @@ export function ConfirmedCommand<T>({
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLFormElement>(null);
+  // Whether it mounted open: read once, at the mounting.
+  const startedOpen = useRef(initiallyOpen);
   // A write lost once sent: the confirmation waits until the screen has been read anew (US-2240),
   // read here, where it stays mounted, rather than by the notice of the form, which may close.
   const reading = useReadAnew(outcome);
@@ -112,6 +120,14 @@ export function ConfirmedCommand<T>({
   // The page read again may no longer offer the command: its confirmation is not shown.
   const offered = presented && offer.is_available;
   const shown = open && offered;
+  useEffect(() => {
+    // Mounted open — after a step that was done in the page (`initiallyOpen`) — the confirmation
+    // takes the focus the step held: its button, removed with it, or the command it was opened by,
+    // replaced, would have left it on the page.
+    if (startedOpen.current) {
+      panel.current?.focus();
+    }
+  }, []);
   useEffect(() => {
     if (!shown) {
       return undefined;
@@ -190,6 +206,8 @@ export function ConfirmedCommand<T>({
           id={form}
           aria-label={label}
           aria-busy={busy}
+          ref={panel}
+          tabIndex={-1}
           onSubmit={confirm}
           className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
         >

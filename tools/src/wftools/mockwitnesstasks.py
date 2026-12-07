@@ -44,8 +44,6 @@ them and the loader compares.
 No address and no label of a real project is here: the labels are the witness's, fictitious.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from wftools import mockcore, mockhistory, mocktext, mockwitness

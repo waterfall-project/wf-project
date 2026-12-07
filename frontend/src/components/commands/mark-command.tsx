@@ -31,6 +31,7 @@ import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { markRevision } from "@/api/actions/revisions";
 import type { Outcome } from "@/api/problem";
 import type { Revision } from "@/components/context/read-only";
+import { OwnEstimatesOutOfDate } from "@/components/revisions/own-estimates-out-of-date";
 import { useRunningTask, useTaskRunning, useTrackTask } from "@/components/tasks/task-tracker";
 import { taskAim } from "@/components/tasks/tracking";
 import { LazyMarkdownEditor } from "@/components/markdown/lazy-markdown-editor";
@@ -204,6 +205,13 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
   // the command waits while it runs, and is given back at its end.
   const [marking, setMarking] = useState<string>();
   const found = useRunningTask(markAim(revision));
+  // The task found stays the one the screen names the risks of once it has ended: it is no longer
+  // running then, and the tracker finds none, but the failure is the screen's to tell.
+  const [seen, setSeen] = useState(found);
+  if (found !== undefined && found !== seen) {
+    // Adjusted while rendering, as React admits for a state derived from what changes.
+    setSeen(found);
+  }
   const running = useTaskRunning(marking ?? found);
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // A marking lost once sent: the screen is read anew before it can be asked again (US-2240) — read
@@ -288,6 +296,11 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
           reading={reading}
         />
       ) : null}
+      <OwnEstimatesOutOfDate
+        taskId={marking ?? seen}
+        projectId={revision.project_id}
+        revisionId={revision.revision_id}
+      />
       {/* The one notice, the one live region: at the same place whether the form is open or closed
           while the screen is read anew, so that the notice is announced once (#3594). */}
       {open || reading ? (

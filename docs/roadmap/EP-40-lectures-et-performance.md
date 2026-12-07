@@ -138,6 +138,26 @@ soir » du fichier d'EP-11), à rattacher à un lot :
 - #4339 — back : la courbe en S du jour re-choisit la révision que le périmètre a retenue (décision
   du 2026-11-21 : corrigé avec US-2790)
 
+Reportés d'EP-30 le 2026-12-05 (décision de l'auteur, après la mesure d'US-3070/L6 #5668), à
+rattacher à un lot :
+
+- #5714 — back : l'ouverture d'une révision reste au triple de sa référence après US-3070/L6
+  (≈ 14,4 s sous charge, pour 4 640 ms) : les déclencheurs « marked » par ligne, les clés étrangères
+  des nœuds et des lignes, le rejeu des devis propres et de leurs bases ; à mesurer poste entier
+- #5666 — back : le compte rendu de survenance d'un gros projet sans révision en cours répond
+  toujours 503, la copie durant plus que la tenue de 10 s ; il suit #5714
+
+Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), relevé à la revue d'US-3070/L6 :
+
+- #5747 — dette : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) écrivent deux
+  fois les critères des lignes d'une révision ; avec #5714, qui touche déjà ce fichier
+
+Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), rouvert par US-3150/L2 #4617 :
+
+- #4859 — back : le chargement du témoin recopie deux devis propres entiers ; la correction
+  d'US-3150/L1 n'a pas montré de gain (médiane 155 s avant, 168 s après, bruit de ± 15 s), les
+  délais tiennent ; à mesurer poste entier, avec #5714
+
 ## Conception
 
 À écrire au cadrage.

@@ -217,6 +217,9 @@ def test_the_report_gives_what_the_main_structure_received_and_writes_nothing(
             difference("removed", "task", (lineage(late.amendment, MAIN_REMOVED), MAIN_REMOVED)),
         ],
         "refusals": [],
+        # A differential has no severity, nor any provision (US-3090/L1).
+        "severity": None,
+        "provision_amount": None,
     }
     # Nothing is written: the structures, their counters, their nodes and the revision.
     assert counters(api, project) == held

@@ -46,8 +46,8 @@ from wftools import (
     mockcore,
     mockdata,
     mockids,
+    mockownestimate,
     mockreview,
-    mockriskwrites,
     mocktext,
     mockwitness,
     mockwitnessrisks,
@@ -228,18 +228,19 @@ def test_a_milestone_is_a_task_of_no_duration_at_one_instant(readings: dict[str,
     assert facet(planning[ACCEPTANCE])["completed_on"] == "2026-04-24"
     assert facet(planning[ACCEPTANCE])["started_on"] == "2026-04-24"
     assert "started_on" not in facet(milestone[MILESTONE])
+    # In the order of the plan, by row, not of the entry (#5786).
     assert planning[ACCEPTANCE]["predecessors"] == [
-        {
-            "predecessor_node_id": universe(REVIEW),
-            "predecessor_row_number": 5,
-            "link_type": "finish_to_start",
-            "lag": {"value": "0", "unit": "d"},
-        },
         {
             "predecessor_node_id": universe(DESKS),
             "predecessor_row_number": 4,
             "link_type": "start_to_start",
             "lag": {"value": "1", "unit": "w"},
+        },
+        {
+            "predecessor_node_id": universe(REVIEW),
+            "predecessor_row_number": 5,
+            "link_type": "finish_to_start",
+            "lag": {"value": "0", "unit": "d"},
         },
     ]
 
@@ -367,6 +368,9 @@ _RENAMED = {
             "redo_task_renamed_two_left.json",
             "structure_rebase_report.json",
             "structure_rebase_report_refused.json",
+            "structure_rebase_report_risk.json",
+            "structure_rebase_report_risk_refused.json",
+            "structure_rebase_report_risk_clean.json",
         )
         for identifier in (universe(WIRING), mockcore.lineage(WIRING))
     ),
@@ -596,7 +600,8 @@ def test_a_reading_says_the_level_of_the_deepest_summary_of_its_structure_whatev
         "nodes_summaries": nested,
         "nodes_amendment": mockamendment.rows(),
         "nodes_amendment_differences": mockamendment.rows(),
-        "nodes_risk_estimate": mockriskwrites.risk_estimate(),
+        "nodes_risk_estimate": mockownestimate.rows(mockownestimate.own_estimate()),
+        "nodes_risk_estimate_pruned": mockownestimate.pruned_rows(),
         "nodes_awaiting_own_lines": mockcore.current(described(mockreview.awaiting_roots())),
         "nodes_from_risk": current,
         "nodes_risk_estimate_occurred": mockreview.delivery_delay_rows(),
@@ -677,7 +682,7 @@ def test_each_task_read_bears_the_fewest_hours_of_the_calendars_of_its_labour_li
         "nodes_core": mockcore.alone(),
         "nodes_nested": mockcore.alone(mockdata.nested()),
         "nodes_amendment": mockamendment.rows(),
-        "nodes_risk_estimate": mockriskwrites.risk_estimate(),
+        "nodes_risk_estimate": mockownestimate.rows(mockownestimate.own_estimate()),
     }
     for name, rows in structures.items():
         borne: dict[str, list[str]] = {}

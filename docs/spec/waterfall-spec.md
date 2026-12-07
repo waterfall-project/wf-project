@@ -2,7 +2,7 @@
 genere_par: tools/build.py
 source_texte: stb-waterfall.docx
 source_diagrammes: waterfall.visuels.drawio
-nombre_exigences: 224
+nombre_exigences: 227
 ---
 
 <!-- FICHIER GÉNÉRÉ — NE PAS ÉDITER.
@@ -17,7 +17,7 @@ nombre_exigences: 224
   </picture>
 </p>
 
-Révision 1.0.11
+Révision 1.0.12
 
 © 2026 Projet Waterfall. Ce document est publié sous licence Creative Commons Attribution – Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0) : <https://creativecommons.org/licenses/by-sa/4.0/deed.fr>
 
@@ -41,6 +41,7 @@ Historique des modifications
 | 1.0.9 | 21/11/2026 | Risque préparé comme un différentiel de la structure principale, décidé au cadrage d’EP-30 : mise à jour du devis propre (WF-RIS-0070, nouvelle), gravité en écart net et opportunité (WF-RIS-0080, nouvelle), marque d’une survenance sur les courbes de valeur acquise (WF-IND-0140, nouvelle), tendance d’un risque, survenance qui fusionne ce que le devis propre désigne : WF-IND-0030, WF-PLA-0020, WF-REV-0020, WF-REV-0050, WF-REV-0100, WF-RIS-0010, WF-RIS-0020, WF-RIS-0030, WF-RIS-0040, WF-RIS-0050, WF-RIS-0060 ; coût réel d’une révision marquée : WF-RAE-0020 ; glossaire | bengeek |
 | 1.0.10 | 23/11/2026 | Feuille démarrée ou terminée qui reçoit une sous-tâche : WF-PLA-0040 ; correction de la référence devant la courbe du budget : WF-IND-0100 ; flux TFX-19 du test de restauration sous Kubernetes | bengeek |
 | 1.0.11 | 28/11/2026 | Description d’une tâche et d’une révision mise en forme en Markdown : WF-PLA-0130, WF-REV-0090 ; colonnes du planning visibles par défaut ou réaffichables : WF-PLA-0130 ; 10 lignes par page par défaut dans une table plate : WF-IHM-0060 ; ordre choisi des nœuds frères de l’organisation : WF-REF-0070 ; devis propre d’un risque mis en retard, et non rechiffré, par le taux d’inflation : WF-PRJ-0040, WF-RIS-0010 ; Kubernetes dans une version maintenue : WF-CMP-0020 | bengeek |
+| 1.0.12 | 06/12/2026 | Activités, taux horaire propre à une activité et activité d’un projet : WF-REF-0200, WF-REF-0210, WF-PRJ-0100 ; par conséquence WF-REF-0050, WF-PRJ-0080, WF-REV-0030, WF-REV-0060, WF-REV-0090, WF-DEV-0010, WF-DAT-0090, WF-INTF-0020, le modèle conceptuel du référentiel et le glossaire | bengeek |
 
 # 1. Généralités
 
@@ -407,7 +408,7 @@ titre: "Usages du manager"
 flexibilite: "F0"
 fbs: "FBS-1.2"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Waterfall doit permettre à un utilisateur habilité de paramétrer le référentiel commun — l’organisation de l’entreprise, les rôles de ressources, les calendriers, les natures et catégories de coût, les taux horaires, la correspondance de l’extraction des coûts réels, les bornes de la matrice de risques, les seuils d’alerte des indices et le délai maximal entre deux revues (FBS-3) — et de consulter les indicateurs agrégeant les données de plusieurs projets. Il peut consulter tout projet sans en être contributeur (WF-PRJ-0060). Le rôle prédéfini « manager » accorde ces permissions."
+corps: "Waterfall doit permettre à un utilisateur habilité de paramétrer le référentiel commun — l’organisation de l’entreprise, les rôles de ressources, les calendriers, les natures et catégories de coût, les taux horaires, les activités, la correspondance de l’extraction des coûts réels, les bornes de la matrice de risques, les seuils d’alerte des indices et le délai maximal entre deux revues (FBS-3) — et de consulter les indicateurs agrégeant les données de plusieurs projets. Il peut consulter tout projet sans en être contributeur (WF-PRJ-0060). Le rôle prédéfini « manager » accorde ces permissions."
 motif: "Ces paramètres sont communs à tous les projets : les regrouper sous un acteur qui raisonne au niveau de l’entreprise désigne du même coup le destinataire naturel des indicateurs consolidés."
 verification: "Un utilisateur porteur du rôle prédéfini « manager » mène à leur terme le paramétrage de chacune des fonctions FBS-3.1 à FBS-3.4 — nœuds d’organisation, rôles de ressources, calendriers, natures et catégories de coût, taux horaires, correspondance de l’extraction des coûts réels, bornes de la matrice de risques, seuils d’alerte, délai maximal entre deux revues —, ouvre les vues du portefeuille (FBS-2), lesquelles portent sur l’ensemble des projets, et ouvre un projet dont il n’est pas contributeur."
 ```
@@ -651,7 +652,7 @@ Chaque grappe se termine par la ligne « Manipulé par », qui donne les fonctio
 
 ### 3.2.2. Référentiel de l’entreprise
 
-Le référentiel porte ce qui est commun à tous les projets et qu’aucun projet ne redéfinit pour lui-même. Il comprend cinq ensembles d’objets — l’arbre d’organisation, les rôles de ressources, les natures et catégories de coût, les taux horaires et les calendriers — et les paramètres communs des risques et des indicateurs (FBS-3.3, FBS-3.4) ; le modèle conceptuel ne dessine que les objets. Il est paramétré par les utilisateurs habilités (FBS-3).
+Le référentiel porte ce qui est commun à tous les projets et qu’aucun projet ne redéfinit pour lui-même. Il comprend six ensembles d’objets — l’arbre d’organisation, les rôles de ressources, les natures et catégories de coût, les taux horaires, les activités et les calendriers — et les paramètres communs des risques et des indicateurs (FBS-3.3, FBS-3.4) ; le modèle conceptuel ne dessine que les objets. Il est paramétré par les utilisateurs habilités (FBS-3).
 
 <!-- source : figures/modele-referentiel.mmd — régénéré par tools/build.py -->
 
@@ -664,6 +665,8 @@ classDiagram
     class Categorie["Catégorie de coût"]
     class Nature["Nature de coût"]
     class Taux["Taux horaire"]
+    class Activite["Activité"]
+    class Projet["Projet"]
 
     Noeud "0..1" o-- "*" Noeud : sous-nœuds
     Role "*" --> "1" Noeud : rattaché à
@@ -671,6 +674,10 @@ classDiagram
     Role "*" --> "1" Calendrier : travaille selon
     Categorie "*" --> "1" Nature : appartient à
     Categorie "1" o-- "*" Taux : un par année
+    Taux "*" --> "0..1" Activite : propre à
+    Projet "*" --> "0..1" Activite : relève de
+
+    style Projet fill:#eeeeee,stroke:#999999,color:#666666
 ```
 
 *Figure 2 — Modèle conceptuel du référentiel de l’entreprise*
@@ -682,6 +689,8 @@ classDiagram
 **Natures, catégories et taux.** Les coûts sont décrits sur deux niveaux. La nature de coût est ce que le devis ventile et affiche : main-d’œuvre, fourniture, frais ou unité d’œuvre, par exemple. Elle est paramétrable, et porte un type — main-d’œuvre, hors main-d’œuvre ou provision pour risques — qui détermine le traitement des lignes de devis qui l’emploient (WF-REF-0030). La catégorie de coût se rattache à une nature, et porte un code comptable et un libellé. C’est elle qui porte le taux horaire, et c’est par elle que la comptabilité nomme la dépense. Les deux niveaux ne sont pas un raffinement : un niveau unique obligerait à choisir entre une ventilation lisible et un plan comptable fidèle, et c’est la fidélité qui céderait, le plan comptable n’étant pas négociable du côté de Waterfall.
 
 Seules les catégories de main-d’œuvre portent des taux horaires, à raison d’un par année. Le chiffrage n’emploie que le taux de son année de référence : les années suivantes sont atteintes par le taux d’inflation du projet. Le taux reste néanmoins annuel, car un chiffrage créé l’année suivante doit partir d’une base constatée, et non d’une base que l’inflation aurait projetée depuis une année de plus en plus lointaine.
+
+Ce taux est le taux par défaut. Une entreprise dont les équipes ne facturent pas leur heure au même taux à tous ceux qui les emploient déclare des activités : une activité désigne celui qui consomme le travail, quand l’arbre d’organisation classe ceux qui le fournissent. Une activité peut porter, pour une catégorie et une année, un taux qui lui est propre, et un projet qui relève de cette activité se chiffre à ce taux ; partout ailleurs, le taux par défaut s’applique. La liste des activités est plate, et vide à l’installation : la plupart des entreprises n’ont qu’une activité, donc un seul taux, et ne voient rien de ce mécanisme.
 
 **Calendriers.** Un calendrier porte un libellé unique et donne, pour chacun des sept jours de la semaine, le nombre d’heures travaillées par le rôle qui l’emploie. Il ne décrit pas le temps de travail d’une personne, et ne gère ni les temps partiels ni les jours fériés. Le calendrier convertit une durée en dates, comme le taux horaire convertit des heures en coût. Un seul calendrier est désigné par défaut : il s’applique aux tâches auxquelles aucun rôle n’est affecté.
 
@@ -1747,6 +1756,8 @@ Les taux se présentent comme une grille : une ligne par catégorie de main-d�
 
 Un taux est une valeur constatée, jamais projetée : le chiffrage n’emploie que celui de l’année de référence, et le taux d’inflation du projet se charge des années suivantes. Un utilisateur habilité ajoute la colonne de la nouvelle année et la renseigne (WF-REF-0060) ; aucune colonne n’apparaît d’elle-même. Un taux déjà saisi reste corrigible, sans qu’aucune révision marquée n’en soit affectée (WF-REF-0130).
 
+Le taux de la grille est le taux par défaut. Une installation peut déclarer des activités (WF-REF-0200) et donner à chacune, pour une catégorie et une année, un taux qui lui est propre (WF-REF-0210) : la grille se lit alors pour le taux par défaut ou pour une activité, où chaque catégorie montre son taux propre ou, à défaut, le taux par défaut. Seuls les écarts se saisissent. Un projet qui relève d’une activité se chiffre à ses taux (WF-PRJ-0100).
+
 ```yaml exigence
 section: "3.4.4.1.2"
 id: "WF-REF-0050-A"
@@ -1754,7 +1765,7 @@ titre: "Taux horaires annuels"
 flexibilite: "F0"
 fbs: "FBS-3.1.2"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Une catégorie de coût dont la nature relève de la main-d’œuvre porte au plus un taux horaire par année, exprimé dans la devise de l’installation. Les catégories des autres natures ne portent pas de taux."
+corps: "Une catégorie de coût dont la nature relève de la main-d’œuvre porte au plus un taux horaire par année, exprimé dans la devise de l’installation. Ce taux est le taux par défaut, auquel une activité peut déroger (WF-REF-0210). Les catégories des autres natures ne portent pas de taux."
 motif: "Le taux est annuel pour que tout chiffrage parte d’une base constatée, et non d’une base projetée par l’inflation depuis une année de plus en plus lointaine."
 verification: "La saisie d’un second taux pour une même catégorie et une même année est refusée. Aucun taux ne peut être saisi pour une catégorie hors main-d’œuvre."
 ```
@@ -1769,6 +1780,30 @@ pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
 corps: "Un utilisateur habilité peut ajouter à la grille des taux une colonne pour une année qui n’en a pas encore, et la renseigner. Aucune colonne n’est créée automatiquement."
 motif: "Les taux d’une année nouvelle sont des valeurs constatées, souvent connues après le début de l’année, parfois négociées. Créer la colonne à la demande évite qu’une grille se remplisse de colonnes vides au fil des ans, et laisse l’initiative à qui détient l’information."
 verification: "L’ajout d’une colonne pour une année déjà présente est refusé. Une colonne ajoutée est vide, et les taux des années précédentes sont inchangés."
+```
+
+```yaml exigence
+section: "3.4.4.1.2"
+id: "WF-REF-0200-A"
+titre: "Activités"
+flexibilite: "F1"
+fbs: "FBS-3.1.2"
+pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
+corps: "Le référentiel porte une liste d’activités, plate et vide à l’installation. Une activité porte un code unique et un libellé. Elle désigne celui qui consomme le travail, et reste distincte de l’arbre d’organisation (WF-REF-0070), qui classe ceux qui le fournissent : elle ne porte ni rôle de ressource, ni utilisateur, ni habilitation. Tant que le référentiel ne porte aucune activité, aucun écran ne présente de champ, de colonne ni de filtre qui s’y rapporte."
+motif: "Dans une organisation matricielle, un centre de compétences ne facture pas le même taux horaire à toutes les activités qui l’emploient. Un rôle de ressource par activité couperait la capacité et le plan de charge d’une même équipe (WF-REF-0100). La plupart des installations n’ont qu’une activité, donc un seul taux : elles n’en déclarent aucune, et ne doivent rien voir d’un mécanisme qui ne les concerne pas."
+verification: "La création d’une activité sans code ou sans libellé est refusée. La création d’une activité dont le code existe déjà est refusée. Sur une installation qui n’a déclaré aucune activité, ni la grille des taux, ni la création d’un projet, ni ses paramètres ne présentent d’activité. Une activité désactivée n’est plus proposée à la saisie, et le projet qui la porte la conserve et se chiffre toujours à ses taux."
+```
+
+```yaml exigence
+section: "3.4.4.1.2"
+id: "WF-REF-0210-A"
+titre: "Taux horaire propre à une activité"
+flexibilite: "F1"
+fbs: "FBS-3.1.2"
+pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
+corps: "Une activité peut porter, pour une catégorie de coût de main-d’œuvre et une année de la grille, au plus un taux horaire qui lui est propre, y compris là où le taux par défaut (WF-REF-0050) manque. Le taux d’une catégorie pour une activité et une année est son taux propre ou, à défaut, le taux par défaut. Les années de la grille sont communes au taux par défaut et aux activités (WF-REF-0060). Le retrait d’un taux propre rend la catégorie au taux par défaut."
+motif: "Seuls les écarts se saisissent : une activité qui ne déroge que pour deux catégories ne ressaisit pas la grille, et une augmentation commune se porte une fois, au taux par défaut."
+verification: "Avec un taux par défaut de 100 pour une catégorie en 2027 et un taux propre de 120 pour l’activité A, le taux de la catégorie en 2027 est de 120 pour l’activité A et de 100 pour l’activité B, qui n’en porte pas. La saisie d’un second taux pour une même activité, une même catégorie et une même année est refusée. Aucun taux propre ne peut être saisi pour une catégorie hors main-d’œuvre. Après le retrait du taux propre de l’activité A, son taux est de 100. Une colonne ajoutée à la grille vaut pour le taux par défaut et pour chaque activité."
 ```
 
 ##### 3.4.4.1.3. FBS-3.1.3 : Correspondance de l’extraction des coûts réels
@@ -1968,9 +2003,9 @@ titre: "Contenu de l’instantané"
 flexibilite: "F0"
 fbs: "FBS-4.1"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Une révision conserve les valeurs du référentiel employées par ses structures — rôles de ressources, calendriers, catégories de coût et taux horaires — ainsi que les paramètres qui ont servi à la calculer ou à la qualifier : son année de référence, le taux d’inflation et la probabilité de gain du projet."
+corps: "Une révision conserve les valeurs du référentiel employées par ses structures — rôles de ressources, calendriers, catégories de coût et taux horaires — ainsi que les paramètres qui ont servi à la calculer ou à la qualifier : son année de référence, le taux d’inflation, la probabilité de gain et, le cas échéant, l’activité du projet."
 motif: "Une révision doit rester lisible et recalculable des années plus tard, après des réorganisations et des corrections de taux. Conserver les seules valeurs employées, et non le référentiel entier, suffit à cela sans dupliquer ce que personne ne regardera. L’absence d’effet des modifications ultérieures est posée par WF-REF-0130. Le taux d’inflation entre dans le montant de chaque ligne : sans lui, la révision ne se recalcule pas. La probabilité de gain dit ce qu’on pensait de l’offre au moment de la remettre, ce que l’historique des offres perdues ou gagnées permettra de confronter au résultat."
-verification: "Après désactivation d’un rôle et correction de son taux horaire, une révision marquée qui les employait affiche toujours le rôle et les montants d’origine. La modification du taux d’inflation ou de la probabilité de gain du projet laisse inchangées les valeurs conservées par une révision marquée."
+verification: "Après désactivation d’un rôle et correction de son taux horaire, une révision marquée qui les employait affiche toujours le rôle et les montants d’origine. La modification du taux d’inflation ou de la probabilité de gain du projet laisse inchangées les valeurs conservées par une révision marquée. Après le changement de l’activité d’un projet, une révision marquée affiche toujours l’activité et les montants d’origine."
 ```
 
 ```yaml exigence
@@ -2004,9 +2039,9 @@ titre: "Année de référence et mise à jour des taux à la création d’une r
 flexibilite: "F0"
 fbs: "FBS-4.1, FBS-4.5"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "La création d’une révision retient pour année de référence l’année courante, qu’elle conserve (WF-REV-0030). Lorsqu’elle diffère de celle de la révision précédente, Waterfall présente, catégorie par catégorie, le taux conservé et le taux du référentiel pour la nouvelle année ; l’utilisateur accepte ou refuse chaque mise à jour. Cette présentation est faite à la création lorsque l’utilisateur la demande lui-même ; lorsque la révision est créée par un import (WF-INTF-0090), une saisie de risque (WF-RIS-0020) ou une survenance (WF-RIS-0060), les taux conservés, projetés jusqu’à la nouvelle année de référence, sont appliqués. Dans tous les cas, la présentation reste proposée depuis la révision en cours tant qu’elle n’est pas marquée, et une mise à jour refusée peut y être acceptée ensuite. La fusion d’un différentiel sur un projet sans révision en cours (WF-REV-0050) chiffre la révision qu’elle produit aux taux conservés, projetés ; pour la chiffrer aux taux de la nouvelle année, la révision est créée avant la fusion. Une catégorie non encore présentée, refusée, ou sans taux pour la nouvelle année, conserve son taux précédent, projeté par le taux d’inflation du projet jusqu’à la nouvelle année de référence. Le débours unitaire d’une ligne hors main-d’œuvre est, comme un taux conservé, projeté par le taux d’inflation du projet jusqu’à la nouvelle année de référence. La mise à jour n’est jamais imposée."
+corps: "La création d’une révision retient pour année de référence l’année courante, qu’elle conserve (WF-REV-0030). Lorsqu’elle diffère de celle de la révision précédente, Waterfall présente, catégorie par catégorie, le taux conservé et le taux du référentiel pour la nouvelle année ; l’utilisateur accepte ou refuse chaque mise à jour. Le taux du référentiel est celui de l’activité du projet ou, à défaut, le taux par défaut (WF-REF-0210). Lorsque l’activité du projet a changé depuis que la révision a retenu ses taux (WF-PRJ-0100), la même présentation oppose, à année de référence égale, le taux conservé au taux de la nouvelle activité. Cette présentation est faite à la création lorsque l’utilisateur la demande lui-même ; lorsque la révision est créée par un import (WF-INTF-0090), une saisie de risque (WF-RIS-0020) ou une survenance (WF-RIS-0060), les taux conservés, projetés jusqu’à la nouvelle année de référence, sont appliqués. Dans tous les cas, la présentation reste proposée depuis la révision en cours tant qu’elle n’est pas marquée, et une mise à jour refusée peut y être acceptée ensuite. La fusion d’un différentiel sur un projet sans révision en cours (WF-REV-0050) chiffre la révision qu’elle produit aux taux conservés, projetés ; pour la chiffrer aux taux de la nouvelle année, la révision est créée avant la fusion. Une catégorie non encore présentée, refusée, ou sans taux pour la nouvelle année, conserve son taux précédent, projeté par le taux d’inflation du projet jusqu’à la nouvelle année de référence. Le débours unitaire d’une ligne hors main-d’œuvre est, comme un taux conservé, projeté par le taux d’inflation du projet jusqu’à la nouvelle année de référence. La mise à jour n’est jamais imposée."
 motif: "Le premier reste à engager de l’année doit pouvoir passer aux taux constatés, sans quoi la projection vieillit. Mais un changement de référentiel ne doit jamais forcer un chef de projet à réaffecter ses lignes : c’est pourquoi la mise à jour se fait catégorie par catégorie, et qu’une catégorie désactivée ou sans taux nouveau ne bloque rien."
-verification: "Une révision créée en 2027 porte l’année de référence 2027. À sa création, lorsque la précédente portait 2026, l’écart est présenté catégorie par catégorie et la mise à jour peut être refusée. Une catégorie refusée ou sans taux pour 2027 est chiffrée au taux de 2026 corrigé d’une année d’inflation. Une révision créée en 2027 par un import de reste à engager porte les taux de 2026 projetés d’une année ; la mise à jour catégorie par catégorie reste proposée jusqu’à son marquage, et l’accepter pour une catégorie la rechiffre au taux de 2027. Une mise à jour refusée à la création d’une révision est acceptée ensuite depuis la révision en cours, qui est alors rechiffrée au taux de 2027 pour cette catégorie. Avec une inflation de 3 %, une ligne de débours 8 000 consommée en 2028 vaut 8 487,20 dans la révision de 2026 comme dans celle créée en 2027, où son débours est de 8 240."
+verification: "Une révision créée en 2027 porte l’année de référence 2027. À sa création, lorsque la précédente portait 2026, l’écart est présenté catégorie par catégorie et la mise à jour peut être refusée. Une catégorie refusée ou sans taux pour 2027 est chiffrée au taux de 2026 corrigé d’une année d’inflation. Une révision créée en 2027 par un import de reste à engager porte les taux de 2026 projetés d’une année ; la mise à jour catégorie par catégorie reste proposée jusqu’à son marquage, et l’accepter pour une catégorie la rechiffre au taux de 2027. Une mise à jour refusée à la création d’une révision est acceptée ensuite depuis la révision en cours, qui est alors rechiffrée au taux de 2027 pour cette catégorie. Avec une inflation de 3 %, une ligne de débours 8 000 consommée en 2028 vaut 8 487,20 dans la révision de 2026 comme dans celle créée en 2027, où son débours est de 8 240. Sur un projet passé de l’activité A à l’activité B, la révision en cours garde ses taux tant que la mise à jour n’est pas acceptée ; l’accepter pour une catégorie la rechiffre au taux de l’activité B pour l’année de référence, et la refuser lui laisse son taux."
 ```
 
 ```yaml exigence
@@ -2040,7 +2075,7 @@ titre: "Attributs d’une révision"
 flexibilite: "F0"
 fbs: "FBS-4.1"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Une révision porte un nom de version, une description facultative, son état — en cours d’élaboration (draft) ou marquée (marked) —, la date de son marquage, son année de référence, le taux d’inflation et la probabilité de gain qu’elle conserve (WF-REV-0030, WF-REV-0060), et le cas échéant son caractère de révision de référence. Sa description est un texte qui peut être mis en forme en Markdown, et s’affiche mise en forme."
+corps: "Une révision porte un nom de version, une description facultative, son état — en cours d’élaboration (draft) ou marquée (marked) —, la date de son marquage, son année de référence, le taux d’inflation, la probabilité de gain et, le cas échéant, l’activité qu’elle conserve (WF-REV-0030, WF-REV-0060), et le cas échéant son caractère de révision de référence. Sa description est un texte qui peut être mis en forme en Markdown, et s’affiche mise en forme."
 motif: "Ces attributs sont ceux qui identifient une révision dans l’historique et permettent de la retrouver des années plus tard. Les énoncer ici évite que chaque vue définisse les siens : l’historique de WF-REV-0070 ne fait que les afficher."
 verification: "Chacun de ces attributs est présent dans l’historique des révisions. Le nom de version et la description sont ceux saisis au marquage, et l’état d’une révision marquée ne redevient jamais « en cours ». Une description saisie avec un titre, une liste et un lien s’affiche mise en forme dans l’historique des révisions."
 ```
@@ -2073,7 +2108,7 @@ verification: "Après l'ajout d'une tâche à la structure principale, la grille
 
 Un projet porte peu de paramètres, et aucun n’est réellement bloquant : le lotissement a une valeur par défaut, le taux d’inflation vaut zéro, les codes viennent de l’ERP quand la commande arrive. C’est ce qui permet de créer un projet et de commencer à chiffrer sans rien avoir décidé.
 
-Ces paramètres ne se ressemblent pas. Le **lotissement** décrit la commande et sert à amorcer le planning. Le **taux d’inflation** est une hypothèse de chiffrage. Les **codes de sous-projets** sont la clé qui permettra de rapprocher les coûts réels du budget. Le code du projet lui-même est celui sous lequel l’ERP le connaît (WF-PRJ-0010). La liste des contributeurs dit qui travaille sur cette affaire. La **probabilité de gain**, enfin, pondère la valeur de l’offre tant qu’elle n’est pas gagnée : c’est elle qui permet au portefeuille de compter un projet en chiffrage pour ce qu’il pèse, et non pour tout ou rien.
+Ces paramètres ne se ressemblent pas. Le **lotissement** décrit la commande et sert à amorcer le planning. Le **taux d’inflation** est une hypothèse de chiffrage. Les **codes de sous-projets** sont la clé qui permettra de rapprocher les coûts réels du budget. Le code du projet lui-même est celui sous lequel l’ERP le connaît (WF-PRJ-0010). La liste des contributeurs dit qui travaille sur cette affaire. La **probabilité de gain**, enfin, pondère la valeur de l’offre tant qu’elle n’est pas gagnée : c’est elle qui permet au portefeuille de compter un projet en chiffrage pour ce qu’il pèse, et non pour tout ou rien. L’activité, facultative, dit à quels taux horaires le projet se chiffre (WF-PRJ-0100).
 
 <!-- source : waterfall.visuels.drawio, page « FBS-4.2 » — régénéré par tools/build.py -->
 
@@ -2119,9 +2154,21 @@ titre: "Attributs d’un projet"
 flexibilite: "F0"
 fbs: "FBS-4.2"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Un projet porte : un libellé, une description facultative, le nom de son client, facultatif, un code projet (WF-PRJ-0010), un état du cycle de vie (WF-CYC-0010) et les dates de ses transitions d’état (WF-CYC-0130), un taux d’inflation (WF-PRJ-0040), une probabilité de gain (WF-PRJ-0090), facultativement, la date de réception de sa commande. Le libellé est obligatoire dès la création."
+corps: "Un projet porte : un libellé, une description facultative, le nom de son client, facultatif, un code projet (WF-PRJ-0010), un état du cycle de vie (WF-CYC-0010) et les dates de ses transitions d’état (WF-CYC-0130), un taux d’inflation (WF-PRJ-0040), une probabilité de gain (WF-PRJ-0090), facultativement, une activité (WF-PRJ-0100), facultativement, la date de réception de sa commande. Le libellé est obligatoire dès la création."
 motif: "Le libellé est ce sous quoi le projet apparaît dans le portefeuille. La date de réception de la commande marque le début du pilotage ; elle ne fixe pas l’année de référence des chiffrages, qui suit la création des révisions (WF-REV-0060)."
 verification: "La création d’un projet sans libellé est refusée. La date de réception de la commande est saisissable à tout moment et n’est exigée par aucune transition. Le nom du client est saisissable à tout moment, n’est exigé par aucune transition, et figure sur la présentation d’un devis exporté."
+```
+
+```yaml exigence
+section: "3.4.5.2"
+id: "WF-PRJ-0100-A"
+titre: "Activité d’un projet"
+flexibilite: "F1"
+fbs: "FBS-4.2"
+pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
+corps: "Un projet porte au plus une activité (WF-REF-0200), facultative, choisie à sa création ou ensuite par qui peut modifier ses paramètres. Ses lignes de main-d’œuvre — celles de la structure principale, des avenants et des devis propres des risques — se chiffrent au taux de son activité (WF-REF-0210) ; un projet sans activité se chiffre au taux par défaut. L’activité est celle du projet entier : ni un sous-projet ni un différentiel n’en porte une autre. Le changement ou le retrait de l’activité ne rechiffre rien de lui-même : il se présente comme une mise à jour des taux (WF-REV-0060), dans la révision en cours ou, à défaut, dans la suivante. Il n’affecte aucune révision marquée (WF-REV-0030)."
+motif: "L’activité est du projet, et non du sous-projet : une affaire qui en mêle plusieurs se découpe en plusieurs projets, et le chiffrage n’a pas à résoudre un taux ligne par ligne. Changer d’activité déplace tous les taux d’un coup ; le présenter comme une mise à jour des taux laisse à l’utilisateur ce qu’il a déjà pour un changement d’année, et ne lui impose rien."
+verification: "Sur une installation qui porte les activités A et B, un projet se crée avec l’activité A, avec l’activité B ou sans activité. Avec un taux par défaut de 100 et un taux propre de 120 pour l’activité A, une ligne de main-d’œuvre de quantité 1 et de 10 heures, consommée dans l’année de référence, vaut 1 200 sur un projet de l’activité A et 1 000 sur un projet sans activité. Le devis propre d’un risque et un avenant d’un projet de l’activité A se chiffrent à 120. Le changement de l’activité d’un projet laisse inchangés les montants de sa révision en cours tant qu’aucune mise à jour n’est acceptée. Un utilisateur qui ne peut pas modifier les paramètres du projet ne peut pas en changer l’activité."
 ```
 
 ##### 3.4.5.2.1. FBS-4.2.1 : Lotissement du projet
@@ -2531,9 +2578,9 @@ titre: "Taux horaires requis pour le calcul à la création d’un chiffrage"
 flexibilite: "F0"
 fbs: "FBS-4.4, FBS-4.5"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Le calcul d’un devis ou d’un reste à engager est refusé tant qu’une catégorie de coût de main-d’œuvre, employée par le rôle d’une ligne, n’a pas de taux horaire pour l’année de référence de sa révision (WF-REV-0060), ou de taux conservé projeté pour celle-ci. Les catégories concernées sont nommées une par une. Les catégories hors main-d’œuvre et de provision pour risques, qui ne portent pas de taux (WF-REF-0050), n’entrent pas dans ce contrôle."
+corps: "Le calcul d’un devis ou d’un reste à engager est refusé tant qu’une catégorie de coût de main-d’œuvre, employée par le rôle d’une ligne, n’a pas de taux horaire, propre à l’activité du projet ou par défaut (WF-REF-0210), pour l’année de référence de sa révision (WF-REV-0060), ou de taux conservé projeté pour celle-ci. Les catégories concernées sont nommées une par une. Les catégories hors main-d’œuvre et de provision pour risques, qui ne portent pas de taux (WF-REF-0050), n’entrent pas dans ce contrôle."
 motif: "Un taux manquant remplacé par zéro produit un budget faux sans rien signaler. L’exigence s’arrête à l’année de référence : demander un taux pour chaque année future exigerait une donnée qui n’existe pas, et c’est précisément le rôle de l’inflation de projeter le taux connu sur les années à venir."
-verification: "Le refus énumère les catégories de coût sans taux horaire pour l’année de référence. Le calcul aboutit dès que ces taux sont renseignés. Un devis qui ne porte que des lignes hors main-d’œuvre et une ligne de provision se calcule sans aucun taux horaire."
+verification: "Le refus énumère les catégories de coût sans taux horaire pour l’année de référence. Le calcul aboutit dès que ces taux sont renseignés. Un devis qui ne porte que des lignes hors main-d’œuvre et une ligne de provision se calcule sans aucun taux horaire. Sur un projet qui relève d’une activité, une catégorie sans taux par défaut mais pourvue d’un taux propre à cette activité pour l’année de référence ne bloque pas le calcul."
 ```
 
 ```yaml exigence
@@ -4040,6 +4087,7 @@ Le modèle conceptuel du §3.2 dit ce que sont les objets ; ce paragraphe dit c
 | Nature de coût | cost_type | référentiel |
 | Catégorie de coût | cost_category | référentiel |
 | Taux horaire | hourly_rate | référentiel |
+| Activité | activity | référentiel |
 | Bornes de la matrice de risques, seuils d’alerte, délai maximal entre revues | reference_setting | référentiel |
 | Utilisateur | user_account | plateforme |
 | Préférences d’affichage (WF-ADM-0040) | display_preference | plateforme |
@@ -4133,7 +4181,7 @@ titre: "Intégrité déclarée en base"
 flexibilite: "F0"
 fbs: "FBS-4"
 pbs: "PBS-3"
-corps: "Toute relation du modèle conceptuel est une clé étrangère déclarée, en refus par défaut, à la seule exception des références portées par une inscription du journal d’audit (WF-SEC-0030), qui doivent survivre à l’objet qu’elles citent ; la suppression en cascade n’est autorisée qu’à l’intérieur d’une révision en cours, d’une tâche vers ses lignes et ses liaisons, et d’une structure de coûts ou d’une révision en cours vers les lignes techniques qui ne se rapportent qu’à elle, tel un compte rendu d’import (WF-ARC-0100). La suppression physique d’un lot ou d’un poste met à nul, en base, le rattachement des tâches de la révision en cours ; lorsque le lot ou le poste est seulement marqué supprimé (WF-DAT-0080), ce sont les services qui retirent ce rattachement dans la révision en cours, et les révisions marquées le conservent (WF-PLA-0170). Les états sont des contraintes de vérification sur des valeurs énumérées. Les unicités imposées par le §3 — adresse électronique, code projet, code de sous-projet par projet, nom de version par projet, numéro de pièce par projet, code de nœud d’organisation, code de rôle de ressource, libellé de calendrier, code de nature de coût, code comptable de catégorie de coût — sont déclarées en base."
+corps: "Toute relation du modèle conceptuel est une clé étrangère déclarée, en refus par défaut, à la seule exception des références portées par une inscription du journal d’audit (WF-SEC-0030), qui doivent survivre à l’objet qu’elles citent ; la suppression en cascade n’est autorisée qu’à l’intérieur d’une révision en cours, d’une tâche vers ses lignes et ses liaisons, et d’une structure de coûts ou d’une révision en cours vers les lignes techniques qui ne se rapportent qu’à elle, tel un compte rendu d’import (WF-ARC-0100). La suppression physique d’un lot ou d’un poste met à nul, en base, le rattachement des tâches de la révision en cours ; lorsque le lot ou le poste est seulement marqué supprimé (WF-DAT-0080), ce sont les services qui retirent ce rattachement dans la révision en cours, et les révisions marquées le conservent (WF-PLA-0170). Les états sont des contraintes de vérification sur des valeurs énumérées. Les unicités imposées par le §3 — adresse électronique, code projet, code de sous-projet par projet, nom de version par projet, numéro de pièce par projet, code de nœud d’organisation, code de rôle de ressource, code d’activité, libellé de calendrier, code de nature de coût, code comptable de catégorie de coût — sont déclarées en base."
 motif: "Une contrainte déclarée est vérifiée quel que soit le chemin d’écriture, y compris celui qu’on n’avait pas prévu. Le refus par défaut est ce qui empêche une suppression d’en entraîner une autre en silence."
 verification: "L’insertion d’une ligne de devis référençant une catégorie inexistante est rejetée par la base. L’insertion de deux sous-projets de même code dans un projet est rejetée par la base, avant toute règle des services. La suppression d’une tâche de la révision en cours entraîne ses lignes et ses liaisons, et rien d’autre. L’abandon d’un différentiel sur lequel un import a été analysé supprime le compte rendu de cet import. La suppression d’un poste cité par une révision marquée le marque supprimé, retire le rattachement de la tâche de la révision en cours et laisse celui de la révision marquée."
 ```
@@ -4889,6 +4937,7 @@ verification: "L'ajout d'une clé dans un seul catalogue fait échouer la chaîn
 | WF-PRJ-0070-A | 3.4.5.2.4 | Proposition des contributeurs | F1 |
 | WF-PRJ-0080-A | 3.4.5.2 | Attributs d’un projet | F0 |
 | WF-PRJ-0090-A | 3.4.5.2.5 | Probabilité de gain | F1 |
+| WF-PRJ-0100-A | 3.4.5.2 | Activité d’un projet | F1 |
 | WF-PTF-0010-A | 3.4.3 | Périmètre et date de calcul du portefeuille | F0 |
 | WF-PTF-0020-A | 3.4.3 | Règle d’agrégation | F0 |
 | WF-PTF-0030-A | 3.4.3 | Vues en consultation seule | F0 |
@@ -4932,6 +4981,8 @@ verification: "L'ajout d'une clé dans un seul catalogue fait échouer la chaîn
 | WF-REF-0170-A | 3.4.4.4 | Seuils d’alerte des indices | F0 |
 | WF-REF-0180-A | 3.4.4.4 | Délai maximal entre deux revues | F0 |
 | WF-REF-0190-A | 3.4.4.1.3 | Correspondance de l’extraction des coûts réels | F0 |
+| WF-REF-0200-A | 3.4.4.1.2 | Activités | F1 |
+| WF-REF-0210-A | 3.4.4.1.2 | Taux horaire propre à une activité | F1 |
 | WF-REV-0010-A | 3.4.5.1 | Unicité de la révision en cours | F0 |
 | WF-REV-0020-A | 3.4.5.1 | Marquage d’une révision | F0 |
 | WF-REV-0030-A | 3.4.5.1 | Contenu de l’instantané | F0 |
@@ -4960,6 +5011,7 @@ verification: "L'ajout d'une clé dans un seul catalogue fait échouer la chaîn
 | Terme | Définition |
 |----|----|
 | Acteur | Désigne un utilisateur type de Waterfall, caractérisé par les usages qu'il fait de la plateforme. Un acteur ne porte pas de permissions : celles-ci sont portées par les rôles d'habilitation. |
+| Activité | Désigne ce pour quoi une équipe travaille, lorsque le taux horaire d’une même catégorie de coût en dépend : une ligne de produits, un marché, une unité d’affaires. L’activité désigne celui qui consomme le travail ; elle est distincte de l’organisation, qui classe ceux qui le fournissent. Elle porte un code unique et un libellé et peut porter, pour une catégorie de coût et une année, un taux horaire propre. Un projet relève d’au plus une activité. |
 | Année de consommation | Désigne l'année au cours de laquelle une charge sera consommée, d'après le planning. |
 | Année de référence | Désigne l’année dont les taux horaires chiffrent une révision. Elle est retenue à la création de la révision — l’année courante — et conservée par elle (WF-REV-0060) ; les années suivantes sont projetées par le taux d’inflation du projet. |
 | Annuaire d'entreprise | Désigne le système de l'entreprise qui fait foi pour l'identité des personnes. Le fournisseur d'identité livré avec Waterfall le fédère : Waterfall en lit les comptes et lui délègue leur authentification, sans y écrire. |
@@ -5045,7 +5097,7 @@ verification: "L'ajout d'une clé dans un seul catalogue fait échouer la chaîn
 | Provision | Désigne le montant réservé pour couvrir les conséquences d’un risque identifié, égal à sa gravité pondérée par sa probabilité, sans descendre sous zéro. Elle compte au devis et au reste à engager, jamais au budget de référence ; un risque survenu ou écarté n’en porte plus. Elle relève d'une nature de type provision pour risques ; une provision saisie, pour aléas par exemple, est une ligne hors main-d'œuvre ordinaire. |
 | Rattachement (au lotissement) | Désigne le lien facultatif d'une tâche de la structure principale vers un lot ou un poste du lotissement, posé par le squelette ou à la main, qui permet de filtrer le planning et le devis par lot ou par poste et de totaliser le devis par lot (WF-PLA-0170). Un lot ou un poste n'est porté que par une tâche à la fois. À distinguer du rattachement d'un rôle de ressource à un nœud d'organisation. |
 | Réalisé | Désigne la somme des coûts réels du périmètre suivi des projets terminés sur la période choisie : ce que l'entreprise a livré (WF-PTF-0050). |
-| Référentiel commun | Désigne l’ensemble des paramètres partagés par tous les projets : organisation, rôles de ressources, calendriers, natures de coût, catégories de coût et taux horaires, ainsi que les bornes de la matrice de risques, les seuils d’alerte des indices et le délai maximal entre deux revues, les constantes de conversion des durées et la correspondance de l’extraction des coûts réels. Il est géré par les utilisateurs habilités à le paramétrer. |
+| Référentiel commun | Désigne l’ensemble des paramètres partagés par tous les projets : organisation, rôles de ressources, calendriers, natures de coût, catégories de coût, taux horaires et activités, ainsi que les bornes de la matrice de risques, les seuils d’alerte des indices et le délai maximal entre deux revues, les constantes de conversion des durées et la correspondance de l’extraction des coûts réels. Il est géré par les utilisateurs habilités à le paramétrer. |
 | Réserve pour risques | Désigne la somme des lignes de provision de la révision de référence. Elle ne fait pas partie du budget de référence et ne bouge qu’avec lui ; c’est à elle que se comparent les provisions restantes et le coût des risques survenus (WF-RIS-0050). |
 | Reste à engager | Désigne le montant des dépenses restant à engager pour terminer le projet. |
 | Révision | Désigne un instantané complet d'un projet à un moment donné : ses structures de coûts et les valeurs du référentiel qu'elles emploient. Une révision porte un nom de version et une description. Elle est d'abord en cours d'élaboration, puis figée lorsqu'un utilisateur habilité la marque. |
@@ -5068,7 +5120,7 @@ verification: "L'ajout d'une clé dans un seul catalogue fait échouer la chaîn
 | Taux d’inflation | Désigne le taux annuel, exprimé en pourcentage et propre à chaque projet, qui projette les montants de l'année de référence sur les années suivantes, dont les coûts ne sont pas encore connus. |
 | Taux de charge | Désigne, pour un rôle de ressource et un mois, le rapport à la capacité de la charge du plan de charge agrégé : le reste à engager des projets en cours et, lorsqu’ils sont inclus, le devis pondéré des projets en chiffrage (WF-PTF-0060). Au-dessus de 100 %, le rôle est en surcharge. |
 | Taux de transformation | Désigne, sur une période, la part des offres sorties de l'état Chiffrage qui sont passées à En cours plutôt qu'à Perdu (WF-PTF-0050). |
-| Taux horaire | Désigne le coût d'une heure de travail pour une catégorie de coût et une année données. |
+| Taux horaire | Désigne le coût d'une heure de travail pour une catégorie de coût et une année données. Le taux d’une catégorie et d’une année est le taux par défaut ; une activité peut y déroger par un taux propre. |
 | Utilisateur | Désigne une personne disposant d'un compte dans Waterfall. Un utilisateur porte des rôles d'habilitation, et peut être contributeur de projets. Il peut être rattaché à un nœud d'organisation, sans que ce rattachement lui donne aucun droit (WF-ADM-0030). |
 | Valeur acquise | Désigne la valeur, au prix budgété, du travail terminé à une date donnée (WF-IND-0030). |
 | Valeur planifiée | Désigne la part du budget de référence qui aurait dû être acquise à une date donnée, d'après les dates de la révision de référence (WF-DEV-0080). |

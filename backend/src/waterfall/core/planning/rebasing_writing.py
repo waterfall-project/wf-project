@@ -9,10 +9,12 @@ estimate's between them — a line moves from the task that leaves before that t
 
 1. ``write_tasks``: a task the main structure adds enters the differential under its lineage, its
    facet the main structure's, bearing no attachment to the work breakdown, which a differential
-   never has (WF-PLA-0170); a column carried is taken; every task the update leaves is under its
-   parent, at its place — the nodes whose place changes written, their counter advanced —; the
-   links are the plan's: added, changed, removed. A node that is not written is left as it is, its
-   counter too, so that an entry of the history that holds it is still undone (WF-IHM-0110);
+   never has (WF-PLA-0170); a column carried is taken, and the state of a task of both, which
+   the differential never designates, is the main structure's (#5758); every task the update
+   leaves is under its parent, at its place — the nodes whose place changes written, their counter
+   advanced —; the links are the plan's: added, changed, removed. A node that is not written is
+   left as it is, its counter too, so that an entry of the history that holds it is still undone
+   (WF-IHM-0110);
 2. ``write_lines``: the nodes of the lines, which the estimate writes the facets of — a line the
    main structure adds enters under its task, after the sibling that precedes it there; one that
    leaves goes first;
@@ -30,7 +32,7 @@ from typing import TYPE_CHECKING
 
 from waterfall.core.planning.interface.copying import copy_structure_nodes
 from waterfall.core.planning.interface.differential_deletion import delete_structure_nodes
-from waterfall.core.planning.rebasing import COLUMNS, PARENT
+from waterfall.core.planning.rebasing import COLUMNS, PARENT, STATE
 from waterfall.core.planning.rescheduling import Holding, replayed
 from waterfall.core.planning.shaping import PARKED, deleted, stamp
 from waterfall.core.planning.tables import Node, Task, TaskLink
@@ -189,16 +191,25 @@ def _move(
 def _carried(rebasing: StructureRebasing, plan: RebasePlan, tree: Tree) -> None:
     """Give each task of both the columns the main structure changes and the differential takes.
 
-    A task that takes none — its parent, which ``_move`` writes, apart — is not written.
+    Its state too, where the main structure has another (``progressed``, #5758): the differential
+    never designates it. A task that takes none — its parent, which ``_move`` writes, apart — is
+    not written; one that does is counted once.
     """
-    for lineage, names in plan.carried.items():
-        if not names - {PARENT}:
+    progressed = set(plan.progressed)
+    for lineage in dict.fromkeys([*plan.carried, *plan.progressed]):
+        columns = [
+            column
+            for name in plan.carried.get(lineage, frozenset()) - {PARENT}
+            for column in COLUMNS[name]
+        ]
+        if lineage in progressed:
+            columns += STATE
+        if not columns:
             continue
         node_id = plan.nodes[lineage]
         task, taken = tree.tasks[node_id], plan.main.task(lineage)
-        for name in names - {PARENT}:
-            for column in COLUMNS[name]:
-                setattr(task, column, getattr(taken, column))
+        for column in columns:
+            setattr(task, column, getattr(taken, column))
         stamp(tree.nodes[node_id], rebasing.act)
 
 
@@ -254,12 +265,17 @@ def write_tasks(rebasing: StructureRebasing, plan: RebasePlan) -> None:
     """Write the tasks and the links of the update; the tasks that leave stay until its end.
 
     The nodes: those of the differential keep theirs, a task the main structure adds takes a new
-    one under its lineage (``RebasePlan.nodes``). The tree is read under the lock of the structure.
+    one under its lineage (``RebasePlan.nodes``), the one the witness imposes if it does
+    (``StructureRebasing.imposed``). The tree is read under the lock of the structure.
     """
     session, project_id = rebasing.session, rebasing.project_id
     tree = read_tree(session, project_id, rebasing.structure_id)
     plan.conflicts = read_conflicts(session, project_id, rebasing.structure_id)
-    plan.nodes = {**plan.structure.tasks, **{each: new_id() for each in plan.added}}
+    imposed = rebasing.imposed
+    plan.nodes = {
+        **plan.structure.tasks,
+        **{each: imposed.get(each) or new_id() for each in plan.added},
+    }
     final = _places(plan, tree)
     created: dict[UUID, Node] = {}
     for lineage in plan.order:
@@ -337,7 +353,7 @@ def write_lines(
     in_main = {main.nodes[each].lineage_id: each for each in main.nodes if each not in main.tasks}
     created: dict[UUID, Node] = {}
     for lineage in lines.created:
-        node = _new_node(rebasing, new_id(), lineage, LINE)
+        node = _new_node(rebasing, rebasing.imposed.get(lineage) or new_id(), lineage, LINE)
         node.origin_risk_id = main.nodes[in_main[lineage]].origin_risk_id
         created[lineage] = node
     final: dict[UUID, tuple[UUID | None, int]] = {}

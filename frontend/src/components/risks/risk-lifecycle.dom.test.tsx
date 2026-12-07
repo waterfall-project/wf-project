@@ -11,7 +11,6 @@ import { forgetMessages } from "@/components/notices/message-history";
 import { POLL_INTERVAL } from "@/components/tasks/task-entry";
 import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { formatPlanningDate } from "@/i18n/format";
 import { atCommit } from "@/test/committed";
 import {
   example,
@@ -42,6 +41,7 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
+const REVISION = "01926f3a-7c00-7000-8000-000000000002";
 const DELETE = "DELETE /projects/{project_id}/risks/{risk_id}";
 const OCCURRENCE = "POST /projects/{project_id}/risks/{risk_id}/occurrence";
 const OCCURRENCE_REPORT = "GET /projects/{project_id}/risks/{risk_id}/occurrence";
@@ -60,14 +60,21 @@ function serve(answers: FakeAnswers): FakeClient {
 }
 
 /** The detail of a risk, in French, in the shell that follows the tasks. */
-function detail(risk: Risk) {
+function detail(risk: Risk, inProgress = false) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <TaskTracker>
         <TasksButton />
         <TaskPanel />
         <PendingAddress>
-          <RiskDetail risk={risk} reviews={[]} projectId={PROJECT} options={undefined} />
+          <RiskDetail
+            risk={risk}
+            reviews={[]}
+            projectId={PROJECT}
+            revisionId={REVISION}
+            options={undefined}
+            inProgress={inProgress}
+          />
         </PendingAddress>
       </TaskTracker>
     </NextIntlClientProvider>
@@ -250,7 +257,7 @@ describe("« Déclarer survenu »", () => {
     return form;
   }
 
-  it("presents the report in the marks, says the provision withdrawn and the own estimate that starts before the day (#4133), and confirms with the counters read [WF-RIS-0060-A] [WF-IHM-0110-A]", async () => {
+  it("presents the report in the marks, says the provision withdrawn and no signal of EP-08 (#4133, #4134), and confirms with the counters read [WF-RIS-0060-A] [WF-IHM-0110-A]", async () => {
     const client = serve({
       [OCCURRENCE_REPORT]: { example: "risk_occurrence_report", status: 200 },
       [OCCURRENCE]: { example: "task_occurrence_queued", status: 202 },
@@ -262,19 +269,18 @@ describe("« Déclarer survenu »", () => {
     // The report as the server read it: added, modified and removed, in the marks, and the amount.
     expect(form).toHaveTextContent(/500\s000,00 de provision en moins/);
     const table = within(form).getByRole("table", { name: /écarts/i });
-    const markOf = (label: string) =>
-      within(within(table).getByRole("row", { name: new RegExp(label) })).getAllByRole("cell")[0];
-    expect(markOf("Diagnostic des défauts de câblage")).toHaveAccessibleName("Ajouté");
-    expect(markOf("Câblage des armoires")).toHaveAccessibleName("Modifié");
-    expect(markOf("Provision — Risque de reprise du câblage")).toHaveAccessibleName("Retiré");
-    // The own estimate of the risk starts before the day of the declaration: the report says so.
-    // The day is the one the example gives, formatted as the screen does.
-    const started = (
-      example("risk_occurrence_report") as { own_estimate_past_planning_start_on: string }
-    ).own_estimate_past_planning_start_on;
-    expect(within(form).getByRole("note")).toHaveTextContent(
-      `Le devis propre du risque commence le ${formatPlanningDate(started, "fr")}, avant le jour de la déclaration`,
-    );
+    const markOf = (label: RegExp) =>
+      within(within(table).getByRole("row", { name: label })).getAllByRole("cell")[0];
+    // The report of a merge (EP-30, [US-3150]): a task added, an estimate line modified, the
+    // provision line removed.
+    // Anchored: the example carries two lines of this name, the task and the link.
+    expect(markOf(/^Ajouté Tâche Reprise du câblage des armoires/)).toHaveAccessibleName("Ajouté");
+    expect(markOf(/Raccordement des borniers/)).toHaveAccessibleName("Modifié");
+    expect(markOf(/Provision — Risque de reprise du câblage/)).toHaveAccessibleName("Retiré");
+    // The two signals of EP-08 are gone (#4133, #4134): the own estimate starting before the day of
+    // the declaration, which the example still carries, is told nowhere.
+    expect(within(form).queryByRole("note")).toBeNull();
+    expect(form).not.toHaveTextContent(/commence le/);
     await expectAccessible(form);
     // Abandoned, nothing is written: the report was a read.
     await userEvent.click(within(form).getByRole("button", { name: "Annuler" }));
@@ -325,6 +331,47 @@ describe("« Déclarer survenu »", () => {
     expect(confirm).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(confirm);
     expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
+  });
+
+  it("says to open a revision, recompose the own estimate in it and ask the report again when the server answers 503 [US-3140] [WF-RIS-0060-A]", async () => {
+    const client = serve({
+      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
+    });
+    render(detail(IDENTIFIED));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    expect(await within(form).findByRole("note")).toHaveTextContent(
+      /ouvrez une révision, recomposez-y le devis propre du risque, puis redemandez le compte rendu/,
+    );
+    expect(
+      within(form).getByRole("button", { name: "Déclarer le risque survenu" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
+  });
+
+  it("does not give that advice when a revision is in progress, the 503 being told as a refusal [US-3140] [WF-RIS-0060-A]", async () => {
+    const client = serve({
+      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
+    });
+    render(detail(IDENTIFIED, true));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    await within(form).findByRole("alert");
+    expect(within(form).queryByRole("note")).toBeNull();
+    expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
+  });
+
+  it("does not give that advice for another refusal of the report [US-3140]", async () => {
+    serve({
+      [OCCURRENCE_REPORT]: {
+        problem: example("risk_occurrence_not_identified") as Problem & { status: 409 },
+      },
+    });
+    render(detail(IDENTIFIED));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    await within(form).findByRole("alert");
+    expect(within(form).queryByRole("note")).toBeNull();
   });
 
   it("proposes to read the report again on a stale version (412), and shows it anew [WF-IHM-0110-A]", async () => {

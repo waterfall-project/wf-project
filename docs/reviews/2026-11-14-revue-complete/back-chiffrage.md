@@ -103,7 +103,7 @@ points ci-dessus n'ont aucun test.
 
 ### BCH-03 — Une colonne lue absente d'un onglet se lit comme des cellules vides : restes mis à zéro, tâches terminées, lignes dupliquées
 
-- **Issue** : #4421 (EP-33), ouverte le 2026-11-21.
+- **Issue** : #4421 (EP-33), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4421 fermée.
 - **Où** : `core/estimate/excel/reader.py:361-369` et
   `core/estimate/remaining/excel/reader.py:275-285` (le lecteur calcule `missing_headers` et
   `unread_sheets`, « the policy is the analysis' ») ; `core/estimate/importing.py:490-531` et
@@ -170,7 +170,7 @@ points ci-dessus n'ont aucun test.
 
 ### BCH-05 — Import du devis : les lignes absentes du fichier sont supprimées une écriture de l'arbre chacune
 
-- **Issue** : #4422 (EP-33), ouverte le 2026-11-21.
+- **Issue** : #4422 (EP-33), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4422 fermée.
 - **Où** : `core/estimate/applying.py:88-90` ; `core/planning/interface/nodes.py:802-846`
   (`delete_node` : verrou, lecture de l'arbre, rejeu du moteur, relecture, par appel).
 - **Quoi** : l'application supprime les lignes retirées nœud par nœud, chacune dans un cadre
@@ -189,7 +189,8 @@ points ci-dessus n'ont aucun test.
 
 ### BCH-06 — Ouverture d'un import : le classeur entier est décompressé et analysé dans la requête, sous le verrou du projet, sans borne de taille décompressée
 
-- **Issue** : #4419 (EP-33), ouverte le 2026-11-21, avec BEX-03, BRC-02, BRC-03, BEX-05.
+- **Issue** : #4419 (EP-33), ouverte le 2026-11-21, avec BEX-03, BRC-02, BRC-03, BEX-05. **Clos**,
+  relevé le 2026-12-05 : #4419 fermée.
 - **Où** : `core/estimate/excel/reader.py:186-209` (`check_header`), `:317-331` (`load_sheets`) ;
   `core/estimate/interface/excel.py:50-54,70-76` et
   `core/estimate/interface/remaining_excel.py:49,68-75` (`HEADER_LENGTH = LARGEST_FILE`) ;
@@ -219,7 +220,8 @@ points ci-dessus n'ont aucun test.
 
 ### BCH-07 — Pas de rechiffrage quand le calendrier d'un rôle change sans déplacer la tâche
 
-- **Issue** : #4411 (EP-32), ouverte le 2026-11-21, avec BRC-01.
+- **Issue** : #4411 (EP-32), ouverte le 2026-11-21, avec BRC-01. **Clos**, relevé le 2026-12-05 :
+  #4411 fermée.
 - **Où** : `core/planning/interface/reference.py:101-103` (`reschedule` sans `Holding.repriced`),
   `core/planning/rescheduling.py:124-130` (seules les tâches déplacées sont rechiffrées) ;
   dépendance côté chiffrage : `core/estimate/costing.py:179` (répartition sur le calendrier du
@@ -256,7 +258,8 @@ points ci-dessus n'ont aucun test.
 
 ### BCH-09 — Collage : l'espace fine insécable (U+202F) des milliers fait refuser le nombre
 
-- **Issue** : #4435 (EP-34), ouverte le 2026-11-21, avec FGR-07.
+- **Issue** : #4435 (EP-34), ouverte le 2026-11-21, avec FGR-07. **Clos**, relevé le 2026-12-05 :
+  #4435 fermée.
 - **Où** : `core/estimate/pasting.py:81-87`.
 - **Quoi** : `_number` retire l'espace et U+00A0, pas U+202F, séparateur de milliers du français
   dans les tableurs et navigateurs récents : « 1 234,56 » est refusé `NUMBER_INVALID` (exécuté :
@@ -286,7 +289,7 @@ points ci-dessus n'ont aucun test.
 
 ### BCH-11 — Reste à engager importé en montant : le montant obtenu n'est pas toujours le montant saisi
 
-- **Issue** : #4428 (EP-33), ouverte le 2026-11-21.
+- **Issue** : #4428 (EP-33), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4428 fermée.
 - **Où** : `core/estimate/remaining/analysing.py:168-170,384-386`.
 - **Quoi** : le débours unitaire est arrondi au centime après division par quantité × coefficient
   (décision de la Conception d'EP-09). La décision #2797 dit pourtant que « le débours d'une

@@ -9,7 +9,7 @@ few the design leaves silent. A name a story adds besides joins the import of it
 comment that names it, in the order Ruff keeps. Another module imports them from here, never from
 the file.
 
-The later epics extend the revisions through eleven ordered registries, without this module
+The later epics extend the revisions through fourteen ordered registries, without this module
 importing theirs: ``register_copy`` the copy of a revision opened from a marked one (EP-06 the
 tasks and their links, EP-07 the lines and the rates, EP-08 the structures it adds),
 ``register_tasks_and_lines`` the questions the designation asks, the tasks (EP-06) and the lines
@@ -21,8 +21,11 @@ and the rates), ``register_indicators`` the indicators kept at the marking (EP-1
 ``register_rebase`` and ``register_rebase_end`` the same for the update of a differential from the
 main structure (US-3050/L3),
 ``register_rate_update`` whether the proposal of the rates of a revision presents a category
-(EP-07), and ``register_closing`` what a module does before a revision is marked or abandoned,
-under its stage (EP-06). Each registers its own by a call in the ``__init__`` of its module's
+(EP-07), ``register_closing`` what a module does before a revision is marked or abandoned,
+under its stage (EP-06), and, for the own estimate of a risk prepared as a differential (EP-30,
+US-3070/L1), ``register_compose`` and ``register_prune`` its recomposition and its pruning, under
+their stages, and ``register_before_marking`` what a module does before a marking or the merge of
+an amendment writes. Each registers its own by a call in the ``__init__`` of its module's
 interface (``waterfall.core.<module>.interface``), at its import: that interface imports this one
 first, so its copy comes after the structures', which this module registers itself, and after the
 copies of the modules it imports, whose rows its rows name. A registry holds nothing for a module
@@ -36,6 +39,8 @@ explicitly.
 # not the main one, lacks.
 from waterfall.core.revisions.commands import (
     MAIN_STRUCTURE,
+    OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
     UNMERGED_AMENDMENT_EXISTS,
 )
 
@@ -47,6 +52,7 @@ from waterfall.core.revisions.interface.bases import (
     holds_its_lineages,
     in_no_base,
     not_a_base,
+    read_against_base,
 )
 
 # ``closing`` (US-1380/L1): what the later modules do before a revision is marked or abandoned.
@@ -57,6 +63,12 @@ from waterfall.core.revisions.interface.closing import (
     RevisionClosing,
     closers,
     register_closing,
+)
+
+# ``composing`` (US-3070/L5): the recomposition of an own estimate pruned, judged and opened.
+from waterfall.core.revisions.interface.composing import (
+    open_recomposition,
+    recomposition_judged,
 )
 
 # ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples.
@@ -86,12 +98,18 @@ from waterfall.core.revisions.interface.marking import (
 from waterfall.core.revisions.interface.merge_applying import (
     MergeRequest,
     load_merge_at,
+    refuse_by_parts,
+    refuse_by_report,
     run_merge,
     submit_merge,
 )
 
 # ``merging`` (US-2550/L1; US-2560): the parts of the modules in the merge of an amendment.
 from waterfall.core.revisions.interface.merging import (
+    AMENDMENT_MERGE,
+    MERGE_MODES,
+    OCCURRENCE_MERGE,
+    MergeMode,
     MergePart,
     MergePartError,
     MergeReport,
@@ -102,11 +120,55 @@ from waterfall.core.revisions.interface.merging import (
     register_merge_end,
 )
 
+# ``own_estimate_birth`` (US-3070/L3): the own estimate of a risk born whole, with its base.
+from waterfall.core.revisions.interface.own_estimate_birth import (
+    OwnEstimateKept,
+    create_own_estimate,
+)
+
+# ``own_estimates`` (US-3070/L1): the states of an own estimate, what it abandons, the registries of
+# its recomposition and of its pruning, and the one called before a marking or a merge; what a
+# change of the reference leaves to its update, and puts out of date (US-3090/L4).
+from waterfall.core.revisions.interface.own_estimates import (
+    COMPOSE_STAGES,
+    PRUNE_STAGES,
+    Abandonment,
+    BeforeMarking,
+    ComposeStage,
+    OwnEstimateComposing,
+    OwnEstimatePruning,
+    OwnEstimateState,
+    PruneStage,
+    abandonments_of,
+    before_marking,
+    compose_parts,
+    left_to_update_in,
+    locking_order,
+    own_estimate_lacks,
+    own_estimate_missing,
+    own_estimate_state,
+    own_estimate_state_of,
+    own_estimate_states,
+    prune_parts,
+    pruned_against,
+    put_out_of_date,
+    record_abandonments,
+    register_before_marking,
+    register_compose,
+    register_prune,
+)
+
 # ``portfolio`` (US-2670/L1; US-2670/L3): the revisions of several projects the portfolio retains.
 from waterfall.core.revisions.interface.portfolio import (
     RetainedRevisions,
     last_marked_at_instant,
     marked_revisions_of,
+)
+
+# ``pruning`` (US-3070/L4): the own estimates of a revision pruned at its marking.
+from waterfall.core.revisions.interface.pruning import (
+    prune_consumed_own_estimate,
+    prune_own_estimates,
 )
 
 # ``rates`` (US-1500/L1): the update of the rates of a revision, as the revision frames it.
@@ -124,6 +186,7 @@ from waterfall.core.revisions.interface.rebasing import (
     RebasePart,
     RebaseReport,
     StructureRebasing,
+    is_own_estimate,
     rebase_parts,
     rebase_report,
     rebased_structure,
@@ -182,8 +245,14 @@ from waterfall.core.revisions.interface.revisions import (
     revisions_present,
 )
 
-# ``shared`` (US-1500/L2): the current revision held before its project is locked.
-from waterfall.core.revisions.interface.shared import MAIN, hold_current_revision
+# ``shared`` (US-1500/L2): the current revision held before its project is locked; a provision line
+# written, which keeps the own estimates up to date (US-3070/L1).
+from waterfall.core.revisions.interface.shared import (
+    MAIN,
+    NEVER_BORNE,
+    hold_current_revision,
+    provision_written,
+)
 
 # ``structures`` (US-0960; the facts the planning reads, US-1380/L2; written, US-1390/L2).
 from waterfall.core.revisions.interface.structures import (
@@ -198,7 +267,6 @@ from waterfall.core.revisions.interface.structures import (
     consume_own_estimate,
     copy_consumed_estimate,
     create_differential,
-    create_own_estimate,
     current_structures,
     delete_own_estimate,
     list_cost_structures,
@@ -219,23 +287,40 @@ from waterfall.core.revisions.interface.structures import (
 )
 
 __all__ = [
+    "AMENDMENT_MERGE",
     "CLOSING_STAGES",
+    "COMPOSE_STAGES",
     "KEPT",
     "MAIN",
     "MAIN_STRUCTURE",
+    "MERGE_MODES",
+    "NEVER_BORNE",
+    "OCCURRENCE_MERGE",
+    "OWN_ESTIMATE_UP_TO_DATE",
+    "OWN_ESTIMATE_WHOLE",
+    "PRUNE_STAGES",
     "UNMERGED_AMENDMENT_EXISTS",
+    "Abandonment",
+    "BeforeMarking",
     "ClosingKind",
     "ClosingStage",
+    "ComposeStage",
     "CopyImposed",
     "CurrentStructure",
     "DifferentialName",
     "MarkingRequest",
+    "MergeMode",
     "MergePart",
     "MergePartError",
     "MergeReport",
     "MergeRequest",
     "OpenedDifferential",
+    "OwnEstimateComposing",
     "OwnEstimateCounted",
+    "OwnEstimateKept",
+    "OwnEstimatePruning",
+    "OwnEstimateState",
+    "PruneStage",
     "RatesToUpdate",
     "RebasePart",
     "RebaseReport",
@@ -261,9 +346,12 @@ __all__ = [
     "StructureView",
     "abandon_revision",
     "abandon_structure",
+    "abandonments_of",
     "aimed_structure",
     "base_differential",
+    "before_marking",
     "closers",
+    "compose_parts",
     "compute_indicators",
     "consume_own_estimate",
     "copy_consumed_estimate",
@@ -283,15 +371,18 @@ __all__ = [
     "hold_current_revision",
     "holds_its_lineages",
     "in_no_base",
+    "is_own_estimate",
     "keep_project_ratios",
     "last_marked_at_instant",
     "last_marked_revision",
     "last_marked_revisions",
+    "left_to_update_in",
     "list_cost_structures",
     "list_revisions",
     "load_marking",
     "load_merge_at",
     "load_revision",
+    "locking_order",
     "main_structure_has_task",
     "main_structures_of",
     "mark_revision",
@@ -301,8 +392,21 @@ __all__ = [
     "merge_parts",
     "merge_report",
     "not_a_base",
+    "open_recomposition",
     "open_revision_by_task",
+    "own_estimate_lacks",
+    "own_estimate_missing",
+    "own_estimate_state",
+    "own_estimate_state_of",
+    "own_estimate_states",
+    "provision_written",
+    "prune_consumed_own_estimate",
+    "prune_own_estimates",
+    "prune_parts",
+    "pruned_against",
+    "put_out_of_date",
     "rate_update_available",
+    "read_against_base",
     "read_cost_structure",
     "read_revision",
     "read_revision_for",
@@ -310,11 +414,17 @@ __all__ = [
     "rebase_report",
     "rebased_structure",
     "rebasing_of",
+    "recomposition_judged",
+    "record_abandonments",
     "reference_at_marking",
     "reference_correctable",
     "reference_history",
     "reference_year_of",
+    "refuse_by_parts",
+    "refuse_by_report",
+    "register_before_marking",
     "register_closing",
+    "register_compose",
     "register_copy",
     "register_designation",
     "register_indicators",
@@ -323,6 +433,7 @@ __all__ = [
     "register_merge",
     "register_merge_end",
     "register_own_estimate_counted",
+    "register_prune",
     "register_rate_update",
     "register_rebase",
     "register_rebase_end",

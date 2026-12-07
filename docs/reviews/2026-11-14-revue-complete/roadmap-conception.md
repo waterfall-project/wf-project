@@ -36,7 +36,7 @@ naissent à 0 ou à 1 selon la table, remise « à la v1 » sans EPIC qui la por
 ### RMP-01 — WF-EXP-0020-A est close par EP-07 alors que le fuseau de l'installation, que son corps exige, n'existe pas — déjà connu (#2527, EP-25 US-2200)
 
 - **Issue** : #3382 (fermée) — le fuseau de l'installation, traité au tri des constats de
-  spécification du 2026-11-18.
+  spécification du 2026-11-18. **Clos**, relevé le 2026-12-05.
 - **Où** : `docs/roadmap/EP-07-chiffrage-et-devis.md:124` (portée « fin », US-1550) et `:242-247`
   (« US-1550, qui clôt WF-EXP-0020-A, l'ajoute ») ; `docs/roadmap/EP-13-exploitation.md:618-623`
   (« US-1550 devait le porter et ne l'a pas fait ») ; `docs/roadmap/EP-25-refonte-ergonomique.md:173`
@@ -144,7 +144,8 @@ naissent à 0 ou à 1 selon la table, remise « à la v1 » sans EPIC qui la por
 
 ### RMP-05 — WF-PLA-0090-A, close par EP-06 (`front, back`), n'est citée que par les familles du front : « front seul » pour `make requirements-release`
 
-- **Issue** : #4415 (EP-32), ouverte le 2026-11-21, avec FTE-01.
+- **Issue** : #4415 (EP-32), ouverte le 2026-11-21, avec FTE-01. **Clos**, relevé le 2026-12-05 :
+  #4415 fermée.
 - **Où** : `docs/roadmap/EP-06-planification.md:116` ; `tools/src/wftools/coverage.py:249-255`
   (`front_only`) et `:48` (`FRONT_FAMILIES`) ; `tools/paths.toml:778` (`end-to-end-service =
   ["frontend/e2e/service/**"]`) ; `frontend/e2e/planning-service.spec.ts:70` et `:327` ;
