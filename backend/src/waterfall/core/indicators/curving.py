@@ -165,11 +165,14 @@ class CurveSources:
 def earlier_references(session: Session, basis: Basis) -> tuple[tuple[InForce, ...], date | None]:
     """Read the references the project had before its reference now, and the day this one stands.
 
-    The journal of the designations says them in order, the revision when each was marked; they
-    count only when the last is the reference of the basis. The revision a merge marks and
-    designates at once (``basis.designated_at``) is the last, its designation not yet inscribed —
-    added once: a journal that says it already, its last, is kept as it is (#4262). A project that
-    has had a single reference has none before it, and its curves are drawn as they always were.
+    The journal of the designations says them in order, the revision when each was marked, a
+    designation that corrects the one before it left aside (``reference_history``; WF-IND-0100-A,
+    #4815): the first reference stands from the origin of the curve, each amendment from its
+    marking. They count only when the last is the reference of the basis. The revision a merge
+    marks and designates at once (``basis.designated_at``) is the last, its designation not yet
+    inscribed — added once: a journal that says it already, its last, is kept as it is (#4262). A
+    project that has had a single reference has none before it, and its curves are drawn as they
+    always were.
     """
     history = reference_history(session, basis.project_id)
     if basis.designated_at is not None and (not history or history[-1][0] != basis.revision_id):
