@@ -649,8 +649,14 @@ def test_between_two_reference_years_a_disbursement_line_differs_by_its_projecte
     line = by_label(found["items"])["Câbles"]
     assert before["budgeted_amount"] == after["budgeted_amount"]
     assert before["reestimated_amount"] != after["reestimated_amount"]
-    assert (line["difference"], line["changes"]) == ("modified", ["reestimated_amount"])
-    assert Decimal(after["reestimated_amount"]) == Decimal("206.00")
+    # Priced without inflation in the offer, at 3 % in the revision of the next year: its
+    # disbursement projected, 206.00, then priced for 2028, 212.18; the disbursement, which differs,
+    # is ``other`` (US-4060).
+    assert (line["difference"], line["changes"]) == ("modified", ["reestimated_amount", "other"])
+    assert (after["unit_disbursement"], Decimal(after["reestimated_amount"])) == (
+        "206.00",
+        Decimal("212.18"),
+    )
 
 
 # --- The reading, as listNodes reads a structure -------------------------------------------------
