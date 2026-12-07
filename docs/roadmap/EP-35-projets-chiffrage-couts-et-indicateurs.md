@@ -314,6 +314,16 @@ prochain lot qui touche `api/wire.py` », sans EPIC receveur :
 - #5527 — back : `money_of` formate un zéro négatif « -0.00 » ; il le normalise avant le
   formatage, avec un test. US-4140 #5729.
 
+Seconde question du livreur d'US-4060/L2 #5731, tranchée par l'auteur le 2026-12-07 au soir :
+
+- ouvrir une révision d'une autre année puis la rechiffrer ne donnait pas l'état de l'ouverture
+  seule : le rechiffrage réécrivait les provisions des risques à devis propre, de l'inflation.
+  L'ouverture enregistre la gravité et la provision recalculées, par le mécanisme du
+  rechiffrage ; la ligne de provision n'est pas projetée, elle suit sa gravité, et le budgété
+  ne bouge pas. Un test rouge d'abord, par chaque voie d'ouverture, et un test du devis propre
+  dont l'écart est en main-d'œuvre ; le générateur des exemples applique la projection
+  lui-même. Le lot dépasse son estimation, sans découpe.
+
 ## Conception
 
 Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
