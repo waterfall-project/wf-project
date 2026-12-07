@@ -13107,24 +13107,26 @@ première écriture ; le nœud abandonné, lu sous l'identifiant de sa base, tir
 n'étant imposé à une base (#5757) ; `finish_overdue`, lu à l'instant où le moteur a daté le devis
 propre, qui suit les écritures du chargement comme `scheduled_at` ; les heures précédentes du
 raccordement des borniers (`previous_hours`, #5765). Un autre est déclaré sans être tranché : les
-inscriptions d'une récapitulative à une chronologie, que le service lit par la lignée sur toute
+inscriptions d'une tâche à une chronologie, que le service lit par la lignée sur toute
 tâche d'un différentiel, devis propre ou avenant, et que l'exemple ne porte pas ; le contrat ne dit
 pas qu'une tâche d'un différentiel n'en lit aucune (`TaskFacet.tracking`), seulement que
 l'inscription s'écrit sur la principale (`setNodeTracking`, #5785). Deux écarts du devis propre sont
 levés par US-3150/L1b. La lecture d'un différentiel (`listNodes`) ne dit plus `other` dans `changes`,
 comme `NodeChange` le veut : un nœud qui ne diffère que par des valeurs qu'aucun changement ne
 nomme — les heures d'une ligne, ses montants au barème de référence, les montants d'une tâche, ses
-prédécesseurs — reste `modified`, `changes` vide (#5761). Le faux back marque un tel nœud
-`unchanged` (`mockdiff.marked`) : la mise en service (665), que le devis propre fait suivre la
-reprise, et l'installation sur site (661) au-dessus d'elle, que la lecture filtrée du service rend
-`modified`, manquent à `nodes_risk_estimate`, dont la comparaison ne lit que les nœuds ; le contrat
-ne tient pas les deux phrases ensemble pour ce nœud (`NodeDifference`, `NodeChange`), à trancher
-(#5794). Et le faux back range la tâche que le
+prédécesseurs — reste `modified`, `changes` vide (#5761). Ce choix du service est écrit au contrat
+par US-3150/L3 (#5794, option (a) de l'auteur, le 2026-12-06) : la phrase de `NodeDifference` dit
+qu'un nœud d'un différentiel qui ne diffère de sa base que par des valeurs que `NodeChange` ne
+nomme pas est `modified`, `changes` vide — l'option (b) aurait caché un vrai changement de « Écarts
+seulement » et fait diverger la lecture de `compareRevisions`, qui dit ce nœud `modified` avec
+`other`. Le faux back le marque ainsi (`mockdiff.marked`), et `nodes_risk_estimate` porte la mise en
+service (665), que le devis propre fait suivre la reprise, et l'installation sur site (661) au-dessus
+d'elle. Le faux back range aussi, partout où il en rend (`mockcore.in_plan_order`), les `predecessors` d'un nœud par la ligne de la tâche qu'ils
+nomment, comme le service, et `Node.predecessors` dit cet ordre (#5786) : ce n'est plus un écart,
+et 665 est comparé, son ordre compris. Et le faux back range la tâche que le
 devis propre ajoute comme la mise à jour : ce que la principale a reçu depuis la saisie (la
 réception usine, le retard de 752 fusionné par sa survenance) entre après la sœur qui le précède
-dans la principale, donc avant elle (#5761). L'ordre des `predecessors` d'un nœud, que le service
-range par rang et le faux back dans l'ordre de leur saisie, n'est pas un écart : le contrat ne
-l'ordonne pas (`Node.predecessors`, #5786). `risk_occurrence_report` est le compte rendu de la
+dans la principale, donc avant elle (#5761). `risk_occurrence_report` est le compte rendu de la
 fusion de ce que désigne le devis propre de 751 ; `task_merge_own_estimates_failed` est l'échec
 d'une fusion dont la mise à jour préalable garde une valeur (#4834).
 

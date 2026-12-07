@@ -195,14 +195,18 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     });
     // "Monter" moves the sibling just above the task to after it (`byRank`, `up`): the task
     // passes before it, under the same parent.
-    const [previous, task] = [read.items[PREVIOUS_ROOT], read.items[SECOND_ROOT]];
+    const previous = read.items.at(PREVIOUS_ROOT);
+    const task = read.items.at(SECOND_ROOT);
+    if (previous === undefined || task === undefined) {
+      throw new Error("the example lacks the two roots");
+    }
     expect(client.calls[3]?.body).toMatchObject({
       lock_version: UPDATED,
-      node_ids: [previous?.node_id],
-      parent_id: task?.parent_id,
-      after_node_id: task?.node_id,
+      node_ids: [previous.node_id],
+      parent_id: task.parent_id,
+      after_node_id: task.node_id,
     });
-    expect(task?.parent_id).toBeNull();
+    expect(task.parent_id).toBeNull();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });
 

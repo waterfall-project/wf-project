@@ -939,6 +939,9 @@ Node:
       description: Null for a task.
     predecessors:
       type: array
+      description: >-
+        The task's predecessors, in the order of the plan: by the row, in the structure read, of
+        the task each names (`Predecessor.predecessor_row_number`).
       items: { $ref: '#/Predecessor' }
     computed_fields:
       type: array
@@ -1024,7 +1027,12 @@ NodeDifference:
     `position` count the returned tree, removed nodes included, and a moved node is returned
     once, at its new place, `parent` among its `changes`. The tasks modified by their own
     values are counted by a non-empty `changes`; a task modified by its content alone has an
-    empty `changes`.
+    empty `changes`, and so has a node, task or line, of a differential read (`listNodes`) that
+    differs only by values no `NodeChange` names — the hours of a line, its amounts at the
+    reference scale, the amounts of a task, its predecessors, a label of the node itself: it
+    stays `modified`, for `changes` of a differential read never says `other` (`NodeChange`),
+    which the comparison of two revisions does. The renaming alone of a subproject or of a category does not make a node
+    `modified`.
 
 NodeChange:
   type: string

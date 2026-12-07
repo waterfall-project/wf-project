@@ -29,7 +29,7 @@ import { isServerAction } from "./server-action";
 // Two journeys stay on the own estimate of the risk of the rewiring (`structure=`, the structure
 // 204 of `structures`), which the fake back serves the first example of `listNodes` at, the
 // `risk_estimate` example (`nodes_risk_estimate.json`): the own estimate of the risk 751, read as
-// a differential, by its differences, seven rows of the tree. The journeys read three of them by
+// a differential, by its differences, nine rows of the tree. The journeys read three of them by
 // their place among the rows served, not the `row_number` of the fixture, which skips the rows
 // the differential does not carry: the places 5 to 7 (`first` is 5, counted from 1 like `rowAt`,
 // whose `aria-rowindex` has the header first), the line « Raccordement des borniers »

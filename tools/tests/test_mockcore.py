@@ -228,18 +228,19 @@ def test_a_milestone_is_a_task_of_no_duration_at_one_instant(readings: dict[str,
     assert facet(planning[ACCEPTANCE])["completed_on"] == "2026-04-24"
     assert facet(planning[ACCEPTANCE])["started_on"] == "2026-04-24"
     assert "started_on" not in facet(milestone[MILESTONE])
+    # In the order of the plan, by row, not of the entry (#5786).
     assert planning[ACCEPTANCE]["predecessors"] == [
-        {
-            "predecessor_node_id": universe(REVIEW),
-            "predecessor_row_number": 5,
-            "link_type": "finish_to_start",
-            "lag": {"value": "0", "unit": "d"},
-        },
         {
             "predecessor_node_id": universe(DESKS),
             "predecessor_row_number": 4,
             "link_type": "start_to_start",
             "lag": {"value": "1", "unit": "w"},
+        },
+        {
+            "predecessor_node_id": universe(REVIEW),
+            "predecessor_row_number": 5,
+            "link_type": "finish_to_start",
+            "lag": {"value": "0", "unit": "d"},
         },
     ]
 
