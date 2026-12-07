@@ -14045,6 +14045,9 @@ de planning. Les pointeurs :
 - `moveNodes` : `/parent_id` ;
 - `createNode`, d'une ligne sous une tâche ainsi datée : `/parent_id`, le champ qui la place sous
   la tâche ;
+- `createRisk`, dont la provision est une ligne sous la tâche qu'elle désigne, ou la première
+  (#5849, décision de l'auteur du 2026-12-07) : sans `fields`, la requête ne portant aucun champ
+  qui date la tâche, `params.tasks` la nommant ; aucun risque n'est écrit ;
 - `updateEstimateLine` : `/resource_role_id`, quand la requête l'envoie — le calendrier du rôle
   répartit la ligne entre les années (WF-DEV-0040) — ; sinon sans `fields` ;
 - `applyPaste` : sans `fields`, le corps ne portant que le plan, comme le débordement (#3401) ;
