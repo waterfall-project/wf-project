@@ -135,6 +135,13 @@ Reportés de la revue d'US-3710 (EP-37), le 2026-11-30 :
 - #5352 — front : le message `reference.orgMoves.hint` à un autre nœud (branche `one`) n'est pas
   éprouvé
 
+Reporté d'EP-35 le 2026-12-07 (décision de l'auteur), relevé à la revue d'US-4100/L2 :
+
+- #5839 — contrat : la description de `lock_version` dit que ce que le serveur recalcule sans
+  écriture de l'utilisateur n'avance le compteur d'aucun nœud, sans rien dire de la structure. La
+  règle est tranchée : un tel recalcul — le rechiffrage après un changement du référentiel
+  (US-3320, US-4100) — avance le compteur de la structure, et d'aucun nœud ; il reste à l'écrire
+
 ## Conception
 
 À écrire au cadrage.
