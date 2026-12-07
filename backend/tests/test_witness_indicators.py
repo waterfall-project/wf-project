@@ -474,10 +474,9 @@ def test_the_cost_curve_of_a_subproject_is_the_example(
 def test_the_references_of_the_witness_are_the_offer_100_then_the_101_from_its_merge(
     witness: Database,
 ) -> None:
-    # « au passage d'une référence à la suivante, la courbe saute de la différence des deux cumulés
-    # à la date de l'avenant » (#4814) : the journal the loader writes holds the designation of the
-    # offer 100, on 15 January, and that of the 101 its merge marks, on 1 February 2026 at 9:00;
-    # the history counts both, the 101 from its marking.
+    # Precondition of the step of the budget curve (#4814): the journal the loader writes holds the
+    # designation of the offer 100, on 15 January, and that of the 101 its merge marks, on
+    # 1 February 2026 at 9:00; the history counts both, the 101 from its marking.
     with witness.transaction() as session:
         history = revisions_interface.reference_history(session, PRJ_001)
     assert [revision_id for revision_id, _ in history] == [REVISION_100, REVISION_101]
