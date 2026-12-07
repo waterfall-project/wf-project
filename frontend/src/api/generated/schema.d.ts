@@ -12924,6 +12924,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The undo would recreate the provision line of a risk — it undoes the deletion of an identified risk — under a task that has been dated since so as to carry the consumption year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`, `params.tasks` naming the task by its project, its node and its label (WF-DAT-0100; US-4050, #5849); nothing is undone. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
