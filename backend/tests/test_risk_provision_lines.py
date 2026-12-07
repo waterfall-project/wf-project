@@ -37,10 +37,10 @@ from risks_support import (
     material,
     material_line,
 )
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from waterfall.core.cost_settings.tables import HourlyRate
-from waterfall.core.estimate.tables import RevisionRate
+from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.tables import Node
 
 if TYPE_CHECKING:
@@ -854,3 +854,31 @@ def test_a_provision_line_pasted_back_with_its_label_alone_changed_is_written_th
     row = copied(written["estimate_line"], quantity="2")
     plan = planned(tree, written, "label", [row], shown_columns=shown)
     assert (plan["accepted"], reasons(plan)) == (0, [(0, "quantity", "COMPUTED_VALUE")])
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_provision_line_of_unrounded_figures_copied_whole_and_pasted_back_is_left_unchanged(
+    risks: Risks, project: Costed
+) -> None:
+    # #5896: the copy does not round (``editableDecimal`` gives the whole value), so the quantity
+    # and the unit disbursement of a line, held with more decimals than the grid shows, come back
+    # equal to what the line holds: set aside by ``without_held``, whose comparison stays exact.
+    # The unit disbursement is held to the cent (``DISBURSEMENT_SCALE``) and the quantity to four
+    # decimals: the quantity is set beyond the two the grid shows, the disbursement at its finest.
+    risk = risks.declared_costed("200.00", probability="0.3333")
+    tree = project.tree
+    with project.stage.owner.begin() as connection:
+        connection.execute(
+            update(EstimateLine)
+            .where(EstimateLine.node_id == UUID(risk["provision_node_id"]))
+            .values(quantity=Decimal("1.2345"), unit_disbursement=Decimal("66.67"))
+        )
+    line = tree.node(risk["provision_node_id"])
+    held = line["estimate_line"]
+    assert Decimal(held["quantity"]) != Decimal(held["quantity"]).quantize(CENT)
+    shown = [{"column": column, "header": header} for column, header in SHOWN_LINE]
+    plan = planned(tree, line, "label", [copied(held)], shown_columns=shown)
+    assert (plan["accepted"], reasons(plan)) == (0, [])
+    assert reasons(applied(tree, plan)) == []
+    assert tree.node(risk["provision_node_id"]) == line
