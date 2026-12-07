@@ -238,9 +238,6 @@ from waterfall.core.planning.interface.kept_readings import (
 from waterfall.core.planning.interface.kept_readings import (
     kept_reading as kept_reading,
 )
-
-# ``lines`` (US-1380/L1; US-1490/L3, L4; US-1550/L3): the lines of a task, their place, their
-# writes, where they stand, their counters, the write of an import, for EP-07.
 from waterfall.core.planning.interface.lines import (
     FacetChange as FacetChange,
 )
@@ -289,6 +286,12 @@ from waterfall.core.planning.interface.lines import (
 from waterfall.core.planning.interface.lines import (
     lines_of_structure as lines_of_structure,
 )
+
+# ``lines`` (US-1380/L1; US-1490/L3, L4; US-1550/L3): the lines of a task, their place, their
+# writes, where they stand, their counters, the write of an import, for EP-07.
+from waterfall.core.planning.interface.lines import (
+    lines_of_structures as lines_of_structures,
+)
 from waterfall.core.planning.interface.lines import (
     new_line_node as new_line_node,
 )
@@ -335,9 +338,6 @@ from waterfall.core.planning.interface.lines import (
 
 # ``loading`` (US-1480/L2; US-1570/L2): the tasks and the lines of the witness, a revision's tree
 # reconciled with them.
-from waterfall.core.planning.interface.loading import (
-    DatesDisagreeing as DatesDisagreeing,
-)
 from waterfall.core.planning.interface.loading import (
     LineNodeLoad as LineNodeLoad,
 )
@@ -419,12 +419,6 @@ from waterfall.core.planning.interface.node_deletion import (
 # ``nodes`` (US-1380/L1; US-1380/L2, L3; US-1480/L2; US-1450/L5): the nodes of a structure.
 from waterfall.core.planning.interface.nodes import (
     CreationJudged as CreationJudged,
-)
-from waterfall.core.planning.interface.nodes import (
-    Dependencies as Dependencies,
-)
-from waterfall.core.planning.interface.nodes import (
-    DependencyRow as DependencyRow,
 )
 from waterfall.core.planning.interface.nodes import (
     Ground as Ground,
@@ -554,8 +548,6 @@ from waterfall.core.planning.interface.paste_shown import (
 from waterfall.core.planning.interface.paste_shown import (
     ShownColumn as ShownColumn,
 )
-
-# ``physical_progress`` (US-1660/L3; US-1680): the physical progress of the summary tasks.
 from waterfall.core.planning.interface.physical_progress import (
     PhysicalShare as PhysicalShare,
 )
@@ -567,6 +559,11 @@ from waterfall.core.planning.interface.physical_progress import (
 )
 from waterfall.core.planning.interface.physical_progress import (
     earnable_amounts as earnable_amounts,
+)
+
+# ``physical_progress`` (US-1660/L3; US-1680): the physical progress of the summary tasks.
+from waterfall.core.planning.interface.physical_progress import (
+    physical_progress_of as physical_progress_of,
 )
 from waterfall.core.planning.interface.physical_progress import (
     register_physical_progress as register_physical_progress,
@@ -660,9 +657,6 @@ from waterfall.core.planning.interface.rebased import (
 
 # ``rebasing`` (US-3050/L3): the part of the planning in the update of a differential, its end,
 # what a structure designates, and where the lines stand for the estimate's.
-from waterfall.core.planning.interface.rebasing import (
-    Gap as Gap,
-)
 from waterfall.core.planning.interface.rebasing import (
     LinesPlaced as LinesPlaced,
 )
