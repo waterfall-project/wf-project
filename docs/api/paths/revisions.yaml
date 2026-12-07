@@ -1701,6 +1701,8 @@
       Its start and finish are entered by their date alone, as on modification: the server
       completes their hours on the calendar of the task, and the response returns them
       completed (`WorkInstantWrite`, `created_manual`; #1769).
+      The siblings it pushes down a rank (`after_node_id`) are returned after it in `nodes`
+      (`NodesWritten`, US-3910).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -1713,8 +1715,8 @@
     responses:
       '201':
         description: >-
-          Node created, with its ancestors recomputed and the totals of the structure
-          (`NodesWritten`).
+          Node created, with the siblings it pushed down a rank, its ancestors recomputed and
+          the totals of the structure (`NodesWritten`).
         content:
           application/json:
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
@@ -2687,6 +2689,8 @@
       nothing is written. A selection is judged on the structure that the move would leave,
       all its nodes moved, and the refusal names the first node concerned in the plan order of
       the structure read; the order of `node_ids` governs only the placement (`NodeMove`).
+      The siblings whose rank the move changes are returned in `nodes` with the nodes moved
+      (`nodes_reordered`, US-3910).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -2701,7 +2705,8 @@
     responses:
       '200':
         description: >-
-          Nodes moved; their former and new ancestors recomputed, and the totals
+          Nodes moved, with the siblings whose rank the move changed (`nodes_reordered`);
+          their former and new ancestors recomputed, and the totals
           (`NodesWritten`). An indent is a move under the task above, at its
           level (`nodes_indented`).
         content:
@@ -2710,6 +2715,7 @@
             examples:
               moved: { $ref: ../../../fixtures/api/nodes_moved.json }
               indented: { $ref: ../../../fixtures/api/nodes_indented.json }
+              reordered: { $ref: ../../../fixtures/api/nodes_reordered.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }

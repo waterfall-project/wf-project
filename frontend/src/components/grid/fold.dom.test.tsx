@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
-import { FOLD_STORAGE_PREFIX, foldShortcut } from "./fold";
+import { FOLD_STORAGE_PREFIX, foldShortcut, useGridFold } from "./fold";
 import type { NodeFilters, NodeList, NodeSortColumn } from "./nodes";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
@@ -408,6 +408,29 @@ describe("the tree of the grid of the planning", () => {
     expect(labels()).toEqual([INSTALLATION, CONTROL_ROOM, ASSEMBLY, COMMISSIONING]);
   });
 
+  it("applies a search without looping when a branch is folded outside its result, the rows of the result shown — Une recherche dans une grille dont une branche est repliée hors du résultat s'applique. [WF-IHM-0040-A] [US-3940]", async () => {
+    const { rerender } = render(planning());
+    await userEvent.click(within(cellOf(CONTROL_ROOM, "label")).getByRole("button"));
+    await userEvent.click(within(cellOf(CONTROL_ROOM, "label")).getByRole("button"));
+    expect(labels()).toContain(OCCURRED);
+    // The occurrence is folded: the answer of the search holds none of its subtree.
+    await userEvent.click(within(cellOf(OCCURRED, "label")).getByRole("button"));
+    expect(labels()).not.toContain(REMINDER);
+    const searched: NodeList = {
+      ...nested,
+      items: nested.items.filter((node) =>
+        [INSTALLATION, CONTROL_ROOM, WIRING].includes(node.task?.label ?? ""),
+      ),
+    };
+    rerender(
+      planning(searched, {
+        query: { sort: undefined, search: "Câblage", size: undefined },
+        filters: { kinds: ["task"], search: "Câblage" },
+      }),
+    );
+    expect(labels()).toEqual([INSTALLATION, CONTROL_ROOM, WIRING]);
+  });
+
   it("keeps its folds for the session, by revision and by grid, sending nothing to the server", async () => {
     const { unmount } = render(planning());
     await userEvent.click(within(cellOf(OCCURRED, "label")).getByRole("button"));
@@ -766,5 +789,48 @@ describe("the keys of the folding", () => {
     expect(
       foldShortcut(keyOf({ key: "-", code: "Digit6", altGraph: true }), undefined),
     ).toBeUndefined();
+  });
+});
+
+describe("the fold the cursor reads while it renders", () => {
+  const ROWS = [
+    { id: "a", parent: null },
+    { id: "b", parent: "a" },
+    { id: "c", parent: "b" },
+  ];
+  const tree = {
+    parent: (row: (typeof ROWS)[number]) => row.parent,
+    level: () => 1,
+    nature: () => null,
+  };
+  const rowKey = (row: (typeof ROWS)[number]) => row.id;
+
+  it("keeps the identity of the rows shown, of the folds and of the runs while nothing changes, a narrowing not yet unfolded for included — Un rendu sans changement ne rappelle pas setSeen. [WF-IHM-0040-A] [US-3940]", () => {
+    window.sessionStorage.setItem(
+      `${FOLD_STORAGE_PREFIX}grid:`,
+      JSON.stringify({
+        collapsed: ["b"],
+        revealed: "",
+        differences: { on: false, opened: [] },
+      }),
+    );
+    // The answer of a search that leaves the subtree of « b » out: the fold of « b » stays.
+    const answer = ROWS.slice(0, 2);
+    const { result, rerender } = renderHook(() =>
+      useGridFold({
+        tree,
+        rowKey,
+        rows: answer,
+        grid: "grid",
+        scope: undefined,
+        narrowing: { search: "a" },
+      }),
+    );
+    const first = result.current;
+    expect(first.shown.map(rowKey)).toEqual(["a", "b"]);
+    rerender();
+    expect(result.current.shown).toBe(first.shown);
+    expect(result.current.collapsed).toBe(first.collapsed);
+    expect(result.current.runs).toBe(first.runs);
   });
 });

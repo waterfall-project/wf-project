@@ -75,6 +75,7 @@ pose d'une version.
 ### B1 — Une liaison DD ou DF qui part d'une récapitulative fausse les marges et le chemin critique (BPL-01)
 
 - **Issue** : #3335, `[EP-06]`, sous le lot d'origine US-1390/L1 (#2329) — décision : à trancher.
+  **Clos**, relevé le 2026-12-05 : #3335 fermée.
 - **Où** : `backend/src/waterfall/core/planning/scheduling/engine.py:275-288` et `:301-331`.
 - **Quoi** : en passe avant, la liaison compte depuis le début agrégé de la récapitulative ; en
   passe arrière, elle borne le début de **chaque** feuille. Juste pour une liaison qui part de la
@@ -92,6 +93,7 @@ pose d'une version.
 ### B2 — Une feuille démarrée qui reçoit une sous-tâche perd son état et devient supprimable (BPL-02)
 
 - **Issue** : #3336, `[EP-06]`, sous le lot d'origine US-1380/L2 (#2335) — décision : à trancher.
+  **Clos**, relevé le 2026-12-05 : #3336 fermée.
 - **Où** : `core/planning/interface/nodes.py:368-380` (`_judge_parent`), `core/planning/views.py:162-204`
   (`_derived`, `state_of`), `shaping.py:60-74`, garde de `deleteNode` à `nodes.py:827`.
 - **Quoi** : `createNode` et `moveNodes` acceptent comme parent une feuille démarrée ou terminée.
@@ -109,6 +111,7 @@ pose d'une version.
 ### B3 — À la réimportation MS Project, une tâche ajoutée peut prendre l'identité d'une tâche existante (BEX-01)
 
 - **Issue** : #3337, `[EP-06]`, sous le lot d'origine US-1430/L3 (#2342) — décision : à trancher.
+  **Clos**, relevé le 2026-12-05 : #3337 fermée.
 - **Où** : `core/planning/importing.py:260-280` (`_matched`).
 - **Quoi** : une seule passe dans l'ordre du fichier, « par la lignée, sinon par l'`UID` ». Une
   tâche ajoutée dans MS Project (sans lignée) dont l'`UID` égale l'`external_id` gardé d'une tâche
@@ -142,6 +145,7 @@ pose d'une version.
 ### B5 — Un bloc collé dans le planning écrit sur les lignes de devis que la grille ne montre pas (FGR-01)
 
 - **Issue** : #3339, `[EP-06]`, sous le lot d'origine US-1450/L6 (#2577) — décision : à trancher.
+  **Clos**, relevé le 2026-12-05 : #3339 fermée.
 - **Où** : `frontend/src/components/grid/paste.ts:324-354` ; `planning.tsx:90` ;
   `backend/src/waterfall/core/planning/interface/paste.py:735-742`.
 - **Quoi** : le serveur remplit « le nœud à la même distance, dans l'ordre du plan », tâches **et
@@ -159,7 +163,7 @@ pose d'une version.
 
 - **Issue** : #3103 (EP-25, US-2170), **fermée le 2026-11-14** : corrigé sur `epic/EP-25` par US-2170/L2
   (#3331), qui réarme la lecture à chaque réponse et nomme cette même cause. Le défaut reste dans
-  `main` jusqu'à la fusion d'EP-25 ; aucune issue nouvelle.
+  `main` jusqu'à la fusion d'EP-25 ; aucune issue nouvelle. **Clos**, relevé le 2026-12-05.
 - **Où** : `frontend/src/components/tasks/tracking.ts:290` ; `task-entry.tsx:291-314`.
 - **Quoi** : le minuteur n'est réarmé que par l'effet qui dépend de `entry` ; une lecture qui
   trouve la tâche inchangée rend l'état tel quel, donc l'effet ne repart pas. Le worker n'écrivant
@@ -605,6 +609,27 @@ Un mineur encore d'actualité n'a pas son issue à lui : il rejoint celle d'un m
 grappe de mineurs du même thème. Les issues ouvertes sont réparties par zone de code dans les EPIC
 de correction EP-29 et EP-32 à EP-40 (`docs/roadmap/README-fr.md`, « Ordre des EPIC »). Les lieux
 que les rapports citent valent pour le commit relu, `29785cc` ; chaque issue donne le lieu du jour.
+
+## 15. Suites au 2026-12-05
+
+L'état des issues citées a été relevé sur GitHub le 2026-12-05, sans relecture du code. Dans les 23
+rapports, la ligne **Issue** ou **Suite** d'un constat dont toutes les issues sont fermées porte
+désormais « **Clos**, relevé le 2026-12-05 » ; une issue écrite « (ouverte) » et fermée depuis y est
+corrigée. Le relevé porte sur les 280 constats qui ont un titre dans les rapports.
+
+| État au 2026-12-05 | Bloquants | Majeurs | Mineurs | Total |
+|---|---|---|---|---|
+| Clos : toutes ses issues sont fermées | 7 | 45 | 92 | 144 |
+| Ouvert : une issue au moins reste ouverte | 1 | 18 | 82 | 101 |
+| Sans issue : corrigé depuis la revue | 0 | 2 | 10 | 12 |
+| Sans issue : abandonné, par décision de l'auteur | 0 | 0 | 22 | 22 |
+| Sans issue : sans objet depuis la revue | 0 | 0 | 1 | 1 |
+
+Parmi les clos, onze le sont par l'une de neuf issues fermées sans suite (#3364, #3367, #3371,
+#3373, #3385, #3387, #3389, #3393, #4462), et trois majeurs sans issue propre le sont par les issues
+d'EP-13 qui les portaient (#4065, #4077, #3725). Les 101 constats ouverts tiennent dans 45 issues : 15 d'EP-39,
+9 d'EP-35, 9 d'EP-36, 8 d'EP-38, 3 d'EP-40 et 1 d'EP-31. Le seul bloquant ouvert est BCH-01 (#3338,
+EP-35) ; SPA-04, SPA-10 et SPB-02 gardent une issue ouverte à côté d'une issue fermée.
 
 ## Annexe — les 23 rapports détaillés
 

@@ -890,3 +890,85 @@ test("inserts three lines in a row by « Insérer, puis une autre » in the rema
     await calls.dispose();
   }
 });
+
+/**
+ * The figures a card says, the date they were computed at left out: each reading of the service
+ * dates them anew, whatever they are.
+ */
+async function figures(card: Locator): Promise<string> {
+  const said = await card.innerText();
+  return said
+    .split("\n")
+    .filter((line) => !line.startsWith("Calculé le"))
+    .join("\n");
+}
+
+test("follows a line re-estimated in the cards of the remaining to commit, its total, its margin and the margin of its sub-project, once the write answered, without the page read anew nor the cursor moved, on a project the run creates @shared [US-3920]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  // FCO-01 (#4437): the cards are rendered anew by a server action once the writes of the grid
+  // answered (decision 7 of EP-34), never by the page read anew. The fake back keeps nothing.
+  test.skip(!inService, "the fake back keeps nothing: `cards-reading.dom.test.tsx` proves it");
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { revision, grid } = await openOwnRemaining(page, browser, calls, manager, "Reste suivi");
+    const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
+    const balances = page.getByRole("region", {
+      name: "Reste à engager par sous-projet, et marge sur le budget",
+    });
+    await expect(indicators).toContainText("Marge sur le budget de référence", {
+      timeout: WORKING,
+    });
+    const before = { total: await figures(indicators), balances: await figures(balances) };
+    // The page read anew asks its address of the server of Next by a GET flagged `rsc`; the server
+    // action that renders the cards is a POST. A document loaded again loses the mark it was given.
+    const readAnew: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "GET" && request.headers().rsc !== undefined) {
+        readAnew.push(request.url());
+      }
+    });
+    await page.evaluate(() => {
+      document.documentElement.dataset.kept = "yes";
+    });
+    // The only line of « Mise en service », 10 hours, re-estimated to 20: twice its remaining.
+    const at = await columnsOf(grid, { hours: /^Charge \(h\)$/ });
+    await grid
+      .getByRole("row", { name: /Mise en service/ })
+      .nth(1)
+      .getByRole("gridcell")
+      .nth(at.hours)
+      .click();
+    await page.keyboard.press("F2");
+    await page.getByRole("textbox", { name: "Charge (h)" }).fill("20");
+    await page.keyboard.press("Enter");
+    // Where the cursor went as the entry was validated: it stays there.
+    await page.evaluate(() => {
+      document.activeElement?.setAttribute("data-cursor", "");
+    });
+    await expect.poll(() => figures(indicators), { timeout: WORKING }).not.toBe(before.total);
+    await expect(indicators).toContainText(/Marge sur le budget de référence\s*-/);
+    await expect.poll(() => figures(balances)).not.toBe(before.balances);
+    await expect(balances).toContainText(/marge -/);
+    await expect(page.locator("[data-cursor]")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.dataset.kept)).toBe("yes");
+    expect(readAnew.filter((url) => url.includes(`${revision}/remaining`))).toEqual([]);
+    // The cards are those the service gives now: the screen opened anew shows the same figures,
+    // the signal of the sub-project included.
+    const after = {
+      total: await figures(indicators),
+      balances: await figures(balances),
+      signals: await balances.getByRole("img").count(),
+    };
+    await openHydrated(page, `${revision}/remaining?progress=not_started%2Cstarted`);
+    await expect.poll(() => figures(indicators), { timeout: WORKING }).toBe(after.total);
+    expect(await figures(balances)).toBe(after.balances);
+    await expect(balances.getByRole("img")).toHaveCount(after.signals);
+  } finally {
+    await calls.dispose();
+  }
+});

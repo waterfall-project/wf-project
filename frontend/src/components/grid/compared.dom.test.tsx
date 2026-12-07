@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -99,6 +99,17 @@ async function offered(): Promise<string[]> {
   return names;
 }
 
+/** The tooltip of the base, among those a cell opens: the mark Σ of a computed cell has its own. */
+async function baseTip(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const tip = screen.getAllByRole("tooltip").find((each) => /Base\s*:/.test(each.textContent));
+    if (tip === undefined) {
+      throw new Error("no tooltip of the base");
+    }
+    return tip;
+  });
+}
+
 /** The row of a node, by the label it shows. */
 function rowOf(label: string): HTMLElement {
   const cell = [...document.querySelectorAll<HTMLElement>('[data-column="label"]')].find(
@@ -160,6 +171,45 @@ describe("the grid of the planning on a comparison", () => {
           .some((tip) => /Base\s*:\s*15\/04\/2026/.test(tip.textContent)),
       ).toBe(true);
     });
+    act(() => {
+      finish.blur();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+  });
+
+  it("keeps the tooltip of the base open through the scroll of the grid, and closes it at Escape or when the focus leaves [WF-IHM-0150-A] [US-3940]", async () => {
+    render(planningGrid(true));
+    const finish = cellOf(DESIGN, "finish");
+    act(() => {
+      finish.focus();
+    });
+    // The mark Σ of a computed cell opens its own tooltip on the same focus: the base is the other.
+    expect(await baseTip()).toHaveTextContent("Base : 15/04/2026");
+    // The scroll that brought the cell into view, as the browser tells it: on the grid.
+    act(() => {
+      fireEvent.scroll(screen.getByRole("treegrid").parentElement ?? document.body);
+      fireEvent.scroll(window);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(await baseTip()).toHaveTextContent("Base : 15/04/2026");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(
+        screen.queryAllByRole("tooltip").filter((each) => /Base\s*:/.test(each.textContent)),
+      ).toEqual([]);
+    });
+    // Left and reached again, it opens again, and the focus leaving closes it.
+    act(() => {
+      finish.blur();
+    });
+    act(() => {
+      finish.focus();
+    });
+    expect(await baseTip()).toBeInTheDocument();
     act(() => {
       finish.blur();
     });

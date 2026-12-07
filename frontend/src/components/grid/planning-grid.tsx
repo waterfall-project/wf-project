@@ -567,9 +567,8 @@ export function PlanningGrid({
               creation: timelineCreation,
               entries: (node) => node.task?.tracking ?? [],
             },
-            written: (written) => nodesWritten(written, PLANNING_FIELDS, whole),
           },
-    [timelines, timelineCreation, structure.project_id, whole],
+    [timelines, timelineCreation, structure.project_id],
   );
   const gestures = useStructureGestures<PlanningNode>(
     editable === true
@@ -585,6 +584,7 @@ export function PlanningGrid({
         }
       : undefined,
     account,
+    (written) => nodesWritten(written, PLANNING_FIELDS, whole),
     choices,
   );
   // The zoom of the Gantt in the menu of a cell too, after the gestures, as its buttons in the

@@ -292,7 +292,10 @@
       "notADate": "This is not a date: enter it as {example}.",
       "notPredecessors": "These are not predecessors: enter row numbers, each with its link type and its lag if any, separated by semicolons, as “3FS+2 d ; 5SS”.",
       "unknownRow": "No task of the structure has one of these numbers.",
-      "unresolvedRow": "One of these numbers could not be checked: validate again in a moment."
+      "unresolvedRow": "One of these numbers could not be checked: validate again in a moment.",
+      "rowGone": "The row disappeared while the grid was read anew.",
+      "gridClosed": "The grid was closed during the reading.",
+      "abandoned": "Entry abandoned in “{label}”: “{text}” was not kept, the cell goes back to its value."
     },
     "resize": "Width of the column {column}",
     "details": {

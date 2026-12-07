@@ -5,13 +5,11 @@
  * undone (`undoLastChange`) and the last undo redone (`redoLastUndo`). The history is the server's,
  * kept by revision, by account and by session of sign-in (WF-ARC-0070): the browser keeps no stack,
  * it asks the server of Next, which calls the API (§4.3.1), and gets back the outcome the one
- * decoder makes of its answer (`src/api/problem.ts`). A change undone or redone reads the page
- * anew: the rows the server returned to their state, those it created or deleted, are the server's
- * again.
+ * decoder makes of its answer (`src/api/problem.ts`). The page is read anew by the grid once it
+ * has the answer (`undo-run.ts`), not by the action: the grid stays busy until the tree read anew
+ * is shown, which the end of the action does not tell (US-3910).
  */
 "use server";
-
-import { refresh } from "next/cache";
 
 import type { components } from "@/api/generated/schema";
 import { decode, type Outcome } from "@/api/problem";
@@ -23,14 +21,6 @@ import { serverClient } from "@/api/server";
  */
 type UndoResult = components["schemas"]["UndoResult"];
 
-/** Read the page anew once the API has answered a change undone or redone. */
-function readAnew(outcome: Outcome<UndoResult>): Outcome<UndoResult> {
-  if (outcome.kind === "done") {
-    refresh();
-  }
-  return outcome;
-}
-
 /**
  * Undo the last change of the caller on a revision (WF-IHM-0110): the API restores the nodes it
  * wrote, under the rules of the entry, and answers what it wrote with the number of changes that
@@ -41,12 +31,10 @@ export async function undoLastChange(
   projectId: string,
   revisionId: string,
 ): Promise<Outcome<UndoResult>> {
-  return readAnew(
-    await decode(() =>
-      serverClient().POST("/projects/{project_id}/revisions/{revision_id}/undo", {
-        params: { path: { project_id: projectId, revision_id: revisionId } },
-      }),
-    ),
+  return decode(() =>
+    serverClient().POST("/projects/{project_id}/revisions/{revision_id}/undo", {
+      params: { path: { project_id: projectId, revision_id: revisionId } },
+    }),
   );
 }
 
@@ -58,11 +46,9 @@ export async function redoLastUndo(
   projectId: string,
   revisionId: string,
 ): Promise<Outcome<UndoResult>> {
-  return readAnew(
-    await decode(() =>
-      serverClient().POST("/projects/{project_id}/revisions/{revision_id}/redo", {
-        params: { path: { project_id: projectId, revision_id: revisionId } },
-      }),
-    ),
+  return decode(() =>
+    serverClient().POST("/projects/{project_id}/revisions/{revision_id}/redo", {
+      params: { path: { project_id: projectId, revision_id: revisionId } },
+    }),
   );
 }

@@ -661,7 +661,8 @@ def create_line_node(
     the main structure), its place (``NODE_NOT_SIBLING``), then its facet, by the hooks of its kind,
     which refuse what they do not accept (422); nothing is created then. The structure is redated —
     a line of a role changes the calendar of its task (WF-PLA-0010) — and the lines of its task
-    priced again.
+    priced again. The lines it moves down are given with it, at the version that advanced theirs
+    (US-3910).
     """
     node_id = new_id()
     with writing(session, place, writer, ("node_create", (node_id,))) as write:
@@ -673,7 +674,7 @@ def create_line_node(
         parent = judged.parent_id
         redated = write.redate((parent, tree.tasks[parent].label), None, (parent,))
         write.after(judged.touched)
-        return redated.written((node_id,))
+        return redated.written(judged.touched)
 
 
 def write_facet(

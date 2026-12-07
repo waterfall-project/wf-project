@@ -222,7 +222,7 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
 // 19.2 to 36.3 s, where `test.slow` gives ninety: the margin holds with the address now waited for
 // under `LOADED`. The bounds of one path added (`LOADED` for the address, `WORKING` for that of the
 // remaining, `LOADED` for each grid) exceed ninety seconds, but no passage came near them together.
-test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A]", async ({
+test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A] [US-3940]", async ({
   page,
 }) => {
   // The estimate of PRJ-001 read twice, compared then not, and walked at the keyboard.
@@ -245,13 +245,9 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
   const differing = marked.getByRole("gridcell").filter({ hasText: "Δ" }).first();
   await expect(differing).toContainText(/Base\s*:/);
   await reachByKeyboard(page, marked.getByRole("gridcell").nth(at.label), differing);
-  // The cell says the value of its base to a reader of the screen at once. The scroll that brought
-  // the cell into view closes the tooltip that has just opened (Radix closes it on any scroll of
-  // the cell's ancestors, #3901): it opens again when the cell is reached again, the arrows left
-  // and right.
+  // The cell says the value of its base to a reader of the screen at once, and the tooltip opened
+  // by the focus stays open through the scroll that brought the cell into view (#3901).
   await expect(differing).toContainText(/Base\s*:/);
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowRight");
   await expect(differing).toBeFocused();
   // The cell may carry a mark whose tooltip opens too (« Calculé »): the base is read by its text.
   await expect(page.getByRole("tooltip").filter({ hasText: /^Base\s*:/ })).toBeVisible();
