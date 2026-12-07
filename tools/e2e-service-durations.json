@@ -71,6 +71,7 @@
   "[shared] › indicators.spec.ts": 19.7,
   "[shared] › keyboard.spec.ts": 17.2,
   "[shared] › navigation.spec.ts": 12.5,
+  "[shared] › paste-copied-service.spec.ts": 20.0,
   "[shared] › paste.spec.ts": 22.7,
   "[shared] › planning-service.spec.ts": 21.7,
   "[shared] › planning.spec.ts": 25.5,
