@@ -100,6 +100,17 @@ async function offered(): Promise<string[]> {
 }
 
 /** The row of a node, by the label it shows. */
+/** The tooltip of the base, among those the cell opens: the mark Σ of a computed cell has its own. */
+async function baseTip(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const tip = screen.getAllByRole("tooltip").find((each) => /Base\s*:/.test(each.textContent));
+    if (tip === undefined) {
+      throw new Error("no tooltip of the base");
+    }
+    return tip;
+  });
+}
+
 function rowOf(label: string): HTMLElement {
   const cell = [...document.querySelectorAll<HTMLElement>('[data-column="label"]')].find(
     (candidate) => candidate.textContent.includes(label),
@@ -174,7 +185,8 @@ describe("the grid of the planning on a comparison", () => {
     act(() => {
       finish.focus();
     });
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
+    // The mark Σ of a computed cell opens its own tooltip on the same focus: the base is the other.
+    expect(await baseTip()).toHaveTextContent("Base : 15/04/2026");
     // The scroll that brought the cell into view, as the browser tells it: on the grid.
     act(() => {
       fireEvent.scroll(screen.getByRole("treegrid").parentElement ?? document.body);
@@ -183,10 +195,12 @@ describe("the grid of the planning on a comparison", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Base : 15/04/2026");
+    expect(await baseTip()).toHaveTextContent("Base : 15/04/2026");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => {
-      expect(screen.queryByRole("tooltip")).toBeNull();
+      expect(
+        screen.queryAllByRole("tooltip").filter((each) => /Base\s*:/.test(each.textContent)),
+      ).toEqual([]);
     });
     // Left and reached again, it opens again, and the focus leaving closes it.
     act(() => {
@@ -195,7 +209,7 @@ describe("the grid of the planning on a comparison", () => {
     act(() => {
       finish.focus();
     });
-    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
+    expect(await baseTip()).toBeInTheDocument();
     act(() => {
       finish.blur();
     });
