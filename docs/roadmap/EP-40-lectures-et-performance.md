@@ -166,6 +166,12 @@ Reporté d'EP-30 le 2026-12-07 (décision de l'auteur), relevé par US-3150/L2 #
   écart nommé. Un projet de mille tâches à vingt risques, préparé par les interfaces, et les
   quatre mesures
 
+Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté depuis le
+2026-12-03 sans EPIC receveur :
+
+- #5626 — outil : trois mineurs des étapes de `make measure` (`e2e/measure/steps.ts`,
+  `scroll.ts`), avec les finitions des outils de mesure.
+
 ## Conception
 
 À écrire au cadrage.
