@@ -9,7 +9,9 @@ opening of a revision (US-2240, #3102). The budgeted amount of each comes from t
 lineage in the reference revision, joined in the same statement: the lineages are the planning's,
 which its interface gives as subqueries (``line_lineages``). A provision
 line takes so the provision its risk carried in the reference, which the merge that marked the
-reference gave the line there (``merged``; #4274).
+reference gave the line there (``merged``; #4274). A copy from a revision of another year of
+reference also projects the unit disbursement of the lines but labour and provision, by the
+inflation of the project (``_project_disbursements``; US-4060).
 """
 
 from decimal import Decimal
@@ -19,6 +21,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     Uuid,
+    bindparam,
     column,
     func,
     insert,
@@ -26,8 +29,8 @@ from sqlalchemy import (
     null,
     select,
     update,
-    values,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 
 from waterfall.core.cost_settings.interface import categories_of_kind
 from waterfall.core.estimate.entries import DISBURSEMENT_DIGITS, PROVISION, AmountOverflowError
@@ -132,10 +135,17 @@ def _project_disbursements(copy: RevisionCopy, copied: TableValuedAlias) -> None
             moved[before] = after
     if not moved:
         return
-    kept = Numeric(DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE)
-    projected = values(
-        column("before", kept), column("after", kept), name="projected_disbursement"
-    ).data(sorted(moved.items()))
+    # Two array parameters, unnested side by side, whatever the number of disbursements: a
+    # ``VALUES`` sent two parameters by disbursement, past the 65 535 of PostgreSQL. Not by
+    # batches either: the after of one is the before of another, a line projected twice.
+    number = Numeric(DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE)
+    kept = ARRAY(number)
+    before, after = (list(each) for each in zip(*sorted(moved.items()), strict=True))
+    projected = (
+        func.unnest(bindparam(None, before, type_=kept), bindparam(None, after, type_=kept))
+        .table_valued(column("before", number), column("after", number))
+        .render_derived(name="projected_disbursement")
+    )
     session.execute(
         update(EstimateLine)
         .where(*criteria, EstimateLine.unit_disbursement == projected.c.before)

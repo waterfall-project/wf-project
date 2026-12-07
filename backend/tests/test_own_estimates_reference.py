@@ -33,9 +33,13 @@ from risk_own_estimate_support import (
     state,
 )
 from risks_support import Costed, costed, recomposed_all
-from sqlalchemy import select
+from sqlalchemy import event, select
+from sqlalchemy.orm import Session
 
 from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.estimate.keeping import reprice_revision
+from waterfall.core.estimate.tables import EstimateLine
+from waterfall.core.planning.tables import Node
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -602,3 +606,83 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
     assert accepted.status_code == 200, accepted.text
     current = risk.risks.risk(risk.risk, revision["revision_id"])
     assert (current["severity"], current["provision_amount"]) == ("750.00", "225.00")
+
+
+def lines_of(project: Costed, structure_id: UUID) -> dict[str, tuple[Decimal, Decimal]]:
+    """Read the disbursement and the re-estimated amount of each line of a structure, by label."""
+    with project.stage.owner.connect() as connection:
+        rows = connection.execute(
+            select(
+                EstimateLine.label, EstimateLine.unit_disbursement, EstimateLine.reestimated_amount
+            )
+            .join(
+                Node,
+                (Node.project_id == EstimateLine.project_id) & (Node.id == EstimateLine.node_id),
+            )
+            .where(Node.structure_id == structure_id)
+        ).all()
+    return {row.label: (row.unit_disbursement, row.reestimated_amount) for row in rows}
+
+
+@pytest.mark.requirement("WF-REV-0060-A")
+@pytest.mark.requirement("WF-REV-0080-A")
+def test_the_recomposition_of_a_pruned_own_estimate_projects_its_disbursements_a_year_on(
+    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # US-4060: the own estimate pruned at the marking is recomposed, in the revision of the year
+    # after, from the revision marked; that copy, out of a revision (not within one), projects the
+    # disbursements a year at 3 %: the line entered at 200 reads 206.00, and so does its base.
+    set_inflation(api, project, "0.03")
+    risk = declared(api, project, "Renfort")
+    task = risk.own.made("Renfort")
+    Lines(risk.own).made(task, **material_of(project, "200.00"), label="Location")
+    assert figures(risk) == ("200.00", "60.00")
+    mark(project.stage, {"revision_id": str(project.revision_id)})
+    later = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
+    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: later)
+    base = f"{PROJECTS}/{project.project_id}/revisions"
+    opened = api.post(base, headers=project.stage.manager.headers, json={})
+    assert opened.status_code == 201, opened.text
+    revision = opened.json()["revision_id"]
+    sent: list[str] = []
+
+    def heard(*arguments: Any) -> None:
+        if "projected_disbursement" in arguments[2]:
+            sent.append(arguments[2])
+
+    engine = project.stage.database.engine
+    event.listen(engine, "before_cursor_execute", heard)
+    try:
+        recomposed_all(api, project, revision)
+    finally:
+        event.remove(engine, "before_cursor_execute", heard)
+    # The disbursements distinct travel as two arrays, unnested: two parameters by disbursement
+    # would meet the 65 535 of PostgreSQL past 32 767 of them.
+    assert sent
+    assert all("unnest(" in each and "VALUES" not in each for each in sent)
+    with project.stage.owner.connect() as connection:
+        own = connection.execute(
+            select(CostStructure.id).where(
+                CostStructure.revision_id == UUID(revision), CostStructure.kind == "risk"
+            )
+        ).scalar_one()
+    base_lines = lines_of(project, base_of(project, str(own)))
+    held = {"own": lines_of(project, own), "base": base_lines}
+    # The line entered at 200, in the own estimate, and the lines its base copies of the main
+    # structure (600, 400), each projected a year at 3 %, rounded to the cent.
+    assert held["own"]["Location"] == (Decimal("206.00"), Decimal("206.00"))
+    assert held["base"] == {
+        "Plans": (Decimal("618.00"), Decimal("618.00")),
+        "Fabrication": (Decimal("412.00"), Decimal("412.00")),
+    }
+    # Its severity and its provision follow the line projected; priced again, nothing moves.
+    assert (risk.risks.risk(risk.risk, revision)["severity"]) == "206.00"
+    assert risk.risks.risk(risk.risk, revision)["provision_amount"] == "61.80"
+    with project.stage.owner.begin() as connection:
+        session = Session(bind=connection)
+        reprice_revision(session, (project.project_id, UUID(revision)), later)
+        session.flush()
+    again = {"own": lines_of(project, own), "base": lines_of(project, base_of(project, str(own)))}
+    assert again == held
+    current = risk.risks.risk(risk.risk, revision)
+    assert (current["severity"], current["provision_amount"]) == ("206.00", "61.80")
