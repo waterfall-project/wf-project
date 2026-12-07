@@ -206,7 +206,7 @@ def test_a_line_drawn_is_priced_exactly_and_paid_by_its_nature(items: list[Node]
         if len(years) == 1:
             assert line["reestimated_amount"] == mockstructure.money(low)
         if line["hours"] is None:
-            unit = offered[GENERATED + int(node["node_id"].removeprefix(PREFIX + "0001"))]
+            unit = offered[GENERATED + node["row_number"]]
             expected = Decimal(line["quantity"]) * Decimal(line["unit_disbursement"])
             offered_amount = Decimal(line["quantity"]) * unit
             # The other lines are paid a month after their work, labour as it is worked; their
@@ -265,7 +265,7 @@ def test_a_drawn_labour_line_keeps_the_budget_the_offer_fixed_at_the_rates_of_20
         if len(years) == 1:
             assert Decimal(line["budgeted_amount"]) == projection(budgeted, years[0])
         assert Decimal(line["budgeted_amount"]) > Decimal(line["reestimated_amount"])
-        assert offered[GENERATED + int(node["node_id"].removeprefix(PREFIX + "0001"))] == budgeted
+        assert offered[GENERATED + node["row_number"]] == budgeted
     # Ten hours at 78.50, 785.00 of 2025, carried to 2026: 808.55.
     assert mockstructure.offer_budget(Decimal(10), mockwitness.ELECTRICAL_ENGINEERING) == Decimal(
         "808.55"
