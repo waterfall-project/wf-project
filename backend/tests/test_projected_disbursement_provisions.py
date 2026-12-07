@@ -199,6 +199,23 @@ def state(session: Session, revision_id: UUID) -> dict[object, tuple[Any, ...]]:
     }
 
 
+def recorded(session: Session, risk: dict[str, Any], revision_id: UUID) -> tuple[Any, Any]:
+    """Read the severity the revision records of the risk, and the amount of its provision line."""
+    row = session.execute(
+        select(RiskEvaluation.severity, EstimateLine.reestimated_amount)
+        .join(
+            EstimateLine,
+            (EstimateLine.project_id == RiskEvaluation.project_id)
+            & (EstimateLine.node_id == RiskEvaluation.provision_node_id),
+        )
+        .where(
+            RiskEvaluation.risk_id == UUID(risk["risk_id"]),
+            RiskEvaluation.revision_id == revision_id,
+        )
+    ).one()
+    return row.severity, row.reestimated_amount
+
+
 def opened_as_priced(
     stage: Scene, risk: dict[str, Any], revision_id: UUID, expected: tuple[Decimal, Decimal]
 ) -> None:
@@ -211,18 +228,7 @@ def opened_as_priced(
     project_id = UUID(stage.project["project_id"])
     with Session(stage.owner) as session:
         session.begin()
-        evaluation = session.execute(
-            select(RiskEvaluation.severity, EstimateLine.reestimated_amount)
-            .join(
-                EstimateLine,
-                (EstimateLine.project_id == RiskEvaluation.project_id)
-                & (EstimateLine.node_id == RiskEvaluation.provision_node_id),
-            )
-            .where(
-                RiskEvaluation.risk_id == UUID(risk["risk_id"]),
-                RiskEvaluation.revision_id == revision_id,
-            )
-        ).one()
+        evaluation = recorded(session, risk, revision_id)
         before = state(session, revision_id)
         reprice_revision(session, (project_id, revision_id), LATER)
         session.flush()
@@ -382,6 +388,10 @@ def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
     assert task["status"] == "succeeded", task
     created = UUID(project_of(api, project)["reference_revision_id"])
     assert created == opened_from(stage, project.revision_id)
+    # What the merge recorded in the revision it created, marked at once, hence not priced again
+    # (a marked revision is never written): its severity and its provision line, read as they are.
+    with stage.database.transaction() as session:
+        assert recorded(session, risk, created) == PROJECTED
     # Marked, it is priced no more: the revision that copies it, the same year, is.
     monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
     answer = api.post(
@@ -425,3 +435,22 @@ def test_a_pruned_own_estimate_opened_the_next_year_keeps_its_provision_priced_a
         ).all()
     assert pruned == [project.revision_id]
     opened_as_priced(stage, risk, opened, (Decimal("200.00"), Decimal("60.00")))
+    # Its line of 200 is projected, 206.00, though its severity and its provision stay as they were.
+    with stage.database.transaction() as session:
+        projected = session.scalars(
+            select(EstimateLine.unit_disbursement)
+            .join(
+                Node,
+                (Node.project_id == EstimateLine.project_id) & (Node.id == EstimateLine.node_id),
+            )
+            .where(
+                Node.revision_id == opened,
+                Node.structure_id.in_(
+                    select(CostStructure.id).where(
+                        CostStructure.revision_id == opened, CostStructure.kind == "risk"
+                    )
+                ),
+            )
+            .where(EstimateLine.label == "Location")
+        ).all()
+    assert projected == [Decimal("206.00")]
