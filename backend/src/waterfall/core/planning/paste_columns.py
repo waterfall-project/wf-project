@@ -7,7 +7,7 @@ Private to the planning: the paste judges a block against the columns of the nod
 
 from typing import TYPE_CHECKING
 
-from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE
+from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE, REMAINING_WRITE
 from waterfall.core.planning.interface.paste_shown import LINE_COMPUTED, TASK_COMPUTED
 from waterfall.core.planning.tree import LINE, TASK
 from waterfall.platform.errors import ForbiddenError
@@ -16,6 +16,19 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from waterfall.core.history.interface import NodeColumn
+
+# The grid of the remaining to commit (``PasteGrid``), whose quantities are the re-estimated ones.
+REMAINING = "remaining"
+# The figures of a line at the previous remaining to commit: the grid of the remaining to commit
+# shows them, computed, kept by the review, never entered (WF-RAE-0040; US-4010).
+PREVIOUS_COLUMNS: frozenset[str] = frozenset(
+    {
+        "previous_quantity",
+        "previous_hours",
+        "previous_unit_disbursement",
+        "previous_reestimated_amount",
+    }
+)
 
 # The columns of the facet task, in the order of ``NodeColumn``: the others are the estimate line's.
 TASK_COLUMNS: tuple[NodeColumn, ...] = (
@@ -67,6 +80,17 @@ COMPUTED_COLUMNS: frozenset[str] = TASK_COMPUTED | LINE_COMPUTED
 def own_columns(columns: set[str], *, is_task: bool) -> set[str]:
     """Give the columns of a task's own among those a row writes: none on a node no task."""
     return columns & set(TASK_COLUMNS) if is_task else set()
+
+
+def refuse_grid(grid: str, permissions: Collection[str]) -> None:
+    """Refuse a paste in the grid of the remaining to commit to whoever may not re-estimate (403).
+
+    The block re-estimates there the lines it falls on, as ``setLineRemaining`` does, and creates
+    lines as its « Insérer une ligne » does: it asks for ``remaining.write``, as the entry of the
+    grid, at its preview and at its confirmation, before anything is judged (US-4010).
+    """
+    if grid == REMAINING and REMAINING_WRITE not in permissions:
+        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": REMAINING_WRITE})
 
 
 def refuse_written(written: set[str], permissions: Collection[str]) -> None:

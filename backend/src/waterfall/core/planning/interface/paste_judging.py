@@ -32,6 +32,7 @@ from waterfall.core.planning.interface.nodes import (
     traced_creation,
 )
 from waterfall.core.planning.interface.paste_shown import PasteRefusal
+from waterfall.core.planning.interface.progress import LINE_NOT_PROVISION
 from waterfall.core.planning.paste_cells import (
     DATES,
     CellFault,
@@ -42,6 +43,7 @@ from waterfall.core.planning.paste_cells import (
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
+    REMAINING,
 )
 from waterfall.core.planning.paste_writing import (
     PastedRow,
@@ -109,7 +111,9 @@ class Board:
     ``language`` the one the cells are read in; ``aliases`` the column each name a cell of an
     export is handed under stands for (``paste_matching.aliases``); ``lines`` the entries of the
     lines accepted, under each task; ``cache`` what the hooks of the kinds read once for the block
-    (``CellsPasted.cache``).
+    (``CellsPasted.cache``). ``grid`` the grid that pastes; ``lacking``, in the grid of the
+    remaining to commit, the condition of the phase of the project its entry lacks, none when it
+    lacks none (``remaining_phase``, US-4010).
     """
 
     ground: Ground
@@ -122,6 +126,8 @@ class Board:
     aliases: Mapping[str, NodeColumn]
     lines: dict[UUID, dict[UUID, object]] = field(default_factory=dict[UUID, dict[UUID, object]])
     cache: dict[str, object] = field(default_factory=dict[str, object])
+    grid: str = "planning"
+    lacking: str | None = None
 
 
 @dataclass(slots=True)
@@ -190,12 +196,16 @@ def _cells(board: Board, row: PastedRow) -> tuple[dict[str, Any], list[PasteRefu
     return sent, refusals
 
 
-def _forbidden(row: PastedRow, columns: Mapping[str, NodeColumn]) -> list[PasteRefusal]:
-    """Refuse every cell of a row on a line of a completed task of the main structure (#1767).
+def _forbidden(
+    row: PastedRow, columns: Mapping[str, NodeColumn], missing: str = TASK_NOT_COMPLETED
+) -> list[PasteRefusal]:
+    """Refuse every cell of a row on a line whose entry lacks a condition, ``missing`` named.
 
-    Each by its column, that of the grid for a cell of an export handed under another name.
+    A line of a completed task of the main structure (#1767); in the grid of the remaining to
+    commit, a line of provision, or a line of a project whose phase the entry lacks (US-4010). Each
+    by its column, that of the grid for a cell of an export handed under another name.
     """
-    named = {"missing_condition": TASK_NOT_COMPLETED}
+    named = {"missing_condition": missing}
     return [
         PasteRefusal(row.row, columns.get(column, column), STATE_FORBIDS_OPERATION, named)
         for column, _ in row.cells
@@ -208,9 +218,14 @@ def _line_cells(
     """Judge the cells of a row on a node of another kind than the task, by the hooks of its kind.
 
     ``held`` is the kind, the node, none if the row creates it, and the task that bears it. A line
-    of a completed task refuses every cell; a cell on a column the kind does not bear is refused;
+    of a completed task refuses every cell. A cell on a column the kind does not bear is refused;
     the others are judged by ``judge_cell``, every refusal at once, on the entries of the lines of
-    the same task that the rows before it were accepted with.
+    the same task that the rows before it were accepted with. In the grid of the remaining to
+    commit, a row that re-estimates a line is refused, every cell, as ``setLineRemaining`` would
+    refuse it, in its order: a line of provision (``line_not_provision``), then a project whose
+    phase the entry lacks (``Board.lacking``) — unless the hook finds nothing to write, every cell
+    saying what the line holds; a line the row creates is not re-estimated, but created as its
+    « Insérer une ligne » creates it (US-4010).
     """
     ground = board.ground
     kind, node_id, parent = held
@@ -219,6 +234,9 @@ def _line_cells(
         return None, [PasteRefusal(row.row, None, FIELD_NOT_ACCEPTED, {})]
     if ground.is_main and state_of(ground.tree, parent).progress == COMPLETED:
         return None, _forbidden(row, board.aliases)
+    missing = None
+    if board.grid == REMAINING and node_id is not None:
+        missing = LINE_NOT_PROVISION if node_id in ground.tree.provisions else board.lacking
     borne = (*COLUMNS_OF[kind], *board.aliases)
     refusals = [
         PasteRefusal(row.row, column, FIELD_NOT_ACCEPTED, {})
@@ -237,8 +255,11 @@ def _line_cells(
         board.language,
         earlier,
         board.cache,
+        board.grid,
     )
     judged = hooks.judge_cell(pasted)
+    if missing is not None and (judged.refusals or judged.entry is not None):
+        return None, _forbidden(row, board.aliases, missing)
     refusals += [
         PasteRefusal(row.row, cast("NodeColumn | None", each.column), each.code, each.params)
         for each in judged.refusals
@@ -253,9 +274,11 @@ def _judged_line(board: Board, row: PastedRow) -> RowJudged:
         return RowJudged(None, None, (PasteRefusal(row.row, None, FIELD_NOT_ACCEPTED, {}),))
     judged, refusals = _line_cells(board, (node.kind, row.node_id, node.parent_id), row)
     refusals = ordered(refusals, board.columns)
-    if not refusals and judged is not None:
-        board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
-    return RowJudged(None, None, tuple(refusals), cells=None if refusals else judged)
+    if refusals or judged is None or judged.entry is None:
+        # Refused, or nothing to write: every cell says what the line holds (US-4010).
+        return RowJudged(None, None, tuple(refusals))
+    board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
+    return RowJudged(None, None, (), cells=judged)
 
 
 def _copied(node: Node, **changes: object) -> Node:

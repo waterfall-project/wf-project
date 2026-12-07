@@ -405,12 +405,24 @@ def _judge_entry(session: Session, where: tuple[Place, bool], tree: Tree, node_i
         raise _refuse(TASK_NOT_COMPLETED)
     if node_id in tree.provisions:
         raise _refuse(LINE_NOT_PROVISION)
-    state = project_facts(session, place.project_id).state
+    phase = remaining_phase(session, place.project_id, main=main)
+    if phase is not None:
+        raise _refuse(phase)
+
+
+def remaining_phase(session: Session, project_id: UUID, *, main: bool) -> str | None:
+    """Name the condition of the phase of the project an entry of the remaining to commit lacks.
+
+    The rule of ``edit_remaining`` (``structure_phase_conditions``): the project in progress, on
+    the main structure; none on another structure. A terminal project is left to the judgement of
+    its revision (``project_not_terminal``): none here either. A re-estimate (``setLineRemaining``)
+    and a block pasted in the grid of the remaining to commit (US-4010) are judged by it alike.
+    """
+    state = project_facts(session, project_id).state
     if state in TERMINAL:
-        return
+        return None
     phase = structure_phase_conditions(EDIT_REMAINING, state, main=main)
-    if phase:
-        raise _refuse(phase[0])
+    return phase[0] if phase else None
 
 
 def _complete(tree: Tree, task_id: UUID, day: date | None, act: Act) -> bool:

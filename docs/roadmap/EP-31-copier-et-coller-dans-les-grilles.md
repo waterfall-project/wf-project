@@ -738,7 +738,7 @@ collage en insérant (US-3990) sur place. La conception dit s'il passe par `prev
 
 ## US-4010 — La grille du reste à engager copie, colle et duplique comme celle du devis
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IHM-0050-A`, `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`, `listNodes`
 - **issue** : 5574
