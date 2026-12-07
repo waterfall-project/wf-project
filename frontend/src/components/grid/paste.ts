@@ -546,7 +546,12 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         // A write of the grid begun since, or a reading anew, holds the confirmation: the preview
         // then shows, and waits as any paste does (`waiting`).
         const unsettled = live.current.busy || live.current.reading;
-        if (answer.kind === "done" && duplicating && answer.data.rejected.length === 0 && !unsettled) {
+        if (
+          answer.kind === "done" &&
+          duplicating &&
+          answer.data.rejected.length === 0 &&
+          !unsettled
+        ) {
           // Nothing is refused: the duplication is confirmed with no preview.
           confirm(
             {
