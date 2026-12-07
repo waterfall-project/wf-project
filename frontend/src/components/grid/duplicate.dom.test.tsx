@@ -272,4 +272,55 @@ describe("« Dupliquer la ligne »", () => {
     ).toHaveAttribute("aria-disabled", "true");
     expect(bodies(client, APPLY)).toHaveLength(0);
   });
+
+  it("gives the focus to the copy too when the confirmation was held and is applied from the preview [US-4000]", async () => {
+    const preview = held();
+    const line = held();
+    const client = fakeClient(
+      {
+        [PREVIEW]: "paste_plan_inserting_reordered",
+        [APPLY]: "paste_applied",
+        [LINE]: "estimate_line_entered",
+      },
+      {
+        hold: (route) =>
+          route === PREVIEW ? preview.until : route === LINE ? line.until : undefined,
+      },
+    );
+    server.client = client;
+    const before = { ...nodes, items: nodes.items.filter((node) => node.node_id !== LINE_4) };
+    const written = nodes.items[FIRST];
+    const after = {
+      ...nodes,
+      items: [...before.items.slice(0, FIRST + 1), written, ...before.items.slice(FIRST + 1)],
+    } as typeof nodes;
+    const { rerender } = renderGrid(true, undefined, { nodes: before });
+    await userEvent.click(cell(FIRST, "label"));
+    fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true });
+    // A cell written and not yet answered holds the confirmation of the duplication.
+    cell(FIRST, "label").focus();
+    await userEvent.keyboard("X{Enter}");
+    await act(async () => {
+      preview.release();
+      await preview.until;
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const apply = await within(dialog).findByRole("button", { name: "Appliquer le collage" });
+    expect(apply).toHaveAttribute("aria-disabled", "true");
+    await act(async () => {
+      line.release();
+      await line.until;
+    });
+    await vi.waitFor(() => {
+      expect(apply).not.toHaveAttribute("aria-disabled", "true");
+    });
+    await userEvent.click(apply);
+    await vi.waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    rerender(gridOf(true, undefined, { nodes: after }));
+    await vi.waitFor(() => {
+      expect(cell(FIRST + 1, "quantity")).toHaveFocus();
+    });
+  });
 });

@@ -165,6 +165,12 @@ export interface Pasting {
    * nothing, shown as any paste otherwise.
    */
   readonly duplicating?: boolean | undefined;
+  /**
+   * Whether the focus goes to the copy once the grid shows it: a duplication's, whether it was
+   * confirmed with no preview or went through the preview (held or refused), which `duplicating`
+   * does not say, being the preview's display.
+   */
+  readonly focusCopy?: boolean | undefined;
 }
 
 /**
@@ -468,7 +474,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       if (answer.kind === "done") {
         const { written, rejected: refused } = answer.data;
         writes.applied(written);
-        if (under.duplicating) {
+        if (under.focusCopy) {
           // The copy, once the grid shows it: the first row the answer wrote that was not shown.
           const shown = new Set(rows.map(config.rowKey));
           const made = written.rows.map(config.rowKey).find((key) => !shown.has(key));
@@ -499,6 +505,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     from: Landing<Row, Sort, Totals> | Questioned<Row, Sort, Totals>,
     mode: PasteMode,
     duplicating = false,
+    focusCopy = duplicating,
   ) => {
     const { row, at, column, named, block, copied } = from;
     // Rows copied from a grid of this project are copied by the service; those of another project
@@ -527,6 +534,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       plan: undefined,
       applying: false,
       duplicating,
+      focusCopy,
     });
     void asking
       .preview(row, named, block, shown, mode, source)
@@ -537,8 +545,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         }
         // A write of the grid begun since, or a reading anew, holds the confirmation: the preview
         // then shows, and waits as any paste does (`waiting`).
-        const held = live.current.busy || live.current.reading;
-        if (answer.kind === "done" && duplicating && answer.data.rejected.length === 0 && !held) {
+        const unsettled = live.current.busy || live.current.reading;
+        if (answer.kind === "done" && duplicating && answer.data.rejected.length === 0 && !unsettled) {
           // Nothing is refused: the duplication is confirmed with no preview.
           confirm(
             {
@@ -552,6 +560,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
               plan: answer.data,
               applying: false,
               duplicating,
+              focusCopy,
             },
             answer.data,
           );
@@ -716,7 +725,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     choose: (mode: PasteMode) => {
       const from = landing.current;
       if (paste !== undefined && from !== undefined && pasting?.applying === false) {
-        ask(paste, from, mode);
+        ask(paste, from, mode, false, pasting.focusCopy);
       }
     },
     /** Abandon the paste shown, before it is applied: nothing more is asked, nothing written. */
