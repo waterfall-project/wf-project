@@ -34,13 +34,17 @@ from support import ContractClient, nowhere, wait_for_a_lock
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
+from waterfall.core.indicators.computing import Basis
+from waterfall.core.indicators.curving import earlier_references
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.projects.tables import Project, ProjectStateTransition
 from waterfall.core.revisions.interface import (
     ReferenceToDesignate,
     designate_reference,
     mark_revision,
+    reference_history,
 )
+from waterfall.core.revisions.interface.reference import refer_after_merge
 from waterfall.core.revisions.tables import Revision
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.database import utc_now
@@ -599,3 +603,98 @@ def test_a_designation_answers_the_identity_alone_to_a_manager_that_does_not_rea
     absent = {"description", "client", "inflation_rate", "win_probability", "order_received_on"}
     assert absent.isdisjoint(answer.json())
     assert answer.json()["reference_revision_id"] == revision["revision_id"]
+
+
+# --- The history of the references: a corrected designation is no reference (US-4080/L1) ---------
+
+
+def history_of(stage: Scene) -> list[tuple[UUID, datetime]]:
+    """Read the history of the references of the project of the stage."""
+    with stage.database.transaction() as session:
+        return reference_history(session, UUID(stage.project["project_id"]))
+
+
+def corrected(api: ContractClient, stage: Scene) -> dict[str, Any]:
+    """Designate v2 by mistake, then v3, marked before it: the correction; give v3."""
+    first = marked(api, stage, "v2.0")
+    second = marked(api, stage, "v3.0", EARLY + timedelta(days=1))
+    assert designate(api, stage, first["revision_id"]).status_code == 200
+    assert designate(api, stage, second["revision_id"]).status_code == 200
+    return second
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_an_offer_designated_by_mistake_and_replaced_before_any_cost_is_no_reference_it_had(
+    api: ContractClient, stage: Scene
+) -> None:
+    # « Un projet dont l'offre v2, désignée par erreur, est remplacée par v3 avant tout coût réel
+    # présente la courbe du budget de v3 seule, sans marche. » v3 is the only reference of the
+    # history, and the curve has no earlier reference to step from.
+    second = corrected(api, stage)
+    assert history_of(stage) == [(UUID(second["revision_id"]), EARLY + timedelta(days=1))]
+    revision_id = UUID(second["revision_id"])
+    basis = Basis(UUID(stage.project["project_id"]), revision_id, revision_id)
+    with stage.database.transaction() as session:
+        assert earlier_references(session, basis) == ((), None)
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_successive_corrections_leave_the_last_revision_alone_in_the_history(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4080] v2, v3, v4 marked before the first designation, designated one after the other:
+    # each corrects the one before, and only v4 is a reference the project had.
+    marks = [marked(api, stage, f"v{rank}.0", EARLY + timedelta(days=rank)) for rank in (2, 3, 4)]
+    for each in marks:
+        assert designate(api, stage, each["revision_id"]).status_code == 200
+    assert history_of(stage) == [(UUID(marks[2]["revision_id"]), EARLY + timedelta(days=4))]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_a_designation_corrected_back_to_the_first_revision_leaves_it_alone_in_the_history(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4080] A, then B, then A again, all marked before the first designation: the journal says
+    # A twice, and the history keeps A, once.
+    one = marked(api, stage, "v1.0", EARLY)
+    other = marked(api, stage, "v2.0", EARLY + timedelta(days=1))
+    for each in (one, other, one):
+        assert designate(api, stage, each["revision_id"]).status_code == 200
+    assert history_of(stage) == [(UUID(one["revision_id"]), EARLY)]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_a_revision_marked_at_the_instant_of_the_previous_designation_stays_in_the_history(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4080] A merge marks and designates at once, so a revision marked at the very instant of
+    # the previous designation, then designated, follows it: it is no correction of it.
+    first = marked(api, stage, "v1.0")
+    project_id = UUID(stage.project["project_id"])
+    first_at = EARLY + timedelta(days=30)
+
+    def designated(revision: dict[str, Any], at: datetime) -> None:
+        to_designate = ReferenceToDesignate(
+            UUID(revision["revision_id"]), project_of(api, stage)["lock_version"], at
+        )
+        with (
+            logging_context(correlation_id="designation"),
+            stage.database.transaction() as session,
+        ):
+            designate_reference(
+                session,
+                project_id,
+                to_designate,
+                Act(None, at),
+                Viewer(stage.manager.user_id, ()),
+            )
+
+    designated(first, first_at)
+    merged = marked(api, stage, "v2.0", first_at)
+    with logging_context(correlation_id="merge"), stage.database.transaction() as session:
+        merge_at = first_at + timedelta(days=30)
+        refer_after_merge(session, project_id, UUID(merged["revision_id"]), Act(None, merge_at))
+    assert history_of(stage) == [
+        (UUID(first["revision_id"]), EARLY),
+        (UUID(merged["revision_id"]), first_at),
+    ]

@@ -126,9 +126,15 @@ def reference_history(session: Session, project_id: UUID) -> list[tuple[UUID, da
     (``reference_designate``); the revision says when it was marked, the instant from which it
     stands as the reference (WF-IND-0100-A, US-2630/L2). The last is the reference of the project
     now; none for a project that never designated one.
+
+    A designation that corrects the one before it is not a reference the project had: a revision
+    marked before the designation that precedes it was designated while no revision was marked
+    since (``reference_correctable``, WF-REV-0040), which a merge — marking and designating at
+    once — never is (WF-IND-0100-A, #4815). It leaves the history, read from the journal and the
+    markings, nothing written.
     """
     rows = session.execute(
-        select(Revision.id, Revision.marked_at)
+        select(Revision.id, Revision.marked_at, AuditEntry.occurred_at)
         .join(AuditEntry, AuditEntry.object_id == Revision.id)
         .where(
             Revision.project_id == project_id,
@@ -137,7 +143,16 @@ def reference_history(session: Session, project_id: UUID) -> list[tuple[UUID, da
         )
         .order_by(AuditEntry.occurred_at, AuditEntry.id)
     ).all()
-    return [(revision_id, marked_at) for revision_id, marked_at in rows if marked_at is not None]
+    history: list[tuple[UUID, datetime]] = []
+    designated_before: datetime | None = None
+    for revision_id, marked_at, designated_at in rows:
+        if marked_at is None:
+            continue
+        if designated_before is not None and marked_at < designated_before:
+            history.pop()
+        history.append((revision_id, marked_at))
+        designated_before = designated_at
+    return history
 
 
 def _write(revision: Revision, *, reference: bool, act: Act) -> None:
