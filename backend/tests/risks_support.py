@@ -76,8 +76,9 @@ COSTED = ((STUDY, "Plans", "600.00"), (MAKING, "Fabrication", "400.00"))
 # --- The rows, around the service ----------------------------------------------------------------
 
 # The statements a reading of the risks sends at most, whatever the number of its risks (#4013): the
-# cost measured of each, 34, 23 and 24, and two of margin.
-MOST_STATEMENTS_OF_REGISTER = 36
+# cost measured of each, 34, 23 and 24, and two of margin; 37 for the first once epic/EP-35 took
+# back main (EP-30 and US-4050 together, the same 37 for five risks or fifteen), and two of margin.
+MOST_STATEMENTS_OF_REGISTER = 39
 MOST_STATEMENTS_OF_MATRIX = 25
 MOST_STATEMENTS_OF_DETAIL = 26
 
