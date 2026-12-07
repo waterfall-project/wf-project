@@ -135,7 +135,7 @@ class RiskReviewed(_Strict):
 
 
 class RiskOccurred(_Strict):
-    """The occurrence of a risk, its own estimate grafted into the main structure (WF-RIS-0060)."""
+    """The occurrence of a risk, its own estimate merged into the main structure (WF-RIS-0060)."""
 
     kind: Literal["risk_occurred"]
     project: str

@@ -342,6 +342,7 @@ describe("the screen of the risks", () => {
       "state",
       "computed_fields",
       "last_review_on",
+      "trend",
       "matrix_cell",
     ]);
     expect(handed?.risks.totals.total).toBe("1100060.00");
@@ -391,6 +392,17 @@ describe("the screen of the risks", () => {
     // The totals are those of the risks retained, as the answer gives them.
     const answer = example("risks_filtered") as { totals: unknown };
     expect(grids.risks[0]?.risks.totals).toEqual(answer.totals);
+  });
+
+  it("asks the server the trends and the sort by the trend the address names, under the names of the contract [US-3160, WF-RIS-0040-A]", async () => {
+    await risksAt({ trends: "up,unknown,new", sort_by: "trend", sort_order: "desc" });
+    expect(queryOf(LIST)).toEqual({
+      revision_id: REVISION,
+      limit: "10",
+      trends: "up,new",
+      sort_by: "trend",
+      sort_order: "desc",
+    });
   });
 
   it("says the filters the server refused at their field and reads no grid, the other filters kept [WF-IHM-0130-A]", async () => {
@@ -613,7 +625,7 @@ describe("the screen of the risks", () => {
       page.indexOf("<dl", page.indexOf("Risque de reprise du câblage</h2>")),
     );
     expect(facts).toMatch(
-      /Severity<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
+      /Severity<\/dt><dd[^>]*>(?:<span[^>]*>)+<svg[^>]*role="img" aria-label="Computed"/,
     );
     expect(facts).toMatch(
       /Provision<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,
@@ -634,7 +646,12 @@ describe("the screen of the risks", () => {
     const risk = example("risk_dismissed_category_deactivated") as Risk;
     const detail = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-        <RiskDetail risk={risk} reviews={[]} projectId="01926f3a-7c00-7000-8000-000000000001" />
+        <RiskDetail
+          risk={risk}
+          reviews={[]}
+          projectId="01926f3a-7c00-7000-8000-000000000001"
+          revisionId="01926f3a-7c00-7000-8000-000000000002"
+        />
       </NextIntlClientProvider>,
     );
     expect(text(detail)).toContain("Category Provisions pour risques (no longer admitted)");
@@ -651,14 +668,14 @@ describe("the screen of the risks", () => {
     );
   });
 
-  it("says of a risk occurred the provision of the reference and its cost at the occurrence, each computed, in its detail", async () => {
+  it("says of a risk occurred the provision of the reference, its cost at the occurrence and what it costs today, each computed, in its detail [US-3140]", async () => {
     server.answers = {
       ...server.answers,
       [RISK]: { example: "risk_occurred_detail", status: 200 },
     };
     const page = await risksAt({ risk: DELIVERY });
     expect(text(page)).toContain(
-      "State Occurred Probability 30% Severity 200.00 Reference provision 60.00 Cost at occurrence 200.00 Last review",
+      "State Occurred Probability 30% Severity 200.00 Reference provision 60.00 Cost at occurrence 200.00 What it costs today 200.00 Last review",
     );
     expect(page).toMatch(
       /Cost at occurrence<\/dt><dd[^>]*><span[^>]*><span[^>]*><svg[^>]*role="img" aria-label="Computed"/,

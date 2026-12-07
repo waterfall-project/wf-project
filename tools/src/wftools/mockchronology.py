@@ -33,7 +33,7 @@ the slice writes at that instant, in the order it writes it. A write is
   of an own estimate still empty, the review the one entered (WF-RIS-0010);
 - ``risk_reviewed``, ``risk_id``, ``probability``, ``state``: a review of a risk, which may dismiss
   it (WF-RIS-0020);
-- ``risk_occurred``, ``risk_id``: the occurrence of a risk, its own estimate grafted into the main
+- ``risk_occurred``, ``risk_id``: the occurrence of a risk, its own estimate merged into the main
   structure of the revision in progress (WF-RIS-0060);
 - ``amendment_opened``, ``revision``, ``structure_id``: an amendment opened in the revision in
   progress, as ``witness_amendments.json`` describes it, and its content entered if that revision
@@ -64,8 +64,6 @@ marking of the 101, and the project moves to In progress by it (US-1570/L3, #270
 The chronology dates PRJ-001 alone (``project_created``). PRJ-002 has no instant here: L2 creates
 PRJ-002 and PRJ-001 from ``projects.json`` before the events, and the events write into PRJ-001.
 """
-
-from __future__ import annotations
 
 from typing import TYPE_CHECKING
 

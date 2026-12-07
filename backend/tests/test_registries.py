@@ -25,6 +25,8 @@ import pytest
 
 from waterfall.core.revisions.interface import (
     CLOSING_STAGES,
+    COMPOSE_STAGES,
+    PRUNE_STAGES,
 )
 
 # Each entry point, by the module that holds it.
@@ -63,13 +65,20 @@ for name in sys.argv[1:]:
 held = {name: [named(entry) for entry in entries] for name, entries in registries().items()}
 print(json.dumps(held))
 """
-# The registry whose order of registration does not count across its stages (#2470).
+# The registry whose order of registration does not count across its stages (#2470); those of the
+# recomposition and of the pruning of an own estimate, likewise (EP-30).
 CLOSING = "revisions.closing"
+STAGED: dict[str, tuple[str, ...]] = {
+    CLOSING: CLOSING_STAGES,
+    "revisions.compose": COMPOSE_STAGES,
+    "revisions.prune": PRUNE_STAGES,
+}
 # The registries whose order of registration does not count at all: a format and an exporter are
 # found by their kind, which has one at most — the actual costs, which the planning neither imports
 # nor is imported by, register theirs before or after the planning's, as a process imports them.
 BY_KIND = {"exchanges.formats", "exchanges.exporters"}
-# Every registry of the core and of the witness EP-04, EP-06, EP-07, EP-08, EP-09 and EP-10 declare.
+# Every registry of the core and of the witness EP-04, EP-06, EP-07, EP-08, EP-09, EP-10 and EP-30
+# declare.
 DECLARED = {
     "revisions.copy",
     "revisions.tasks_and_lines",
@@ -106,6 +115,11 @@ DECLARED = {
     "revisions.rebase",
     "revisions.rebase_end",
     "projects.risk_designations",
+    # EP-30 (US-3070/L1): the recomposition and the pruning of an own estimate, under their stages,
+    # and what is done before a marking or a merge writes.
+    "revisions.compose",
+    "revisions.prune",
+    "revisions.before_marking",
     # EP-33 (US-3210): what the planning answers of the structure an import applies to.
     "exchanges.structure_guards",
 }
@@ -173,8 +187,6 @@ LINE_HOOKS = (
     f"{CORE}.reading.line_columns",
     f"{CORE}.tallying.line_tallies",
     f"{CORE}.tallying.line_provisions",
-    f"{CORE}.grafting.judge_grafted_lines",
-    f"{CORE}.grafting.graft_lines",
     # The inert fields of a line (US-2250), a tuple, its names joined.
     "estimate_line.label:estimate_line.payment_delay_days:estimate_line.subproject_id",
 )
@@ -197,7 +209,6 @@ FACTS = (
 REGISTERED_BY_EP07 = {
     "planning.facets": [f"estimate_line:FacetHooks({', '.join(LINE_HOOKS)})"],
     "revisions.tasks_and_lines": [f"lines:{ESTIMATE}.lines.revision_has_lines"],
-    "revisions.copy": [f"{CORE}.keeping.copy_rates"],
     "revisions.rate_update": [f"{CORE}.keeping.rate_update_offered"],
     CLOSING: [f"content:{CORE}.keeping.close_rates"],
     "resource_settings.idle_task_guard": [f"{ESTIMATE}.calendars.idle_tasks_for_role_calendar"],
@@ -267,14 +278,15 @@ def as_run(name: str, entries: list[str]) -> list[str]:
 
     The closings run stage by stage whatever the order of the imports (``closers``), each stage in
     the order of its registrations: a process that imports the planning before the history holds
-    the same closings, which run in the same order. The formats and the exporters are found by
-    their kind, in any order.
+    the same closings, which run in the same order; so do the parts of a recomposition and of a
+    pruning (EP-30). The formats and the exporters are found by their kind, in any order.
     """
     if name in BY_KIND:
         return sorted(entries)
-    if name != CLOSING:
+    stages = STAGED.get(name)
+    if stages is None:
         return entries
-    return sorted(entries, key=lambda entry: CLOSING_STAGES.index(entry.split(":")[0]))
+    return sorted(entries, key=lambda entry: stages.index(entry.split(":")[0]))
 
 
 def registered_in(*modules: str) -> dict[str, list[str]]:
@@ -325,14 +337,17 @@ def test_every_registry_holds_what_the_socle_of_ep09_registers_after_the_estimat
 ) -> None:
     # The extensions of the remaining to commit and of the actual costs, beside those of EP-06 and
     # EP-07; the remaining of the review before is no copy of its own: the copy of the lines writes
-    # it (US-2240/L2), and the copy of the rates comes last. The risks answer the coverage
+    # it (US-2240/L2), and the redating of the copy comes last. The risks answer the coverage
     # (``REGISTERED_BY_EP08``).
     others = before(REGISTERED, REGISTERED_BY_EP07, REGISTERED_BY_EP08)
     for name, entries in REGISTERED_BY_EP09.items():
         held = [entry for entry in everything[name] if entry not in others.get(name, set())]
         assert held == entries, name
+    # The rates of a revision opened are kept with the copy of its lines, which the redating of the
+    # copy prices: no copy of their own (US-3070/L6).
     copies = everything["revisions.copy"]
-    assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == f"{CORE}.keeping.copy_rates"
+    redating = f"{PLANNING}.reference.redate_copy"
+    assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == redating
 
 
 def test_every_registry_holds_what_the_socle_of_ep10_registers_after_the_others(
@@ -409,3 +424,16 @@ def test_the_planning_then_the_estimate_take_their_part_of_an_update_and_the_pla
         f"{ESTIMATE}.rebasing.rebase_lines",
     ]
     assert everything["revisions.rebase_end"] == [f"{PLANNING}.rebasing.rebase_end"]
+
+
+def test_the_planning_then_the_estimate_keep_their_part_of_a_pruning_and_the_planning_deletes(
+    everything: dict[str, list[str]],
+) -> None:
+    # What the planning and the estimate keep of an own estimate pruned at the marking, the
+    # planning's first, whose reading the estimate takes; what no part kept, deleted by the planning
+    # once (US-3070/L4).
+    assert everything["revisions.prune"] == [
+        f"kept:{PLANNING}.pruning.prune_tasks",
+        f"kept:{ESTIMATE}.pruning.prune_lines",
+        f"pruned:{PLANNING}.pruning.prune_nodes",
+    ]

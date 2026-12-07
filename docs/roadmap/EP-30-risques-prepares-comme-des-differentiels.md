@@ -41,7 +41,8 @@ ses exigences avant l'ouverture des issues de ses lots.
 - la gravité d'un risque survenu, lue à son coût à la survenance dans les révisions qui suivent
   (#4400) ;
 - la survenance, qui fusionne ce que le devis propre désigne sur les grandeurs courantes seules,
-  termine à son budget une tâche abandonnée et rouvre une tâche terminée qu'elle modifie ;
+  termine à son budget une tâche abandonnée et rouvre une tâche terminée sous laquelle elle crée,
+  déplace ou modifie une ligne ou une tâche ;
 - le coût à la survenance, signé, la couverture et le suivi d'un risque survenu, redits pour un
   risque qui modifie ou abandonne ;
 - la valeur acquise devant une survenance qui termine ou rouvre des tâches, et sa marque sur les
@@ -196,7 +197,47 @@ et du contrat sont ouvertes depuis le même jour, la 1.0.9 acceptée et les US a
   tiennent leurs objectifs et ne se dégradent pas de plus d'un quart (WF-QUA-0060) ; la grille d'un
   devis propre entier sur le projet de mille tâches y tient l'objectif d'ouverture d'une grille, et
   la recomposition, la mise à jour et le marquage d'un projet à vingt risques y sont relevés, sans
-  objectif.
+  objectif. L'ouverture d'une révision fait exception, par décision de l'auteur du 2026-12-05 : elle
+  copie désormais les devis propres entiers et leurs bases, et son dépassement de la référence
+  (4 640 ms) est signalé et documenté, comme WF-QUA-0060 le permet. Mesurée au calme le 2026-12-05,
+  seule sur le poste (`make measure-core ONLY=revision`, cinq passages), sa médiane est de
+  **14 086 ms** après US-3070/L6 #5668, pour 17 954 ms avant lui ; ce qui reste à gagner est d'EP-40
+  (#5714).
+
+  Les mesures de la vérification d'ensemble (US-3150/L2), prises le 2026-12-06 sur le témoin chargé
+  de la branche du lot, seules sur le poste pendant leur mesure (le mode exclusif retient les
+  exécutions lourdes des autres livreurs, non leur travail léger), sur un poste de 32 cœurs dont la
+  charge n'était pas au calme (la charge moyenne sur une minute, avant et après chaque mesure, est
+  donnée à côté du chiffre) :
+  - `make measure-core` (cinq passages ; charge 6,9 au lancement, 2,3 à la fin) : la lecture
+    entière de PRJ-001 a pour médiane 343 ms (référence 432), la lecture des tâches 100 ms (222),
+    l'écriture d'un libellé 239 ms (413), l'écriture d'une durée avec redatation 1 026 ms (886, ×1,16,
+    sous le quart). Seule l'ouverture d'une révision dépasse : 14 346 ms (référence 4 640, médiane du
+    2026-12-05 : 14 086), l'exception ci-dessus. Relevés sans référence : le marquage de la révision
+    en cours 7 235 ms, la fusion d'un différentiel 10 410 ms, la survenance d'un risque 5 516 ms ;
+  - `make measure` (un, quatre et huit utilisateurs, cinq passages ; charge 5,3 au lancement, 5,5 à
+    la fin, 15,9 minutes) : à un utilisateur, le planning par son adresse a pour médiane 539 ms
+    (API 355 ms, pour 841 ms visés) et la grille du devis 874 ms (API 770 ms, pour 850 ms visés),
+    sous l'objectif de 1 000 ms ; aucun des neuf pas de la référence n'est à plus de ×1,06 d'elle à
+    un, quatre et huit utilisateurs (le plus haut : la modification d'une durée, 1 356 ms pour
+    1 280), la plupart à moins de sa moitié ;
+  - la grille d'un devis propre entier sur le projet de mille tâches, et la recomposition, la mise à
+    jour et le marquage d'un projet à vingt risques : **non relevés**. Aucun outil ne les mesure —
+    le témoin ne porte que trois devis propres sur un projet d'une seule révision en cours, et la
+    mesure de référence ne rejoue pas les devis propres (`backend/measure/reference.py`) —, et en
+    écrire un (un projet de mille tâches avec vingt risques déclarés) dépasse un lot de
+    vérification ; la grille du devis propre de 751, lue dans `make measure`, n'est pas celle d'un
+    devis de mille tâches. Constat #5851, à trancher par l'auteur ;
+  - le chargement du gabarit du témoin (#4859), mesuré par le test de risques du témoin
+    (`tests/test_witness_risks.py`, lancé comme test, non par une cible de mesure en mode
+    exclusif), trois passages au moins de chaque côté, alternés sur le même poste. Cette mesure
+    n'a **pas été prise au calme**, à la différence des deux précédentes : le poste portait d'autres
+    livreurs (charge de 5,8 à 13 sur 32 cœurs). 140, 155 et 166 s avant US-3150/L1 (commit
+    2175ad75b^), 152, 165, 171 et 173 s après lui (L1b compris) ; médiane 155 s avant, 168 s après.
+    **Pas de gain démontré**, et sans régression démontrée non plus, le bruit étant de l'ordre de
+    ±15 s : les délais (`LOADING_TIMEOUT` 780 s, le test 900 s, le travail de la chaîne
+    25 minutes) tiennent. #4859 reste ouverte, reportée à EP-40 (#5714) par décision de l'auteur
+    du 2026-12-06.
 
 ## Constats reçus
 
@@ -234,6 +275,216 @@ terminée, qui la rouvre, signalée sans refuser. Le devis propre préparé comm
 le planning entier : ses tâches se datent par leurs liaisons avec celles du projet, et le retard se
 lit dans sa grille. US-3100 retire les deux premiers signalements et garde le troisième, étendu à
 toute tâche terminée que la survenance rouvre.
+
+- #4822 — contrat : `RiskOccurrenceReport.completed_provision_task` (et la phrase voisine de
+  `getRiskOccurrenceReport`) dit la tâche porteuse terminée repassée « not started », quand la
+  spécification 1.0.10 (WF-PLA-0040-A) en fait une récapitulative démarrée, à sa date de démarrage.
+  Reporté d'EP-32 à sa livraison (décision de l'auteur du 2026-11-23) : la forme du contrat ne
+  change pas, seule la description est périmée. Corrigé par US-3100/L2, qui récrit le compte rendu
+  de survenance (« tâches terminées qu'elle rouvre ») ; la phrase d'EP-08 (#4240) reste, EP-08
+  étant livré.
+
+Constats relevés à la livraison d'US-3070/L3 et d'US-3140/L1, tranchés par l'auteur le
+2026-11-24 :
+
+- #4874 — e2e : le PUT du calendrier par défaut et celui des unités de durée redatent toutes les
+  structures de la révision en cours ; tant que le devis propre consommé n'est pas élagué, la 102
+  de PRJ-001 en porte 9 (≈ 54 000 nœuds) et ces écritures dépassent `WORKING` (14 à 19,5 s).
+  US-3070/L3 leur pose une borne à part, `REDATING`, sur la mesure, sans relever `WORKING` →
+  US-3070/L3b (au second rejet de L3 ; d'abord rattaché à L4, dont l'élagage ne suffit pas) ;
+- #4911 — e2e : après la bascule, d'autres parcours contre le service dépassent leurs bornes. Une
+  écriture qui recalcule les structures en cours (un taux horaire : 12,4 s → plus de 30 s), le
+  collage dans le devis propre, le contexte, la comparaison à la référence. La cause est celle de
+  #4874. L3 leur pose des bornes mesurées dans la famille de `REDATING` → US-3070/L3b. Une part de
+  `context.spec.ts:34` précède L3 : si ce parcours échoue encore une fois la cause corrigée, il
+  reçoit son propre lot. Élargi le 2026-11-25 à `service/reference-manager.spec.ts:154` ;
+- #4883 — e2e : le pire cas d'un parcours qui cumule deux bornes `REDATING` n'est pas chiffré →
+  un `test.setTimeout` mesuré au 7ᵉ tour de L3, puis la famille retirée par US-3070/L3b ;
+- #4818 — front : un geste de structure, le sous-projet d'une ligne ou l'inscription aux
+  chronologies, fait sur un devis propre en retard, est retenu après la mise à jour, à refaire →
+  US-3140/L1b : le sous-projet et les gestes de structure se rejouent sur les compteurs relus ;
+  l'inscription aux chronologies reste retenue, parce qu'elle ne se rejoue pas sans doublon ;
+- #4884 — e2e : le parcours de la survenance contre le service n'asserte plus le tableau des écarts
+  → US-3100/L2, dont le parcours écrit un écart avant la survenance ;
+- #4877, #4879 — front : un test qui retire seulement une ancre d'un déplacement ; l'hypothèse du
+  rafraîchissement de la grille après un rejeu, à nommer → US-3140/L3 ;
+- #4878 — front : l'occupation partagée entre deux grilles d'un devis propre — clos sans suite, un
+  écran n'en montre qu'une.
+
+Question d'US-3070/L3b tranchée par l'auteur le 2026-11-26 (option C) :
+
+- #4911, #4920, #4921 → US-3070/L3b, qui corrige les lectures et retire la famille de bornes
+  mesurées, sauf `REDATING` ;
+- #4874, #4883 → US-3090/L4 #5085, qui réalise l'issue de spécification #5083, retenue par
+  l'auteur le même jour : `REDATING` reste pour `reference-resources.spec.ts:126` et `:300`
+  jusqu'à ce lot, qui suit US-3090/L1.
+
+Notés par l'auteur le 2026-11-30 et le 2026-12-01, depuis EP-13 et EP-37, sans lot :
+
+- #4911 — la part propre de `context.spec.ts:34` est corrigée dans EP-13 par US-2990/L4b #5360 :
+  le parcours est scindé en trois tests, un par écran, sous la borne de 30 s. EP-30 les reçoit en
+  reprenant `main` ; ce qu'US-3070/L3b mesure ou borne dans ce parcours porte sur ces trois tests ;
+- #5418 (fermé) — des lignes de commentaire du front commencent encore par une ponctuation
+  fermante, ou par un tiret suivi d'une ponctuation. Chaque lot recoupe celles des fichiers qu'il
+  touche, dont `row-selection.tsx`, `structure-rules.ts` et `chart.tsx` ; la commande qui les
+  relève est dans #5418.
+
+Question d'US-3070/L4 et bilan du pilote, tranchés par l'auteur le 2026-12-02 :
+
+- US-3070/L4 et L5 se livrent dans une seule PR, comme L3 et L3b (option A) : L5 part de la branche
+  de L4 et se fusionne avec elle. Les parcours qui écrivent un devis propre dans la révision qui
+  suit un marquage le recomposent d'abord, comme le veut la conception ; les compteurs de risque à
+  l'ouverture de `test_risks_identity` baissent, n'ayant plus de base à redater ;
+- #4693 — l'ouverture d'une révision (≈ 18 s contre 4,6 s de référence) quitte L4 : la règle « un
+  devis propre en retard reste entier » est tenue (limite connue, « Ce que la conception décide »).
+  La PR de L4 et L5 rejoue `make measure-core` et sépare le temps de la copie des devis propres
+  entiers du reste de l'ouverture ; l'auteur tranche ensuite, avec #5522 (`forget_subproject`) :
+  changer la chronologie du témoin, revoir la règle, accélérer la copie ou relever la référence ;
+- US-3070/L4b #5530 — #5528 et #5529 : la mesure rejouable (le fuseau des processus de la partie
+  `parallel`, la position 20 du planning), deux défauts d'EPIC déjà dans `main`, vus ici ; avant la
+  mesure de L4 et L5 ;
+- #5523 (`_named_fields`, un récapitulatif gardé comme extrémité de liaison) → US-3070/L4 ;
+  #5524, #5525 (deux tests de la mise à jour sous verrou) → US-3090/L3 ;
+- reportés sans lot : #5526 (le sens `removed` d'`ImportDifference`, contrat d'EP-08) et #5527
+  (`-0.00`, au prochain lot qui touche `api/wire.py`).
+
+Question d'US-3090/L2 et relevé du pilote, tranchés par l'auteur le 2026-12-03 :
+
+- #5557 — US-3090/L2 #4595, option 1 : sur un devis propre en retard, `deleteNode` et un
+  `setPredecessors` qui ne fait que retirer aboutissent ; le lot amende la description de
+  `own_estimate_up_to_date` et l'entrée #4623 de `DECISIONS.md` ; la Vérif de WF-RIS-0070-A est
+  reformulée par l'auteur ;
+- US-3140/L3 #4610 reçoit #5558 (le registre défile à 1366 px), #5559 (le volet visé par
+  `locator("..")`) et #5561 (l'infobulle des trois marques atteinte au clavier) ; US-3150/L1 #4614
+  reçoit #5560 (`down` et `stable` aux exemples de `Risk.trend`) ;
+- EP-29 est fusionné dans `main` (#5549) : `epic/EP-30` le reprend par un livreur de
+  synchronisation, après US-3090/L2 et US-3070/L4b, avant la relance d'US-3070/L4 et L5.
+
+Constats du relevé du pilote du 2026-12-03 au soir, tranchés par l'auteur le même jour :
+
+- US-3090/L3 #4597 reçoit #5622 (la course « élagué entre le jugement et le verrou » éprouvée pour
+  chaque écriture, pas seulement `deleteNode`), #5624 (l'annulation et le rétablissement jugent la
+  permission avant le devis propre : le 403 vient avant le 409, règle déjà posée par le contrat ; un
+  test et une phrase de `revisions.yaml`) et #5625 (`run_occurrence_task` rejuge le devis propre
+  sous verrou) ;
+- accepté sans code : #5623 (une branche inatteignable de `_refuse_addition`) ;
+- reporté sans lot : #5626 (trois mineurs de `e2e/measure/`, au prochain lot qui y touche).
+
+Synchronisation de `main` (#5617), tranchée par l'auteur le 2026-12-03 (un lot ajouté) :
+
+- #5617 est fusionnée une fois hors file, par une exception temporaire au ruleset, retirée
+  aussitôt : l'essai de mise à jour du chart rejouait la migration d'EP-30, renumérotée de 0059 en
+  0062 par la reprise d'EP-29 ;
+- US-3070/L5b #5630 — #5628 : `wftools.chartupgrade` reconnaît une migration renumérotée par une
+  synchronisation, après US-3070/L5 ; il gagne `main` avec EP-30 ;
+- #5629 — le test du témoin qui dépasse 900 s dans la file, vu une fois : une entrée de
+  `tools/queue-known.toml`, ajoutée par US-3070/L4 et L5 ; vu une seconde fois, un lot.
+
+La mesure d'US-3070/L4 et L5 (PR #5662), tranchée par l'auteur le 2026-12-04 (un lot ajouté) :
+
+- #4693 et #5522 — l'ouverture d'une révision a une médiane de 17 801 ms (référence 4 640 ms) ;
+  les devis propres entiers n'en pèsent qu'environ 7,2 s, et revoir la règle en laisserait 10 à
+  13 s. US-3070/L6 #5668 accélère la copie d'une révision en base, mesure d'abord par copieur,
+  vers le quart au-dessus de la référence (≈ 5 800 ms) ; faute de l'atteindre, il s'arrête et
+  l'auteur choisit entre relever la référence et revoir la règle. « Pas avec » US-3100/L2 ;
+- #5666 — le compte rendu de survenance d'un gros projet sans révision en cours répond 503 : limite
+  acceptée pour l'instant, rejugée par US-3070/L6 une fois la copie accélérée ;
+- #5667 — cinq mineurs de la revue de L5 sur le compte rendu de survenance (dont deux phrases de
+  `getRiskOccurrenceReport`) : US-3100/L2 #4592.
+
+Le relevé du pilote du 2026-12-05, tranché par l'auteur le même jour :
+
+- US-3120 #4579 — la marche d'une survenance restreinte à un périmètre demande le détail par tâche,
+  que la conception ne gardait pas : une colonne JSONB `occurrence_tasks` sur `risk_evaluation`,
+  dont `occurrence_earned_value` reste la somme. Écartée : une table révisée, qui demande sa
+  partition, sa réserve, ses déclencheurs et sa reprise par la copie d'une révision. Le lot amende
+  « Tables et migrations » et « Les indicateurs » ;
+- US-3070/L6 #5668 — l'objectif de ≈ 5 800 ms n'est pas atteint (≈ 14,4 s sous charge, pour 35 s et
+  plus avant le lot) : le lot se livre tel quel, mesure au calme, seul sur le poste, et écrit son
+  chiffre dans la définition de fini, où l'ouverture d'une révision devient un dépassement documenté
+  (WF-QUA-0060). `docs/measures/reference.json` ne change pas, et la règle « en retard, il reste
+  entier » non plus. Le reste — déclencheurs par ligne, clés étrangères, rejeu des devis propres —
+  est reporté → EP-40, #5714 ;
+- #5666 — toujours 503 après US-3070/L6, la copie durant plus que la tenue de 10 s : la limite reste
+  acceptée, et le constat est reporté → EP-40 avec #5714. US-3140/L3 #4610 fait dire à l'écran de
+  survenance le contournement (ouvrir une révision, recomposer, redemander) ;
+- #5706 — le repli sans part figée d'`occurred_amounts` n'a pas de test : US-3120 #4579, qui le
+  retire si la migration 0062 l'exclut, et le teste sinon ;
+- #5709 — une assertion de niveau faible dans `test_portfolio_opportunity.py` : US-3120 #4579 ;
+- les noms `grafted`, `_Grafted` et `RiskFile.grafted()` du témoin deviennent `merged` : US-3150/L1
+  #4614, avec le rejeu de la survenance de 752 par la fusion.
+
+Les constats d'US-3150/L1 (PR #5767), tranchés par l'auteur le 2026-12-06 (un lot ajouté,
+US-3150/L1b #5770, opus, qu'US-3150/L2 attend) :
+
+- #5758 — le service se corrige, non le faux back : le devis propre de 751 est à jour dans la 102,
+  et c'est la mise à jour d'un différentiel qui recopie sa base de la principale, avancement
+  compris, sans reporter l'avancement dans le différentiel ; une tâche que le projet a démarrée s'y
+  lit alors modifiée, pour un avenant comme pour un devis propre. La mise à jour reporte l'état
+  d'avancement. Écarté : ne plus comparer l'avancement, qui laisserait fausse la règle des champs
+  modifiables ;
+- #5761 — par cause : le chargeur place la tâche ajoutée où le fichier du témoin le dit ; les
+  champs modifiables de 653 suivent #5758 ; le faux back gagne le cas « autre » de `changes` ;
+  les `lock_version` qui restent sont un écart permanent, nommé dans `docs/api/DECISIONS.md` ;
+- #5757 — l'identifiant du nœud retiré, celui de sa base, reste tiré : écart permanent, nommé dans
+  `docs/api/DECISIONS.md`. Deux chargements donnent les mêmes identifiants, le critère d'US-3150
+  tient. Écarté : imposer les identifiants de la base ;
+- #5765, #5759, #5760 — trois mineurs (`previous_hours` écarté trop largement, `from __future__
+  import annotations` dans quatre modules de `wftools`, la mise à jour du chargeur non filtrée par
+  projet) : US-3150/L1b ;
+- #5766 — les libellés d'un exemple dans une `RegExp` sans échappement : US-3150/L2 #4617 ;
+- #4859 — le gain du chargement du gabarit n'est pas démontré (137 à 180 s sous charge, pour 129 s
+  avant) : US-3150/L2 le mesure au calme et ramène les délais à la mesure, ou rouvre le constat.
+
+Le second relevé du 2026-12-06 (constats d'US-3070/L6, d'US-3120 et d'US-3140/L3), tranché par
+l'auteur le même jour (un lot ajouté, US-3120b #5776, sonnet, qu'US-3150/L2 attend) :
+
+- #5751 — d'abord l'option (a), l'écart assumé ; le test d'US-3120b #5776 a montré que la marche
+  du projet ne valait plus le saut de sa série après un changement de référence (500 pour 550) :
+  le lot corrige `occurrence_marks`, le projet lisant sa marche au budgété courant, par lignée
+  (« Les indicateurs »), et ajoute les deux tests ;
+- #5772 — option (1) : un parcours de bout en bout contre le service seul prépare une opportunité
+  et la lit au registre, dans la matrice et dans le nuage de points : US-3150/L2 #4617 ;
+- #5747 — `_lines_of` et `_line_criteria` écrivent deux fois les mêmes critères : reporté → EP-40,
+  avec #5714 qui touche déjà `lines.py` ;
+- #5773 — quatre mineurs du front : le premier est sans suite (le contrat ne borne pas
+  `RiskMatrix.points`, une opportunité comptée dans une cellule y est toujours) ; les trois autres
+  (Échap de deux infobulles, largeurs du registre, description d'`inProgress`) sont reportés →
+  EP-42, aucun lot restant ne touchant ces composants.
+
+Deux questions de livreurs, tranchées par l'auteur le 2026-12-06 après leur exécution, qui
+corrigent les décisions du matin sur #5761 :
+
+- la place de 678 — le chargeur n'est pas en cause : la mise à jour range ce que la principale
+  ajoute (656, 641) après la sœur qui le précède dans la principale, donc avant 678. Le faux back
+  applique cette règle et l'exemple se régénère ; la règle ne change pas ;
+- `changes` — le contrat interdit `other` à la lecture d'un différentiel (`NodeChange`, EP-27) :
+  le service se corrige, le faux back ne gagne pas ce cas ;
+- #5785 (`tracking` rendu sur les tâches d'un devis propre) et #5786 (l'ordre de `predecessors`
+  du faux back) : US-3150/L1b, si le contrat les confirme et en une cinquantaine de lignes chacun.
+
+Relevé du pilote du 2026-12-06 au soir, tranché par l'auteur : ce qu'US-3150/L1b a laissé, et les
+constats de la revue des derniers lots. Deux lots avant la livraison.
+
+- #5794 — un nœud d'un différentiel qui ne diffère de sa base que par une valeur que `NodeChange`
+  ne nomme pas (une liaison, un libellé, des heures) : `modified`, `changes` vide, comme le
+  service le rend. Le dire `unchanged` cacherait de « Écarts seulement » ce que le différentiel
+  change, et contredirait `compareRevisions`, qui le dit `modified` ; nommer ces valeurs dans
+  `NodeChange` change le contrat et le front, hors de l'EPIC. Le contrat le dit, le faux back
+  suit, `nodes_risk_estimate` gagne 661 et 665 : US-3150/L3 #5844 ;
+- #5786 — 665 entrant dans l'exemple, l'ordre de `predecessors` se compare : le faux back les
+  range par le rang de la tâche, comme le service, et le contrat dit cet ordre (US-3150/L3) ;
+- #5785 — `tracking` lu sur les tâches d'un différentiel : écart permanent, déclaré et nommé dans
+  `DECISIONS.md`, comme #5757. Le contrat dit l'inscription portée par la lignée ; ni le service
+  ni le faux back ne lui sont contraires ;
+- #5820 — « Monter » et « Indenter » refusés sur une tâche dont la sœur précédente n'est pas dans
+  la page : le refus reste (`placeOf`), un test le fixe sur `nodes_risk_estimate` (US-3150/L3) ;
+- #5822, #5825, #5826 — un commentaire de test, deux docstrings, une lecture d'exemple par
+  chaînage optionnel : US-3150/L3, le dernier lot à passer dans ces fichiers ;
+- #5842 — les marques accessibles du nuage de points nomment une opportunité sous le pied de
+  l'axe, loin de sa bulle : US-3140b #5845, après US-3150/L2, dont il complète le parcours ;
+- #4859 — rouvert par US-3150/L2 : pas de gain démontré au chargement du témoin (médiane 155 s
+  avant US-3150/L1, 168 s après, bruit de ± 15 s), les délais tiennent. Reporté à EP-40.
 
 ## Conception
 
@@ -454,6 +705,9 @@ au lot. Ses deux premières sections sont les décisions de l'auteur, qui s'impo
   qui ne signalent rien, et échoue en nommant les risques sinon, rien n'étant écrit. Écarté :
   l'écran enchaînant vingt recompositions avant un marquage, autant d'allers et retours de plusieurs
   secondes.
+  Le retrait d'une liaison ou d'une tâche, lui, aboutit sur un devis propre en retard : c'est ainsi
+  que le chef de projet lève ce qui fait refuser la mise à jour (une boucle, une liaison interdite ;
+  l'horizon et la tâche sans heure ne se lèvent qu'en supprimant la tâche) (#5557, 2026-12-03).
 - **Ce qu'un devis propre élagué garde reste dans les tables des nœuds** : les nœuds qu'il désigne,
   leurs ancêtres et les extrémités de ses liaisons, sous sa structure, et à part la liste de ce
   qu'il abandonne. Il suit ainsi les migrations du schéma et la copie d'une révision sans code à
@@ -468,6 +722,26 @@ au lot. Ses deux premières sections sont les décisions de l'auteur, qui s'impo
   les tâches retirées gardées et terminées quel que soit leur état, la trace posée sur les ajouts,
   ni marquage ni désignation de la référence. La greffe d'EP-08 (`graft`) disparaît. Écartée : une
   seconde application des écarts, à côté de celle de la fusion.
+- **Ce que la survenance tranche en plus** (#4750, livré par US-3100/L1 et ratifié par l'auteur le
+  2026-11-23) :
+  - *ce qui rouvre une tâche terminée* : une ligne créée, déplacée ou modifiée sous elle
+    (WF-RIS-0060-A), une tâche ajoutée ou déplacée sous elle, et les récapitulatives terminées
+    au-dessus ; un changement de durée ou de dates d'une tâche terminée ne la rouvre pas. Le
+    compte rendu nomme les tâches rouvertes sous la forme `{node_id, label}` de `ProvisionTask`
+    (#4240) ; le nom du champ au contrat est d'US-3100/L3 ;
+  - *`merge_lines_worked`* : par cette fonction de l'interface de `core/planning`, `core/estimate`
+    lui dit les tâches dont la fusion écrit les lignes ; appelée dans les deux modes, elle est sans
+    effet pour un avenant ;
+  - *projet sans référence* : le budgété nul d'une ligne désignée, lu comme le réestimé, est d'abord
+    figé au réestimé, comme `_zeroed` le fait, pour que le budgété reste inchangé ;
+  - *ligne désignée* : ses grandeurs courantes passent par la réestimation (`reestimate` :
+    `reestimated_at` posé ; les `previous_*` ne s'écrivent qu'à la copie d'une révision marquée),
+    pour qu'un avenant ultérieur ne l'écrase pas ; elle les reçoit quelle que soit sa tâche, même
+    déjà réestimée, le conflit se lisant au compte rendu ;
+  - *un refus du moteur sur une ligne désignée* (`HOURLY_RATE_MISSING`, `VALUE_OUT_OF_RANGE`…) se
+    rapporte dans les `refusals` du compte rendu, que la survenance lit avant d'écrire, et rien
+    n'est fusionné ; un test le fixe (US-3100/L2). Écarté : laisser sortir l'erreur de
+    `write_lines`, qui annule la fusion en pleine écriture sans que le compte rendu l'ait dit.
 - **Une mesure, sans objectif nouveau.** La grille d'un devis propre entier tient l'objectif
   d'ouverture d'une grille (WF-QUA-0060) ; la recomposition, la mise à jour et le marquage d'un
   projet à vingt risques sont relevés, sans objectif, comme la fusion et la survenance en EP-08.
@@ -507,9 +781,12 @@ existe : aucune base à conserver ne porte de devis propre d'EP-08 (décision de
   nœud ou par les deux lignées d'une liaison. La copie d'une révision la reprend ; l'abandon d'une
   révision et la suppression du risque l'emportent.
 - **`risk_evaluation`** : la gravité enregistrée, signée, nulle à la déclaration ; le coût à la
-  survenance devient signé ; deux colonnes de plus, nulles hors de l'état survenu : la part du coût
-  à la survenance qui ne tient pas aux lignes ajoutées, figée, et la valeur acquise que la
-  survenance a apportée, signée.
+  survenance devient signé ; trois colonnes de plus, nulles hors de l'état survenu (contrainte
+  `tasks_when_occurred` pour la dernière) : la part du coût à la survenance qui ne tient pas aux
+  lignes ajoutées, figée ; la valeur acquise que la survenance a apportée, signée ; et son détail
+  par lignée de tâche (`occurrence_tasks`, JSONB : la lignée, le montant signé en chaîne décimale),
+  dont elle est la somme. La migration 0063 ajoute cette dernière colonne seule, sans reprise : une
+  évaluation survenue avant elle n'a pas de détail.
 - **`risk_review`** : la gravité retenue devient signée.
 - **`risk_reference_share`** et **`node.origin_risk_id`**, inchangés : une provision ne descend pas
   sous zéro, et la trace ne marque que les ajouts.
@@ -523,7 +800,7 @@ pas pour la révision en cours.
 | Module | Ce qu'il reçoit | Ce qu'il expose |
 |---|---|---|
 | `core/revisions` | les états d'un devis propre — entier, élagué, à jour, en retard — ; sa naissance avec sa base ; la mise à jour d'EP-08 étendue à la nature `risk` ; la recomposition et l'élagage, par deux registres où `core/planning` et `core/estimate` donnent chacun leur part ; le mode « survenance » de la fusion ; l'élagage au marquage ; l'état « à jour » porté par-dessus l'écriture d'une ligne de provision ; la copie d'un devis propre élagué et de ses abandons | `register_compose`, `register_prune` ; un registre appelé avant le marquage et avant la fusion d'un avenant, par lequel `core/risks` met à jour ses devis propres ou les refuse ; le mode de `register_merge` |
-| `core/planning` | sa part de la recomposition et de l'élagage, tâches et liaisons ; le mode « survenance » de sa part de la fusion — une tâche retirée gardée et terminée quel que soit son état, les tâches terminées qu'elle rouvre — ; la lecture d'un devis propre élagué, ce qu'il désigne sous ses ancêtres ; la greffe (`graft`, `grafting.py`) retirée | ses parts des registres |
+| `core/planning` | sa part de la recomposition et de l'élagage, tâches et liaisons ; le mode « survenance » de sa part de la fusion — une tâche retirée gardée et terminée quel que soit son état, les tâches terminées qu'elle rouvre — ; la lecture d'un devis propre élagué, ce qu'il désigne sous ses ancêtres ; la greffe (`graft`, `grafting.py`) retirée | ses parts des registres ; `merge_lines_worked`, par laquelle `core/estimate` lui dit les tâches dont la fusion écrit les lignes |
 | `core/estimate` | sa part de la recomposition et de l'élagage, les lignes ; le mode « survenance » de sa part de la fusion — les grandeurs courantes seules, une ligne ajoutée à budgété nul, la trace — ; la lecture des lignes d'un devis propre élagué ; les crochets de la greffe retirés | ses parts des registres ; l'écart des totaux d'un devis propre et de sa base |
 | `core/risks` | la gravité enregistrée, son calcul à chaque écriture du devis propre et à chaque mise à jour, la provision plafonnée ; la mise à jour d'un devis propre, sa permission et ses conditions ; les refus sur un devis propre en retard ; la survenance par la fusion, le coût signé, la part figée, la valeur acquise apportée ; la mise à jour de ses devis propres avant un marquage ou une fusion ; la tendance ; la gravité d'un survenu lue à son coût (#4400) | son interface, dont les signatures que `core/portfolio` lit ne changent pas |
 | `core/indicators` | la marche d'une survenance sur les courbes de valeur acquise, dans le calcul du jour et dans les documents conservés | inchangé |
@@ -546,7 +823,10 @@ le marquage et la fusion doivent savoir des devis propres passe par un registre.
   conflit, ses écarts étant exacts contre cette structure principale, et laisse le devis propre en
   retard si la structure principale de la révision en cours a changé depuis. Elle ne change rien de
   ce qu'il désigne : ni compte rendu, ni confirmation, ni historique annulable, ni journal. C'est
-  une opération nouvelle du contrat.
+  une opération nouvelle du contrat. L'élagage ne garde pas le rang des frères qu'il supprime : la
+  recomposition les replace sur les rangs de la structure principale, chaque ajout après ce qui le
+  précédait, et la gravité et la provision sont réenregistrées au rejeu (choix d'US-3070/L5, validé
+  par l'auteur le 2026-12-03 ; un test épingle l'ordre reconstruit).
 - **La mise à jour** est celle d'EP-08, étendue à la nature `risk` : mêmes trois structures, mêmes
   règles, même compte rendu, mêmes refus (`rebasing_of`, `register_rebase`, `register_rebase_end`).
   Elle enregistre en plus la gravité et la provision, que son compte rendu annonce. Elle demande un
@@ -595,6 +875,13 @@ le marquage et la fusion doivent savoir des devis propres passe par un registre.
 ### La survenance
 
 - **Elle demande un devis propre entier et à jour** ; l'écran le recompose et le met à jour d'abord.
+  Sans révision en cours, le devis propre est forcément élagué ou en retard, et la recomposition
+  est refusée sur une révision marquée : la survenance recompose alors elle-même le devis propre,
+  et le met à jour s'il le faut, dans la révision qu'elle crée par copie, avant de fusionner ; son
+  compte rendu se juge sur ce devis propre recomposé. Une mise à jour refusée fait échouer la
+  survenance entière, qui n'écrit rien, pas même la révision. Le retour d'un risque à l'état
+  identifié par `reviewRisk`, sans révision en cours, suit le même chemin (US-3070/L5, décision de
+  l'auteur du 2026-12-03 sur #4587).
 - **Son compte rendu et son application sont ceux de la fusion** (`merge_parts`), dans le mode «
   survenance » : les ajouts créés à budgété nul et marqués du risque, les lignes désignées recevant
   leurs grandeurs courantes seules, les tâches retirées gardées et terminées quel que soit leur
@@ -664,8 +951,25 @@ La sélection des lignes d'EP-10 ne change pas : une tâche abandonnée, termin�
 de ses lignes comme toute tâche terminée, et les lignes ajoutées par une survenance en restent
 exclues. La marche se lit de l'évaluation des risques survenus de la révision — la date de leur
 réexamen de survenance, la valeur acquise apportée — pour le calcul du jour, et entre aux documents
-conservés au marquage. L'empreinte du cache lit déjà le compteur des structures de la révision,
+conservés au marquage. Restreinte à un périmètre, la marche ne compte que ce qui change dans le
+périmètre : de chaque lignée du détail (`occurrence_tasks`, gardé par lignée,
+`occurrence_earned_value` en étant la somme), le budgété des lignes de référence du périmètre, du
+signe du montant écrit (plus pour une tâche terminée, moins pour une tâche rouverte). C'est la part
+de la lignée que portent les lignes du périmètre, que la série de valeur acquise lit de même : une
+tâche à 300 dans un sous-projet et 100 dans un autre, terminée par une survenance, marche de +300
+dans l'un, +100 dans l'autre et +400 dans le projet, et le saut de chaque série égale sa marche. Une
+évaluation sans détail ne donne de marche qu'au niveau du projet. Une tâche terminée le même jour
+par un autre moyen, ou par une autre survenance, n'y entre pas. L'empreinte du cache lit déjà le
+compteur des structures de la révision,
 bases exclues, et ceux des risques.
+
+Au projet comme dans un périmètre étroit, la marche se lit du détail par lignée, au budgété courant
+des lignes de référence (#5751, décision de l'auteur du 2026-12-06 corrigée après l'exécution
+d'US-3120b) : le montant écrit à la survenance (`occurrence_earned_value`) ne sert de marche qu'à
+une évaluation sans détail. Après une révision de référence qui change le budgété d'une ligne d'une
+tâche que la survenance a terminée ou rouverte, chaque marche reste égale au saut de sa série, et
+la somme des marches des sous-projets à celle du projet. Sur un net nul, le projet garde une marche
+de 0,00 (#4630). Écarté : assumer un écart entre la marche du projet et le saut de sa série.
 
 ### Le chargeur du témoin
 
@@ -681,7 +985,7 @@ fusion (`load_occurrence`), sous les identifiants que le témoin impose. Le calc
 
 Le devis propre s'ouvre dans les grilles du planning et du devis par ce qu'EP-08 a écrit pour un
 avenant : la lecture contre la base, la note de retard, la commande de mise à jour et son compte
-rendu (`amendment-late-note.tsx`, `rebase-amendment-command.tsx`), généralisés aux deux natures. S'y
+rendu (`structure-late-note.tsx`, `rebase-structure-command.tsx`), généralisés aux deux natures. S'y
 ajoutent : la recomposition à l'ouverture d'un devis propre élagué ; l'enchaînement de la mise à
 jour avant une saisie, un réexamen ou une survenance ; l'échec nommé d'un marquage ou d'une
 contractualisation, d'où l'écran mène aux risques à lire ; le compte rendu de survenance ;
@@ -728,7 +1032,7 @@ chaque lot.
 
 ## US-3070 — Le devis propre d'un risque, préparé comme un différentiel de la structure principale
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0030-A`
 - **opérations** : `createRisk`, `listCostStructures`, `createRevision`, `abandonRevision`,
   `markRevision`, la recomposition d'un devis propre (nouvelle, écrite par la conception) ; sur le
@@ -818,6 +1122,43 @@ ayant sa base comme un différentiel. La conception dit ses états — entier da
 élagué au marquage —, la recomposition et l'élagage. Le devis propre d'EP-08, structure autonome qui
 tient seule ses lignées (`holds_its_lineages`), disparaît.
 
+Bascule (US-3070/L3, décision de l'auteur du 2026-11-24) : entre elle et US-3150/L1, les parcours
+`@shared` que l'écart du témoin fausse contre le service sont gardés par `inService`, et le guide
+porte une entrée « EP-30 / US-3150 » dans la liste des entrées non rejouées ; US-3150/L1 lève les
+gardes et retire l'entrée. Le lot a dépassé son estimation (3 191 lignes pour ≈ 1 500), ce que
+l'auteur a accepté.
+
+Second rejet de la bascule (décision de l'auteur du 2026-11-24) : un devis propre entier, avec sa
+base, dans la révision en cours, coûte à toute écriture qui recalcule les structures en cours et à
+des lectures de la révision. La 102 du témoin porte 9 structures et ≈ 54 000 nœuds. L'élagage
+d'US-3070/L4 ne touche que les devis propres survenus ou marqués, et ne suffit pas. L3 se fusionne
+avec une famille de bornes e2e mesurées, contre le service seulement (#4874, #4911).
+US-3070/L3b, après L4, mesure où passe le temps, corrige la cause et retire la famille. Piste à
+confirmer : une écriture qui recalcule les structures en cours laisse les devis propres entiers et
+leurs bases en retard, recomposés à leur mise à jour. Si la mesure montre autre chose, ou si la
+correction change une règle de cette conception, L3b pose la question avant d'écrire. Les mesures
+de la définition de fini (WF-QUA-0060) se rejouent après L3b.
+
+Troisième rejet (décision de l'auteur du 2026-11-25) : les bornes mesurées sur le poste ne tiennent
+pas dans la file, 2 à 3 fois plus lente, et chaque passage trouve un nouveau parcours ralenti. Une
+bascule fusionnée lente ferait payer chaque lot suivant à la file. L3 ne repasse donc pas seul en
+file. US-3070/L3b part de sa branche, sans attendre L4 (la piste ne dépend pas de l'élagage), et
+une seule pull request porte les deux lots. La file y juge la vraie vitesse, sans bornes élargies.
+US-3070/L4 part d'`epic/EP-30` une fois les deux fusionnés.
+
+La mesure d'US-3070/L3b (décision de l'auteur du 2026-11-26, option C, #4912) a trouvé deux causes.
+Les lectures listaient en Python les nœuds des devis propres entiers (`labour_categories`,
+`category_is_employed`) : elles joignent maintenant les lignes en base, sans changer de règle, et
+le palier `service` passe de 13,2 à 7,8 min. Les écritures du référentiel qui redatent ou
+rechiffrent rejouent chaque devis propre entier (le PUT des unités de durée : 19,2 s, dont 12,8 s
+dans trois devis propres). Les laisser en retard, recomposés à leur mise à jour, les ramène à 3,9 s,
+mais contredit la Vérif de WF-PRJ-0040-A, et la mise à jour d'un devis propre (US-3090/L1) n'existe
+pas encore. L3b se livre donc avec la correction des lectures, et retire toute la famille de bornes
+sauf `REDATING`, gardée pour `reference-resources.spec.ts:126` et `:300`. Un autre parcours qui
+dépasserait encore `WORKING` dans la file est un constat, pas une borne de plus. Le devis propre
+en retard sur un rechiffrage du référentiel est porté à la spécification (#5083, retenue par
+l'auteur le 2026-11-26) ; US-3090/L4 le réalise et retire `REDATING` (#4874, #4883).
+
 **Hors périmètre.** La gravité et la provision (US-3080) ; la mise à jour et ses refus (US-3090) ;
 la survenance (US-3100) ; les écrans (US-3140) ; le témoin (US-3150).
 
@@ -825,7 +1166,7 @@ la survenance (US-3100) ; les écrans (US-3140) ; le témoin (US-3150).
 
 ## US-3080 — La gravité d'un risque, écart net, la provision qui en est tirée, et l'opportunité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0010-A`, `WF-RIS-0040-A`, `WF-RIS-0080-A`
 - **opérations** : `getRisk`, `listRisks`, `listRiskReviews`, `getProjectRiskMatrix`, `createRisk`,
   `reviewRisk`, `updateRiskProvision`, `listNodes` (la ligne de provision), `getEstimateIndicators`,
@@ -951,7 +1292,7 @@ recalcule la gravité (US-3090) ; le portefeuille (US-3130) ; les écrans (US-31
 
 ## US-3090 — La mise à jour d'un devis propre, et ce qui l'exige : la saisie, le réexamen, la survenance, le marquage
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0070-A` ; les règles de la mise à jour d'un différentiel (WF-REV-0110)
   et le réexamen (WF-RIS-0020), dont aucune phrase de Vérif ne change, restent closes par EP-08
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure` (étendues au devis propre), la
@@ -1024,7 +1365,9 @@ gravité d'un projet qui n'existe plus.
 - `WF-RIS-0070-A` — « Une mise à jour qui laisserait une boucle de liaisons dans le devis propre est
   refusée et nomme le motif. » : comme une liaison interdite, une date au-delà de l'horizon ou une
   tâche sans heure travaillée, le motif et la tâche nommés au compte rendu (`ReportRefusal`), rien
-  n'étant écrit ; le lien fautif retiré du devis propre, elle aboutit ;
+  n'étant écrit ; le lien fautif retiré du devis propre, elle aboutit : sur un devis propre en
+  retard, `deleteNode` et un `setPredecessors` qui ne fait que retirer des liaisons aboutissent,
+  seule sortie quand la mise à jour est refusée (#5557, décision de l'auteur du 2026-12-03) ;
 - propre à l'US : `getStructureRebaseReport` sur un devis propre est celui d'un différentiel, une
   lecture qui n'écrit rien : ce que la mise à jour reporte de la structure principale, ce que le
   devis propre garde contre elle (`kept`), les motifs qui la refusent, les compteurs lus, et en plus
@@ -1047,6 +1390,10 @@ gravité d'un projet qui n'existe plus.
 - propre à l'US : la fusion d'un avenant, la survenance d'un autre risque, un import et toute saisie
   de la structure principale mettent les devis propres en retard, et ne leur font rien d'autre
   (décision de l'auteur du 2026-11-21) ;
+- `WF-PRJ-0040-A` (Vérif, dans la forme de #5083, retenue par l'auteur le 2026-11-26) : une
+  écriture du référentiel qui redate ou rechiffre la révision en cours — inflation, taux,
+  calendrier par défaut, unités de durée — met de même les devis propres en retard, sans les
+  rejouer ni changer leur gravité ou leur provision ; leur mise à jour les rechiffre (US-3090/L4) ;
 - propre à l'US : une désignation sur une tâche que le projet a terminée depuis est gardée par la
   mise à jour, sans être signalée : c'est la survenance qui l'applique et le signale (US-3100) ;
 - propre à l'US : un risque dont le devis propre est en retard le dit par ses commandes : le
@@ -1070,7 +1417,7 @@ enchaîne la mise à jour et le réexamen (US-3140).
 
 ## US-3100 — La survenance fusionne ce que le devis propre désigne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0060-A`
 - **opérations** : `getRiskOccurrenceReport`, `declareRiskOccurrence`, `getBackgroundTask`,
   `listNodes` et `compareRevisions` (`is_from_risk`, `origin_risk_ids`), `getRisk`
@@ -1171,7 +1518,7 @@ marque (US-3120) ; l'écran (US-3140).
 
 ## US-3110 — Le coût à la survenance, la couverture et le suivi d'un risque survenu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0050-A`
 - **opérations** : `getProjectRiskCoverage`, `listRisks` (`ProvisionTotals`, `occurrence_cost`,
   `occurred_reestimated_amount`), `getRisk`, `getRemainingIndicators` (`coverage`)
@@ -1244,7 +1591,7 @@ couverture du portefeuille (US-3130).
 
 ## US-3120 — La valeur acquise devant une survenance qui termine ou rouvre des tâches, et sa marque sur les courbes
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0030-A`, `WF-IND-0140-A`
 - **opérations** : `getProjectIndicators`, `getEarnedValueCurves`, `getIndexHistory`, `markRevision`
   (la conservation), `declareRiskOccurrence`
@@ -1305,7 +1652,7 @@ des indicateurs (US-3140).
 
 ## US-3130 — Le portefeuille suit : une opportunité dans sa matrice, un coût à la survenance signé dans sa couverture
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune en propre — WF-PTF-0090, dont le texte ne change pas, reste close par EP-11
 - **opérations** : `getPortfolioRisks`, `getPortfolioPilotHealth`
 - **issue** : #4581
@@ -1344,7 +1691,7 @@ d'une opportunité (US-3140).
 
 ## US-3140 — Les écrans des risques : le devis propre sur le projet, sa mise à jour, la survenance, l'opportunité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune en propre — WF-IHM-0020, dont le texte ne change pas, reste close par EP-08
 - **opérations** : celles des US-3070 à US-3130, par le client engendré
 - **issue** : #4582
@@ -1400,9 +1747,12 @@ qu'il est.
 
 **Notes de réalisation.** Les écrans existent (EP-15, EP-17, EP-25, EP-08) : le registre, le détail,
 les formulaires, le réexamen, le compte rendu de survenance, et pour un avenant la note de retard et
-« Mettre à jour l'avenant » (`amendment-late-note.tsx`, `rebase-amendment-command.tsx`), que le
+« Mettre à jour l'avenant » (`structure-late-note.tsx`, `rebase-structure-command.tsx`), que le
 devis propre reprend. Cette US ne redessine aucun écran : la reprise du graphique à bulles et la
 colonne de tendance sont d'US-3160.
+
+US-3140/L1b (#4818, ajouté le 2026-11-24) étend le rejeu des saisies après une mise à jour sans
+question au sous-projet d'une ligne et aux gestes de structure.
 
 **Hors périmètre.** La reprise de l'écran des risques (US-3160) ; les vues du portefeuille (EP-11).
 
@@ -1410,7 +1760,7 @@ colonne de tendance sont d'US-3160.
 
 ## US-3160 — La tendance de chaque risque au registre, et l'opportunité dans le graphique
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0040-A`
 - **opérations** : `listRisks`, `getRisk`, `getProjectRiskMatrix`, `getPortfolioRisks`,
   `updateMyPreferences`
@@ -1489,7 +1839,7 @@ graphique ; l'évolution d'un risque sur plus de deux révisions, piste d'après
 
 ## US-3150 — Le témoin et les exemples du contrat : les risques de PRJ-001 relus comme des différentiels
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-QUA-0040-A`
 - **opérations** : celles des US-3070 à US-3130, lues sur le témoin chargé
 - **issue** : #4583

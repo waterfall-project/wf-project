@@ -11,7 +11,8 @@ nothing, and prices nothing again: the lines of a marked revision are read on th
 images it kept (US-1500), those of the current one as they are.
 
 ``read_differential`` (``listNodes`` of a differential, US-2550/L3) reads the same union between a
-differential and its base, the structure read being the differential (US-3050/L2).
+differential and its base, the structure read being the differential (US-3050/L2); the own estimate
+of a risk pruned, against the main structure of the marked revision it names (US-3070/L4).
 ``differential_rows`` gives its numbering alone, the one calculation of the rows of a differential,
 removed nodes included, which every other operation that names a row of it takes
 (``resolveRowNumber``, the numbers of a write, the anchor of a paste).
@@ -20,9 +21,17 @@ removed nodes included, which every other operation that names a row of it takes
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from waterfall.core.estimate.comparing import compare, compare_differential
+from waterfall.core.estimate.comparing import (
+    Presented,
+    PrunedAsked,
+    compare,
+    compare_differential,
+    compare_pruned,
+)
+from waterfall.core.estimate.interface.rebasing import line_gap
 from waterfall.core.estimate.uniting import REMOVED
-from waterfall.core.planning.interface import NodeFilters
+from waterfall.core.planning.interface import NodeFilters, pruned_designations
+from waterfall.core.revisions.interface import abandonments_of, pruned_against
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -54,9 +63,32 @@ def read_differential(
 
     ``differences`` the marks ``difference`` keeps, none to keep them all; ``written`` how the
     reader writes a node whole, whose values the union compares. The totals are the differential's,
-    the nodes it removes counted in none (WF-REV-0100, C-361).
+    the nodes it removes counted in none (WF-REV-0100, C-361). The own estimate of a risk is read
+    so, against its base while it is whole, and once pruned against the main structure of the marked
+    revision it names, what it designates presented there (EP-30, US-3070/L4).
     """
-    return compare_differential(session, place, filters, differences, written)
+    against = pruned_against(session, place.project_id, place.structure_id)
+    if against is None:
+        return compare_differential(session, place, filters, differences, written)
+    asked = PrunedAsked(against, _presented(session, place, against), filters, differences)
+    return compare_pruned(session, place, asked, written)
+
+
+def _presented(session: Session, place: Place, against: tuple[UUID, UUID]) -> Presented:
+    """Give what an own estimate pruned presents against the main structure it is exact against.
+
+    ``against`` the marked revision it names and that main structure: the tasks and the links it
+    designates there, by the rule of an update (``pruned_designations``), its lines likewise
+    (``line_gap``), and what it abandons (``abandonments_of``).
+    """
+    project_id, structure_id = place.project_id, place.structure_id
+    found = pruned_designations(session, project_id, (against[1], structure_id))
+    lines = line_gap(session, project_id, (found.lines.base, found.lines.structure))
+    abandoned = abandonments_of(session, project_id, structure_id)
+    return Presented(
+        found.tasks | lines.added | lines.changed,
+        frozenset(each.lineage_id for each in abandoned if each.lineage_id is not None),
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -38,6 +38,12 @@ export const STATES = "states";
  */
 export const ZONES = "zones";
 
+/**
+ * The parameter of the address the trends filtered on go by, as the contract names it
+ * (`listRisks`, `trends`, WF-RIS-0040).
+ */
+export const TRENDS = "trends";
+
 /** The column of the probability, which `probability_min` and `probability_max` bound. */
 export const PROBABILITY = "probability";
 
@@ -67,6 +73,7 @@ export const RISKS_LIST: PagedList = pagedList(
   CONTRACT_ADDRESS,
   STATES,
   ZONES,
+  TRENDS,
   ...[PROBABILITY, ...AMOUNT_COLUMNS].flatMap((column) => {
     const { min, max } = boundNames(column);
     return [min, max];
@@ -98,6 +105,14 @@ const EVERY_ZONE: Readonly<Record<RiskZone, number>> = { nominal: 0, watch: 1, a
 
 /** The zones of the matrix, in the order of the contract. */
 export const RISK_ZONES = Object.keys(EVERY_ZONE) as readonly RiskZone[];
+
+/** The trend of a risk since the marked revision before the one read, as the contract names it. */
+export type RiskTrend = components["schemas"]["RiskTrend"];
+
+const EVERY_TREND: Readonly<Record<RiskTrend, number>> = { up: 0, down: 1, stable: 2, new: 3 };
+
+/** The trends a risk may show, in the order of the contract (that of the sort by the trend). */
+export const RISK_TRENDS = Object.keys(EVERY_TREND) as readonly RiskTrend[];
 
 /** An identifier the API may know: anything else names no risk, and is not asked. */
 const IDENTIFIER = /^[\w-]+$/;
@@ -143,6 +158,8 @@ export function originHref(grid: string, risk: string): string {
 /** What the register is filtered on besides its states, as the address asks it. */
 export interface RiskFilters {
   readonly zones: readonly RiskZone[];
+  /** The trends retained: a risk without a trend is retained by none (WF-RIS-0040). */
+  readonly trends: readonly RiskTrend[];
   /** The bounds of the probability, a rate of the contract written as a decimal. */
   readonly probability: Bounds;
   /** The bounds of each column of amounts. */
@@ -154,9 +171,14 @@ export interface RiskFilters {
 /**
  * The filters of the register the address names; a value the contract would refuse is not asked.
  */
-export function readRiskFilters(search: SearchParameters, zones: readonly RiskZone[]): RiskFilters {
+export function readRiskFilters(
+  search: SearchParameters,
+  zones: readonly RiskZone[],
+  trends: readonly RiskTrend[],
+): RiskFilters {
   return {
     zones,
+    trends,
     probability: readBounds(search, PROBABILITY, "decimal"),
     amounts: {
       severity: readBounds(search, "severity", "money"),
@@ -172,6 +194,7 @@ export function readRiskFilters(search: SearchParameters, zones: readonly RiskZo
 type FilterQuery = Pick<
   NonNullable<operations["listRisks"]["parameters"]["query"]>,
   | "zones"
+  | "trends"
   | "probability_min"
   | "probability_max"
   | "severity_min"
@@ -186,11 +209,25 @@ type FilterQuery = Pick<
   | "last_review_on_to"
 >;
 
-/** The filters of the register, as the query of `listRisks` takes them: the sides asked alone. */
-export function riskFilterQuery({ zones, probability, amounts, review }: RiskFilters): FilterQuery {
-  const { severity, provision_amount, occurrence_cost, occurred_reestimated_amount } = amounts;
+/** The lists of values the register is filtered on — zones, trends —, those asked alone. */
+function listed({ zones, trends }: Pick<RiskFilters, "zones" | "trends">): FilterQuery {
   return {
     ...(zones.length === 0 ? {} : { zones: [...zones] }),
+    ...(trends.length === 0 ? {} : { trends: [...trends] }),
+  };
+}
+
+/** The filters of the register, as the query of `listRisks` takes them: the sides asked alone. */
+export function riskFilterQuery({
+  zones,
+  trends,
+  probability,
+  amounts,
+  review,
+}: RiskFilters): FilterQuery {
+  const { severity, provision_amount, occurrence_cost, occurred_reestimated_amount } = amounts;
+  return {
+    ...listed({ zones, trends }),
     ...(probability.min === undefined ? {} : { probability_min: probability.min }),
     ...(probability.max === undefined ? {} : { probability_max: probability.max }),
     ...(severity.min === undefined ? {} : { severity_min: severity.min }),

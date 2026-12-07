@@ -62,7 +62,7 @@ from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.node_risks import unknown_risks
 from waterfall.api.numbering import renumbered, resolved, rows_of
 from waterfall.api.queries import read_list, refuse_query
-from waterfall.api.wire import instant_of, text_of
+from waterfall.api.wire import instant_of, money_of, text_of
 from waterfall.core.access_roles.interface import PERMISSION_MISSING
 from waterfall.core.estimate.interface import LineEntry, LineFilters, LineView
 from waterfall.core.planning.interface import (
@@ -356,11 +356,6 @@ def _line_filters(
     return None if asked == LineFilters(previous=((None, None),) * 4) else asked
 
 
-def _money(value: Decimal) -> str:
-    """Give an amount as the contract writes it: to the cent."""
-    return format(value.quantize(CENT), "f")
-
-
 def _day_and_hours(day: date, hours: Decimal) -> dict[str, Any]:
     return {"date": day.isoformat(), "hours": text_of(hours)}
 
@@ -426,9 +421,9 @@ def _task(record: TaskRecord) -> dict[str, Any]:
         "is_critical": record.is_critical,
         "link_conflicts": _conflicts(record.link_conflicts),
         "physical_progress": _share(record.physical_progress),
-        "base_amount": _money(amounts.base),
-        "budgeted_amount": _money(amounts.budgeted),
-        "reestimated_amount": _money(amounts.reestimated),
+        "base_amount": money_of(amounts.base),
+        "budgeted_amount": money_of(amounts.budgeted),
+        "reestimated_amount": money_of(amounts.reestimated),
         "tracking": tracking_body(record.tracking),
         "order_item_id": _id(record.order_item_id),
         "work_package_id": _id(record.work_package_id),
@@ -456,17 +451,17 @@ def _line(view: LineView) -> dict[str, Any]:
         "resource_role_label": view.resource_role_label,
         "quantity": text_of(view.quantity),
         "hours": _optional(view.hours, text_of),
-        "unit_disbursement": _optional(view.unit_disbursement, _money),
+        "unit_disbursement": _optional(view.unit_disbursement, money_of),
         "payment_delay_days": view.payment_delay_days,
         "subproject_id": _id(view.subproject_id),
         "subproject_label": view.subproject_label,
-        "base_amount": _money(view.base_amount),
-        "budgeted_amount": _money(view.budgeted_amount),
-        "reestimated_amount": _money(view.reestimated_amount),
+        "base_amount": money_of(view.base_amount),
+        "budgeted_amount": money_of(view.budgeted_amount),
+        "reestimated_amount": money_of(view.reestimated_amount),
         "previous_quantity": _optional(view.previous_quantity, text_of),
         "previous_hours": _optional(view.previous_hours, text_of),
-        "previous_unit_disbursement": _optional(view.previous_unit_disbursement, _money),
-        "previous_reestimated_amount": _optional(view.previous_reestimated_amount, _money),
+        "previous_unit_disbursement": _optional(view.previous_unit_disbursement, money_of),
+        "previous_reestimated_amount": _optional(view.previous_reestimated_amount, money_of),
         "remaining_reason": view.remaining_reason,
         "consumption_year": view.consumption_year,
         "is_computed": view.is_computed,
@@ -678,9 +673,9 @@ def totals_body(task_count: int, totals: StructureTotals | None) -> dict[str, An
         "task_count": task_count,
         "estimate_line_count": 0 if totals is None else totals.line_count,
         "hours": text_of(amounts.hours),
-        "base_amount": _money(amounts.base),
-        "budgeted_amount": _money(amounts.budgeted),
-        "reestimated_amount": _money(amounts.reestimated),
+        "base_amount": money_of(amounts.base),
+        "budgeted_amount": money_of(amounts.budgeted),
+        "reestimated_amount": money_of(amounts.reestimated),
     }
 
 
@@ -704,8 +699,8 @@ def written_of(result: NodesWritten) -> dict[str, Any]:
         "reinflated": [
             {
                 "node_id": str(each.node_id),
-                "budgeted_amount": _money(each.budgeted),
-                "reestimated_amount": _money(each.reestimated),
+                "budgeted_amount": money_of(each.budgeted),
+                "reestimated_amount": money_of(each.reestimated),
                 "consumption_year": each.consumption_year,
             }
             for each in result.reinflated

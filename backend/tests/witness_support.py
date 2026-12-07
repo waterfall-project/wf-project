@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 PRJ_001 = UUID("01926f3a-7c00-7000-8000-000000000001")
 # The day of the reading of the examples: the 3 June 2026, 14:05.
 READ_AT = datetime(2026, 6, 3, 14, 5, tzinfo=UTC)
+# The risk whose occurrence the witness replays into the 102.
+DELAY = UUID("01926f3a-7c00-7000-8000-000000000752")
 
 
 def example(name: str) -> Any:

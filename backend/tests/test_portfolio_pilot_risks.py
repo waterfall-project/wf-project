@@ -80,7 +80,7 @@ def test_a_project_whose_review_marked_today_re_examined_every_risk_and_imported
     assert codes(ready) == []
     mark(ready.project.stage, ready.revision, "v2.0")
     assert codes(ready) == [RISKS_NOT_REVIEWED, NO_COST]
-    third = ready.risks.revision()
+    third = ready.risks.revision(whole=True)
     ready.risks.reviewed(ready.read())
     imported(ready)
     mark(ready.project.stage, third, "v3.0")
@@ -102,7 +102,7 @@ def test_a_risk_not_re_examined_between_the_two_last_markings_signals_the_projec
     third = ready.risks.revision()
     mark(stage, third, "v3.0")
     assert codes(ready) == [RISKS_NOT_REVIEWED, NO_COST]
-    fourth = ready.risks.revision()
+    fourth = ready.risks.revision(whole=True)
     ready.risks.reviewed(ready.read())
     imported(ready)
     assert codes(ready) == [RISKS_NOT_REVIEWED, NO_COST]

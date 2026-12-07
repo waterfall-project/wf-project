@@ -84,6 +84,7 @@ from waterfall.api.evaluation import (
     RequiresForInactive,
     RequiresProject,
 )
+from waterfall.api.rebases import RequiresByNature
 from waterfall.core.access_roles.interface import (
     PERMISSION_MISSING,
     Actor,
@@ -772,6 +773,32 @@ def test_the_quality_a_route_asks_for_on_its_project_follows_its_guard() -> None
     assert on_project(route(RequiresProject(READ))) == "consultation"
     assert on_project(route(RequiresProject(READ, WRITE))) == "contributor"
     assert on_project(route(RequiresProject(READ, manager=True))) == "project_manager"
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.story("US-3090")
+def test_an_operation_guarded_by_the_nature_of_its_structure_declares_the_own_estimates_permissions(
+    contract: OpenAPI, services: Services
+) -> None:
+    # The update of a structure asks for the permissions of the risks on an own estimate, those of
+    # the revisions on any other (``RequiresByNature``): both are declared, the quality on the
+    # project they ask for is the same, and the contract declares the refusals of both.
+    routes = served_routes(services)
+    held = {
+        name: depends.dependency.own_estimate
+        for name, route in routes.items()
+        for depends in route.dependencies
+        if isinstance(depends.dependency, RequiresByNature)
+    }
+    assert held == asked_rebases.OWN_ESTIMATE
+    declared = operations(contract)
+    for name, permissions in held.items():
+        writes = any(not CONSULTATION[each] for each in permissions)
+        assert ("contributor" if writes else "consultation") == ON_PROJECT[name], name
+        method, path = declared[name]
+        relative = path.removeprefix((contract.spec / "servers" / 0 / "url").read_value())
+        responses = set((contract.spec / "paths" / relative / method.lower() / "responses").keys())
+        assert {refused_without(each) for each in permissions} <= responses, name
 
 
 @pytest.mark.requirement("WF-ADM-0100-A")

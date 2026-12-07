@@ -41,6 +41,7 @@ class ErrorCode(StrEnum):
     RESOURCE_ROLE_REQUIRED = "RESOURCE_ROLE_REQUIRED"
     LABOUR_CATEGORY_REQUIRED = "LABOUR_CATEGORY_REQUIRED"
     HOURLY_RATE_MISSING = "HOURLY_RATE_MISSING"
+    OWN_ESTIMATES_OUT_OF_DATE = "OWN_ESTIMATES_OUT_OF_DATE"
     PASTE_TOO_WIDE = "PASTE_TOO_WIDE"
     PASTE_TARGET_REMOVED = "PASTE_TARGET_REMOVED"
     FILE_FORMAT_UNREADABLE = "FILE_FORMAT_UNREADABLE"
@@ -305,7 +306,7 @@ class ProblemParams(ContractModel):
     risks: Annotated[
         list[ProblemRisk] | None,
         Field(
-            description="The risks whose provision line would no longer have a task to be placed in, each by its identifier and its label, in the order of the list of risks: the deletion that would leave without a task a main structure that carries one (`STATE_FORBIDS_OPERATION`, `at_least_one_task`, `deleteNode`, WF-RIS-0010; H-05, US-0702/L2), and the schedule of MS Project that would leave it so (`PROVISION_WITHOUT_TASK`, `ReportRefusal.params`; #4011). Or the risk whose provision line a deletion designates, the line being written by its risk alone (`STATE_FORBIDS_OPERATION`, `line_not_provision`, `deleteNode`, WF-RIS-0010; #4007).",
+            description="The risks whose provision line would no longer have a task to be placed in, each by its identifier and its label, in the order of the list of risks: the deletion that would leave without a task a main structure that carries one (`STATE_FORBIDS_OPERATION`, `at_least_one_task`, `deleteNode`, WF-RIS-0010; H-05, US-0702/L2), and the schedule of MS Project that would leave it so (`PROVISION_WITHOUT_TASK`, `ReportRefusal.params`; #4011). Or the risk whose provision line a deletion designates, the line being written by its risk alone (`STATE_FORBIDS_OPERATION`, `line_not_provision`, `deleteNode`, WF-RIS-0010; #4007). Or the identified risks whose own estimate a marking or the merge of a differential could not update without presenting its update, which keeps a value against the project or is refused, in the order of the list of risks (`OWN_ESTIMATES_OUT_OF_DATE`, `BackgroundTaskRef.problem`, WF-RIS-0070).",
             min_length=1,
         ),
     ] = None
@@ -636,7 +637,7 @@ class BackgroundTaskRef(ContractModel):
     kind: Annotated[
         Kind,
         Field(
-            description="What the task does. `backup` takes the backup of the two databases and verifies it; an archive that fails its verification makes the task fail, manual or scheduled, with `INTERNAL_ERROR` and the task's correlation identifier, like any failed backup, and the backup remains in the list with its archive, its `verification` at `failed`; neither the rotation nor the external copy follows (WF-ADM-0150, WF-ADM-0170, #4230); `restore` follows the whole restore, from entering maintenance to leaving it: it only moves to `succeeded` once maintenance is lifted, and an interrupted restore resumes from the beginning; an archive from a version more recent than the installation is refused before maintenance, the task failing with `BACKUP_FROM_NEWER_VERSION` (WF-ARC-0090, WF-ADM-0160); `identity_sync` reads the accounts of the identity provider (WF-ADM-0070); `revision_mark` freezes the revision and calculates its indicators, and fails without freezing anything with `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour categories without a rate for the reference year (`markRevision`, WF-DEV-0010); `import_analysis` analyses an imported file before anything is applied (`openImport`); `import_apply` applies an analysed import (`applyImport`); `structure_merge` merges a differential into the main structure (`mergeCostStructure`); `risk_occurrence` merges the own estimate of a risk declared occurred into the main structure (`declareRiskOccurrence`); `export` produces an export file, read through `getBackgroundTaskResult` (`requestExport`); the image of the task tree is not drawn beyond one hundred million pixels, the task then failing with `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120)."
+            description="What the task does. `backup` takes the backup of the two databases and verifies it; an archive that fails its verification makes the task fail, manual or scheduled, with `INTERNAL_ERROR` and the task's correlation identifier, like any failed backup, and the backup remains in the list with its archive, its `verification` at `failed`; neither the rotation nor the external copy follows (WF-ADM-0150, WF-ADM-0170, #4230); `restore` follows the whole restore, from entering maintenance to leaving it: it only moves to `succeeded` once maintenance is lifted, and an interrupted restore resumes from the beginning; an archive from a version more recent than the installation is refused before maintenance, the task failing with `BACKUP_FROM_NEWER_VERSION` (WF-ARC-0090, WF-ADM-0160); `identity_sync` reads the accounts of the identity provider (WF-ADM-0070); `revision_mark` freezes the revision and calculates its indicators, and fails without freezing anything with `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour categories without a rate for the reference year (`markRevision`, WF-DEV-0010); `import_analysis` analyses an imported file before anything is applied (`openImport`); `import_apply` applies an analysed import (`applyImport`); `structure_merge` merges a differential into the main structure (`mergeCostStructure`); `revision_mark` and `structure_merge` first update the own estimate of each identified risk, and fail without writing anything with `OWN_ESTIMATES_OUT_OF_DATE`, `params.risks` naming the risks whose update keeps a value or is refused (WF-RIS-0070); `risk_occurrence` merges the own estimate of a risk declared occurred into the main structure (`declareRiskOccurrence`); `export` produces an export file, read through `getBackgroundTaskResult` (`requestExport`); the image of the task tree is not drawn beyond one hundred million pixels, the task then failing with `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120)."
         ),
     ]
     status: BackgroundTaskStatus
@@ -972,7 +973,7 @@ class DisplayPreferences(ContractModel):
     charts: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], ChartPreferences | None] | None,
         Field(
-            description="The state of each chart the user has folded or unfolded, by the chart's name on its screen — `risk_matrix`, the risk matrix of a project's screen, the same for all their projects: a display preference, specific to each user (WF-ADM-0040, EP-15/US-0550).",
+            description="The state of each chart the user has folded or unfolded, by the chart's name on its screen: a display preference, specific to each user (WF-ADM-0040, EP-15/US-0550). `risk_matrix`, the risk chart of a project's screen, kept for all their projects since #1252, is no longer read: that chart is always drawn (`ChartPreferences`).",
             max_length=100,
         ),
     ] = None
@@ -1109,6 +1110,9 @@ class CommandCondition(StrEnum):
     main_structure = "main_structure"
     structure_up_to_date = "structure_up_to_date"
     structure_out_of_date = "structure_out_of_date"
+    own_estimate_whole = "own_estimate_whole"
+    own_estimate_up_to_date = "own_estimate_up_to_date"
+    own_estimate_pruned = "own_estimate_pruned"
     import_awaiting_decision = "import_awaiting_decision"
     import_file_accepted = "import_file_accepted"
     import_not_applied = "import_not_applied"
@@ -4076,7 +4080,12 @@ class ComparedNodeRead(ContractModel):
     estimate_line: Annotated[
         ComparedEstimateLineFacet | None, Field(description="Null for a task.")
     ] = None
-    predecessors: list[Predecessor] | None = None
+    predecessors: Annotated[
+        list[Predecessor] | None,
+        Field(
+            description="The task's predecessors, in the order of the plan: by the row, in the structure read, of the task each names (`Predecessor.predecessor_row_number`)."
+        ),
+    ] = None
     computed_fields: Annotated[
         list[ComputedField] | None,
         Field(
@@ -4234,6 +4243,7 @@ class StructureCommand(StrEnum):
     edit_remaining = "edit_remaining"
     delete = "delete"
     rebase = "rebase"
+    recompose = "recompose"
 
 
 class StructureCommandAvailability(ContractModel):
@@ -4252,7 +4262,7 @@ class CostStructure(ContractModel):
     planning_start_on: Annotated[
         PlanningDate,
         Field(
-            description="The structure's planning start date, entered (`updateCostStructure`): by default the day of its first creation; a structure taken over from a marked revision keeps its own (WF-PLA-0020, WF-REV-0100, WF-REV-0010), and a differential, a copy of the main structure at its creation, takes the main structure's. An automatic task without a predecessor starts on it, at the first working hour of its applicable calendar (WF-PLA-0020). The MS Project import reads it from the file's project start date, and the export writes it there (WF-INTF-0040, WF-INTF-0050)."
+            description="The structure's planning start date, entered (`updateCostStructure`): by default the day of its first creation; a structure taken over from a marked revision keeps its own (WF-PLA-0020, WF-REV-0100, WF-REV-0010), and a differential, a copy of the main structure at its creation, takes the main structure's. The own estimate of a risk has no date of its own: it is the main structure's, copied at its birth (`createRisk`), at its recomposition (`recomposeCostStructure`) and at its update (`rebaseCostStructure`), and `updateCostStructure` refuses it (`FIELD_READ_ONLY`; WF-RIS-0030). An automatic task without a predecessor starts on it, at the first working hour of its applicable calendar (WF-PLA-0020). The MS Project import reads it from the file's project start date, and the export writes it there (WF-INTF-0040, WF-INTF-0050)."
         ),
     ]
     risk_id: Annotated[
@@ -4270,7 +4280,13 @@ class CostStructure(ContractModel):
     is_up_to_date: Annotated[
         bool | None,
         Field(
-            description="For an unmerged differential, whether it is up to date: its base, the copy of the main structure it keeps (`NodeDifference`), is the main structure as it is. True at its opening (`createCostStructure`) and after its update (`rebaseCostStructure`); false as soon as a write advances the counter of the main structure (`lock_version`) — an entry, an import, the occurrence of a risk, the merge of another differential —, whether it touches what the differential designates or not. An out of date differential is not merged (`mergeCostStructure`, `structure_up_to_date`); its `rebase` command is available. A differential taken over by a new revision keeps its state, up to date or out of date (`createRevision`). Null for every other structure: the main structure, the own estimate of a risk, which has neither base nor update, and a merged differential, consumed by its merge (WF-REV-0100, WF-REV-0050; #4034)."
+            description="For an unmerged differential, whether it is up to date: its base, the copy of the main structure it keeps (`NodeDifference`), is the main structure as it is. True at its opening (`createCostStructure`) and after its update (`rebaseCostStructure`); false as soon as a write advances the counter of the main structure (`lock_version`) — an entry, an import, the occurrence of a risk, the merge of another differential —, whether it touches what the differential designates or not. An out of date differential is not merged (`mergeCostStructure`, `structure_up_to_date`); its `rebase` command is available. A differential taken over by a new revision keeps its state, up to date or out of date (`createRevision`). Likewise for the own estimate of a risk that is not consumed (`is_merged` false), whole or pruned (`is_pruned`): up to date at the declaration of the risk (`createRisk`) and after its update (`rebaseCostStructure`), out of date as soon as a write changes the main structure, the write of a provision line apart — a risk that rewrites its provision leaves the own estimates that were up to date so (`updateRiskProvision`, `reviewRisk`, the update of another own estimate). A recomposition leaves it out of date when the main structure of the current revision has changed since the marked revision it names (`recomposeCostStructure`). An out of date own estimate waits for its update before an entry, a review that leaves or makes the risk identified, and an occurrence (`own_estimate_up_to_date`); its gravity and its provision are those of its last update or of its last entry (WF-RIS-0070). Null for every other structure: the main structure, and a merged differential or a consumed own estimate, consumed by their merge or by the occurrence of their risk (WF-REV-0100, WF-REV-0050, WF-RIS-0060; #4034)."
+        ),
+    ] = None
+    is_pruned: Annotated[
+        bool | None,
+        Field(
+            description="For the own estimate of a risk, whether it is pruned. False when it is whole: its structure bears every node of the project, copied under their lineages, with what it designates, and it has its base, like a differential (`NodeDifference`) — born so with its risk (`createRisk`), and so again after its recomposition (`recomposeCostStructure`). True when it is pruned: its structure bears only what it designates — the nodes it adds or modifies, their ancestors and the ends of the links it adds —, and what it abandons; it has no base, and its differences are exact against the main structure of the marked revision whose marking pruned it. A marking prunes an own estimate whole and up to date; out of date, it stays whole. A pruned own estimate is read, but neither entered nor updated before its recomposition (`own_estimate_whole`); the next revision takes it over pruned (`createRevision`). The own estimate of an occurred risk, consumed (`is_merged`), is pruned to what it designated. Null for every other structure: the main structure and a differential (WF-RIS-0030, WF-RIS-0070, WF-REV-0100)."
         ),
     ] = None
     available_commands: Annotated[
@@ -4296,7 +4312,7 @@ class StructureUpdate(ContractModel):
     planning_start_on: Annotated[
         PlanningDate | None,
         Field(
-            description="The planning start date (`CostStructure.planning_start_on`), on a day that has at least one working hour in the default calendar (WF-PLA-0010, WF-PLA-0020)."
+            description="The planning start date (`CostStructure.planning_start_on`), on a day that has at least one working hour in the default calendar (WF-PLA-0010, WF-PLA-0020). Not on the own estimate of a risk, whose date is the main structure's: sent, it is refused with 422, `fields` on `/planning_start_on` with `FIELD_READ_ONLY`, and nothing is written (WF-RIS-0030)."
         ),
     ] = None
     label: Annotated[str | None, Field(max_length=300, min_length=1, pattern="\\S")] = None
@@ -4597,7 +4613,12 @@ class Node(ContractModel):
     ]
     task: Annotated[TaskFacet | None, Field(description="Null for an estimate line.")] = None
     estimate_line: Annotated[EstimateLineFacet | None, Field(description="Null for a task.")] = None
-    predecessors: list[Predecessor] | None = None
+    predecessors: Annotated[
+        list[Predecessor] | None,
+        Field(
+            description="The task's predecessors, in the order of the plan: by the row, in the structure read, of the task each names (`Predecessor.predecessor_row_number`)."
+        ),
+    ] = None
     computed_fields: Annotated[
         list[ComputedField],
         Field(
@@ -4614,7 +4635,7 @@ class Node(ContractModel):
     difference: Annotated[
         NodeDifference | None,
         Field(
-            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these two reads, whether `fields` names it or not; null — or omitted — on the main structure and on a risk's own estimate, which are read relative to nothing."
+            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); on the read of the own estimate of a risk, with its base when it is whole, with the main structure of the marked revision it names when it is pruned (WF-RIS-0030); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these reads, whether `fields` names it or not; null — or omitted — on the main structure, which is read relative to nothing."
         ),
     ] = None
     changes: Annotated[
@@ -4765,7 +4786,7 @@ class ImportDifference(ContractModel):
     change: Annotated[
         Change,
         Field(
-            description="Added, removed, modified — or kept and signalled (`kept`): a started or completed task that the file no longer carries, or an estimate line of such a task, that the import keeps instead of removing it (WF-INTF-0040, WF-INTF-0100); a provision line of a risk that the file of an estimate no longer carries, kept, the import never modifying a provision (WF-INTF-0100, WF-RIS-0010) — a remaining to commit leaves unchanged, without signalling them, all the lines absent from its file (WF-INTF-0120); for a merge, a started or completed task that the differential removes, and that the merge keeps — the started one completed, its remaining to commit brought to zero (WF-REV-0050, `StructureMergeReport`; EP-14/L42s); for an update of a differential, what the differential keeps against the main structure, by the four rules of `StructureRebaseReport.differences` (#4034). A `kept` has no `fields`, except that of an update which keeps values that the differential designates and that the main structure has changed too: `fields` then names them."
+            description="Added, removed, modified — or kept and signalled (`kept`): a started or completed task, or one that the occurrence of a risk abandons (`RiskOccurrenceReport`, even not started), that the file no longer carries, or an estimate line of such a task, that the import keeps instead of removing it (WF-INTF-0040, WF-INTF-0100); a provision line of a risk that the file of an estimate no longer carries, kept, the import never modifying a provision (WF-INTF-0100, WF-RIS-0010) — a remaining to commit leaves unchanged, without signalling them, all the lines absent from its file (WF-INTF-0120); for a merge, a started or completed task that the differential removes, and that the merge keeps — the started one completed, its remaining to commit brought to zero (WF-REV-0050, `StructureMergeReport`; EP-14/L42s); for an update of a differential, what the differential keeps against the main structure, by the four rules of `StructureRebaseReport.differences` (#4034). A `kept` has no `fields`, except that of an update which keeps values that the differential designates and that the main structure has changed too: `fields` then names them."
         ),
     ]
     target: Annotated[
@@ -4915,6 +4936,18 @@ class StructureRebaseReport(ContractModel):
             description="The reasons that refuse the whole update, judged on the differential that it would leave, as a merge judges the main structure (WF-PLA-0010, WF-PLA-0030, WF-PLA-0150): a loop of links, a link between a summary task and its subordinate, a date beyond the horizon, a task without any worked hour (`ReportRefusal`) — each born of what the differential designates meeting what the main structure has received. The tasks are named by their node in the differential and their label. Empty when the update applies; otherwise `rebaseCostStructure` is refused with 422, the first reason named."
         ),
     ]
+    severity: Annotated[
+        Money | None,
+        Field(
+            description="For the own estimate of a risk, the severity that the update would record: the gap of the re-estimated totals of the own estimate as the update leaves it and of the main structure as it is, neither bearing a provision line — signed, negative for an opportunity (`Risk.severity`, WF-RIS-0010, WF-RIS-0070). Null for a differential, which has no severity, and when `refusals` is not empty: the update records nothing, and a loop of links leaves the dates of the own estimate uncomputed."
+        ),
+    ] = None
+    provision_amount: Annotated[
+        Money | None,
+        Field(
+            description="For the own estimate of a risk, the provision that the update would record and that its provision line would carry: the severity weighted by the probability of the risk, to the cent, never below zero (`Risk.provision_amount`, WF-RIS-0040). Null when `severity` is."
+        ),
+    ] = None
 
 
 class StructureRebase(ContractModel):
@@ -4967,7 +5000,12 @@ class NodeProjection(ContractModel):
     estimate_line: Annotated[
         ComparedEstimateLineFacet | None, Field(description="Null for a task.")
     ] = None
-    predecessors: list[Predecessor] | None = None
+    predecessors: Annotated[
+        list[Predecessor] | None,
+        Field(
+            description="The task's predecessors, in the order of the plan: by the row, in the structure read, of the task each names (`Predecessor.predecessor_row_number`)."
+        ),
+    ] = None
     computed_fields: Annotated[
         list[ComputedField] | None,
         Field(
@@ -4984,7 +5022,7 @@ class NodeProjection(ContractModel):
     difference: Annotated[
         NodeDifference | None,
         Field(
-            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these two reads, whether `fields` names it or not; null — or omitted — on the main structure and on a risk's own estimate, which are read relative to nothing."
+            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); on the read of the own estimate of a risk, with its base when it is whole, with the main structure of the marked revision it names when it is pruned (WF-RIS-0030); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these reads, whether `fields` names it or not; null — or omitted — on the main structure, which is read relative to nothing."
         ),
     ] = None
     changes: Annotated[
@@ -5666,13 +5704,13 @@ class RiskCoverageTotals(ContractModel):
     occurred_cost: Annotated[
         Money,
         Field(
-            description="The sum of the costs at occurrence of the occurred risks (`Risk.occurrence_cost`, WF-RIS-0010): the total of their own estimate at the moment of the occurrence, which neither the re-estimations nor the completion of the merged tasks change (WF-RIS-0050)."
+            description="The sum of the costs at occurrence of the occurred risks (`Risk.occurrence_cost`, WF-RIS-0010), signed: the severity of each at the moment of its occurrence, which neither the re-estimations nor the completion of the tasks change (WF-RIS-0050). Counted as it is: the negative cost of a realised opportunity offsets the overrun of another occurred risk, and improves the coverage variance by as much (author's decision of 2026-11-21)."
         ),
     ]
     occurred_reestimated: Annotated[
         Money,
         Field(
-            description="The sum of the current reestimated amounts of the lines that came from the occurred risks (`Risk.occurred_reestimated_amount`), presented alongside the cost at occurrence (`occurred_cost`): information on the drift of the occurred risks, which the coverage variance does not count, and which follows the re-estimations and completions that the cost at occurrence ignores (WF-RIS-0050, WF-RIS-0060; #1761). `0.00` without an occurred risk."
+            description="The sum of what the occurred risks cost today, signed (`Risk.occurred_reestimated_amount`): for each, the frozen part of its cost at occurrence that does not come from the lines it added, increased by the current reestimated amount of those lines, presented alongside the cost at occurrence (`occurred_cost`): information on the drift of the occurred risks, which the coverage variance does not count, and which follows the re-estimations of the added lines that the cost at occurrence ignores (WF-RIS-0050, WF-RIS-0060; #1761). `0.00` without an occurred risk."
         ),
     ]
     coverage_variance: Annotated[
@@ -5942,17 +5980,40 @@ class Series(ContractModel):
 
 class Cause(StrEnum):
     amendment = "amendment"
+    risk_occurrence = "risk_occurrence"
 
 
 class Step(ContractModel):
-    date: PlanningDate
+    date: Annotated[
+        PlanningDate,
+        Field(
+            description="The day of the step: that of the contracted amendment, or that of the occurrence, the day of its review of occurrence (`Risk.last_review_on`)."
+        ),
+    ]
     amount: Annotated[
         Money,
         Field(
-            description="The amount of the step, signed: by how much the reference budget changes at its date — the contracted amendment, the only event that moves it (WF-REV-0040, WF-RIS-0050) —, not the budget after it, which the series `reference_budget` carries."
+            description="The amount of the step, signed: by how much the reference budget changes at its date — the contracted amendment, the only event that moves it (WF-REV-0040, WF-RIS-0050) —, or by how much the earned value changes at once at the occurrence — the budgeted amount of the tasks it completes, minus what the tasks it reopens had acquired (WF-IND-0030, WF-IND-0140) —; not the value after it, which the series `reference_budget` or `earned_value` carries."
         ),
     ]
-    cause: Cause
+    cause: Annotated[
+        Cause,
+        Field(
+            description="`amendment`, a step of the reference budget; `risk_occurrence`, a step of the earned value, attributed to the occurrence of the risk that `risk_id` names (WF-IND-0140)."
+        ),
+    ]
+    risk_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The occurred risk the step is attributed to, present for the cause `risk_occurrence` only."
+        ),
+    ] = None
+    risk_label: Annotated[
+        str | None,
+        Field(
+            description="The label of that risk, as the computation read it, which the chart names without reading the register (WF-ARC-0020); present with `risk_id` only."
+        ),
+    ] = None
 
 
 class CurveSeries(ContractModel):
@@ -5967,7 +6028,7 @@ class CurveSeries(ContractModel):
     steps: Annotated[
         list[Step],
         Field(
-            description="Steps of the reference budget, dated and with their cause: only amendments move it (WF-IND-0100, WF-RIS-0050). Always returned, empty when no step falls within the curve read (`cost_curve_subproject_empty`; G-03, #1780)."
+            description="The steps of the curves read, dated, signed and with their cause, in the order of their dates. On the cost curve (`getCostCurve`), the steps of the reference budget: only amendments move it (WF-IND-0100, WF-RIS-0050). On the earned value curves (`getEarnedValueCurves`), the steps of the earned value: each occurrence of a risk that completes tasks it abandons or reopens completed tasks, what it brought to the earned value minus what it withdrew from it (`RiskOccurrenceReport.earned_value_added`, `earned_value_removed`; WF-IND-0140), an occurrence that completes and reopens no task carrying none — the earned value series already carries it at the point of its month (WF-IND-0110), and the step names it there without adding a point. Restricted to a scope (`scope`), a step counts what changes in the scope, none if nothing does. Each step belongs to the computation that reads it: those of a marked revision are kept with its curves at its marking, and a reading `as_of` earlier than a step does not carry it (WF-DAT-0040). Always returned, empty when no step falls within the curve read (`cost_curve_subproject_empty`; G-03, #1780)."
         ),
     ]
     cash_out_by_month: Annotated[
@@ -6031,6 +6092,13 @@ class RiskState(StrEnum):
     dismissed = "dismissed"
 
 
+class RiskTrend(StrEnum):
+    up = "up"
+    down = "down"
+    stable = "stable"
+    new = "new"
+
+
 class ProvisionTask(ContractModel):
     node_id: Uuid
     label: Annotated[str, Field(max_length=300, min_length=1)]
@@ -6078,23 +6146,28 @@ class Risk(ContractModel):
     description: Annotated[str | None, Field(description="Null when none is entered.")]
     mitigation_notes: Annotated[str | None, Field(description="Null when none is entered.")]
     probability: Percent
-    severity: Annotated[Money, Field(description="Computed, never entered (WF-RIS-0010).")]
+    severity: Annotated[
+        Money,
+        Field(
+            description="Computed, never entered (WF-RIS-0010), signed: the net gap of the re-estimated totals of the main structure carrying what the own estimate designates — its additions, the values it modifies, the tasks it abandons, and what the dates the engine then gives the tasks downstream change to their amounts — and of the main structure without it, provision lines excluded (WF-RIS-0080, WF-DEV-0030). Negative, the risk is an opportunity: the register presents it so, with a provision of `0.00`, and the matrix at the lowest severity level (`matrix_cell`, WF-RIS-0040). Zero as long as the own estimate designates nothing. Recorded with the assessment of the risk in the revision read, at each write of its own estimate and at each update (`rebaseCostStructure`), never recomputed at the read: a write of the main structure does not change it, an out of date or pruned own estimate giving the one it recorded (`CostStructure.is_up_to_date`, `CostStructure.is_pruned`; WF-RIS-0070). For an occurred risk, its cost at occurrence (`occurrence_cost`), in the revision where it occurred as in those that follow it, which no longer take its own estimate over (#4400)."
+        ),
+    ]
     provision_amount: Annotated[
         Money,
         Field(
-            description="For an identified risk, its current provision, the severity weighted by the probability, which its provision line carries. For an occurred or dismissed risk, which no longer carries a line, the provision it held in the reference revision, `0.00` if it was not identified there (WF-RIS-0040, WF-RIS-0050): the register row thus sums into the totals (`ProvisionTotals`). Never in the reference budget (WF-RIS-0050)."
+            description="For an identified risk, its current provision, the severity weighted by the probability, to the cent, never below zero — that of an opportunity is `0.00`, and its provision line remains, at a zero amount, so that an opportunity does not reduce the remaining to commit before it is realised (WF-RIS-0010, WF-RIS-0080) —, which its provision line carries. For an occurred or dismissed risk, which no longer carries a line, the provision it held in the reference revision, `0.00` if it was not identified there (WF-RIS-0040, WF-RIS-0050): the register row thus sums into the totals (`ProvisionTotals`). Never in the reference budget (WF-RIS-0050)."
         ),
     ]
     occurrence_cost: Annotated[
         Money | None,
         Field(
-            description="The cost at occurrence of an occurred risk: the total of its own estimate at the moment it was declared occurred, which neither the re-estimations nor the completion of the merged tasks change, and which the coverage compares with the reserve (WF-RIS-0010, WF-RIS-0050, WF-RIS-0060; `RiskCoverageTotals.occurred_cost`). A revision data item, which abandoning the revision in which the risk occurred erases (WF-RIS-0020). Null for an identified or dismissed risk."
+            description="The cost at occurrence of an occurred risk, signed: its severity at the moment it was declared occurred, the net gap its own estimate then made to the project — negative for a realised opportunity —, frozen: neither the re-estimations, nor the completion of the tasks, nor an amendment change it. The coverage counts it as it is, a negative cost offsetting the overrun of another occurred risk (WF-RIS-0010, WF-RIS-0050, WF-RIS-0060; `RiskCoverageTotals.occurred_cost`). A revision data item, which abandoning the revision in which the risk occurred erases (WF-RIS-0020). Null for an identified or dismissed risk."
         ),
     ]
     occurred_reestimated_amount: Annotated[
         Money | None,
         Field(
-            description="For an occurred risk, the sum of the current reestimated amounts, inflation included, of the lines of the revision read that came from it (`Node.origin_risk_id`, WF-RIS-0060): what the lines that its occurrence merged cost today, which the register presents alongside the cost at occurrence (`occurrence_cost`) to show its drift. Information outside the coverage, whose variance remains computed on the cost at occurrence (`RiskCoverageTotals.occurred_reestimated`, WF-RIS-0050; #1761). Null for an identified or dismissed risk."
+            description="For an occurred risk, what it costs today, signed: the part of its cost at occurrence that does not come from the lines its occurrence added — what it did to the lines it modified and to the tasks it abandoned, frozen at the occurrence —, increased by the sum of the current reestimated amounts, inflation included, of the lines of the revision read that it added (`Node.origin_risk_id`, WF-RIS-0060). Equal to the cost at occurrence on the day of the occurrence, it then follows the re-estimation of the added lines alone: that of a line the risk modified does not change it (WF-RIS-0050; author's decision of 2026-11-19). The register presents it alongside the cost at occurrence (`occurrence_cost`) to show its drift. Information outside the coverage, whose variance remains computed on the cost at occurrence (`RiskCoverageTotals.occurred_reestimated`, WF-RIS-0050; #1761). Null for an identified or dismissed risk."
         ),
     ]
     state: RiskState
@@ -6156,7 +6229,7 @@ class Risk(ContractModel):
     computed_fields: Annotated[
         list[RiskComputedField],
         Field(
-            description="The fields of the risk that the server computes, each with what it depends on, which the refusal of an entry names (WF-IHM-0030): the severity and the provision, in that order, for every risk, then the cost at occurrence of an occurred risk. The severity depends on the own estimate (`own_estimate`); the provision of an identified risk, on its severity and its probability (`severity_and_probability`), that of an occurred or dismissed risk, on the reference revision (`reference_provision`); the cost at occurrence, on the own estimate at the moment of the occurrence (`occurrence_estimate`). The rules of the computation, not the lines of the own estimate: they are read with the risk, without calling on the refusal.",
+            description="The fields of the risk that the server computes, each with what it depends on, which the refusal of an entry names (WF-IHM-0030): the severity and the provision, in that order, for every risk, then the cost at occurrence of an occurred risk. The severity of an identified or dismissed risk depends on its own estimate and on its base, the gap of their totals (`own_estimate`, WF-RIS-0080); that of an occurred risk, its cost at occurrence, on its own estimate at the moment of the occurrence (`occurrence_estimate`, #4400); the provision of an identified risk, on its severity and its probability (`severity_and_probability`), that of an occurred or dismissed risk, on the reference revision (`reference_provision`); the cost at occurrence, on the own estimate at the moment of the occurrence (`occurrence_estimate`). The rules of the computation, not the lines of the own estimate: they are read with the risk, without calling on the refusal.",
             max_length=3,
             min_length=2,
         ),
@@ -6167,6 +6240,12 @@ class Risk(ContractModel):
             description="Commands of the risk that the caller has permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090), in the order of `RiskCommand`. A command absent from the list is not presented. The risk names only what depends on it — its state, its citation by a marked revision — and, for the occurrence, the revision that the occurrence would create; the conditions of the project and of the revision are on their commands (`ProjectCommand.declare_risk_occurrence`, `RevisionCommand.edit_risks`). The risk of a terminal project lists no command (US-0702/L3). A call sent despite the list is refused with its error code."
         ),
     ]
+    trend: Annotated[
+        RiskTrend | None,
+        Field(
+            description="The trend of an identified risk since the marked revision that precedes the revision read (`RiskTrend`, WF-RIS-0040), computed by the server at the read: the front compares nothing (WF-ARC-0020). Null for an occurred or dismissed risk, and for every risk when no revision was marked before the revision read, as the variance of the remaining to commit is then absent (WF-RAE-0020). That of a marked revision is the one it had against the marked revision preceding it, and no longer changes; that of the current revision follows the severity and the probability recorded, hence each entry in the own estimate, each update and each review. The register filters and sorts on it (`listRisks`, `trends`, `sort_by`)."
+        ),
+    ] = None
     audit: Audit
     lock_version: Annotated[
         LockVersion,
@@ -6250,7 +6329,12 @@ class RiskProvisionUpdate(ContractModel):
 class RiskReview(ContractModel):
     reviewed_on: PlanningDate
     probability: Percent
-    severity: Money
+    severity: Annotated[
+        Money,
+        Field(
+            description="The severity the review retained, signed, as the risk recorded it then (`Risk.severity`, WF-RIS-0040, WF-RIS-0080): negative for an opportunity; for the review of an occurrence, the cost at occurrence (`Risk.occurrence_cost`)."
+        ),
+    ]
     state: RiskState
     actor: ActorRef | None = None
 
@@ -6272,6 +6356,11 @@ class RiskReviewWrite(ContractModel):
         ),
     ] = None
     lock_version: LockVersion
+
+
+class RiskOccurrenceReopenedTask(ContractModel):
+    lineage_id: Uuid
+    label: str
 
 
 class RiskOccurrenceReport(ContractModel):
@@ -6296,31 +6385,49 @@ class RiskOccurrenceReport(ContractModel):
     differences: Annotated[
         list[ImportDifference],
         Field(
-            description="The differences that the occurrence would make in the main structure, like those of a merge (`ImportDifference`), in this order: the tasks and the lines of the own estimate, added (`added`) in the order of its plan — its top-level tasks in last position under the task that carries the provision line, or, when that is a milestone, immediately after it, under its parent task or at the top level; an addition has no lineage yet, and the internal links of the own estimate come with its tasks —; the carrying task changed (`updated`), now the summary task of these tasks, `fields` naming what changes about it, its dates and its duration now covering those of its subordinates (WF-PLA-0040) — a milestone, which remains a milestone without subtasks, is not changed —; the provision line removed (`removed`). The added tasks keep their subordinates, their internal links, their durations and their modes, a task without a predecessor in the own estimate switching to manual mode at the dates it had there; the added lines take a zero budgeted amount (WF-RIS-0060). Each other task of the main structure whose calculated dates the graft changes — a task linked to the carrying task, now a summary task, or to one of its ancestors —, is one more `updated` difference, after the carrying task and in the order of the plan, `fields` naming its dates by the columns of the grid (`start`, `finish`, in the order of `NodeColumn`): the dates are those the scheduling engine gives, replayed once on the structure the occurrence leaves, the very pass that judges the grounds for refusal; a task that nothing links to the graft does not appear (#4134)."
+            description="The differences that the occurrence would make in the main structure, those of a merge (`ImportDifference`, `StructureMergeReport.differences`): what the own estimate designates against the main structure, tasks, estimate lines and links — the tasks, the lines and the links it adds (`added`), at the place it gives them, an addition having no lineage yet in the main structure, the lines created with a zero budgeted amount; the values it modifies (`updated`), `fields` naming them, a modified line taking them as its current figures and keeping its reference figures; the tasks it abandons, kept in the main structure and completed whatever their state (`kept`), which `completed_tasks` also names when they are not completed yet —, then the provision line removed (`removed`). The occurrence places nothing under the task that carried the provision line (WF-RIS-0060; author's decision of 2026-11-21). The tasks of the main structure that the engine redates are not named, and an own estimate starting before the day is not signalled: the grid of the own estimate, up to date, shows the planning the occurrence leaves (US-3100/L3; #4133, #4134, provisional rules of EP-08 withdrawn, #4632)."
         ),
     ]
+    completed_tasks: Annotated[
+        list[ImportCompletedTask] | None,
+        Field(
+            description="The tasks that the own estimate abandons and that are not completed yet, started or not, which the occurrence keeps and completes on its day, their remaining to commit brought to zero and their budgeted amount unchanged (`completed_on` null as long as the occurrence is not applied): the rule an amendment applies to a started task it removes (`StructureMergeReport.completed_tasks`, WF-REV-0050), applied here to every task, which thus acquires its budgeted amount (WF-RIS-0060, WF-IND-0030). A task already completed that it abandons stays as it is, kept (`differences`), and is not named here. Empty when it abandons none."
+        ),
+    ] = None
+    reopened_tasks: Annotated[
+        list[RiskOccurrenceReopenedTask] | None,
+        Field(
+            description="The completed tasks that the occurrence reopens, by their lineage and their label: a task one of whose lines the own estimate modifies, or a completed summary task under which it adds a task (WF-RIS-0060, WF-PLA-0040). A warning, not a refusal: it is not in `refusals`, and the occurrence applies; the earned value these tasks had acquired falls back (`earned_value_removed`, WF-IND-0030). It extends to every reopened task the warning of a completed carrying task (`completed_provision_task`, #4240). Empty when it reopens none."
+        ),
+    ] = None
+    earned_value_added: Annotated[
+        Money | None,
+        Field(
+            description="The earned value that the occurrence brings at once, on its day: the budgeted amount of the tasks it completes (`completed_tasks`, WF-IND-0030), `0.00` when it completes none. With `earned_value_removed`, the step of the occurrence on the earned value curve (`CurveSeries.steps`, WF-IND-0140)."
+        ),
+    ] = None
+    earned_value_removed: Annotated[
+        Money | None,
+        Field(
+            description="The earned value that the occurrence withdraws at once: what the tasks it reopens had acquired (`reopened_tasks`, WF-IND-0030), `0.00` when it reopens none. The step of the occurrence is `earned_value_added` minus this amount (WF-IND-0140)."
+        ),
+    ] = None
     provision_amount: Annotated[
         Money,
         Field(
-            description="The amount of the removed provision line, which leaves the remaining to commit — the provision of the risk (`Risk.provision_amount`); the remaining to commit increases by the total of the own estimate, minus this amount (WF-RIS-0060)."
+            description="The amount of the removed provision line, which leaves the remaining to commit — the provision of the risk (`Risk.provision_amount`), `0.00` for an opportunity; the remaining to commit increases by the severity of the risk, the net gap its own estimate makes, minus this amount (WF-RIS-0060, WF-RIS-0080)."
         ),
     ]
     refusals: Annotated[
         list[ReportRefusal],
         Field(
-            description="The grounds that refuse the whole occurrence, each with the parameters it carries when the background task fails (`ReportRefusal`) — such as `TASK_WITHOUT_WORKING_HOURS`, a merged task one of whose labour lines has a role without any working hour in the week (WF-PLA-0010). Empty when the occurrence applies."
+            description="The grounds that refuse the whole occurrence, each with the parameters it carries when the background task fails (`ReportRefusal`) — such as `TASK_WITHOUT_WORKING_HOURS`, a merged task one of whose labour lines has a role without any working hour in the week (WF-PLA-0010). Empty when the occurrence applies. The refusals of the engine on the lines the occurrence designates (`HOURLY_RATE_MISSING`, `VALUE_OUT_OF_RANGE`) are judged only when no task is without a working hour: the first refusal fixed, the report may name more."
         ),
     ]
-    own_estimate_past_planning_start_on: Annotated[
-        PlanningDate | None,
-        Field(
-            description="The planning start date of the own estimate (`CostStructure.planning_start_on`) when it precedes the day of the declaration — the day of the read, in the time zone of the installation —; null otherwise, and when absent. A warning, not a refusal: it is not in `refusals`, the occurrence applies, and it redates nothing — the tasks keep the dates they had in the own estimate (WF-RIS-0060, WF-PLA-0020), which then lie in the past (#4133). A change of the start date of the own estimate (`updateCostStructure`) advances `risk_lock_version`, so that a report read before it is stale."
-        ),
-    ] = None
     completed_provision_task: Annotated[
         ProvisionTask | None,
         Field(
-            description="The task that carries the provision line (`Risk.provision_task`) when it is completed and the own estimate is grafted under it — a milestone, after which the graft goes, is never named —, by its node in the main structure read and its label; null otherwise, and when absent. A warning, not a refusal: it is not in `refusals`, the occurrence applies, and the graft writes nothing else. The task becomes the summary task of the grafted tasks, its state derived from theirs, not started (WF-PLA-0040): it is not started again, and the earned value it had acquired falls back (WF-IND-0030) — `differences` does not say it: no column of `NodeColumn` names the state (#4240). A provisional rule: EP-30, which prepares the own estimate as a differential, takes it over, extending the warning to every task the occurrence reopens."
+            description="The task that carries the provision line (`Risk.provision_task`) when it is completed and the occurrence reopens it — one of its lines modified by the own estimate, or a task added under it, which also names it in `reopened_tasks` —, by its node in the main structure read and its label; null otherwise, and when absent. A warning, not a refusal: it is not in `refusals`, and the occurrence applies. The task is no longer completed: it is started again, a summary task started at its start date when the occurrence adds a task under it (WF-PLA-0040), and the earned value it had acquired falls back (`earned_value_removed`, WF-IND-0030) — `differences` does not say it: no column of `NodeColumn` names the state (#4240, #4822). The occurrence places nothing under the carrying task (WF-RIS-0060): it reopens it as it does any completed task whose lines or subtasks it changes, which `reopened_tasks` names; this field singles out the one that carried the provision."
         ),
     ] = None
 
@@ -6362,13 +6469,13 @@ class RiskMatrixPoint(ContractModel):
     severity_amount: Annotated[
         Money,
         Field(
-            description="The severity of the risk (`Risk.severity`), what it would cost if it occurred."
+            description="The severity of the risk (`Risk.severity`), what it would cost if it occurred, signed: negative for an opportunity, whose bubble is sized by its absolute value (WF-RIS-0080)."
         ),
     ]
     severity_ratio: Annotated[
         Computable,
         Field(
-            description='The severity as a share of the base of the risk\'s project — its reference budget, or before it the total excluding provisions of the estimate of its current revision (WF-REF-0160) —, rounded to four decimal places (README, "A share…"). The cell of the risk and its zone are those of the exact share, which the severity bounds classify before rounding: a bubble less than half a hundredth of a percent from a bound may be drawn on the line of that bound, in the cell that `zone` states. The level of a point is that of its cell, never computed again from the rounded share: an exact share just below a bound, rounded onto it, stays at the level below, although the bound opens the next level (#4027). Not computable on a zero base, reason `no_reference_budget` — a project without a reference budget whose estimate carries only provisions so far —: the risk is then at the lowest severity level (`RiskMatrixCell`), counted in its cell, and the chart, which has no y-value for it, does not draw its bubble (#1240).'
+            description='The severity as a share of the base of the risk\'s project — its reference budget, or before it the total excluding provisions of the estimate of its current revision (WF-REF-0160) —, rounded to four decimal places (README, "A share…"), signed: negative for an opportunity, which is at the lowest severity level (`RiskMatrixCell`). The cell of the risk and its zone are those of the exact share, which the severity bounds classify before rounding: a bubble less than half a hundredth of a percent from a bound may be drawn on the line of that bound, in the cell that `zone` states. The level of a point is that of its cell, never computed again from the rounded share: an exact share just below a bound, rounded onto it, stays at the level below, although the bound opens the next level (#4027). Not computable on a zero base, reason `no_reference_budget` — a project without a reference budget whose estimate carries only provisions so far —: the risk is then at the lowest severity level (`RiskMatrixCell`), counted in its cell, and the chart, which has no y-value for it, does not draw its bubble (#1240).'
         ),
     ]
     provision_amount: Annotated[

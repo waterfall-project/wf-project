@@ -5,7 +5,7 @@ import { expect } from "@playwright/test";
 import { MARKING, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
-import { identifyRisk } from "./risk-seed";
+import { addOwnTask, identifyRisk } from "./risk-seed";
 
 // What the fake back cannot replay: the success of a task of occurrence (#1830) — its exemples hold
 // the queued task alone, and the contract is not given another — and the risk it then reads
@@ -54,13 +54,9 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     expect(page.url()).toBe(own);
     const grid = page.getByRole("treegrid", { name: "Grille de devis" });
     await expect(grid).toBeVisible({ timeout: WORKING });
-    // Its own estimate is empty: a task entered there is a write of the structure of the risk,
-    // which advances the counter of the risk (#1626).
-    await page.getByRole("button", { name: "Insérer une tâche" }).click();
-    const creation = page.getByRole("dialog", { name: "Insérer une tâche" });
-    await creation.getByRole("textbox", { name: "Libellé" }).fill("Bâche");
-    await creation.getByRole("button", { name: "Créer" }).click();
-    await expect(page.getByText("« Bâche » créée.")).toBeVisible({ timeout: WORKING });
+    // A task entered in its own estimate, born whole (US-3070), is a write of the structure of the
+    // risk, which advances the counter of the risk (#1626).
+    await addOwnTask(page, grid, "Bâche");
     // Back to the detail in the same tab, without reloading the document: the commands read the
     // risk anew at their mount, and the second review is written from the counter the entry
     // advanced (#1626). The browser of this run reads the page anew on the way back by itself: the
@@ -90,7 +86,7 @@ test("declares a risk occurred against the service: the report, the task succeed
   test.slow();
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
-    const { risks } = await identifyRisk(
+    const { risks, own } = await identifyRisk(
       page,
       browser,
       calls,
@@ -98,15 +94,33 @@ test("declares a risk occurred against the service: the report, the task succeed
       "Risque survenu",
       "Grue indisponible",
     );
+    // The own estimate is born whole and designates nothing (US-3070): the path writes the
+    // difference itself, a task added to it, so that the report has one to name (#4884).
+    // The address is reached by the client navigation of the identification: opening it anew is the
+    // hydration probe, so that the menu gestures of the grid find their handlers.
+    await openHydrated(page, own);
+    const grid = page.getByRole("treegrid", { name: "Grille de devis" });
+    await expect(grid).toBeVisible({ timeout: WORKING });
+    await addOwnTask(page, grid, "Étaiement");
     // The register lists it; its detail declares it occurred, from the report the service computed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Grue indisponible" }).click();
     const detail = page.getByRole("region", { name: "Grue indisponible" });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
-    await expect(declare.getByRole("table", { name: /écarts/i })).toBeVisible({
-      timeout: WORKING,
-    });
+    // The report of the service names the difference the path wrote (WF-RIS-0060-A, US-3100).
+    await expect(
+      declare.getByRole("region", { name: "Compte rendu de la survenance" }),
+    ).toBeVisible({ timeout: WORKING });
+    const differences = declare.getByRole("table", { name: /écarts/i });
+    await expect(differences).toBeVisible({ timeout: WORKING });
+    // The mark of the row, doubled by a word, tells the nature of the difference: an added task.
+    await expect(
+      differences
+        .getByRole("row", { name: /Étaiement/ })
+        .getByRole("cell")
+        .first(),
+    ).toHaveAccessibleName("Ajouté");
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
     await expect(
       detail.getByText(/La survenance de « Grue indisponible » est confiée/),
@@ -165,9 +179,18 @@ test("shows the report of the occurrence before confirming, as the project manag
     const detail = page.getByRole("region", { name: "Grue abandonnée" });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
-    await expect(declare.getByRole("table", { name: /écarts/i })).toBeVisible({
-      timeout: WORKING,
-    });
+    // Its own estimate, born whole, designates nothing (US-3070): the report is read, with no
+    // difference.
+    const report = declare.getByRole("region", { name: "Compte rendu de la survenance" });
+    await expect(report).toBeVisible({ timeout: WORKING });
+    // The region is mounted at once: wait until the read is over, then see the report read and
+    // the confirmation offered (it stays disabled until the report is read).
+    await expect(report).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+    await expect(report.getByText("Lecture du compte rendu…")).toBeHidden();
+    await expect(report.getByRole("alert")).toBeHidden();
+    const confirm = declare.getByRole("button", { name: "Déclarer le risque survenu" });
+    await expect(confirm).toBeEnabled({ timeout: WORKING });
+    await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
     // Abandoned: the form closes and nothing is declared.
     await declare.getByRole("button", { name: "Annuler" }).click();
     await expect(declare).toBeHidden();

@@ -4,7 +4,7 @@
 
 ``witness_risks.json`` and ``witness_structures.json`` (``wftools.mockwitnessrisksfile``): what the
 back loads, said once from the descriptions the examples are read from — the register of
-``mockwitnessrisks``, the own estimates, the nodes the occurrence of 752 grafts, the amendments.
+``mockwitnessrisks``, the own estimates, the nodes the occurrence of 752 merges, the amendments.
 """
 
 import json
@@ -13,8 +13,9 @@ from typing import Any
 
 import pytest
 
-from wftools import REPOSITORY, mockdata, mockwitnessrisks, paths
+from wftools import REPOSITORY, mockdata, mockownestimate, mockwitnessrisks, paths
 from wftools import mockwitnessrisksfile as module
+from wftools.mockwitness import lineage_id
 
 pytestmark = pytest.mark.requirement("WF-QUA-0040-A")
 
@@ -56,9 +57,10 @@ def test_the_risks_are_the_register_in_the_order_of_their_declaration() -> None:
 
 
 def test_each_own_estimate_totals_the_severity_its_identification_retained() -> None:
-    # The severity of a risk is the total of its own estimate (WF-RIS-0010): its declaration keeps
-    # an own estimate still empty, its identification the one entered; 751 is raised to 1 250 000
-    # in the 102 by its review of 2 February.
+    # The severity of a risk is the gap of its own estimate to its base (WF-RIS-0010, EP-30): its
+    # declaration keeps an own estimate still empty, its identification the one entered — what it
+    # adds, 751 abandoning besides a task that bears no line —; 751 is priced again in the 102 by
+    # its review of 2 February, at the severity of the register (``mockownestimate``).
     risks = {each["label"]: each for each in _read(module.RISKS_NAME)["risks"]}
     for described in mockwitnessrisks.REGISTER:
         first = risks[described.label]["estimates"][0]
@@ -70,21 +72,45 @@ def test_each_own_estimate_totals_the_severity_its_identification_retained() -> 
         assert total == described.reviews[1].severity, described.label
     rework = risks[mockwitnessrisks.REWORK.label]["estimates"]
     assert [each["revision"] for each in rework] == [101, 102]
-    raised = sum(Decimal(line["unit_disbursement"]) for line in rework[1]["lines"])
-    assert raised == mockwitnessrisks.REWORK.last.severity
+    assert rework[0]["removed_lineage_ids"] == [lineage_id(mockownestimate.ABANDONED)]
+    priced = {line["label"]: line["unit_disbursement"] for line in rework[1]["lines"]}
+    assert Decimal(priced["Recâblage des armoires"]) == mockownestimate.rework_amount()
 
 
-def test_the_occurrence_grafts_the_nodes_the_examples_read_under_their_lineages() -> None:
+@pytest.mark.story("US-3150")
+def test_751_adds_changes_and_abandons_752_and_753_only_add() -> None:
     risks = {each["label"]: each for each in _read(module.RISKS_NAME)["risks"]}
-    grafted = risks[mockwitnessrisks.DELIVERY_DELAY.label]["grafted"]
+    first, second = risks[mockwitnessrisks.REWORK.label]["estimates"]
+    assert [each["label"] for each in first["tasks"]] == ["Reprise du câblage des armoires"]
+    assert [each["label"] for each in second["tasks"]] == ["Mise en service"]
+    assert [each["label"] for each in second["lines"]] == [
+        "Raccordement des borniers",
+        "Recâblage des armoires",
+    ]
+    assert second["node_ids"]
+    for label in (
+        mockwitnessrisks.DELIVERY_DELAY.label,
+        mockwitnessrisks.AUTOMATION_ENGINEER.label,
+    ):
+        assert [each["removed_lineage_ids"] for each in risks[label]["estimates"]] == [[]]
+
+
+def test_the_occurrence_merges_the_nodes_the_examples_read_under_their_lineages() -> None:
+    # The lineages of the own estimate of 752, which the merge keeps (US-3150/L1).
+    risks = {each["label"]: each for each in _read(module.RISKS_NAME)["risks"]}
+    delay = risks[mockwitnessrisks.DELIVERY_DELAY.label]
+    merged = delay["merged"]
     items = _read("nodes_risk_occurred.json")["items"]
-    assert {each["node_id"]: each["copy_lineage_id"] for each in grafted} == {
+    assert {each["node_id"]: each["lineage_id"] for each in merged} == {
         each["node_id"]: each["lineage_id"] for each in items
     }
+    [estimate] = delay["estimates"]
+    entered = {each["lineage_id"] for each in (*estimate["tasks"], *estimate["lines"])}
+    assert entered == {each["lineage_id"] for each in merged}
     others = [
         each for label, each in risks.items() if label != mockwitnessrisks.DELIVERY_DELAY.label
     ]
-    assert all(not each["grafted"] for each in others)
+    assert all(not each["merged"] for each in others)
 
 
 def test_the_amendment_1_takes_the_reference_whole_and_the_amendment_2_its_trials_resumed() -> None:

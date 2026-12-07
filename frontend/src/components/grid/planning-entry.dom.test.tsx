@@ -453,12 +453,13 @@ describe("the predecessors of a task entered in the grid of the planning", () =>
       .map((call) => ({ node: call.path.split("/").at(-2), body: call.body }));
   }
 
-  it("starts from the links of the task as they are typed, and enters them for a summary too, which computes no link [WF-PLA-0030-A]", async () => {
+  it("starts from the links of the task as the plan lists them, and enters them for a summary too, which computes no link [WF-PLA-0030-A]", async () => {
     serve({});
     render(grid(planning));
-    // « Réception des études » follows row 5, plain, and row 4 start to start, a week later.
+    // « Réception des études » follows row 4 start to start, a week later, and row 5, plain:
+    // the plan lists them by row.
     const reception = rowOf(planning, "Réception des études");
-    expect(await entered(reception, "predecessors")).toHaveValue("5; 4DD+1 sem");
+    expect(await entered(reception, "predecessors")).toHaveValue("4DD+1 sem; 5");
     await userEvent.keyboard("{Escape}");
     expect(cellAt(rowOf(planning, "Études"), "predecessors")).not.toHaveAttribute("aria-readonly");
   });

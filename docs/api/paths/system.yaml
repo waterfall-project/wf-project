@@ -260,6 +260,7 @@
               succeeded: { $ref: ../../../fixtures/api/task_succeeded.json }
               running: { $ref: ../../../fixtures/api/task_running.json }
               failed: { $ref: ../../../fixtures/api/task_failed.json }
+              own_estimates_out_of_date: { $ref: ../../../fixtures/api/task_mark_own_estimates_failed.json }
               restore_backup_newer_version: { $ref: ../../../fixtures/api/task_restore_backup_newer_version.json }
               interrupted_by_restore: { $ref: ../../../fixtures/api/task_interrupted_by_restore.json }
               import_succeeded: { $ref: ../../../fixtures/api/task_import_succeeded.json }
@@ -274,6 +275,8 @@
               merge_link_cycle: { $ref: ../../../fixtures/api/task_merge_link_cycle.json }
               merge_link_forbidden: { $ref: ../../../fixtures/api/task_merge_link_forbidden.json }
               merge_horizon_exceeded: { $ref: ../../../fixtures/api/task_merge_horizon_exceeded.json }
+              merge_own_estimates_out_of_date:
+                $ref: ../../../fixtures/api/task_merge_own_estimates_failed.json
               merge_running: { $ref: ../../../fixtures/api/task_merge_running.json }
               merge_succeeded: { $ref: ../../../fixtures/api/task_merge_succeeded.json }
               exit_mark_running: { $ref: ../../../fixtures/api/task_exit_mark_running.json }

@@ -11,6 +11,7 @@ The label of a risk is a link to its detail, which opens beside the register. Th
 - **Search a label** keeps the risks whose label contains the text entered.
 - **Column filters** unfolds, under the cards, the bar of the filters that follow; it is folded by default, and opens by itself when one of these filters is active.
 - **Filter by zone** keeps the risks whose cell of the matrix is in the zones chosen.
+- **Filter by trend** keeps the risks that are up, down, stable or new; a risk without a trend is kept by none.
 - **Bounds of the probability** and **Bounds of the amounts** keep, for each column of figures — probability, severity, provision, cost at occurrence, reestimated of occurred —, the risks whose value lies between a minimum and a maximum, both included; the probability is written from 0 to 1. An identified or dismissed risk, which has neither a cost at occurrence nor a reestimated amount, is kept by no bound of these two columns.
 - **Period of the last review** keeps the risks whose last review falls between two days, the end included.
 - **Not reviewed since the last marking** sets the end of that period to the day of the last marking of the project: the periodic review shows the risks whose probability has not been reviewed since. The server filters, and the totals follow.
@@ -20,6 +21,10 @@ The label of a risk is a link to its detail, which opens beside the register. Th
 ## Its columns and computed values
 
 The severity, the provision and the cost at occurrence are computed, whole columns, and bear Σ in their header: a cell pressed names the rules its value depends on, as the risk states them. The cell of the matrix is read by its signal and its zone, never by the colour alone. A risk occurred or dismissed no longer bears a provision line: its provision is the one it bore in the reference revision, zero if it was not identified there. Only an occurred risk bears a cost at occurrence: the total of its own estimate when it was declared occurred. The reestimated of occurred, beside it, is the sum of the current reestimated amounts of the lines that came of it: it shows the drift of the risk, outside the coverage variance.
+
+The trend compares an identified risk with what it was in the marked revision that precedes the one read: the product of its signed severity by its probability, now and then. A red arrow going up says a risk that is up, a green arrow going down a risk that is down, the equals sign a stable risk, a sparkle a new risk — declared since, or dismissed then and identified again; the shape reads without the colour, and hovering gives the name. An opportunity follows the same rule: from −30 to −45, it is down. An occurred or dismissed risk has no trend, nor has any risk as long as no revision was marked before the one read. The trend of a marked revision no longer changes; that of the current revision follows each entry, update and review. The server computes, filters and sorts it.
+
+A negative severity is an **opportunity**: its occurrence would save money. The register presents it with its negative severity, a zero provision and the mention “Opportunity” beside the label; the matrix counts it at the lowest level of severity, told “less than” its upper bound. The bounds of the severity accept a negative minimum or maximum, which keeps the opportunities.
 
 ## Keyboard gestures
 

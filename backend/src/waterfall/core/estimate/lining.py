@@ -9,6 +9,7 @@ bears it; ``planned_value_at`` the planned value of lines at the end of a day.
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.estimate.imaging import kept_reference
@@ -20,9 +21,8 @@ from waterfall.core.planning.interface import lines_of, tasks_for_indicators, we
 from waterfall.core.revisions.interface import revision_marked_at
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Collection, Iterable, Sequence
     from datetime import date, datetime
-    from decimal import Decimal
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -118,6 +118,18 @@ def lines_for_indicators(
                 )
             )
     return tuple(found)
+
+
+def reestimated_sum(session: Session, project_id: UUID, nodes: Collection[UUID]) -> Decimal:
+    """Give the re-estimated amounts of the lines named added up, the provisions left out.
+
+    What ``lines_for_indicators`` gives of those lines, without reading the others of the revision:
+    for a caller that knows the lines it asks, the ones a merge added (EP-30, "La survenance").
+    """
+    rows = line_rows(session, project_id, nodes)
+    provisions = provisions_of(session, rows)
+    kept = (row.reestimated_amount for row in rows if row.node_id not in provisions)
+    return sum(kept, Decimal(0))
 
 
 def _held(bearing: dict[UUID, tuple[UUID, ...]]) -> list[UUID]:

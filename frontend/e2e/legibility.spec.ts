@@ -68,7 +68,12 @@ const MARKS = `() => {
     .map(({ svg, kind }) => ({
       kind,
       name: svg.closest("[aria-label]")?.getAttribute("aria-label") ?? "",
-      tip: svg.querySelector("title")?.textContent ?? svg.closest("[title]")?.getAttribute("title") ?? "",
+      // Σ and the bolt say it in the tooltip that opens on the pointer (MarkTip), not in a title:
+      // the test hovers them below. The other marks keep a title.
+      tip:
+        kind === "sigma" || kind === "bolt"
+          ? "tooltip"
+          : (svg.querySelector("title")?.textContent ?? svg.closest("[title]")?.getAttribute("title") ?? ""),
     }));
 }`;
 
@@ -139,6 +144,27 @@ for (const screen of SCREENS) {
         `a mark ${kind} on ${screen.route}`,
       ).toBeGreaterThan(0);
     }
+    // Σ and the bolt tell their name in a tooltip once the pointer is over the mark: the first of
+    // each sort the screen shows is hovered, and the tooltip says what the mark is named.
+    for (const [kind, icon] of [
+      ["sigma", "lucide-sigma"],
+      ["bolt", "lucide-zap"],
+    ] as const) {
+      if (!screen.kinds.includes(kind)) continue;
+      const mark = page.locator(`svg.${icon}[role=img]`).first();
+      const name = await mark.getAttribute("aria-label");
+      expect(name, `the name of a mark ${kind}`).toBeTruthy();
+      await page.mouse.move(0, 0);
+      await mark.hover({ timeout: POINTER_REACHES });
+      await expect(
+        page
+          .getByRole("tooltip")
+          .filter({ hasText: name ?? "" })
+          .first(),
+        `the tooltip of a mark ${kind}`,
+      ).toBeAttached({ timeout: TOOLTIP_SHOWN });
+    }
+    await page.mouse.move(0, 0);
     // What a box still cuts shows its whole text on hover: the pointer goes over each one.
     // Anywhere on the page, not in the cells only (#5249): a value, a name, a code, a button.
     // A box that keeps no tooltip on purpose says so by `data-no-tooltip`, set by its component.

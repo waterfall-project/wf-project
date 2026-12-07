@@ -47,12 +47,14 @@ import {
   readRisk,
   readRiskFilters,
   RISK_STATES,
+  RISK_TRENDS,
   RISK_ZONES,
   RISKS_LIST,
   type RiskFilters,
   riskFilterQuery,
   type RiskState,
   STATES,
+  TRENDS,
   universalDay,
   ZONES,
 } from "@/components/risks/address";
@@ -260,16 +262,18 @@ function RisksBlock({
   /** The filters, in the bar of the grid, or above the sentence that stands for it. */
   readonly panel: ReactNode;
 }) {
+  const t = useTranslations("risks");
+  const pane = "flex min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1";
   if (risks.kind === "refused") {
     return (
-      <>
+      <section aria-label={t("pane")} className={pane}>
         {panel}
         <FiltersRefused />
-      </>
+      </section>
     );
   }
   return (
-    <>
+    <section aria-label={t("pane")} className={pane}>
       <RisksGrid
         risks={risks}
         query={query}
@@ -286,7 +290,7 @@ function RisksBlock({
         page={risks.page}
         shown={risks.items.length}
       />
-    </>
+    </section>
   );
 }
 
@@ -391,7 +395,11 @@ export default async function RisksPage({
   const [revision, search] = await Promise.all([params, searchParams]);
   const at = gridAddress(revision, search, "risks");
   const states = readValues(at.address, STATES, RISK_STATES);
-  const filters = readRiskFilters(at.address, readValues(at.address, ZONES, RISK_ZONES));
+  const filters = readRiskFilters(
+    at.address,
+    readValues(at.address, ZONES, RISK_ZONES),
+    readValues(at.address, TRENDS, RISK_TRENDS),
+  );
   const session = requestSession();
   const settings = session.then(
     (kept) => kept?.display_preferences?.grids?.[RISK_GRID.key] ?? undefined,
@@ -474,23 +482,28 @@ export default async function RisksPage({
         <div
           className={`flex flex-col gap-4 lg:flex-1 lg:flex-row ${detail === undefined ? "lg:min-h-0" : "lg:min-h-96"}`}
         >
-          <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1">
-            <RisksBlock
-              risks={risks}
-              query={query}
-              preferences={preferences}
-              originGrid={occurredGrid}
-              states={states}
-              filters={filters}
-              lastMarkedOn={marked}
-              panel={
-                <RiskFilterPanel states={states} filters={filters} fields={refusedFields(risks)} />
-              }
-            />
-          </div>
+          <RisksBlock
+            risks={risks}
+            query={query}
+            preferences={preferences}
+            originGrid={occurredGrid}
+            states={states}
+            filters={filters}
+            lastMarkedOn={marked}
+            panel={
+              <RiskFilterPanel states={states} filters={filters} fields={refusedFields(risks)} />
+            }
+          />
           {detail === undefined ? null : (
             <aside className="flex shrink-0 flex-col gap-4 lg:w-96 lg:overflow-y-auto">
-              <RiskDetail {...detail} projectId={at.revision.projectId} options={choices} />
+              <RiskDetail
+                {...detail}
+                projectId={at.revision.projectId}
+                revisionId={at.revision.revisionId}
+                options={choices}
+                estimate={estimate}
+                inProgress={read.revision?.status === "draft"}
+              />
             </aside>
           )}
         </div>
