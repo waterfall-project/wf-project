@@ -307,8 +307,9 @@ def test_the_labour_lines_of_the_two_categories_cost_more_on_the_101_than_on_the
                 assert after.base_amount > before.base_amount, before.label
                 raised += 1
             else:
-                unit = projected_figures(before)[-1]
-                assert after.base_amount == before.quantity * unit, before.label
+                assert after.unit_disbursement is not None, before.label
+                assert projected_figures(before)[-1] == after.unit_disbursement, before.label
+                assert after.base_amount == before.quantity * after.unit_disbursement, before.label
                 same += 1
     assert raised > 1000
     assert same > 1000
