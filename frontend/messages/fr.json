@@ -483,6 +483,9 @@
       "insertedTasks": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la tâche active et ses subordonnées.",
       "insertedLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} après la ligne active.",
       "ignoredDates": "{count, plural, one {# ligne crée une tâche automatique : ses dates sont ignorées, le calcul les pose.} other {# lignes créent des tâches automatiques : leurs dates sont ignorées, le calcul les pose.}}",
+      "foreignRows": "Ces lignes viennent d’un autre projet : elles se collent comme un bloc de tableur, par leurs colonnes affichées.",
+      "droppedLinks": "{count, plural, one {# liaison vers une tâche hors de la copie est abandonnée.} other {# liaisons vers des tâches hors de la copie sont abandonnées.}}",
+      "droppedProvision": "{count, plural, one {# ligne de provision d’un risque n’est pas copiée.} other {# lignes de provision d’un risque ne sont pas copiées.}}",
       "modeTitle": "Mode du collage",
       "mode": {
         "replace": "Remplacer les valeurs des lignes à partir de la ligne active",

@@ -148,6 +148,8 @@ test("rows copied from the planning and pasted back in replacing on the same row
   const dialog = page.getByRole("dialog", { name: "Coller depuis un tableur" });
   await page.keyboard.press("ControlOrMeta+V");
   await expect(dialog).toBeVisible({ timeout: WORKING });
+  // Lines copied from a grid of the same project open on inserting (US-3990): replacing is chosen.
+  await dialog.getByRole("radio", { name: /Remplacer les valeurs/ }).check();
   await expect(dialog.getByRole("radio", { name: /Remplacer les valeurs/ })).toBeChecked();
   await expect(dialog).toContainText("Aucune ligne n’est refusée.", { timeout: WORKING });
   await expect(dialog).toContainText("Aucune ligne ne sera écrite.");

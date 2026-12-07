@@ -162,7 +162,9 @@ describe("« Coller en insérant » and « Coller en remplaçant » in the menu 
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     // The live regions of the grid are always there: none of them has a word to say.
-    for (const region of screen.queryAllByRole("status")) {
+    const statuses = screen.queryAllByRole("status");
+    expect(statuses.length).toBeGreaterThan(0);
+    for (const region of statuses) {
       expect(region).toBeEmptyDOMElement();
     }
     expect(screen.queryByRole("alert")).toBeNull();

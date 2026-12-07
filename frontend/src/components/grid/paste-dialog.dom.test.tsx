@@ -65,6 +65,8 @@ describe("the report of a paste", () => {
           target: report.target,
           plan,
           shown: [],
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         onApply={onApply}
@@ -113,6 +115,8 @@ describe("the report of a paste whose every cell was skipped", () => {
           target: report.target,
           plan,
           shown: [],
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         onApply={onApply}
@@ -146,6 +150,8 @@ describe("the report of a paste that creates tasks", () => {
       target: report.target,
       plan,
       shown: [],
+      source: undefined,
+      foreign: false,
       applying: false,
     };
     const props = { onApply: vi.fn(), onAbandon: vi.fn(), onMode: vi.fn(), onClosed: vi.fn() };
@@ -182,6 +188,8 @@ describe("the report of a paste that creates tasks", () => {
           target: report.target,
           plan,
           shown: [],
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         lines
@@ -224,6 +232,8 @@ describe("the report of a paste that creates tasks", () => {
       target: report.target,
       plan,
       shown: [],
+      source: undefined,
+      foreign: false,
       applying: false,
     };
     const props = { onApply: vi.fn(), onAbandon: vi.fn(), onMode: vi.fn(), onClosed: vi.fn() };
@@ -251,6 +261,8 @@ describe("the report of a paste that creates tasks", () => {
           target: report.target,
           plan,
           shown: [],
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         onApply={vi.fn()}
@@ -382,6 +394,8 @@ describe("the refusal of a row that puts a task under a milestone", () => {
             target: report.target,
             plan,
             shown: [],
+            source: undefined,
+            foreign: false,
             applying: false,
           }}
           onApply={vi.fn()}
@@ -416,6 +430,8 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
             { column: "quantity", header: "Quantité affichée" },
           ],
           plan,
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         {...props}
@@ -448,6 +464,8 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
           target: report.target,
           shown: [],
           plan,
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         {...props}
@@ -480,6 +498,8 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
           target: report.target,
           shown: [],
           plan,
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         {...props}
@@ -502,6 +522,8 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
       target: report.target,
       shown: [],
       plan,
+      source: undefined,
+      foreign: false,
       applying: false,
     };
     const one = inLanguage(<PasteDialog pasting={pasting} {...props} />);
@@ -533,6 +555,47 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
     expect(screen.getByRole("status")).not.toHaveTextContent(/automatic|dates are ignored/u);
   });
 
+  it("says the links and the provision lines the copy of rows from a grid leaves behind, and the rows of another project pasted as a spreadsheet's block [WF-IHM-0180-A] [US-3990]", () => {
+    const props = { onApply: vi.fn(), onAbandon: vi.fn(), onMode: vi.fn(), onClosed: vi.fn() };
+    const plan = example("paste_plan_inserting_reordered") as PastePlan;
+    const pasting: Pasting = {
+      block: UNKNOWN,
+      width: 4,
+      mode: "insert",
+      target: report.target,
+      shown: [],
+      source: undefined,
+      foreign: false,
+      plan: { ...plan, dropped: { links: 2, provision_lines: 1 } },
+      applying: false,
+    };
+    const dropped = inLanguage(<PasteDialog pasting={pasting} {...props} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(
+      "2 liaisons vers des tâches hors de la copie sont abandonnées.",
+    );
+    expect(status).toHaveTextContent("1 ligne de provision d’un risque n’est pas copiée.");
+    expect(status).not.toHaveTextContent("autre projet");
+    dropped.unmount();
+    const none = inLanguage(
+      <PasteDialog
+        pasting={{ ...pasting, plan: { ...plan, dropped: { links: 0, provision_lines: 0 } } }}
+        {...props}
+      />,
+    );
+    expect(screen.getByRole("status")).not.toHaveTextContent(/abandonnée|provision/u);
+    none.unmount();
+    const foreign = inLanguage(
+      <PasteDialog pasting={{ ...pasting, foreign: true, mode: "replace" }} {...props} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Ces lignes viennent d’un autre projet : elles se collent comme un bloc de tableur, par leurs colonnes affichées.",
+    );
+    foreign.unmount();
+    inLanguage(<PasteDialog pasting={{ ...pasting, foreign: true }} {...props} />, "en");
+    expect(screen.getByRole("status")).toHaveTextContent("These rows come from another project");
+  });
+
   it("offers both modes, the one chosen checked, and asks the block again when the other is chosen [US-3970] [WF-IHM-0050-A]", async () => {
     const onMode = vi.fn();
     const pasting: Pasting = {
@@ -542,6 +605,8 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
       target: report.target,
       shown: [],
       plan: unknown,
+      source: undefined,
+      foreign: false,
       applying: false,
     };
     const { unmount } = inLanguage(<PasteDialog pasting={pasting} {...props} onMode={onMode} />);
@@ -575,6 +640,8 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
       target: report.target,
       shown: [{ column: "label", header: "Label shown" }],
       plan,
+      source: undefined,
+      foreign: false,
       applying: false,
     } as const;
     const { unmount } = inLanguage(<PasteDialog pasting={pasting} {...props} />, "en");
@@ -602,6 +669,8 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
             target: report.target,
             shown: [],
             plan,
+            source: undefined,
+            foreign: false,
             applying: false,
           }}
           onApply={vi.fn()}
@@ -642,6 +711,8 @@ describe("the refusal of a cell that is not read says its motive [#5658]", () =>
           target: report.target,
           shown: [],
           plan: { ...plan, rejected },
+          source: undefined,
+          foreign: false,
           applying: false,
         }}
         onApply={vi.fn()}
