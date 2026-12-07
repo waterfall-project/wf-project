@@ -1,7 +1,7 @@
 ---
 id: EP-34
 titre: Corriger la saisie en grille — les écritures concurrentes d'une même cellule, les relectures et ce que l'écran montre après une saisie
-statut: en cours
+statut: livré
 depend_de: EP-08
 famille: front, back
 issue: 5442
@@ -133,6 +133,56 @@ Reportée d'EP-32 le 2026-11-23 (arbitrage de l'utilisateur), relevée à la rev
   en tête et suite finale » pose un lien qui traverse les lignes montrées, et les deux tests du
   clavier depuis `td[data-run]` sont renommés
 
+Constats de la livraison tranchés par l'auteur le 2026-12-03 (un lot ajouté) :
+
+- US-3920/L1b #5552 — #5539 : « Précédent » vers un tri ou une recherche d'une grille restée
+  montée pourrait ne pas relire, le défaut de FPL-03 par un autre chemin. Prouvé d'abord par un e2e
+  contre le service ; s'il échoue, la grille montée relit sur une traversée (décision 8) ;
+- #5544, #5545 — deux tests `[US-3910]` du back (`closed_again` de `moveNodes`, `write_lines` sans
+  frère décalé), ajoutés par US-3910/L1 #5449 avant sa PR, sinon par US-3910/L3 #5451 ;
+- #5550 — deux tests d'US-3940 rendus plus fidèles par ce lot avant sa PR, sinon clos sans suite ;
+- acceptés sans code : #5534 (la valeur finale prouvée par le test du hook, le faux back servant
+  les exemples du contrat) et #5540 (une relecture rare, documentée dans `return-reading.ts`).
+
+Constats de la revue d'US-3900 et d'US-3920/L1b, tranchés par l'auteur le 2026-12-03 au soir (un lot
+ajouté) :
+
+- US-3900b #5597 — #5593 : un filtre levé au clavier pendant une écriture en route ne rend pas le
+  focus, `filter-bar.tsx` lisant `underWay()` avant le départ retenu ; il lit `dating()`. Le même
+  lot éprouve les deux chemins de la navigation retenue de `pending-address.tsx` sans test (#5594) ;
+- #5564 — une traversée de l'historique avec une écriture en vol relit avant sa réponse : confié à
+  US-3920/L2 #5453, qui fait déjà attendre les écritures avant de relire les cartes (un test, et au
+  besoin la même attente avant la relecture de `useReadOnReturn`) ;
+- #5591 — l'e2e de « Précédent » vérifie une seconde fois que la grille est restée montée : par
+  US-3920/L2 #5453 s'il touche `planning-service.spec.ts`, sinon clos comme accepté.
+
+Constats de la livraison tranchés par l'auteur le 2026-12-03, avant la fusion dans `main` (deux
+lots ajoutés) :
+
+- US-3910/L3b #5618 — #5605 (majeur) : après une relecture qui déplace la ligne focalisée, la
+  cellule active reste à l'ancien index et les touches agissent sur une autre ligne ; elle suit la
+  clé de la ligne qui a le focus. Le même lot garde une saisie valide quittée au clic pendant une
+  relecture (#5607), garde la composition dans le sélecteur (#5608), ajoute les tests de l'abandon
+  au flou (#5610), prouve que la structure relit les cartes avant de la corriger (#5612), reprend
+  les trois mineurs de #5613, fait citer `[US-3940]` aux tests de #3901 et #4777, et prouve contre
+  le service la saisie d'un frère décalé par un déplacement ;
+- US-3940b #5619 — l'instabilité #5471 (« not found » du miroir ghcr.io), vue une seconde fois dans
+  la file d'`epic/EP-34` : `wftools.retried` la rejoue aussi ;
+- acceptés sans code : #5602 (une levée de filtre jamais partie, rare, documentée dans `lift`) et
+  #5603 (une écriture qui viole le type `Promise<WriteAnswer>`).
+
+Ensuite, la reprise de `main`, un `make check BASE=origin/main` dont le code de sortie est gardé, et
+la PR d'`epic/EP-34` vers `main`, fusionnée par une personne.
+
+Écarts de la définition de fini relevés à la PR vers `main` (#5660), tranchés par l'auteur le
+2026-12-04 (un lot ajouté, avant la fusion) :
+
+- US-3930b #5671 — un test prouve Tab sur une saisie invalide (FGR-11) ; le test de #4777 cite
+  `[US-3940]` ; l'entrée d'US-3910/L1 de `DECISIONS.md` ne dit plus « La version reste `1.0.0` » ;
+  le refus d'US-3900 est éprouvé aussi en 412, et le conflit de FGR-06 prouvé levé ;
+- accepté sans issue : pendant une saisie ouverte, la cellule active ne suit pas une ligne qu'une
+  relecture déplace ; la valeur va à la bonne ligne, ce qu'un test tient (PR #5635).
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration : la saisie en grille est du front,
@@ -262,7 +312,7 @@ frères décalés (contrat).
 
 ## US-3890 — Une cellule écrite deux fois de suite garde la dernière valeur tapée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0040, close par EP-02, en renvoi)
 - **opérations** : `updateTaskFacet`, `updateEstimateLine`, `setLineRemaining`
 - **issue** : 5443
@@ -294,7 +344,7 @@ la garde de la file (`cell-writes.ts`, #819.8) juge contre la ligne au moment o�
 
 ## US-3900 — Une écriture en route n'est pas perdue en silence quand la grille change d'adresse ou que l'onglet part
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `updateTaskFacet`, `updateEstimateLine`, `setLineRemaining`, `listNodes`
 - **issue** : 5444
@@ -318,14 +368,16 @@ parties, **afin de** ne jamais voir une saisie refusée disparaître sans un mot
   répondues, ni quand la grille est démontée.
 
 **Notes de réalisation.** Le planning ne trie pas, mais sa recherche et ses filtres valent ; le devis
-trie. `heldClick` (`navigation-hold.ts`) n'a qu'un appelant, la retenue des clics sur les liens.
+trie. `heldClick` (`navigation/held-writes.ts`) a deux appelants : la retenue des clics sur les
+liens (`useNavigationHold`, `components/shell/navigation-hold.ts`) et `request` de
+`usePendingAddress`, par où passent tris, recherches, filtres et pages.
 
 **Hors périmètre.** Une écriture partie quand l'écran change pour une autre page que la grille (déjà
 retenue par `heldClick`).
 
 ## US-3910 — Un menu de cellule ou une saisie pendant une relecture n'agit jamais sur une autre ligne ni avec une version périmée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `moveNodes`, `undoLastChange`, `redoLastUndo`, `updateTaskFacet`, `deleteNode`
 - **issue** : 5445
@@ -356,7 +408,7 @@ sous-menus (`choice-menu.tsx`). La pièce de FGR-03 n'a jamais été rejouée da
 
 ## US-3920 — Ce que l'écran montre après une saisie est à jour : liens en conflit, cartes d'indicateurs, retour par « Précédent »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `updateTaskFacet`, `setPredecessors`, `updateEstimateLine`, `setLineRemaining`,
   `getEstimateIndicators`, `getRemainingIndicators`, `listNodes`
@@ -389,7 +441,7 @@ conflit change (`core/planning/dating.py`, `kept`) : FGR-06 est un défaut du fr
 
 ## US-3930 — L'éditeur de cellule dit l'abandon d'une saisie invalide et tient la composition de caractères
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0040, en renvoi)
 - **opérations** : aucune
 - **issue** : 5447
@@ -415,7 +467,7 @@ morte dépend de la plate-forme. La touche décimale du pavé est faite (EP-37, 
 
 ## US-3940 — Le repli et la recherche d'une grille ne bouclent pas, et l'infobulle de base reste ouverte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune
 - **opérations** : `listNodes`
 - **issue** : 5448

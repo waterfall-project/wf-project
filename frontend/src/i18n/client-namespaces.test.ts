@@ -9,7 +9,8 @@
  * What is read: every module that runs in the browser — a module `"use client"`, and every module
  * it imports, a value at least, or loads by `import()`, as far as the imports go —, tests and their
  * helpers left out. A module without directive that a client module imports runs in the browser
- * too; a server component, which reads the catalogue on the server (`request.ts`), is not read.
+ * too; a server component, which reads the catalogue on the server (`request.ts`), is not read, nor
+ * a module of server actions (`"use server"`), of which the browser gets references alone.
  *
  * In it, the namespace of each reading of the catalogue:
  * - `useTranslations("ns.sub")`, `createTranslator({ namespace })`: the first segment of the
@@ -38,11 +39,20 @@
  * What it does not see: a translator without namespace whose type the source does not write
  * (inferred, or imported from a package), and one received by a nested pattern (`{ a: { t } }`).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import fr from "../../messages/fr.json";
 
@@ -93,17 +103,22 @@ function parsed(path: string): ts.SourceFile {
   return file;
 }
 
-/** Whether a module opens on `"use client"`, among the directives of its prologue. */
-function isClient(file: ts.SourceFile): boolean {
+/** Whether a module opens on a directive, among those of its prologue. */
+function opensOn(file: ts.SourceFile, directive: "use client" | "use server"): boolean {
   for (const statement of file.statements) {
     if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) {
       return false;
     }
-    if (statement.expression.text === "use client") {
+    if (statement.expression.text === directive) {
       return true;
     }
   }
   return false;
+}
+
+/** Whether a module opens on `"use client"`. */
+function isClient(file: ts.SourceFile): boolean {
+  return opensOn(file, "use client");
 }
 
 /** The module of the front a specifier names, if it names one: by `@/` or by a relative path. */
@@ -178,20 +193,27 @@ function specifiers(file: ts.SourceFile): string[] {
   return found;
 }
 
-/** The modules that run in the browser: the client modules, and all they import. */
-function clientModules(): string[] {
-  const reached = new Set(modules().filter((path) => isClient(parsed(path))));
+/** The modules that run in the browser, given the client modules: those, and all they import. */
+function reachedFrom(clients: readonly string[]): string[] {
+  const reached = new Set(clients);
   const pending = [...reached];
   for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
     for (const specifier of specifiers(parsed(path))) {
       const target = resolved(specifier, path);
-      if (target !== undefined && !reached.has(target)) {
+      // A module of server actions reaches the browser as references alone: what it renders, the
+      // cards of the indicators among them (US-3920), reads the catalogue on the server.
+      if (target !== undefined && !reached.has(target) && !opensOn(parsed(target), "use server")) {
         reached.add(target);
         pending.push(target);
       }
     }
   }
   return [...reached].sort();
+}
+
+/** The modules that run in the browser: the client modules of the front, and all they import. */
+function clientModules(): string[] {
+  return reachedFrom(modules().filter((path) => isClient(parsed(path))));
 }
 
 /** What the census of one module found: namespaces, and the places it could not read. */
@@ -940,5 +962,38 @@ describe("the census of one module [US-3850]", () => {
     ],
   ])("fails on %s", (source, reason) => {
     expect(censusOfSource(source).unread).toEqual([reason]);
+  });
+});
+
+describe("the modules that run in the browser [US-3920]", () => {
+  // Made before the tests, not at their collection: a filter that runs none leaves no folder.
+  let folder = "";
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), "client-namespaces-"));
+  });
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  /** The namespaces read by the modules a client module reaches, the actions module opening so. */
+  function readBy(actions: string): string[] {
+    const client = join(folder, "client.tsx");
+    writeFileSync(client, '"use client";\nimport { render } from "./actions";\nrender();\n');
+    writeFileSync(
+      join(folder, "actions.ts"),
+      `${actions}\nexport function render() { const t = useTranslations("risks"); return t("a"); }\n`,
+    );
+    const found = reachedFrom([client]).flatMap((path) => [...censusOf(parsed(path)).namespaces]);
+    PARSED.delete(client);
+    PARSED.delete(join(folder, "actions.ts"));
+    return found;
+  }
+
+  it("leaves out a module of server actions a client module imports, of which the browser gets references alone", () => {
+    expect(readBy('"use server";')).toEqual([]);
+  });
+
+  it("reads the same module, without the directive, as one that runs in the browser", () => {
+    expect(readBy("")).toEqual(["risks"]);
   });
 });

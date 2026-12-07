@@ -338,6 +338,12 @@ partage le même invariant. Un défaut trouvé en revue et qui peut revenir s'aj
     réappliquait la recherche abandonnée —, et la saisie retient la navigation en route quand elle
     a été faite (`useAskedArrival`), avec la suite des adresses composées sur elle avant son
     arrivée : un tri cliqué pendant que la recherche part arrive à sa place, et la saisie reste.
+    Une navigation retenue jusqu'à la réponse des écritures de son geste (`heldClick`, US-3900)
+    compte de même comme en route : l'adresse n'étant tenue pour demandée qu'à son départ, une
+    saisie faite pendant la retenue était datée par aucune navigation, puis effacée à l'arrivée —
+    « rev » envoyé pendant qu'une cellule s'écrit, « ue » tapé, « ue » perdu ; elle se date par la
+    suite des adresses où partiront les navigations retenues (`Holding.streak`), que leur départ
+    rejoint, et une navigation retenue puis refusée n'y ajoute rien.
     Envoyer « rev », revenir par « Précédent », taper « zzz », puis « Suivant » montre « rev »,
     jamais « zzz » ; « Précédent » pressé avant l'arrivée oublie de même la saisie (#557). L'adresse
     demandée se partage par l'écran, la grille, la barre de filtres ou le filtre lui-même
@@ -523,3 +529,12 @@ partage le même invariant. Un défaut trouvé en revue et qui peut revenir s'aj
     et l'effet ne dépend que de ce qui la commence ou l'arrête — la tâche, qu'elle coure encore.
     `task-tracker.dom.test.tsx` relit trois fois la même tâche ; aucun outil ne le tient : la revue
     le cherche.
+28. **Navigation de l'écran lancée sans attendre les écritures de son geste.** Une cellule validée
+    quand le pointeur descend sur l'en-tête d'un tri : le tri partait aussitôt, la page était lue
+    triée avant la réponse de l'écriture, la ligne relue gardait la version d'avant, et la saisie
+    suivante sur cette ligne répondait 412 (#4432, US-3900). Un geste qui navigue passe par `request`
+    de `usePendingAddress` ou par un lien que la coquille retient (`heldClick`), jamais par un
+    `router.push` direct : la navigation attend les écritures de son geste, et n'a pas lieu si l'une
+    est refusée. `pending-address.dom.test.tsx` et `cell-writes.dom.test.tsx` retiennent un tri, une
+    recherche, un filtre et un changement de page, `entry.spec.ts` saisit puis trie contre le
+    service ; aucun outil ne le tient : la revue le cherche.

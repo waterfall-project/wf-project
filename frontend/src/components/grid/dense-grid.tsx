@@ -133,6 +133,8 @@ import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning"
 import { useRootFontSize, useRowWindow } from "./row-window";
 import { restOf, stretchedColumn, tableWidth } from "./table-width";
 import { type GridQuery, type GridSort, searchHref, sortHref } from "./query";
+import { useReadOnReturn } from "./return-reading";
+import type { RowsApplied } from "./row-choices";
 import { SelectionNotes, useRowSelection } from "./row-selection";
 import {
   isBarOpen,
@@ -156,6 +158,7 @@ import {
   busyOf,
   CellMenu,
   hasCellMenu,
+  type MenuRows,
   onRows,
   type RowCommands,
   UndoAnnouncer,
@@ -462,6 +465,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // Each write a cell or a paste sends is one the commands of the screen wait for (#1224).
   const writing = writingOf(commands);
   const reread = useComparedReread(config.comparing);
+  // Found again by « Précédent », the grid reads its screen anew (US-3920).
+  useReadOnReturn();
   const writes = useCellWrites<Row, Totals>(
     { address, rows, totals },
     { rowKey: config.rowKey, retotal: config.retotal, fresher: config.fresher, reread },
@@ -639,6 +644,11 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const invalid = useId();
   const refusalId = useId();
   const hint = useId();
+  // The rows a command's write answered — a submenu, a gesture's move — in place of the rows read,
+  // until the reading anew: a cell entered meanwhile leaves with the version they moved on to.
+  const commandApplied = (written: RowsApplied<Row>) => {
+    keptWrites.applied({ ...written, totals: undefined });
+  };
   const selection = useRowSelection({
     rows: shownRows,
     keyOf: config.rowKey,
@@ -647,6 +657,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     focusAt: keyboard.focusAt,
     scroller,
     pick,
+    applied: commandApplied,
   });
   // The bar of the selection lies over the bar of the grid, in its place: nothing moves under it.
   const barOpen = isBarOpen(selecting, selection.rows);
@@ -655,10 +666,18 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     commands,
     (index) => model[index]?.original,
     selection.acted,
-    (written) => {
-      keptWrites.applied({ ...written, totals: undefined });
-    },
+    commandApplied,
   );
+  const menuRows: MenuRows = {
+    keyOf: (index) => {
+      const row = model[index]?.original;
+      return row === undefined ? undefined : config.rowKey(row);
+    },
+    indexOf: (key) => {
+      const found = model.findIndex((each) => config.rowKey(each.original) === key);
+      return found < 0 ? undefined : found;
+    },
+  };
   const cells: CellStates<Row, Sort, Totals> = {
     cursor: cursor.active,
     draft: keyboard.draft,
@@ -878,6 +897,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           offered={undoable}
           control={keptUndo}
           commands={screenCommands.menu}
+          rows={menuRows}
           folding={
             folding.menu === undefined
               ? undefined

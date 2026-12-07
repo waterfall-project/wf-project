@@ -7,7 +7,7 @@ les réponses en citent d'autres, comptées dans la couverture ci-dessous mais p
 dans le tableau.
 
 **176 opérations sur 136 chemins, dans 13 familles.**
-Le contrat cite **199 des 224 exigences** de la spécification.
+Le contrat cite **199 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -278,7 +278,7 @@ Le contrat cite **199 des 224 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-25 sur 224. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+28 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
@@ -289,5 +289,7 @@ surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 | EXP | WF-EXP-0010 | Exploitation : environnements, amorçage, mise à jour, perte maximale. Aucune n'est une opération d'API. |
 | IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140, WF-IHM-0180 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. La copie de lignes d'une grille (WF-IHM-0180), ajoutée par la spécification 1.0.8, attend son contrat (#4398). |
 | INTF | WF-INTF-0010, WF-INTF-0020, WF-INTF-0030, WF-INTF-0170 | Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par le catalogue des permissions ; la règle de traduction vit dans le front. |
+| PRJ | WF-PRJ-0100 | L'activité d'un projet (WF-PRJ-0100), ajoutée par la spécification 1.0.12 : EP-43 écrit son contrat (#4939), dont les issues s'ouvrent à son cadrage. |
 | QUA | WF-QUA-0010, WF-QUA-0020, WF-QUA-0030, WF-QUA-0040, WF-QUA-0050, WF-QUA-0060, WF-QUA-0070, WF-QUA-0080 | Chaîne de vérification : tests, analyse statique, jeu de données, mesures. Elle s'exerce sur le contrat, elle n'y figure pas. |
+| REF | WF-REF-0200, WF-REF-0210 | Les activités et le taux horaire propre à une activité (WF-REF-0200, WF-REF-0210), ajoutés par la spécification 1.0.12 : EP-43 écrit leur contrat (#4939), dont les issues s'ouvrent à son cadrage. |
 | REV | WF-REV-0110 | La base d'un différentiel et sa mise à jour (WF-REV-0110), ajoutées par la spécification 1.0.8 : les opérations qu'EP-08 écrit pour elles (US-3050) les servent, et leur citation au contrat reste à écrire (#4402). |

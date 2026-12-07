@@ -476,7 +476,8 @@ def create_node(
     facet — an automatic task of a day by default, a manual one at the dates sent, their hours
     completed on its calendar (#1769, WF-PLA-0020) — its attachment to the work breakdown
     (WF-PLA-0170). A manual leaf that receives it becomes a summary, always automatic
-    (WF-PLA-0040). Beyond fifteen years, refused (WF-PLA-0150). Another kind goes to ``lines``.
+    (WF-PLA-0040). Beyond fifteen years, refused (WF-PLA-0150). The siblings it moves down are
+    given with it, at the version that advanced theirs (US-3910). Another kind goes to ``lines``.
     """
     entry = creation.task
     if creation.kind != TASK or entry is None:
@@ -489,7 +490,7 @@ def create_node(
         write_creation(write, judged)
         redated = write.redate((None, entry.label or ""))
         write.after(judged.touched)
-        return redated.written((node_id,))
+        return redated.written((node_id, *judged.shifted))
 
 
 def judge_cell[N: NodeColumns, T: TaskColumns](
@@ -878,8 +879,10 @@ def move_nodes(session: Session, place: Place, moving: NodeMoving, writer: Write
     parent (``LINK_FORBIDDEN``, ``LINK_CYCLE``, #1169), and a project beyond fifteen years, the
     first task moved named, or the task that receives the lines (WF-PLA-0150); a line priced again
     past its column, at the parent, which gives it the dates it is priced on (``/parent_id``,
-    #3401); nothing is written then. The moved nodes are given back with their former and new
-    ancestors.
+    #3401); nothing is written then. The moved nodes are given back with the siblings whose rank
+    the move changed, at the version that advanced theirs (US-3910), and their former and new
+    ancestors — a former ancestor among those siblings, the summary a task is moved out before,
+    with them.
     """
     node_ids = tuple(dict.fromkeys(moving.node_ids))
     with writing(session, place, writer, ("node_move", node_ids)) as write:
@@ -943,4 +946,6 @@ def _moved(write: Write, placing: Placing) -> NodesWritten:
     origin = None if parent is None or not tasks_moved else Move(tuple(tasks_moved), parent)
     redated = write.redate(blamed, origin, entered=("/parent_id",))
     write.after(touched)
-    return redated.written(node_ids, former)
+    # A sibling pushed down that was above a node moved stays among the former ancestors.
+    given = (*node_ids, *(each for each in shifted if each not in former))
+    return redated.written(given, former)

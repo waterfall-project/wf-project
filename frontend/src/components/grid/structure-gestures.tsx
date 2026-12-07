@@ -226,6 +226,7 @@ function barGesture(row: GridNode | undefined, scope: StructureGestures): Gestur
 interface NodesContext<Row extends GridNode> {
   readonly scope: StructureGestures;
   readonly account: StructureAccount;
+  readonly written: (written: NodesWritten) => RowsApplied<Row>;
   readonly choices: RowChoices<Row> | undefined;
   readonly t: ReturnType<typeof useTranslations<"grid.structure">>;
   readonly helps: ReturnType<typeof useTranslations<"commands">>;
@@ -245,7 +246,7 @@ interface NodesContext<Row extends GridNode> {
 function nodesAdapter<Row extends GridNode>(
   at: NodesContext<Row>,
 ): GestureAdapter<Row, Gesture, Written> {
-  const { scope, account, choices, t, helps, naming, setNaming, guard } = at;
+  const { scope, account, written: rowsOf, choices, t, helps, naming, setNaming, guard } = at;
   const names: Readonly<Record<Gesture, string>> = {
     first: t("insertFirst"),
     below: t("insertBelow"),
@@ -328,6 +329,9 @@ function nodesAdapter<Row extends GridNode>(
         done: t(`moved.${done}`, { label, others: tops.length - 1 }),
         moves: from ?? first,
         reached,
+        // The nodes moved, the siblings shifted and the ancestors, at the versions the answer moved
+        // them on to, until the reading anew brings their order and the former ancestors.
+        applies: rowsOf,
       },
       undefined,
       cell,
@@ -416,7 +420,7 @@ function nodesAdapter<Row extends GridNode>(
     const label = labelOf(first);
     const wrote = (written: NodesWritten) => {
       account.reach(written.structure_lock_version);
-      applied(choices.written(written));
+      applied(rowsOf(written));
     };
     const write = async (made: RowChange, fresh?: Fresh): Promise<Outcome<NodesWritten>> => {
       const { outcome, at: where } = await writeChange(
@@ -625,7 +629,9 @@ function nodesAdapter<Row extends GridNode>(
 
 /**
  * The gestures of structure a grid gives its rows, as the structure it reads lists its commands:
- * none for a grid that offers none. `account` keeps the writes of the structure
+ * none for a grid that offers none. `written` reads an answer as the grid reads its rows: a move
+ * answered shows its nodes at their new versions before the reading anew (US-3910). `account` keeps
+ * the writes of the structure
  * (`useStructureVersion`): it is told the version each write answered, which it brings back in
  * `scope.version` for the next move, and counts the writes under way — the gestures', and those of
  * the grid itself, a cell entered or a block pasted (`RowCommands.writing`) —, the gestures waiting
@@ -636,6 +642,7 @@ function nodesAdapter<Row extends GridNode>(
 export function useStructureGestures<Row extends GridNode>(
   scope: StructureGestures | undefined,
   account: StructureAccount,
+  written: (written: NodesWritten) => RowsApplied<Row>,
   choices?: RowChoices<Row>,
 ): RowCommands<Row> | undefined {
   const t = useTranslations("grid.structure");
@@ -646,6 +653,6 @@ export function useStructureGestures<Row extends GridNode>(
   const adapter =
     scope === undefined
       ? undefined
-      : nodesAdapter({ scope, account, choices, t, helps, naming, setNaming, guard });
+      : nodesAdapter({ scope, account, written, choices, t, helps, naming, setNaming, guard });
   return useGestureEngine(adapter, account);
 }

@@ -81,7 +81,9 @@ export function BaseMark({
   const t = useTranslations("grid.compared");
   const mark = useRef<HTMLSpanElement>(null);
   // The tooltip shown is dismissed by Escape (WCAG 1.4.13) until the cell is left and reached
-  // again.
+  // again. It is never closed by what Radix closes it for besides: any scroll of an ancestor of
+  // its trigger — the scroll of the grid that brought the cell into view, the arrow that reached
+  // it, would close it as it opens (#3901) —, nor a click: the cell tells when it is left.
   const [open, setOpen] = useCellShown(mark);
   const sign = (
     <span aria-hidden="true" className="shrink-0 font-bold text-foreground select-none">
@@ -92,14 +94,13 @@ export function BaseMark({
     <span className={MARKED}>
       <span ref={mark} className="inline-flex shrink-0">
         {open ? (
-          <Tooltip
-            open
-            onOpenChange={(next) => {
-              setOpen(next);
-            }}
-          >
+          <Tooltip open>
             <TooltipTrigger asChild>{sign}</TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent
+              onEscapeKeyDown={() => {
+                setOpen(false);
+              }}
+            >
               {t("base")} {base}
             </TooltipContent>
           </Tooltip>

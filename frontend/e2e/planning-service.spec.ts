@@ -9,6 +9,7 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { EARLY, SEEDED, seedPlanning } from "./planning-seed";
 import { isServerAction } from "./server-action";
+import { API } from "./service/realm";
 
 // What the fake back cannot replay: it keeps nothing of what is written, and the witness holds no
 // task in the service before its filler (US-1480). The paths below play against the service on a
@@ -442,4 +443,323 @@ test("the account of the run, holding « Chef de projet » beside « Manager »,
     exports.getByRole("combobox", { name: "Fichier à exporter" }).getByRole("option"),
   ).toContainText(["Planning MS Project"], { timeout: WORKING });
   await expect(exports.getByRole("button", { name: "Demander l’export" })).toBeVisible();
+});
+
+// [US-3920] (#4436, FPL-03): the way back by the history, on a grid whose page the router of Next
+// reuses: it showed the rows read before the entries until the grid read anew at the return.
+test("shows the values entered after a link followed and the way back by « Précédent », and the next entry is not refused as stale @shared [US-3920]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning revenu");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const enter = async (
+    number: number,
+    label: string,
+    column: number,
+    field: string,
+    to: string,
+  ) => {
+    await row(number, label).getByRole("gridcell").nth(column).click();
+    await page.keyboard.press("F2");
+    await grid.getByRole("textbox", { name: field }).fill(to);
+    await page.keyboard.press("Enter");
+    await settled();
+  };
+
+  // Two entries on the same task, then a link of the shell followed.
+  await enter(5, SEEDED[5], at.label, "Libellé", "Installation et essais");
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  await enter(5, "Installation et essais", at.duration, "Durée", "4 j");
+  await page.getByRole("link", { name: "Chiffrage et devis", exact: true }).click();
+  await expect(page).toHaveURL(/\/estimate/, { timeout: WORKING });
+
+  // « Précédent »: the grid shows what was entered, not what the page read before.
+  await page.goBack();
+  await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  await expect(grid).toBeVisible({ timeout: WORKING });
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  await expect(
+    row(5, "Installation et essais").getByRole("gridcell").nth(at.duration),
+  ).toContainText("4");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
+
+  // The next entry is written from the counter the earlier ones advanced: not refused as stale. The
+  // proof is the page read anew at the end, which shows the label only if the service wrote it: the
+  // server action answers 200 even when the API refused, and the absence of an alert says little.
+  await enter(5, "Installation et essais", at.label, "Libellé", "Installation finale");
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+});
+
+// [US-3920] (#5539, FPL-03 by another way): the search of the planning only changes the address,
+// by `router.push`, and the grid stays mounted on the way back by « Précédent » to the entry before
+// it, which the router of Next shows from what it read then.
+test("shows the values entered before and during a search after the way back by « Précédent » to the planning unfiltered, and the next entry is not refused as stale @shared [US-3920]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning recherché revenu");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const enter = async (
+    number: number,
+    label: string,
+    column: number,
+    field: string,
+    to: string,
+  ) => {
+    await row(number, label).getByRole("gridcell").nth(column).click();
+    await page.keyboard.press("F2");
+    await grid.getByRole("textbox", { name: field }).fill(to);
+    await page.keyboard.press("Enter");
+    await settled();
+  };
+
+  // A marker on the node of the grid: if it is still there after « Précédent », the grid was not
+  // mounted anew, so it is the listener of `popstate` that read, not the path of the mounting.
+  await grid.evaluate((node) => {
+    (node as HTMLElement).dataset.seen = "1";
+  });
+
+  // An entry on the planning unfiltered, then a search that keeps the task, and an entry under it.
+  await enter(5, SEEDED[5], at.label, "Libellé", "Installation et essais");
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  const search = page.getByRole("searchbox", { name: "Rechercher un libellé" });
+  await search.fill("Installation");
+  await search.press("Enter");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toHaveCount(0, {
+    timeout: WORKING,
+  });
+  await enter(5, "Installation et essais", at.duration, "Durée", "4 j");
+
+  // « Précédent »: the planning unfiltered, showing both entries, not what it read before them.
+  await page.goBack();
+  await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  await expect(grid).toHaveAttribute("data-seen", "1");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toBeVisible({
+    timeout: WORKING,
+  });
+  await expect(row(5, "Installation et essais")).toBeVisible({ timeout: WORKING });
+  await expect(
+    row(5, "Installation et essais").getByRole("gridcell").nth(at.duration),
+  ).toContainText("4");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
+
+  // The next entry is written from the counter the earlier ones advanced: the page read anew at the
+  // end shows the label only if the service wrote it.
+  await enter(5, "Installation et essais", at.label, "Libellé", "Installation finale");
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, "Installation finale")).toBeVisible({ timeout: WORKING });
+});
+
+// [US-3910] (#4431, FGR-03): a reading anew arrives while the menu of a cell is open. Radix keeps
+// the menu open, and its command used to act on the row that took the index of the one it was
+// opened on. The reading here is the way back by « Précédent » to the planning unfiltered, which
+// the grid, still mounted, reads anew (US-3920), after a task before the one of the menu was
+// deleted by the API, as another user would.
+test("keeps the menu of a cell open across a reading anew that removed the row before it, and deletes the task it was opened on, not its neighbour @shared [US-3910]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning menu revenu");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  await grid.evaluate((node) => {
+    (node as HTMLElement).dataset.seen = "1";
+  });
+
+  // A search that keeps the task of the menu (the only one in this view, at index 0), so the way
+  // back has a reading to make: lifting the search is what makes T1 the row 0.
+  const search = page.getByRole("searchbox", { name: "Rechercher un libellé" });
+  await search.fill("Installation");
+  await search.press("Enter");
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toHaveCount(0, {
+    timeout: WORKING,
+  });
+  const cell = row(5, SEEDED[5]).getByRole("gridcell").nth(at.label);
+  await cell.click();
+  await cell.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Menu de la cellule" });
+  await expect(menu).toBeVisible();
+
+  // Another user deletes the task « Réception des études ». It is not in the searched view: its
+  // deletion proves the reading after « Précédent » is fresh, not that an index moved.
+  const base = `${API}/projects/${seeded.ids.project}/revisions/${seeded.ids.revision}/structures/${seeded.ids.structure}`;
+  const nodes = await request.get(`${base}/nodes`, { headers: seeded.headers });
+  const found = (
+    (await nodes.json()) as { items: { node_id: string; lock_version: number }[] }
+  ).items.find((item) => item.node_id === seeded.nodes[4]);
+  const deleted = await request.delete(
+    `${base}/nodes/${seeded.nodes[4] ?? ""}?lock_version=${String(found?.lock_version ?? 0)}`,
+    { headers: seeded.headers },
+  );
+  expect(deleted.status(), "DELETE node 4").toBe(200);
+
+  // The reading anew: « Précédent », the grid staying mounted. The menu stays open on its task.
+  await page.goBack();
+  await expect(page).toHaveURL(seeded.planning, { timeout: WORKING });
+  // The open menu is modal: Radix hides the rest of the page from the accessibility tree, so the
+  // grid is found by its marker and its rows with the hidden ones.
+  const hidden = page.locator('[data-seen="1"]');
+  await expect(hidden).toHaveCount(1);
+  const hiddenRow = (label: string) =>
+    hidden.getByRole("row", { name: new RegExp(label), includeHidden: true });
+  await expect(hiddenRow(SEEDED[6])).toHaveCount(1, { timeout: WORKING });
+  await expect(hiddenRow(SEEDED[4])).toHaveCount(0);
+  await expect(menu).toBeVisible();
+
+  // Its command acts on the task it was opened on.
+  await menu.getByRole("menuitem", { name: "Supprimer" }).click();
+  await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0, {
+    timeout: WORKING,
+  });
+  // The rows are numbered again: the labels, not the numbers, say who is left.
+  for (const number of [2, 3, 6] as const) {
+    await expect(grid.getByRole("row", { name: new RegExp(SEEDED[number]) })).toHaveCount(1);
+  }
+});
+
+// [US-3910] (#4433, FGR-05): a change undone is counted until the tree read anew is shown, not
+// until the server action answered — Next resolves the action before it shows the page it reads
+// anew. The grid that says itself idle must already show that tree, so that a move asked at once
+// leaves from its neighbours, with the version the undo moved the structure on to.
+test("shows the tree read anew by the time the grid is idle after Ctrl+Z, and the move asked at once is written, not refused as stale @shared [US-3910]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning annulé déplacé");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+  const settled = () => expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  const up = async (number: number, label: string) => {
+    await row(number, label).getByRole("gridcell").nth(at.label).click();
+    await page.keyboard.press("Alt+Shift+ArrowUp");
+    await expect(page.getByText(`« ${label} » montée d’un rang.`)).toBeVisible({
+      timeout: WORKING,
+    });
+    await settled();
+  };
+
+  // « Mise en service » goes up above « Installation sur site », its sibling.
+  await up(6, SEEDED[6]);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+
+  // The labels of the rows, in their order, taken in the very mutation that tells the grid idle
+  // again after the undo: what a gesture asked at that moment leaves from.
+  await grid.evaluate((node) => {
+    const element = node as HTMLElement;
+    let busy = false;
+    const watch = new MutationObserver(() => {
+      if (element.getAttribute("aria-busy") === "true") {
+        busy = true;
+      } else if (busy) {
+        element.dataset.idleRows = JSON.stringify(
+          [...element.querySelectorAll("tr")].map((each) => each.textContent),
+        );
+        watch.disconnect();
+      }
+    });
+    watch.observe(element, { attributes: true, attributeFilter: ["aria-busy"] });
+  });
+  await row(5, SEEDED[6]).getByRole("gridcell").nth(at.label).click();
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText(/^Modification annulée\./)).toBeVisible({ timeout: WORKING });
+  await expect(grid).toHaveAttribute("data-idle-rows", /.+/, { timeout: WORKING });
+  const idle = JSON.parse((await grid.getAttribute("data-idle-rows")) ?? "[]") as string[];
+  const index = (label: string) => idle.findIndex((each) => each.includes(label));
+  expect(index(SEEDED[5]), "« Installation sur site » shown when idle").toBeGreaterThan(0);
+  expect(index(SEEDED[5]), "the move undone, in the rows shown when idle").toBeLessThan(
+    index(SEEDED[6]),
+  );
+
+  // The move asked at once leaves from those rows: written by the service, which the page read
+  // anew at the end shows — the server action answers 200 even when the API refused. The cell
+  // clicked is the label's, which kept the focus through the reading that took its row down: the
+  // active cell went with it (#5605), and the move is that of the row clicked.
+  await up(6, SEEDED[6]);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+  await settled();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+  await expect(row(6, SEEDED[5])).toBeVisible();
+});
+
+// [US-3910] (#4433, FGR-05): the answer of a move gives the version of each node it moved on, the
+// siblings it shifted included, and the grid takes it before the reading anew it asks. An entry on
+// a shifted sibling made at once leaves with that version, and the service accepts it.
+test("writes an entry made at once on a sibling a move shifted, with the version the move answered, not refused as stale @shared [US-3910]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "Planning frère décalé");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé", duration: "Durée" });
+  const row = (number: number, label: string) =>
+    grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
+
+  // « Mise en service » goes up above « Installation sur site », which the service shifts down.
+  await row(6, SEEDED[6]).getByRole("gridcell").nth(at.label).click();
+  await page.keyboard.press("Alt+Shift+ArrowUp");
+  await expect(page.getByText(`« ${SEEDED[6]} » montée d’un rang.`)).toBeVisible({
+    timeout: WORKING,
+  });
+
+  // At once, the reading anew not awaited: the duration of the sibling shifted, wherever it shows.
+  const duration = grid
+    .getByRole("row", { name: new RegExp(SEEDED[5]) })
+    .getByRole("gridcell")
+    .nth(at.duration);
+  await duration.click();
+  await page.keyboard.press("F2");
+  await page.getByRole("textbox", { name: "Durée" }).fill("12 j");
+  await page.keyboard.press("Enter");
+  await expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+
+  // What the service kept: the move, and the duration entered.
+  await openHydrated(page, seeded.planning);
+  await expect(row(5, SEEDED[6])).toBeVisible({ timeout: WORKING });
+  await expect(row(6, SEEDED[5]).getByRole("gridcell").nth(at.duration)).toHaveText(/^12\s?j/);
 });

@@ -347,10 +347,16 @@ export interface GridFold<Row> {
    */
   readonly keepShown: (keys: readonly string[]) => void;
   /**
-   * Unfold the rows above a row, from what the session keeps now, and keep it: the rows folded
-   * then; none for a row the answer does not hold.
+   * Unfold the rows above a row, from what the session keeps now, and keep it — the row itself
+   * added to those opened while « Écarts seulement » is on: the rows folded then and the folding of
+   * the rows without difference; none for a row the answer does not hold.
    */
-  readonly reveal: (key: string) => ReadonlySet<string> | undefined;
+  readonly reveal: (key: string) =>
+    | {
+        readonly collapsed: ReadonlySet<string>;
+        readonly differences: DifferenceFold | undefined;
+      }
+    | undefined;
 }
 
 /** The key of what a reading is narrowed by: its entries said, in the order of their names. */
@@ -393,7 +399,12 @@ export function useGridFold<Row>({
   );
   // A narrowing not unfolded for yet shows the rows it retains at once, before it is kept.
   const pending = narrowing !== "" && stored.revealed !== narrowing;
-  const collapsed = pending ? revealed(stored.collapsed, index) : stored.collapsed;
+  // Kept by identity while nothing changes: a set made anew at each render would make the rows
+  // shown new each time, and the cursor, which reads them while it renders, loop (#4324).
+  const collapsed = useMemo(
+    () => (pending ? revealed(stored.collapsed, index) : stored.collapsed),
+    [pending, stored.collapsed, index],
+  );
   useEffect(() => {
     // What the storage holds now, never what the render read: hydrated, it read nothing.
     const now = enabled ? foldState(storageKey) : undefined;
@@ -457,21 +468,27 @@ export function useGridFold<Row>({
       if (!index.places.has(key)) {
         return undefined;
       }
-      if (!enabled) {
-        return collapsed;
-      }
       // What the storage holds now, never what the render read: hydrated, it read nothing.
-      const now = foldState(storageKey);
+      const now = kept ? foldState(storageKey) : UNFOLDED;
       const next = new Set(now.collapsed);
       for (
-        let above = index.parentOf.get(key);
+        let above = enabled ? index.parentOf.get(key) : undefined;
         above !== undefined;
         above = index.parentOf.get(above)
       ) {
         next.delete(above);
       }
-      keep(storageKey, { ...now, collapsed: next });
-      return next;
+      // The target stays shown while « Écarts seulement » is on, as a row written is (#3939): the
+      // person did not ask to leave the folding.
+      const opening = differences !== undefined && now.differences.on;
+      const opened =
+        opening && !now.differences.opened.has(key)
+          ? { on: true, opened: new Set([...now.differences.opened, key]) }
+          : now.differences;
+      if (enabled || opened !== now.differences) {
+        keep(storageKey, { ...now, collapsed: next, differences: opened });
+      }
+      return { collapsed: enabled ? next : collapsed, differences: opening ? opened : differences };
     },
   };
 }
@@ -711,7 +728,11 @@ export function useFoldCommands<Row>({
     aimed.current = target;
     const next = fold.reveal(target);
     const row =
-      next === undefined ? -1 : fold.shownWith(next).findIndex((each) => rowKey(each) === target);
+      next === undefined
+        ? -1
+        : fold
+            .shownWith(next.collapsed, next.differences)
+            .findIndex((each) => rowKey(each) === target);
     if (row >= 0) {
       const at = { row, column: cursor.active.column };
       cursor.set(at);

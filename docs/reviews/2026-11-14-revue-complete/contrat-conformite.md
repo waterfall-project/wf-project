@@ -64,6 +64,7 @@ Aucun.
 ### CTC-01 — `getIdentitySyncSchedule` et `setIdentitySyncSchedule` : au contrat, servies par personne, dues par aucun EPIC, exigence close
 
 - **Suite** : sans issue propre, vérifié le 2026-11-21 — tombera avec US-3040, issue #4065 (EP-13).
+  **Clos**, relevé le 2026-12-05 : #4065 fermée.
 - **Où** : `docs/api/paths/access.yaml:708` (`/identity-sync-schedule`, GET et PUT) ;
   `backend/src/waterfall/api/identity_syncs.py` (deux routes seulement : `startIdentitySync`
   l. 43, `getLatestIdentitySync` l. 56) ; `frontend/src/app/admin/users/page.tsx:172-176` ;

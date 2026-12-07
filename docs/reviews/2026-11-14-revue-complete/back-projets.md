@@ -220,7 +220,8 @@ Aucun.
 
 ### BPR-09 — `api/subprojects.py` importe la table privée du module des projets
 
-- **Issue** : #3966 (EP-33), à laquelle la ventilation du 2026-11-21 joint ce constat.
+- **Issue** : #3966 (EP-33), à laquelle la ventilation du 2026-11-21 joint ce constat. **Clos**,
+  relevé le 2026-12-05 : #3966 fermée.
 - **Où** : `api/subprojects.py:42` (`from waterfall.core.projects.tables import SUBPROJECT_CODE_LENGTH`).
 - **Quoi** : seule entrée de l'API dans un `tables.py` du noyau (`grep` sur `api/`, `worker/`,
   `witness/`) ; le contrat `independence` d'import-linter ne couvre que les modules du noyau entre

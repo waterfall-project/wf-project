@@ -9,7 +9,9 @@ import {
   heldClick,
   holdNavigation,
   onLeftRefusals,
+  onWritesHeld,
   refusedLeft,
+  writesHeld,
 } from "./held-writes";
 
 /** A write under way, and the way to answer it. */
@@ -188,5 +190,30 @@ describe("the writes refused once their screen is gone (#863)", () => {
     write.answer(false);
     await settled();
     expect(refusedLeft().length).toBe(1);
+  });
+});
+
+describe("whether a write is under way, which the closing of the tab is confirmed by (FGR-08)", () => {
+  it("is told as it changes only: the first write held, the last answered or released [US-3900]", async () => {
+    const told = vi.fn();
+    const stop = onWritesHeld(told);
+    try {
+      expect(writesHeld()).toBe(false);
+      const first = underWay();
+      const second = underWay();
+      holdNavigation(first.write);
+      const release = holdNavigation(second.write);
+      expect(writesHeld()).toBe(true);
+      expect(told).toHaveBeenCalledOnce();
+      first.answer(true);
+      await settled();
+      expect(writesHeld()).toBe(true);
+      expect(told).toHaveBeenCalledOnce();
+      release();
+      expect(writesHeld()).toBe(false);
+      expect(told).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+    }
   });
 });

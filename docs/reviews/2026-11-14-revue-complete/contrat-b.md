@@ -32,7 +32,8 @@ Aucun.
 
 ### CTB-01 — L'application d'un import n'est pas liée au compte rendu confirmé ; le planning MS Project supprime ce qui a été saisi depuis l'analyse
 
-- **Issue** : #4420 (EP-33), ouverte le 2026-11-21, avec BEX-02.
+- **Issue** : #4420 (EP-33), ouverte le 2026-11-21, avec BEX-02. **Clos**, relevé le 2026-12-05 :
+  #4420 fermée.
 - **Où** : `docs/api/components/schemas/exchanges.yaml:1009-1019` (`ImportApply` : `confirmed` seul,
   aucun compteur) ; `docs/api/paths/exchanges.yaml:470-547` (`applyImport` : ni 412, ni règle sur
   une structure modifiée depuis l'analyse ; le principe n'est dit que pour la correspondance,
@@ -65,7 +66,8 @@ Aucun.
 
 ### CTB-02 — `uploadFile` : une écriture sans permission, sans 403 et sans quota
 
-- **Issue** : #4423 (EP-33), ouverte le 2026-11-21, avec BAC-09.
+- **Issue** : #4423 (EP-33), ouverte le 2026-11-21, avec BAC-09. **Clos**, relevé le 2026-12-05 :
+  #4423 fermée.
 - **Où** : `docs/api/paths/exchanges.yaml:4-45` (réponses 201/400/401/413/422/500/503, aucune
   permission nommée) ; servie par `backend/src/waterfall/api/imports.py:148-151` (dépendance
   `Caller` seule). Aucune décision ne le motive (`grep uploadFile docs/api/DECISIONS.md` : usage et

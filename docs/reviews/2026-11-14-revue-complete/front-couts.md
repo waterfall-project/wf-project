@@ -34,7 +34,7 @@ Aucun.
 
 ### FCO-01 — Les cartes d'indicateurs du devis et du reste à engager restent celles d'avant la saisie
 
-- **Issue** : #4437 (EP-34), ouverte le 2026-11-21.
+- **Issue** : #4437 (EP-34), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4437 fermée.
 - **Où** : `app/projects/[projectId]/revisions/[revisionId]/estimate/page.tsx:322` (`EstimateSummary`, lu
   une fois par la page, `readEstimateFigures`) et `…/remaining/page.tsx:285` (`RemainingSummary`,
   `readIndicators`) ; les écritures de cellule `api/actions/nodes.ts:119-150` (`updateEstimateLine`,
@@ -68,7 +68,8 @@ Aucun.
 
 ### FCO-02 — « Relancer » est offert pour l'application échouée d'un import, que le service refuse toujours
 
-- **Issue** : #4424 (EP-33), ouverte le 2026-11-21, avec FCO-04.
+- **Issue** : #4424 (EP-33), ouverte le 2026-11-21, avec FCO-04. **Clos**, relevé le 2026-12-05 :
+  #4424 fermée.
 - **Où** : `components/exchanges/report-commands.tsx:78-85` (`const command = () => applyFileImport(…)`,
   `track(result.data, { command, subject: filename })`) ; le suivi `components/tasks/task-entry.tsx:431-442`
   offre « Relancer » dès qu'une tâche échouée porte sa commande, et ne la retire que sur un refus `stale`
@@ -95,7 +96,8 @@ Aucun.
 
 ### FCO-03 — La réponse d'un dépôt ferme le formulaire d'une autre nature ouvert entre-temps ; « Annuler » n'annule pas l'import
 
-- **Issue** : #4429 (EP-33), ouverte le 2026-11-21, avec FCO-05, FCO-14.
+- **Issue** : #4429 (EP-33), ouverte le 2026-11-21, avec FCO-05, FCO-14. **Clos**, relevé le
+  2026-12-05 : #4429 fermée.
 - **Où** : `components/exchanges/import-commands.tsx:139-146` (`onClose()` à la réponse), `:232-237`
   (`close` met `open` à `undefined`, quel que soit le formulaire ouvert), `:251-253` (la bascule n'est
   pas retenue pendant l'envoi : `Command` ne reçoit pas `writing`) ; `open-import.ts:42-44`.
@@ -116,7 +118,8 @@ Aucun.
 
 ### FCO-04 — Un refus définitif de l'application (409) laisse le compte rendu affiché « analysé », « Appliquer » toujours offert
 
-- **Issue** : #4424 (EP-33), ouverte le 2026-11-21, avec FCO-02.
+- **Issue** : #4424 (EP-33), ouverte le 2026-11-21, avec FCO-02. **Clos**, relevé le 2026-12-05 :
+  #4424 fermée.
 - **Où** : `components/exchanges/report-commands.tsx:88-90` (`setOutcome(result)` seul) ;
   `api/actions/exchanges.ts:90-92` (`refresh()` sur succès seulement). À comparer à
   `duration-rule.tsx:137-140`, qui relit l'écran sur un 409.
@@ -135,7 +138,8 @@ Aucun.
 
 ### FCO-05 — La zone de dépôt du démarrage d'un projet reste verrouillée après un import abandonné ou refusé par son compte rendu
 
-- **Issue** : #4429 (EP-33), ouverte le 2026-11-21, avec FCO-03, FCO-14.
+- **Issue** : #4429 (EP-33), ouverte le 2026-11-21, avec FCO-03, FCO-14. **Clos**, relevé le
+  2026-12-05 : #4429 fermée.
 - **Où** : `components/exchanges/file-drop.tsx:83-85` (`sent !== undefined` → retour sans rien dire),
   `:74-80` (seul l'échec de la tâche d'analyse libère la zone), `:163`.
 - **Quoi** : une fois un fichier envoyé, la zone n'en prend plus d'autre. Si l'analyse réussit mais que le
@@ -154,7 +158,8 @@ Aucun.
 
 ### FCO-06 — Le compte rendu d'un import rend tous ses écarts et tous ses rejets, sans borne
 
-- **Issue** : #4425 (EP-33), ouverte le 2026-11-21, avec BEX-07, BEX-10, BEX-11, DON-05.
+- **Issue** : #4425 (EP-33), ouverte le 2026-11-21, avec BEX-07, BEX-10, BEX-11, DON-05. **Clos**,
+  relevé le 2026-12-05 : #4425 fermée.
 - **Où** : `components/exchanges/import-report.tsx:195` (`differences.map`), `:107` (`rejected.map`) ; lu
   entier à chaque rendu de l'écran par `shown-import.ts:20-24`.
 - **Quoi** : pour une extraction de coûts réels, chaque ligne créée ou modifiée est un écart (exemple
@@ -252,7 +257,8 @@ Aucun.
 
 ### FCO-12 — Chaînes bâties à la main dans des phrases d'interface
 
-- **Issue** : #4462 (EP-37), ouverte le 2026-11-21, avec FAR-07.
+- **Issue** : #4462 (EP-37), ouverte le 2026-11-21, avec FAR-07. **Clos**, relevé le 2026-12-05 :
+  #4462 fermée sans suite.
 - **Où** : `components/exchanges/calendar-gap.tsx:37-39` (`.join(", ")` des jours et de leurs heures),
   `:68` (`${time.from}–${time.to}`), `components/exchanges/import-commands.tsx:214-217` (`.join(", ")`
   et l'espace de fin collé à la phrase), `components/risks/risk-form.tsx:235` (`"—"`),
@@ -278,7 +284,7 @@ Aucun.
 ### FCO-14 — Rien ne montre qu'un envoi ou une demande est en route, et l'écran des imports n'est pas relu à la fin d'une application — déjà connu (#3103, #3217, EP-25 US-2170)
 
 - **Issue** : #4429 (EP-33), ouverte le 2026-11-21 pour ce qui en reste, une part étant corrigée
-  depuis la revue, avec FCO-03, FCO-05.
+  depuis la revue, avec FCO-03, FCO-05. **Clos**, relevé le 2026-12-05 : #4429 fermée.
 - **Où** : `components/exchanges/import-commands.tsx:150-200` (`aria-busy` seul, bouton « Analyser »
   inchangé pendant un dépôt de 10 Mio), `export-form.tsx:113-121` (rien dans le formulaire après la
   demande), `duration-rule.tsx:148-158` (le bouton radio revient à la règle en vigueur pendant la requête,

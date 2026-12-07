@@ -59,7 +59,14 @@ import { cn } from "@/components/ui/utils";
 
 import { cellAttributes, type CellState, cellKeys, ROW_HOVER } from "./cell-attributes";
 import { ROW_NUMBER_KEY } from "./columns";
-import { type CellPosition, type Cursor, HEADER_ROW, positionOf } from "./grid-keyboard";
+import {
+  type CellPosition,
+  type Cursor,
+  HEADER_ROW,
+  positionOf,
+  samePosition,
+} from "./grid-keyboard";
+import type { RowsApplied } from "./row-choices";
 import type { RowDragging, RowMoved } from "./undo-commands";
 
 /**
@@ -71,10 +78,18 @@ const DRAGGED_ROWS = "application/x-waterfall-rows";
 /** Where rows dropped go, beside a row: before it or after it at its level, or under it, last. */
 export type DropPlace = "before" | "after" | "into";
 
-/** What a screen does of rows dragged: whether they may go beside a row, and their move there. */
+/**
+ * What a screen does of rows dragged: whether they may go beside a row, and their move there, the
+ * rows its answer wrote shown by `applied`, if given, until the grid is read anew.
+ */
 export interface RowDrag<Row> {
   readonly accepts: (rows: readonly Row[], target: Row, place: DropPlace) => boolean;
-  readonly drop: (rows: readonly Row[], target: Row, place: DropPlace) => void;
+  readonly drop: (
+    rows: readonly Row[],
+    target: Row,
+    place: DropPlace,
+    applied?: (written: RowsApplied<Row>) => void,
+  ) => void;
 }
 
 /** The selection, by the identity of its rows: the one it started from, and the one it ends on. */
@@ -360,6 +375,8 @@ export interface RowSelectionOptions<Row> {
    * nothing: a flat table that has commands on a selection. Never for a tree.
    */
   readonly pick?: boolean | undefined;
+  /** Show the rows a write answered in place of the rows read: those of a drop's move. */
+  readonly applied: (written: RowsApplied<Row>) => void;
 }
 
 /** Rows read anew, the rows they replace, and the identity of a row. */
@@ -371,13 +388,17 @@ interface Reread<Row> {
 
 /**
  * The row the active cell goes to in rows read anew: that of the row a command moved, wherever the
- * rows show it; or, from a row selected, that row where it went. None, and the active cell stays.
+ * rows show it; or, from a row selected or focused, that row where it went. None, and the active
+ * cell stays. A row focused is followed though no gesture moved it — an undo, a write of another
+ * read anew: the cell focused goes with its row, rendered by its key, and the keys act on the
+ * active cell, which would otherwise be another row's (#5605).
  */
 function followedRow<Row>(
   { seen, rows, keyOf }: Reread<Row>,
   range: Range | undefined,
   active: number,
   moved: Row | undefined,
+  focused: boolean,
 ): { readonly row: number; readonly moved: boolean } | undefined {
   const indexOf = (row: Row) => {
     const key = keyOf(row);
@@ -396,7 +417,8 @@ function followedRow<Row>(
     },
     seen.length,
   );
-  if (was === undefined || before === undefined || active < before[0] || active > before[1]) {
+  const selected = before !== undefined && active >= before[0] && active <= before[1];
+  if (was === undefined || !(selected || focused)) {
     return undefined;
   }
   const now = indexOf(was);
@@ -407,6 +429,8 @@ function followedRow<Row>(
 interface Following<Row> {
   readonly row: Row;
   readonly at: CellPosition;
+  /** Whether the reading anew the move asked is over. */
+  readonly settled: boolean;
   /** Follow it no more, through the readings anew to come of the same move. */
   readonly drop: () => void;
 }
@@ -436,6 +460,7 @@ function useFollowing<Row>(
   return {
     row: moved.row,
     at,
+    settled: moved.settled,
     drop: () => {
       setFollowed(moved.count);
     },
@@ -467,6 +492,33 @@ function stayed(
     focused?.row === at.row &&
     focused.column === at.column
   );
+}
+
+/**
+ * Whether the focus is on the active cell, within the grid. Read during the render that takes the
+ * reading anew, before its commit: the cell focused still carries the index of before.
+ */
+function focusedOn(active: CellPosition, scroller: RefObject<HTMLElement | null>): boolean {
+  const { activeElement } = document;
+  return (
+    activeElement !== null &&
+    scroller.current?.contains(activeElement) === true &&
+    samePosition(positionOf(activeElement), active)
+  );
+}
+
+/**
+ * Whether rows that changed are not yet the reading anew a move asked: its answer, shown in place
+ * of the rows read before that reading is over (US-3910), leaves the row moved where it was. The
+ * move is left to the reading, neither followed nor dropped.
+ */
+function beforeReading<Row>(following: Following<Row> | undefined, reread: Reread<Row>): boolean {
+  if (following === undefined || following.settled) {
+    return false;
+  }
+  const key = reread.keyOf(following.row);
+  const at = (rows: readonly Row[]) => rows.findIndex((row) => reread.keyOf(row) === key);
+  return at(reread.seen) === at(reread.rows);
 }
 
 /**
@@ -527,6 +579,7 @@ export function useRowSelection<Row>({
   focusAt,
   scroller,
   pick = false,
+  applied,
 }: RowSelectionOptions<Row>) {
   const dropping = droppingOf(commands);
   const [range, setRange] = useState<Range>();
@@ -553,11 +606,17 @@ export function useRowSelection<Row>({
     if (thin !== range) {
       setRange(thin);
     }
+    const reread = { seen, rows, keyOf };
     const next = followedRow(
-      { seen, rows, keyOf },
+      reread,
       extent,
       cursor.active.row,
-      movedFollowed(following, cursor.active, scroller),
+      movedFollowed(
+        beforeReading(following, reread) ? undefined : following,
+        cursor.active,
+        scroller,
+      ),
+      focusedOn(cursor.active, scroller),
     );
     if (next !== undefined) {
       const at = { row: next.row, column: cursor.active.column };
@@ -702,7 +761,7 @@ export function useRowSelection<Row>({
       const target = at === undefined ? undefined : rows[at.index];
       if (dropping !== undefined && at !== undefined && target !== undefined) {
         event.preventDefault();
-        dropping.drop(carried(), target, at.place);
+        dropping.drop(carried(), target, at.place, applied);
       }
       clear();
     },

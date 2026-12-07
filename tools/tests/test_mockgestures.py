@@ -97,7 +97,7 @@ OPERATIONS = {
         ],
     ),
     "deleteNode": ("200", ["node_summary_deleted", "node_summary_emptied"]),
-    "moveNodes": ("200", ["nodes_moved", "nodes_indented"]),
+    "moveNodes": ("200", ["nodes_moved", "nodes_indented", "nodes_reordered"]),
     "setNodeTracking": ("200", ["node_tracked"]),
     "updateEstimateLine": (
         "200",
@@ -810,6 +810,26 @@ def test_the_rank_follows_the_rule_of_the_contract(
     sent: tuple[tuple[int, str], ...], after: After, lines: list[int], tasks: list[int]
 ) -> None:
     assert mocktree.placed(LINES, TASKS, sent, after) == (lines, tasks)
+
+
+@pytest.mark.parametrize(
+    ("sent", "order", "shifted"),
+    [
+        # At the head: every sibling it passes goes down a rank.
+        ((3,), [3, 1, 2], [1, 2]),
+        # Down among its own siblings: the gap it leaves keeps the one after it at its rank.
+        ((1,), [2, 1, 3], [3]),
+        # At the end, or from another parent at the end: no sibling moves.
+        ((1,), [2, 3, 1], []),
+        ((9,), [1, 2, 3, 9], []),
+        # From another parent, between two: the siblings after it go down a rank.
+        ((9,), [1, 9, 2, 3], [2, 3]),
+    ],
+)
+def test_the_siblings_pushed_are_those_whose_rank_the_placement_changes(
+    sent: tuple[int, ...], order: list[int], shifted: list[int]
+) -> None:
+    assert mocktree.pushed([1, 2, 3], order, sent) == shifted
 
 
 @pytest.mark.parametrize("after", [99, 11])
