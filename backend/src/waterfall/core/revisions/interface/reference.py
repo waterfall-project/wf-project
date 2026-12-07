@@ -148,7 +148,7 @@ def reference_history(session: Session, project_id: UUID) -> list[tuple[UUID, da
     for revision_id, marked_at, designated_at in rows:
         if marked_at is None:
             continue
-        if designated_before is not None and marked_at < designated_before and history:
+        if designated_before is not None and marked_at < designated_before:
             history.pop()
         history.append((revision_id, marked_at))
         designated_before = designated_at

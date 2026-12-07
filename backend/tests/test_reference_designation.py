@@ -44,7 +44,6 @@ from waterfall.core.revisions.interface import (
     mark_revision,
     reference_history,
 )
-from waterfall.core.revisions.interface.reference import refer_after_merge
 from waterfall.core.revisions.tables import Revision
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.database import utc_now
@@ -614,16 +613,6 @@ def history_of(stage: Scene) -> list[tuple[UUID, datetime]]:
         return reference_history(session, UUID(stage.project["project_id"]))
 
 
-def amended(api: ContractClient, stage: Scene, name: str, at: datetime) -> dict[str, Any]:
-    """Mark a revision at ``at`` and make it the reference as a merge does, at that instant."""
-    revision = marked(api, stage, name, at)
-    with logging_context(correlation_id="merge"), stage.database.transaction() as session:
-        refer_after_merge(
-            session, UUID(stage.project["project_id"]), UUID(revision["revision_id"]), Act(None, at)
-        )
-    return revision
-
-
 def corrected(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Designate v2 by mistake, then v3, marked before it: the correction; give v3."""
     first = marked(api, stage, "v2.0")
@@ -649,50 +638,25 @@ def test_an_offer_designated_by_mistake_and_replaced_before_any_cost_is_no_refer
 
 
 @pytest.mark.requirement("WF-IND-0100-A")
-def test_an_amendment_merged_after_a_designation_leaves_the_first_reference_in_the_history(
+def test_successive_corrections_leave_the_last_revision_alone_in_the_history(
     api: ContractClient, stage: Scene
 ) -> None:
-    # [US-4080] Sans correction — la révision d'un avenant est marquée à l'instant de sa
-    # désignation, après celle qui la précède —, les deux références restent, la seconde depuis son
-    # marquage.
-    first = marked(api, stage, "v1.0")
-    assert designate(api, stage, first["revision_id"]).status_code == 200
-    at = utc_now() + timedelta(days=1)
-    amendment = amended(api, stage, "v2.0", at)
-    assert history_of(stage) == [
-        (UUID(first["revision_id"]), EARLY),
-        (UUID(amendment["revision_id"]), at),
-    ]
+    # [US-4080] v2, v3, v4 marked before the first designation, designated one after the other:
+    # each corrects the one before, and only v4 is a reference the project had.
+    marks = [marked(api, stage, f"v{rank}.0", EARLY + timedelta(days=rank)) for rank in (2, 3, 4)]
+    for each in marks:
+        assert designate(api, stage, each["revision_id"]).status_code == 200
+    assert history_of(stage) == [(UUID(marks[2]["revision_id"]), EARLY + timedelta(days=4))]
 
 
 @pytest.mark.requirement("WF-IND-0100-A")
-def test_after_a_correction_an_amendment_merged_is_the_only_step(
+def test_a_designation_corrected_back_to_the_first_revision_leaves_it_alone_in_the_history(
     api: ContractClient, stage: Scene
 ) -> None:
-    # [US-4080] v2 désignée, corrigée en v3, puis un avenant fusionné : l'historique est v3, puis
-    # l'avenant, en vigueur depuis son marquage — une seule marche.
-    second = corrected(api, stage)
-    at = utc_now() + timedelta(days=1)
-    first_amendment = amended(api, stage, "v4.0", at)
-    assert history_of(stage) == [
-        (UUID(second["revision_id"]), EARLY + timedelta(days=1)),
-        (UUID(first_amendment["revision_id"]), at),
-    ]
-
-
-@pytest.mark.requirement("WF-IND-0100-A")
-def test_two_amendments_merged_are_two_steps_each_at_the_moment_of_its_merge(
-    api: ContractClient, stage: Scene
-) -> None:
-    # [US-4080] Deux avenants fusionnés après la correction : trois références, la première depuis
-    # l'origine, chaque avenant depuis son marquage.
-    second = corrected(api, stage)
-    first_at = utc_now() + timedelta(days=1)
-    second_at = first_at + timedelta(days=31)
-    one = amended(api, stage, "v4.0", first_at)
-    two = amended(api, stage, "v5.0", second_at)
-    assert history_of(stage) == [
-        (UUID(second["revision_id"]), EARLY + timedelta(days=1)),
-        (UUID(one["revision_id"]), first_at),
-        (UUID(two["revision_id"]), second_at),
-    ]
+    # [US-4080] A, then B, then A again, all marked before the first designation: the journal says
+    # A twice, and the history keeps A, once.
+    one = marked(api, stage, "v1.0", EARLY)
+    other = marked(api, stage, "v2.0", EARLY + timedelta(days=1))
+    for each in (one, other, one):
+        assert designate(api, stage, each["revision_id"]).status_code == 200
+    assert history_of(stage) == [(UUID(one["revision_id"]), EARLY)]
