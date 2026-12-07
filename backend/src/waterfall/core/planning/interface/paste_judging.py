@@ -253,9 +253,11 @@ def _judged_line(board: Board, row: PastedRow) -> RowJudged:
         return RowJudged(None, None, (PasteRefusal(row.row, None, FIELD_NOT_ACCEPTED, {}),))
     judged, refusals = _line_cells(board, (node.kind, row.node_id, node.parent_id), row)
     refusals = ordered(refusals, board.columns)
-    if not refusals and judged is not None:
-        board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
-    return RowJudged(None, None, tuple(refusals), cells=None if refusals else judged)
+    if refusals or judged is None or judged.entry is None:
+        # A line whose cells all say what it holds is left as it is: it writes nothing (#5818).
+        return RowJudged(None, None, tuple(refusals))
+    board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
+    return RowJudged(None, None, (), cells=judged)
 
 
 def _copied(node: Node, **changes: object) -> Node:

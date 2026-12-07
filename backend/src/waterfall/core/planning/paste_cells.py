@@ -37,6 +37,9 @@ if TYPE_CHECKING:
     from waterfall.core.planning.tree import Tree
     from waterfall.core.projects.interface import WorkBreakdownItem
 
+type Reading = tuple[str, Mapping[str, list[WorkBreakdownItem]]]
+"""What the cells of a row are read with: the language of the user, the work breakdown by label."""
+
 COMPUTED_VALUE = "COMPUTED_VALUE"
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 UNKNOWN_WORK_BREAKDOWN_ITEM = "UNKNOWN_WORK_BREAKDOWN_ITEM"
@@ -151,6 +154,27 @@ def without_unchanged(tree: Tree, node_id: UUID, sent: Mapping[str, Any]) -> dic
     """
     task = tree.tasks[node_id]
     return {column: read for column, read in sent.items() if not _held(task, column, read)}
+
+
+def changed_columns(
+    tree: Tree,
+    node_id: UUID,
+    cells: Iterable[tuple[NodeColumn, str]],
+    reading: Reading,
+) -> set[str]:
+    """Give the columns a row on a task writes: its cells that remain after the unchanged (#5819).
+
+    ``reading`` is the language of the user and the elements of the work breakdown. A cell that says
+    what the task holds is left aside by the judgement (``without_unchanged``) and writes nothing; a
+    cell refused, read or not, is kept, for the permission its column asks.
+    """
+    language, items = reading
+    changed: set[str] = set()
+    for column, text in cells:
+        read = read_cell(column, text, language, items)
+        if isinstance(read, CellFault) or without_unchanged(tree, node_id, read):
+            changed.add(column)
+    return changed
 
 
 def dates_ignored(sent: Mapping[str, Any], cells: Iterable[tuple[str, str]]) -> bool:
