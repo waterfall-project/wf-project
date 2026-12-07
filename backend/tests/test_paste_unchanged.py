@@ -16,14 +16,16 @@ from typing import TYPE_CHECKING, Any
 
 import paste_support
 import pytest
+from estimate_support import Lines, costing
 from history_support import counter, link
-from nodes_support import FRIDAY, faults, instant
+from nodes_support import FRIDAY, faults, instant, refusal, signed_in
 from paste_support import applied, planned
 from planning_support import DAY
 
 if TYPE_CHECKING:
     from nodes_support import Tree
-    from projects_support import Person
+    from projects_support import Person, Scene
+    from realm import TestRealm
 
 stage, tree, who = paste_support.stage, paste_support.tree, paste_support.who
 
@@ -344,3 +346,27 @@ def test_the_entry_of_a_task_still_refuses_a_computed_value_sent_unchanged(
     leaf = after_a_half_day(tree, who)
     answer = tree.change(leaf, start={"date": leaf["task"]["start"]["date"]})
     assert faults(answer) == [("/start", "COMPUTED_VALUE", {})]
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_whoever_writes_the_estimate_alone_pastes_back_rows_of_which_only_estimate_cells_change(
+    tree: Tree, stage: Scene, realm: TestRealm
+) -> None:
+    # #5819: the permission of a block is read on the cells that remain after the unchanged ones: a
+    # task row pasted back as it is writes no column of a task's own, so it asks no planning.write;
+    # a line of the estimate changes by the estimate's own permission. A task cell that changes
+    # still asks it.
+    reads = ("planning.read", "estimate.read", "remaining.read")
+    estimating = signed_in(stage, realm, permissions=(*reads, "estimate.write"))
+    task = tree.made("Étude")
+    costs = costing(stage.database)
+    held = {"quantity": "1", "cost_category_id": str(costs.material), "unit_disbursement": "10.00"}
+    line = Lines(tree).made(task, label="Câble", **held)["nodes"][0]
+    shown = {"shown_columns": [{"column": "label", "header": "Libellé"}], "grid": "estimate"}
+    plan = planned(tree, task, "label", [["Étude"], ["Câble tiré"]], estimating, **shown)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    applied(tree, plan, estimating)
+    assert tree.node(line["node_id"])["estimate_line"]["label"] == "Câble tiré"
+    renamed = paste_support.preview(tree, task, "label", [["Étude 2"]], estimating, **shown)
+    assert refusal(renamed) == (403, "PERMISSION_MISSING", {"missing_permission": "planning.write"})

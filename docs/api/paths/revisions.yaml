@@ -2813,7 +2813,9 @@
       another cell than its label — a task created by its label alone being a write of the
       three grids, as by `createNode` —, asks for `planning.write`, and is refused whole
       otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, before
-      any line is judged; no plan is kept (#2775). The columns of a task's execution —
+      any line is judged; no plan is kept (#2775). The columns are read on the cells that remain
+      after those that say what their node holds already, which are skipped: a block that writes
+      no column of a task's own asks no `planning.write` (#5819). The columns of a task's execution —
       `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes under
       `remaining.write` — are set aside by a paste (#2805, #5755): a block never asks for it.
       A node of `target_rows` that the structure does not carry is refused with 404 `NOT_FOUND`.
@@ -2849,7 +2851,9 @@
       is compared as the grid shows it, to its day, and a duration with its unit; a line all
       of whose cells are skipped writes nothing, and is neither counted in `PastePlan.accepted`
       nor refused; in inserting,
-      the line does not exist and its cells are all judged. Only the paste does so: the writes
+      the line does not exist and its cells are all judged. A line of a provision, which accepts
+      its label alone (#4378), is skipped the same for the cells that say what it holds, and
+      refuses one that changes as before (US-3980, #5818). Only the paste does so: the writes
       of a task refuse a computed value, sent unchanged too.
       On a differential, a block that covers nodes that the differential removes, returned in
       their place read-only (`NodeDifference`), skips these nodes and fills the following
@@ -2965,7 +2969,7 @@
       `PERMISSION_MISSING`, `params.missing_permission` naming `planning.write`, the first of
       them (#2601).
       A plan that writes the columns of a task asks again for `planning.write`, as its preview
-      did (`previewPaste`): refused
+      did (`previewPaste`), read on the cells that remain after the unchanged ones (#5819): refused
       whole otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it;
       nothing is written (#2775). A plan kept without the keys of 1.2.0 is refused with 404
       `NOT_FOUND`, as an expired plan is.

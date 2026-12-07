@@ -46,6 +46,7 @@ from waterfall.core.estimate.entries import (
     UNKNOWN_RESOURCE_ROLE,
     UNKNOWN_SUBPROJECT,
     LineEntry,
+    without_held,
 )
 from waterfall.core.estimate.excel import reader
 from waterfall.core.estimate.excel.writer import LINE_HEADERS
@@ -368,6 +369,11 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
             refusals.append(read)
         else:
             fields.update(read)
+    if current is not None:
+        changed = without_held(pasted.session, current, fields)
+        if not refusals and not changed and fields:
+            return CellsJudged(())
+        fields = changed
     entry = LineEntry(**fields, sent=frozenset(fields))
     if fields:
         try:

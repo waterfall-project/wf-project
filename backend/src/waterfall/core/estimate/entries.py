@@ -29,7 +29,7 @@ the unit disbursement of another are nought, the payment delay nought.
 
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from waterfall.core.cost_settings.interface import category_labels
 from waterfall.core.estimate.pricing import disbursement_base_amount
@@ -53,6 +53,7 @@ from waterfall.platform.decimals import exceeds_precision
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -419,6 +420,22 @@ def judged_line(
         payment_delay_days=delay,
         subproject_id=subproject,
     )
+
+
+def without_held(
+    session: Session, current: EstimateLine, sent: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Give the fields a paste sends of a line, less those a provision line holds already (#5818).
+
+    A cell copied from the grid and pasted back says what the line holds: on a provision line,
+    whose entry refuses every field but its label (``_provision``), it is left aside, neither
+    written nor refused; changed, it is refused as the entry of a line refuses it. Another line
+    keeps all its fields, and only the paste does so.
+    """
+    category = _labelled(session, current.cost_category_id)
+    if category is None or category.cost_type_kind != PROVISION:
+        return dict(sent)
+    return {name: read for name, read in sent.items() if getattr(current, name) != read}
 
 
 def _provision(entry: LineEntry, current: EstimateLine, category: CategoryLabel) -> Draft:
