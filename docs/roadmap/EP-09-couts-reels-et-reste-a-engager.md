@@ -501,6 +501,8 @@ l'option écartée :
   permission ; par US-1650/L3 #2416, après la reprise d'`epic/EP-07` dans `epic/EP-09` (décision de
   l'auteur du 2026-11-11, qui le retire à US-1640/L1 #2412), dans `core/planning/interface/paste.py`.
   Écarté : ces colonnes retirées du collage sous `remaining.write` seul.
+  Remplacée depuis par EP-31 (#5755, US-3980b) : l'avancement, calculé, est écarté du collage, qui
+  ne demande plus que `planning.write` ; l'annulation d'un collage garde `remaining.write`.
 
 ### Les décisions du 2026-11-11
 
