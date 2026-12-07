@@ -100,7 +100,7 @@ async function offered(): Promise<string[]> {
 }
 
 /** The row of a node, by the label it shows. */
-/** The tooltip of the base, among those the cell opens: the mark Σ of a computed cell has its own. */
+/** The tooltip of the base, among those a cell opens: the mark Σ of a computed cell has its own. */
 async function baseTip(): Promise<HTMLElement> {
   return waitFor(() => {
     const tip = screen.getAllByRole("tooltip").find((each) => /Base\s*:/.test(each.textContent));
