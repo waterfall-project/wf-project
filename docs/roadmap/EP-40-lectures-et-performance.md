@@ -158,6 +158,14 @@ Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), rouvert par US-3150/L2 #
   d'US-3150/L1 n'a pas montré de gain (médiane 155 s avant, 168 s après, bruit de ± 15 s), les
   délais tiennent ; à mesurer poste entier, avec #5714
 
+Reporté d'EP-30 le 2026-12-07 (décision de l'auteur), relevé par US-3150/L2 #4617 :
+
+- #5851 — outil : la grille d'un devis propre entier sur un projet de mille tâches, et la
+  recomposition, la mise à jour et le marquage d'un projet à vingt risques, que la définition de
+  fini d'EP-30 demandait de relever, ne sont mesurés par aucun outil ; EP-30 est livré avec cet
+  écart nommé. Un projet de mille tâches à vingt risques, préparé par les interfaces, et les
+  quatre mesures
+
 ## Conception
 
 À écrire au cadrage.
