@@ -787,6 +787,11 @@ from waterfall.core.planning.interface.structures import (
     update_cost_structure as update_cost_structure,
 )
 
+# ``task_tree`` (US-1380/L1; US-1440/L2): the exporter of the image of the task tree.
+from waterfall.core.planning.interface.task_tree import (
+    TASK_TREE_EXPORTER as TASK_TREE_EXPORTER,
+)
+
 # ``timelines`` (US-1380/L1; US-1400/L1): the named timelines of a project.
 from waterfall.core.planning.interface.timelines import (
     TimelineView as TimelineView,

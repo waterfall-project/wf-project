@@ -35,7 +35,6 @@ from sqlalchemy import delete, inspect, select
 from waterfall.core.cost_settings.interface import share_natures
 from waterfall.core.estimate.copying import copy_lines
 from waterfall.core.estimate.costing import judge_working_hours
-from waterfall.core.estimate.grafting import graft_lines, judge_grafted_lines
 from waterfall.core.estimate.pasting import export_headers, judge_line_cell, write_line_cell
 from waterfall.core.estimate.pricing import Amount, dependencies_of
 from waterfall.core.estimate.reading import (
