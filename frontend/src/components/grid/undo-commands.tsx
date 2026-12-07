@@ -51,6 +51,7 @@ import type { MenuCopy } from "./copy";
 import { ClipboardMenuItems } from "./copy-menu";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
+import type { Duplicate } from "./gesture-engine";
 import type { MenuPaste } from "./paste";
 import type { RowsApplied } from "./row-choices";
 import type { RowDrag } from "./row-selection";
@@ -360,8 +361,7 @@ interface RowCommandsOf<Row> {
       /** Show the rows a write answered in place of the rows read, as a cell written does. */
       readonly applied: (written: RowsApplied<Row>) => void;
       /** Duplicate rows by the paste of the grid (US-4000); none for a grid that does not paste. */
-      readonly duplicate?:
-        ((rows: readonly Row[], cell: HTMLElement | undefined) => void) | undefined;
+      readonly duplicate?: Duplicate<Row> | undefined;
     },
   ) => ReactNode;
   /**
@@ -375,7 +375,7 @@ interface RowCommandsOf<Row> {
         event: KeyboardEvent<HTMLElement>,
         rows: readonly Row[],
         applied?: (written: RowsApplied<Row>) => void,
-        duplicate?: (rows: readonly Row[], cell: HTMLElement | undefined) => void,
+        duplicate?: Duplicate<Row>,
       ) => boolean)
     | undefined;
   /** What the commands put around the grid: the dialogs they open, what they answered. */
@@ -427,7 +427,7 @@ export function onRows<Row>(
   rowAt: (index: number) => Row | undefined,
   acted: (index: number) => readonly Row[],
   applied: (written: RowsApplied<Row>) => void,
-  duplicate?: (rows: readonly Row[], cell: HTMLElement | undefined) => void,
+  duplicate?: Duplicate<Row>,
 ): {
   readonly bar: (index: number) => ReactNode;
   readonly menu: MenuCommands | undefined;

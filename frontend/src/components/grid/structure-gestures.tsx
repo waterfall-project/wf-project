@@ -155,6 +155,14 @@ function reached(written: NodesWritten): number {
 }
 
 /**
+ * The scope with the duplication offered only where the grid can write it: its paste and the
+ * structure it copies from exist (US-4000), which the engine tells by what it was lent.
+ */
+function gated(scope: StructureGestures, duplicates: boolean): StructureGestures {
+  return scope.duplicates === true && !duplicates ? { ...scope, duplicates: false } : scope;
+}
+
+/**
  * Whether an answer says the node to follow is no sibling: a reading gone stale, to read anew, the
  * focus given back to the grid should the reading remove the cell that had it.
  */
@@ -488,8 +496,8 @@ function nodesAdapter<Row extends GridNode>(
       opens: !moves(gesture) && gesture !== "duplicate",
     }),
     asking: naming !== undefined,
-    menu: (row, acted) => {
-      const { body, submenu } = menuOn(row, scope, acted);
+    menu: (row, acted, duplicates) => {
+      const { body, submenu } = menuOn(row, gated(scope, duplicates), acted);
       const refused = refusalsOn(row, scope, acted);
       return {
         body,
@@ -507,7 +515,7 @@ function nodesAdapter<Row extends GridNode>(
     // that lead with lines, on the row to act on —, and a first task where there is no row, which a
     // line needs; the other gestures are offered by the menu of a cell and by the keys.
     bar: (row) => barGesture(row, scope),
-    key: (row, event, rows) => {
+    key: (row, event, rows, duplicates) => {
       const gesture = gestureOfKey(row, event, scope.layout);
       if (gesture === undefined) {
         return undefined;
@@ -515,7 +523,7 @@ function nodesAdapter<Row extends GridNode>(
       // A move not offered on a row — the first of its siblings asked up — is taken, and does
       // nothing: Alt, Shift and an arrow would otherwise move the active cell as the arrow alone
       // does. A gesture a milestone makes unavailable is taken likewise, as the menu shows it so.
-      return gesturesOn(row, scope, rows).includes(gesture)
+      return gesturesOn(row, gated(scope, duplicates), rows).includes(gesture)
         ? { offered: true, gesture }
         : {
             offered: false,
@@ -524,7 +532,7 @@ function nodesAdapter<Row extends GridNode>(
               row !== undefined &&
               (moves(gesture) ||
                 gesture in refusalsOn(row, scope, rows) ||
-                (gesture === "duplicate" && scope.duplicates === true)),
+                (gesture === "duplicate" && gated(scope, duplicates).duplicates === true)),
           };
     },
     // A dialog asks only a creation and the deletion of a summary, which carries others away: a

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
-import { type FakeClient, fakeClient } from "@/test/fixtures";
+import { type FakeClient, fakeClient, held } from "@/test/fixtures";
 import { menuItemIn, spokenText } from "@/test/menu";
 import { browserOffline } from "@/test/offline";
 import {
@@ -14,6 +14,7 @@ import {
   cell,
   FIRST,
   gridOf,
+  LINE,
   LINE_4,
   nodes,
   PREVIEW,
@@ -173,20 +174,102 @@ describe("« Dupliquer la ligne »", () => {
     expect(bodies(client, APPLY)).toHaveLength(0);
   });
 
-  it("gives the focus to the copy, in the cell of its quantity, once the grid shows it [US-4000]", async () => {
+  it("gives the focus to the copy, in the cell of its quantity, right after the original, once the grid shows it [US-4000]", async () => {
     const client = serve();
-    // The page before the copy: without the row the answer writes.
+    // The page before the copy lacks the row the answer writes; the original is the line after it.
+    const before = { ...nodes, items: nodes.items.filter((node) => node.node_id !== LINE_4) };
+    const original = before.items[FIRST];
+    const written = nodes.items[FIRST];
+    // The page read anew holds the copy at the index of the original plus one.
+    const after = {
+      ...nodes,
+      items: [...before.items.slice(0, FIRST + 1), written, ...before.items.slice(FIRST + 1)],
+    } as typeof nodes;
+    const { rerender } = renderGrid(true, undefined, { nodes: before });
+    await userEvent.click(await menuItemIn(await menuAt(FIRST), "Dupliquer la ligne"));
+    await vi.waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    expect(bodies(client, PREVIEW)[0]).toMatchObject({ target_node_id: original?.node_id });
+    rerender(gridOf(true, undefined, { nodes: after }));
+    await vi.waitFor(() => {
+      expect(cell(FIRST + 1, "quantity")).toHaveFocus();
+    });
+  });
+
+  it("does not take the focus later for a copy the grid did not show once read anew [US-4000]", async () => {
+    const client = serve();
     const before = { ...nodes, items: nodes.items.filter((node) => node.node_id !== LINE_4) };
     const { rerender } = renderGrid(true, undefined, { nodes: before });
     await userEvent.click(await menuItemIn(await menuAt(FIRST), "Dupliquer la ligne"));
     await vi.waitFor(() => {
       expect(bodies(client, APPLY)).toHaveLength(1);
     });
-    // The page read anew shows it.
-    rerender(gridOf());
-    await vi.waitFor(() => {
-      expect(cell(FIRST, "quantity")).toHaveFocus();
+    // The page read anew does not show the copy (a task folded, a filter).
+    rerender(gridOf(true, undefined, { nodes: { ...before, items: before.items.slice(0, -1) } }));
+    await act(async () => {
+      await Promise.resolve();
     });
-    expect(nodeAt(FIRST)).toBe(LINE_4);
+    // The page that shows it comes later, from another action: the focus is not taken.
+    cell(FIRST, "label").focus();
+    rerender(gridOf());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(cell(FIRST, "quantity")).not.toHaveFocus();
+  });
+
+  it("is told busy, and sends one paste, where Ctrl+D is struck twice [US-4000]", async () => {
+    const preview = held();
+    const client = fakeClient(
+      { [PREVIEW]: "paste_plan_inserting_reordered", [APPLY]: "paste_applied" },
+      { hold: (route) => (route === PREVIEW ? preview.until : undefined) },
+    );
+    server.client = client;
+    renderGrid();
+    await userEvent.click(cell(FIRST, "label"));
+    fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true });
+    fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true });
+    expect(await screen.findByText("Attend la fin de l’écriture en cours.")).toBeVisible();
+    await act(async () => {
+      preview.release();
+      await preview.until;
+    });
+    await vi.waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    expect(bodies(client, PREVIEW)).toHaveLength(1);
+  });
+
+  it("holds the confirmation while a cell is written, and shows the preview that waits for it [US-4000]", async () => {
+    const preview = held();
+    const line = held();
+    const client = fakeClient(
+      {
+        [PREVIEW]: "paste_plan_inserting_reordered",
+        [APPLY]: "paste_applied",
+        [LINE]: "estimate_line_entered",
+      },
+      {
+        hold: (route) =>
+          route === PREVIEW ? preview.until : route === LINE ? line.until : undefined,
+      },
+    );
+    server.client = client;
+    renderGrid();
+    await userEvent.click(cell(FIRST, "label"));
+    fireEvent.keyDown(cell(FIRST, "label"), { key: "d", ctrlKey: true });
+    cell(FIRST, "label").focus();
+    await userEvent.keyboard("X{Enter}");
+    await act(async () => {
+      preview.release();
+      await preview.until;
+    });
+    // The plan came while the cell is under way: nothing is applied, the preview waits.
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(
+      await within(dialog).findByRole("button", { name: "Appliquer le collage" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(bodies(client, APPLY)).toHaveLength(0);
   });
 });

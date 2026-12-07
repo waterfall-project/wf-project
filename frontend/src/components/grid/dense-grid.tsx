@@ -23,13 +23,12 @@
  * the server answers takes the place of what was read — the row, the rows the write changed with
  * it, the totals (`useCellWrites`), a refusal told above the grid, its cell marked. A block pasted
  * from a spreadsheet on the active cell is shown as the server would write and refuse it, and its
- * valid rows written once confirmed, in one operation, what was not written told (WF-IHM-0050,
- * `useGridPaste`); its rows selected, or the active cell, are copied by Ctrl+C and « Copier », for
- * a spreadsheet and for a grid (US-3980, `useGridCopy`), and duplicated by a paste (US-4000). A
- * grid that enters a revision in progress places undo and redo, not wired yet (WF-IHM-0110,
- * `UndoCommands`). A screen may give its rows commands, in the bar on the row of the active cell
- * and in the menu of a cell on its row (`RowCommands`): the work breakdown edited in its grid
- * (EP-14/L44c), its selected rows dragged (`useRowSelection`, US-0460).
+ * valid rows written once confirmed, what was not written told (WF-IHM-0050, `useGridPaste`); its
+ * rows selected, or the active cell, are copied by Ctrl+C and « Copier » (US-3980,
+ * `useGridCopy`), and duplicated by a paste (US-4000). A grid that enters a revision in progress
+ * places undo and redo (WF-IHM-0110, `UndoCommands`). A screen may give its rows commands, in the
+ * bar on the row of the active cell and in the menu of a cell on its row (`RowCommands`): the work
+ * breakdown edited in its grid (EP-14/L44c), its selected rows dragged (`useRowSelection`).
  *
  * A grid whose rows name their parents is a tree, which folds and unfolds (WF-PLA-0080,
  * `useGridFold`): a `treegrid`, each row telling its level, its place among its siblings and
@@ -400,7 +399,8 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const rowHeight = ROW_REM * useRootFontSize();
 
   // The address the last navigation of the grid — or of its screen — asked for: a search entered
-  // right after a sort, before the server answered, must carry the sort too (`pending-address`).
+  // right after a sort, before the server answered, must carry the sort too
+  // (`pending-address.tsx`).
   const { request } = usePendingAddress();
   // The preference of the last sort asked is written once the page shows what the address asked,
   // with the settings of then — a width changed meanwhile included: Next carries a server action

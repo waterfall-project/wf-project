@@ -58,6 +58,7 @@ import type { Locale } from "@/i18n/locale";
 
 import type { CellWrites } from "./cell-writes";
 import { type CopiedSource, copiedBlock, readSource } from "./copy";
+import type { Duplicate } from "./gesture-engine";
 import {
   type ColumnName,
   type GridColumn,
@@ -385,6 +386,8 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
 export interface CopyAt {
   readonly key: string;
   readonly column: string;
+  /** The page shown when the answer was first seen, by its keys: another page is a new reading. */
+  shown?: string;
 }
 
 /** Paste a block into a grid: read it, show its plan, apply it once confirmed, or abandon it. */
@@ -419,19 +422,33 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   // The copy a duplication wrote, which the active cell goes to once the grid shows it.
   const copied = useRef<CopyAt>(undefined);
   const { paste } = config;
-  // The copy a duplication wrote is the active cell, once the rows shown hold it.
+  // What the callbacks of an answer read: the state of the grid when it arrives, not when asked.
+  const live = useRef({ busy, reading });
+  useEffect(() => {
+    live.current = { busy, reading };
+  });
+  // The copy a duplication wrote is the active cell, once the rows shown hold it. A copy the grid
+  // does not show — a task folded, a filter — is dropped at the first page read anew that lacks it,
+  // so that it does not take the focus later.
   useEffect(() => {
     const copy = copied.current;
-    const row =
-      copy === undefined ? -1 : rows.findIndex((each) => config.rowKey(each) === copy.key);
-    if (copy !== undefined && row >= 0) {
+    if (copy === undefined) {
+      return;
+    }
+    const row = rows.findIndex((each) => config.rowKey(each) === copy.key);
+    const page = rows.map(config.rowKey).join();
+    if (row >= 0) {
       copied.current = undefined;
-      const at = { row, column: copy.column };
-      moveTo(at);
+      moveTo({ row, column: copy.column });
+    } else if (copy.shown === undefined) {
+      copy.shown = page;
+    } else if (copy.shown !== page && !busy && !reading) {
+      copied.current = undefined;
     }
   });
   /** Forget what was told, before a paste is asked or the report closed. */
   const forget = () => {
+    copied.current = undefined;
     setOutcome(undefined);
     setApplied(undefined);
   };
@@ -518,7 +535,10 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         if (current.current !== asked) {
           return;
         }
-        if (answer.kind === "done" && duplicating && answer.data.rejected.length === 0) {
+        // A write of the grid begun since, or a reading anew, holds the confirmation: the preview
+        // then shows, and waits as any paste does (`waiting`).
+        const held = live.current.busy || live.current.reading;
+        if (answer.kind === "done" && duplicating && answer.data.rejected.length === 0 && !held) {
           // Nothing is refused: the duplication is confirmed with no preview.
           confirm(
             {
@@ -634,7 +654,11 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
    * nothing; otherwise the preview of the paste opens. The copy takes the active cell, in the
    * quantity where the grid shows it.
    */
-  const duplicate = (acted: readonly Row[], cell: HTMLElement | undefined) => {
+  const duplicate: Duplicate<Row> = (acted, cell) => {
+    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy.
+    if (reading || pasting !== undefined || busy) {
+      return "busy";
+    }
     const last = acted.at(-1);
     const from = config.copied;
     const index =
@@ -646,8 +670,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       label === undefined || index < 0
         ? undefined
         : landedAt(config, rows, { row: index, column: label.key });
-    if (paste === undefined || landed === undefined || from === undefined || reading) {
-      return;
+    if (paste === undefined || landed === undefined || from === undefined) {
+      return undefined;
     }
     const copied: CopiedSource = {
       project: from.project_id,
@@ -664,6 +688,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       "insert",
       true,
     );
+    return undefined;
   };
 
   return {
