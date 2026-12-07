@@ -179,7 +179,11 @@ DIGESTS = {
 # by field against epic/EP-08: 12 997 identifiers, all shifted by 4). Taken again after US-3090/L3,
 # whose updates of the own estimates before the merge of the 101 shift the identifiers drawn after.
 # Taken again when epic/EP-35 took back main (EP-30, the risks prepared as differentials; US-4050)
-# on the merged code: the two comparisons are recomputed, not chosen between the two sides.
+# on the merged code: the digest is recomputed, not chosen between the two sides. Read on main, on
+# epic/EP-35 and on the merge, field by field: against main, 46 estimate lines (``items[737]`` to
+# ``items[4889]``) carry ``consumption_year`` 2026 instead of 2027, nothing else; against
+# epic/EP-35, four ``predecessors[].predecessor_node_id`` are the identifier of the merged witness
+# (…012166 for …0061d2), nothing else.
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
         "92ff9bdd8c61f075e4e34dbe628237b057114508bf2df0198c57702d20fbcaa8"
