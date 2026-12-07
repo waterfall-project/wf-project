@@ -185,7 +185,11 @@ def _selected(copy: Copy, source: Source, copied: CopiedRows, grid: str) -> None
     """
     tree = source.tree
     named = set(copied.node_ids) & tree.nodes.keys()
+    seen: set[UUID] = set()
     for row, node_id in enumerate(copied.node_ids):
+        if node_id in seen:
+            continue
+        seen.add(node_id)
         if node_id not in tree.nodes:
             copy.refuse(row, PASTE_SOURCE_UNKNOWN)
         elif node_id in copy.rows or named.intersection(tree.ancestors(node_id)):
@@ -314,6 +318,8 @@ def _judged(session: Session, held: tuple[Ground, UUID, UUID], copy: Copy, sourc
                 copy.refuse(copy.rows[each], refusal.code, refusal.column, refusal.params)
             if not refusals:
                 copy.lines[each], copy.bearers[each] = lines[each]
+    if not any(each in copy.lines for each in copy.roots):
+        copy.alone = None
 
 
 def _linked(copy: Copy, source: Source) -> None:

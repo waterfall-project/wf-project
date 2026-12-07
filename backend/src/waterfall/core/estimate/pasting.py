@@ -76,9 +76,9 @@ if TYPE_CHECKING:
     from waterfall.core.planning.interface import CellsPasted, FacetWrite
 
 NUMBER_INVALID = "NUMBER_INVALID"
+VALUE_TOO_LONG = "VALUE_TOO_LONG"
 # The key what the rows of a block read once is kept under, in the cache of the block.
 _READS = "estimate.pasting"
-VALUE_TOO_LONG = "VALUE_TOO_LONG"
 # The name the cells of « Rôle ou catégorie » of the export are handed under: each names a role or
 # a category, which the row writes; refused, it is the role's column (US-3970).
 ROLE_OR_CATEGORY = "role_or_category"

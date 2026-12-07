@@ -691,18 +691,18 @@ def preview_paste(
 ) -> PastePlanned:
     """Judge a block of cells, and keep its plan (``previewPaste``).
 
-    Refused first with rows copied, or in inserting in the remaining to commit (422
-    ``FIELD_NOT_ACCEPTED`` on ``/source``, ``/mode``), then if the structure, the target node or a
-    row shown is unknown (404), the column is none of the columns shown or of those of the node —
-    of what the block creates, in inserting — (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or
-    a block without headers is wider than the columns shown from the targeted one (422
-    ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then. The plan keeps what the grid showed
-    and the columns the block fills, by its headers or from the active cell (``matched``, ``told``).
-    The counter of the structure is read before its tree: a write between the two makes the plan
-    stale, never the counter newer than the tree it judged. Each row is judged on the tree the rows
-    accepted before it leave — written on a copy, never in the session —, as the confirmation
-    judges it. In replacing, a row past the rows shown creates a node at the end of the structure,
-    or is refused under a partial reading; in inserting, every row creates a node below the active
+    Refused first in inserting in the remaining to commit (422 ``FIELD_NOT_ACCEPTED`` on
+    ``/mode``), then if the structure, the target node or a row shown is unknown (404), the column
+    is none of the columns shown or of those of the node — of what the block creates, in
+    inserting — (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or a block without headers is
+    wider than the columns shown from the targeted one (422 ``PASTE_TOO_WIDE``, ``max_columns``);
+    nothing is kept then. The plan keeps what the grid showed and the columns the block fills, by
+    its headers or from the active cell (``matched``, ``told``). The counter of the structure is
+    read before its tree: a write between the two makes the plan stale, never the counter newer than
+    the tree it judged. Each row is judged on the tree the rows accepted before it leave — written
+    on a copy, never in the session —, as the confirmation judges it. In replacing, a row past the
+    rows shown creates a node at the end of the structure, or is refused under a partial reading; in
+    inserting, every row creates a node below the active
     row (``_placed``, ``_anchored``), by the rules and refusals of ``createNode``. A block that
     writes the columns of a task is refused first to whoever does not hold ``permissions``
     ``planning.write`` (403, #2775).

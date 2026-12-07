@@ -18,9 +18,19 @@ from uuid import UUID, uuid4
 
 import paste_support
 import pytest
+from amendments_support import on, opened_amendment
 from estimate_support import Costing, Lines, costing
 from history_support import counter, delete, link, plans, put_column, redone, undone
-from nodes_support import Tree, mark, opened, put_facts, refusal, set_progress, signed_in
+from nodes_support import (
+    Tree,
+    instant,
+    mark,
+    opened,
+    put_facts,
+    refusal,
+    set_progress,
+    signed_in,
+)
 from nodes_support import work_breakdown as breakdown
 from paste_support import apply
 from planning_support import DAY
@@ -28,11 +38,13 @@ from projects_support import create, designate
 from risks_support import costed, declared
 from sqlalchemy import delete as deleted
 from sqlalchemy import select
+from sqlalchemy import update as updated
 
 from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node
 from waterfall.core.resource_settings.tables import ResourceRole
+from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
     from projects_support import Person, Scene
@@ -629,3 +641,165 @@ def test_a_line_copied_on_a_project_with_a_reference_is_budgeted_nought(
     confirmed(current, copied(current, study, source_of(current, study)))
     made = made_since(current, before)
     assert budgeted(stage, made["Poutre"]) == 0
+
+
+# --- The refusals the preview and the confirmation tell -------------------------------------------
+
+
+def amended(api: ContractClient, project: Any) -> Tree:
+    """Open a differential on the project costed and give its tree."""
+    return on(project.tree, opened_amendment(api, project))
+
+
+def labelled(tree: Tree, label: str) -> dict[str, Any]:
+    """Read the node of a structure that bears a label."""
+    [found] = [each for each in tree.items() if label_of(each) == label]
+    return found
+
+
+@pytest.mark.story("US-3990")
+def test_a_copy_beyond_the_horizon_of_the_project_is_refused_naming_the_row_of_its_task(
+    api: ContractClient, tree: Tree, stage: Scene
+) -> None:
+    # #3624 : la confirmation refuse le collage entier et nomme la tâche créée, par son libellé,
+    # son nœud nul et la ligne qui la copie. A manual task far from the start of its revision fits
+    # in fifteen years; copied into a revision that starts earlier, its copy does not.
+    far = DAY + timedelta(days=5400)
+    sent = {"scheduling_mode": "manual", "start": instant(far, "0"), "finish": instant(far, "8")}
+    lointaine = tree.made("Lointaine", task=sent)
+    mark(stage, tree.revision)
+    current = Tree(api, stage, opened(api, stage))
+    [kept] = current.items()
+    assert delete(current, kept, stage.manager).status_code == 200
+    anchor = current.made("Ancre")
+    with stage.owner.begin() as connection:
+        connection.execute(
+            updated(CostStructure)
+            .where(CostStructure.id == UUID(current.structure_id))
+            .values(planning_start_on=DAY - timedelta(weeks=20))
+        )
+    plan = copied(current, anchor, source_of(tree, lointaine))
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (1, 1, [])
+    before = (counter(current), current.items())
+    answer = apply(current, plan)
+    assert refusal(answer) == (
+        422,
+        "PROJECT_HORIZON_EXCEEDED",
+        {"task": {"node_id": None, "label": "Lointaine", "row": 0}},
+    )
+    assert (counter(current), current.items()) == before
+
+
+@pytest.mark.story("US-3990")
+def test_a_target_a_differential_removes_refuses_the_whole_copy_at_the_row_0(
+    api: ContractClient, stage: Scene, costs: Costing
+) -> None:
+    # « Une cible retirée par un différentiel » : one refusal, the row 0, the column of the
+    # active cell; confirmed, the plan writes nothing and states the refusal again.
+    project = costed(api, stage, costs)
+    held = amended(api, project)
+    removed = labelled(held, "Fabrication")
+    assert delete(held, removed, stage.manager).status_code == 200
+    removed = labelled(held, "Fabrication")
+    assert removed["difference"] == "removed"
+    study = tree_node(project.tree, project.tasks["Étude"])
+    plan = copied(held, removed, source_of(project.tree, study), "estimate")
+    assert reasons(plan) == [(0, "label", "PASTE_TARGET_REMOVED")]
+    assert (plan["accepted"], plan["created"]) == (0, 0)
+    before = (counter(held), held.items())
+    body = confirmed(held, plan)
+    assert [(each["row"], each["code"]) for each in body["rejected"]] == [
+        (0, "PASTE_TARGET_REMOVED")
+    ]
+    assert body["nodes"] == []
+    assert (counter(held), held.items()) == before
+
+
+@pytest.mark.story("US-3990")
+def test_a_copy_judged_on_a_structure_another_writer_changed_is_stale(
+    tree: Tree, stage: Scene
+) -> None:
+    # Un écrivain passe entre l'aperçu et la confirmation : le plan est périmé (412), rien n'est
+    # écrit.
+    study = tree.made("Étude")
+    works = tree.made("Travaux")
+    plan = copied(tree, works, source_of(tree, study))
+    assert tree.change(tree.node(works["node_id"]), None, description="Repris").status_code == 200
+    before = tree.items()
+    assert refusal(apply(tree, plan))[:2] == (412, "STALE_LOCK_VERSION")
+    assert tree.items() == before
+    assert plans(stage) != []
+
+
+@pytest.mark.story("US-3990")
+def test_a_block_pasted_into_its_own_structure_on_a_row_of_the_block_is_placed_after_it(
+    tree: Tree,
+) -> None:
+    # The active task is one of the rows copied: the source is the structure written, read once.
+    study = tree.made("Étude")
+    tree.made("Relevés", parent_id=study["node_id"])
+    works = tree.made("Travaux")
+    tree.made("Réception")
+    before = tree.items()
+    plan = copied(tree, works, source_of(tree, study, works))
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 3, [])
+    confirmed(tree, plan)
+    assert tree.labels() == [
+        "Étude",
+        "Relevés",
+        "Travaux",
+        "Étude",
+        "Relevés",
+        "Travaux",
+        "Réception",
+    ]
+    made = made_since(tree, before)
+    assert made["Relevés"]["parent_id"] == made["Étude"]["node_id"]
+    assert [each["row_number"] for each in tree.items()] == list(range(1, 8))
+
+
+@pytest.mark.story("US-3990")
+def test_rows_copied_from_a_differential_are_pasted_into_the_main_structure(
+    api: ContractClient, stage: Scene, costs: Costing
+) -> None:
+    # La source est une structure différentielle : the task it adds and the one it inherits.
+    project = costed(api, stage, costs)
+    held = amended(api, project)
+    tests = held.made("Essais")
+    Lines(held).made(tests, **material(costs, "Banc d'essai", unit_disbursement="50.00"))
+    main = project.tree
+    works = tree_node(main, project.tasks["Réalisation"])
+    before = main.items()
+    plan = copied(main, works, source_of(held, tests, labelled(held, "Étude")))
+    assert (plan["accepted"], plan["rejected"]) == (2, [])
+    confirmed(main, plan)
+    made = made_since(main, before)
+    assert {"Essais", "Banc d'essai", "Étude", "Plans"} <= set(made)
+    assert made["Banc d'essai"]["parent_id"] == made["Essais"]["node_id"]
+
+
+@pytest.mark.story("US-3990")
+def test_a_node_named_twice_and_unknown_to_the_source_is_refused_once(tree: Tree) -> None:
+    # « nommé deux fois, copié une fois » : the duplicate of an unknown node is no refusal.
+    study = tree.made("Étude")
+    gone = uuid4()
+    plan = copied(tree, study, source_of(tree, study, gone, gone, study))
+    assert reasons(plan) == [(1, None, "PASTE_SOURCE_UNKNOWN")]
+    assert (plan["accepted"], plan["created"]) == (1, 1)
+
+
+@pytest.mark.story("US-3990")
+def test_lines_copied_alone_all_refused_leave_the_active_task_unredated(
+    tree: Tree, stage: Scene, lines: Lines, costs: Costing
+) -> None:
+    # No line accepted, the active task is no bearer: nothing is written, nothing is replayed.
+    study = tree.made("Étude")
+    cable = lines.made(study, **material(costs, "Câble"))["nodes"][0]
+    works = tree.made("Travaux")
+    put_column(stage, CostCategory, costs.material, is_active=False)
+    plan = copied(tree, works, source_of(tree, cable), "estimate")
+    assert (plan["accepted"], plan["created"]) == (0, 0)
+    before = (counter(tree), tree.items())
+    body = confirmed(tree, plan)
+    assert body["nodes"] == []
+    assert (counter(tree), tree.items()) == before
