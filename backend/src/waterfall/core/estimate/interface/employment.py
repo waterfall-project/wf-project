@@ -23,15 +23,14 @@ from sqlalchemy import ARRAY, Uuid, bindparam, func, literal, select, update
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
+    line_lineages,
     line_outside_bases,
     node_revisions,
     node_rows,
     outside_bases,
-    revision_lines,
 )
 from waterfall.core.projects.interface import EstimatedLine, project_facts
 from waterfall.core.revisions.interface import structure_facts
-from waterfall.platform.database import among
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -183,17 +182,15 @@ def forget_subproject(session: Session, project_id: UUID, subproject_id: UUID) -
     current = project_facts(session, project_id).current_revision_id
     if current is None:
         return
-    every = revision_lines(session, project_id, current, bases=True)
-    served = revision_lines(session, project_id, current, bases=False)
-    nodes = [node for node in every if node not in served]
-    if not nodes:
-        return
+    # The lines of the bases joined in the statement, never listed: the revision's own estimates
+    # whole, as many lines as the project each, were read twice to keep a handful (#5522).
+    bases = line_lineages(project_id, current, "bases")
     session.execute(
         update(EstimateLine)
         .where(
             EstimateLine.project_id == project_id,
             EstimateLine.subproject_id == subproject_id,
-            among(EstimateLine.node_id, nodes),
+            EstimateLine.node_id.in_(select(bases.c.node_id)),
         )
         .values(subproject_id=None)
         .execution_options(synchronize_session="fetch")

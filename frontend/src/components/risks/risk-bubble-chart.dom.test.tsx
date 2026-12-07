@@ -274,6 +274,56 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
+  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3140, US-3160, WF-RIS-0040-A]", () => {
+    // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn at the foot of
+    // the axis, the lower bound of the lowest level, its negative share under the first bound.
+    const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
+    const negative = opportunity.points.findIndex(
+      (point) => Number(point.severity_ratio.value) < 0,
+    );
+    expect(negative).toBeGreaterThanOrEqual(0);
+    project(opportunity);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[]; symbolSize: number }[],
+    );
+    const by = Object.fromEntries(bubbles.map((each) => [each.id, each] as const));
+    const drawnOpportunity = by[opportunity.points[negative]?.risk_id ?? ""];
+    expect(drawnOpportunity?.value[1]).toBe(opportunity.severity_levels[0]?.lower);
+    // The mark that names the bubble is where the bubble is drawn, not at the raw negative share.
+    const marks = charts.props.at(-1)?.marks ?? [];
+    const mark = marks.find((each) =>
+      each.name.startsWith(`${opportunity.points[negative]?.label ?? ""},`),
+    );
+    expect(mark?.value[1]).toBe(drawnOpportunity?.value[1]);
+    expect(drawnOpportunity?.symbolSize).toBeGreaterThanOrEqual(12);
+    expect(drawnOpportunity?.symbolSize).toBeLessThanOrEqual(40);
+    // The others stay at the share the server gave.
+    for (const point of opportunity.points) {
+      const each = by[point.risk_id];
+      if (each !== undefined && point !== opportunity.points[negative]) {
+        expect(each.value[1]).toBe(ratioOf(point));
+      }
+    }
+  });
+
+  it("does not take a share written « -0.0000 » for an opportunity [US-3140, US-3160, WF-RIS-0040-A]", () => {
+    const base = example("risk_matrix_opportunity") as RiskMatrix;
+    const nought: RiskMatrix = {
+      ...base,
+      points: base.points.map((point) =>
+        point.severity_ratio.value?.startsWith("-")
+          ? { ...point, severity_ratio: { ...point.severity_ratio, value: "-0.0000" } }
+          : point,
+      ),
+    };
+    project(nought);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[] }[],
+    );
+    const written = nought.points.find((point) => point.severity_ratio.value === "-0.0000");
+    expect(bubbles.find((each) => each.id === written?.risk_id)?.value[1]).toBe("-0.0000");
+  });
+
   it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810, WF-RIS-0040-A]", () => {
     project();
     const bubble = screen.getByRole("img", { name: "Risque de reprise du câblage, Watch zone" });
@@ -370,6 +420,46 @@ describe("the risk matrix as a bubble chart", () => {
       hidden: true,
     });
     expect(within(counts).getAllByRole("img", { hidden: true, name: "Alert" })).toHaveLength(3);
+  });
+
+  it("tells the lowest level of severity as « less than » its upper bound, where an opportunity is counted with the count the server gave [US-3140] [WF-RIS-0040-A]", () => {
+    const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
+    project(opportunity);
+    const counts = screen.getByRole("table", {
+      name: "Count of the risks identified by cell of the matrix",
+      hidden: true,
+    });
+    const heads = within(counts).getAllByRole("columnheader", { hidden: true });
+    // The group head, then the four levels of severity: the first is open below, the last above.
+    expect(heads.map((head) => head.textContent)).toEqual([
+      "Probability",
+      "Severity, as a share of the base of the project",
+      "Less than 1%",
+      "1% to under 5%",
+      "5% to under 10%",
+      "10% and over",
+    ]);
+    // The opportunity (probability 50 %, level 3) is in the cell of the lowest level of severity,
+    // the first of its row, as the screen shows the count the server gave; and its bubble is drawn
+    // at the foot of the axis, the lower bound of that level.
+    const row = within(counts).getByRole("row", { name: /30% to under 60%/, hidden: true });
+    expect(within(row).getAllByRole("cell", { hidden: true })[0]).toHaveTextContent(/^1$/);
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: string[] }[],
+    );
+    const risk = opportunity.points.find((point) => point.severity_ratio.value?.startsWith("-"));
+    expect(bubbles.find((each) => each.id === risk?.risk_id)?.value[1]).toBe("0");
+  });
+
+  it("keeps the bounds of the lowest level of severity when the matrix counts no opportunity [US-3140] [WF-RIS-0040-A]", () => {
+    project();
+    const counts = screen.getByRole("table", {
+      name: "Count of the risks identified by cell of the matrix",
+      hidden: true,
+    });
+    const heads = within(counts).getAllByRole("columnheader", { hidden: true });
+    expect(heads.map((head) => head.textContent)).toContain("0% to under 1%");
+    expect(heads.map((head) => head.textContent)).not.toContain("Less than 1%");
   });
 
   it("counts the cells as the server gave them, the risks identified alone, and says so in the name of the table [WF-RIS-0040-A]", () => {

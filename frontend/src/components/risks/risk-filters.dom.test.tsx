@@ -13,7 +13,14 @@ import { expectAccessible } from "@/test/axe";
 import { pick } from "@/test/check-menu";
 import { example, fakeClient } from "@/test/fixtures";
 
-import { readRiskFilters, RISK_ZONES, riskFilterQuery, RISKS_LIST, universalDay } from "./address";
+import {
+  readRiskFilters,
+  RISK_TRENDS,
+  RISK_ZONES,
+  riskFilterQuery,
+  RISKS_LIST,
+  universalDay,
+} from "./address";
 import { RiskFilterPanel, UnreviewedSince } from "./risk-filters";
 import { riskRow, type RiskRows, type RiskSortColumn } from "./risk-grid";
 import { RisksGrid } from "./risks-grid";
@@ -37,11 +44,18 @@ const NO_QUERY: GridQuery<RiskSortColumn> = { sort: undefined, search: undefined
 /** The panel of the filters of the register, as the address of the page asks them, in French. */
 function renderFilters(fields: readonly FieldProblem[] = [], lastMarkedOn?: string) {
   const search = new URLSearchParams(page.search);
+  const trends = RISK_TRENDS.filter((trend) =>
+    (search.get("trends") ?? "").split(",").includes(trend),
+  );
   const zones = RISK_ZONES.filter((zone) => (search.get("zones") ?? "").split(",").includes(zone));
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <PendingAddress>
-        <RiskFilterPanel states={[]} filters={readRiskFilters(search, zones)} fields={fields} />
+        <RiskFilterPanel
+          states={[]}
+          filters={readRiskFilters(search, zones, trends)}
+          fields={fields}
+        />
         {lastMarkedOn === undefined ? null : <UnreviewedSince day={lastMarkedOn} />}
       </PendingAddress>
     </NextIntlClientProvider>,
@@ -62,7 +76,7 @@ describe("the address of the register of the risks", () => {
         "&occurrence_cost_min=1&occurred_reestimated_amount_max=300&last_review_on_from=2026-02-01" +
         "&last_review_on_to=2026-03-01&severity_min=abc",
     );
-    const filters = readRiskFilters(search, ["watch"]);
+    const filters = readRiskFilters(search, ["watch"], []);
     expect(riskFilterQuery(filters)).toEqual({
       zones: ["watch"],
       probability_min: "0.1",
@@ -93,7 +107,7 @@ describe("the address of the register of the risks", () => {
 
   it("shows the risks the server retains for a filtered request, the totals of those alone [WF-IHM-0130-A] [WF-RIS-0040-A]", async () => {
     const client = fakeClient({ "GET /projects/{project_id}/risks": "risks_filtered" });
-    const filters = readRiskFilters(new URLSearchParams("provision_amount_min=100000"), []);
+    const filters = readRiskFilters(new URLSearchParams("provision_amount_min=100000"), [], []);
     const { data } = await client.GET("/projects/{project_id}/risks", {
       params: { path: { project_id: "p" }, query: riskFilterQuery(filters) },
     });
@@ -121,7 +135,7 @@ describe("the filters of the register on its columns", () => {
   it("is folded into the bar of the grid, closed until « Filtres » opens it, and tells the filters of the columns on by chips lifted by their parameters [WF-IHM-0100-A] [WF-IHM-0130-A] (#2916)", async () => {
     page.search =
       "sort_by=provision_amount&states=identified&zones=alert&probability_min=0.1&severity_min=100&last_review_on_to=2026-02-01";
-    const filters = readRiskFilters(new URLSearchParams(page.search), ["alert"]);
+    const filters = readRiskFilters(new URLSearchParams(page.search), ["alert"], []);
     render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
         <PendingAddress>
@@ -208,6 +222,27 @@ describe("the filters of the register on its columns", () => {
     );
   });
 
+  it("accepts a negative bound of the severity, which retains the opportunities, and writes it as the contract does [US-3140] [WF-RIS-0040-A]", async () => {
+    renderFilters();
+    const amounts = screen.getByRole("form", { name: "Bornes des montants" });
+    await userEvent.type(within(amounts).getByRole("textbox", { name: "Gravité, du" }), "-10000,5");
+    await userEvent.type(within(amounts).getByRole("textbox", { name: "Gravité, au" }), "-1");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalled();
+    });
+    expect(String(router.push.mock.lastCall?.[0])).toBe(
+      `${PATHNAME}?severity_min=-10000.5&severity_max=-1`,
+    );
+    // Read back from the address, the server is asked the same bounds.
+    const filters = readRiskFilters(
+      new URLSearchParams("severity_min=-10000.5&severity_max=-1"),
+      [],
+      [],
+    );
+    expect(riskFilterQuery(filters)).toEqual({ severity_min: "-10000.5", severity_max: "-1" });
+  });
+
   it("writes the bounds of the probability as a rate [WF-IHM-0130-A]", async () => {
     renderFilters();
     const form = screen.getByRole("form", { name: "Bornes de la probabilité, de 0 à 1" });
@@ -227,6 +262,17 @@ describe("the filters of the register on its columns", () => {
     expect(router.push).toHaveBeenLastCalledWith(`${PATHNAME}?states=identified&zones=watch`, {
       scroll: false,
     });
+  });
+
+  it("filters on a trend, by the address, and asks it of the server under the name of the contract [US-3160, WF-RIS-0040-A]", async () => {
+    page.search = "states=identified";
+    renderFilters();
+    await pick("Filtrer par tendance", "En hausse");
+    expect(router.push).toHaveBeenLastCalledWith(`${PATHNAME}?states=identified&trends=up`, {
+      scroll: false,
+    });
+    const filters = readRiskFilters(new URLSearchParams("trends=up,new"), [], ["up", "new"]);
+    expect(riskFilterQuery(filters)).toEqual({ trends: ["up", "new"] });
   });
 
   it("writes the period of the last review under the names of the contract, its end included [WF-IHM-0130-A]", async () => {
@@ -311,7 +357,7 @@ describe("the filters of the register on its columns", () => {
     render(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <PendingAddress>
-          <RiskFilterPanel states={[]} filters={readRiskFilters(search, [])} fields={[]} />
+          <RiskFilterPanel states={[]} filters={readRiskFilters(search, [], [])} fields={[]} />
           <UnreviewedSince day="2026-02-01" />
         </PendingAddress>
       </NextIntlClientProvider>,

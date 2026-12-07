@@ -20,6 +20,7 @@ from measure.report import Measure, Scalar
 from measure.target import database_of
 from waterfall.api.nodes import nodes_body, read_body
 from waterfall.core.planning.interface import NodeFilters, Place, list_records
+from waterfall.platform.installation import TIME_ZONE, stored_in
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence
@@ -243,8 +244,12 @@ _shared: dict[str, _Barrier] = {}
 
 
 def _connect(address: str, barrier: _Barrier) -> None:
-    """Open the database of a worker process, which opens its own, and keep the wave's barrier."""
-    database_of(address)
+    """Open the database of a worker process, which opens its own, and keep the wave's barrier.
+
+    The process reads the time zone of the installation from the database, as the parent does: a
+    process of its own has no source of it before.
+    """
+    TIME_ZONE.read_from(stored_in(database_of(address)))
     _shared["barrier"] = barrier
 
 

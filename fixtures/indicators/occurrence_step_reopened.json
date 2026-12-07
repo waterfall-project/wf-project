@@ -1,0 +1,9 @@
+{
+  "summary": "Une tâche terminée budgétée à 60 que la survenance d'un risque rouvre, le 20 juin 2026 : la valeur acquise retombe de 60 à 0 et la courbe porte une marche de -60 (WF-IND-0140).",
+  "examples": ["WF-IND-0140-A#da0d70895bd8"],
+  "occurred_on": "2026-06-20",
+  "budgeted_amount": "60.00",
+  "earned_value_before": [{"date": "2026-06-10", "amount": "60.00"}],
+  "earned_value_after": [],
+  "step": {"date": "2026-06-20", "amount": "-60.00", "cause": "risk_occurrence"}
+}

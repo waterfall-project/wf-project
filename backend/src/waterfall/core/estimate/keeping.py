@@ -41,12 +41,16 @@ from waterfall.core.planning.interface import (
     Holding,
     refused_at,
     reschedule,
+    revision_line_nodes,
     revision_lines,
+    structure_line_nodes,
     structures_of,
 )
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     RatesToUpdate,
+    left_to_update_in,
+    put_out_of_date,
     reference_year_of,
     revision_rating,
     revision_structures,
@@ -57,7 +61,7 @@ from waterfall.platform.errors import VALIDATION_FAILED, FieldError, Unprocessab
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Mapping
     from datetime import datetime
     from uuid import UUID
 
@@ -121,16 +125,19 @@ def projected_rate(amount: Decimal, inflation_rate: Decimal, years: tuple[int, i
 
 
 def labour_categories(session: Session, project_id: UUID, revision_id: UUID) -> frozenset[UUID]:
-    """Give the categories the labour lines of a revision employ, its bases left out (US-3050)."""
-    nodes = list(revision_lines(session, project_id, revision_id, bases=False))
-    if not nodes:
-        return frozenset()
+    """Give the categories the labour lines of a revision employ, its bases left out (US-3050).
+
+    One statement, which joins the lines of the revision (``revision_line_nodes``): their nodes
+    listed and sent back cost each reading of a revision a third of a second on the witness, its
+    own estimates whole (US-3070/L3b, #4912).
+    """
+    held = revision_line_nodes(project_id, revision_id)
     return frozenset(
         session.scalars(
             select(EstimateLine.cost_category_id)
+            .join(held, held.c.node_id == EstimateLine.node_id)
             .where(
                 EstimateLine.project_id == project_id,
-                EstimateLine.node_id.in_(nodes),
                 EstimateLine.resource_role_id.is_not(None),
             )
             .distinct()
@@ -143,6 +150,8 @@ def reprice_revision(
     revision: tuple[UUID, UUID],
     at: datetime,
     categories: Collection[UUID] | None = None,
+    *,
+    own_estimates: bool = True,
 ) -> None:
     """Price again the lines of a revision, of the categories named or all; each structure locked.
 
@@ -163,7 +172,12 @@ def reprice_revision(
 
     The lines of every structure are priced, the bases of the differentials included (US-3050): a
     base that did not follow the rates and the inflation would make the lines of its differential,
-    priced again, read modified against it.
+    priced again, read modified against it. But, ``own_estimates`` false — a change of the rates or
+    of the inflation —, the own estimates of the risks and their bases, locked with the others, are
+    not priced: each that bears a line priced is put out of date, as a re-estimate of the main
+    structure does, its severity and its provision unchanged, and its update prices it
+    (WF-PRJ-0040, WF-RIS-0070, #5083). The main structure priced puts them all out of date by its
+    counter; one that is not, the line of a category the own estimate alone employs, would not.
     """
     project_id, revision_id = revision
     held_structures: set[UUID] = set()
@@ -176,13 +190,16 @@ def reprice_revision(
         for structure_id in missing:
             structure_facts(session, project_id, structure_id, lock=True, base=True)
             held_structures.add(structure_id)
-        nodes = list(revision_lines(session, project_id, revision_id, bases=True))
+        # Read under the locks, as the lines: an own estimate a risk declared meanwhile is left too.
+        left = {} if own_estimates else left_to_update_in(session, project_id, revision_id)
+        nodes = list(revision_lines(session, project_id, revision_id, bases=True, leaving=left))
         strangers = sorted(set(structures_of(session, project_id, nodes)) - held_structures)
         for structure_id in strangers:
             structure_facts(session, project_id, structure_id, lock=True, base=True)
             held_structures.add(structure_id)
         if not missing and not strangers:
             break
+    put_out_of_date(session, project_id, _bearing(session, project_id, left, categories))
     if nodes and categories is not None:
         nodes = list(
             session.scalars(
@@ -200,17 +217,43 @@ def reprice_revision(
         reschedule(session, project_id, structure_id, at, held)
 
 
-def copy_rates(copy: RevisionCopy) -> None:
+def _bearing(
+    session: Session,
+    project_id: UUID,
+    left: Mapping[UUID, UUID],
+    categories: Collection[UUID] | None,
+) -> frozenset[UUID]:
+    """Give the own estimates whose structure or base bears a line of the categories, or any.
+
+    ``left`` maps each structure a change of the reference leaves to its own estimate
+    (``left_to_update_in``). One statement: the lines of an own estimate whole, as many as the
+    project's, never leave the database (#4912).
+    """
+    if not left:
+        return frozenset()
+    held = structure_line_nodes(project_id, left)
+    query = select(held.c.structure_id).distinct()
+    if categories is not None:
+        query = query.join(EstimateLine, EstimateLine.node_id == held.c.node_id).where(
+            EstimateLine.project_id == project_id,
+            EstimateLine.cost_category_id.in_(list(categories)),
+        )
+    return frozenset(left[each] for each in session.scalars(query))
+
+
+def keep_rates(copy: RevisionCopy) -> None:
     """Keep in the revision opened the rates its source was priced at, projected if the year moves.
 
-    After the copy of the lines, which the planning makes with its nodes: their amounts follow.
+    Written with the copy of the lines (``copy_lines``), before the planning redates the copy and
+    prices every line of it at these rates, the disbursements projected with the year whether or
+    not the source has labour rates (``redate_copy``, US-3070/L6).
     """
     session, project_id = copy.session, copy.project_id
     categories = labour_categories(session, project_id, copy.source)
+    if not categories:
+        return
     source_year = reference_year_of(session, copy.source)
     target_year = reference_year_of(session, copy.target)
-    if not categories and source_year == target_year:
-        return
     held = held_rates(session, (project_id, copy.source, source_year), categories)
     kept: dict[UUID, tuple[Decimal, str]] = {
         category: (amount, REFERENCE) for category, amount in held.items()
@@ -240,8 +283,6 @@ def copy_rates(copy: RevisionCopy) -> None:
                 for category, (amount, origin) in sorted(kept.items())
             ],
         )
-    # The disbursements are projected with the year, whether or not the source has labour rates.
-    reprice_revision(session, (project_id, copy.target), copy.at)
 
 
 def close_rates(closing: RevisionClosing) -> None:
@@ -342,6 +383,11 @@ def apply_update(session: Session, project_id: UUID, update: RateUpdate, act: Ac
     projected, and proposed still (#2619). A line priced again past the digits of its amounts is
     refused at the categories accepted, which carry the change (422, ``/cost_category_ids``,
     #3401), nothing written.
+
+    The own estimates not consumed are priced again at once, their severity and their provision
+    with them, not put out of date as a write of the reference puts them (US-3090/L4): the
+    acceptance of a proposal is the project manager's on his revision, and extending the rule to it
+    awaits the decision of the author (US-3090/L3 and the examples of the witness).
     """
 
     def write(rating: RevisionRating) -> None:

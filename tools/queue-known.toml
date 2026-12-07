@@ -192,7 +192,7 @@ family = "B. état partagé entre parcours"
 issue = "#2941"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/reference-resources\.spec\.ts\b.*(?:sorts and searches each list of the settings of the resources|creates a role in its form, moves a node under an active one)'
-frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2"
+frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2, puis 1 le 2026-12-04 (47352927789, file d'`epic/EP-30`, pr-5697, `service / paths (4/4)`, `reference-resources.spec.ts:127` à la ligne 298, « the restorations that failed », `locator.click: Timeout 1000ms exceeded`)"
 cause = "hypothèse : deux parcours écrivent le même réglage du référentiel, le calendrier par défaut (« the restorations that failed »)"
 
 [[known]]
@@ -542,7 +542,8 @@ cause = "établie : le dépôt local de Maven vivait dans un montage de cache (`
 # projet (job `publish` d'`images.yml`, #4916) : une panne de connexion au registre, la même des
 # deux côtés. Le pull d'une image échoue à la résolution de la référence, avant tout téléchargement,
 # par `docker pull` ou par la construction d'une image qui en part (BuildKit, sans « failed to
-# resolve reference ») (#4894).
+# resolve reference ») (#4894). La connexion peut aussi tomber au téléchargement d'une couche
+# (`Get "https://ghcr.io/…/blobs/sha256:…": EOF`, `make production-trial`).
 # Depuis US-3270b, `wftools.retried` rejoue la commande (4 essais, pauses de 20, 40 et 60 s) : ce qui
 # reste est l'échec d'après tous les essais, que `wftools.retried: ghcr.io did not answer, in 4
 # attempts` suit, après le dernier message de Docker, que le motif reconnaît. Le motif est
@@ -552,8 +553,8 @@ cause = "établie : le dépôt local de Maven vivait dans un montage de cache (`
 class = "infrastructure"
 family = "ghcr.io, au pull du miroir comme au push des images"
 issue = "#4894"
-message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused|reset)|no such host)|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF)'''
-frequency = "2 passages le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679)"
+message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused|reset)|no such host)|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF|\": EOF)'''
+frequency = "3 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
 cause = "établie : le registre ghcr.io est injoignable depuis le runner, au pull du miroir comme au push des images du projet (`publish` d'`images.yml`), `dial tcp … i/o timeout` au bout de 60 s ; `make e2e-service` ne finit pas de tirer `node:26-alpine`. Depuis US-3270b, la commande est rejouée quatre fois (`wftools.retried`) : l'échec qui reste est celui d'un registre injoignable pendant tous les essais"
 
 # ghcr.io répond « not found » à la résolution d'une référence du miroir qu'un job voisin du même
@@ -580,6 +581,28 @@ runs = [45972023627]
 frequency = "1 passage, le 2026-11-27 (45972023627, file d'`epic/EP-13`, pr-5117, service / paths (1/4))"
 cause = "hypothèse : `docker pull` depuis ghcr.io reste suspendu sans rendre d'erreur ; les quatre essais de l'étape ne jouent que sur un pull qui échoue"
 
+# Les tests du témoin qui chargent deux plateformes, au-delà du délai de pytest-timeout dans la file
+# chargée (#5629) : le chargement du modèle témoin y prend de 300 à 606 s selon le job, le test passe
+# en 254 s sur le poste. Le délai coupe le test au milieu d'une requête, d'où le second message de
+# psycopg. Décision de l'auteur du 2026-12-03 : vu une fois, une entrée ; vu deux fois, un lot
+# d'EP-30 le corrige. Vu trois fois au délai de 900 s : le 2026-12-03 (test_witness_lines) et deux
+# fois le 2026-12-04 (test_witness_projects, le témoin rechargé sur une plateforme neuve). Depuis
+# US-3090/L2b (#5697), un seul test charge deux plateformes, test_witness_two_platforms.py, au délai
+# propre de 1000 s ; le motif `test` garde les anciens noms (test_witness.py, _projects, _lines,
+# _indicators), que nomment les passages de `runs`. L'ancien test_witness_risks.py
+# (test_two_loadings_give_the_same_identifiers), qu'aucun de ces passages ne nomme, en est retiré
+# (US-3100/L3, #5704).
+[[known]]
+class = "infrastructure"
+family = "le témoin rechargé, le délai de pytest-timeout dépassé dans la file"
+issue = "#5629"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_witness(?:_two_platforms|_projects|_lines|_indicators|_costs|_tasks)?\.py.*(?:two[ _](?:new[ _])?platforms[ _]loaded[ _]with[ _]the[ _]witness)'
+message = 'Timeout \(>(?:900|1000)\.0s\) from pytest-timeout|cannot exit pipeline mode while busy'
+runs = [47147569575, 47284741926, 47301581940, 47309576933, 47310062149, 47315613630]
+frequency = "6 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, le test passé en 254 s sur le poste) ; 47284741926 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s) et 47310062149 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)` et `(1/6)`, test_witness_projects) ; 47315613630 (palier rapide de pr-5683) ; 47301581940 (palier rapide de pr-5688, test_witness.py, morceau de 1312 tests en 1287,67 s) ; 47309576933 (palier rapide de pr-5688, `back / tests (3/6)` test_witness_indicators.py et `(4/6)` test_witness_lines.py, chargement du gabarit de 619 à 634 s) ; depuis US-3090/L2b (#5697), un seul test, test_witness_two_platforms.py, au délai propre de 1000 s"
+cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par test_witness_two_platforms.py, prend de 300 à 606 s par plateforme et le test dépasse son délai de pytest-timeout, 1000 s (900 s pour les anciens tests des passages de runs)"
+
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
 
 [[known]]
@@ -588,8 +611,8 @@ family = "délai de back / tests"
 issue = "#5155"
 job = "^back / tests"
 message = 'The operation was canceled\.'
-runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904]
-frequency = "5 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219)"
+runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926]
+frequency = "6 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
@@ -695,6 +718,17 @@ test = 'e2e/service/installation\.setup\.ts:39\b'
 message = "getByRole\\('grid', \\{ name: 'Comptes utilisateurs' \\}\\)"
 frequency = "1 passage, avant la référence : le 2026-11-01 (41319278707, #1807) ; aucun du 2026-11-05 au 2026-11-12"
 cause = "établie : `GET /reference/org-nodes` (#1807), lu par `readOrFail`, répond 404 — le service ne le servait pas encore — et `notFound()` remplace la page ; corrigé dans la pull request avant sa fusion (db6a135e). Le parcours attend depuis le titre de l'écran des comptes, qui dit « Introuvable » à sa place"
+
+[[known]]
+class = "known flakiness"
+family = "jour courant franchi à minuit pendant le test"
+issue = "#4765"
+runs = [45085607399]
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_portfolio_risks_kept\.py.*test_the_outcomes_of_projects_are_ordered_and_a_risk_dismissed_keeps_its_share'
+message = 'assert 3 == 4'
+frequency = "1 passage : le 2026-11-23 (45085607399, #4760), de 23:53 à 00:09 en temps universel"
+cause = "hypothèse : le passage franchit minuit en temps universel ; le test écrit ses revues, puis lit `outcomes_between` du seul jour de `current_day(utc_now())`, et une revue de la veille en sort"
 
 # L'export PNG de la matrice des risques, dont le téléchargement n'arrive pas dans la file (#5028).
 [[known]]

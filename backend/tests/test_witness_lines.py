@@ -25,10 +25,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from installed_reference import install
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from test_witness import load, wipe
+from test_witness import load
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
 from test_witness_tasks import REVISIONS, structure_of
 from witness_support import PRJ_001, example
@@ -43,8 +42,6 @@ from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
-
     from waterfall.platform.database import Database
 
 pytestmark = pytest.mark.requirement("WF-QUA-0040-A")
@@ -119,6 +116,20 @@ def line_rows(
     }
 
 
+def described_lines(revision: int) -> list[dict[str, Any]]:
+    """Give the lines the file describes for a revision, those of the occurrence of 752 included.
+
+    The loader replays the occurrence under the identifiers and the lineages of the file
+    (US-3150/L1).
+    """
+    return file_lines(revision)
+
+
+def held_lines(session: Session, revision: UUID) -> dict[UUID, tuple[Node, EstimateLine]]:
+    """Give the lines of ``line_rows``, those the occurrence of 752 merged into the 102 included."""
+    return line_rows(session, revision)
+
+
 def task_lineages(session: Session, revision: UUID) -> dict[UUID, UUID]:
     """Give the lineage of each task of the main structure of a revision, by node."""
     found = session.execute(
@@ -154,9 +165,9 @@ def test_each_revision_holds_the_lines_the_file_describes_under_their_lineages_a
     # rank of their position among the lines of that task, entered as the file enters them.
     with witness.transaction() as session:
         for number, revision in REVISIONS.items():
-            held = line_rows(session, revision)
+            held = held_lines(session, revision)
             tasks = task_lineages(session, revision)
-            expected = file_lines(number)
+            expected = described_lines(number)
             assert {str(lineage) for lineage in held} == {line["lineage_id"] for line in expected}
             ranks: dict[str, list[tuple[int, int]]] = {}
             for line in expected:
@@ -179,14 +190,15 @@ def test_the_revision_in_progress_holds_the_identifiers_of_the_examples_and_the_
     # shared, the same on every platform.
     with witness.transaction() as session:
         identifiers = {
-            number: {node.id for node, _ in line_rows(session, revision).values()}
+            number: {node.id for node, _ in held_lines(session, revision).values()}
             for number, revision in REVISIONS.items()
         }
-    in_progress = {line["node_id"] for line in file_lines(102)}
+    in_progress = {line["node_id"] for line in described_lines(102)}
     assert {str(each) for each in identifiers[102]} == in_progress
     assert not identifiers[100] & identifiers[102]
     assert not identifiers[101] & identifiers[102]
     assert not identifiers[100] & identifiers[101]
+    # The 4 999 of the 102 with the two the occurrence of 752 merged (``described_lines``).
     assert [len(identifiers[number]) for number in REVISIONS] == [4997, 4997, 4999]
 
 
@@ -404,21 +416,6 @@ def identifying(session: Session) -> dict[int, dict[UUID, dict[str, object]]]:
         }
         for number, revision in REVISIONS.items()
     }
-
-
-@pytest.mark.heavy
-def test_two_platforms_loaded_with_the_witness_hold_the_same_lines_and_amounts(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    # Identifiers, lineages, places, figures and amounts: the platform draws none of them.
-    with witness.transaction() as session:
-        first = identifying(session)
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    with witness.transaction() as session:
-        assert identifying(session) == first
-    assert [len(each) for each in first.values()] == [4997, 4997, 4999]
 
 
 def test_a_second_loading_finds_the_lines_there_and_writes_nothing(

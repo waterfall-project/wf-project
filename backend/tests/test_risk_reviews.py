@@ -22,6 +22,7 @@ from estimate_support import Costing, costing
 from nodes_support import faults, mark, refusal
 from projects_support import Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
+from risk_own_estimate_support import rebased
 from risks_support import (
     MAKING,
     STUDY,
@@ -156,7 +157,9 @@ def test_a_risk_dismissed_whose_task_was_deleted_is_identified_again_on_the_firs
     dismissed = risks.reviewed(risk, state="dismissed")
     gone = risks.delete(project.tree.node(str(project.tasks[MAKING])))
     assert gone.status_code == 200, gone.text
-    again = risks.reviewed(dismissed, state="identified")
+    # The own estimate is out of date: its update, which the return waits for (WF-RIS-0070).
+    assert rebased(risks.api, project, str(dismissed["structure_id"])).status_code == 200
+    again = risks.reviewed(risks.risk(dismissed), state="identified")
     assert again["provision_task"] == {"node_id": str(project.tasks[STUDY]), "label": STUDY}
 
 
@@ -236,7 +239,9 @@ def test_the_return_on_a_main_structure_without_a_task_is_refused_until_one_exis
         assert risks.delete(project.tree.node(str(project.tasks[label]))).status_code == 200
     refused_by(risks.review(dismissed, state="identified"), "at_least_one_task")
     made = project.tree.made("Reprise")
-    again = risks.reviewed(dismissed, state="identified")
+    # The own estimate is out of date: its update, which the return waits for (WF-RIS-0070).
+    assert rebased(risks.api, project, str(dismissed["structure_id"])).status_code == 200
+    again = risks.reviewed(risks.risk(dismissed), state="identified")
     assert again["provision_task"] == {"node_id": made["node_id"], "label": "Reprise"}
 
 

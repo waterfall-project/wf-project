@@ -16,7 +16,7 @@
 #   version   la version N dont les tests échouent (`v0.3.0`) : les entrées d'une autre version ne
 #             sont pas jugées, et l'outil le dit quand N passe à la suivante ;
 #   part      `tests` (make migrations-tests) ou `backup` (make migrations-backup) ;
-#   issue     le constat qui suit l'échec (`#5090`), ou
+#   issue     le constat qui suit l'échec (`#5091`), ou
 #   category  `frozen schema` à sa place : un test de N qui fige le schéma de N — le nom d'une
 #             contrainte, un catalogue, un plan d'index —, que la branche a fait évoluer sans
 #             incompatibilité pour le code ;
@@ -45,11 +45,7 @@
 #     partie le propos ci-dessus : c'est le cas de l'entrée #5091 des tests du témoin et des entrées
 #     `frozen schema`, dont les tests échouent de façons trop diverses (contrainte qui ne refuse plus,
 #     catalogue, plan d'index) pour un seul motif ; une régression de l'un de ces tests, autre que
-#     celle que l'entrée décrit, y est masquée tant que l'entrée dure ;
-#   - #5090, première entrée par motif, réclame tous les échecs de mise en place, y compris ceux des
-#     tests que les entrées plus bas nomment : aujourd'hui, aucune entrée `frozen schema` ne
-#     reconnaît donc rien, ni n'est jugée périmée par là. US-2850/L5 retire #5090 et réajustera
-#     alors ces entrées.
+#     celle que l'entrée décrit, y est masquée tant que l'entrée dure.
 #
 # Les issues de chaque test restent dans `.waterfall/migrations-tests.jsonl` et
 # `.waterfall/migrations-backup.jsonl` (la chaîne les garde en artefact d'un job en échec) : une
@@ -57,22 +53,12 @@
 
 # --- tests : les tests du back de v0.3.0 sur le schéma de la branche ---------------------------
 
-# #5090 : 0029 ajoute installation.time_zone sans défaut ; v0.3.0 insère son installation sans elle.
-# Une même erreur de mise en place, dans 1556 tests le 2026-11-27 : reconnue par son message.
-# US-2850/L5 (#5118) rétablit le défaut et retire cette entrée.
-[[known]]
-version = "v0.3.0"
-part = "tests"
-issue = "#5090"
-message = 'NotNullViolation\) null value in column "time_zone" of relation "installation" violates not-null constraint'
-cause = "établie : 0029 retire le défaut de installation.time_zone, que le code de v0.3.0 n'écrit pas"
-
 # #5091 : 0034 supprime resource_role.monthly_hours, que v0.3.0 lit et écrit. Écart accepté pour
 # 0.3.0 → 0.4.0 (mise à jour avec arrêt, notes de v0.4.0) : l'entrée reste tant que N est v0.3.0.
 # Reconnue par son message, dans l'insertion comme dans la lecture, et par l'échec du chargement du
 # témoin de v0.3.0, qui écrit ses rôles avec cette colonne (`witness.failed`, journalisé une fois
 # par la session) : chaque test qui le prend échoue à sa mise en place sur `load_witness`. 65 tests
-# le 2026-11-27 ; 1521 une fois #5090 réglé.
+# le 2026-11-27 .
 [[known]]
 version = "v0.3.0"
 part = "tests"
@@ -81,7 +67,7 @@ message = 'column (?:"monthly_hours" of relation "resource_role"|resource_role\.
 cause = "établie : 0034 supprime resource_role.monthly_hours, que le code et le témoin de v0.3.0 écrivent et lisent"
 
 # Les tests de la commande du témoin, que le même échec arrête avant ce qu'ils affirment : sans le
-# message de sa cause, que leur fixture `logs` garde. Masqués par #5090 le 2026-11-27.
+# message de sa cause, que leur fixture `logs` garde.
 [[known]]
 version = "v0.3.0"
 part = "tests"
@@ -96,8 +82,9 @@ cause = "établie : la commande du témoin de v0.3.0 échoue sur resource_role.m
 
 # Des tests de v0.3.0 qui figent son propre schéma : des contraintes que la branche a renommées,
 # remplacées ou retirées (les codes des sous-projets, spécification 1.0.7), les actions de ses clés
-# étrangères, le plan de ses index sur le journal, ses tables partitionnées. Le code de v0.3.0 n'y
-# perd rien : ces tests affirment le schéma de N, que N+1 a fait évoluer.
+# étrangères et leurs cibles (la révision marquée qu'un devis propre élagué nomme, EP-30, 0062), le
+# plan de ses index sur le journal, ses tables partitionnées. Le code de v0.3.0 n'y perd rien :
+# ces tests affirment le schéma de N, que N+1 a fait évoluer.
 [[known]]
 version = "v0.3.0"
 part = "tests"
@@ -109,6 +96,7 @@ tests = [
   "tests/test_database_constraints_planning.py::test_every_foreign_key_of_the_schema_refuses_by_default",
   "tests/test_database_constraints_projects.py::test_a_body_that_succeeds_leaving_a_structure_of_another_kind_fails_at_the_validation",
   "tests/test_database_constraints_projects.py::test_the_check_on_the_kind_of_a_structure_is_restored_when_the_body_that_lifted_it_fails",
+  "tests/test_database_constraints_projects.py::test_every_row_refers_to_a_project_and_to_a_revision_by_its_identifier_never_by_its_code",
   "tests/test_database_constraints_projects.py::test_the_database_refuses_a_row_of_a_project_or_of_a_revision_that_breaks_a_rule[--ck_cost_structure_kind_known]",
   "tests/test_database_constraints_projects.py::test_the_database_refuses_a_row_of_a_project_or_of_a_revision_that_breaks_a_rule[--ck_project_code_without_slash]",
   "tests/test_database_constraints_projects.py::test_the_database_refuses_a_row_of_a_project_or_of_a_revision_that_breaks_a_rule[--ck_subproject_code_form0]",

@@ -48,11 +48,11 @@ They would have carried ``mockhistory`` past the thousand lines (``wftools.sourc
 """
 
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
-from wftools import mockamendment, mockcore, mockdating, mocktext
+from wftools import mockamendment, mockcore, mockownestimate, mocktext
 from wftools.mockhistory import (
     reference_budget,
     reference_rows,
@@ -61,7 +61,6 @@ from wftools.mockhistory import (
     stamp,
 )
 from wftools.mockids import universe
-from wftools.mockstructure import described
 from wftools.mockwitness import (
     AMENDMENT_MERGED,
     REWORK_ESTIMATE,
@@ -69,13 +68,13 @@ from wftools.mockwitness import (
     N,
     fixture,
     lineage_id,
-    rewritten,
 )
 from wftools.mockwitnessrisks import (
     AUTOMATION_ENGINEER,
     DELIVERY_DELAY,
     DISMISSED,
     IDENTIFIED,
+    NEW,
     REFERENCE_PROVISIONS,
     REGISTER,
     REWORK,
@@ -85,7 +84,6 @@ from wftools.mockwitnessrisks import (
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
-    from wftools.mockwitness import Task
 
 DECLARED_AT = TODAY - timedelta(minutes=20)
 """When the risk was declared: earlier today, so that its modification follows at today's instant,
@@ -182,6 +180,8 @@ def risk_updated_without_current_revision() -> JsonObject:
         **item,
         "structure_id": own,
         "provision_task": {"node_id": universe(bearer), "label": rows[bearer].label},
+        # Read in the 101, against the offer 100 that precedes it, which no risk was identified in.
+        "trend": NEW,
         "audit": audit,
         "lock_version": REWORK.lock_version + 2,
     }
@@ -373,12 +373,6 @@ STALE_CORRELATION = universe(1592)
 READ = ("main_structure_lock_version", "risk_lock_version", "creates_current_revision")
 """What the confirmation returns of the report, as it read it (`RiskOccurrence`)."""
 
-SCHEDULE = ("duration", "start", "finish")
-"""What the occurrence may change of the task that bore the line of provision, in the order of
-`NodeColumn`: its dates and its duration, a summary spanning its subordinates (WF-PLA-0040)."""
-SCHEDULE_SAID = {"duration": "sa durée", "start": "son début", "finish": "sa fin"}
-
-
 OWN_ESTIMATE_COUNTER = 2
 """The counter the loader of the witness leaves on each node of the own estimate of 751 in the
 current revision, the revision having copied it before the entry of its estimate (US-2650/L1)."""
@@ -429,86 +423,6 @@ def bearer() -> mockcore.Row:
     return task
 
 
-def bearer_changes() -> list[JsonValue]:
-    """Return what the occurrence changes of the task that bears the provision, as columns.
-
-    It becomes a summary of the tasks of the own estimate, which keep the dates they had there
-    (WF-RIS-0060): its dates span theirs, and its duration is the work between them on its own
-    calendar, that of the lines it bears (WF-PLA-0040).
-    """
-    was = mockdating.schedule(described())[bearer().number]
-    placed = mockdating.schedule(REWORK_ESTIMATE).values()
-    start = min(each.start for each in placed)
-    finish = max(each.finish for each in placed)
-    changed = {
-        "duration": was.calendar.work_between(start, finish) != was.hours,
-        "start": start != was.start,
-        "finish": finish != was.finish,
-    }
-    return [name for name in SCHEDULE if changed[name]]
-
-
-def own_estimate_grafted() -> tuple[Task, ...]:
-    """Return the own estimate as the graft places it: a task without predecessor in manual mode.
-
-    At the dates it had in the own estimate, so that the planning start of the structure grafted
-    into does not move it (WF-RIS-0060).
-    """
-    placed = mockdating.schedule(REWORK_ESTIMATE)
-
-    def change(task: Task) -> Task:
-        if task.children or task.links or task.manual is not None:
-            return task
-        dated = placed[task.number]
-        return replace(task, manual=(dated.start.day, dated.finish.day))
-
-    return rewritten(REWORK_ESTIMATE, change)
-
-
-def main_grafted() -> tuple[Task, ...]:
-    """Return the main structure as the occurrence leaves it (WF-RIS-0060).
-
-    The tasks of the own estimate under the task that bore the provision, in last position, now
-    their summary; the line of provision gone.
-    """
-    bearing = bearer().number
-    grafted = own_estimate_grafted()
-
-    def change(task: Task) -> Task:
-        if task.number != bearing:
-            return task
-        lines = tuple(line for line in task.lines if line.number != OCCURRING.provision_line)
-        return replace(task, lines=lines, children=(*task.children, *grafted))
-
-    return rewritten(described(), change)
-
-
-def graft_redates() -> list[JsonValue]:
-    """Return the tasks of the main structure, but the bearer, whose dates the graft moves.
-
-    Each as an ``updated`` difference naming its dates, ``start`` and ``finish`` in the order of
-    `NodeColumn`, in the order of the plan, as the engine gives them replayed once on the structure
-    the occurrence leaves (#4134).
-    """
-    before, after = mockdating.schedule(described()), mockdating.schedule(main_grafted())
-    rows = {row.number: row for row in mockcore.current() if row.kind == mockcore.TASK}
-    named: list[JsonValue] = []
-    for task in mockdating.tasks_in_order(described()):
-        if task.number == bearer().number:
-            continue
-        fields: list[JsonValue] = [
-            name
-            for name, was, now in (
-                ("start", before[task.number].start, after[task.number].start),
-                ("finish", before[task.number].finish, after[task.number].finish),
-            )
-            if was != now
-        ]
-        if fields:
-            named.append(_difference("updated", rows[task.number], fields))
-    return named
-
-
 def _difference(change: str, row: mockcore.Row, fields: list[JsonValue]) -> JsonObject:
     """Return a node added, updated or removed, as the report of a merge names it."""
     return {
@@ -521,33 +435,55 @@ def _difference(change: str, row: mockcore.Row, fields: list[JsonValue]) -> Json
     }
 
 
+def _link(change: str, row: mockcore.Row, predecessor: mockcore.Row, *, added: bool) -> JsonObject:
+    """Return a link added or removed, named by its successor and its predecessor."""
+    return {
+        **_difference(change, row, []),
+        "target": "link",
+        "lineage_id": None if added else lineage_id(row.number),
+        "predecessor_label": predecessor.label,
+    }
+
+
 def risk_occurrence_report() -> JsonObject:
     """Return what getRiskOccurrenceReport answers of the rework of the wiring (WF-RIS-0060).
 
-    The tasks and the lines of its own estimate added under the task that bears its provision, in
-    the order of its plan; that task modified, become their summary; the line of provision
-    withdrawn, and its amount withdrawn from the remaining to commit; nothing refusing it. The
-    counters read: the main structure's, as `structures` lists it, and the risk's, as the register
-    reads it; the witness has a current revision, the 102, which the occurrence does not create
-    (WF-RIS-0060, WF-REV-0010). An added node has no lineage in the main structure yet; the links
-    within the own estimate come with its tasks, as those of the tasks an amendment adds
-    (``mockamendment``).
+    The merge of what its own estimate designates, a differential of the main structure (EP-30,
+    ``mockownestimate``), in the order of the service: the rework of the cabinets added, after their
+    wiring, and the commissioning that follows it, its line added; the connection of the terminal
+    blocks, its hours doubled; the design file it abandons, completed, kept — a started task is
+    never removed (WF-REV-0100) —, its link to the detailed studies removed; the line of provision
+    withdrawn, and its amount withdrawn from the remaining to commit; nothing refusing it, no task
+    completed or reopened, no earned value moved. The counters read: the main structure's, as
+    `structures` lists it, and the risk's, as the register reads it; the witness has a current
+    revision, the 102, which the occurrence does not create (WF-RIS-0060, WF-REV-0010). An added
+    node has no lineage in the main structure yet (US-3150/L1).
     """
     main = {row.number: row for row in mockcore.current()}
-    differences: list[JsonValue] = [_difference("added", row, []) for row in risk_estimate()]
-    differences.append(_difference("updated", bearer(), bearer_changes()))
-    differences.extend(graft_redates())
-    line = main[cast("int", OCCURRING.provision_line)]
-    differences.append(_difference("removed", line, []))
+    own = {row.number: row for row in mockownestimate.rows(mockownestimate.own_estimate())}
+    rework, rework_line = own[N.CABINETS_REWORK], own[N.CABINETS_REWORK_LINE]
+    differences: list[JsonValue] = [
+        _difference("added", rework, []),
+        _link("added", rework, main[N.WIRING], added=True),
+        _link("added", main[N.COMMISSIONING], rework, added=False),
+        _difference("added", rework_line, []),
+        _difference("updated", main[N.LABOUR], ["hours"]),
+        _link("removed", main[N.DESIGN_FILE], main[N.DETAILED_STUDIES], added=False),
+        _difference("kept", main[N.DESIGN_FILE], []),
+        _difference("removed", main[cast("int", OCCURRING.provision_line)], []),
+    ]
     risk = risk_item(OCCURRING, _budget())
     return {
         "main_structure_lock_version": mockamendment.structure("main")["lock_version"],
         "risk_lock_version": risk["lock_version"],
         "creates_current_revision": False,
         "differences": differences,
+        "completed_tasks": [],
+        "reopened_tasks": [],
+        "earned_value_added": "0.00",
+        "earned_value_removed": "0.00",
         "provision_amount": risk["provision_amount"],
         "refusals": [],
-        "own_estimate_past_planning_start_on": OCCURRING.reviews[0].at.date().isoformat(),
         "completed_provision_task": None,
     }
 
@@ -556,9 +492,9 @@ def risk_occurrence_report_completed_task() -> JsonObject:
     """Return the report of the rework of the wiring, the task bearing its provision completed.
 
     A declared counterfactual: the wiring of the cabinets is started in the witness. Completed, the
-    graft would make it the summary of the tasks of the own estimate, not started again, its earned
+    merge would make it the summary of the tasks of the own estimate, not started again, its earned
     value falling back: the report names it by its node and its label, a warning beside the rest,
-    which it does not change — it refuses nothing, and the graft writes nothing else (#4240).
+    which it does not change — it refuses nothing, and the merge writes nothing else (#4240).
     ``differences`` is not recomputed for the counterfactual: the ``updated`` difference of the
     task keeps the dates of the witness, no column of `NodeColumn` naming its state.
     """
@@ -712,51 +648,31 @@ def _reviews_examples() -> dict[str, JsonObject]:
 
 def _occurrence_examples() -> dict[str, JsonObject]:
     """Return the named examples of the occurrence of a risk before its confirmation."""
-    estimate = nodes_risk_estimate()
     report = risk_occurrence_report()
     tasks = [row for row in risk_estimate() if row.kind == mockcore.TASK]
     said = mocktext.listed([f"« {row.label} »" for row in tasks])
-    entered = next(each.manual for each in REWORK_ESTIMATE if each.manual is not None)
     task = bearer()
     main = {row.number: row for row in mockcore.current()}
     line = main[cast("int", OCCURRING.provision_line)]
-    changed = mocktext.listed([SCHEDULE_SAID[cast("str", name)] for name in bearer_changes()])
-    redated = graft_redates()
-    started = date.fromisoformat(cast("str", report["own_estimate_past_planning_start_on"]))
-    severity = cast("JsonObject", estimate["totals"])["reestimated_amount"]
     reviewed = NOT_IDENTIFIED.last.at.date()
+    own = {row.number: row for row in mockownestimate.rows(mockownestimate.own_estimate())}
+    added_said = mocktext.listed(
+        [f"« {own[number].label} »" for number in (N.CABINETS_REWORK, N.CABINETS_REWORK_LINE)]
+    )
+    labour, abandoned = main[N.LABOUR], main[N.DESIGN_FILE]
     return {
-        "nodes_risk_estimate.json": mocktext.example(
-            f"Le devis propre de « {OCCURRING.label} », structure {OCCURRING.own_structure} de la "
-            f"révision courante, lu le {mocktext.day(mockcore.READ_ON)} : {said}, sous-traitées, "
-            f"la première en mode manuel du {mocktext.day(entered[0])} au "
-            f"{mocktext.day(entered[1])}, la seconde à sa suite ; leur total, "
-            f"{mocktext.amount(Decimal(cast('str', severity)))}, est la gravité du risque "
-            f"(risk). Les tâches n'y portent ni lot, ni poste, ni "
-            f"inscription, et ne les nomment pas parmi les champs qu'elles acceptent ; aucun nœud "
-            f"n'est marqué, le devis propre ne se lisant contre rien (WF-RIS-0010, WF-RIS-0030, "
-            f"WF-PLA-0170, US-0680).",
-            estimate,
-        ),
         "risk_occurrence_report.json": mocktext.example(
             f"Le compte rendu préalable de la survenance de « {OCCURRING.label} », risque "
-            f"identifié du témoin : {said}, avec leurs lignes, ajoutées en dernière position sous "
-            f"le « {task.label} », qui "
-            f"portait la ligne de provision et n'est pas un jalon (nodes_risk_estimate) ; le "
-            f"« {task.label} » modifié par {changed}, devenu la récapitulative de ces tâches, "
-            f"dont il couvre les dates ; {mocktext.count(len(redated))} autres tâches de la "
-            f"structure principale, que le moteur de dates redate quand il rejoue la structure "
-            f"que la survenance laisse — celles que la « {task.label} », devenue récapitulative, "
-            f"ou l'un de ses ancêtres, pousse en aval, et leurs récapitulatives —, chacune "
-            f"modifiée par ses dates, début et fin, après elle, dans l'ordre du plan (#4134) ; "
-            f"la ligne « "
-            f"{line.label} » retirée, et sa provision de "
+            f"identifié du témoin, la fusion de ce que son devis propre désigne, différentiel de "
+            f"la structure principale (EP-30, nodes_risk_estimate) : {added_said} ajoutées, la "
+            f"reprise après le câblage et suivie de la mise en service ; les heures de "
+            f"« {labour.label} » modifiées ; « {abandoned.label} », qu'il abandonne, terminé, "
+            f"gardé — une tâche démarrée n'est jamais retirée (WF-REV-0100) — et son lien "
+            f"retiré ; la ligne « {line.label} » retirée, et sa provision de "
             f"{mocktext.amount(Decimal(cast('str', report['provision_amount'])))} retirée du "
-            f"reste à engager ; aucun motif de refus. Le devis propre commençant le "
-            f"{mocktext.day(started)}, "
-            f"avant le jour de la lecture, le compte rendu le dit "
-            f"(own_estimate_past_planning_start_on) : ses tâches gardent les dates qu'elles y "
-            f"avaient, passées (#4133). Le « {task.label} » n'étant que démarré, il n'est pas "
+            f"reste à engager ; aucun motif de refus, aucune tâche terminée ni rouverte, aucune "
+            f"valeur acquise déplacée. Le « {task.label} », qui porte la provision, n'étant que "
+            f"démarré, il n'est pas "
             f"signalé (completed_provision_task nul, risk_occurrence_report_completed_task ; "
             f"#4240). Rien n'est écrit : la confirmation, qui "
             f"renverra les compteurs lus — celui de la structure principale, "

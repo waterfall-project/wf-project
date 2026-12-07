@@ -9,18 +9,34 @@ from uuid import uuid4
 import pytest
 from indicators_support import indicator_row
 from migrations_support import partition_parts
-from project_rows import AT, insert_project, insert_revision, insert_structure
+from project_rows import (
+    AT,
+    base_row,
+    insert_project,
+    insert_revision,
+    insert_structure,
+    risk_row,
+)
 from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from waterfall.core.access_roles.tables import AccessRole, AccessRolePermission, Permission
 from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.core.planning.tables import StructureReading
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import CostStructure, Revision
+from waterfall.core.risks.tables import Risk
 from waterfall.migrations.runner import downgrade, upgrade
+from waterfall.platform.audit import AuditEntry
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
+    from sqlalchemy.engine import Connection
+
+
+def applied(connection: Connection) -> list[str]:
+    """List the revisions the database says it has applied."""
+    rows = connection.execute(text("SELECT version_num FROM alembic_version")).scalars()
+    return list(rows)
 
 
 @pytest.mark.requirement("WF-DAT-0050-A")
@@ -334,3 +350,139 @@ def test_the_schedule_of_the_backups_that_exists_is_dated_by_its_last_writing_at
     downgrade(empty_engine, "0051")
     with empty_engine.connect() as connection:
         assert "timing_changed_at" not in dict(connection.execute(SCHEDULE_COLUMNS).all())
+
+
+@pytest.mark.requirement("WF-DAT-0050-A")
+@pytest.mark.story("US-3150")
+def test_the_own_estimates_as_differentials_are_refused_over_an_own_estimate_of_ep_08(
+    empty_engine: Engine,
+) -> None:
+    # EP-30, US-3070/L1: 0062 takes up no own estimate of EP-08 and refuses, saying it, while one
+    # exists, nothing applied; without one, it applies, and a project that exists receives its
+    # partition of the abandonments. The descent refuses likewise over an own estimate, saying that
+    # it is the descent that is refused.
+    upgrade(empty_engine, "0061")
+    project_id, revision_id, risk_id, own = uuid4(), uuid4(), uuid4(), uuid4()
+    with empty_engine.begin() as connection:
+        connection.execute(insert_project(id=project_id))
+        connection.execute(select(func.create_project_partitions(project_id)))
+        connection.execute(insert_revision(project_id, id=revision_id))
+        connection.execute(insert_structure(project_id, revision_id))
+        connection.execute(insert(Risk).values(**risk_row(project_id, id=risk_id)))
+        connection.execute(
+            text(
+                "INSERT INTO cost_structure (project_id, id, revision_id, kind, label, is_merged, "
+                "lineage_id, risk_id, lock_version, created_at, updated_at) VALUES (:project, "
+                ":id, :revision, 'risk', 'Retard', false, :id, :risk, 1, :at, :at)"
+            ),
+            {"project": project_id, "id": own, "revision": revision_id, "risk": risk_id, "at": AT},
+        )
+    refused = "an own estimate of a risk exists: no base that holds one"
+    with pytest.raises(DBAPIError, match=f"{refused} is migrated"):
+        upgrade(empty_engine, "0062")
+    version = text("SELECT version_num FROM alembic_version")
+    with empty_engine.begin() as connection:
+        assert connection.scalar(version) == "0061"
+        connection.execute(text("DELETE FROM cost_structure WHERE id = :id"), {"id": own})
+    upgrade(empty_engine, "0062")
+    partition = text("SELECT to_regclass(:name)")
+    with empty_engine.begin() as connection:
+        name = f"own_estimate_abandonment_p_{project_id.hex}"
+        assert connection.scalar(partition, {"name": name}) == name
+        connection.execute(
+            insert(CostStructure).values(
+                project_id=project_id,
+                id=own,
+                revision_id=revision_id,
+                kind="risk",
+                label="Retard",
+                is_merged=False,
+                lineage_id=own,
+                risk_id=risk_id,
+                main_lock_version=1,
+                lock_version=1,
+                created_at=AT,
+                updated_at=AT,
+            )
+        )
+    with pytest.raises(DBAPIError, match=f"{refused} is taken back to 0061"):
+        downgrade(empty_engine, "0061")
+    with empty_engine.connect() as connection:
+        assert connection.scalar(version) == "0062"
+
+
+def test_the_descent_of_the_abandonment_of_a_differential_fails_while_the_journal_holds_one(
+    empty_engine: Engine,
+) -> None:
+    # US-2550/L4: 0037 admits ``structure_abandon``; its descent refuses the action again, which a
+    # journal that holds one — never deleted — forbids: the descent fails and the schema stays.
+    upgrade(empty_engine, "0037")
+    with empty_engine.begin() as connection:
+        connection.execute(
+            insert(AuditEntry).values(
+                id=uuid4(),
+                occurred_at=datetime(2026, 11, 19, tzinfo=UTC),
+                action="structure_abandon",
+                object_kind="cost_structure",
+                object_id=uuid4(),
+                object_label="Avenant",
+                params={},
+                correlation_id="abandon",
+            )
+        )
+    with pytest.raises(DBAPIError, match="action_known"):
+        downgrade(empty_engine, "0036")
+    with empty_engine.connect() as connection:
+        assert applied(connection) == ["0037"]
+        assert connection.scalar(select(func.count()).select_from(AuditEntry)) == 1
+
+
+def test_the_descent_of_the_base_of_a_differential_fails_while_a_base_exists(
+    empty_engine: Engine,
+) -> None:
+    # US-3050/L2: 0038 admits the kind ``base``; its descent refuses the kind again, which a base
+    # held forbids: the descent fails and the schema stays, the base with it.
+    upgrade(empty_engine, "0038")
+    project, revision, differential = uuid4(), uuid4(), uuid4()
+    with empty_engine.begin() as connection:
+        connection.execute(insert_project(id=project))
+        connection.execute(select(func.create_project_partitions(project)))
+        connection.execute(insert_revision(project, id=revision))
+        connection.execute(insert_structure(project, revision))
+        connection.execute(
+            insert_structure(project, revision, id=differential, kind="amendment", label="Avenant")
+        )
+        connection.execute(insert(CostStructure).values(base_row(project, revision, differential)))
+    with pytest.raises(DBAPIError, match="kind_known"):
+        downgrade(empty_engine, "0037")
+    with empty_engine.connect() as connection:
+        assert applied(connection) == ["0038"]
+        kinds = connection.scalars(select(CostStructure.kind).order_by(CostStructure.kind))
+        assert list(kinds) == ["amendment", "base", "main"]
+
+
+def test_the_descent_of_the_name_of_the_merge_fails_while_the_journal_holds_a_merge(
+    empty_engine: Engine,
+) -> None:
+    # US-2560/L2: 0039 names the merge of a differential ``structure_merge``, as the contract does;
+    # its descent gives it its former name again, which a journal that holds a merge — never
+    # updated — forbids: the descent fails and the schema stays.
+    upgrade(empty_engine, "0039")
+    with empty_engine.begin() as connection:
+        connection.execute(
+            insert(AuditEntry).values(
+                id=uuid4(),
+                occurred_at=datetime(2026, 11, 19, tzinfo=UTC),
+                action="structure_merge",
+                object_kind="cost_structure",
+                object_id=uuid4(),
+                object_label="Avenant",
+                params={},
+                correlation_id="merge",
+            )
+        )
+    with pytest.raises(DBAPIError, match="action_known"):
+        downgrade(empty_engine, "0038")
+    with empty_engine.connect() as connection:
+        assert applied(connection) == ["0039"]
+        assert connection.scalar(select(func.count()).select_from(AuditEntry)) == 1

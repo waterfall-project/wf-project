@@ -23,7 +23,7 @@ from waterfall.core.planning.shaping import (
     stamp,
 )
 from waterfall.core.planning.views import NOT_STARTED, state_of
-from waterfall.core.planning.writing import NodesWritten, Place, Writer, writing
+from waterfall.core.planning.writing import NodesWritten, Place, Writer, retracting
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -46,7 +46,8 @@ def delete_node(
 
     Under the lock of the structure: refused if the structure does not hold the node (404), at
     another version than the one read (412), for a task started or completed, or a summary one of
-    whose subordinates is (409 ``task_not_started``, WF-PLA-0070), for a line of a completed task
+    whose subordinates is, but in the own estimate of a risk, which abandons it whatever its state
+    (409 ``task_not_started``, WF-PLA-0070; EP-30), for a line of a completed task
     of the main structure (409 ``task_not_completed``, WF-RAE-0040; #1767), then for a provision
     line of the main structure, which its risk alone writes (409 ``line_not_provision``,
     ``params.risks``; #4007). The subtree goes, its lines, its links and the inscriptions of its
@@ -57,8 +58,11 @@ def delete_node(
     again reads the zeroing of its lines (``closed_again``, #2803). The provision lines under the
     subtree pass to the parent of the node, the first task of the first level left for a task of
     the first level, and are the ``nodes`` given (``judge_provisions``, WF-PLA-0070).
+
+    On an own estimate out of date the deletion goes through, the way out when its update is
+    refused; on one pruned it does not (409 ``own_estimate_whole``; WF-RIS-0070, #4595).
     """
-    with writing(session, place, writer, ("node_delete", (node_id,))) as write:
+    with retracting(session, place, writer, ("node_delete", (node_id,))) as write:
         tree = write.tree
         if node_id not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
@@ -67,7 +71,10 @@ def delete_node(
             raise PreconditionFailedError(
                 STALE_LOCK_VERSION, {"expected_lock_version": node.lock_version}
             )
-        if node_id in tree.tasks and state_of(tree, node_id).progress != NOT_STARTED:
+        started = node_id in tree.tasks and state_of(tree, node_id).progress != NOT_STARTED
+        # The own estimate of a risk abandons a task whatever its state: its occurrence completes
+        # it at its budget (EP-30, "Une désignation sur une tâche terminée s'applique").
+        if started and not write.facts.is_own_estimate:
             raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": TASK_NOT_STARTED})
         parent = node.parent_id
         if node_id not in tree.tasks:

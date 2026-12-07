@@ -8,6 +8,8 @@ The chart **Planned value, earned value and actual cost**, at the bottom of the 
 - **Earned value**: cumulated by the dates of completion of the tasks, up to the date of calculation; a completed task makes a step in it at the month of its completion.
 - **Actual cost**: cumulated by the document dates, up to the date of calculation.
 
+The occurrence of a risk that completes tasks its own estimate abandons, or reopens completed tasks, makes a **step** of the earned value at the date of its review of occurrence: the earned value of the tasks completed, minus that of the tasks reopened, signed. The step is drawn across the chart and listed under the table of the values, in **Steps of the earned value**, with its date, its amount and its cause: “Occurrence of the risk” and its name. Restricted to a sub-project, it counts only what changes in the sub-project.
+
 The vertical differences are read as the variances of the indices: between earned value and actual cost, the cost variance; between earned value and planned value, the schedule variance in value. The horizontal difference between these last two is the delay in time. Where the S-curve says how much, these curves say whether one has done what one should, and at what price.
 
 When nothing comes under the mesh read — a subproject without a line nor an actual cost —, the section says so instead of drawing a zero; a curve alone without a point is named under the chart.

@@ -40,6 +40,31 @@ lines — ``is_computed``, ``computed_fields``, ``editable_fields``, ``remaining
 ``payment_delay_days`` null, the budgeted amount of 250 000, 60 and 600 000 —, by the budgeted
 amount of the tasks above them, and by the budgeted totals, deltas and bases that sum them; the
 bodies filtered by a task, which hold none, keep theirs.
+
+US-3070/L3 merges the own estimate of 752 at its occurrence, where EP-08 grafted it, and has each
+own estimate born whole with its base (EP-30): the SHA-256 of every body but that of the marked
+revision are taken again after it, the declared deviation of the lot that US-3150/L1 (#4614) takes
+again under the identifiers of the witness. Read before and after, field by field, the bodies of
+the 102 differ only by the five nodes of the occurrence of 752 — at the first level, under drawn
+identifiers, where the graft put them under « Poste de commande » —, by the row numbers below their
+former place, by the amounts of « Poste de commande », 200 less, and, read by level, by the totals
+that count them; the comparisons of the marked revisions only by the identifiers of two nodes the
+101 creates, and of the four links to them, drawn after the copies of the own estimates.
+
+US-3090/L3 brings the own estimates up to date before a marking and before the merge of an
+amendment, which the loader runs as the worker does: the updates draw identifiers, which shifts
+those drawn after them. The SHA-256 of the bodies that hold such a node are taken again after it.
+Read before and after, field by field (epic/EP-30 at 24a10511e against the lot), they differ only
+by identifiers: in the comparison of the marked revisions, those of the two nodes the 101 creates
+and of the four links to them; in the 102, those of the five nodes of the occurrence of 752 and of
+the parents they name. No amount, label, date or mark changes.
+
+US-3150/L1 (#4614) loads the own estimates as differentials, brings them up to date by the update
+and replays the occurrence of 752 by the merge under the identifiers and the lineages of the
+witness: its five nodes go back under « Poste de commande », at the rows, the identifiers and the
+amounts of the examples, which the readings of the 102 now equal without a deviation set apart
+(``test_witness_lines_reads``, ``test_witness_tasks``); the bodies of the 102 and the comparisons
+of the marked revisions, whose identifiers drawn after the updates move, are taken again after it.
 """
 
 import hashlib
@@ -136,7 +161,7 @@ DIGESTS = {
     "filtered by a line, sorted": (
         "78644763e85543d851b338d7bfda7cf2c06938b4fe77e6a1a749ee6a8a63c269"
     ),
-    "whole comparison": "19d77e173dbafe5536884ff8f195c68639d39f60f204b4ebf3ccf5d08deb2970",
+    "whole comparison": "001b4f02ba7305e16b42c33d6bf95db492d708e169858db936b7d8117522f800",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -151,10 +176,13 @@ DIGESTS = {
 # when epic/EP-11 and epic/EP-08 met: each marking keeps four documents of the portfolio (EP-11),
 # drawn from the loader's count of identifiers, so that every node the witness creates after the
 # first marking has its identifier 4 greater — and nothing else of the body changes (checked field
-# by field against epic/EP-08: 12 997 identifiers, all shifted by 4).
+# by field against epic/EP-08: 12 997 identifiers, all shifted by 4). Taken again after US-3090/L3,
+# whose updates of the own estimates before the merge of the 101 shift the identifiers drawn after.
+# Taken again when epic/EP-35 took back main (EP-30, the risks prepared as differentials; US-4050)
+# on the merged code: the two comparisons are recomputed, not chosen between the two sides.
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "e1e476b78c317aca1d87756d25019961d21d6cab504891ec05105bca8b1f1920"
+        "92ff9bdd8c61f075e4e34dbe628237b057114508bf2df0198c57702d20fbcaa8"
     ),
 }
 

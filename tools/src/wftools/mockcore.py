@@ -172,15 +172,17 @@ class _Emitter:
         facet = self._task_facet(self.dated[task.number])
         node = self._node(task.number, place, TASK, facet, task.origin_risk)
         if task.links:
-            node["predecessors"] = [
-                {
-                    "predecessor_node_id": node_id(link.predecessor),
-                    "predecessor_row_number": self.row_of[link.predecessor],
-                    "link_type": link.link_type,
-                    "lag": {"value": str(link.lag), "unit": link.unit},
-                }
-                for link in task.links
-            ]
+            node["predecessors"] = in_plan_order(
+                [
+                    {
+                        "predecessor_node_id": node_id(link.predecessor),
+                        "link_type": link.link_type,
+                        "lag": {"value": str(link.lag), "unit": link.unit},
+                    }
+                    for link in task.links
+                ],
+                {node_id(number): row for number, row in self.row_of.items()}.get,
+            )
         fields = task_fields(
             is_summary=bool(task.children),
             is_milestone=task.is_milestone,
@@ -482,6 +484,24 @@ def stamp(at: datetime) -> str:
 def _instant(at: Instant) -> JsonObject:
     """Return an instant of work as the contract carries it (WF-DAT-0100)."""
     return {"date": at.day.isoformat(), "hours": decimal(at.hours)}
+
+
+def in_plan_order(
+    links: Iterable[JsonObject], row_of: Callable[[str], int | None]
+) -> list[JsonValue]:
+    """Give the predecessors of a node as the service renders them (``Node.predecessors``, #5786).
+
+    Each at the row of the task it names (``row_of``, by identifier), in the order of the plan: by
+    that row, never in the order they were entered or received (``PlanView._predecessors``). One
+    whose task has no row is not rendered.
+    """
+    ranked: list[tuple[int, JsonObject]] = []
+    for link in links:
+        row = row_of(cast("str", link["predecessor_node_id"]))
+        if row is not None:
+            ranked.append((row, link))
+    ranked.sort(key=lambda each: each[0])
+    return [{**link, "predecessor_row_number": row} for row, link in ranked]
 
 
 def rows_of(roots: Iterable[Task]) -> dict[int, int]:

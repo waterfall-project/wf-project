@@ -72,7 +72,7 @@ if TYPE_CHECKING:
 
 # The form of an entry: a change of what an entry holds changes it, and the entries of the form
 # before are no longer read, without waiting for their validity to end.
-FORM = "3"
+FORM = "4"
 # The length of the fingerprint kept in the key: 128 bits of the SHA-256 of the canonical text.
 FINGERPRINT_LENGTH = 32
 

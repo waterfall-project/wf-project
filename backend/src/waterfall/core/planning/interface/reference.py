@@ -26,10 +26,15 @@ is refused naming the projects, by their label and their code, as the guard does
 
 A revision opened from a marked one is redated likewise at its opening, once its nodes are copied
 (``redate_copy``, registered by ``register_copy``): the marked revision kept the dates of the
-reference of its time. The opening shares the lock of the reference (``share_reference``), which
-the change takes: the change sees the revision opened, or the opening the reference changed. The
-recalculation never locks a project: the opening, which may hold the lock of its project when it
-waits for the reference, is never awaited by it.
+reference of its time. The same replay prices every task again, at the rates the opening keeps,
+which the facets wrote with the copy of their nodes (US-3070/L6). The opening shares the lock of
+the reference (``share_reference``), which the change takes: the change sees the revision opened,
+or the opening the reference changed. The recalculation never locks a project: the opening, which
+may hold the lock of its project when it waits for the reference, is never awaited by it.
+
+The own estimates of the risks and their bases are not replayed: the main structure, replayed,
+puts them out of date, and their update redates and prices them (#5083, US-3090/L4). Nor are they
+judged by the guard: their update refuses a task left without an hour, naming it.
 
 Filled by US-1390/L2; US-3320 prices again every task of the structures it replays (BCH-07).
 """
@@ -62,6 +67,9 @@ if TYPE_CHECKING:
     from waterfall.core.resource_settings.interface import CalendarChange
     from waterfall.core.revisions.interface import RevisionCopy
 
+# What the opening of a revision hands each replay of its copy: every task priced again.
+OPENED = Holding(repriced_whole=True)
+
 
 def _on_the_default(session: Session, project_id: UUID, task_ids: list[UUID]) -> bool:
     """Tell whether one of these tasks is on the default calendar: its facets name no calendar."""
@@ -73,11 +81,15 @@ def tasks_left_idle(session: Session, change: CalendarChange) -> tuple[IdleProje
     """Name the projects whose task of a current revision the change would leave without an hour.
 
     Only a default calendar without an hour in its week leaves one so, here: the projects are
-    named by their label and their code, null without one, in the order of their label.
+    named by their label and their code, null without one, in the order of their label. The tasks
+    judged are those of the structures the change replays: an own estimate not consumed and its
+    base are left out, as the recalculation leaves them, and their update refuses, the task named
+    (#5083).
     """
     if not change.default or sum(change.weekly_hours.values()) > 0:
         return ()
-    structures = {each.structure_id for each in current_structures(session, lock=False)}
+    replayed = current_structures(session, lock=False, own_estimates=False)
+    structures = {each.structure_id for each in replayed}
     if not structures:
         return ()
     tasks: dict[UUID, list[UUID]] = {}
@@ -102,22 +114,25 @@ def reschedule_current_structures(
     Their revisions read ``FOR SHARE``, then each structure locked and replayed in the order of
     (``project_id``, ``id``), its dates' instant moved on to ``at``, the lines of every task of it
     priced again, moved or not (``_repriced_whole``): the calendar of a role, the default one and
-    the constants of the units of duration all pass here (US-3320). Beyond fifteen years, the
-    change is refused naming each project carried so, by its label and its code, nothing else
-    (422 ``PROJECT_HORIZON_EXCEEDED``, ``params.projects``, WF-ADM-0110): the author of the change
-    may consult none of them. A line priced again past its column refuses the change at
-    ``entered``, the fields of the request that carry it, or without a field (``refused_at``,
-    #3401). That refusal is raised at once, whereas the horizon's is gathered and raised at the end:
-    the first wins, whatever the order of the structures. A line dated outside the years its column
-    keeps (``ConsumptionYearError``, US-4050) is gathered as the horizon's is, by project, and
-    refused at the end naming each project by its label and its code, in the order of its label
-    (``params.projects``), at the fields ``refused_at`` gave the first: the author may consult no
-    task (WF-ADM-0110, #2505). Both refused at the end, the horizon's refusal wins.
+    the constants of the units of duration all pass here (US-3320). The own estimates of the risks
+    and their bases are left as they are (``own_estimates``): the main structure replayed, its
+    counter advanced, puts each out of date, as a re-estimate does, its severity and its provision
+    unchanged, and its update redates and prices it (WF-PRJ-0040, WF-RIS-0070, #5083). Beyond
+    fifteen years, the change is refused naming each project carried so, by its label and its
+    code, nothing else (422 ``PROJECT_HORIZON_EXCEEDED``, ``params.projects``, WF-ADM-0110): the
+    author of the change may consult none of them. A line priced again past its column refuses the
+    change at ``entered``, the fields of the request that carry it, or without a field
+    (``refused_at``, #3401). That refusal is raised at once, whereas the horizon's is gathered and
+    raised at the end: the first wins, whatever the order of the structures. A line dated outside
+    the years its column keeps (``ConsumptionYearError``, US-4050) is gathered as the horizon's is,
+    by project, and refused at the end naming each project by its label and its code, in the order
+    of its label (``params.projects``), at the fields ``refused_at`` gave the first: the author may
+    consult no task (WF-ADM-0110, #2505). Both refused at the end, the horizon's refusal wins.
     """
     beyond: set[UUID] = set()
     outside: set[UUID] = set()
     first: RepricedBeyondYearError | None = None
-    for each in current_structures(session, lock=True):
+    for each in current_structures(session, lock=True, own_estimates=False):
         try:
             with refused_at(entered):
                 _repriced_whole(session, each.project_id, each.structure_id, at)
@@ -167,7 +182,10 @@ def redate_copy(copy: RevisionCopy) -> None:
     the units of duration and the calendars of its time computed; the copy is dated with those of
     its opening, as the change of the reference dates the current revisions (WF-PLA-0160). Each
     structure that holds a node is replayed in the order of its identifier, its dates' instant
-    moved on to the opening.
+    moved on to the opening, every task of it priced again, moved or not (``repriced_whole``), at
+    the rates and the year of the revision opened: the rates it keeps are written with the copy of
+    the lines (``RevisionCopy.opening``). One replay: a second, that priced the lines again after
+    the dates, cost the opening of the witness a third of its time (US-3070/L6, #4693).
     """
     structures = copy.session.scalars(
         select(Node.structure_id)
@@ -176,4 +194,4 @@ def redate_copy(copy: RevisionCopy) -> None:
         .order_by(Node.structure_id)
     ).all()
     for structure_id in structures:
-        reschedule(copy.session, copy.project_id, structure_id, copy.at)
+        reschedule(copy.session, copy.project_id, structure_id, copy.at, OPENED)

@@ -72,6 +72,7 @@ from wftools.mockwitness import (
     CORE,
     DELIVERY_DELAY_RISK,
     GENERATED,
+    LINEAGE_OFFSET,
     PROVISIONS,
     SUBCONTRACTING,
     Line,
@@ -478,17 +479,37 @@ def delivery_delay_rows() -> list[mockcore.Row]:
     return mockcore.opened(mockcore.core(delivery_delay_estimate(), AMENDMENT_MERGED.on))
 
 
+DELAY_STATION = universe(N.CONTROL_STATION + 2500)
+"""The control station in the own estimate of 752 in the reference 101, the copy of the main
+structure's, under an identifier the witness imposes: the delay of the cabinets goes under it, last,
+as its occurrence merges it into the main structure (US-3150/L1)."""
+
+
+def _merged_place(node: JsonObject) -> JsonObject:
+    """Return a node of the own estimate of 752 under its merged lineage, under the station."""
+    number = int(cast("str", node["node_id"]).rsplit("-", 1)[1])
+    parent = node["parent_id"]
+    return {
+        **node,
+        "lineage_id": universe(number + OWN_ESTIMATE_OFFSET + LINEAGE_OFFSET),
+        "parent_id": DELAY_STATION if parent is None else parent,
+        "level": cast("int", node["level"]) + 1,
+    }
+
+
 def nodes_risk_estimate_occurred() -> JsonObject:
     """Return what listNodes answers of the own estimate of 752 in the reference 101 (H-03).
 
     Read on the day the reference was marked, which froze it before the occurrence merged it
-    (WF-RIS-0030): every node, every total; no lot, post or inscription among the fields of its
-    tasks, which are the main structure's alone (WF-PLA-0170).
+    (WF-RIS-0030): the nodes it adds, every total; no lot, post or inscription among the fields of
+    its tasks, which are the main structure's alone (WF-PLA-0170). A differential of the main
+    structure since EP-30, it adds the delay of the cabinets last under the control station, under
+    the lineages its occurrence keeps (US-3150/L1).
     """
     answer = mockcore.whole(delivery_delay_rows())
     items = [
         {
-            **node,
+            **_merged_place(node),
             "editable_fields": [
                 field
                 for field in cast("list[JsonValue]", node["editable_fields"])

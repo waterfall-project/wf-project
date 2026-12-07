@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The filters of the register of the risks (WF-IHM-0130, #1787, #2916), folded into the bar of its
- * grid (`filtering`): the state and the zone of the matrix, by values; the probability and the four
- * columns of amounts — severity, provision, cost at the occurrence, reestimated amount of the
- * occurred risks —, by bounds both included; the date of the last review, by a period, its end
- * included. Each only changes the address, under the names of the contract (`address.ts`), and the
- * page reads the risks anew, which the server filters, the totals with them: the front filters
+ * grid (`filtering`): the state, the zone of the matrix and the trend, by values; the probability
+ * and the four columns of amounts — severity, provision, cost at the occurrence, reestimated amount
+ * of the occurred risks —, by bounds both included; the date of the last review, by a period, its
+ * end included. Each only changes the address, under the names of the contract (`address.ts`), and
+ * the page reads the risks anew, which the server filters, the totals with them: the front filters
  * nothing (WF-ARC-0020). A side the server refused (422) is said at its field.
  *
  * And the shortcut of the periodic review (WF-RIS-0020): « Non réexaminés depuis le dernier
@@ -40,10 +40,12 @@ import {
   PROBABILITY,
   REVIEW_PERIOD,
   RISK_STATES,
+  RISK_TRENDS,
   RISK_ZONES,
   type RiskFilters,
   type RiskState,
   STATES,
+  TRENDS,
   ZONES,
 } from "./address";
 
@@ -125,6 +127,14 @@ export function RiskFilterPanel({
         every={t("risks.filters.everyZone")}
         values={RISK_ZONES.map((zone) => ({ value: zone, text: t(`enums.AlertZone.${zone}`) }))}
         chosen={filters.zones}
+      />
+      <ValuesFilter
+        name={TRENDS}
+        page={OFFSET}
+        label={t("risks.filters.trend")}
+        every={t("risks.filters.everyTrend")}
+        values={RISK_TRENDS.map((trend) => ({ value: trend, text: t(`enums.RiskTrend.${trend}`) }))}
+        chosen={filters.trends}
       />
       <RangeFilter
         label={t("risks.filters.probabilityBounds")}

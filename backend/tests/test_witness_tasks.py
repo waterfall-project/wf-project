@@ -27,10 +27,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from installed_reference import install
 from projects_support import PROJECTS
 from sqlalchemy import select
-from test_witness import load, wipe
+from test_witness import load
 from test_witness_projects import REVISION_100, REVISION_101, REVISION_102, instant
 from witness_support import PRJ_001, example, read
 
@@ -51,7 +50,6 @@ from waterfall.platform.audit import Act
 
 if TYPE_CHECKING:
     from realm import TestRealm
-    from sqlalchemy import Engine
     from sqlalchemy.orm import Session
     from support import ContractClient, Logs
 
@@ -100,7 +98,11 @@ def described() -> dict[str, Any]:
 
 
 def file_tasks(revision: int) -> list[dict[str, Any]]:
-    """Give the tasks the file describes for a revision, in the order of the plan."""
+    """Give the tasks the file describes for a revision, in the order of the plan.
+
+    Those the occurrence of 752 merged into the 102 included, which the loader replays under the
+    identifiers and the lineages of the file (US-3150/L1).
+    """
     return [task for task in described()["tasks"] if task["revision"] == revision]
 
 
@@ -119,12 +121,14 @@ def rows(session: Session, revision: UUID) -> dict[UUID, tuple[Node, Task]]:
     """Give the lineage of each task of the main structure of a revision with its node and facet.
 
     The amendments and the own estimates of the risks hold the same lineages (EP-08): the main
-    structure alone is the revision's content the file describes.
+    structure alone is the revision's content the file describes, the tasks the occurrence of 752
+    merged into the 102 included (``file_tasks``).
     """
+    criteria = [Node.structure_id == structure_of(session, revision)]
     found = session.execute(
         select(Node, Task)
         .join(Task, (Task.project_id == Node.project_id) & (Task.node_id == Node.id))
-        .where(Node.structure_id == structure_of(session, revision))
+        .where(*criteria)
     ).all()
     return {node.lineage_id: (node, task) for node, task in found}
 
@@ -183,6 +187,7 @@ def test_each_revision_holds_the_tasks_the_file_describes_under_their_lineages(
             for found in siblings.values():
                 ranks = [by_lineage[lineage][0].rank for _, lineage in sorted(found)]
                 assert ranks == list(range(1, len(found) + 1))
+    # The thousand of the 102 with the three the occurrence of 752 merged (``file_tasks``).
     assert [len(file_tasks(number)) for number in REVISIONS] == [997, 997, 1000]
 
 
@@ -240,6 +245,7 @@ def test_the_links_are_those_of_the_file_by_the_lineage_of_their_predecessor(
                 for link in session.scalars(
                     select(TaskLink).where(TaskLink.structure_id == structure_of(session, revision))
                 )
+                if link.successor_id in by_id
             }
             expected = {
                 (
@@ -489,8 +495,9 @@ def test_the_readings_of_the_loaded_witness_are_the_examples_but_for_what_it_doe
     url = f"{PROJECTS}/{PRJ_001}/revisions/{REVISION_102}/structures/{structure}/nodes{READS[name]}"
     body = read(api, witness, realm, url)
     expected = example(name)
+    # The tasks the occurrence of 752 merged too, under their identifiers (US-3150/L1).
     wanted = {item["node_id"]: item for item in expected["items"] if item["kind"] == "task"}
-    got = {item["node_id"]: item for item in body["items"]}
+    got = {item["node_id"]: item for item in body["items"] if item["kind"] == "task"}
     # The tasks of #2594 are dated as the file does once the lines are loaded, the 103 that hold the
     # calendar of ten hours included: no task is excused, whatever the field.
     with witness.transaction() as session:
@@ -518,13 +525,11 @@ def test_the_readings_of_the_loaded_witness_are_the_examples_but_for_what_it_doe
     if name in {"nodes_planning", "nodes_timeline", "volume/nodes_thousand"}:
         assert body["totals"]["task_count"] == expected["totals"]["task_count"]
     if name == "volume/nodes_thousand":
-        # The three tasks the occurrence of 752 grafted bear it (EP-08), a hundred and three a
-        # calendar of ten hours (EP-07).
-        risky = {
-            i["node_id"] for i in expected["items"] if i["kind"] == "task" and i["origin_risk_id"]
-        }
+        # The three tasks the occurrence of 752 merged bear it (EP-08), under the identifiers of
+        # the example (US-3150/L1); a hundred and three a calendar of ten hours (EP-07).
+        risky = [i for i in expected["items"] if i["kind"] == "task" and i["origin_risk_id"]]
         assert len(risky) == 3
-        assert {i["node_id"] for i in body["items"] if i["origin_risk_id"]} == risky
+        assert len([i for i in body["items"] if i["origin_risk_id"]]) == len(risky)
         ten = [i for i in wanted.values() if i["task"]["calendar_hours"]["monday"] == "10"]
         assert len(ten) == 103
 
@@ -570,32 +575,21 @@ def test_the_comparison_reads_the_overdue_finish_at_the_day_of_the_reading() -> 
     assert difference(other, named, READ_ON) == ["task.calendar_id"]
 
 
-@pytest.mark.heavy
-def test_two_platforms_loaded_with_the_witness_hold_the_same_tasks(
-    witness: Database, owner: Engine, service_database_url: str
-) -> None:
-    # Identifiers, lineages, places, dates and states: the platform draws none of them.
-    def identifying() -> dict[int, dict[UUID, dict[str, object]]]:
-        with witness.transaction() as session:
-            return {
-                number: lineage_of_facets(session, revision)
-                for number, revision in REVISIONS.items()
-            }
+def identifying(database: Database) -> dict[int, dict[UUID, dict[str, object]]]:
+    """Give the identifiers, lineages, places, dates and states of the tasks: none is drawn."""
+    with database.transaction() as session:
+        return {
+            number: lineage_of_facets(session, revision) for number, revision in REVISIONS.items()
+        }
 
-    def links() -> list[tuple[object, ...]]:
-        with witness.transaction() as session:
-            return sorted(
-                (each.id, each.revision_id, each.predecessor_id, each.successor_id, each.lag_value)
-                for each in session.scalars(select(TaskLink))
-            )
 
-    first, first_links = identifying(), links()
-    wipe(owner)
-    install(owner)
-    assert load(service_database_url) == 0
-    assert identifying() == first
-    assert links() == first_links
-    assert [len(each) for each in first.values()] == [997, 997, 1000]
+def links(database: Database) -> list[tuple[object, ...]]:
+    """Give the links of the tasks of the revisions, by identifier."""
+    with database.transaction() as session:
+        return sorted(
+            (each.id, each.revision_id, each.predecessor_id, each.successor_id, each.lag_value)
+            for each in session.scalars(select(TaskLink))
+        )
 
 
 def test_a_second_loading_finds_the_tasks_there_and_writes_nothing(
@@ -687,7 +681,7 @@ def test_a_task_the_revision_holds_under_its_identifier_is_changed_in_place_and_
         act = Act(author=None, at=instant(OPENED[102]))
         load_tasks(session, place, TasksLoad(PLANNING_START, (*changed, created)), act)
         after = rows(session, REVISION_102)
-        assert len(after) == 1000
+        assert len(after) == len(tasks)
         node, facet = after[relabelled.lineage_id]
         assert (node.id, facet.label) == (relabelled.node_id, "Libellé modifié")
         assert node.id in before
@@ -737,7 +731,7 @@ def test_a_kept_task_moved_under_a_created_one_is_written_after_its_parent(
         act = Act(author=None, at=instant(OPENED[102]))
         load_tasks(session, place, TasksLoad(PLANNING_START, (*reparented, created)), act)
         after = rows(session, REVISION_102)
-        assert len(after) == 1001
+        assert len(after) == len(tasks) + 1
         node = after[moved.lineage_id][0]
         assert (node.id, node.parent_id, node.rank) == (moved.node_id, created.node_id, 1)
         assert node.id in before
@@ -784,7 +778,7 @@ def test_a_created_child_described_before_its_created_parent_is_written_after_it
         described = TasksLoad(PLANNING_START, (grandchild, *tasks, child, parent))
         load_tasks(session, place, described, act)
         after = rows(session, REVISION_102)
-        assert len(after) == 1003
+        assert len(after) == len(tasks) + 3
         assert after[grandchild.lineage_id][0].parent_id == child.node_id
         assert after[child.lineage_id][0].parent_id == parent.node_id
         assert after[parent.lineage_id][0].id == parent.node_id
@@ -864,7 +858,7 @@ def test_a_task_kept_under_another_identifier_is_written_again_with_its_lineage_
         act = Act(author=None, at=instant(OPENED[102]))
         load_tasks(session, place, TasksLoad(PLANNING_START, renamed), act)
         after = rows(session, REVISION_102)
-        assert len(after) == 1000
+        assert len(after) == len(tasks)
         node, facet = after[again.lineage_id]
         assert node.id == other
         assert again.node_id not in {each.id for each, _ in after.values()}

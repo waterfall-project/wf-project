@@ -5,180 +5,227 @@
   </picture>
 </p>
 
-Chiffrer, planifier et piloter des projets qui durent : un arbre de tâches commun, vu du
-côté du temps et du côté de l'argent ; des révisions qui gardent lisibles chaque offre et
-chaque revue ; des provisions pour risques ; des coûts réels importés de l'ERP ; et des
-indicateurs de valeur acquise qui vont de la tâche au portefeuille.
+# Waterfall — Maîtrisez les engagements de vos projets complexes
 
-Waterfall est fait pour les projets longs — dix ans, parfois quinze — où l'offre se négocie
-pendant des mois, où le budget de référence ne se déplace que par un acte contractuel, et où
-la question « en sommes-nous encore où nous l'avions dit ? » doit trouver sa réponse des
-années après le départ de ceux qui y ont répondu la première fois.
+**Le planning, le chiffrage et le pilotage économique réunis dans un seul outil.**
 
-> **État : le service sert le produit du référentiel aux coûts réels, et le portefeuille ; les
-> indicateurs et les risques pas encore.** La spécification et le contrat d'interface, figé en
-> 1.0.0, viennent d'abord ; le dépôt porte aussi l'outillage et la chaîne par lesquels passe chaque
-> ligne du produit, et un front qui montre chaque écran contre un contrat simulé (EP-02). Le
-> service sert les comptes, l'authentification et les habilitations (EP-03), le référentiel de
-> l'entreprise (EP-05), les projets et leurs révisions (EP-04), le planning et l'aller-retour avec
-> MS Project (EP-06), le chiffrage et le devis (EP-07), les coûts réels importés de l'ERP et le
-> reste à engager (EP-09), et les sept vues du portefeuille (EP-11), lues à la date de calcul de
-> votre choix. Les écrans des indicateurs (EP-10) ainsi que des avenants et des risques (EP-08) se
-> parcourent encore contre le faux back. Ils viennent ensuite, dans cet ordre, comme le planifie
-> [`docs/roadmap`](docs/roadmap/README-fr.md), avec l'exploitation et la mise en production
-> (EP-13).
+[Site officiel](https://www.waterfall-project.pro) · [Version anglaise](README.md) · [Installation](deploy/compose/README.md) · [Spécification fonctionnelle](docs/spec/waterfall-spec.md)
 
-## Ce qui le distingue
+---
 
-**Un seul arbre, deux vues.** Une tâche porte ses lignes de devis. Le planning et le devis
-ne sont pas deux documents à tenir d'accord : c'est le même arbre, lu du côté du temps ou du
-côté de l'argent.
+## Gardez la maîtrise de vos projets, de l'engagement initial à la clôture
 
-**Une révision est un instantané complet.** Chaque offre et chaque revue périodique est
-figée entière : ses structures de coûts, et les valeurs du référentiel qu'elle a employées —
-taux horaires, calendriers, rôles. Une réorganisation ou un taux corrigé des années plus
-tard ne la déplacent pas : une offre reste lisible et recalculable longtemps après avoir été
-remise.
+Un projet commence par des objectifs, un périmètre, un planning et un budget. Puis il évolue : les études avancent, les estimations se précisent, des difficultés apparaissent, des demandes changent la donne.
 
-**Deux montants par ligne, jamais un.** Un montant budgété, que seul un acte contractuel
-change, et un montant réestimé, que chaque revue met à jour. C'est ce qui empêche un avenant
-de rebaser silencieusement le budget de référence sur la dernière prévision — le défaut qui
-rend tant d'outils de contrôle des coûts discrètement optimistes.
+Pourtant, dans beaucoup d'entreprises, le planning, le chiffrage et le suivi des coûts restent répartis entre plusieurs outils. Les informations se recoupent difficilement, les mises à jour se propagent mal et il devient compliqué de savoir si le projet tient toujours ses engagements.
 
-**Les provisions n'entrent jamais au budget.** Couvrir un risque n'est pas se donner un
-budget pour un travail qu'on espère ne pas faire. La révision de référence garde ses
-provisions à part, comme réserve pour risques ; le reste à engager porte celles des risques
-identifiés aujourd'hui, nouveaux compris ; un risque survenu entre dans le projet avec un
-montant budgété nul. La couverture des risques compare la réserve à ce qu'ils ont coûté :
-l'écart apparaît comme une dérive, ce qu'il est.
+**Waterfall réunit ces dimensions dans un même environnement.**
 
-**La valeur acquise se constate, elle ne se déclare pas.** Une tâche est terminée ou elle ne
-l'est pas ; son montant budgété est acquis le jour où elle se termine. Aucun pourcentage ne
-se saisit, donc l'avancement ne se discute pas.
+Il permet de préparer une offre, de définir une référence approuvée, de suivre l'avancement, de réestimer le travail restant, de préparer les évolutions et de mesurer leurs conséquences — sans perdre la trace des engagements initiaux.
 
-**Un indice de portefeuille est un rapport de sommes, jamais une moyenne d'indices.** Une
-moyenne donne le même poids à une affaire de cinquante mille et à une affaire d'un million :
-elle ne mesure rien.
+Waterfall s'adresse aux organisations qui pilotent des projets complexes et durables : projets industriels, projets de R&D, réalisations au forfait, grands contrats de déploiement ou projets internes soumis à un budget et à des objectifs validés.
 
-## Ce que contient ce dépôt
+Que les engagements soient pris envers un client ou envers une direction, la question reste la même : **où en sommes-nous par rapport à ce que nous avions prévu, et où allons-nous réellement ?**
 
-| Chemin | Contenu |
+## Un même projet, du planning au budget
+
+Dans Waterfall, le planning et le chiffrage ne sont pas deux documents indépendants qu'il faudrait maintenir en cohérence.
+
+Chaque tâche peut porter ses propres lignes de devis. Le projet est construit dans un arbre unique, consultable sous deux angles complémentaires :
+
+- **Le planning** : tâches, jalons, dépendances, calendriers, dates et chemin critique.
+- **Le chiffrage** : main-d'œuvre, débours, sous-traitance, coûts et échéances de paiement.
+
+Une modification du travail prévu se retrouve ainsi dans sa dimension économique. Le planning et le budget décrivent le même projet.
+
+![Le planning d'un projet : la grille des tâches et son diagramme de Gantt](docs/assets/screenshots/fr/planning.png)
+
+![Le devis d'un projet : chiffres clés et lignes sous chaque tâche](docs/assets/screenshots/fr/estimate.png)
+
+## Les évolutions ne doivent pas effacer les engagements
+
+Un projet évolue. Mais toutes ses évolutions ne sont pas immédiatement approuvées.
+
+Une nouvelle demande peut être à l'étude, un avenant en négociation, une hypothèse de risque à évaluer. Tant que la décision n'est pas prise, ces évolutions ne doivent pas modifier silencieusement la référence du projet.
+
+C'est l'un des principes fondamentaux de Waterfall : **préparer et évaluer une évolution séparément, puis ne l'intégrer au projet qu'au moment de la décision.**
+
+### Préparer un avenant sans modifier le projet en cours
+
+Un avenant se prépare à partir d'une version du projet, dans un espace indépendant.
+
+On peut y ajouter, modifier ou retirer des tâches et des lignes de devis. Waterfall met en évidence les différences avec le projet de référence : ce qui change, ce qui est ajouté et ce qui disparaît.
+
+Le projet principal continue pendant la négociation. L'avenant peut être actualisé pour tenir compte des évolutions intervenues entre-temps. Si certains changements ne sont plus conciliables, ils sont signalés au lieu d'être écrasés.
+
+![Le différentiel d'un avenant : tâches ajoutées et modifiées, identifiées ligne à ligne](docs/assets/screenshots/fr/amendment-diff.png)
+
+Lorsque l'avenant est accepté et signé, Waterfall présente le détail des changements avant leur intégration. **C'est uniquement à cette étape que le budget de référence évolue.**
+
+Un avenant abandonné n'a jamais modifié le projet.
+
+![Le compte rendu de l'intégration d'un avenant, présenté avant confirmation](docs/assets/screenshots/fr/amendment-merge.png)
+
+### Évaluer les risques sur le projet lui-même
+
+Un risque ne se résume pas à une probabilité et à un montant estimé à la main.
+
+Dans Waterfall, chaque risque se construit comme un planning et un chiffrage différentiels : le projet tel qu'il serait si le risque survenait, avec ses tâches supplémentaires, son travail modifié ou abandonné, ses coûts et ses conséquences sur les dates.
+
+La gravité du risque est calculée à partir de la différence entre le projet avec et sans ce risque. La provision est déterminée en tenant compte de sa probabilité. Une opportunité peut également être représentée : sa gravité est alors négative.
+
+Les risques peuvent être réexaminés à chaque revue périodique, à mesure que le projet et les hypothèses évoluent.
+
+![Le différentiel économique d'un risque : tâches et lignes de devis modifiées](docs/assets/screenshots/fr/risk-differential.png)
+
+Lorsqu'un risque survient, son travail est intégré au projet sans augmenter le budget de référence. Son coût apparaît donc comme un écart, et peut être comparé à la provision constituée pour le couvrir.
+
+![La gestion des risques : provisions, couverture, matrice et registre](docs/assets/screenshots/fr/risks.png)
+
+## Un pilotage économique fondé sur des références maîtrisées
+
+Waterfall distingue ce qui a été approuvé de ce qui est aujourd'hui estimé.
+
+Cette distinction est essentielle pour suivre un projet dans la durée :
+
+- **Le montant budgété** représente l'engagement de référence. Il ne change qu'à la suite d'une décision formelle, comme la signature d'un avenant.
+- **Le montant réestimé** représente le coût prévisionnel actualisé du travail restant. Il évolue à chaque revue périodique.
+- **Les provisions pour risques** restent identifiées séparément du budget du projet.
+
+Les revues périodiques permettent ainsi de confronter les engagements initiaux à la situation réelle, de réévaluer le reste à engager et d'anticiper le coût final.
+
+Chaque révision conserve un instantané complet du projet, y compris les valeurs de référence utilisées pour ses calculs : taux horaires, calendriers, rôles et structures de coûts. Une évolution ultérieure du référentiel ne réécrit pas l'histoire.
+
+L'avancement physique et financier s'appuie également sur une règle objective : une tâche est terminée ou elle ne l'est pas. Sa valeur budgétée est acquise lorsqu'elle est terminée, sans saisie d'un pourcentage d'avancement arbitraire.
+
+## De la préparation à la clôture
+
+Waterfall accompagne les différentes étapes de la vie d'un projet.
+
+1. **Préparer** — Construire le planning, établir le chiffrage et préparer une offre ou un budget prévisionnel.
+2. **Engager** — Définir la référence approuvée, qu'elle corresponde à un contrat signé ou à un budget validé par la direction.
+3. **Réexaminer** — À chaque revue, actualiser l'avancement, les coûts réels et le reste à engager.
+4. **Anticiper** — Mesurer les écarts, projeter le coût à terminaison et évaluer les risques.
+5. **Faire évoluer** — Préparer les avenants et les changements sans modifier la référence avant leur approbation.
+6. **Clôturer** — Conserver l'historique du projet et ses révisions.
+
+Le même fonctionnement convient à un projet réalisé pour un client et à un projet interne. Un programme de R&D doté d'un périmètre, d'un planning et d'un budget approuvés appelle le même niveau de maîtrise qu'un projet contractuel.
+
+## Des indicateurs pour décider
+
+Waterfall fournit les indicateurs nécessaires au suivi opérationnel et économique :
+
+- Avancement physique et financier.
+- Indices de performance des coûts et des délais.
+- Projections à terminaison selon trois hypothèses.
+- Courbes en S.
+- Suivi des provisions et de la couverture des risques.
+- Comparaison des révisions du projet.
+
+Les indicateurs peuvent être consultés à la date de calcul souhaitée, pour analyser l'évolution du projet dans le temps.
+
+![Les indicateurs d'un projet : avancement, projections à terminaison et indices de performance](docs/assets/screenshots/fr/indicators.png)
+
+## Une vision consolidée du portefeuille
+
+Le pilotage ne s'arrête pas à chaque projet pris individuellement.
+
+Waterfall propose sept vues de portefeuille, sur le périmètre et la période choisis :
+
+- Projets.
+- Plan de charge agrégé.
+- Performance.
+- Structure des coûts.
+- Risques.
+- Courbes en S.
+- Santé du pilotage.
+
+Elles permettent à la direction de suivre les projets, de repérer les situations à surveiller et de disposer d'une vision consolidée de la charge, des coûts et des prévisions.
+
+Les indicateurs agrégés sont calculés à partir des données cumulées des projets, et non par simple moyenne des ratios individuels.
+
+![La performance du portefeuille : indices agrégés et projections à terminaison](docs/assets/screenshots/fr/portfolio.png)
+
+## Les fonctionnalités au quotidien
+
+| Domaine | Fonctionnalités |
 |---|---|
-| `docs/spec` | la spécification : ses exigences, ses sources Word et draw.io, la projection Markdown engendrée, les outils qui la produisent et les revues qui l'ont établie |
-| `docs/api` | le contrat d'interface, en OpenAPI écrit à la main, avec l'inventaire de ses endpoints (qui en donne le décompte) et les décisions de conception |
-| `docs/roadmap` | le plan : les EPIC dans l'ordre où ils se construisent, leurs US, leur conception, et les règles qui mènent un EPIC de ses US au code livré |
-| `docs/dev` | le guide de développement, les règles de codage par langage, et les règles que suivent les agents |
-| `docs/legal` | l'accord de licence de contribution et les engagements du projet envers son édition communautaire |
-| `backend/` | un seul paquet Python : le noyau métier, le service d'API et le worker |
-| `frontend/` | l'application Next.js, son client engendré du contrat, ses parcours de bout en bout |
-| `tools/` | les outils du dépôt : couverture des exigences, contrôle de la roadmap, règles des sources, taille des lots |
-| `fixtures/` | les exemples chiffrés de la spécification ; le témoin, les exemples du contrat que sert le faux back et que `make service-witness` charge sur le service (`fixtures/api`) ; le corpus de plannings MS Project contre lequel le calcul des dates est éprouvé (`fixtures/msproject`) |
-| `deploy/` | l'empaquetage : les Compose (développement, service, tests, démonstration, production), l'image de Keycloak et son extension, l'annuaire de test ; le chart Helm viendra avec EP-13 |
-| `.github/workflows/` | la chaîne, exécutée sur chaque pull request |
-| `.claude/agents/` | les agents qui cadrent un EPIC, en livrent les lots, développent et relisent |
+| **Planification** | Arbre de tâches, jalons, tâches récapitulatives, dépendances, décalages, calendriers, diagramme de Gantt, chemin critique, échange XML avec Microsoft Project |
+| **Chiffrage** | Lignes de devis par tâche, main-d'œuvre par rôle et par taux, débours, sous-traitance, délais de paiement, échange avec Excel |
+| **Révisions** | Historique des offres et revues, comparaison entre révisions, préparation et intégration des avenants |
+| **Suivi des coûts** | Import des coûts réels depuis l'ERP, actualisation du reste à engager, suivi des écarts |
+| **Risques** | Analyse des conséquences sur le planning et le chiffrage, calcul de gravité et de provision, suivi de la couverture |
+| **Pilotage** | Indicateurs de performance, projections à terminaison, courbes en S, vues de portefeuille |
+| **Organisation** | Référentiel d'entreprise, utilisateurs, rôles et habilitations, connexion à l'annuaire |
+| **Administration** | Journal d'audit, sauvegarde et restauration, état du système |
 
-**La spécification est en français**, comme l'essentiel de la documentation. C'est un document
-d'exigences formel — chacune porte un identifiant, un motif et un critère de vérification
-observable — et le traduire doublerait la source de vérité. Le contrat, le code, le README
-principal et le README de chaque répertoire de `docs/` sont en anglais ; chacun de ces README est
-accompagné de son original français, `README-fr.md`, qui fait foi en cas d'écart.
-[README.md](README.md) dit tout ceci en anglais.
+Les grilles sont conçues pour manipuler des plannings importants, y compris au clavier. L'application propose une aide contextuelle, une interface en français et en anglais, ainsi que des thèmes clair et sombre.
 
-### Par où commencer
+## Une application que vous pouvez héberger
 
-- [`docs/api/INVENTORY.md`](docs/api/INVENTORY.md) — chaque endpoint, et l'exigence qu'il
-  sert. La façon la plus rapide de voir ce que le produit fait.
-- [`docs/api/DECISIONS.md`](docs/api/DECISIONS.md) — ce que le contrat a dû trancher, et
-  pourquoi.
-- [`docs/spec/waterfall-spec.md`](docs/spec/waterfall-spec.md) — la spécification entière,
-  engendrée depuis Word pour qu'une machine puisse la lire.
-- [`docs/spec/revue/constats/`](docs/spec/revue/constats/) — les revues. C'est là que
-  vit le raisonnement : ce qui n'allait pas, ce qui l'a remplacé, et pourquoi.
-- [`docs/roadmap/README-fr.md`](docs/roadmap/README-fr.md) — dans quel ordre le produit se
-  construit, et comment le travail passe d'un EPIC au code relu.
-- [`docs/dev/README-fr.md`](docs/dev/README-fr.md) — le guide de développement : où vit chaque
-  chose, et quel contrôle tient chaque règle.
+Waterfall est une application web que vous pouvez déployer sur votre propre infrastructure.
 
-## Comment le travail se fait
+Le dépôt fournit :
+- Un environnement de démonstration et de développement local.
+- Un déploiement Compose pour une installation sur une machine.
+- Un chart Helm pour Kubernetes.
+- Les éléments nécessaires à l'exploitation, notamment la supervision, les sauvegardes et la restauration.
 
-Chaque exigence est close par un seul EPIC. Un EPIC se cadre — des US dont les critères
-d'acceptation citent la spécification mot pour mot, une conception, un plan de lots —, puis se
-livre un lot à la fois : une issue, une branche, une pull request vers la branche
-d'intégration de l'EPIC, fusionnée seulement quand la revue locale et la chaîne sont au vert.
-La chaîne ne lint, ne type et ne teste que ce qu'une modification touche, fait tourner la
-couverture et les tests de bout en bout quand une pull request se fusionne, et échoue sur
-toute exigence qu'un test cite à tort. Des agents peuvent cadrer, développer, relire et
-livrer ; fusionner un EPIC dans `main` est toujours la décision d'une personne.
+### Essayer localement
 
-## Commandes
-
-Pour installer un poste, lire [`INSTALL.md`](INSTALL.md).
+Pour parcourir les écrans sur un jeu d'exemples, avec Docker, Node et pnpm :
 
 ```bash
-make                      # liste les commandes
-npm install --global pnpm # pnpm, une fois
-make check-tools          # dit ce qui manque
-make check BASE=origin/epic/EP-nn  # les contrôles de ce que ma modification touche
-make check-all            # toutes les familles de contrôles
-make dev                  # le front contre le faux back, sur http://localhost:3000
-make mock                 # le faux back seul, servi depuis les exemples du contrat
-make mock-data            # régénère les volumes et les lectures du témoin que sert le faux back
-make e2e                  # les parcours de bout en bout, dans un navigateur
-make service-up           # la plateforme de service : bases, API, worker, Keycloak, annuaire
-make service-install      # amorce l'installation, et écrit le lien du premier administrateur
-make service-witness      # charge le témoin sur la plateforme de service amorcée
-make e2e-service          # les parcours de bout en bout contre le service réel
-make service-down         # arrête la plateforme de service
-make requirements         # quelles exigences les tests couvrent
-make roadmap              # la roadmap confrontée à la spécification
-make build-doc            # régénère la projection Markdown depuis Word et draw.io
-make generate-client      # régénère le client d'API du front depuis le contrat
+make dev
 ```
 
-Prérequis : [uv](https://docs.astral.sh/uv/), qui apporte Python 3.14 pour le back et les outils ;
-un Python 3.14 ou plus sur le `PATH`, sous le nom `python3`, qui construit la projection ; Node 26
-et pnpm (`npm install --global pnpm`, une fois) ; Docker, pour `make dev`, les services des tests
-et la plateforme de service, qui demande aussi ses secrets ; le client PostgreSQL 18, pour les
-tests des sauvegardes ; `pandoc` 3.13, la version avec laquelle la projection est
-engendrée ; `openssl`, pour tirer un autre secret de Garage que celui du workflow ; et, pour valider
-les diagrammes, `mmdc`, installé par npm. [`INSTALL.md`](INSTALL.md) dit où trouver pandoc 3.13 sur
-Ubuntu 26.04, comment installer `mmdc` et quoi poser dans le `~/.bashrc`.
+Le front est alors accessible sur `http://localhost:3000`, avec un service simulé.
 
-## Pile technique
+### Installer une plateforme complète
 
-Décidée dans la spécification, où chaque choix est argumenté plutôt qu'affirmé : **Next.js**
-et **TypeScript** au front, avec des grilles propres fondées sur TanStack Table et des
-courbes sur Apache ECharts ; **FastAPI** et **Python** derrière un noyau modulaire unique et
-un worker ; **PostgreSQL** comme seule source de vérité, **Redis** pour le cache et la file
-de tâches, un stockage **compatible S3** pour les fichiers en transit et les sauvegardes ;
-**Helm** pour Kubernetes et **Compose** pour le développement et les petites installations.
+Le [guide de déploiement](deploy/compose/README.md) décrit l'installation sur une machine avec Compose : installer, amorcer, mettre à jour, superviser, sauvegarder et restaurer. Le [chart Helm](deploy/helm/waterfall) permet un déploiement sur Kubernetes, et la documentation d'[exploitation](docs/exploitation) rassemble les procédures courantes.
 
-Le contrat est écrit à la main et fait foi : le client du front en est engendré, le faux back
-sert ses exemples, et la chaîne rejette un service dont les réponses s'en écartent.
+## Un produit conçu pour être vérifiable
+
+Waterfall porte des données qui engagent les équipes et les directions sur plusieurs années. Ses calculs et ses règles de gestion doivent donc pouvoir être compris, vérifiés et éprouvés.
+
+Le développement s'appuie sur une spécification formelle de **225 exigences**, chacune associée à une justification et à un critère de vérification observable.
+
+Le contrat d'interface décrit **176 opérations**. Les tests d'acceptation sont reliés aux exigences qu'ils vérifient, et les calculs sont confrontés à un jeu de référence indépendant couvrant 300 projets.
+
+Cette démarche vise un objectif simple : rendre explicites les règles de gestion, conserver la trace des décisions et pouvoir vérifier les résultats produits par l'application.
+
+Pour approfondir :
+- [Spécification fonctionnelle](docs/spec/waterfall-spec.md)
+- [Inventaire du contrat d'interface](docs/api/INVENTORY.md)
+- [Décisions de conception de l'API](docs/api/DECISIONS.md)
+- [Roadmap](docs/roadmap/README-fr.md)
+
+## Technologie
+
+Waterfall repose sur une architecture web moderne :
+
+- **Frontend** : Next.js et TypeScript.
+- **Backend** : FastAPI et Python.
+- **Données** : PostgreSQL.
+- **Cache et tâches** : Redis.
+- **Fichiers et sauvegardes** : stockage compatible S3.
+- **Déploiement** : Docker Compose et Helm pour Kubernetes.
 
 ## Contribuer
 
-[CONTRIBUTING.md](CONTRIBUTING.md) — comment la spécification se modifie (jamais en éditant
-le Markdown engendré), comment fonctionne le cycle de revue, comment le code arrive par lots,
-et les conventions qui ne se renégocient pas fichier par fichier.
+Waterfall est un logiciel libre et ouvert aux contributions.
+
+Le fichier [CONTRIBUTING.md](CONTRIBUTING.md) explique comment contribuer au projet, comprendre son organisation et participer à son processus de revue.
 
 ## Licence
 
-Le code est sous [GNU Affero General Public License v3.0](LICENSE) uniquement.
+Le code de Waterfall est publié sous [GNU Affero General Public License v3.0](LICENSE) uniquement.
 
-La spécification — `docs/spec/stb-waterfall.docx`, ses sources `waterfall.visuels.drawio` et
-`figures/`, et la projection `waterfall-spec.md` — est publiée sous licence
-[Creative Commons Attribution – Partage dans les mêmes conditions
-4.0 International](https://creativecommons.org/licenses/by-sa/4.0/deed.fr)
-(CC BY-SA 4.0), © 2026 Projet Waterfall. Attribution : « Projet Waterfall,
-https://www.waterfall-project.pro ». Le nom et le logo « Waterfall » ne sont pas couverts par
-cette licence.
+La spécification fonctionnelle est publiée sous [Creative Commons Attribution – Partage dans les mêmes conditions 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/deed.fr) (CC BY-SA 4.0), © 2026 Projet Waterfall. Attribution : « Projet Waterfall, https://www.waterfall-project.pro ». Le nom et le logo « Waterfall » ne sont pas couverts par cette licence.
 
-Le contrat d'interface — les fichiers OpenAPI de `docs/api` — est publié sous
-[licence Apache 2.0](LICENSES/Apache-2.0.txt), pour qu'un client engendré du contrat ne doive
-rien à l'AGPL. [REUSE.toml](REUSE.toml) dit la licence de chaque fichier.
+Le contrat d'interface OpenAPI est publié sous [Apache License 2.0](LICENSES/Apache-2.0.txt), pour qu'un client engendré depuis lui ne doive rien à l'AGPL.
 
-Les contributions sont reçues sous ces licences et sous
-l'[accord de licence de contribution](docs/legal/CLA.md), signé une fois ; les
-[engagements](docs/legal/ENGAGEMENTS.md) du projet disent ce qu'une offre payante ne fera jamais
-à l'édition communautaire. [CONTRIBUTING.md](CONTRIBUTING.md), « Licence », dit comment.
+[REUSE.toml](REUSE.toml) déclare la licence de chaque fichier.
+
+Les contributions sont reçues sous ces licences et sous l'[accord de licence de contribution](docs/legal/CLA.md), signé une fois. Les [engagements du projet](docs/legal/ENGAGEMENTS.md) disent ce qu'une offre commerciale ne retirera jamais à l'édition communautaire. Les modalités sont précisées dans [CONTRIBUTING.md](CONTRIBUTING.md).

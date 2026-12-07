@@ -6,11 +6,13 @@ The register of the risks of the project, as the revision read holds them: their
 
 From top to bottom: the [provisions of the risks retained](FBS-4.6.2.md) and the risk coverage; the filter by state; the risk matrix, always drawn: the page scrolls to reach the bottom of the register; the [risk register](FBS-4.6.1.md); and, when a risk is chosen, its detail beside the register — its description, its mitigation actions, its provision line with its category and its subproject, the history of its reviews.
 
+The own estimate of a risk is prepared on the project, in the grids of the planning and of the estimate: what it designates is shown there as added, modified or removed, as on an amendment, and the screen names the own estimate it reads. A pruned own estimate is recomposed when it opens; an own estimate in arrears on the project says so, and its update — which carries over what the main structure has received since — is made before an entry, a review or an occurrence, without asking when the report signals nothing, to confirm when it keeps a value, to correct when it is refused. A negative severity is an **opportunity**: the register presents it with the mention “Opportunity” and a zero provision, and the matrix and the bubble chart place it at the lowest level of severity.
+
 ## Its commands
 
 At the top of the screen:
 
-- **Identify a risk** opens the form of declaration: label, description, mitigation actions, probability in percent, and, when there is a choice, the category of the provision, the subproject and the task that bears the provision — failing that, the first task of the first level. The risk created, its own estimate opens in the estimate grid. Unavailable without “at least one task” in the main structure, without “an active category of provision for risks”, on a closed project or during a background process.
+- **Identify a risk** opens the form of declaration: label, description, mitigation actions, probability in percent, and, when there is a choice, the category of the provision, the subproject and the task that bears the provision — failing that, the first task of the first level; that task now only names where the provision weighs: its work package and its dates, the occurrence places nothing on it. The risk created, its own estimate opens in the estimate grid. Unavailable without “at least one task” in the main structure, without “an active category of provision for risks”, on a closed project or during a background process.
 
 Above the register:
 
@@ -21,7 +23,7 @@ Above the register:
 In the detail of a risk:
 
 - **Modify** opens the form of the risk: label, description, mitigation actions and provision, without the probability, which only the review changes; the category, the subproject and the task of the provision change only as long as the risk is identified.
-- **Review** confirms or changes the probability and the state — identified or dismissed. The review is dated of the day; confirming it without changing anything produces one, which is added to the history.
+- **Review** confirms or changes the probability and the state — identified or dismissed. Before an own estimate in arrears, it first opens the step of the update, then the form, where the severity is recomputed; dismissing the risk asks none. The review is dated of the day; confirming it without changing anything produces one, which is added to the history.
 - **Delete the risk**, once confirmed, with its own estimate and its provision line. Unavailable for a risk a marked revision cites (“risk cited by no marked revision”): it is then dismissed by a review.
 - **Declare occurred**, once confirmed: its own estimate is merged into the main structure of the current revision, with a zero budgeted amount, and its provision line is removed; the risk keeps its cost at occurrence, the total of its own estimate at that instant. The merge is handed to the background processing. The declaration is final: an occurred risk lists all its commands unavailable.
 - **Close the detail of the risk**.

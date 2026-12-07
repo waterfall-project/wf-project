@@ -346,6 +346,35 @@ def test_a_line_of_a_base_held_by_the_session_keeps_its_subproject_forgotten_at_
     assert kept is None
 
 
+@pytest.mark.requirement("WF-DAT-0080-A")
+def test_forgetting_a_subproject_writes_the_lines_of_the_bases_alone(
+    api: ContractClient, project: Costed
+) -> None:
+    # #5522, US-3070/L6: the lines of the bases are found in the statement that writes them, the
+    # lines of the revision never listed; a line of the main structure bearing the subproject, and
+    # that of the differential taken from it, keep it — only a base, which no operation serves,
+    # forgets it.
+    stage = project.stage
+    subproject, structure_id, base = base_line_with_subproject(api, project)
+    kept = {**material(project.costs, "Pelle", "20.00"), "subproject_id": subproject}
+    project.lines.made(node_labelled(project.tree, MAKING), **kept)
+    with stage.database.transaction() as session:
+        forget_subproject(session, project.project_id, UUID(subproject))
+    with stage.database.transaction() as session:
+        borne = session.execute(
+            select(Node.structure_id, EstimateLine.label, EstimateLine.subproject_id)
+            .join(Node, Node.id == EstimateLine.node_id)
+            .where(
+                Node.revision_id == project.revision_id,
+                EstimateLine.label.in_(("Grue", "Pelle")),
+            )
+        ).all()
+    assert sorted(borne, key=str) == sorted(
+        [(base, "Grue", None), (project.structure_id, "Pelle", UUID(subproject))], key=str
+    )
+    assert UUID(structure_id) not in {each for each, _, _ in borne}
+
+
 @pytest.mark.requirement("WF-CYC-0030-A")
 def test_a_revision_whose_tasks_only_a_base_holds_bears_no_task_nor_line(
     api: ContractClient, project: Costed

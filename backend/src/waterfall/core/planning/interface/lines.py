@@ -6,10 +6,12 @@ A line of estimate is a node of the structure, under the task that bears it (EP-
 cadrage décide"): the planning owns ``node``, and gives the estimate the lines of tasks
 (``lines_of``) and the task of lines (``bearers_of``, US-1500), the lineages of lines
 (``lineages_of``; ``lines_of_revision``, of the structures that hold their lineages alone), the
-lines of the structures of a revision, its bases' or not (``revision_lines``), the nodes no base
-holds (``outside_bases``, US-3050), the tasks of a structure that bear a line besides the
-provisions (``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and
-whether a revision bears one (``revision_bears``). It places a line it creates
+nodes of a structure by their lineage (``nodes_of_lineages``, the loader of the witness), the
+lines of the structures of a revision, its bases' or not (``revision_lines``), those of structures
+named, as a subquery (``structure_line_nodes``, #5083), the nodes no base holds
+(``outside_bases``, US-3050), the tasks of a structure that bear a line besides the provisions
+(``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and whether a
+revision bears one (``revision_bears``). It places a line it creates
 (``create_line_node``, from ``createNode``): under a task of the structure, a milestone included
 (``UNKNOWN_TASK`` otherwise, WF-PLA-0050), among its lines before its subtasks, after
 ``after_node_id`` or after the last line — after the last line too when the sibling named is a
@@ -43,9 +45,9 @@ the lines it removes entered in that write by US-3220.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import ColumnElement, exists, select, update
 
 from waterfall.core.planning.carrying import (
     bearing,
@@ -82,7 +84,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
     from uuid import UUID
 
-    from sqlalchemy import ColumnElement, SQLColumnExpression
+    from sqlalchemy import ColumnElement, SQLColumnExpression, Subquery
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface.facets import FacetHooks
@@ -93,6 +95,8 @@ if TYPE_CHECKING:
 
 UNKNOWN_TASK = "UNKNOWN_TASK"
 NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
+# Which lines of a revision ``line_lineages`` gives.
+type LinesHeld = Literal["main", "bases", "every"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +216,26 @@ def node_versions(
     return dict(rows.all())
 
 
+def nodes_of_lineages(
+    session: Session, project_id: UUID, structure_id: UUID, lineage_ids: Collection[UUID]
+) -> dict[UUID, tuple[UUID, int]]:
+    """Give the node of a structure of each lineage named and its counter, by lineage.
+
+    A lineage the structure does not hold is left out: what the loader of the witness reads of the
+    own estimate of a risk before it changes or abandons a node of it, by its lineage (US-3150/L1).
+    """
+    if not lineage_ids:
+        return {}
+    rows = session.execute(
+        select(Node.lineage_id, Node.id, Node.lock_version).where(
+            Node.project_id == project_id,
+            Node.structure_id == structure_id,
+            Node.lineage_id.in_(list(lineage_ids)),
+        )
+    )
+    return {lineage: (node_id, version) for lineage, node_id, version in rows.all()}
+
+
 def structures_of(
     session: Session, project_id: UUID, node_ids: Collection[UUID]
 ) -> tuple[UUID, ...]:
@@ -229,37 +253,113 @@ def structures_of(
 
 
 def lines_of_revision(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, UUID]:
-    """Give the lines of a revision by their lineage: its main structure's, its own estimates'.
+    """Give the lines of a revision by their lineage: those of its main structure.
 
     What a reading by lineage asks — the budgeted amount of the reference, by the lineage of a
     line —: a differential and its base copy the main structure under its lineages (US-3050), and
-    the main structure alone says what the revision holds of them; an own estimate of a risk holds
-    lineages of its own.
+    the main structure alone says what the revision holds of them.
     """
     rows = session.execute(
-        select(Node.lineage_id, Node.id).where(
-            Node.project_id == project_id,
-            Node.revision_id == revision_id,
-            Node.kind == LINE,
-            holds_its_lineages(Node.structure_id, project_id, revision_id),
-        )
+        select(Node.lineage_id, Node.id).where(*_line_criteria(project_id, revision_id, "main"))
     )
     return dict(rows.all())
 
 
+def _line_criteria(
+    project_id: UUID, revision_id: UUID, held: LinesHeld
+) -> list[ColumnElement[bool]]:
+    """Give the criteria of the lines of a revision that ``held`` says, written once.
+
+    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by.
+    """
+    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    if held == "main":
+        criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
+    elif held == "bases":
+        criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
+    return criteria
+
+
+def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subquery:
+    """Give lines of a revision, as a subquery of their ``node_id`` and their ``lineage_id``.
+
+    ``held`` says which: ``main`` those of its main structure (``lines_of_revision`` in a
+    statement), ``bases`` those of the bases of its differentials alone, which no operation serves,
+    ``every`` all. What the estimate joins to write its lines in one statement, the lines never
+    leaving the database: the copy of the lines, the budgeted amount of each taken from the line of
+    its lineage in the reference (``main``) by its own lineage (``every``); the deletion of a
+    subproject, the lines of the bases (``bases``). Listed in the process, the lines of a revision,
+    the own estimates of the risks whole, cost these writes most of their time (US-3070/L6, #5522).
+    """
+    return (
+        select(Node.id.label("node_id"), Node.lineage_id.label("lineage_id"))
+        .where(*_line_criteria(project_id, revision_id, held))
+        .subquery()
+    )
+
+
 def revision_lines(
-    session: Session, project_id: UUID, revision_id: UUID, *, bases: bool
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    *,
+    bases: bool,
+    leaving: Collection[UUID] = (),
 ) -> dict[UUID, UUID]:
     """Give the lines of the structures of a revision, each with its lineage, by node.
 
     ``bases`` keeps the lines of the bases of its differentials: what prices every structure of a
     revision writes them too (US-3050). Without, what counts the lines a revision holds leaves them
-    out, no operation serving a base.
+    out, no operation serving a base. ``leaving`` names structures whose lines are left out, in the
+    statement: the own estimates a change of the reference does not price, and their bases, each as
+    large as the project (#5083).
     """
+    criteria = _lines_of(project_id, revision_id, bases=bases)
+    if leaving:
+        criteria.append(Node.structure_id.not_in(list(leaving)))
+    return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+
+
+def structure_line_nodes(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery:
+    """Give the lines of structures named, as a subquery of their ``node_id`` and ``structure_id``.
+
+    What the estimate joins to its lines to tell which of these structures bear a line it prices,
+    in one statement, the nodes never leaving the database (#5083).
+    """
+    return (
+        select(Node.id.label("node_id"), Node.structure_id.label("structure_id"))
+        .where(
+            Node.project_id == project_id,
+            Node.structure_id.in_(list(structure_ids)),
+            Node.kind == LINE,
+        )
+        .subquery()
+    )
+
+
+def _lines_of(project_id: UUID, revision_id: UUID, *, bases: bool) -> list[ColumnElement[bool]]:
+    """Give the criteria that keep the lines of a revision of a project, those of bases or not."""
     criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
     if not bases:
         criteria.append(not_a_base(Node.structure_id, project_id, revision_id))
-    return dict(session.execute(select(Node.id, Node.lineage_id).where(*criteria)).all())
+    return criteria
+
+
+def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
+    """Give the lines of a revision but those of the bases of its differentials, as a subquery.
+
+    Its column ``node_id``: what the estimate joins to its own lines to read what they employ, or
+    when they were last written, in one statement, the nodes never leaving the database. The own
+    estimates of the risks are whole in the current revision, each as large as the project: a list
+    of their nodes sent back to the database cost every reading of a revision a third of a second
+    on the witness (US-3070/L3b, #4912). Its lines are those ``revision_lines`` gives without the
+    bases.
+    """
+    return (
+        select(Node.id.label("node_id"))
+        .where(*_lines_of(project_id, revision_id, bases=False))
+        .subquery()
+    )
 
 
 def outside_bases(
@@ -318,6 +418,28 @@ def lines_of_structure(session: Session, project_id: UUID, structure_id: UUID) -
     )
 
 
+def traced_lines(
+    session: Session, project_id: UUID, structure_id: UUID, risk_id: UUID
+) -> tuple[UUID, ...]:
+    """Give the estimate lines of a structure that bear the trace of a risk, in node order.
+
+    The lines its occurrence added (``origin_risk_id``, WF-RIS-0060); a line it only modified does
+    not bear it.
+    """
+    return tuple(
+        session.scalars(
+            select(Node.id)
+            .where(
+                Node.project_id == project_id,
+                Node.structure_id == structure_id,
+                Node.kind == LINE,
+                Node.origin_risk_id == risk_id,
+            )
+            .order_by(Node.id)
+        )
+    )
+
+
 def lines_of_structures(
     session: Session, project_id: UUID, structure_ids: Collection[UUID]
 ) -> dict[UUID, tuple[UUID, ...]]:
@@ -337,6 +459,22 @@ def lines_of_structures(
     for structure_id, node_id in rows:
         held[structure_id].append(node_id)
     return {structure_id: tuple(nodes) for structure_id, nodes in held.items()}
+
+
+def line_nodes_of(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery:
+    """Give the lines of the structures named as a subquery: ``node_id``, ``structure_id``.
+
+    What the estimate joins to its own lines to total them by structure in one statement.
+    """
+    return (
+        select(Node.id.label("node_id"), Node.structure_id.label("structure_id"))
+        .where(
+            Node.project_id == project_id,
+            Node.structure_id.in_(list(structure_ids)),
+            Node.kind == LINE,
+        )
+        .subquery()
+    )
 
 
 def revision_bears(session: Session, project_id: UUID, revision_id: UUID, kind: str) -> bool:

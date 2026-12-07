@@ -187,7 +187,7 @@ closes. Four rules, which each slice follows:
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | en cours | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | à planifier | EP-13, EP-37 |
-| [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | à planifier | nothing |
+| [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | en cours | EP-35 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and

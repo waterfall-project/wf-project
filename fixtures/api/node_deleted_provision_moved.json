@@ -16,6 +16,6 @@
       {"node_id":"01926f3a-7c00-7000-8000-000000000566","budgeted_amount":"6074.57","reestimated_amount":"6000.00","consumption_year":2026}
     ],
     "totals": {"task_count":999,"estimate_line_count":4998,"hours":"116110","base_amount":"66092623.89","budgeted_amount":"70553693.96","reestimated_amount":"68938031.05"},
-    "structure_lock_version": 10
+    "structure_lock_version": 11
   }
 }
