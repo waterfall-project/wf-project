@@ -122,7 +122,7 @@ export interface PasteTarget {
 export function fromProject(
   copied: CopiedSource | undefined,
   project: string | undefined,
-): copied is CopiedSource {
+): boolean {
   return copied !== undefined && copied.project === project;
 }
 
@@ -487,7 +487,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     // Rows copied from a grid of this project are copied by the service; those of another project
     // are a block of a spreadsheet, and the preview says so.
     const own = fromProject(copied, config.copied?.project_id);
-    const source = own ? copied.source : undefined;
+    const source = copied !== undefined && own ? copied.source : undefined;
     const foreign = copied !== undefined && !own;
     current.current += 1;
     const asked = current.current;
