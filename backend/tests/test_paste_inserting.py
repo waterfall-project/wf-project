@@ -704,6 +704,7 @@ def test_a_refusal_counts_the_row_of_headers_as_the_row_zero_of_the_block(tree: 
     assert outline(tree) == ["Étude", "Travaux bis"]
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 @pytest.mark.story("US-3970")
 def test_a_header_given_twice_fills_its_column_once_and_names_the_second_set_aside(
     tree: Tree,
@@ -722,6 +723,7 @@ def test_a_header_given_twice_fills_its_column_once_and_names_the_second_set_asi
     assert outline(tree) == ["Étude", "Essais"]
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 @pytest.mark.story("US-3970")
 def test_an_insertion_does_not_read_the_rows_shown(tree: Tree) -> None:
     # `target_rows` est « absent en insérant » : un nœud inconnu qu'il nomme n'est pas lu (404 en
@@ -787,6 +789,7 @@ def test_the_reference_is_read_once_for_a_block_at_its_preview_and_at_its_confir
     assert spied["reference"] == 2
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 @pytest.mark.story("US-3970")
 def test_a_category_of_provision_named_by_the_export_is_refused_on_the_column_of_the_role(
     stage: Scene, tree: Tree, costs: Costing
@@ -809,6 +812,7 @@ def test_a_category_of_provision_named_by_the_export_is_refused_on_the_column_of
     )
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 @pytest.mark.story("US-3970")
 def test_a_code_a_role_and_a_category_share_is_read_by_the_kind_of_the_line_it_replaces(
     stage: Scene, tree: Tree, lines: Lines, costs: Costing
@@ -841,6 +845,7 @@ def test_a_code_a_role_and_a_category_share_is_read_by_the_kind_of_the_line_it_r
     assert reasons(created) == [(1, "resource_role", "UNKNOWN_RESOURCE_ROLE")]
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 @pytest.mark.story("US-3970")
 @pytest.mark.usefixtures("costs")
 def test_a_subproject_that_is_the_label_of_one_and_the_code_of_another_designates_none(
@@ -913,6 +918,7 @@ def test_the_headers_of_the_export_hold_in_replacing_on_a_line_that_exists(
     assert outline(tree) == ["Étude", "Câble 2"]
 
 
+@pytest.mark.requirement("WF-IHM-0050-A")
 @pytest.mark.story("US-3970")
 def test_a_line_no_task_bears_is_refused_in_inserting_as_a_line_at_the_root_is(
     stage: Scene, tree: Tree, lines: Lines, costs: Costing

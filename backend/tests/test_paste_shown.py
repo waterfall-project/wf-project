@@ -4,9 +4,10 @@
 
 The request of a block says what its grid shows (``PastePreview``): the service keeps it in the
 JSON of its plan, without a table (EP-31, decision 10), and answers which column of the grid each
-column of the block fills (``PastePlan``). A paste of rows copied, or in inserting in the remaining
-to commit, is refused until US-3990 and US-4010; the headers and the insertion are
-``test_paste_inserting``'s (US-3970).
+column of the block fills (``PastePlan``). A paste in inserting in the remaining to commit is
+refused until US-4010; rows copied from a grid are pasted in replacing as a block of a spreadsheet,
+and whole in inserting, which is ``test_paste_copying``'s (US-3990); the headers and the insertion
+are ``test_paste_inserting``'s (US-3970).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -16,7 +17,7 @@ import paste_support
 import pytest
 from history_support import plans
 from nodes_support import faults
-from paste_support import block, planned
+from paste_support import apply, block, planned
 
 from waterfall.core.planning.interface import CopiedRows, MatchedColumn, PasteShown, ShownColumn
 from waterfall.core.planning.paste_matching import matched, refuse_unserved, told
@@ -88,30 +89,47 @@ def test_the_plan_keeps_what_the_grid_showed_in_its_json(tree: Tree, stage: Scen
     assert (rows["target_rows"], rows["partial_reading"]) == ([task["node_id"]], True)
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
-@pytest.mark.parametrize(
-    ("asked", "pointers"),
-    [
-        ({"mode": "insert", "grid": "remaining"}, ["/mode"]),
-        ({"source": "copy"}, ["/source"]),
-        ({"mode": "insert", "grid": "remaining", "source": "copy"}, ["/mode", "/source"]),
-    ],
-)
-def test_a_paste_of_copied_rows_or_inserting_in_the_remaining_is_refused_until_served(
-    tree: Tree, stage: Scene, asked: dict[str, str], pointers: list[str]
-) -> None:
-    task = tree.made("Étude")
-    copy = {
+def _copied(tree: Tree, task: dict[str, Any]) -> dict[str, Any]:
+    """Give the source of a task copied from the grid of its structure (``PasteSource``)."""
+    return {
         "revision_id": tree.revision["revision_id"],
         "structure_id": tree.structure_id,
         "node_ids": [task["node_id"]],
     }
-    shown = {key: copy if value == "copy" else value for key, value in asked.items()}
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.parametrize("copied", [False, True])
+def test_a_paste_in_inserting_in_the_remaining_is_refused_until_served(
+    tree: Tree, stage: Scene, *, copied: bool
+) -> None:
+    task = tree.made("Étude")
+    source = {"source": _copied(tree, task)} if copied else {}
+    shown = {"mode": "insert", "grid": "remaining", **source}
     answer = _preview(tree, block(tree, task["node_id"], "label", [["Étude amont"]], **shown))
     assert answer.json()["code"] == "VALIDATION_FAILED"
-    assert faults(answer) == [(pointer, "FIELD_NOT_ACCEPTED", {}) for pointer in pointers]
+    assert faults(answer) == [("/mode", "FIELD_NOT_ACCEPTED", {})]
     assert plans(stage) == []
     assert tree.node(task["node_id"])["task"]["label"] == "Étude"
+
+
+@pytest.mark.story("US-3990")
+def test_rows_copied_from_a_grid_pasted_in_replacing_are_a_block_of_a_spreadsheet(
+    tree: Tree, stage: Scene
+) -> None:
+    # « Collées en remplaçant, des lignes copiées d'une grille se comportent comme un bloc de
+    # tableur » : their text writes the columns shown, the nodes they name copied nowhere.
+    task = tree.made("Étude")
+    plan = planned(tree, task, "label", [["Étude amont"]], source=_copied(tree, task))
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (1, 0, [])
+    assert plan["columns"] == [{"column": "label"}]
+    [kept] = plans(stage)
+    rows = kept.rows
+    assert isinstance(rows, dict)
+    assert rows["source"] == _copied(tree, task)
+    answer = apply(tree, plan)
+    assert answer.status_code == 200, answer.text
+    assert tree.labels() == ["Étude amont"]
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
@@ -152,10 +170,12 @@ def test_what_the_plan_keeps_names_the_rows_copied() -> None:
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
-def test_a_paste_without_rows_copied_is_served_but_inserting_in_the_remaining() -> None:
+def test_every_paste_is_served_but_inserting_in_the_remaining() -> None:
+    copied = CopiedRows(uuid4(), uuid4(), (uuid4(),))
     refuse_unserved(SHOWN)
+    refuse_unserved(PasteShown("replace", "estimate", "fr", SHOWN.columns, source=copied))
     refuse_unserved(PasteShown("insert", "estimate", "fr", SHOWN.columns))
-    refuse_unserved(PasteShown("insert", "planning", "fr", SHOWN.columns))
+    refuse_unserved(PasteShown("insert", "planning", "fr", SHOWN.columns, source=copied))
     with pytest.raises(UnprocessableError) as refused:
         refuse_unserved(PasteShown("insert", "remaining", "fr", SHOWN.columns))
     assert [each.pointer for each in refused.value.fields] == ["/mode"]

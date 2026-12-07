@@ -34,7 +34,9 @@ The catalogues are read only for the columns of names the row gives (#5663), and
 block, the first row that gives one reading them for the rows after it (``CellsPasted.cache``).
 """
 
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from waterfall.core.cost_settings.interface import categories_labelled
 from waterfall.core.estimate.entries import (
@@ -66,7 +68,6 @@ from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -75,6 +76,8 @@ if TYPE_CHECKING:
     from waterfall.core.planning.interface import CellsPasted, FacetWrite
 
 NUMBER_INVALID = "NUMBER_INVALID"
+# The key what the rows of a block read once is kept under, in the cache of the block.
+_READS = "estimate.pasting"
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 # The name the cells of « Rôle ou catégorie » of the export are handed under: each names a role or
 # a category, which the row writes; refused, it is the role's column (US-3970).
@@ -176,45 +179,72 @@ def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:
     }
 
 
+@dataclass(slots=True)
+class _BlockReads:
+    """What the rows of a block read once for them all, kept in ``CellsPasted.cache`` (#5700).
+
+    ``catalogues`` the categories, roles and subprojects by the key of their label, by the column
+    of names that asked for them; ``coded`` the subprojects by the code a cell gives, ``asked`` the
+    codes already looked for; ``reference`` the roles and categories by their code, once a cell of
+    « Rôle ou catégorie » asked for them.
+    """
+
+    catalogues: dict[str, dict[str, list[UUID]]] = field(
+        default_factory=dict[str, dict[str, list[UUID]]]
+    )
+    coded: dict[str, UUID] = field(default_factory=dict[str, UUID])
+    asked: set[str] = field(default_factory=set[str])
+    reference: Reference | None = None
+
+
+def _block_reads(cache: dict[str, object]) -> _BlockReads:
+    """Give what the rows of the block read before this one, kept under the key of the estimate."""
+    held = cache.get(_READS)
+    if not isinstance(held, _BlockReads):
+        held = _BlockReads()
+        cache[_READS] = held
+    return held
+
+
 class _Lookups:
     """The objects the cells of a row name, each catalogue read once, if a cell names one (#5663).
 
     ``labelled`` the categories, roles and subprojects by the key of their label, for the columns
     of names the row gives; ``coded`` the subprojects by the code a cell gives; ``reference`` the
     roles and categories by their code, for a cell of « Rôle ou catégorie » (``Reference``). Read
-    once for the whole block: what a row reads is kept in ``CellsPasted.cache``, which the rows
-    after it find, at the preview and at the confirmation alike.
+    once for the whole block: what a row reads is kept in ``CellsPasted.cache`` (``_BlockReads``),
+    which the rows after it find, at the preview and at the confirmation alike.
     """
 
     def __init__(self, pasted: CellsPasted, current: EstimateLine | None) -> None:
-        session, project_id, cache = pasted.session, pasted.project_id, pasted.cache
+        session, project_id = pasted.session, pasted.project_id
+        reads = _block_reads(pasted.cache)
         given = {column for column, _ in pasted.cells}
         self.labelled = {
-            column: _catalogue(cache, column, (session, project_id))
+            column: _catalogue(reads, column, (session, project_id))
             for column in _CATALOGUES
             if column in given
         }
         texts = {text.strip() for column, text in pasted.cells if column == "subproject"}
-        self.coded: dict[str, UUID] = cache.setdefault("coded", {})
-        asked: set[str] = cache.setdefault("asked", set())
-        if texts - asked:
-            self.coded.update(subprojects_coded(session, project_id, texts - asked))
-            asked |= texts
+        self.coded = reads.coded
+        if texts - reads.asked:
+            self.coded.update(subprojects_coded(session, project_id, texts - reads.asked))
+            reads.asked |= texts
         self.reference: Reference | None = None
         if ROLE_OR_CATEGORY in given:
-            if "reference" not in cache:
-                cache["reference"] = reference_of(session, project_id)
-            self.reference = cache["reference"]
+            if reads.reference is None:
+                reads.reference = reference_of(session, project_id)
+            self.reference = reads.reference
         self.labour = None if current is None else current.resource_role_id is not None
 
 
 def _catalogue(
-    cache: dict[str, Any], column: str, held: tuple[Session, UUID]
+    reads: _BlockReads, column: str, held: tuple[Session, UUID]
 ) -> dict[str, list[UUID]]:
     """Give a catalogue by the key of its labels, read the first time a row of the block asks."""
-    if column not in cache:
-        cache[column] = _by_key(_CATALOGUES[column](*held))
-    return cache[column]
+    if column not in reads.catalogues:
+        reads.catalogues[column] = _by_key(_CATALOGUES[column](*held))
+    return reads.catalogues[column]
 
 
 def _by_key(labelled: list[tuple[str, UUID]]) -> dict[str, list[UUID]]:

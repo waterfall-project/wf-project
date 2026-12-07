@@ -507,19 +507,7 @@ from waterfall.core.planning.interface.open_lines import (
 
 # ``paste`` (US-1380/L1; US-1450/L2): the paste of a block of cells.
 from waterfall.core.planning.interface.paste import (
-    PasteApplied as PasteApplied,
-)
-from waterfall.core.planning.interface.paste import (
     PasteBlock as PasteBlock,
-)
-from waterfall.core.planning.interface.paste import (
-    PasteConfirmation as PasteConfirmation,
-)
-from waterfall.core.planning.interface.paste import (
-    PastePlanned as PastePlanned,
-)
-from waterfall.core.planning.interface.paste import (
-    PasteRefusal as PasteRefusal,
 )
 from waterfall.core.planning.interface.paste import (
     apply_paste as apply_paste,
@@ -528,8 +516,8 @@ from waterfall.core.planning.interface.paste import (
     preview_paste as preview_paste,
 )
 
-# ``paste_shown`` (US-3950/L1; US-3970/L1): what the grid of a paste shows, what its plan tells of
-# the columns.
+# ``paste_shown`` (US-3950/L1; US-3970/L1; US-3990/L1): what the grid of a paste shows, what its
+# plan tells of the columns, writes and refuses, its confirmation and what it wrote.
 from waterfall.core.planning.interface.paste_shown import (
     LINE_COMPUTED as LINE_COMPUTED,
 )
@@ -540,7 +528,19 @@ from waterfall.core.planning.interface.paste_shown import (
     MatchedColumn as MatchedColumn,
 )
 from waterfall.core.planning.interface.paste_shown import (
+    PasteApplied as PasteApplied,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PasteConfirmation as PasteConfirmation,
+)
+from waterfall.core.planning.interface.paste_shown import (
     PasteMatching as PasteMatching,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PastePlanned as PastePlanned,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PasteRefusal as PasteRefusal,
 )
 from waterfall.core.planning.interface.paste_shown import (
     PasteShown as PasteShown,

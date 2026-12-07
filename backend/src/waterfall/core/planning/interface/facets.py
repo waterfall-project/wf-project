@@ -31,6 +31,8 @@ physical progress of a summary weighs (EP-10, "L'avancement physique"). US-2400/
 write that prices lines again the refusal at the fields that carry its change (``refused_at``,
 #3401). US-2620/L1 added the nodes of the kind a graft copied from a structure into another, which
 US-3100/L3 withdrew with the graft: the occurrence of a risk is a merge (EP-30, "La survenance").
+US-3990/L1 adds the nodes of the kind a paste copies from a grid of the project, judged then
+written under the tasks that bear their copies (``duplicate``; EP-31, decision 8).
 """
 
 from contextlib import contextmanager
@@ -194,8 +196,9 @@ class CellsPasted:
     ``earlier`` is, node by node, what the entry judged of the rows of the same block accepted
     before this one under the same task: the node, written or created, and the entry its hook
     gave (``CellsJudged.entry``), opaque to the planning. ``cache`` is the same dictionary for every
-    row of a block, at its preview and at its confirmation: the hook keeps in it what it reads once
-    for the whole block, the catalogues its cells name, and the planning never reads it.
+    row of a block, at its preview and at its confirmation: the hook keeps in it, under a key of its
+    own, what it reads once for the whole block, the catalogues its cells name; the planning never
+    reads it.
     """
 
     session: Session
@@ -205,7 +208,7 @@ class CellsPasted:
     cells: tuple[tuple[str, str], ...]
     language: str
     earlier: tuple[tuple[UUID, object], ...] = ()
-    cache: dict[str, Any] = field(default_factory=dict[str, Any], compare=False)
+    cache: dict[str, object] = field(default_factory=dict[str, object], compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,12 +311,17 @@ class FacetHooks:
     (``listNodes``, ``compareRevisions``): their figures and their facets, which ``totals`` and
     ``read`` give a write from its objects (US-2220). ``tally`` gives, by task, what its nodes of
     the kind count (``Tally``), read in one statement grouped by task from the nodes of the
-    structure the planning names — a subquery of their ``node_id`` and the ``task_id`` bearing them
-    —, for a reading of the
-    tasks alone, which reads none of these nodes (US-2280). ``provisions`` gives, of the nodes the
-    planning names as ``tally`` does, those that are lines of provision, whatever their amount
-    (WF-IND-0060, US-1680): what the planning asks of a line, never judging it by the risk it came
-    from (EP-08, "Ce qui reconnaît une ligne de provision").
+    structure the planning names — a subquery of their ``node_id`` and the ``task_id`` bearing
+    them —, for a reading of the tasks alone, which reads none of these nodes (US-2280).
+    ``provisions`` gives, of the nodes the planning names as ``tally`` does, those that are lines of
+    provision, whatever their amount (WF-IND-0060, US-1680): what the planning asks of a line, never
+    judging it by the risk it came from (EP-08, "Ce qui reconnaît une ligne de provision").
+    ``duplicate`` copies nodes of the kind a paste copies from a grid of the project (US-3990):
+    given, by node copied, in the order of the copy, the node of its copy and the task that will
+    bear it, it judges each as the creation of a node of the kind under that task, every refusal of
+    a node at once, on what the nodes accepted before it under the same task leave, and gives them
+    by node, none for a node accepted; given the act, it writes the facets of the copies — those it
+    accepted, their nodes written already — and refuses what it no longer accepts (422).
     ``inert`` names, as ``FacetRead.editable_fields`` does, the fields of a node of the kind that
     neither the calendars the kind names (``calendars``) nor any amount of the kind (``reinflate``,
     ``totals``) read: a write that sends none but these can move no date nor change an amount, and
@@ -341,6 +349,10 @@ class FacetHooks:
     columns: Callable[[Session, UUID, Collection[UUID]], FacetColumns]
     tally: Callable[[Session, UUID, Subquery], Mapping[UUID, Tally]]
     provisions: Callable[[Session, UUID, Subquery], frozenset[UUID]]
+    duplicate: Callable[
+        [Session, UUID, Mapping[UUID, tuple[UUID, BearingTask]], Act | None],
+        Mapping[UUID, tuple[CellRefusal, ...]],
+    ]
     inert: tuple[str, ...]
 
 
