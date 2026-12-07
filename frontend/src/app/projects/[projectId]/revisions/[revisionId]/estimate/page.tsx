@@ -344,34 +344,34 @@ export default async function EstimatePage({
             gated={screen.gated}
             revision={revision}
           >
-          <GridCard fill>
-            <EstimateGrid
-              key={screen.structure.structure_id}
-              nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
-              structure={screen.structure}
-              structureVersion={screen.structureVersion}
-              filters={screen.filters}
-              reference={reference}
-              editable={editable}
-              tasksEditable={
-                screen.commands.has("edit_planning") || screen.gated.has("edit_planning")
-              }
-              query={screen.query}
-              preferences={screen.preferences}
-              differential={screen.differential}
-              comparing={screen.base?.chosen !== undefined}
-              origins={originNames(screen.origin)}
-              treeFilters={
-                <TreeFilters
-                  breakdown={screen.breakdown}
-                  difference={screen.difference}
-                  differential={screen.differential}
-                  origin={screen.origin}
-                />
-              }
-              inflation={inflationOf(screen.reading)}
-            />
-          </GridCard>
+            <GridCard fill>
+              <EstimateGrid
+                key={screen.structure.structure_id}
+                nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
+                structure={screen.structure}
+                structureVersion={screen.structureVersion}
+                filters={screen.filters}
+                reference={reference}
+                editable={editable}
+                tasksEditable={
+                  screen.commands.has("edit_planning") || screen.gated.has("edit_planning")
+                }
+                query={screen.query}
+                preferences={screen.preferences}
+                differential={screen.differential}
+                comparing={screen.base?.chosen !== undefined}
+                origins={originNames(screen.origin)}
+                treeFilters={
+                  <TreeFilters
+                    breakdown={screen.breakdown}
+                    difference={screen.difference}
+                    differential={screen.differential}
+                    origin={screen.origin}
+                  />
+                }
+                inflation={inflationOf(screen.reading)}
+              />
+            </GridCard>
           </OwnEstimateScope>
         </Screen>
       </CardsReading>
