@@ -252,8 +252,12 @@ from waterfall.core.planning.interface.paste_shown import (
     REMAINING_GRID as REMAINING_GRID,
 )
 
-# ``progress`` (US-4010/L1): the rule of the phase of an entry of the remaining to commit, shared by
-# ``setLineRemaining`` and the paste in its grid, offered with the interface.
+# ``progress`` (US-4010/L1): the rules of the phase of an entry of the remaining to commit and of
+# the completion of a task by it, shared by ``setLineRemaining`` and the paste in its grid, offered
+# with the interface.
+from waterfall.core.planning.interface.progress import (
+    completes_at_nought as completes_at_nought,
+)
 from waterfall.core.planning.interface.progress import (
     remaining_phase as remaining_phase,
 )
@@ -410,6 +414,7 @@ __all__ = [
     "apply_cell",
     "calendar_of",
     "calendars_of",
+    "completes_at_nought",
     "computed_value_dependencies",
     "constants_of",
     "create_node",
