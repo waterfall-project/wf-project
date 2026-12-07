@@ -46,6 +46,7 @@ from witness_support import PRJ_001, READ_AT, example, read
 
 from waterfall.core.indicators import interface as indicators_interface
 from waterfall.core.indicators.tables import RevisionIndicator
+from waterfall.core.revisions import interface as revisions_interface
 from waterfall.witness import loader, revisions
 
 if TYPE_CHECKING:
@@ -499,6 +500,50 @@ def test_the_cost_curve_of_a_subproject_is_the_example_but_for_the_step(
     assert series_of(body, "project_manager_projection") == series_of(
         expected, "project_manager_projection"
     )
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+@pytest.mark.story("US-4080")
+def test_the_references_of_the_witness_are_the_offer_100_then_the_101_from_its_merge(
+    witness: Database,
+) -> None:
+    # « au passage d'une référence à la suivante, la courbe saute de la différence des deux cumulés
+    # à la date de l'avenant » (#4814) : the journal the loader writes holds the designation of the
+    # offer 100, on 15 January, and that of the 101 its merge marks, on 1 February 2026 at 9:00;
+    # the history counts both, the 101 from its marking.
+    with witness.transaction() as session:
+        history = revisions_interface.reference_history(session, PRJ_001)
+    assert [revision_id for revision_id, _ in history] == [REVISION_100, REVISION_101]
+    assert zulu(history[-1][1]) == MARKED_AT
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+@pytest.mark.story("US-4080")
+@pytest.mark.usefixtures("the_day")
+@pytest.mark.xfail(
+    reason=(
+        "#4814: both references plan nothing before March 2026, so the gap of their cumulated at "
+        "the amendment is nought and the service draws no step; the examples draw the change of "
+        "the budget, 2 830,95, at the day of the merge"
+    )
+)
+@pytest.mark.parametrize(
+    ("name", "query"),
+    [
+        ("cost_curve", ""),
+        ("cost_curve_payment_delays", "?payment_delays=true"),
+        ("cost_curve_subproject", f"?scope={COMMAND_POST}"),
+    ],
+)
+def test_the_cost_curve_of_the_witness_bears_the_step_of_the_amendment_1_of_the_examples(
+    api: ContractClient, witness: Database, realm: TestRealm, name: str, query: str
+) -> None:
+    # « Après contractualisation d'un avenant qui porte le budget de 1 000 à 1 200, la courbe du
+    # budget présente, au point du mois de l'avenant, une marche égale à l'écart des deux cumulés
+    # à cette date » : the offer 100, the reference in force from In progress, 15 January, to the
+    # merge of the amendment 1, 1 February 2026, gives way to the 101 (#4814).
+    body = read(api, witness, realm, f"{INDICATORS}/cost-curve{query}")
+    assert body["steps"] == example(name)["steps"]
 
 
 @QUA
