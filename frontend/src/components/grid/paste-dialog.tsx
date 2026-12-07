@@ -224,12 +224,12 @@ function Report({
       <Columns plan={plan} shown={shown} />
       {inserting ? null : <p>{t("accepted", { count: plan.accepted })}</p>}
       {plan.created > 0 ? <p>{t(created, { count: plan.created })}</p> : null}
-      {/* Inserting, the dates of an automatic task are ignored: scheduling sets them (#5754). */}
       {/* Rows copied from a grid leave behind the links and the provision lines the copy drops. */}
       {plan.dropped.links > 0 ? <p>{t("droppedLinks", { count: plan.dropped.links })}</p> : null}
       {plan.dropped.provision_lines > 0 ? (
         <p>{t("droppedProvision", { count: plan.dropped.provision_lines })}</p>
       ) : null}
+      {/* Inserting, the dates of an automatic task are ignored: scheduling sets them (#5754). */}
       {plan.ignored_dates > 0 ? <p>{t("ignoredDates", { count: plan.ignored_dates })}</p> : null}
       {refused ? (
         <>

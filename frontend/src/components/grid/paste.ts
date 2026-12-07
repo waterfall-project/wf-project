@@ -117,6 +117,14 @@ export interface PasteTarget {
   readonly column: ColumnName;
 }
 
+/** Whether rows were copied from a grid of the project this grid shows. */
+export function fromProject(
+  copied: CopiedSource | undefined,
+  project: string | undefined,
+): copied is CopiedSource {
+  return copied !== undefined && copied.project === project;
+}
+
 /**
  * The mode a paste opens on. A block of cells that comes from a spreadsheet opens on replacing, as
  * MS Project does; rows copied from a grid of the project open on inserting (US-3990). The user
@@ -391,10 +399,6 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   // The cell the block was pasted on, which has the focus back once the report closes.
   const origin = useRef<HTMLElement>(undefined);
   const { paste } = config;
-  /** Whether rows were copied from a grid of the project this grid shows. */
-  const sameProject = (copied: CopiedSource | undefined) =>
-    copied !== undefined && copied.project === config.copied?.project_id;
-
   /** Forget what was told, before a paste is asked or the report closed. */
   const forget = () => {
     setOutcome(undefined);
@@ -411,7 +415,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const { row, at, column, named, block, copied } = from;
     // Rows copied from a grid of this project are copied by the service; those of another project
     // are a block of a spreadsheet, and the preview says so.
-    const own = copied !== undefined && copied.project === config.copied?.project_id;
+    const own = fromProject(copied, config.copied?.project_id);
     const source = own ? copied.source : undefined;
     const foreign = copied !== undefined && !own;
     current.current += 1;
@@ -467,7 +471,11 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const block = readBlock(text);
     const copied = readSource(event.clipboardData?.getData("text/html") ?? "");
     origin.current = focused instanceof HTMLElement ? focused : undefined;
-    ask(paste, { ...landed, block, copied }, openingMode(sameProject(copied)));
+    ask(
+      paste,
+      { ...landed, block, copied },
+      openingMode(fromProject(copied, config.copied?.project_id)),
+    );
   };
 
   /** « Coller en insérant » and « Coller en remplaçant »: the clipboard read, the mode named. */

@@ -6,6 +6,7 @@ import { WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { PHASE, seedEstimate, TASK } from "./estimate-seed";
 import { seedPlanning } from "./planning-seed";
 import { rowAt } from "./scroll";
 import { API } from "./service/realm";
@@ -17,10 +18,10 @@ const SERVICE_ONLY = "the service keeps what is written, which the fake back doe
 
 interface Item {
   node_id: string;
-  task?: {
-    label: string;
-    predecessors?: { predecessor_node_id: string }[];
-  } | null;
+  kind?: string;
+  parent_id?: string | null;
+  predecessors?: { predecessor_node_id: string }[];
+  task?: { label: string } | null;
 }
 
 test("two linked tasks copied then pasted in inserting give two new tasks linked to each other, under the active row @shared [WF-IHM-0180-A] [US-3990]", async ({
@@ -102,10 +103,64 @@ test("two linked tasks copied then pasted in inserting give two new tasks linked
   expect(copiedFirst?.node_id).not.toBe(first);
   expect(copiedSecond?.node_id).not.toBe(second);
   // Linked to each other, not to the tasks they were copied from.
-  expect(copiedSecond?.task?.predecessors?.map((link) => link.predecessor_node_id)).toEqual([
+  expect(copiedSecond?.predecessors?.map((link) => link.predecessor_node_id)).toEqual([
     copiedFirst?.node_id,
   ]);
-  expect(
-    named("Gabarit aval")[0]?.task?.predecessors?.map((link) => link.predecessor_node_id),
-  ).toEqual([first]);
+  expect(named("Gabarit aval")[0]?.predecessors?.map((link) => link.predecessor_node_id)).toEqual([
+    first,
+  ]);
+});
+
+test("a task copied with a subordinate and two lines, pasted in inserting, gives a new task that carries a subordinate and two lines @shared [WF-IHM-0180-A] [US-3990]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const seeded = await seedEstimate(page, browser, request, manager, "Collage du sous-arbre", {
+    lines: ["1000.00", "2000.00"],
+  });
+  const base = `${API}/projects/${seeded.ids.project}/revisions/${seeded.ids.revision}/structures/${seeded.ids.structure}`;
+  const read = async (): Promise<Item[]> => {
+    const answer = await request.get(`${base}/nodes`, { headers: seeded.headers });
+    expect(answer.status(), "GET nodes").toBe(200);
+    return ((await answer.json()) as { items: Item[] }).items;
+  };
+  const label = (item: Item) => item.task?.label;
+
+  // The phase (a task) holds one subordinate, which holds two lines of the estimate.
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  await expect(
+    grid.getByRole("gridcell", { name: "2 — poignée de la ligne", exact: true }),
+  ).toBeVisible({ timeout: WORKING });
+  await grid.getByRole("gridcell", { name: "1 — poignée de la ligne", exact: true }).click();
+  const cell = rowAt(grid, 1).getByRole("gridcell").nth(at.label);
+  await cell.click();
+  await expect(cell).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+C");
+  await page.keyboard.press("ControlOrMeta+V");
+  const dialog = page.getByRole("dialog", { name: "Coller depuis un tableur" });
+  await expect(dialog).toBeVisible({ timeout: WORKING });
+  await expect(dialog.getByRole("radio", { name: /Insérer des lignes nouvelles/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "Appliquer le collage" }).click();
+  await expect(dialog).toHaveCount(0, { timeout: WORKING });
+
+  // Read again from the service: the new task carries a subordinate and two lines of its own.
+  const after = await read();
+  const phases = after.filter((item) => label(item) === PHASE);
+  expect(phases).toHaveLength(2);
+  const copy = phases.find((item) => item.node_id !== seeded.nodes.phase);
+  const subordinates = after.filter((item) => item.parent_id === copy?.node_id);
+  expect(subordinates.map(label)).toEqual([TASK]);
+  const [subordinate] = subordinates;
+  expect(subordinate?.node_id).not.toBe(seeded.nodes.task);
+  const lines = after.filter((item) => item.parent_id === subordinate?.node_id);
+  expect(lines).toHaveLength(2);
+  expect(lines.every((item) => item.kind === "estimate_line")).toBe(true);
+  expect(lines.map((item) => item.node_id)).not.toContain(seeded.nodes.line);
 });
