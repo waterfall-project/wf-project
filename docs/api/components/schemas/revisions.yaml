@@ -2685,7 +2685,14 @@ PastePreview:
     named (`PastePlan.rejected`), unless it is empty, which writes nothing: a value computed for its
     row — the dates of a task scheduled automatically, the mode, the duration and the dates of a
     summary — with `COMPUTED_VALUE`; a field that its kind refuses or a column that no write
-    carries, like the `previous_*` columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s); the
+    carries, like the `previous_*` columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s) —
+    under `grid` at `remaining`, those columns and those of the budget are computed, set aside and
+    named (`PasteColumn`, `ignored` at `computed`) and refuse no row, and a row is re-estimated by
+    the rules of `setLineRemaining`: its quantities alone, `FIELD_NOT_ACCEPTED` for another
+    column, a cell that says what the line holds skipped, `line_not_provision` and
+    `project_in_progress` for each cell, and, for a row that would complete its task, the
+    remaining pasted to nought on its last open line, `COMPLETION_DATE_REQUIRED` for each cell
+    (US-4010) —; the
     subproject of a line that cannot leave it, with `SUBPROJECT_HAS_ACTUAL_COSTS`
     (`PasteRejection`); any column of a line of the main structure whose task is completed, which
     accepts none, with `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
@@ -2744,7 +2751,11 @@ PastePreview:
       description: >-
         The grid that pastes: the kinds it shows, the export whose headers are recognised, and
         what the columns of the quantities of a line are worth — the estimate in `estimate`, the
-        re-estimated remaining in `remaining`, which the same `NodeColumn` name.
+        re-estimated remaining in `remaining`, which the same `NodeColumn` name. Under `remaining`,
+        the block asks for `remaining.write`, its `previous_*` columns and those of the budget are
+        set aside as computed (`ignored` at `computed`) and not refused with `FIELD_NOT_ACCEPTED`,
+        and a row that would complete its task is refused with `COMPLETION_DATE_REQUIRED`
+        (US-4010).
     language:
       allOf: [{ $ref: ../common.yaml#/Language }]
       description: >-

@@ -2815,7 +2815,8 @@
       otherwise with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it, before
       any line is judged; no plan is kept (#2775). The columns of a task's execution —
       `physical_progress`, `started_on`, `completed_on`, which `setTaskProgress` writes under
-      `remaining.write` — are set aside by a paste (#2805, #5755): a block never asks for it.
+      `remaining.write` — are set aside by a paste (#2805, #5755): a block never asks for it, but
+      under `grid` at `remaining`, below.
       A node of `target_rows` that the structure does not carry is refused with 404 `NOT_FOUND`.
       A cell is read in the language of the request, as the same text typed is: a duration
       pasted without a unit is read in days, not in the unit of the task, the suffixes being
@@ -2876,6 +2877,23 @@
       their lines and their internal links, what the copy leaves behind counted
       (`PastePlan.dropped`), a row of a kind the grid does not show refused with
       `PASTE_KIND_NOT_SHOWN` (WF-IHM-0180).
+      Under `grid` at `remaining` (US-4010), a block asks for `remaining.write`, as the entry
+      of that grid does, at the preview as at the confirmation: refused whole otherwise with
+      403 `PERMISSION_MISSING`, `params.missing_permission` naming `remaining.write`, before any
+      line is judged. The columns of the budget and the `previous_*` columns, computed, are set
+      aside and named (`PasteColumn`, `ignored` at `computed`), not refused with
+      `FIELD_NOT_ACCEPTED`. A line pasted there is re-estimated by the rules of
+      `setLineRemaining`, cell by cell: its quantities alone are accepted, any other column
+      being refused with `FIELD_NOT_ACCEPTED`, a cell that says what the line already holds
+      skipped, and a provision line refused with
+      `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `line_not_provision`, or a
+      project that is not in progress with `project_in_progress`, each refused for every one of
+      its cells; « Jours restants » and « Débours restant » of the export « Reste à engager »
+      are read as days, by the hours of a day, and as an amount. A row that would complete its
+      task, the remaining pasted to nought on its last open line, is refused for every one of
+      its cells with `COMPLETION_DATE_REQUIRED`, `params.task_node_id` naming the task, as
+      `setLineRemaining` refuses that entry without a date, and is not written: a paste
+      completes no task (US-4010).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -2995,6 +3013,12 @@
       written (`nodes`), at their first version, and no other field says them. The paste is one
       entry of the history (`UndoneKind.paste`): its undo deletes the nodes it created and its
       redo creates them again (`undoLastChange`, `redoLastUndo`; #2559).
+      Under `grid` at `remaining` (US-4010), a plan asks for `remaining.write` again, as its
+      preview did (`previewPaste`): refused whole otherwise with 403 `PERMISSION_MISSING`,
+      `params.missing_permission` naming it; nothing is written. Its lines are judged again by
+      the rules of `setLineRemaining`, a row that would complete its task being refused for
+      every one of its cells with `COMPLETION_DATE_REQUIRED`, as at the preview, and repeated
+      in `PasteApplied.rejected`.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId

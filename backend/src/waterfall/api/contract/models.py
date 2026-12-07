@@ -5348,7 +5348,7 @@ class PastePreview(ContractModel):
     grid: Annotated[
         PasteGrid,
         Field(
-            description="The grid that pastes: the kinds it shows, the export whose headers are recognised, and what the columns of the quantities of a line are worth — the estimate in `estimate`, the re-estimated remaining in `remaining`, which the same `NodeColumn` name."
+            description="The grid that pastes: the kinds it shows, the export whose headers are recognised, and what the columns of the quantities of a line are worth — the estimate in `estimate`, the re-estimated remaining in `remaining`, which the same `NodeColumn` name. Under `remaining`, the block asks for `remaining.write`, its `previous_*` columns and those of the budget are set aside as computed (`ignored` at `computed`) and not refused with `FIELD_NOT_ACCEPTED`, and a row that would complete its task is refused with `COMPLETION_DATE_REQUIRED` (US-4010)."
         ),
     ]
     language: Annotated[
