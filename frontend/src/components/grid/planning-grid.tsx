@@ -444,10 +444,10 @@ export function PlanningGrid({
       // judges it, the grid judges nothing; the plan confirmed carries the version of the
       // structure.
       paste: {
-        preview: (node, column, block, pasted, mode) =>
+        preview: (node, column, block, pasted, mode, source) =>
           previewPaste(
             structure,
-            pasteRequest("planning", locale, mode, { node, column }, block, pasted),
+            pasteRequest("planning", locale, mode, { node, column }, block, pasted, source),
           ),
         apply: async (plan) => {
           // A block has no node of its own: the counter of the structure, read again when the own

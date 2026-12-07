@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 
 import { type GridConfig } from "./columns";
-import { pasteShown, readBlock, widest } from "./paste";
+import { type CopiedSource } from "./copy";
+import { fromProject, pasteShown, readBlock, widest } from "./paste";
 
 describe("the block a spreadsheet copies", () => {
   it("is read as rows of cells, separated by tabs and line ends, the last one closing it", () => {
@@ -92,5 +93,22 @@ describe("what the grid tells the server a block is pasted on", () => {
   it("says whether the reading is partial [US-3950]", () => {
     expect(pasteShown(grid(rows, true), 0, 1).partial).toBe(true);
     expect(pasteShown(grid(rows), 0, 1).partial).toBe(false);
+  });
+});
+
+describe("the source of rows copied from a grid", () => {
+  const copied: CopiedSource = {
+    project: "p1",
+    source: { revision_id: "r", structure_id: "s", node_ids: ["n"] },
+  };
+
+  it("is the project's own only when the grid names a project and it is the same [WF-IHM-0180-A] [US-3990]", () => {
+    expect(fromProject(copied, "p1")).toBe(true);
+    expect(fromProject(copied, "p2")).toBe(false);
+    expect(fromProject(undefined, "p1")).toBe(false);
+  });
+
+  it("is not the project's own when the grid has no project to copy within, so it is foreign [WF-IHM-0180-A] [US-3990]", () => {
+    expect(fromProject(copied, undefined)).toBe(false);
   });
 });

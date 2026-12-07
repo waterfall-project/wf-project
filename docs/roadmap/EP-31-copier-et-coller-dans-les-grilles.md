@@ -650,7 +650,7 @@ lignes. La grille du reste à engager (US-4010).
 
 ## US-3990 — Des lignes copiées d'une grille se collent entières en insérant : tâches, subordonnées, lignes de devis et liaisons
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5572

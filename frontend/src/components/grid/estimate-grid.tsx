@@ -175,10 +175,10 @@ function structurePaste(
   guard: EntryGuard,
 ): EstimateWrites["paste"] {
   return {
-    preview: (node, column, block, shown, mode) =>
+    preview: (node, column, block, shown, mode, source) =>
       previewPaste(
         structure,
-        pasteRequest("estimate", language, mode, { node, column }, block, shown),
+        pasteRequest("estimate", language, mode, { node, column }, block, shown, source),
       ),
     apply: async (plan) => {
       // A block has no node of its own: the service places it, and judges it by the counter of the
