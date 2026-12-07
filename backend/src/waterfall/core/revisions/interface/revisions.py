@@ -274,6 +274,18 @@ def register_copy(copier: Callable[[RevisionCopy], None]) -> Callable[[], None]:
 register_copy(copy_structures)
 
 
+# What acts once every table is copied, in the order of registration: the redating of the copy,
+# which prices the structures again in the revision opened (EP-06; ``redate_copy``). After the
+# copies, the evaluations of the risks among them: an own estimate replayed follows its gap into the
+# severity and the provision of its risk, in a revision of another year as a pricing does (US-4060).
+_COPY_ENDS: Registry[Callable[[RevisionCopy], None]] = Registry("revisions.copy_end")
+
+
+def register_copy_end(end: Callable[[RevisionCopy], None]) -> Callable[[], None]:
+    """Add what acts once every table of a revision opened is copied; give its withdrawal."""
+    return _COPY_ENDS.register(end)
+
+
 # The key of the advisory lock of the transaction under which the function of the database creates
 # the partitions of a project (migration ``0026``), distinct from the other keys of the service.
 PARTITIONS_LOCK = 4_100_010
@@ -652,8 +664,10 @@ def copy_revision(
 
     The structures here, but the merged ones, each under an identifier of its own and the lineage
     of the one it copies (#1759); the copies bear the stamp of the creation of ``target``, which is
-    written already. Each epic adds its tables by ``register_copy``; ``apply_rate_update`` tells the
-    copy of the rates whether the update is accepted (EP-07). Once every table is copied, each
+    written already. Each epic adds its tables by ``register_copy``, then what acts on the copy
+    whole by ``register_copy_end`` — the redating of the copy, once the evaluations of the risks are
+    taken up (US-4060) —; ``apply_rate_update`` tells the copy of the rates whether the update is
+    accepted (EP-07). Once every table is copied, each
     differential taken up is given the state it had, up to date or out of date (US-3050), and so is
     each own estimate, with what it abandons (EP-30). ``imposed`` the identifiers the witness
     imposes on the copies, none for the service.
@@ -673,6 +687,8 @@ def copy_revision(
     )
     for copier in _COPIES.entries():
         copier(copy)
+    for end in _COPY_ENDS.entries():
+        end(copy)
     copy_abandonments(copy)
     keep_differential_states(copy)
 
