@@ -276,6 +276,21 @@ lot nouveau :
 - #5870 — la docstring d'`update_cost_structure` ne dit pas le refus d'US-4050 : US-4140, aucun
   autre lot restant ne touchant `structures.py`.
 
+Quatre constats des revues d'US-4050 et d'US-4100/L2, tranchés par l'auteur le 2026-12-07 (un lot
+ajouté, US-4050b #5879, sonnet) :
+
+- #5849 — `create_provision` écrit l'année de consommation d'une provision sans le refus
+  d'US-4050 : un risque provisionné sur une tâche datée hors de 2000-2100 répondrait 500 (lu au
+  code, non reproduit). US-4050b : le test d'abord, puis le refus, 422 nommant la tâche ;
+  `createRisk` le dit au contrat ;
+- #5852 — l'ordre des refus d'une écriture du référentiel (le montant qui déborde, puis
+  l'horizon, puis l'année) est écrit au contrat et sans test : deux tests, US-4050b ;
+- #5839 — la description de `lock_version` ne dit pas qu'un recalcul serveur avance le compteur
+  de la structure : la règle est tranchée (il l'avance, et d'aucun nœud), la phrase reportée à
+  EP-38 ;
+- #5859 — `entry.spec.ts:141` (EP-34) laisse la ligne suivante hors du viewport, vu une fois
+  dans la file : suivi, sans lot.
+
 ## Conception
 
 Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
@@ -572,7 +587,10 @@ frappe sur une année au lieu de lire une erreur inattendue (#3976, #4439).
   les écritures du référentiel nomment le projet par son libellé et son code, sans identifiant ni
   tâche (WF-ADM-0110) ; aucune ne répond 500 (#5762, décision de l'auteur du 2026-12-06) ;
 - propre à l'US : une structure sans ligne datée hors de 2000-2100 reste admise (décision de
-  l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus.
+  l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus ;
+- propre à l'US : la provision d'un risque créée sur une tâche datée hors de 2000-2100 est refusée
+  de même, 422, la tâche nommée ; l'ordre des refus d'une écriture du référentiel — le montant
+  qui déborde, l'horizon, puis l'année — est tenu par deux tests (#5849, #5852, US-4050b).
 
 **Notes de réalisation.** `priced` (`core/estimate/costing.py`) rend aujourd'hui l'année de la plus
 grande part ; la contrainte `consumption_year_bound` (`tables.py`, 2000-2100) laisse remonter une
