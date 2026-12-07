@@ -308,6 +308,12 @@ Relevé du pilote du 2026-12-07 au soir, tranché par l'auteur le même jour (au
 - #5886 — un test importe `refer_after_merge` hors de l'interface de `core/revisions` : l'import
   reste, exporter la fonction élargirait l'interface pour un test. Sans suite.
 
+Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté « au
+prochain lot qui touche `api/wire.py` », sans EPIC receveur :
+
+- #5527 — back : `money_of` formate un zéro négatif « -0.00 » ; il le normalise avant le
+  formatage, avec un test. US-4140 #5729.
+
 ## Conception
 
 Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
