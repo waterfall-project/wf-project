@@ -858,3 +858,33 @@ def test_a_task_brought_back_is_written_before_the_line_that_goes_under_it(
     assert nodes[line]["parent_id"] == str(project.tasks[STUDY])
     roots = [each["node_id"] for each in project.tree.items() if each["parent_id"] is None]
     assert roots[:2] == [str(project.tasks[STUDY]), str(project.tasks[MAKING])]
+
+
+# --- The year of consumption of a provision line brought back (US-4050) --------------------------
+
+
+@pytest.mark.story("US-4050")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_the_undoing_of_a_deletion_onto_a_task_redated_in_2101_is_refused_naming_the_task(
+    risks: Risks, project: Costed, stage: Scene, who: Person
+) -> None:
+    # #5849: the line a deletion undone creates again is a line like any other, dated by its task;
+    # the task, bearing none since the deletion, was redated in 2101 by a write the history of the
+    # user does not hold: the undoing is refused 422 `VALIDATION_FAILED`, `params.tasks` naming it,
+    # and nothing is brought back.
+    risk = risks.declared_costed()
+    held = risks.risk(risk)
+    task_id = held["provision_task"]["node_id"]
+    removed = risks.remove(held, who)
+    assert removed.status_code == 204, removed.text
+    with stage.owner.begin() as connection:
+        connection.execute(
+            update(Task)
+            .where(Task.node_id == UUID(task_id))
+            .values(start_date=date(2101, 1, 4), finish_date=date(2101, 1, 5))
+        )
+    refused = turned(risks, who, "undo")
+    label = project.tree.node(task_id)["task"]["label"]
+    named = {"tasks": [{"project_id": str(project.project_id), "node_id": task_id, "label": label}]}
+    assert refusal(refused) == (422, "VALIDATION_FAILED", named)
+    assert risks.read(risk).status_code == 404

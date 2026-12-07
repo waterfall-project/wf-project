@@ -265,6 +265,32 @@ Relevé du pilote du 2026-12-06, tranché par l'auteur le même jour :
   cellule montre après le refus ; l'en-tête de `project-form.tsx` reçoit sa ligne. Aucun
   comportement ne change, aucune US ne passe `fini` par lui.
 
+Relevé à la reprise de `main` du 2026-12-07 (EP-30 livré), tranché par l'auteur le même jour, sans
+lot nouveau :
+
+- #5869 — aucun test ne porte le refus de l'année de consommation (US-4050) sur le devis propre
+  d'un risque mis à jour avant marquage (EP-30) : US-4120 #5724, qui reprend le marquage ;
+- #5872 — le registre des risques lit deux fois les structures propres du projet, depuis EP-30 :
+  lues une fois par US-4140 #5729. La borne du nombre d'instructions du registre est un décompte
+  exact, sans marge : une marge laisse passer sans bruit une lecture en trop ;
+- #5870 — la docstring d'`update_cost_structure` ne dit pas le refus d'US-4050 : US-4140, aucun
+  autre lot restant ne touchant `structures.py`.
+
+Quatre constats des revues d'US-4050 et d'US-4100/L2, tranchés par l'auteur le 2026-12-07 (un lot
+ajouté, US-4050b #5879, sonnet) :
+
+- #5849 — `create_provision` écrit l'année de consommation d'une provision sans le refus
+  d'US-4050 : un risque provisionné sur une tâche datée hors de 2000-2100 répondrait 500 (lu au
+  code, non reproduit). US-4050b : le test d'abord, puis le refus, 422 nommant la tâche ;
+  `createRisk` le dit au contrat ;
+- #5852 — l'ordre des refus d'une écriture du référentiel (le montant qui déborde, puis
+  l'horizon, puis l'année) est écrit au contrat et sans test : deux tests, US-4050b ;
+- #5839 — la description de `lock_version` ne dit pas qu'un recalcul serveur avance le compteur
+  de la structure : la règle est tranchée (il l'avance, et d'aucun nœud), la phrase reportée à
+  EP-38 ;
+- #5859 — `entry.spec.ts:141` (EP-34) laisse la ligne suivante hors du viewport, vu une fois
+  dans la file : suivi, sans lot.
+
 ## Conception
 
 Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
@@ -561,7 +587,10 @@ frappe sur une année au lieu de lire une erreur inattendue (#3976, #4439).
   les écritures du référentiel nomment le projet par son libellé et son code, sans identifiant ni
   tâche (WF-ADM-0110) ; aucune ne répond 500 (#5762, décision de l'auteur du 2026-12-06) ;
 - propre à l'US : une structure sans ligne datée hors de 2000-2100 reste admise (décision de
-  l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus.
+  l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus ;
+- propre à l'US : la provision d'un risque créée sur une tâche datée hors de 2000-2100 est refusée
+  de même, 422, la tâche nommée ; l'ordre des refus d'une écriture du référentiel — le montant
+  qui déborde, l'horizon, puis l'année — est tenu par deux tests (#5849, #5852, US-4050b).
 
 **Notes de réalisation.** `priced` (`core/estimate/costing.py`) rend aujourd'hui l'année de la plus
 grande part ; la contrainte `consumption_year_bound` (`tables.py`, 2000-2100) laisse remonter une
@@ -658,7 +687,7 @@ cette US qui le tient.
 
 ## US-4080 — La courbe du budget : seule la fusion d'un avenant fait une marche, et le témoin porte celle de son avenant 1
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IND-0100-A`
 - **opérations** : `getCostCurve`
 - **issue** : 5723
@@ -835,6 +864,10 @@ de la revue du 2026-11-14).
 - propre à l'US : la docstring de `shared.py` ne dit plus la fenêtre laissée ouverte faute d'un
   code au contrat.
 
+- propre à l'US : une tâche d'un devis propre non consommé datée au-delà de 2100, puis la
+  révision marquée : le marquage est refusé, `OWN_ESTIMATES_OUT_OF_DATE`, le risque nommé, rien
+  d'écrit (#5869).
+
 **Notes de réalisation.** Aucune reprise ni traduction de `40P01` n'existe dans `backend/src` ;
 `platform/database.py` classe déjà les SQLSTATE d'un serveur qui ne répond pas (`is_unreachable`).
 Le défaut majeur de BPR-01 est corrigé par EP-26 (#3654) ; reste sa variante : `submit_marking` et
@@ -912,6 +945,9 @@ WF-ARC-0010 sans exemption et qu'un arrondi de montant ne dépende pas de l'endr
   `replace` de `remaining_of` est retiré ; un test affirme que l'analyse d'un import qui vise la
   dernière révision marquée lit le taux du projet ; un test dit si les écritures de `writing.py` et
   de `provisioning.py` refusent une révision marquée — sinon, un constat ouvert à part (#5788).
+- propre à l'US : le registre des risques lit une seule fois les structures propres du projet, et
+  la borne de ses instructions (`MOST_STATEMENTS_OF_REGISTER`) est leur décompte exact (#5872) ;
+  la docstring d'`update_cost_structure` dit le refus de l'année de consommation (#5870).
 
 **Notes de réalisation.** `periods.py` copie `month_of`, `end_of`, `_index` et `_from_index` de
 `core/indicators/series/months.py`, que l'interface des indicateurs n'exporte pas ; `Month`

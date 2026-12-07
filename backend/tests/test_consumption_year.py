@@ -266,6 +266,46 @@ def test_a_line_created_under_a_task_dated_in_2101_is_refused_at_its_parent(
     assert tree.items("?kinds=estimate_line") == []
 
 
+@pytest.mark.story("US-4050")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_a_risk_declared_on_a_task_dated_in_2101_is_refused_naming_the_task_and_writes_nothing(
+    api: ContractClient, stage: Scene, tree: Tree
+) -> None:
+    # #5849 : la provision d'un risque est une ligne comme une autre ; sur une tâche datée en 2101,
+    # sans autre ligne, `createRisk` est refusé comme l'est une ligne créée à la grille : 422
+    # `VALIDATION_FAILED`, `params.tasks` nomme la tâche, aucun risque n'est écrit (et non le 500 de
+    # la contrainte `consumption_year_bound`, #4439).
+    task = made_manual(far(tree), "Mise en service", FIRST_MONDAY, FIRST_TUESDAY)
+    base = f"{PROJECTS}/{stage.project['project_id']}/risks"
+    sent = {"label": "Retard", "probability": "0.3", "provision_task_id": task["node_id"]}
+    refused = api.post(base, headers=stage.manager.headers, json=sent)
+    assert refused.json().get("fields", []) == []
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    listed = api.get(base, headers=stage.manager.headers)
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["items"] == []
+    assert tree.items("?kinds=estimate_line") == []
+
+
+@pytest.mark.story("US-4050")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_a_risk_declared_without_a_task_on_a_first_task_dated_in_2101_is_refused_the_same(
+    api: ContractClient, stage: Scene, tree: Tree
+) -> None:
+    # Sans `provision_task_id`, la provision est rangée sous la première tâche (#5849) : datée en
+    # 2101, elle est refusée de même, la tâche nommée ; aucun risque n'est écrit.
+    task = made_manual(far(tree), "Mise en service", FIRST_MONDAY, FIRST_TUESDAY)
+    base = f"{PROJECTS}/{stage.project['project_id']}/risks"
+    sent = {"label": "Retard", "probability": "0.3"}
+    refused = api.post(base, headers=stage.manager.headers, json=sent)
+    assert refused.json().get("fields", []) == []
+    assert refusal(refused) == (422, REFUSED, named(tree, task))
+    listed = api.get(base, headers=stage.manager.headers)
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["items"] == []
+    assert tree.items("?kinds=estimate_line") == []
+
+
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_dates_that_carry_a_line_into_2101_are_refused_at_each_date_sent(
     tree: Tree, lines: Lines, costs: Costing
