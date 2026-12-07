@@ -46,8 +46,14 @@ from uuid import UUID
 from waterfall.core.planning.cell_reading import SPACES, Unread, read_date, read_decimal
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.facets import facets
-from waterfall.core.planning.interface.paste_shown import CopiedRows, MatchedColumn, PasteMatching
-from waterfall.core.planning.paste_columns import COMPUTED_COLUMNS, PREVIOUS_COLUMNS, REMAINING
+from waterfall.core.planning.interface.paste_shown import (
+    ESTIMATE_GRID,
+    REMAINING_GRID,
+    CopiedRows,
+    MatchedColumn,
+    PasteMatching,
+)
+from waterfall.core.planning.paste_columns import COMPUTED_COLUMNS, PREVIOUS_COLUMNS
 from waterfall.core.planning.tree import LINE
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -92,7 +98,7 @@ TOLD = (
 )
 # The grids whose export has headers a block is matched by, and the kind whose hooks give them:
 # the estimate's (US-3970), the remaining to commit's (US-4010).
-EXPORTED_BY: dict[str, str] = {"estimate": LINE, REMAINING: LINE}
+EXPORTED_BY: dict[str, str] = {ESTIMATE_GRID: LINE, REMAINING_GRID: LINE}
 _SPACE = re.compile(f"[{re.escape(SPACES)}]")
 
 
@@ -115,7 +121,7 @@ def _set_aside(column: str, grid: str) -> IgnoredColumn | None:
     """
     if column in NOT_CARRIED:
         return "not_carried"
-    if column in COMPUTED_COLUMNS or (grid == REMAINING and column in PREVIOUS_COLUMNS):
+    if column in COMPUTED_COLUMNS or (grid == REMAINING_GRID and column in PREVIOUS_COLUMNS):
         return "computed"
     return None
 

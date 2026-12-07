@@ -33,7 +33,9 @@ write that prices lines again the refusal at the fields that carry its change (`
 US-3100/L3 withdrew with the graft: the occurrence of a risk is a merge (EP-30, "La survenance").
 US-3990/L1 adds the nodes of the kind a paste copies from a grid of the project, judged then
 written under the tasks that bear their copies (``duplicate``; EP-31, decision 8). US-4010/L1 gives
-the hooks of a paste the grid that pastes (``CellsPasted.grid``, ``export_headers``).
+the hooks of a paste the grid that pastes (``CellsPasted.grid``, ``export_headers``), takes from
+them whether a line re-estimated keeps a remaining (``CellsJudged.keeps_open``), and whether a write
+re-estimated a node (``reestimated``, #5894).
 """
 
 from contextlib import contextmanager
@@ -212,7 +214,7 @@ class CellsPasted:
     language: str
     earlier: tuple[tuple[UUID, object], ...] = ()
     cache: dict[str, object] = field(default_factory=dict[str, object], compare=False)
-    grid: str = "estimate"
+    grid: str = field(kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,10 +232,14 @@ class CellsJudged:
 
     ``entry`` is opaque to the planning, which hands it back to ``write_cell`` for a node written,
     to ``create`` (``FacetCreation.entry``) for a node created; none when a cell is refused.
+    ``keeps_open`` tells, of a node the paste re-estimates in the grid of the remaining to commit,
+    whether it keeps a remaining to commit once written — a provision never —, by which the
+    planning refuses the row that would leave its task none (US-4010); none for any other entry.
     """
 
     refusals: tuple[CellRefusal, ...]
     entry: object = None
+    keeps_open: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,6 +333,9 @@ class FacetHooks:
     a node at once, on what the nodes accepted before it under the same task leave, and gives them
     by node, none for a node accepted; given the act, it writes the facets of the copies — those it
     accepted, their nodes written already — and refuses what it no longer accepts (422).
+    ``reestimated`` tells, of the facet of a node as the history keeps it before and after a
+    write, whether the write re-estimated it, as ``setLineRemaining`` does: the undoing and the
+    redoing of a paste that did ask for ``remaining.write``, as the write did (#5894).
     ``inert`` names, as ``FacetRead.editable_fields`` does, the fields of a node of the kind that
     neither the calendars the kind names (``calendars``) nor any amount of the kind (``reinflate``,
     ``totals``) read: a write that sends none but these can move no date nor change an amount, and
@@ -358,6 +367,7 @@ class FacetHooks:
         [Session, UUID, Mapping[UUID, tuple[UUID, BearingTask]], Act | None],
         Mapping[UUID, tuple[CellRefusal, ...]],
     ]
+    reestimated: Callable[[JsonValue, JsonValue], bool]
     inert: tuple[str, ...]
 
 

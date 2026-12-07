@@ -6,9 +6,10 @@ In that grid the figures of a line — its quantity, its hours, its unit disburs
 re-estimated remaining (``PastePreview.grid``): a row on a line re-estimates it as
 ``setLineRemaining`` does, its figures alone (``FIGURES``), written by the function of the
 re-estimate (``reviewing.reestimate``: the line marked, its reason that of an entry without one),
-never completing its task (EP-31, US-4010, out of scope); a row that creates a line creates it as
-the « Insérer une ligne » of the grid does, a line not anticipated, of budgeted amount nought on a
-project that has a reference (WF-RAE-0050, ``create_line``).
+never completing its task (EP-31, US-4010, out of scope): the planning refuses the row that would
+leave its task none of its lines keeping a remaining (``CellsJudged.keeps_open``); a row that
+creates a line creates it as the « Insérer une ligne » of the grid does, a line not anticipated, of
+budgeted amount nought on a project that has a reference (WF-RAE-0050, ``create_line``).
 
 A block copied from a tab of lines of the export « Reste à engager » (annex B) is matched by its
 headers (``layout.HEADERS``): « Jours restants » fills the hours, read in days at the hours of a
@@ -37,7 +38,6 @@ if TYPE_CHECKING:
     from waterfall.core.estimate.tables import EstimateLine
     from waterfall.core.planning.interface import CellsPasted
 
-REMAINING = "remaining"
 # The names the cells of « Jours restants » and « Débours restant » of the export are handed under:
 # days and an amount, which fill the hours and the unit disbursement (US-4010).
 REMAINING_DAYS = "remaining_days"

@@ -28,7 +28,7 @@ from waterfall.core.cost_settings.interface import CostCategoryDraft, create_cos
 from waterfall.core.cost_settings.tables import CostCategory, CostType
 from waterfall.core.estimate import pasting
 from waterfall.core.estimate.pasting import ROLE_OR_CATEGORY, export_headers
-from waterfall.core.planning.interface import PasteShown, ShownColumn
+from waterfall.core.planning.interface import ESTIMATE_GRID, PasteShown, ShownColumn
 from waterfall.core.planning.paste_matching import header_key, matched
 from waterfall.core.planning.tables import Node
 from waterfall.platform.audit import Act
@@ -579,7 +579,7 @@ def test_whoever_writes_the_estimate_alone_inserts_lines_from_a_task(
 @pytest.mark.story("US-3970")
 def test_the_headers_of_the_export_are_those_of_its_tabs_of_lines() -> None:
     # Les en-têtes de l'export sont ceux de ``LINE_COLUMNS`` (notes d'US-3970).
-    headers = export_headers()
+    headers = export_headers(ESTIMATE_GRID)
     assert list(headers) == [
         "Tâche",
         "Description de la tâche",

@@ -189,6 +189,7 @@ LINE_HOOKS = (
     f"{CORE}.tallying.line_tallies",
     f"{CORE}.tallying.line_provisions",
     f"{CORE}.duplicating.duplicate_lines",
+    f"{ESTIMATE}.facet.reestimated_line",
     # The inert fields of a line (US-2250), a tuple, its names joined.
     "estimate_line.label:estimate_line.payment_delay_days:estimate_line.subproject_id",
 )

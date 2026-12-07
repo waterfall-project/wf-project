@@ -31,8 +31,16 @@ from waterfall.core.planning.interface.nodes import (
     judge_creation,
     traced_creation,
 )
-from waterfall.core.planning.interface.paste_shown import PasteRefusal
-from waterfall.core.planning.interface.progress import LINE_NOT_PROVISION
+from waterfall.core.planning.interface.open_lines import held_open
+from waterfall.core.planning.interface.paste_shown import (
+    REMAINING_GRID,
+    PasteRefusal,
+)
+from waterfall.core.planning.interface.progress import (
+    COMPLETION_DATE_REQUIRED,
+    LINE_NOT_PROVISION,
+    completes_at_nought,
+)
 from waterfall.core.planning.paste_cells import (
     DATES,
     CellFault,
@@ -43,7 +51,6 @@ from waterfall.core.planning.paste_cells import (
 from waterfall.core.planning.paste_columns import (
     ALL_COLUMNS,
     COLUMNS_OF,
-    REMAINING,
 )
 from waterfall.core.planning.paste_writing import (
     PastedRow,
@@ -113,7 +120,8 @@ class Board:
     lines accepted, under each task; ``cache`` what the hooks of the kinds read once for the block
     (``CellsPasted.cache``). ``grid`` the grid that pastes; ``lacking``, in the grid of the
     remaining to commit, the condition of the phase of the project its entry lacks, none when it
-    lacks none (``remaining_phase``, US-4010).
+    lacks none (``remaining_phase``, US-4010); ``remains``, there, whether each line the rows
+    accepted re-estimate keeps a remaining to commit once written (``CellsJudged.keeps_open``).
     """
 
     ground: Ground
@@ -126,8 +134,9 @@ class Board:
     aliases: Mapping[str, NodeColumn]
     lines: dict[UUID, dict[UUID, object]] = field(default_factory=dict[UUID, dict[UUID, object]])
     cache: dict[str, object] = field(default_factory=dict[str, object])
-    grid: str = "planning"
+    grid: str = field(kw_only=True)
     lacking: str | None = None
+    remains: dict[UUID, bool] = field(default_factory=dict[UUID, bool])
 
 
 @dataclass(slots=True)
@@ -212,6 +221,33 @@ def _forbidden(
     ]
 
 
+def _completing(board: Board, line: tuple[UUID, UUID], row: PastedRow) -> list[PasteRefusal]:
+    """Refuse every cell of a row whose re-estimate would complete the task of its line (US-4010).
+
+    ``line`` the line and its task. A paste never completes a task (EP-31, US-4010, out of scope):
+    a row that would leave none of its lines a remaining to commit, a task ``setLineRemaining``
+    would then complete (``completes_at_nought``), is refused as that entry is without a date
+    (``COMPLETION_DATE_REQUIRED``, the task named), and is not written. The other lines are read as
+    the rows accepted before it leave them (``Board.remains``), the others as the estimate holds
+    them (``held_open``); a line a row of the block creates keeps the task open for none.
+    """
+    node_id, task_id = line
+    ground = board.ground
+    if not completes_at_nought(ground.tree, task_id):
+        return []
+    others = [each for each in ground.tree.lines(task_id) if each != node_id]
+    if any(board.remains.get(each, False) for each in others):
+        return []
+    unpasted = [each for each in others if each not in board.remains]
+    if held_open(ground.session, ground.project_id, {task_id: unpasted}):
+        return []
+    named = {"task_node_id": str(task_id)}
+    return [
+        PasteRefusal(row.row, board.aliases.get(column, column), COMPLETION_DATE_REQUIRED, named)
+        for column, _ in row.cells
+    ]
+
+
 def _line_cells(
     board: Board, held: tuple[str, UUID | None, UUID], row: PastedRow
 ) -> tuple[CellsJudged | None, list[PasteRefusal]]:
@@ -224,8 +260,9 @@ def _line_cells(
     commit, a row that re-estimates a line is refused, every cell, as ``setLineRemaining`` would
     refuse it, in its order: a line of provision (``line_not_provision``), then a project whose
     phase the entry lacks (``Board.lacking``) — unless the hook finds nothing to write, every cell
-    saying what the line holds; a line the row creates is not re-estimated, but created as its
-    « Insérer une ligne » creates it (US-4010).
+    saying what the line holds —, then a re-estimate that would complete its task
+    (``_completing``); a line the row creates is not re-estimated, but created as its « Insérer une
+    ligne » creates it (US-4010).
     """
     ground = board.ground
     kind, node_id, parent = held
@@ -235,7 +272,7 @@ def _line_cells(
     if ground.is_main and state_of(ground.tree, parent).progress == COMPLETED:
         return None, _forbidden(row, board.aliases)
     missing = None
-    if board.grid == REMAINING and node_id is not None:
+    if board.grid == REMAINING_GRID and node_id is not None:
         missing = LINE_NOT_PROVISION if node_id in ground.tree.provisions else board.lacking
     borne = (*COLUMNS_OF[kind], *board.aliases)
     refusals = [
@@ -255,7 +292,7 @@ def _line_cells(
         board.language,
         earlier,
         board.cache,
-        board.grid,
+        grid=board.grid,
     )
     judged = hooks.judge_cell(pasted)
     if missing is not None and (judged.refusals or judged.entry is not None):
@@ -264,6 +301,10 @@ def _line_cells(
         PasteRefusal(row.row, cast("NodeColumn | None", each.column), each.code, each.params)
         for each in judged.refusals
     ]
+    if not refusals and node_id is not None and judged.keeps_open is False:
+        completing = _completing(board, (node_id, parent), row)
+        if completing:
+            return None, completing
     return judged, refusals
 
 
@@ -278,6 +319,8 @@ def _judged_line(board: Board, row: PastedRow) -> RowJudged:
         # Refused, or nothing to write: every cell says what the line holds (US-4010).
         return RowJudged(None, None, tuple(refusals))
     board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
+    if judged.keeps_open is not None:
+        board.remains[row.node_id] = judged.keeps_open
     return RowJudged(None, None, (), cells=judged)
 
 

@@ -20,12 +20,13 @@ from uuid import UUID, uuid4
 import pytest
 from access_rows import role
 from estimate_support import Costing, Lines, costing
-from history_support import counter
+from history_support import counter, redo, redone, undo, undone
 from nodes_support import Tree, refusal, signed_in
 from paste_support import applied, apply, block, planned
 from projects_support import put_in_state
 from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named
+from risks_support import Costed, Risks
 from sqlalchemy import delete, insert, select
 
 from waterfall.core.access_roles.tables import UserAccessRole
@@ -220,18 +221,111 @@ def test_a_line_of_a_completed_task_or_of_a_project_not_in_progress_is_refused_w
     assert (unchanged["accepted"], unchanged["rejected"]) == (0, [])
 
 
+def _task_of(tree: Tree, label: str) -> dict[str, Any]:
+    """Read the task that bears the line of a label."""
+    parent = line_named(tree, label)["parent_id"]
+    return next(item for item in tree.items() if item["node_id"] == parent)
+
+
+def _refused(plan: dict[str, Any]) -> list[tuple[int, str | None, str, dict[str, Any]]]:
+    """Give the refusals of a plan: the row, the column if any, the code and its parameters."""
+    return [
+        (each["row"], each.get("column"), each["code"], each.get("params", {}))
+        for each in plan["rejected"]
+    ]
+
+
 @pytest.mark.story("US-4010")
-def test_a_paste_never_completes_the_task_whose_last_remaining_it_sets_to_nought(
+def test_a_paste_never_completes_a_task_and_refuses_the_row_that_would_leave_it_no_remaining(
     review: Review,
 ) -> None:
     # Hors périmètre d'US-4010 : « Terminer une tâche par un collage qui met ses restes à zéro :
-    # c'est l'import du reste à engager et le Kanban. » Le reste est écrit, la tâche reste ouverte.
+    # c'est l'import du reste à engager et le Kanban. » Par « les règles et les refus de leur saisie
+    # (``setLineRemaining``) », la ligne qui laisserait sa tâche sans reste est refusée comme cette
+    # saisie sans date (COMPLETION_DATE_REQUIRED, la tâche nommée), à l'aperçu et à la
+    # confirmation, et n'est pas écrite. Deux lignes d'une même tâche mises à zéro dans un bloc : la
+    # première passe, la seconde, qui fermerait la tâche, est refusée. The block runs over the rows
+    # shown, the task of the tests among them, which its empty cell leaves as it is.
     tree = review.tree
-    bench = line_named(tree, "Banc")
-    applied(tree, planned(tree, bench, "quantity", [["0"]], **REMAINING))
-    assert _facet(tree, "Banc")["reestimated_amount"] == "0.00"
-    tests = next(item for item in tree.items() if item["node_id"] == bench["parent_id"])
-    assert tests["task"]["progress"] == "not_started"
+    supplies = line_named(tree, "Fournitures")
+    wiring, tests = _task_of(tree, "Fournitures"), _task_of(tree, "Banc")
+    plan = planned(tree, supplies, "quantity", [["0"], ["0"], [""], ["0"]], **REMAINING)
+    closing = [
+        (1, "quantity", "COMPLETION_DATE_REQUIRED", {"task_node_id": wiring["node_id"]}),
+        (3, "quantity", "COMPLETION_DATE_REQUIRED", {"task_node_id": tests["node_id"]}),
+    ]
+    assert (plan["accepted"], _refused(plan)) == (1, closing)
+    assert _refused(applied(tree, plan)) == closing
+    assert _facet(tree, "Fournitures")["reestimated_amount"] == "0.00"
+    assert _facet(tree, "Raccordement")["reestimated_amount"] == "6500.00"
+    assert _facet(tree, "Banc")["reestimated_amount"] == "50.00"
+    assert {_task_of(tree, label)["task"]["progress"] for label in ("Raccordement", "Banc")} == {
+        "not_started"
+    }
+
+
+@pytest.mark.story("US-4010")
+def test_a_line_set_to_nought_beside_a_line_that_keeps_a_remaining_is_written(
+    review: Review,
+) -> None:
+    # The labour of the wiring keeps its remaining: the supplies set to nought leave the task open,
+    # written as ``setLineRemaining`` writes them, without a date.
+    tree = review.tree
+    supplies = line_named(tree, "Fournitures")
+    plan = planned(tree, supplies, "quantity", [["0"]], **REMAINING)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    assert applied(tree, plan)["rejected"] == []
+    assert _facet(tree, "Fournitures")["reestimated_amount"] == "0.00"
+    assert _task_of(tree, "Fournitures")["task"]["progress"] == "not_started"
+
+
+@pytest.mark.story("US-4010")
+def test_a_block_whose_cells_all_say_what_the_lines_hold_is_confirmed_without_writing(
+    review: Review,
+) -> None:
+    # Every row judged again finds nothing to write: the confirmation writes nothing, refuses
+    # nothing, and leaves the counter of the structure as it was.
+    tree = review.tree
+    supplies = line_named(tree, "Fournitures")
+    plan = planned(tree, supplies, "quantity", [["1"], ["1"]], **REMAINING)
+    assert (plan["accepted"], plan["rejected"]) == (0, [])
+    before = (counter(tree), tree.items())
+    answer = applied(tree, plan)
+    assert (answer["nodes"], answer["rejected"]) == ([], [])
+    assert (counter(tree), tree.items()) == before
+
+
+@pytest.mark.story("US-4010")
+def test_a_provision_line_is_refused_when_its_cell_changes_and_skipped_when_it_says_the_same(
+    api: ContractClient, review: Review, stage: Scene, costs: Costing
+) -> None:
+    # « par les règles et les refus de leur saisie (``setLineRemaining``) » : la ligne de provision
+    # d'un risque n'est pas réestimée (``line_not_provision``), chaque cellule refusée par sa
+    # colonne ; une cellule qui dit ce qu'elle porte est sautée, sans refus.
+    tree = review.tree
+    wiring = _task_of(tree, "Fournitures")
+    project = Costed(
+        stage,
+        costs,
+        tree,
+        review.lines,
+        UUID(stage.project["project_id"]),
+        UUID(tree.revision["revision_id"]),
+        UUID(tree.structure_id),
+        {"Câblage": UUID(wiring["node_id"])},
+    )
+    risk = Risks(api, project).declared_costed(provision_task_id=wiring["node_id"])
+    line = tree.node(risk["provision_node_id"])
+    held = line["estimate_line"]["quantity"]
+    plan = planned(tree, line, "quantity", [[str(Decimal(held) + 1)]], **REMAINING)
+    named = {"missing_condition": "line_not_provision"}
+    assert (plan["accepted"], _refused(plan)) == (
+        0,
+        [(0, "quantity", "STATE_FORBIDS_OPERATION", named)],
+    )
+    same = planned(tree, line, "quantity", [[held.replace(".", ",")]], **REMAINING)
+    assert (same["accepted"], same["rejected"]) == (0, [])
+    assert tree.node(risk["provision_node_id"])["estimate_line"] == line["estimate_line"]
 
 
 # --- The columns: computed set aside, the headers of the export -------------------------------
@@ -422,3 +516,27 @@ def test_a_paste_in_the_remaining_to_commit_asks_for_its_write_again_at_its_conf
     before = (counter(tree), tree.items())
     assert refusal(apply(tree, plan, who)) == REMAINING_MISSING
     assert (counter(tree), tree.items()) == before
+
+
+@pytest.mark.story("US-4010")
+def test_a_paste_that_re_estimated_lines_asks_for_its_write_at_its_undoing_and_redoing(
+    review: Review, stage: Scene, realm: TestRealm
+) -> None:
+    # « Le collage et « Dupliquer » y demandent ``remaining.write``, comme la saisie » : la saisie
+    # le demande à l'annulation (#2774), le collage de même (#5894). Un contributeur qui ne tient
+    # plus que ``estimate.write`` est refusé, à l'annulation puis au rétablissement ; le titulaire
+    # de ``remaining.write`` défait et refait.
+    tree = review.tree
+    supplies = line_named(tree, "Fournitures")
+    who = signed_in(stage, realm, (*READS, "remaining.write"))
+    applied(tree, planned(tree, supplies, "quantity", [["2"]], who, **REMAINING), who)
+    _regrant(stage, who, "estimate.write")
+    assert refusal(undo(tree, who)) == REMAINING_MISSING
+    _regrant(stage, who, "remaining.write")
+    undone(tree, who)
+    assert _facet(tree, "Fournitures")["quantity"] == "1"
+    _regrant(stage, who, "estimate.write")
+    assert refusal(redo(tree, who)) == REMAINING_MISSING
+    _regrant(stage, who, "remaining.write")
+    redone(tree, who)
+    assert _facet(tree, "Fournitures")["quantity"] == "2"

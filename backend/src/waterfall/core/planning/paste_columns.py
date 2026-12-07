@@ -8,7 +8,11 @@ Private to the planning: the paste judges a block against the columns of the nod
 from typing import TYPE_CHECKING
 
 from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE, REMAINING_WRITE
-from waterfall.core.planning.interface.paste_shown import LINE_COMPUTED, TASK_COMPUTED
+from waterfall.core.planning.interface.paste_shown import (
+    LINE_COMPUTED,
+    REMAINING_GRID,
+    TASK_COMPUTED,
+)
 from waterfall.core.planning.tree import LINE, TASK
 from waterfall.platform.errors import ForbiddenError
 
@@ -17,8 +21,6 @@ if TYPE_CHECKING:
 
     from waterfall.core.history.interface import NodeColumn
 
-# The grid of the remaining to commit (``PasteGrid``), whose quantities are the re-estimated ones.
-REMAINING = "remaining"
 # The figures of a line at the previous remaining to commit: the grid of the remaining to commit
 # shows them, computed, kept by the review, never entered (WF-RAE-0040; US-4010).
 PREVIOUS_COLUMNS: frozenset[str] = frozenset(
@@ -89,7 +91,7 @@ def refuse_grid(grid: str, permissions: Collection[str]) -> None:
     lines as its « Insérer une ligne » does: it asks for ``remaining.write``, as the entry of the
     grid, at its preview and at its confirmation, before anything is judged (US-4010).
     """
-    if grid == REMAINING and REMAINING_WRITE not in permissions:
+    if grid == REMAINING_GRID and REMAINING_WRITE not in permissions:
         raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": REMAINING_WRITE})
 
 

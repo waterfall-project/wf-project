@@ -79,8 +79,10 @@ line re-estimates it as ``setLineRemaining`` does — refused, every cell, on a 
 other than the figures refused (``FIELD_NOT_ACCEPTED``) by the hooks of the line —; a row that
 creates a line creates it as the « Insérer une ligne » of the grid does, a line not anticipated, of
 budgeted amount nought (WF-RAE-0050), refused under a completed task. A paste never completes a
-task: setting the last remaining of a task to nought, it leaves its completion to the Kanban and to
-the import (EP-31, US-4010, out of scope).
+task, which is left to the Kanban and to the import (EP-31, US-4010, out of scope): a row that would
+leave a task none of its lines keeping a remaining to commit is refused, every cell, as
+``setLineRemaining`` refuses that entry without a date (``COMPLETION_DATE_REQUIRED``, the task
+named), and is not written.
 
 The plan keeps what the grid showed in its JSON and tells the columns the block fills
 (``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). Rows
@@ -116,6 +118,8 @@ from waterfall.core.planning.interface.paste_judging import (
     settled,
 )
 from waterfall.core.planning.interface.paste_shown import (
+    PLANNING_GRID,
+    REMAINING_GRID,
     PasteApplied,
     PastePlanned,
     PasteRefusal,
@@ -126,7 +130,6 @@ from waterfall.core.planning.paste_cells import (
 )
 from waterfall.core.planning.paste_columns import (
     COLUMNS_OF,
-    REMAINING,
     own_columns,
     refuse_grid,
     refuse_written,
@@ -235,7 +238,7 @@ def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
             continue
         if each not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
-        if block.shown.grid == "planning" and tree.nodes[each].kind != TASK:
+        if block.shown.grid == PLANNING_GRID and tree.nodes[each].kind != TASK:
             continue
         rows.append(each)
     return rows
@@ -246,7 +249,7 @@ def _lacking(session: Session, place: Place, grid: str, *, main: bool) -> str | 
 
     Read once for a block: none in another grid, whose rows re-estimate nothing (US-4010).
     """
-    if grid != REMAINING:
+    if grid != REMAINING_GRID:
         return None
     return remaining_phase(session, place.project_id, main=main)
 
@@ -297,7 +300,7 @@ def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> Anchor:
         last = tree.order[-1]
         return Anchor(node.kind, tree.nodes[last].parent_id, last, last_task(tree))
     task = target if target in tree.tasks else node.parent_id
-    if grid == "planning":
+    if grid == PLANNING_GRID:
         return Anchor(TASK, None, None, task or target, inserting=True)
     if task is None:
         # A line no task bears — the service writes none, a row of the table by hand — places none:
@@ -456,7 +459,7 @@ def _refused_whole(
     inserted = block.shown.mode == "insert"
     if inserted:
         # The kind the rows would create, as ``_anchored`` says, whatever the node removed is.
-        kind = TASK if block.shown.grid == "planning" else LINE
+        kind = TASK if block.shown.grid == PLANNING_GRID else LINE
     matching = matched(block.shown, block.target_column, COLUMNS_OF.get(kind, ()), block.rows)
     written: set[str] = set()
     for _, cells in data_rows(matching, block.rows):

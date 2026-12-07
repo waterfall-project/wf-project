@@ -240,6 +240,18 @@ from waterfall.core.planning.interface.paste_judging import (
     settled as settled,
 )
 
+# ``paste_shown`` (US-4010/L1): each grid that pastes, by its name, which the hooks of the kinds
+# compare the grid of a paste to.
+from waterfall.core.planning.interface.paste_shown import (
+    ESTIMATE_GRID as ESTIMATE_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PLANNING_GRID as PLANNING_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    REMAINING_GRID as REMAINING_GRID,
+)
+
 # ``progress`` (US-4010/L1): the rule of the phase of an entry of the remaining to commit, shared by
 # ``setLineRemaining`` and the paste in its grid, offered with the interface.
 from waterfall.core.planning.interface.progress import (
@@ -343,6 +355,9 @@ from waterfall.core.planning.writing import (
 
 __all__ = [
     "ENTRIES",
+    "ESTIMATE_GRID",
+    "PLANNING_GRID",
+    "REMAINING_GRID",
     "Amounts",
     "Applicable",
     "BearingTask",
