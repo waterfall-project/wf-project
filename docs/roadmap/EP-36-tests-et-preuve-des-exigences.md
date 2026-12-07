@@ -359,6 +359,13 @@ lots, rattachés à #4596, à placer :
 - #5863 — outil : `in_plan_order` (`tools/src/wftools/mockcore.py`) écarte en silence un
   prédécesseur sans rang, et `test_mockpredecessors.py` ne le voit pas.
 
+Reçu d'EP-31 le 2026-12-07 (décision de l'auteur), relevé à la décision sur #5902 :
+
+- #5909 — outil : un lot de front qui ajoute un parcours de service sans son entrée dans
+  `tools/e2e-service-durations.json` passe la file, la famille `tools` de `tools/paths.toml` ne
+  comptant pas `frontend/e2e/` parmi ses chemins ; la branche d'intégration reste rouge à
+  `tools / check` pour la PR suivante qui touche aux outils.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
