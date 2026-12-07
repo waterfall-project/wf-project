@@ -172,7 +172,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-13](EP-13-exploitation.md) | Exploitation et mise en production | livré | EP-04 |
 | [EP-28](EP-28-chaine-et-outillage.md) | Chaîne et outillage de développement | livré | rien |
 | [EP-29](EP-29-habilitations-specification-1-0-7.md) | Habilitations et comptes : suites de la spécification 1.0.7 | livré | EP-08 |
-| [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risques préparés comme des différentiels | en cours | EP-08, EP-11 |
+| [EP-30](EP-30-risques-prepares-comme-des-differentiels.md) | Risques préparés comme des différentiels | livré | EP-08, EP-11 |
 | [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | livré | EP-08 |
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | livré | EP-08 |
 | [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie | livré | EP-08 |
