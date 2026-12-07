@@ -31,6 +31,12 @@ import {
   updateTaskFacet,
 } from "@/api/actions/nodes";
 import type { Outcome } from "@/api/problem";
+import {
+  counterOf,
+  type EntryGuard,
+  fieldsOf,
+  useEntryGuard,
+} from "@/components/revisions/entry-guard";
 import { formatPercent } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
@@ -166,6 +172,7 @@ function structurePaste(
   version: number,
   moved: Moved,
   language: Locale,
+  guard: EntryGuard,
 ): EstimateWrites["paste"] {
   return {
     preview: (node, column, block, shown, mode) =>
@@ -174,10 +181,17 @@ function structurePaste(
         pasteRequest("estimate", language, mode, { node, column }, block, shown),
       ),
     apply: async (plan) => {
-      const outcome = await applyPaste(structure, {
-        paste_id: plan.paste_id,
-        confirmed: true,
-        lock_version: version,
+      // A block has no node of its own: the service places it, and judges it by the counter of the
+      // structure — read again, when the own estimate was updated first.
+      const outcome = await guard({
+        nodes: [],
+        fields: [],
+        send: (fresh) =>
+          applyPaste(structure, {
+            paste_id: plan.paste_id,
+            confirmed: true,
+            lock_version: fresh?.structureLockVersion ?? version,
+          }),
       });
       if (outcome.kind !== "done") {
         return outcome;
@@ -208,24 +222,35 @@ function structureWrites(
   tasks: boolean,
   filters: NodeFilters,
   language: Locale,
+  guard: EntryGuard,
 ): EstimateWrites {
   return {
-    paste: structurePaste(structure, version, moved, language),
+    paste: structurePaste(structure, version, moved, language, guard),
     totals: moved.whole ? undefined : () => readNodeTotals(structure, filters),
     line: async (node, change) =>
       asWritten(
-        await updateEstimateLine(structure, node.node_id, {
-          ...change,
-          lock_version: node.lock_version,
+        await guard({
+          nodes: [node.node_id],
+          fields: fieldsOf("estimate_line", change),
+          send: (fresh) =>
+            updateEstimateLine(structure, node.node_id, {
+              ...change,
+              lock_version: counterOf(fresh, node.node_id, node.lock_version),
+            }),
         }),
         moved,
       ),
     task: tasks
       ? async (node, label) =>
           asWritten(
-            await updateTaskFacet(structure, node.node_id, {
-              label,
-              lock_version: node.lock_version,
+            await guard({
+              nodes: [node.node_id],
+              fields: ["task.label"],
+              send: (fresh) =>
+                updateTaskFacet(structure, node.node_id, {
+                  label,
+                  lock_version: counterOf(fresh, node.node_id, node.lock_version),
+                }),
             }),
             moved,
           )
@@ -252,6 +277,8 @@ export function EstimateGrid({
 }: EstimateGridProps) {
   const t = useTranslations("estimateGrid");
   const locale = useLocale();
+  // The own estimate of a risk in arrears is updated before the first entry (US-3140).
+  const guard = useEntryGuard();
 
   // The version of the structure moves with each write answered: the highest one told — writes
   // of different rows leave together, and an answer may come back after a later one —, or the
@@ -322,7 +349,7 @@ export function EstimateGrid({
     return estimateGrid(
       reference,
       editable
-        ? structureWrites(structure, version, told, tasksEditable, filters, locale)
+        ? structureWrites(structure, version, told, tasksEditable, filters, locale, guard)
         : undefined,
       inflation === undefined
         ? undefined
@@ -342,6 +369,7 @@ export function EstimateGrid({
     whole,
     inflation,
     locale,
+    guard,
     employed,
   ]);
   // Its rows are copied, read only or not, naming the structure they come from (US-3980).

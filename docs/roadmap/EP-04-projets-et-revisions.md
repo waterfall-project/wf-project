@@ -1125,6 +1125,9 @@ version du projet soit une révision, et une seule à la fois.
   valeurs employées sont d'EP-07, qui clôt ;
 - écart : `WF-REV-0030-A` — « La modification du taux d'inflation ou de la probabilité de gain du
   projet laisse inchangées les valeurs conservées par une révision marquée. » : EP-07 ;
+- écart : `WF-REV-0030-A` — « Après le changement de l’activité d’un projet, une révision marquée
+  affiche toujours l’activité et les montants d’origine. » : ajouté par la spécification 1.0.12
+  (#4939) ; EP-43 le réalise ;
 - propre à l'US : `createRevision` copie la dernière révision marquée par une fonction de
   l'interface des révisions que chaque EPIC étend table par table, fixe `reference_year` à
   l'année courante, et mène le projet de Créé à Chiffrage (US-0980) ; l'écran lit la mise à jour

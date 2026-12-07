@@ -5,9 +5,11 @@
 The reserve is the one the reference of the project conserves (``sharing.reserve_of``, M-01),
 whichever revision is read; the provisions left are those of the risks the revision identifies,
 their severity weighted by their probability, to the cent; the cost of the occurred is the sum of
-their costs at occurrence, which nothing changes after the occurrence; the variance is the reserve
-less the two (WF-RIS-0050). What the lines that came from the occurred risks are re-estimated at
-is shown beside, outside the variance (#1761).
+their costs at occurrence, signed, which nothing changes after the occurrence (an opportunity that
+occurred lowers it); the variance is the reserve less the two (WF-RIS-0050). What the occurred risks
+cost today is shown beside, outside the variance (#1761): the share each froze at its occurrence,
+augmented by the re-estimated amount of the lines it added (``occurred_amounts``; EP-30, "La
+survenance").
 
 A marked revision keeps the figures of its risks — the provisions left, the cost of the occurred,
 their re-estimated amount — and keeps them as marked (WF-DAT-0040); the reserve is not one of
@@ -20,10 +22,10 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from waterfall.core.estimate.interface import Coverage, round_to_cent, structure_amounts
+from waterfall.core.estimate.interface import Coverage
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.risks.commands import IDENTIFIED, OCCURRED
-from waterfall.core.risks.reading import NOUGHT, occurred_amounts
+from waterfall.core.risks.reading import NOUGHT, occurred_amounts, provision_of, recorded_severity
 from waterfall.core.risks.sharing import reserve_of
 from waterfall.core.risks.tables import RiskEvaluation
 
@@ -49,12 +51,9 @@ def coverage_of(session: Session, project_id: UUID, revision_id: UUID) -> Covera
             RiskEvaluation.state.in_((IDENTIFIED, OCCURRED)),
         )
     ).all()
-    amounts = structure_amounts(
-        session, project_id, {each.structure_id for each in evaluations if each.state == IDENTIFIED}
-    )
     remaining = sum(
         (
-            round_to_cent(amounts[each.structure_id] * each.probability)
+            provision_of(recorded_severity(each), each.probability)
             for each in evaluations
             if each.state == IDENTIFIED
         ),

@@ -210,6 +210,13 @@ const CONTROLS: readonly [string, string][] = [
   // The line under the current tab of a row of tabs (`Tabs`), on the page and on a card (US-2070).
   ["primary", "background"],
   ["primary", "card"],
+  // The icon of the trend of a risk, on the page, on the card of a table and on a row under the
+  // pointer: a graphic, so 3:1 (WF-IHM-0070-A) — its form and its name say the direction too.
+  ...(["trend-up", "trend-down"] as const).flatMap((trend): [string, string][] => [
+    [trend, "background"],
+    [trend, "card"],
+    [trend, "row-hover"],
+  ]),
 ];
 
 const MODES: readonly Mode[] = ["light", "dark"];

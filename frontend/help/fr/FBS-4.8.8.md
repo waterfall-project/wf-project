@@ -8,6 +8,8 @@ Le graphique **Valeur planifiée, valeur acquise et coût réel**, en bas des [i
 - **Valeur acquise** : cumulée selon les dates de terminaison des tâches, jusqu’à la date de calcul ; une tâche terminée y fait une marche au mois de sa terminaison.
 - **Coût réel** : cumulé selon les dates de pièce, jusqu’à la date de calcul.
 
+La survenance d’un risque qui termine des tâches que son devis propre abandonne, ou rouvre des tâches terminées, fait une **marche** de la valeur acquise à la date de son réexamen de survenance : la valeur acquise des tâches terminées, moins celle des tâches rouvertes, signée. La marche est tracée en travers du graphique et listée sous la table des valeurs, dans **Marches de la valeur acquise**, avec sa date, son montant et sa cause : « Survenance du risque » et son nom. Restreinte à un sous-projet, elle ne compte que ce qui change dans le sous-projet.
+
 Les écarts verticaux se lisent comme les écarts des indices : entre valeur acquise et coût réel, l’écart de coût ; entre valeur acquise et valeur planifiée, l’écart de délai en valeur. L’écart horizontal entre ces deux dernières est le retard en temps. Là où la courbe en S dit combien, ces courbes disent si l’on a fait ce qu’on devait, et à quel prix.
 
 Quand rien ne relève de la maille lue — un sous-projet sans ligne ni coût réel —, la section le dit au lieu de tracer un zéro ; une courbe seule sans point est nommée sous le graphique.

@@ -23,6 +23,14 @@ it by a step, at the point of the month of the merge, equal to the gap of the tw
 cumulated at that point (``steps``; WF-IND-0100-A, US-2630/L2). The planned value is that of the
 reference in force now alone: after an amendment, it totals the new budget (WF-DEV-0080-A).
 
+The earned value is marked, as the budget is by an amendment, by the occurrence of a risk that
+completes the tasks it abandons or reopens completed ones: a step on the day of its review of
+occurrence, attributed to the risk (``OccurrenceMark``; WF-IND-0140-A, US-3120). The step follows
+the current budgeted amount of the lines of Ref of each lineage of the detail of the occurrence,
+signed (plus a task completed, minus a task reopened); the amount written serves only an
+evaluation without detail. The series already carries it at the point of its
+month, the step names it there and adds no point; a reading at a day before it does not carry it.
+
 With the payment delays, the budget and the projection are those of the cash-out, each line shifted
 by its own delay, the actual cost not; ``cash_out_by_month`` details it. A scope without a line in
 Ref or in R and without cost has nothing to draw: its series have no point.
@@ -33,7 +41,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from waterfall.core.costs.interface import actual_cost_dates
+from waterfall.core.costs.interface import PROJECT, actual_cost_dates
 from waterfall.core.estimate.interface import lines_for_indicators, remaining_of_lines
 from waterfall.core.indicators.computing import Basis, completions, in_scope, read_lines
 from waterfall.core.indicators.series import (
@@ -55,6 +63,7 @@ from waterfall.core.indicators.series import (
 from waterfall.core.indicators.shaping import context_document, money
 from waterfall.core.projects.interface import current_day
 from waterfall.core.revisions.interface import reference_history
+from waterfall.core.risks.interface import OccurrenceStep, occurrence_steps
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -88,6 +97,20 @@ class Step:
 
 
 @dataclass(frozen=True, slots=True)
+class OccurrenceMark:
+    """A step of the earned value: an occurrence, its day, and by how much it moves the value.
+
+    ``amount`` is read from the current budgeted amount of the lines of Ref of each lineage of the
+    detail of the occurrence; the amount written serves only an evaluation without detail.
+    """
+
+    risk_id: UUID
+    label: str
+    day: date
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class CurveReading:
     """What the curves of a scope are drawn from, at a day.
 
@@ -98,6 +121,9 @@ class CurveReading:
     ``earlier`` are the references the project had before this one, in the order they stood, and
     ``since`` the day this one stands from, the marking of the revision it designates (a merge
     marks and designates at once): none while the project has had a single reference.
+    ``occurrences`` the steps of the earned value in the scope, those of the occurred risks of the
+    revision up to the day, each read from the budgeted amount of the lines of Ref of the scope in
+    each lineage of its detail.
     """
 
     day: date
@@ -108,6 +134,7 @@ class CurveReading:
     spreader: Spreader = field(default_factory=Spreader, compare=False)
     earlier: tuple[InForce, ...] = ()
     since: date | None = None
+    occurrences: tuple[OccurrenceMark, ...] = ()
 
     @property
     def is_drawn(self) -> bool:
@@ -121,7 +148,8 @@ class CurveSources:
 
     The lines of Ref and of R, the remaining to commit of each line of R, the day of completion
     of the tasks completed in R: what does not depend on the scope; the spreader every scope
-    shares, each line spread once for all of them (#3902).
+    shares, each line spread once for all of them (#3902); the occurrences of the occurred risks of
+    the revision that completed or reopened tasks.
     """
 
     reference: tuple[IndicatorLine, ...]
@@ -131,6 +159,7 @@ class CurveSources:
     spreader: Spreader = field(default_factory=Spreader, compare=False)
     earlier: tuple[InForce, ...] = ()
     since: date | None = None
+    occurrences: tuple[OccurrenceStep, ...] = ()
 
 
 def earlier_references(session: Session, basis: Basis) -> tuple[tuple[InForce, ...], date | None]:
@@ -168,7 +197,51 @@ def read_curve_sources(session: Session, basis: Basis) -> CurveSources:
         completions(tasks),
         earlier=earlier,
         since=since,
+        occurrences=occurrence_steps(session, basis.project_id, basis.revision_id),
     )
+
+
+def _sign(amount: Decimal) -> int:
+    """Give the sign of an amount: 1, 0 or -1."""
+    return (amount > 0) - (amount < 0)
+
+
+def occurrence_marks(
+    sources: CurveSources, budgeted: Iterable[IndicatorLine], day: date, scope: CostScope
+) -> tuple[OccurrenceMark, ...]:
+    """Give the steps of the earned value of a scope: the occurrences up to the day, what they did.
+
+    A scope counts what changes in it, the project as a narrower one: of each lineage of the
+    detail (``OccurrenceStep.tasks``), the budgeted amount of the lines of the scope, signed as
+    the amount written is (plus a task completed, minus a task reopened) — the part of the
+    lineage the scope carries, as the series of the earned value reads it, which a task
+    completes or reopens by its lines in the scope; none when nothing does (the contract). A task
+    with lines in two subprojects steps in each by its lines there, and in the project by their
+    sum, so that the step of the project is the sum of the steps of the subprojects. An
+    occurrence written without that detail gives a step to the project alone, the amount written
+    with it; the project keeps a step of nought when the lineages net to nothing, and when a
+    lineage of the detail has no line of reference — a task the reference withdrew since the
+    occurrence: no scope carries such a lineage.
+    """
+    held = tuple(budgeted)
+    marks: list[OccurrenceMark] = []
+    for each in sources.occurrences:
+        if each.day > day:
+            continue
+        amount = each.amount
+        if each.tasks is None:
+            if scope != PROJECT:
+                continue
+        else:
+            amount = Decimal(0)
+            for line in held:
+                if line.task_origin_risk_id is None:
+                    written = each.tasks.get(line.task_lineage_id, Decimal(0))
+                    amount += line.budgeted_amount * _sign(written)
+            if amount == 0 and scope != PROJECT:
+                continue
+        marks.append(OccurrenceMark(each.risk_id, each.label, each.day, amount))
+    return tuple(marks)
 
 
 def curves_of_scope(
@@ -204,6 +277,7 @@ def curves_of_scope(
             for each in sources.earlier
         ),
         sources.since,
+        occurrence_marks(sources, budgeted, day, scope),
     )
 
 
@@ -327,6 +401,20 @@ def _steps_document(steps: Iterable[Step]) -> list[dict[str, str]]:
     ]
 
 
+def _occurrences_document(marks: Iterable[OccurrenceMark]) -> list[dict[str, str]]:
+    """Write the occurrences as the contract writes the steps of the earned value."""
+    return [
+        {
+            "date": mark.day.isoformat(),
+            "amount": money(mark.amount),
+            "cause": "risk_occurrence",
+            "risk_id": str(mark.risk_id),
+            "risk_label": mark.label,
+        }
+        for mark in marks
+    ]
+
+
 def _cash_out_document(months: Iterable[CashOutMonth]) -> list[dict[str, str]]:
     return [
         {
@@ -382,7 +470,8 @@ def earned_value_curves_document(reading: CurveReading, context: Context) -> Doc
     """Write the curves of the earned value of a scope as the contract writes them.
 
     The planned value, to the end of the reference; the earned value, by month of completion; the
-    actual cost, by month of document, both up to the day (WF-IND-0110).
+    actual cost, by month of document, both up to the day (WF-IND-0110). The steps are the
+    occurrences of the risks that completed or reopened tasks, each on its day (WF-IND-0140-A).
     """
     shares, planned = _budget(reading, delayed=False)
     origin = min(shares) if shares else month_of(reading.day)
@@ -397,6 +486,6 @@ def earned_value_curves_document(reading: CurveReading, context: Context) -> Doc
             _series("earned_value", earned),
             _series("actual_cost", _costs(reading, min(shares) if shares else None)),
         ],
-        "steps": [],
+        "steps": _occurrences_document(reading.occurrences),
         "cash_out_by_month": None,
     }

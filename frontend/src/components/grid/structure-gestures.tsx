@@ -64,6 +64,13 @@ import { createTimeline } from "@/api/actions/projects";
 import type { Outcome } from "@/api/problem";
 import type { CommandHelp } from "@/components/commands/command-tooltip";
 import { taskRemainingHref } from "@/components/remaining/address";
+import {
+  counterOf,
+  type Entry,
+  type EntryGuard,
+  type Fresh,
+  useEntryGuard,
+} from "@/components/revisions/entry-guard";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import type { GridNode, NodesWritten } from "./nodes";
@@ -225,6 +232,10 @@ interface NodesContext<Row extends GridNode> {
   readonly helps: ReturnType<typeof useTranslations<"commands">>;
   readonly naming: Naming<Row> | undefined;
   readonly setNaming: (naming: Naming<Row> | undefined) => void;
+  /**
+   * What a write goes through: the own estimate of a risk in arrears is updated first (US-3140).
+   */
+  readonly guard: EntryGuard;
 }
 
 /**
@@ -235,7 +246,7 @@ interface NodesContext<Row extends GridNode> {
 function nodesAdapter<Row extends GridNode>(
   at: NodesContext<Row>,
 ): GestureAdapter<Row, Gesture, Written> {
-  const { scope, account, written: rowsOf, choices, t, helps, naming, setNaming } = at;
+  const { scope, account, written: rowsOf, choices, t, helps, naming, setNaming, guard } = at;
   const names: Readonly<Record<Gesture, string>> = {
     first: t("insertFirst"),
     below: t("insertBelow"),
@@ -256,7 +267,17 @@ function nodesAdapter<Row extends GridNode>(
     const label = labelOf(row);
     tools.send(
       {
-        call: () => deleteNode(scope.structure, row.node_id, row.lock_version),
+        call: () =>
+          guard({
+            nodes: [row.node_id],
+            fields: [],
+            send: (fresh) =>
+              deleteNode(
+                scope.structure,
+                row.node_id,
+                counterOf(fresh, row.node_id, row.lock_version),
+              ),
+          }),
         row: () => row,
         label,
         done: t("deleted", { label }),
@@ -287,7 +308,22 @@ function nodesAdapter<Row extends GridNode>(
     const label = labelOf(first);
     tools.send(
       {
-        call: () => moveNodes(scope.structure, body),
+        call: () =>
+          guard({
+            // The nodes moved, and those they rest on, which the update may have removed: only
+            // their existence is checked, nothing is written on the anchors.
+            nodes: [
+              ...body.node_ids,
+              ...[body.parent_id, body.after_node_id].filter((id) => typeof id === "string"),
+            ],
+            fields: [],
+            // The version of the structure the update moved on to, not the one the grid read.
+            send: (fresh) =>
+              moveNodes(scope.structure, {
+                ...body,
+                lock_version: fresh?.structureLockVersion ?? body.lock_version,
+              }),
+          }),
         row: () => first,
         label,
         done: t(`moved.${done}`, { label, others: tops.length - 1 }),
@@ -331,7 +367,13 @@ function nodesAdapter<Row extends GridNode>(
             },
           };
     const write: GestureWrite<Row, NodesWritten, Written> = {
-      call: () => createNode(scope.structure, body),
+      call: () =>
+        guard({
+          // The nodes it rests on, which the update may have removed.
+          nodes: [body.parent_id, body.after_node_id].filter((id) => typeof id === "string"),
+          fields: [],
+          send: () => createNode(scope.structure, body),
+        }),
       row: () => current.row,
       label: named,
       done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
@@ -380,29 +422,42 @@ function nodesAdapter<Row extends GridNode>(
       account.reach(written.structure_lock_version);
       applied(rowsOf(written));
     };
-    const call = async (): Promise<Outcome<NodesWritten>> => {
-      let made = change;
-      if (timeline !== undefined) {
-        const created = await createTimeline(choices.tracking?.project ?? "", timeline.label);
-        if (created.kind !== "done") {
-          return created;
-        }
-        made = { kind: "timeline", id: created.data.timeline_id, on: true };
-      }
+    const write = async (made: RowChange, fresh?: Fresh): Promise<Outcome<NodesWritten>> => {
       const { outcome, at: where } = await writeChange(
         scope.structure,
         choices,
         made,
         [first, ...others],
         wrote,
+        fresh,
       );
       refused = where ?? first;
       return outcome;
     };
+    // The sub-project of lines is written again once the own estimate is updated, from the counter
+    // of each line read again; the timelines are not (#4818): one may be created before the write,
+    // and the guard withholds it instead.
+    const entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten> =
+      timeline === undefined && change.kind === "subproject"
+        ? {
+            nodes: [first, ...others].map((row) => row.node_id),
+            fields: ["estimate_line.subproject_id"],
+            send: (fresh) => write(change, fresh),
+          }
+        : async () => {
+            if (timeline === undefined) {
+              return write(change);
+            }
+            const created = await createTimeline(choices.tracking?.project ?? "", timeline.label);
+            if (created.kind !== "done") {
+              return created;
+            }
+            return write({ kind: "timeline", id: created.data.timeline_id, on: true });
+          };
     // The answers were told the account one by one, as they came (`wrote`): none is reached here.
     tools.send(
       {
-        call,
+        call: () => guard(entry),
         row: () => refused,
         label,
         done: t(change.kind === "subproject" ? "subprojectSet" : "tracked", {
@@ -592,10 +647,12 @@ export function useStructureGestures<Row extends GridNode>(
 ): RowCommands<Row> | undefined {
   const t = useTranslations("grid.structure");
   const helps = useTranslations("commands");
+  // The own estimate of a risk in arrears is updated before a gesture writes (US-3140).
+  const guard = useEntryGuard();
   const [naming, setNaming] = useState<Naming<Row>>();
   const adapter =
     scope === undefined
       ? undefined
-      : nodesAdapter({ scope, account, written, choices, t, helps, naming, setNaming });
+      : nodesAdapter({ scope, account, written, choices, t, helps, naming, setNaming, guard });
   return useGestureEngine(adapter, account);
 }

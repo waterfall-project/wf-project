@@ -15,6 +15,8 @@ provision, zone, reestimated amount) and so is in no column of a table.
 - a risk with neither a cost at occurrence nor a reestimated amount, as one identified or dismissed
   is, is retained by no bound of these columns, and sorts like a null: after the others in the
   ascending order, before them in the descending one (#1761);
+- a risk without a trend is retained by no value of the filter on the trend, and sorts like a null
+  too; the trends sort in the order of the contract: up, down, stable, new (US-3160);
 - the order unsorted is that of the declaration of the risks; a tie keeps it (WF-IHM-0060), the
   descending order too, which reverses the comparison and not the list.
 """
@@ -51,14 +53,17 @@ if TYPE_CHECKING:
         RiskPage,
         RiskSort,
         RiskState,
+        RiskTrend,
         RiskView,
     )
 
 # What a sort compares: a text, a number, or a value that may be null, the null last.
-type SortKey = str | int | Decimal | tuple[bool, Decimal] | tuple[bool, date]
+type SortKey = str | int | Decimal | tuple[bool, Decimal] | tuple[bool, date] | tuple[bool, int]
 
 # The states in the order the contract gives them, which the sort on the state follows.
 STATE_ORDER: dict[RiskState, int] = {"identified": 0, "occurred": 1, "dismissed": 2}
+# The trends in the order the contract gives them, which the sort on the trend follows.
+TREND_ORDER: dict[RiskTrend, int] = {"up": 0, "down": 1, "stable": 2, "new": 3}
 
 
 def _within[T: (Decimal, date)](value: T | None, bounds: Bounds[T]) -> bool:
@@ -77,6 +82,7 @@ def _kept(view: RiskView, filters: RiskFilters) -> bool:
     return (
         (filters.states is None or view.state in filters.states)
         and (filters.zones is None or view.matrix_cell.zone in filters.zones)
+        and (filters.trends is None or (view.trend is not None and view.trend in filters.trends))
         and _within(view.probability, filters.probability)
         and _within(view.severity, filters.severity)
         and _within(view.provision_amount, filters.provision_amount)
@@ -96,6 +102,11 @@ def _day_or_null(value: date | None) -> tuple[bool, date]:
     return (value is None, date.min if value is None else value)
 
 
+def _trend_or_null(value: RiskTrend | None) -> tuple[bool, int]:
+    """Give what a sort compares of a trend that may be none: none after the others."""
+    return (value is None, 0 if value is None else TREND_ORDER[value])
+
+
 def _keys() -> dict[RiskColumn, Callable[[RiskView], SortKey]]:
     """Give what a sort on each column compares in a risk."""
     return {
@@ -109,6 +120,7 @@ def _keys() -> dict[RiskColumn, Callable[[RiskView], SortKey]]:
         ),
         "state": lambda view: STATE_ORDER[view.state],
         "last_review_on": lambda view: _day_or_null(view.last_review_on),
+        "trend": lambda view: _trend_or_null(view.trend),
     }
 
 
@@ -198,7 +210,7 @@ def read_register(
     founds = found_in(session, project_id, revision_id, filters.search)
     views: list[RiskView] = []
     if founds:
-        context = read_context(session, project_id, founds, viewer)
+        context = read_context(session, project_id, founds, viewer, trended=True)
         reference_id = context.facts.reference_revision_id
         views = [
             view

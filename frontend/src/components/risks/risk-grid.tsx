@@ -6,7 +6,8 @@
  * severity, the amount of its provision — for a risk occurred or dismissed, the provision it bore
  * in the reference revision —, its cost at the occurrence when it occurred (WF-RIS-0010) and,
  * beside it, what the lines that came of it cost now (`occurred_reestimated_amount`, WF-RIS-0050),
- * its state and the date of its last review, and the cell of the matrix that colours it. The same
+ * its state, the date of its last review, its trend since the marked revision that precedes the
+ * one read (WF-RIS-0040, the server's), and the cell of the matrix that colours it. The same
  * dense grid as the planning and the estimate: another configuration, read only — a risk is entered
  * by the epic of the risks (EP-08).
  *
@@ -25,7 +26,7 @@ import { Grid2x2 } from "lucide-react";
 import type { components, operations } from "@/api/generated/schema";
 import { type ComputedCells, type GridConfig, sortColumns } from "@/components/grid/columns";
 
-import { RiskLabelCell, RiskStateCell, RiskZoneCell } from "./risk-cells";
+import { RiskLabelCell, RiskStateCell, RiskTrendCell, RiskZoneCell } from "./risk-cells";
 
 /** A risk, as the contract gives it. */
 type Risk = components["schemas"]["Risk"];
@@ -49,6 +50,7 @@ export const RISK_FIELDS = [
   "occurred_reestimated_amount",
   "state",
   "last_review_on",
+  "trend",
   "matrix_cell",
   "computed_fields",
 ] as const satisfies readonly (keyof Risk)[];
@@ -69,6 +71,7 @@ export interface RiskRows {
 export function riskRow(risk: Risk): RiskRow {
   const { risk_id, label, probability, severity, provision_amount, state, computed_fields } = risk;
   const { occurrence_cost, occurred_reestimated_amount, last_review_on, matrix_cell } = risk;
+  const { trend } = risk;
   return {
     risk_id,
     label,
@@ -80,6 +83,8 @@ export function riskRow(risk: Risk): RiskRow {
     state,
     computed_fields,
     last_review_on,
+    // Absent for a risk without a trend as for one the server leaves null: the cell shows none.
+    ...(trend === undefined ? {} : { trend }),
     matrix_cell,
   };
 }
@@ -117,7 +122,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "label",
       help: "risks.label",
       format: "text",
-      width: 192,
+      width: 144,
       pinned: true,
       contract: "label",
       value: (risk) => risk.label,
@@ -139,7 +144,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "severity",
       help: "risks.severity",
       format: "money",
-      width: 120,
+      width: 104,
       computed: computedInRisks("severity"),
       contract: "severity",
       value: (risk) => risk.severity,
@@ -150,7 +155,7 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "provisionAmount",
       help: "risks.provisionAmount",
       format: "money",
-      width: 120,
+      width: 104,
       computed: computedInRisks("provision_amount"),
       contract: "provision_amount",
       value: (risk) => risk.provision_amount,
@@ -200,9 +205,22 @@ export const RISK_GRID: GridConfig<RiskRow, RiskSortColumn, ProvisionTotals> = {
       label: "lastReview",
       help: "risks.lastReview",
       format: "date",
-      width: 96,
+      width: 88,
       contract: "last_review_on",
       value: (risk) => risk.last_review_on,
+    },
+    {
+      key: "trend",
+      titled: true,
+      label: "trend",
+      help: "risks.trend",
+      format: "text",
+      align: "center",
+      width: 80,
+      contract: "trend",
+      // The accessor of the sort alone: the server compares and sorts, the cell draws the icon.
+      value: (risk) => risk.trend ?? null,
+      render: (risk) => <RiskTrendCell risk={risk} />,
     },
     {
       key: "zone",

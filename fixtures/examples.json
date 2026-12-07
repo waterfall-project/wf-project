@@ -92,6 +92,16 @@
       "sentence": "Une offre incluse à 40 %, dont le devis porte 100 hors provisions et une provision de 50, apporte 40 au budget cumulé final et 60 à la projection."
     },
     {
+      "key": "WF-REF-0210-A#496c02d9857b",
+      "requirement": "WF-REF-0210-A",
+      "sentence": "Avec un taux par défaut de 100 pour une catégorie en 2027 et un taux propre de 120 pour l'activité A, le taux de la catégorie en 2027 est de 120 pour l'activité A et de 100 pour l'activité B, qui n'en porte pas."
+    },
+    {
+      "key": "WF-REF-0210-A#7eb317379cc7",
+      "requirement": "WF-REF-0210-A",
+      "sentence": "Après le retrait du taux propre de l'activité A, son taux est de 100."
+    },
+    {
       "key": "WF-REF-0100-A#91525288dcb7",
       "requirement": "WF-REF-0100-A",
       "sentence": "Un rôle de deux personnes sur un calendrier de 35 heures par semaine dispose de 2 × 35 × 52 / 12, soit environ 303,33 heures par mois ; un effectif de 0,5 sur le même calendrier en dispose de 75,83."
@@ -160,6 +170,16 @@
       "key": "WF-REV-0060-A#413d589bd41d",
       "requirement": "WF-REV-0060-A",
       "sentence": "Avec une inflation de 3 %, une ligne de débours 8 000 consommée en 2028 vaut 8 487,20 dans la révision de 2026 comme dans celle créée en 2027, où son débours est de 8 240."
+    },
+    {
+      "key": "WF-PRJ-0100-A#2d53b9a4f262",
+      "requirement": "WF-PRJ-0100-A",
+      "sentence": "Avec un taux par défaut de 100 et un taux propre de 120 pour l'activité A, une ligne de main-d'œuvre de quantité 1 et de 10 heures, consommée dans l'année de référence, vaut 1 200 sur un projet de l'activité A et 1 000 sur un projet sans activité."
+    },
+    {
+      "key": "WF-PRJ-0100-A#965a4dbdbbcf",
+      "requirement": "WF-PRJ-0100-A",
+      "sentence": "Le devis propre d'un risque et un avenant d'un projet de l'activité A se chiffrent à 120."
     },
     {
       "key": "WF-PRJ-0050-A#38958d887e9a",

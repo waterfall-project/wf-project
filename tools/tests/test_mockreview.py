@@ -531,15 +531,20 @@ def test_an_occurred_risk_shows_the_reestimate_of_its_lines_beside_its_cost() ->
 
 
 def test_the_own_estimate_of_the_occurred_risk_has_one_root_placed_last_under_its_bearer() -> None:
-    # H-03, #1788: 541 is the one root of the own estimate of 752, not an envelope.
+    # H-03, #1788: 535 is the one root of what the own estimate of 752 adds, not an envelope, under
+    # the control station, as its occurrence merges it, its lineages those of the merged nodes
+    # (US-3150/L1).
     estimate = fixture("nodes_risk_estimate_occurred")["items"]
-    roots = [each for each in estimate if each["parent_id"] is None]
+    held = {each["node_id"] for each in estimate}
+    roots = [each for each in estimate if each["parent_id"] not in held]
+    assert [each["parent_id"] for each in roots] == [mockreview.DELAY_STATION]
     occurred = fixture("nodes_risk_occurred")["items"]
     assert [each["task"]["label"] for each in roots] == [occurred[0]["task"]["label"]]
     assert not occurred[0]["task"]["label"].startswith("Risque survenu")
     labels = [(each.get("task") or each["estimate_line"])["label"] for each in estimate]
     assert labels == [(each.get("task") or each["estimate_line"])["label"] for each in occurred]
     assert all(each["origin_risk_id"] is None for each in estimate)
+    assert [each["lineage_id"] for each in estimate] == [each["lineage_id"] for each in occurred]
     assert "nodes_risk_estimate_occurred" in _cited("listNodes", "200")
 
 

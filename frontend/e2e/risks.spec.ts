@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+
 import { WORKING } from "./bounds";
 import { menuButton, openFilters, pick } from "./check-menu";
 import { type Download, expect, type Locator } from "@playwright/test";
@@ -50,6 +52,7 @@ test("reads the risks of a revision: the register and its totals, the detail of 
     "Calculé Coût à la survenance",
     "État",
     "Dernier réexamen",
+    "Tendance",
   ]) {
     await expect(grid.getByRole("columnheader", { name })).toBeVisible();
   }
@@ -100,6 +103,32 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   await expect(menuButton(page, "Filtrer par état")).toContainText("Survenu");
 });
 
+test("shows the trend of a risk by an icon with its name, and sorts and filters the register on it, asked of the server [WF-RIS-0040-A] [WF-IHM-0070-A] [US-3160]", async ({
+  page,
+}) => {
+  // The fake back serves the register of its example, whatever the query: the risk of rewiring is
+  // up, the occurred and the dismissed ones have no trend.
+  test.skip(inService, "the fake back serves the register of its example, whatever the query");
+  test.slow();
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  const row = grid.getByRole("row").filter({ hasText: "Risque de reprise du câblage" });
+  await expect(row.getByRole("img", { name: "En hausse" })).toBeVisible();
+  await expect(
+    grid.getByRole("row").filter({ hasText: "Retard de livraison des armoires" }).getByRole("img", {
+      name: "En hausse",
+    }),
+  ).toHaveCount(0);
+  await grid.getByRole("columnheader", { name: "Tendance" }).getByRole("button").click();
+  const asked = () => Object.fromEntries(new URL(page.url()).searchParams);
+  await expect.poll(asked, { timeout: WORKING }).toEqual({ sort_by: "trend", sort_order: "asc" });
+  await openFilters(page);
+  await pick(page, "Filtrer par tendance", "En hausse");
+  await expect
+    .poll(asked, { timeout: WORKING })
+    .toEqual({ sort_by: "trend", sort_order: "asc", trends: "up" });
+});
+
 test("draws the matrix at once over the whole width between the cards and the grid, the count of each cell in a table under it, the page scrolling to the foot of the grid at 768 high @shared [WF-IHM-0070-A] [US-3810]", async ({
   page,
 }) => {
@@ -119,8 +148,9 @@ test("draws the matrix at once over the whole width between the cards and the gr
   expect(shown.y).toBeGreaterThan(cardsBox.y + cardsBox.height - 1);
   expect(shown.y + shown.height).toBeLessThan(registerBox.y + 1);
   // The drawing fills the card, within its padding (20 points each side, and its border): it is
-  // as wide as the register less that.
-  expect((await boxOf(drawing)).width).toBeGreaterThan(registerBox.width - CARD_FRAME - 1);
+  // as wide as the pane the register is shown in less that.
+  const paneBox = await boxOf(page.getByRole("region", { name: "Volet du registre" }));
+  expect((await boxOf(drawing)).width).toBeGreaterThan(paneBox.width - CARD_FRAME - 1);
   // At 768 high the page scrolls to reach the bottom of the grid: its total row is in view then.
   await page.setViewportSize({ width: 1366, height: 768 });
   // The page really scrolls at that height: its content is taller than the window.
@@ -140,6 +170,44 @@ test("draws the matrix at once over the whole width between the cards and the gr
   await expect(matrix.getByRole("columnheader", { name: "10 % et plus" })).toBeVisible();
   await expect(matrix.getByRole("rowheader", { name: "60 % et plus" })).toBeVisible();
   await expect(matrix.getByRole("img", { name: "Alerte" })).toHaveCount(3);
+});
+
+test("keeps the register within its pane at 1366 points, the trend column among the others: no horizontal scroll @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  await expect(grid).toBeVisible();
+  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(pane).toBeVisible();
+  // The box of the grid that scrolls, whose width the columns fix, is no wider than the pane.
+  const overflow = await grid.evaluate((table) => {
+    const box = table.parentElement;
+    return box === null ? Number.NaN : box.scrollWidth - box.clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open: the grid scrolls in its own box, which it cannot avoid at that width @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, `${RISKS}?risk=${CABLING}`);
+  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
+  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(pane).toBeVisible();
+  // The detail takes a column beside the register, so the columns no longer fit: the grid scrolls
+  // in its own box (a table wider than its pane is the case, not a defect), never the pane or
+  // the page.
+  expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(
+    await page.evaluate(() => {
+      const root = document.scrollingElement;
+      return root !== null && root.scrollWidth <= root.clientWidth;
+    }),
+  ).toBe(true);
 });
 
 test("leads from the label of a risk to its detail from the keyboard alone @shared [WF-IHM-0100-A]", async ({
@@ -310,7 +378,7 @@ test("shows the report of the occurrence in the marks before confirming, and aba
 }) => {
   test.skip(
     inService,
-    "declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (`risks-service.spec.ts`)",
+    `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`)`,
   );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
@@ -318,15 +386,29 @@ test("shows the report of the occurrence in the marks before confirming, and aba
   const declare = detail.getByRole("form", { name: "Déclarer survenu" });
   const table = declare.getByRole("table", { name: /écarts/i });
   await expect(table).toBeVisible({ timeout: WORKING });
-  // The marks of the diff of the grids, each doubled by a word, and the provision withdrawn.
-  const markOf = (label: string) =>
-    table
-      .getByRole("row", { name: new RegExp(label) })
-      .getByRole("cell")
-      .first();
-  await expect(markOf("Diagnostic des défauts de câblage")).toHaveAccessibleName("Ajouté");
-  await expect(markOf("Câblage des armoires")).toHaveAccessibleName("Modifié");
-  await expect(markOf("Provision — Risque de reprise du câblage")).toHaveAccessibleName("Retiré");
+  // The marks of the diff of the grids, each doubled by a word, read on the example of the report
+  // the fake back serves (`risk_occurrence_report`), and the provision withdrawn. The task and the
+  // link added carry one label: the row names its kind to tell them apart.
+  const example = JSON.parse(
+    readFileSync(`${import.meta.dirname}/../../fixtures/api/risk_occurrence_report.json`, "utf8"),
+  ) as { value: { differences: { change: string; target: string; label: string }[] } };
+  const marks: Record<string, string> = { added: "Ajouté", updated: "Modifié", removed: "Retiré" };
+  const kinds: Record<string, string> = { task: "Tâche ", link: "Liaison " };
+  const shown = example.value.differences.filter((difference) => difference.change in marks);
+  expect(shown.length).toBeGreaterThanOrEqual(6);
+  for (const difference of shown) {
+    const mark = marks[difference.change] ?? "";
+    const kind = difference.change === "added" ? (kinds[difference.target] ?? "") : "";
+    const row = table.getByRole("row", {
+      name: new RegExp(
+        `^${mark} ${kind}.*${difference.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      ),
+    });
+    await expect(row.getByRole("cell").first()).toHaveAccessibleName(mark);
+  }
+  // No row beyond the example's (#5766): the table holds its head and one row for each difference
+  // — the task kept, which bears no mark, included — and the six marked rows above are among them.
+  await expect(table.getByRole("row")).toHaveCount(example.value.differences.length + 1);
   await expect(declare).toContainText("500 000,00 € de provision en moins");
   // Abandoned: the form closes and nothing is declared.
   await declare.getByRole("button", { name: "Annuler" }).click();

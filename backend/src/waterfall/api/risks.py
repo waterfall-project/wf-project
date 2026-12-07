@@ -26,7 +26,7 @@ from waterfall.api.contract.models import Risk, RiskUpdate, RiskWrite
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.nodes import Writing
 from waterfall.api.projects import viewer_of
-from waterfall.api.wire import text_of
+from waterfall.api.wire import money_of, text_of
 from waterfall.core.planning.interface import Writer
 from waterfall.core.risks.interface import (
     OMITTED,
@@ -46,16 +46,13 @@ router = APIRouter(tags=["risks"])
 CONSULT = "risks.read"
 CHANGE = "risks.write"
 # What the computed fields of a risk depend on, by field (``RiskComputedField``): the provision of
-# an identified risk on its severity and its probability, that of another on the reference.
+# an identified risk on its severity and its probability, that of another on the reference; the
+# severity of an occurred risk on its cost at occurrence, that of the others on their own estimate.
 SEVERITY = {"field": "severity", "dependencies": ["own_estimate"]}
+SEVERITY_OCCURRED = {"field": "severity", "dependencies": ["occurrence_estimate"]}
 PROVISION_IDENTIFIED = {"field": "provision_amount", "dependencies": ["severity_and_probability"]}
 PROVISION_REFERENCE = {"field": "provision_amount", "dependencies": ["reference_provision"]}
 OCCURRENCE_COST = {"field": "occurrence_cost", "dependencies": ["occurrence_estimate"]}
-
-
-def _money(value: Decimal) -> str:
-    """Give an amount as the contract writes it: to the cent."""
-    return f"{value:.2f}"
 
 
 def _computed(view: RiskView) -> list[dict[str, str | list[str]]]:
@@ -63,7 +60,7 @@ def _computed(view: RiskView) -> list[dict[str, str | list[str]]]:
     if view.state == "identified":
         return [SEVERITY, PROVISION_IDENTIFIED]
     if view.state == "occurred":
-        return [SEVERITY, PROVISION_REFERENCE, OCCURRENCE_COST]
+        return [SEVERITY_OCCURRED, PROVISION_REFERENCE, OCCURRENCE_COST]
     return [SEVERITY, PROVISION_REFERENCE]
 
 
@@ -91,15 +88,15 @@ def described(session: Session, view: RiskView, authors: dict[UUID, Author] | No
             "description": view.description,
             "mitigation_notes": view.mitigation_notes,
             "probability": text_of(view.probability),
-            "severity": _money(view.severity),
-            "provision_amount": _money(view.provision_amount),
+            "severity": money_of(view.severity),
+            "provision_amount": money_of(view.provision_amount),
             "occurrence_cost": (
-                None if view.occurrence_cost is None else _money(view.occurrence_cost)
+                None if view.occurrence_cost is None else money_of(view.occurrence_cost)
             ),
             "occurred_reestimated_amount": (
                 None
                 if view.occurred_reestimated_amount is None
-                else _money(view.occurred_reestimated_amount)
+                else money_of(view.occurred_reestimated_amount)
             ),
             "state": view.state,
             "structure_id": view.structure_id,
@@ -118,6 +115,7 @@ def described(session: Session, view: RiskView, authors: dict[UUID, Author] | No
                 "zone": cell.zone,
             },
             "last_review_on": view.last_review_on,
+            "trend": view.trend,
             "computed_fields": _computed(view),
             "available_commands": [
                 {

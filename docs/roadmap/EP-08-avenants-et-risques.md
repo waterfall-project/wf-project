@@ -1363,6 +1363,9 @@ font peser sur le projet se lise là où il se lirait s'ils survenaient.
   provision se calcule sans aucun taux horaire. » : une révision dont le devis ne porte que des
   lignes hors main-d'œuvre et une ligne de provision se calcule alors qu'aucun taux horaire n'existe
   ;
+- écart : `WF-DEV-0010-A` — « Sur un projet qui relève d’une activité, une catégorie sans taux par
+  défaut mais pourvue d’un taux propre à cette activité pour l’année de référence ne bloque pas le
+  calcul. » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise ;
 - `WF-DEV-0030-A` — « Une même ligne consommée deux ans après l'année de référence, avec un taux
   d'inflation de 3 %, vaut 1,03 x 1,03 fois son montant de base. » : tenu par EP-07, non touché ici
   ;

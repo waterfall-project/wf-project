@@ -108,7 +108,7 @@ Aucun.
 
 ### DON-03 — « Cette catégorie est-elle employée ? » : un `DISTINCT` sur toutes les lignes de devis de la plateforme, à chaque liste des natures et des catégories
 
-- **Issue** : #4486 (EP-40), ouverte le 2026-11-21.
+- **Issue** : #4486 (EP-40), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4486 fermée.
 - **Où** : `backend/src/waterfall/core/estimate/interface/employment.py:34-43`
   (`select(EstimateLine.cost_category_id).where(cost_category_id.in_(ids)).distinct()`), enregistrée
   par `core/estimate/interface/__init__.py:414` ; appelée par
@@ -156,7 +156,8 @@ Aucun.
 
 ### DON-05 — Un compte rendu d'import n'est jamais supprimé, contre le §4.4.1, la Conception d'EP-06 et ses propres docstrings ; le droit `DELETE` accordé ne sert pas
 
-- **Issue** : #4425 (EP-33), ouverte le 2026-11-21, avec BEX-07, BEX-10, BEX-11, FCO-06.
+- **Issue** : #4425 (EP-33), ouverte le 2026-11-21, avec BEX-07, BEX-10, BEX-11, FCO-06. **Clos**,
+  relevé le 2026-12-05 : #4425 fermée.
 - **Où** : spécification §4.4.1 (« un compte rendu d'import [se supprime] à son expiration ou à
   l'abandon de l'import », `docs/spec/waterfall-spec.md`, « Suppression », et WF-DAT-0080) ;
   `docs/roadmap/EP-06-planification.md:386-389` ; docstrings de

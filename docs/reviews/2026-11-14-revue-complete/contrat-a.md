@@ -33,7 +33,7 @@ Aucun.
 
 ### CTA-01 — `users.write` seule suffit à prendre le compte d'un administrateur local
 
-- **Issue** : #3342.
+- **Issue** : #3342. **Clos**, relevé le 2026-12-05 : #3342 fermée.
 - **Où** : `docs/api/paths/access.yaml:514-530` (`createPasswordSetupLink`, « Under the permission to
   modify accounts (`users.write`) », l. 527-528), `:564-582` (`resendInvitation`, l. 576),
   `:268-275` (`updateUser`, l'adresse d'un compte local se modifie) ;
@@ -75,7 +75,8 @@ Aucun.
 
 ### CTA-02 — La garde du dernier administrateur laisse fermer l'administration : elle ignore les permissions de consulter que le contrat exige pour écrire
 
-- **Issue** : #3342 (EP-29), à laquelle la ventilation du 2026-11-21 joint ce constat.
+- **Issue** : #3342 (EP-29), à laquelle la ventilation du 2026-11-21 joint ce constat. **Clos**,
+  relevé le 2026-12-05 : #3342 fermée.
 - **Où** : `docs/api/components/schemas/access.yaml:109-118` (`UserCommand` : « the last active
   account that holds both the permissions to modify accounts and access roles (`users.write`,
   `access_roles.write`) ») ; `docs/api/paths/access.yaml:488-493` (409 de `setUserAccessRoles`),
@@ -119,7 +120,8 @@ Aucun.
 ### CTA-03 — `getIdentitySyncSchedule` et `setIdentitySyncSchedule` : au contrat et à l'écran, servies par personne, dues par aucun EPIC
 
 - **Suite** : sans issue propre, vérifié le 2026-11-21 — tombera avec US-3040, issue #4065 (EP-13),
-  lot unique ; dépend d'US-2910/L1 #4098 et d'US-2830/L2 #4079.
+  lot unique ; dépend d'US-2910/L1 #4098 et d'US-2830/L2 #4079. **Clos**, relevé le 2026-12-05 :
+  #4065 fermée.
 - **Où** : `docs/api/paths/access.yaml:708-776` ; `docs/api/components/schemas/platform.yaml:534-565`
   (`IdentitySyncSchedule`). **Non servies** : aucune route (`grep -rn "identity-sync-schedule"
   backend/src/waterfall` ne rend que le modèle engendré) ; la lecture planifiée est une commande

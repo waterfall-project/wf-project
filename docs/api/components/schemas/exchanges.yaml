@@ -335,8 +335,9 @@ ImportReport:
     finds (WF-INTF-0040, WF-INTF-0120). An import is a round trip based on
     the identifier that the export wrote: an object of the file that carries it updates the existing
     object, an object without an identifier is created, an existing object absent from the file is
-    removed — or kept and signalled (`kept`) when its task is started or completed, or when
-    it is a provision line of a risk (WF-INTF-0040, WF-INTF-0100); a remaining to commit
+    removed — or kept and signalled (`kept`) when its task is started or completed, or abandoned
+    by the occurrence of a risk, or when it is a provision line of a risk (WF-INTF-0040,
+    WF-INTF-0100); a remaining to commit
     leaves unchanged, without signalling them, the lines absent from the file (WF-INTF-0120). An
     MS Project schedule carries the project start date, which becomes the planning
     start date of the structure (`CostStructure.planning_start_on`): the report presents it
@@ -954,7 +955,7 @@ ReportRefusal:
     task that the structure written does not hold yet has no node there:
     `TASK_WITHOUT_WORKING_HOURS` names a task that the differential adds, for a merge, or that
     the main structure adds, for an update, by its lineage and its label
-    (`ProblemImportedTask`; #4245). For a risk occurrence, a task grafted from the own estimate
+    (`ProblemImportedTask`; #4245). For a risk occurrence, a task added from the own estimate
     of the risk is named by its node in that own estimate and its label, under
     `TASK_WITHOUT_WORKING_HOURS` and `PROJECT_HORIZON_EXCEEDED` alike: a client does not resolve
     that node in the main structure, and a task of the main structure is named by its node
@@ -993,7 +994,8 @@ ImportDifference:
       enum: [added, removed, updated, kept]
       description: >-
         Added, removed, modified — or kept and signalled (`kept`): a started or
-        completed task that the file no longer carries, or an estimate line of such a task, that
+        completed task, or one that the occurrence of a risk abandons (`RiskOccurrenceReport`,
+        even not started), that the file no longer carries, or an estimate line of such a task, that
         the import keeps instead of removing it (WF-INTF-0040, WF-INTF-0100); a provision line
         of a risk that the file of an estimate no longer carries, kept, the import never modifying
         a provision (WF-INTF-0100, WF-RIS-0010) — a remaining to commit leaves unchanged,

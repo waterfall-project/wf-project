@@ -260,7 +260,7 @@ describe("the grid of the planning", () => {
         days("0"),
         "24/04/2026",
         "24/04/2026",
-        `5;4DD+1${NBSP}sem`,
+        `4DD+1${NBSP}sem;5`,
         "",
         "",
         "",
@@ -641,9 +641,12 @@ describe("the grid of the planning", () => {
     expect(cell?.textContent).toBe(
       "Non calculable — Aucun montant budgété dans le sous-arbre de la tâche.",
     );
-    // No tooltip repeats the text; the one that stays is the name of the mark Σ (US-3780).
+    // No title repeats the text; the one mark that stays is Σ, named by its image (US-3780).
+    expect(cell?.querySelectorAll("[title]")).toHaveLength(0);
     expect(
-      Array.from(cell?.querySelectorAll("[title]") ?? []).map((box) => box.getAttribute("title")),
+      Array.from(cell?.querySelectorAll("[role=img]") ?? []).map((mark) =>
+        mark.getAttribute("aria-label"),
+      ),
     ).toEqual(["Calculé"]);
   });
 
@@ -702,7 +705,7 @@ describe("the grid of the planning", () => {
       `0${NBSP}d`,
       "24/04/2026",
       "24/04/2026",
-      `5;4SS+1${NBSP}wk`,
+      `4SS+1${NBSP}wk;5`,
       "",
       "",
       "",

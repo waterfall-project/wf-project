@@ -28,7 +28,7 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 
 ### BAC-01 — Un porteur de `users.write` seul prend le compte d'un administrateur (lien de fixation, changement d'adresse)
 
-- **Issue** : #3342.
+- **Issue** : #3342. **Clos**, relevé le 2026-12-05 : #3342 fermée.
 - **Où** : `backend/src/waterfall/api/users.py:133` (`WRITE = users.read + users.write`),
   `:672-698` (`createPasswordSetupLink`), `:467-501` et `:513-516` (`updateUser` porte la nouvelle
   adresse à Keycloak) ; `backend/src/waterfall/core/users/password_link.py:37-52` (seules
@@ -74,7 +74,7 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 
 ### BAC-02 — La garde du dernier administrateur ignore les permissions de consultation que ses routes exigent
 
-- **Issue** : #3342 (ouverte).
+- **Issue** : #3342 (fermée). **Clos**, relevé le 2026-12-05.
 - **Où** : `backend/src/waterfall/core/access_roles/administrators.py:33`
   (`ADMINISTRATION = ("users.write", "access_roles.write")`) et `:44-55` ; contre
   `backend/src/waterfall/api/access_roles.py:57-59` (`updateAccessRole`, `deleteAccessRole`,
@@ -112,7 +112,8 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 
 ### BAC-03 — `undo`/`redo` disent si une révision d'un autre projet existe, et son état
 
-- **Issue** : #4490 (EP-29), ouverte le 2026-11-21, avec BAC-04.
+- **Issue** : #4490 (EP-29), ouverte le 2026-11-21, avec BAC-04. **Clos**, relevé le 2026-12-05 :
+  #4490 fermée.
 - **Où** : `backend/src/waterfall/core/planning/interface/snapshots.py:183` (`judge_revision` avant
   toute lecture bornée au projet) ; `backend/src/waterfall/core/planning/writing.py:139-155` ;
   `backend/src/waterfall/core/revisions/interface/revisions.py:621-636` (`revision_draft` lit et
@@ -131,7 +132,8 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 
 ### BAC-04 — Ce qui a été demandé avant un retrait de droits s'achève après
 
-- **Issue** : #4490 (EP-29), ouverte le 2026-11-21, avec BAC-03.
+- **Issue** : #4490 (EP-29), ouverte le 2026-11-21, avec BAC-03. **Clos**, relevé le 2026-12-05 :
+  #4490 fermée.
 - **Où** : `backend/src/waterfall/api/exports.py:107-135` et
   `backend/src/waterfall/core/exchanges/interface/exports.py:218-233` (le fichier d'un export se
   télécharge sous la seule qualité de demandeur) ; `backend/src/waterfall/worker/exchanges.py:51-62`
@@ -152,7 +154,7 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 ### BAC-05 — Avatar : validé sur sa seule signature, servi sans en-tête de protection ni de cache
 
 - **Issue** : #4491 (EP-29), ouverte le 2026-11-21 pour ce qui en reste, une part étant corrigée
-  depuis la revue.
+  depuis la revue. **Clos**, relevé le 2026-12-05 : #4491 fermée.
 - **Où** : `backend/src/waterfall/core/users/personal.py:36` et `:87-89` (`SIGNATURES` : huit octets
   pour PNG, **trois** pour JPEG) ; `backend/src/waterfall/api/avatars.py:48-74` (aucun décodage),
   `:101-110` (réponse sans `X-Content-Type-Options`, `Cache-Control`, `ETag` ni
@@ -203,7 +205,8 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 
 ### BAC-08 — Lectures et écritures sous une permission voisine de celle de l'objet
 
-- **Issue** : #3973 (EP-29), à laquelle la ventilation du 2026-11-21 joint ce constat.
+- **Issue** : #3973 (EP-29), à laquelle la ventilation du 2026-11-21 joint ce constat. **Clos**,
+  relevé le 2026-12-05 : #3973 fermée.
 - **Où/quoi** :
   - `backend/src/waterfall/api/imports.py:94`, `:250`, `:311` : `listImports` et `getImport`
     demandent `planning.read` quel que soit le genre ; le compte rendu d'un import de devis, de
@@ -228,7 +231,8 @@ signature, deux `VALUE_TOO_LONG` sans `max_length`, `emailVerified` posé par un
 
 ### BAC-09 — `uploadFile` : toute session, sans plafond par compte
 
-- **Issue** : #4423 (EP-33), ouverte le 2026-11-21, avec CTB-02.
+- **Issue** : #4423 (EP-33), ouverte le 2026-11-21, avec CTB-02. **Clos**, relevé le 2026-12-05 :
+  #4423 fermée.
 - **Où** : `backend/src/waterfall/api/imports.py:149-183`,
   `backend/src/waterfall/core/exchanges/interface/imports.py:318-334`.
 - **Quoi/scénario** : un compte sans aucun rôle (première connexion d'une personne d'un fournisseur

@@ -63,7 +63,8 @@ Aucun.
 
 ### FAR-02 — La liste du rattachement d'un compte est inatteignable au clavier dans la grille
 
-- **Issue** : #4488 (EP-29), ouverte le 2026-11-21, avec FAR-06.
+- **Issue** : #4488 (EP-29), ouverte le 2026-11-21, avec FAR-06. **Clos**, relevé le 2026-12-05 :
+  #4488 fermée.
 - **Où** : `frontend/src/components/admin/user-cells.tsx:336-344` (`AttachmentCell`, `NativeSelect`
   avec `tabIndex={-1}` et `data-cell-command`) ; `frontend/src/components/grid/grid-keyboard.ts:270-280`
   (`followLink`).
@@ -89,7 +90,7 @@ Aucun.
 
 ### FAR-03 — Trois écrans du référentiel se présentent par URL directe sans la permission de consulter
 
-- **Issue** : #4489 (EP-29), ouverte le 2026-11-21.
+- **Issue** : #4489 (EP-29), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4489 fermée.
 - **Où** : `frontend/src/app/reference/risks/page.tsx:41-56`,
   `frontend/src/app/reference/indicators/page.tsx:42` et suivantes,
   `frontend/src/app/reference/resources/page.tsx:335` et suivantes.
@@ -120,7 +121,8 @@ Aucun.
 
 ### FAR-04 — « Ajouter un rôle » en action groupée, offert à une session que le serveur refusera toujours
 
-- **Issue** : #4492 (EP-29), ouverte le 2026-11-21, avec FAR-08.
+- **Issue** : #4492 (EP-29), ouverte le 2026-11-21, avec FAR-08. **Clos**, relevé le 2026-12-05 :
+  #4492 fermée.
 - **Où** : `frontend/src/components/admin/user-bulk.tsx:49-64` ; `frontend/src/app/admin/users/page.tsx:141`.
 - **Quoi** : la barre offre « Ajouter un rôle » dès que la session modifie les comptes
   (`users.write`) et lit les rôles (`roles.length > 0`). `setUserAccessRoles` exige en plus
@@ -151,7 +153,8 @@ Aucun.
 
 ### FAR-06 — Des boutons qui ouvrent un dialogue ne le disent pas
 
-- **Issue** : #4488 (EP-29), ouverte le 2026-11-21, avec FAR-02.
+- **Issue** : #4488 (EP-29), ouverte le 2026-11-21, avec FAR-02. **Clos**, relevé le 2026-12-05 :
+  #4488 fermée.
 - **Où** : `frontend/src/components/admin/backup-commands.tsx:658-669` (« Restaurer cette
   sauvegarde » du dépôt, ouvre `RestoreDialog`) ; `frontend/src/components/admin/user-cells.tsx:402-422`
   (`SetupLinkCommand`, ouvre `SetupLinkDialog` à la réponse) ; `frontend/src/components/admin/user-dialogs.tsx:278-295`
@@ -166,7 +169,8 @@ Aucun.
 
 ### FAR-07 — Séparateurs et listes composés en dur
 
-- **Issue** : #4462 (EP-37), ouverte le 2026-11-21, avec FCO-12.
+- **Issue** : #4462 (EP-37), ouverte le 2026-11-21, avec FCO-12. **Clos**, relevé le 2026-12-05 :
+  #4462 fermée sans suite.
 - **Où** : `frontend/src/components/admin/user-cells.tsx:226, 241` (`labels.join(", ")` dans un nom
   accessible) ; `frontend/src/components/reference/actual-cost-mapping.tsx:183` (`.join(", ")` des
   colonnes manquantes) et `:265` (`" " + …`, deux phrases collées par une espace) ;
@@ -181,7 +185,8 @@ Aucun.
 
 ### FAR-08 — L'adresse d'un compte local ne se corrige sur aucun écran
 
-- **Issue** : #4492 (EP-29), ouverte le 2026-11-21, avec FAR-04.
+- **Issue** : #4492 (EP-29), ouverte le 2026-11-21, avec FAR-04. **Clos**, relevé le 2026-12-05 :
+  #4492 fermée.
 - **Où** : `frontend/src/components/admin/admin-grids.tsx:274-282` (colonne `email` sans `entry`).
 - **Quoi** : le contrat laisse modifier l'adresse d'un compte local (`UserUpdate.email`, servi par
   `backend/src/waterfall/api/users.py:458-464`), et WF-ADM-0050 ne la fige que pour l'annuaire et le

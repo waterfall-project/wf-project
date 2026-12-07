@@ -6,6 +6,8 @@ classDiagram
     class Categorie["Catégorie de coût"]
     class Nature["Nature de coût"]
     class Taux["Taux horaire"]
+    class Activite["Activité"]
+    class Projet["Projet"]
 
     Noeud "0..1" o-- "*" Noeud : sous-nœuds
     Role "*" --> "1" Noeud : rattaché à
@@ -13,3 +15,7 @@ classDiagram
     Role "*" --> "1" Calendrier : travaille selon
     Categorie "*" --> "1" Nature : appartient à
     Categorie "1" o-- "*" Taux : un par année
+    Taux "*" --> "0..1" Activite : propre à
+    Projet "*" --> "0..1" Activite : relève de
+
+    style Projet fill:#eeeeee,stroke:#999999,color:#666666

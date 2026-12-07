@@ -28,8 +28,11 @@ finished, the journal), and the reference designated by the way of the designati
   its lineage (#790). The differences are written by the parts of the planning and of the
   estimate, the differential marked merged (``is_merged``, its counter advanced), the merge
   inscribed in the journal (``structure_merge``), the revision marked under the name confirmed,
-  then made the reference. A reason of the report fails the task with its code and its
-  parameters, nothing written; so does any failure, no revision left opened (WF-DAT-0040).
+  then made the reference. Before the merge writes — once the revision is opened, when the task
+  opens it —, the modules registered do what they do before a marking, on the revision the merge
+  marks (``register_before_marking``: the risks update their own estimates, EP-30). A reason of
+  the report fails the task with its code and its parameters, nothing written; so does any
+  failure, no revision left opened (WF-DAT-0040).
 
 ``load_merge_at`` merges a differential of the witness at the instant it imposes, by the same
 transaction as the worker, without a report to confirm.
@@ -52,7 +55,12 @@ from waterfall.core.revisions.interface.marking import (
     judge_version_name,
     mark_revision,
 )
-from waterfall.core.revisions.interface.merging import MergeJudged, merge_parts, merging_of
+from waterfall.core.revisions.interface.merging import (
+    MergeJudged,
+    merge_parts,
+    merging_of,
+)
+from waterfall.core.revisions.interface.own_estimates import BeforeMarking, before_marking
 from waterfall.core.revisions.interface.reference import refer_after_merge
 from waterfall.core.revisions.interface.revisions import open_revision_by_task
 from waterfall.core.revisions.interface.shared import (
@@ -77,7 +85,7 @@ from waterfall.platform.errors import (
 from waterfall.platform.tasks import PROJECT, submit
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from sqlalchemy.orm import Session
 
@@ -220,11 +228,30 @@ def _merged(session: Session, request: MergeRequest, act: Act, task_id: UUID | N
     if task_id is not None:
         act = Act(act.author, utc_now())
     judged = _judged(session, request, act, creates=True, besides=task_id)
-    _refused_by_report(judged.merging)
+    refuse_by_report(judged.merging)
     merging = judged.merging
     if judged.creates:
         merging = _opened(session, judged, act, task_id)
-    merge_parts(replace(merging, applying=True))
+    # Before the merge writes, the modules registered do what they do before a marking: the risks
+    # update the own estimates of the revision the merge marks, or refuse (EP-30, WF-REV-0100). A
+    # merge without a current revision tells the one it has just opened, and the copy of the
+    # differential there: the own estimates to update are its copies, not those of the revision
+    # marked, which nothing writes. A refusal fails the task, the revision opened undone with it.
+    # The task of the merge does not count as one that writes in the project.
+    before = BeforeMarking(
+        session, project_id, merging.revision_id, act, merging.amendment_id, task_id
+    )
+    before_marking(before)
+    # Their updates rewrite the provision lines of the main structure, and advance its counter:
+    # the differential, judged up to date above, is merged all the same, its gap to the main
+    # structure being outside the provision lines (#4008, #4739). What the report computed of the
+    # main structure before them is computed again (``shared`` emptied), so that the merge writes
+    # on the main structure as they left it. No test shows it: the updates rewrite the amounts of
+    # the provision lines in place, and the plan holds neither amounts nor a line created or
+    # deleted — ids, places and categories of the lines, which the updates leave as they are
+    # (probed: the same merge, with or without it, leaves the same main structure); it
+    # guards what a later update would write besides.
+    merge_parts(replace(merging, applying=True, shared={}))
     _consumed(session, merging, act)
     _inscribe(session, merging, request.version_name, act)
     with designating(session, merging.revision_id):
@@ -232,13 +259,20 @@ def _merged(session: Session, request: MergeRequest, act: Act, task_id: UUID | N
     refer_after_merge(session, project_id, merging.revision_id, act)
 
 
-def _refused_by_report(merging: StructureMerging) -> None:
+def refuse_by_report(merging: StructureMerging) -> None:
     """Refuse a merge a reason of its report refuses: its first, its code and its parameters (422).
 
     Judged before anything is written, on the structures the report reads: the task fails with
     it, as an import refused does (``BackgroundTask.problem``, WF-PLA-0170, WF-PLA-0030).
     """
-    refusals = merge_parts(merging).refusals
+    refuse_by_parts(merge_parts(merging).refusals)
+
+
+def refuse_by_parts(refusals: Sequence[Mapping[str, object]]) -> None:
+    """Refuse a merge by the first of the refusals already read of it (422); see above.
+
+    For the caller that needs more of the report than its refusals, and reads it once.
+    """
     if refusals:
         first = refusals[0]
         params = cast("Mapping[str, Any]", first["params"])

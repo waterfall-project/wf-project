@@ -102,6 +102,22 @@ from waterfall.core.planning.interface.closing import (
     delete_structure_nodes as delete_structure_nodes,
 )
 
+# ``closing`` (US-3070/L5): some nodes of a structure, the copies a recomposition replaces.
+from waterfall.core.planning.interface.closing import (
+    delete_structure_nodes_among as delete_structure_nodes_among,
+)
+
+# ``closing`` (US-3070/L4): the nodes of an own estimate pruned at a marking, but those it keeps.
+from waterfall.core.planning.interface.closing import (
+    delete_structure_nodes_but as delete_structure_nodes_but,
+)
+
+# ``closing`` (US-2620/L2; moved out of ``grafts`` by US-3100/L3): the nodes a risk occurred merged,
+# released from it before their revision is abandoned.
+from waterfall.core.planning.interface.closing import (
+    release_origin as release_origin,
+)
+
 # ``closing`` (US-2590/L2): the nodes of a structure kept whole, and written back.
 from waterfall.core.planning.interface.closing import (
     restore_structure_nodes as restore_structure_nodes,
@@ -115,6 +131,9 @@ from waterfall.core.planning.interface.closing import (
 
 # ``copying`` (US-1380/L2; moved out of ``nodes`` and written as one statement a table by
 # US-2240/L2): the copy of the nodes of a revision opened from a marked one.
+from waterfall.core.planning.interface.copying import (
+    copy_links as copy_links,
+)
 from waterfall.core.planning.interface.copying import (
     copy_nodes as copy_nodes,
 )
@@ -152,9 +171,6 @@ from waterfall.core.planning.interface.facets import (
 )
 from waterfall.core.planning.interface.facets import (
     FacetCreation as FacetCreation,
-)
-from waterfall.core.planning.interface.facets import (
-    FacetGraft as FacetGraft,
 )
 from waterfall.core.planning.interface.facets import (
     FacetHooks as FacetHooks,
@@ -199,24 +215,7 @@ from waterfall.core.planning.interface.facets import (
     register_facet as register_facet,
 )
 
-# ``grafts`` (US-2620/L1; US-2620/L2): the tasks of a structure grafted into another (EP-08).
-from waterfall.core.planning.interface.grafts import (
-    Graft as Graft,
-)
-from waterfall.core.planning.interface.grafts import (
-    Grafted as Grafted,
-)
-from waterfall.core.planning.interface.grafts import (
-    graft as graft,
-)
-from waterfall.core.planning.interface.grafts import (
-    release_origin as release_origin,
-)
-
 # ``indicator_stamps`` (US-1660/L3; US-1720/L2): what the key of the cache of the indicators reads.
-from waterfall.core.planning.interface.indicator_stamps import (
-    ContentStamp as ContentStamp,
-)
 from waterfall.core.planning.interface.indicator_stamps import (
     revision_content_stamp as revision_content_stamp,
 )
@@ -239,9 +238,6 @@ from waterfall.core.planning.interface.kept_readings import (
 from waterfall.core.planning.interface.kept_readings import (
     kept_reading as kept_reading,
 )
-
-# ``lines`` (US-1380/L1; US-1490/L3, L4; US-1550/L3): the lines of a task, their place, their
-# writes, where they stand, their counters, the write of an import, for EP-07.
 from waterfall.core.planning.interface.lines import (
     FacetChange as FacetChange,
 )
@@ -270,6 +266,12 @@ from waterfall.core.planning.interface.lines import (
     judge_line_creation as judge_line_creation,
 )
 from waterfall.core.planning.interface.lines import (
+    line_lineages as line_lineages,
+)
+from waterfall.core.planning.interface.lines import (
+    line_nodes_of as line_nodes_of,
+)
+from waterfall.core.planning.interface.lines import (
     line_outside_bases as line_outside_bases,
 )
 from waterfall.core.planning.interface.lines import (
@@ -284,6 +286,9 @@ from waterfall.core.planning.interface.lines import (
 from waterfall.core.planning.interface.lines import (
     lines_of_structure as lines_of_structure,
 )
+
+# ``lines`` (US-1380/L1; US-1490/L3, L4; US-1550/L3): the lines of a task, their place, their
+# writes, where they stand, their counters, the write of an import, for EP-07.
 from waterfall.core.planning.interface.lines import (
     lines_of_structures as lines_of_structures,
 )
@@ -300,17 +305,27 @@ from waterfall.core.planning.interface.lines import (
     node_versions as node_versions,
 )
 from waterfall.core.planning.interface.lines import (
+    nodes_of_lineages as nodes_of_lineages,
+)
+from waterfall.core.planning.interface.lines import (
     outside_bases as outside_bases,
 )
 from waterfall.core.planning.interface.lines import (
     revision_bears as revision_bears,
 )
 from waterfall.core.planning.interface.lines import (
+    revision_line_nodes as revision_line_nodes,
+)
+from waterfall.core.planning.interface.lines import (
     revision_lines as revision_lines,
+)
+from waterfall.core.planning.interface.lines import (
+    structure_line_nodes as structure_line_nodes,
 )
 from waterfall.core.planning.interface.lines import (
     structures_of as structures_of,
 )
+from waterfall.core.planning.interface.lines import traced_lines as traced_lines
 from waterfall.core.planning.interface.lines import (
     write_facet as write_facet,
 )
@@ -323,9 +338,6 @@ from waterfall.core.planning.interface.lines import (
 
 # ``loading`` (US-1480/L2; US-1570/L2): the tasks and the lines of the witness, a revision's tree
 # reconciled with them.
-from waterfall.core.planning.interface.loading import (
-    DatesDisagreeing as DatesDisagreeing,
-)
 from waterfall.core.planning.interface.loading import (
     LineNodeLoad as LineNodeLoad,
 )
@@ -353,7 +365,7 @@ from waterfall.core.planning.interface.loading import (
 
 # ``merging`` (US-2560/L1): the part of the planning in the merge of a differential, its end, and
 # where the lines stand for the estimate's; the nodes of the lines it writes, and the merge of the
-# witness (US-2560/L2).
+# witness (US-2560/L2); the tasks whose lines a merge writes, told by the estimate (US-3100/L1).
 from waterfall.core.planning.interface.merging import (
     MergedLine as MergedLine,
 )
@@ -367,7 +379,13 @@ from waterfall.core.planning.interface.merging import (
     load_merge as load_merge,
 )
 from waterfall.core.planning.interface.merging import (
+    merge_bearing as merge_bearing,
+)
+from waterfall.core.planning.interface.merging import (
     merge_end as merge_end,
+)
+from waterfall.core.planning.interface.merging import (
+    merge_lines_worked as merge_lines_worked,
 )
 from waterfall.core.planning.interface.merging import (
     merge_tasks as merge_tasks,
@@ -401,12 +419,6 @@ from waterfall.core.planning.interface.node_deletion import (
 # ``nodes`` (US-1380/L1; US-1380/L2, L3; US-1480/L2; US-1450/L5): the nodes of a structure.
 from waterfall.core.planning.interface.nodes import (
     CreationJudged as CreationJudged,
-)
-from waterfall.core.planning.interface.nodes import (
-    Dependencies as Dependencies,
-)
-from waterfall.core.planning.interface.nodes import (
-    DependencyRow as DependencyRow,
 )
 from waterfall.core.planning.interface.nodes import (
     Ground as Ground,
@@ -481,12 +493,6 @@ from waterfall.core.planning.interface.nodes import (
 # ``open_lines`` (US-1590/L1; US-1650/L2): the own lines that hold a summary task open, and when
 # they were set to nought, which the estimate tells.
 from waterfall.core.planning.interface.open_lines import (
-    OpenLines as OpenLines,
-)
-from waterfall.core.planning.interface.open_lines import (
-    ZeroedAt as ZeroedAt,
-)
-from waterfall.core.planning.interface.open_lines import (
     held_open as held_open,
 )
 from waterfall.core.planning.interface.open_lines import (
@@ -542,11 +548,6 @@ from waterfall.core.planning.interface.paste_shown import (
 from waterfall.core.planning.interface.paste_shown import (
     ShownColumn as ShownColumn,
 )
-
-# ``physical_progress`` (US-1660/L3; US-1680): the physical progress of the summary tasks.
-from waterfall.core.planning.interface.physical_progress import (
-    PhysicalProgress as PhysicalProgress,
-)
 from waterfall.core.planning.interface.physical_progress import (
     PhysicalShare as PhysicalShare,
 )
@@ -559,6 +560,8 @@ from waterfall.core.planning.interface.physical_progress import (
 from waterfall.core.planning.interface.physical_progress import (
     earnable_amounts as earnable_amounts,
 )
+
+# ``physical_progress`` (US-1660/L3; US-1680): the physical progress of the summary tasks.
 from waterfall.core.planning.interface.physical_progress import (
     physical_progress_of as physical_progress_of,
 )
@@ -614,27 +617,51 @@ from waterfall.core.planning.interface.progress import (
     write_remaining as write_remaining,
 )
 
-# ``rebased`` (US-3050/L4): a differential updated from the main structure, and for the witness.
+# ``pruning`` (US-3070/L4): the part of the planning in the pruning of an own estimate, and what
+# one pruned designates against the main structure it is exact against.
+from waterfall.core.planning.interface.pruning import (
+    PrunedLines as PrunedLines,
+)
+from waterfall.core.planning.interface.pruning import (
+    prune_nodes,
+    prune_tasks,
+)
+from waterfall.core.planning.interface.pruning import (
+    pruned_designations as pruned_designations,
+)
+from waterfall.core.planning.interface.pruning import (
+    pruning_lines as pruning_lines,
+)
+
+# ``rebased`` (US-3050/L4): a differential updated from the main structure, and for the witness;
+# the update of an own estimate foreseen, in a savepoint rolled back, and the order its structures
+# are locked in (US-3090/L1), which the revisions hold since US-3070/L5, their pruning reading it.
+from waterfall.core.planning.interface.rebased import (
+    foreseen_rebase as foreseen_rebase,
+)
 from waterfall.core.planning.interface.rebased import (
     load_rebase as load_rebase,
+)
+from waterfall.core.planning.interface.rebased import (
+    locking_order as locking_order,
 )
 from waterfall.core.planning.interface.rebased import (
     rebase_differential as rebase_differential,
 )
 
+# ``rebased`` (US-3090/L3): the update of an own estimate unless its report signals something,
+# before a marking or a merge.
+from waterfall.core.planning.interface.rebased import (
+    rebase_unless_signalled as rebase_unless_signalled,
+)
+
 # ``rebasing`` (US-3050/L3): the part of the planning in the update of a differential, its end,
 # what a structure designates, and where the lines stand for the estimate's.
-from waterfall.core.planning.interface.rebasing import (
-    Gap as Gap,
-)
 from waterfall.core.planning.interface.rebasing import (
     LinesPlaced as LinesPlaced,
 )
 from waterfall.core.planning.interface.rebasing import (
     RebasedLines as RebasedLines,
-)
-from waterfall.core.planning.interface.rebasing import (
-    RebasedTask as RebasedTask,
 )
 from waterfall.core.planning.interface.rebasing import (
     designated as designated,
@@ -653,6 +680,27 @@ from waterfall.core.planning.interface.rebasing import (
 )
 from waterfall.core.planning.interface.rebasing import (
     rebased_lines as rebased_lines,
+)
+
+# ``recomposed`` (US-3070/L5): the own estimate of a risk pruned recomposed, and for the witness.
+from waterfall.core.planning.interface.recomposed import (
+    load_recomposition as load_recomposition,
+)
+from waterfall.core.planning.interface.recomposed import (
+    recompose_own_estimate as recompose_own_estimate,
+)
+
+# ``recomposing`` (US-3070/L5): the part of the planning in the recomposition of an own estimate,
+# and the lines of its copy, for the estimate's.
+from waterfall.core.planning.interface.recomposing import (
+    compose_end,
+    compose_tasks,
+)
+from waterfall.core.planning.interface.recomposing import (
+    composed_lines as composed_lines,
+)
+from waterfall.core.planning.interface.recomposing import (
+    drop_composed as drop_composed,
 )
 
 # ``reference`` (US-1380/L1; US-1390/L2): what the planning answers to the reference.
@@ -696,6 +744,12 @@ from waterfall.core.planning.interface.structures import (
     DifferentialLoad as DifferentialLoad,
 )
 
+# ``structures`` (US-3070/L3): the own estimate of a risk opened whole, with its base; copied again
+# for the witness.
+from waterfall.core.planning.interface.structures import (
+    OwnEstimateOpening as OwnEstimateOpening,
+)
+
 # ``structures`` (US-1380/L1; US-1380/L2, US-1390/L2): the dates, the start and the label.
 from waterfall.core.planning.interface.structures import (
     StructureChange as StructureChange,
@@ -710,6 +764,9 @@ from waterfall.core.planning.interface.structures import (
 )
 from waterfall.core.planning.interface.structures import (
     open_differential as open_differential,
+)
+from waterfall.core.planning.interface.structures import (
+    open_own_estimate as open_own_estimate,
 )
 from waterfall.core.planning.interface.structures import (
     reschedule as reschedule,
@@ -801,9 +858,6 @@ from waterfall.core.planning.reading import (
     NodeRecords as NodeRecords,
 )
 from waterfall.core.planning.reading import (
-    StructureRead as StructureRead,
-)
-from waterfall.core.planning.reading import (
     list_records as list_records,
 )
 from waterfall.core.planning.reading import (
@@ -891,20 +945,22 @@ from waterfall.core.resource_settings.interface import (
 )
 from waterfall.core.revisions.interface import (
     register_closing,
+    register_compose,
     register_copy,
     register_main_task_question,
     register_merge,
     register_merge_end,
+    register_prune,
     register_rebase,
     register_rebase_end,
     register_tasks_and_lines,
 )
 
-# The registrations, once, at the import: the copy of the nodes after the structures', whose
-# module this one imports first, and their redating after them; the nodes deleted after the
-# history, by the stage of their part; its part of a merge, before the estimate's, and the end of
-# a merge, judged on the structure all the parts leave (US-2560/L1); likewise for the update of a
-# differential (US-3050/L3).
+# Registered once, at the import: the copy of the nodes after the structures' (imported first),
+# then their redating; the nodes deleted after the history, by their stage; its part of a merge
+# before the estimate's, then the end, judged on what all the parts leave (US-2560/L1), as for the
+# update of a differential (US-3050/L3), the pruning of an own estimate, what it keeps then what no
+# part kept (US-3070/L4), and its recomposition, the copy and the tasks first (US-3070/L5).
 register_copy(copy_nodes)
 register_copy(redate_copy)
 register_tasks_and_lines("tasks", revision_has_tasks)
@@ -929,3 +985,7 @@ register_merge(merge_tasks)
 register_merge_end(merge_end)
 register_rebase(rebase_tasks)
 register_rebase_end(rebase_end)
+register_prune("kept", prune_tasks)
+register_prune("pruned", prune_nodes)
+register_compose("nodes", compose_tasks)
+register_compose("end", compose_end)

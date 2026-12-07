@@ -1,7 +1,7 @@
 ---
 id: EP-34
 titre: Corriger la saisie en grille — les écritures concurrentes d'une même cellule, les relectures et ce que l'écran montre après une saisie
-statut: en cours
+statut: livré
 depend_de: EP-08
 famille: front, back
 issue: 5442
@@ -441,7 +441,7 @@ conflit change (`core/planning/dating.py`, `kept`) : FGR-06 est un défaut du fr
 
 ## US-3930 — L'éditeur de cellule dit l'abandon d'une saisie invalide et tient la composition de caractères
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0040, en renvoi)
 - **opérations** : aucune
 - **issue** : 5447

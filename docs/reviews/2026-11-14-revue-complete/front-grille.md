@@ -29,7 +29,7 @@ lignes.
 
 ### FGR-01 — Un bloc collé dans le planning écrit les lignes de devis que la grille ne montre pas
 
-- **Issue** : #3339.
+- **Issue** : #3339. **Clos**, relevé le 2026-12-05 : #3339 fermée.
 - **Où** : `paste.ts:324-354` (`unshownRows`, retour `read.narrowed ? "unretained" : undefined` à la
   ligne 353), `planning.tsx:90` (`PLANNING_KINDS = ["task"]`), `planning-grid.tsx:585`
   (`narrowing={nodeNarrowing(filters)}`, qui écarte `kinds` — `nodes.tsx:82-88`),
@@ -71,7 +71,8 @@ lignes.
 
 ### FGR-02 — Une valeur retapée pendant qu'une écriture de la même cellule est en route n'est pas envoyée
 
-- **Issue** : #4430 (EP-34), ouverte le 2026-11-21, avec FGR-09, FGR-10.
+- **Issue** : #4430 (EP-34), ouverte le 2026-11-21, avec FGR-09, FGR-10. **Clos**, relevé le
+  2026-12-05 : #4430 fermée.
 - **Où** : `grid-keyboard.ts:503` (`parsed.value !== (entry.value(cell.row) ?? null)`),
   `dense-grid.tsx:636` (`rows: shownRows`), `cell-writes.ts:338-344` (les lignes ne portent que ce
   qui est **répondu**).
@@ -91,7 +92,7 @@ lignes.
 
 ### FGR-03 — Le menu d'une cellule garde l'indice de sa ligne : une relecture arrivée menu ouvert le fait agir sur une autre ligne
 
-- **Issue** : #4431 (EP-34), ouverte le 2026-11-21.
+- **Issue** : #4431 (EP-34), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4431 fermée.
 - **Où** : `undo-commands.tsx:471`, `:494` (`setAt(positionOf(opened))`), `:387-389`
   (`rowAt(at.row)`, `acted(at.row)` à chaque rendu), `dense-grid.tsx:693-700` ;
   `structure-gestures.tsx:695-698` (indisponible : le menu reste ouvert), `:564-566` (une feuille
@@ -111,7 +112,8 @@ lignes.
 
 ### FGR-04 — Une écriture en route quand la grille change d'adresse par son tri, sa recherche ou un filtre : sa réponse est abandonnée, son refus n'est dit nulle part
 
-- **Issue** : #4432 (EP-34), ouverte le 2026-11-21, avec FGR-08.
+- **Issue** : #4432 (EP-34), ouverte le 2026-11-21, avec FGR-08. **Clos**, relevé le 2026-12-05 :
+  #4432 fermée.
 - **Où** : `cell-writes.ts:296-306` (`fresh`), `:375-382` (`current` ignore une autre époque),
   l'en-tête `:40-42` (« A navigation of the page waits for the writes under way ») ;
   `dense-grid.tsx:538-579` (`changeSort`, `search` → `router.push`) ;
@@ -136,7 +138,7 @@ lignes.
 
 ### FGR-05 — Pendant la relecture qui suit un geste ou une annulation, les cellules restent saisissables avec des versions périmées
 
-- **Issue** : #4433 (EP-34), ouverte le 2026-11-21.
+- **Issue** : #4433 (EP-34), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4433 fermée.
 - **Où** : `structure-gestures.tsx:472-513` (la réponse d'un geste n'est pas appliquée aux lignes,
   seulement `account.reach`), `grid-keyboard.ts:424-437` (`start` ne lit aucun `busy`),
   `undo-run.ts` (aucune attente de la relecture) ; service :
@@ -157,7 +159,7 @@ lignes.
 
 ### FGR-06 — Les liens en conflit d'une tâche redatée ne suivent pas l'écriture
 
-- **Issue** : #4434 (EP-34), ouverte le 2026-11-21.
+- **Issue** : #4434 (EP-34), ouverte le 2026-11-21. **Clos**, relevé le 2026-12-05 : #4434 fermée.
 - **Où** : `nodes.tsx:318` (`SCHEDULE` sans `link_conflicts`), `:324-335` ; lu par
   `planning.tsx:109`, `link-conflicts.tsx:52`, `frontend/src/components/gantt/layout.ts:43`.
 - **Quoi** : `NodeSchedule` rend `link_conflicts` (requis) « so that the flag follows the write that
@@ -173,7 +175,8 @@ lignes.
 
 ### FGR-07 — (hors périmètre strict, back — relevé au titre de l'angle « collage ») Les nombres collés sont lus sans la langue de l'utilisateur
 
-- **Issue** : #4435 (EP-34), ouverte le 2026-11-21, avec BCH-09.
+- **Issue** : #4435 (EP-34), ouverte le 2026-11-21, avec BCH-09. **Clos**, relevé le 2026-12-05 :
+  #4435 fermée.
 - **Où** : `backend/src/waterfall/core/estimate/pasting.py:81-87` (`_number`),
   `backend/src/waterfall/core/planning/interface/paste.py:198-199`, `:321-339` ; le front envoie le
   bloc tel que copié (`paste.ts:454`), et affiche en français un séparateur de milliers U+202F

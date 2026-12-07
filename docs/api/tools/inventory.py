@@ -65,6 +65,11 @@ REASONS: dict[str, str] = {
     "avec celles de ses lots.",
     "INTF": "Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par "
     "le catalogue des permissions ; la règle de traduction vit dans le front.",
+    "PRJ": "L'activité d'un projet (WF-PRJ-0100), ajoutée par la spécification 1.0.12 : "
+    "EP-43 écrit son contrat (#4939), dont les issues s'ouvrent à son cadrage.",
+    "REF": "Les activités et le taux horaire propre à une activité (WF-REF-0200, WF-REF-0210), "
+    "ajoutés par la spécification 1.0.12 : EP-43 écrit leur contrat (#4939), dont les issues "
+    "s'ouvrent à son cadrage.",
     "REV": "La base d'un différentiel et sa mise à jour (WF-REV-0110), ajoutées par la "
     "spécification 1.0.8 : les opérations qu'EP-08 écrit pour elles (US-3050) les servent, "
     "et leur citation au contrat reste à écrire (#4402).",
