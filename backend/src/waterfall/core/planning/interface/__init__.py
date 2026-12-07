@@ -114,6 +114,9 @@ from waterfall.core.planning.interface.differential_deletion import (
     abandon_differential as abandon_differential,
 )
 
+# The names of the files beside, of ``facets``, ``lines`` and ``nodes`` (US-3990/L1b).
+from waterfall.core.planning.interface.exports import *  # noqa: F403
+
 # ``indicator_stamps`` (US-1660/L3; US-1720/L2): what the key of the cache of the indicators reads.
 from waterfall.core.planning.interface.indicator_stamps import (
     revision_content_stamp as revision_content_stamp,

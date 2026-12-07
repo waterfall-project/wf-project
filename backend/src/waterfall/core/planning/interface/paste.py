@@ -94,16 +94,16 @@ from waterfall.core.planning.interface.nodes import (
 from waterfall.core.planning.interface.paste_judging import (
     PASTE_ROW_NOT_SHOWN,
     PASTE_TARGET_REMOVED,
+    Anchor,
+    Board,
     PasteApplied,
     PasteBlock,
     PasteConfirmation,
     PastePlanned,
     PasteRefusal,
-    _Anchor,
-    _Board,
-    _last_task,
-    _ordered,
-    _settled,
+    last_task,
+    ordered,
+    settled,
 )
 from waterfall.core.planning.paste_cells import (
     items_by_label,
@@ -260,7 +260,7 @@ def _placed(
     return rows, refused
 
 
-def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> _Anchor:
+def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> Anchor:
     """Give where the rows of a block that create place their nodes, and of which kind.
 
     In replacing, of the kind of the node the block is aimed at, at the end of the structure: a
@@ -272,21 +272,21 @@ def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> _Anchor:
     mode, grid = told_mode
     if target not in tree.nodes:
         # Aimed at a node a differential removes, the plan writes no row (#1361): none creates.
-        return _Anchor(TASK, None, None, target)
+        return Anchor(TASK, None, None, target)
     node = tree.nodes[target]
     if mode != "insert":
         last = tree.order[-1]
-        return _Anchor(node.kind, tree.nodes[last].parent_id, last, _last_task(tree))
+        return Anchor(node.kind, tree.nodes[last].parent_id, last, last_task(tree))
     task = target if target in tree.tasks else node.parent_id
     if grid == "planning":
-        return _Anchor(TASK, None, None, task or target, inserting=True)
+        return Anchor(TASK, None, None, task or target, inserting=True)
     if task is None:
         # A line no task bears — the service writes none, a row of the table by hand — places none:
         # each row is refused as ``judge_line_creation`` refuses a line at the root, by
         # ``UNKNOWN_TASK``.
-        return _Anchor(LINE, None, None, target, inserting=True)
+        return Anchor(LINE, None, None, target, inserting=True)
     after = None if target == task else target
-    return _Anchor(LINE, task, after, task, inserting=True)
+    return Anchor(LINE, task, after, task, inserting=True)
 
 
 def _task_columns(tree: Tree, kind: str, row: PastedRow) -> set[str]:
@@ -363,7 +363,7 @@ def preview_paste(
     shown = [] if anchor.inserting else _shown_rows(tree, block)
     given_rows, beyond = _placed(block, matching, shown)
     _refuse_task_columns(tree, anchor.kind, given_rows, permissions)
-    board = _Board(
+    board = Board(
         traced(Ground(session, place.project_id, tree, facts.is_main)),
         items_by_label(session, place.project_id),
         (place, writer.act, facts.planning_start_on),
@@ -378,7 +378,7 @@ def preview_paste(
     rejected: list[PasteRefusal] = []
     ignored = 0
     for row in given_rows:
-        outcome = _settled(board, row)
+        outcome = settled(board, row)
         if outcome.refusals:
             rejected += outcome.refusals
         else:
@@ -464,7 +464,7 @@ def _stale(current: int, kept: KeptPlan, confirmation: PasteConfirmation) -> Non
 
 
 def _rejudged(
-    board: _Board, rows: list[PastedRow], refused: list[PasteRefusal]
+    board: Board, rows: list[PastedRow], refused: list[PasteRefusal]
 ) -> list[tuple[PastedRow, RowJudged]]:
     """Judge the rows of a plan again, each on the rows accepted before it; add what is refused.
 
@@ -472,7 +472,7 @@ def _rejudged(
     """
     accepted: list[tuple[PastedRow, RowJudged]] = []
     for each in rows:
-        outcome = _settled(board, each)
+        outcome = settled(board, each)
         if outcome.refusals:
             refused += outcome.refusals
         else:
@@ -532,7 +532,7 @@ def apply_paste(
             held = (place, writer.act, write.facts.planning_start_on)
             items = items_by_label(session, place.project_id)
             defaults = read_defaults(session)
-            board = _Board(
+            board = Board(
                 traced(ground),
                 items,
                 held,
@@ -566,4 +566,4 @@ def apply_paste(
         count = len(read_tree(session, place.project_id, place.structure_id).tasks)
         result = NodesWritten((), (), (), count, facts.lock_version)
     drop_plan(session, kept.plan_id)
-    return PasteApplied(result, tuple(_ordered(refused, columns)))
+    return PasteApplied(result, tuple(ordered(refused, columns)))
