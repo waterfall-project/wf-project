@@ -599,6 +599,7 @@ export function PlanningGrid({
           rows: shown.items,
           version,
           layout: TASKS_FIRST,
+          duplicates: true,
         }
       : undefined,
     account,

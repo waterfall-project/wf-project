@@ -48,6 +48,7 @@ import {
   ArrowDown,
   ArrowUp,
   CornerDownRight,
+  CopyPlus,
   ListIndentDecrease,
   ListIndentIncrease,
   ListPlus,
@@ -114,6 +115,7 @@ const ICONS: Readonly<Record<Gesture, ReactNode>> = {
   below: <Plus aria-hidden="true" />,
   child: <CornerDownRight aria-hidden="true" />,
   line: <ListPlus aria-hidden="true" />,
+  duplicate: <CopyPlus aria-hidden="true" />,
   indent: <ListIndentIncrease aria-hidden="true" />,
   outdent: <ListIndentDecrease aria-hidden="true" />,
   up: <ArrowUp aria-hidden="true" />,
@@ -127,6 +129,7 @@ const HELPS: Readonly<Record<Gesture, CommandHelp>> = {
   below: "insertBelow",
   child: "insertChild",
   line: "insertLine",
+  duplicate: "duplicate",
   indent: "indent",
   outdent: "outdent",
   up: "up",
@@ -252,6 +255,8 @@ function nodesAdapter<Row extends GridNode>(
     below: t("insertBelow"),
     child: t("insertChild"),
     line: t("insertLine"),
+    // « Dupliquer la ligne » in the grids that lead with lines, which say lines.
+    duplicate: scope.layout.insert === "line" ? t("duplicateLine") : t("duplicate"),
     indent: t("indent"),
     outdent: t("outdent"),
     up: t("up"),
@@ -478,8 +483,9 @@ function nodesAdapter<Row extends GridNode>(
       help: helps(`${HELPS[gesture]}.help`),
       icon: ICONS[gesture],
       keys: keysOf(gesture, scope.layout),
-      // A creation asks its form, a deletion may ask a confirmation; a move asks nothing.
-      opens: !moves(gesture),
+      // A creation asks its form, a deletion may ask a confirmation; a move and a duplication,
+      // which opens the preview of a paste only for a refusal, ask nothing.
+      opens: !moves(gesture) && gesture !== "duplicate",
     }),
     asking: naming !== undefined,
     menu: (row, acted) => {
@@ -513,12 +519,25 @@ function nodesAdapter<Row extends GridNode>(
         ? { offered: true, gesture }
         : {
             offered: false,
-            taken: row !== undefined && (moves(gesture) || gesture in refusalsOn(row, scope, rows)),
+            // Ctrl+D is the grid's where it duplicates, never the browser's bookmark.
+            taken:
+              row !== undefined &&
+              (moves(gesture) ||
+                gesture in refusalsOn(row, scope, rows) ||
+                (gesture === "duplicate" && scope.duplicates === true)),
           };
     },
     // A dialog asks only a creation and the deletion of a summary, which carries others away: a
     // leaf is deleted at once, and a move asks nothing.
     act: (gesture, row, acted, trigger, tools) => {
+      if (gesture === "duplicate") {
+        // Written by the paste of the grid, which owns the plan and its preview (`useGridPaste`).
+        if (tools.duplicate === undefined) {
+          return undefined;
+        }
+        tools.duplicate(acted, trigger);
+        return "sent";
+      }
       if (moves(gesture)) {
         return move(tools, moveOf(gesture, acted, scope), row, acted, DONE[gesture], trigger);
       }

@@ -359,6 +359,9 @@ interface RowCommandsOf<Row> {
       readonly rows: readonly Row[];
       /** Show the rows a write answered in place of the rows read, as a cell written does. */
       readonly applied: (written: RowsApplied<Row>) => void;
+      /** Duplicate rows by the paste of the grid (US-4000); none for a grid that does not paste. */
+      readonly duplicate?:
+        ((rows: readonly Row[], cell: HTMLElement | undefined) => void) | undefined;
     },
   ) => ReactNode;
   /**
@@ -372,6 +375,7 @@ interface RowCommandsOf<Row> {
         event: KeyboardEvent<HTMLElement>,
         rows: readonly Row[],
         applied?: (written: RowsApplied<Row>) => void,
+        duplicate?: (rows: readonly Row[], cell: HTMLElement | undefined) => void,
       ) => boolean)
     | undefined;
   /** What the commands put around the grid: the dialogs they open, what they answered. */
@@ -423,6 +427,7 @@ export function onRows<Row>(
   rowAt: (index: number) => Row | undefined,
   acted: (index: number) => readonly Row[],
   applied: (written: RowsApplied<Row>) => void,
+  duplicate?: (rows: readonly Row[], cell: HTMLElement | undefined) => void,
 ): {
   readonly bar: (index: number) => ReactNode;
   readonly menu: MenuCommands | undefined;
@@ -441,8 +446,10 @@ export function onRows<Row>(
         ...opened,
         rows: at === undefined ? [] : acted(at.row),
         applied,
+        duplicate,
       }),
-    keys: (index, event) => commands.keys?.(rowAt(index), event, acted(index), applied) ?? false,
+    keys: (index, event) =>
+      commands.keys?.(rowAt(index), event, acted(index), applied, duplicate) ?? false,
   };
 }
 
