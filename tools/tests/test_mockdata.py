@@ -187,8 +187,8 @@ def test_a_summary_counts_what_its_volume_holds(volumes: dict[str, Any]) -> None
     assert "27 jalons" in nodes
     assert "5 000 lignes de devis" in nodes
     total = volumes["estimate_indicators_volume.json"]["value"]["total"]
-    assert total == mockstructure.computable("68950649.05")
-    assert "68 950 649,05 au total" in volumes["estimate_indicators_volume.json"]["summary"]
+    assert total == mockstructure.computable("70718198.69")
+    assert "70 718 198,69 au total" in volumes["estimate_indicators_volume.json"]["summary"]
     assert "Les 300 projets" in volumes["portfolio_projects.json"]["summary"]
     assert "seuils de 0,9 et 0,8" in volumes["portfolio_projects.json"]["summary"]
     assert "15 ans" in volumes["hourly_rates.json"]["summary"]
@@ -259,7 +259,7 @@ def test_the_indicators_are_summed_from_the_lines_of_the_grid(volumes: dict[str,
     [lot] = indicators["by_work_package"]
     assert (lot["label"], lot["amount"]) == (
         "Lot 1",
-        mockstructure.computable("502434.56"),
+        mockstructure.computable("502471.60"),
     )
     unassigned = sum(
         (Decimal(line["reestimated_amount"]) for line in lines if not line["subproject_id"]),

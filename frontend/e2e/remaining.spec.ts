@@ -169,7 +169,7 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
   // The indicators in cards, dated, each figure as the server gives it, the coverage of the risks
   // in a card of its own.
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
-  await expect(indicators).toContainText(/Reste à engager\s*67\s497\s090,97\s€/);
+  await expect(indicators).toContainText(/Reste à engager\s*69\s226\s836,25\s€/);
   await expect(indicators).toContainText("Calculé le");
   await expect(page.getByRole("region", { name: "Couverture des risques" })).toHaveText(
     /Réserve pour risques\s*850\s060,00\s€\s*Provisions restantes\s*500\s000,00\s€\s*Coût des risques survenus\s*200,00\s€\s*réestimé\s*Réestimé des risques survenus \(information\)\s*200,00\s€\s*Écart de couverture\s*349\s860,00\s€/,
@@ -402,7 +402,7 @@ test("reads the cards of the remaining to commit as the service answers, the rem
   await openHydrated(page, `${revision}/remaining${query}`);
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
   await expect(indicators).toContainText(
-    inService ? /Reste à engager\s*0,00\s€/ : /Reste à engager\s*67\s497\s090,97\s€/,
+    inService ? /Reste à engager\s*0,00\s€/ : /Reste à engager\s*69\s226\s836,25\s€/,
     { timeout: WORKING },
   );
   await expect(indicators).toContainText("Calculé le");

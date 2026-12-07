@@ -13,9 +13,9 @@
       {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"60792285.89","share":{"is_computable":true,"value":"0.8625","reason":null}}
     ],
     "remaining_by_cost_type": [
-      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"9562435.31","share":{"is_computable":true,"value":"0.1378","reason":null}},
-      {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"58953738.74","share":{"is_computable":true,"value":"0.8499","reason":null}},
-      {"key":"01926f3a-7c00-7000-8000-000000000463","label":"Provision","amount":"855360.00","share":{"is_computable":true,"value":"0.0123","reason":null}}
+      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"9562435.31","share":{"is_computable":true,"value":"0.1344","reason":null}},
+      {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"60721288.38","share":{"is_computable":true,"value":"0.8536","reason":null}},
+      {"key":"01926f3a-7c00-7000-8000-000000000463","label":"Provision","amount":"855360.00","share":{"is_computable":true,"value":"0.012","reason":null}}
     ],
     "labor_by_org_node": [
       {"key":"01926f3a-7c00-7000-8000-000000000471","label":"Bureau d'études électricité","amount":"8568269.75","share":{"is_computable":true,"value":"0.8841","reason":null}},

@@ -53,7 +53,7 @@ def test_a_labour_line_is_priced_by_its_hours_and_the_rate_of_the_reference_year
     assert (labour["hours"], labour["unit_disbursement"]) == ("12.5", None)
     assert labour["base_amount"] == "1000.00"
     assert labour["resource_role_label"] == "Ingénieur électricien"
-    assert (blocks["unit_disbursement"], blocks["base_amount"]) == ("1234.56", "1234.56")
+    assert (blocks["unit_disbursement"], blocks["base_amount"]) == ("1271.60", "1271.60")
     # Neither amount is entered; a labour line enters its role and its hours, not a
     # disbursement; another its disbursement, not hours; a provision none of them, nor its
     # nature: its quantity and its disbursement come from its risk, and its subproject is the one
@@ -73,7 +73,7 @@ def test_a_labour_line_is_priced_by_its_hours_and_the_rate_of_the_reference_year
     assert (provision["is_computed"], provision["base_amount"]) == (True, "500000.00")
     # The provision of 751 today, 1,250,000 at 40 %, budgeted at the 250,000 the reference 101
     # knew — 1,000,000 at 25 % — which the reserve for risks counts, never the reference budget
-    # (WF-RIS-0050): the budgeted total of the wiring is 252,271.60, not the 502,234.56 of its
+    # (WF-RIS-0050): the budgeted total of the wiring is 252,271.60, not the 502,271.60 of its
     # lines (751 at the scale of the structure, EP-14/L45b), the terminal blocks keeping the budget
     # the offer fixed, 1,234.56 of 2025 projected on 2026, 1,271.60 (#467, #1628).
     assert provision["budgeted_amount"] == str(mockwitness.REFERENCE_PROVISION_751)

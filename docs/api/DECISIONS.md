@@ -14141,7 +14141,13 @@ l'auteur du 2026-12-04, et de la conception :
 
 Le témoin est rechargé par les règles d'ouverture, non repris : sa référence 101, ouverte en 2026
 sur l'offre 100 de 2025, porte les débours projetés de l'offre ; la révision en cours, ouverte en
-2026 sur la référence, reprend ses débours tels quels.
+2026 sur la référence, reprend ses débours tels quels. Le générateur des exemples projette de même
+toute ligne hors main-d'œuvre que la 101 reprend de l'offre (`mockwitness.from_offer`), bases et
+devis propres compris : l'avenant 1, qui porte la 101 saisie entière, ne désigne aucune de ces
+lignes, et le budget de référence ne bouge pas. Une ligne de débours n'y est plus réestimée que de
+l'arrondi de son débours ; la marge du témoin sur son budget de référence, que l'écart d'une année
+d'inflation faisait, devient un dépassement (-356 948,27 au 3 juin 2026), l'ensemble hors
+sous-projet en alerte ; les factures tirées, au montant de leur tâche, suivent (US-4060/L2).
 
 ### La désactivation refusée tant que des rôles actifs l'emploient (US-4100, #3985)
 

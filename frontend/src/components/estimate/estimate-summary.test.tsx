@@ -85,15 +85,15 @@ describe("the summary of the estimate", () => {
     const html = summary("estimate_indicators", "missing_rates_none");
     expect(text(html)).toMatch(
       new RegExp(
-        `^Chiffres clés Indicateurs du devis Total du devis 68 950 649,05 ` +
+        `^Chiffres clés Indicateurs du devis Total du devis 70 718 198,69 ` +
           `Provisions identifiées 500 000,00 Écart avec la référence -349 860,00 ` +
           `Écart avec la révision marquée précédente -349 860,00 ` +
-          `Par nature de coût Main-d'œuvre 9 532 210,31 \\(13,82 %\\) ` +
-          `Débours 58 918 438,74 \\(85,45 %\\) Provision 500 000,00 \\(0,73 %\\) ` +
-          `Par sous-projet Poste de commande 23 322 741,24 \\(33,83 %\\) ` +
-          `Essais et mise en service 21 679 390,18 \\(31,44 %\\) ` +
-          `Hors sous-projet 23 948 517,63 \\(34,73 %\\) ` +
-          `Par lot Lot 1 502 434,56 \\(0,73 %\\)$`,
+          `Par nature de coût Main-d'œuvre 9 532 210,31 \\(13,48 %\\) ` +
+          `Débours 60 685 988,38 \\(85,81 %\\) Provision 500 000,00 \\(0,71 %\\) ` +
+          `Par sous-projet Poste de commande 23 924 456,27 \\(33,83 %\\) ` +
+          `Essais et mise en service 22 237 364,64 \\(31,45 %\\) ` +
+          `Hors sous-projet 24 556 377,78 \\(34,72 %\\) ` +
+          `Par lot Lot 1 502 471,60 \\(0,71 %\\)$`,
       ),
     );
     expect(html).toContain('<time dateTime="2026-06-03T14:05:00Z"');
@@ -105,14 +105,14 @@ describe("the summary of the estimate", () => {
         totals: { base_amount: string; reestimated_amount: string };
       }
     ).totals;
-    // The same structure, whose totals the grid shows: 66 105 223,89 at the year of reference,
-    // 68 950 649,05 re-estimated; the indicator is the second
+    // The same structure, whose totals the grid shows: 67 799 440,33 at the year of reference,
+    // 70 718 198,69 re-estimated; the indicator is the second
     // (`EstimateLineFacet.reestimated_amount`).
-    expect(totals.base_amount).toBe("66105223.89");
-    expect(totals.reestimated_amount).toBe("68950649.05");
+    expect(totals.base_amount).toBe("67799440.33");
+    expect(totals.reestimated_amount).toBe("70718198.69");
     const html = text(summary("estimate_indicators", "missing_rates_none"));
-    expect(html).toContain("Total du devis 68 950 649,05");
-    expect(html).not.toContain("66 105 223,89");
+    expect(html).toContain("Total du devis 70 718 198,69");
+    expect(html).not.toContain("67 799 440,33");
   });
 
   it("breaks the total down by nature of cost, in amount and in share, and by sub-project, as the API gives them", () => {
@@ -133,7 +133,7 @@ describe("the summary of the estimate", () => {
     // The amounts the missing rates do not touch are computed; their share is not, said with its
     // reason rather than left out, and a share is not said twice beside an amount not computed.
     expect(html).toContain(
-      "Par nature de coût Main-d'œuvre Non calculable — Taux horaire manquant pour l’année de référence. Débours 58 918 438,74 (Non calculable — Taux horaire manquant pour l’année de référence.) Provision 500 000,00 (Non calculable — Taux horaire manquant pour l’année de référence.)",
+      "Par nature de coût Main-d'œuvre Non calculable — Taux horaire manquant pour l’année de référence. Débours 60 685 988,38 (Non calculable — Taux horaire manquant pour l’année de référence.) Provision 500 000,00 (Non calculable — Taux horaire manquant pour l’année de référence.)",
     );
     expect(html).not.toContain("Total du devis 0,00");
     expect(html).not.toContain("%");
@@ -162,7 +162,7 @@ describe("the summary of the estimate", () => {
 
   it("breaks the total down by work package as the API gives it, and presents a work package no task bears without a total, rather than nil [WF-DEV-0060-A]", () => {
     expect(text(summary("estimate_indicators", "missing_rates_none"))).toMatch(
-      /Par sous-projet .* Par lot Lot 1 502 434,56 \(0,73 %\)$/,
+      /Par sous-projet .* Par lot Lot 1 502 471,60 \(0,71 %\)$/,
     );
     // EP-14/L42s: every work package is given, its amount not computed when no task bears it.
     const byPackage = text(
@@ -172,7 +172,7 @@ describe("the summary of the estimate", () => {
       ),
     );
     expect(byPackage).toContain("Par lot");
-    expect(byPackage).toMatch(/Lot 1 502 434,56 \(0,73 %\)/);
+    expect(byPackage).toMatch(/Lot 1 502 471,60 \(0,71 %\)/);
     expect(byPackage).toMatch(/Lot 2 Non calculable — Aucune tâche ne porte ce lot\./);
   });
 

@@ -44,10 +44,10 @@ describe("the summary of the remaining to commit", () => {
   it("shows the currency of the installation with each amount, in each language [WF-REF-0140-A]", () => {
     const indicators = example("remaining_indicators") as RemainingIndicators;
     expect(text(renderSummary(indicators, "en", "EUR"))).toContain(
-      "Remaining to commit €67,497,090.97 Margin on the reference budget €1,406,335.39 Deviation from the previous review -€1,803,418.08",
+      "Remaining to commit €69,226,836.25 Margin on the reference budget -€356,948.27 Deviation from the previous review -€1,841,222.44",
     );
     expect(text(renderSummary(indicators, "fr", "EUR"))).toMatch(
-      /Marge sur le budget de référence 1\s406\s335,39\s€ Écart à la revue précédente -1\s803\s418,08\s€/,
+      /Marge sur le budget de référence -356\s948,27\s€ Écart à la revue précédente -1\s841\s222,44\s€/,
     );
   });
 
@@ -56,7 +56,7 @@ describe("the summary of the remaining to commit", () => {
     const indicators = example("remaining_indicators") as RemainingIndicators;
     const html = text(renderSummary({ ...indicators, delta_to_previous_revision: null }));
     expect(html).toContain(
-      "Remaining to commit 67,497,090.97 Margin on the reference budget 1,406,335.39 By cost type",
+      "Remaining to commit 69,226,836.25 Margin on the reference budget -356,948.27 By cost type",
     );
     expect(html).not.toContain("previous review");
   });
@@ -66,12 +66,12 @@ describe("the summary of the remaining to commit", () => {
     // tient son budget ; sa variante en dépassement ne dépasse que hors sous-projet.
     const indicators = example("remaining_indicators") as RemainingIndicators;
     const html = text(renderSummary(indicators, "fr"));
-    expect(html).toMatch(/Marge sur le budget de référence 1\s406\s335,39/);
-    expect(html).toMatch(/Poste de commande\s: 23\s322\s741,24, marge 632\s968,59/);
+    expect(html).toMatch(/Marge sur le budget de référence -356\s948,27/);
+    expect(html).toMatch(/Poste de commande\s: 23\s924\s456,27, marge 31\s253,56/);
     expect(html).not.toContain("Écart au budget");
     const over = example("remaining_indicators_over_budget") as RemainingIndicators;
     expect(text(renderSummary(over, "fr"))).toMatch(
-      /Hors sous-projet\s: 23\s598\s581,18, marge -88\s694,68/,
+      /Hors sous-projet\s: 24\s191\s205,42, marge -692\s911,02/,
     );
   });
 
@@ -88,7 +88,7 @@ describe("the summary of the remaining to commit", () => {
     expect(text(renderSummary(tiny))).toContain("Provision: 500,000.00 (<0.01%)");
     // The spaces of French, no-break ones, are read as plain ones.
     expect(text(renderSummary(tiny, "fr"))).toContain("Provision : 500 000,00 (< 0,01 %)");
-    expect(text(renderSummary(indicators))).toContain("Provision: 500,000.00 (0.74%)");
+    expect(text(renderSummary(indicators))).toContain("Provision: 500,000.00 (0.72%)");
   });
 
   it("says a share of a nil total not computable, with its reason, rather than leaving it out [WF-IND-0010-A] [WF-RAE-0020-A]", () => {
@@ -123,7 +123,7 @@ describe("the summary of the remaining to commit", () => {
     const empty = text(renderSummary({ ...indicators, by_cost_type: [], by_subproject: [] }));
     expect(empty).not.toContain("By cost type");
     expect(empty).not.toContain("by sub-project");
-    expect(empty).toContain("Remaining to commit 67,497,090.97");
+    expect(empty).toContain("Remaining to commit 69,226,836.25");
     expect(empty).toContain("Risk coverage");
     const some = text(renderSummary({ ...indicators, by_cost_type: [] }));
     expect(some).not.toContain("By cost type");

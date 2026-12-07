@@ -79,7 +79,7 @@ function cards(name: "estimate_indicators" | "estimate_indicators_breakdown"): R
 }
 
 /** The total of the cards the page rendered, and of those the action renders. */
-const READ = /Total du devis\s*68\s950\s649,05/;
+const READ = /Total du devis\s*70\s718\s198,69/;
 const ANEW = /Total du devis\s*70\s313\s565,61/;
 
 /** Serve the fake back, a write of a line held until let go when asked, and give it back. */

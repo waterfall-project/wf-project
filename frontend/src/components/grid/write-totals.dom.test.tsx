@@ -139,17 +139,17 @@ describe("what a write answers besides the row written", () => {
       "",
       "",
       "",
-      "66\u202f105\u202f223,89",
-      "68\u202f950\u202f649,05",
+      "67\u202f799\u202f440,33",
+      "70\u202f718\u202f198,69",
     ]);
     cell(CORE_LABOUR, "hours").focus();
     await userEvent.keyboard("14{Enter}");
     // The amounts of each summary follow those of its subordinates, as the server answers them,
     // at the year of reference.
     await vi.waitFor(() => {
-      expect(cell(CORE_LOT, "base_amount")).toHaveTextContent(/502\s554,56$/);
+      expect(cell(CORE_LOT, "base_amount")).toHaveTextContent(/502\s591,60$/);
     });
-    expect(cell(CORE_TASK, "base_amount")).toHaveTextContent(/502\s354,56$/);
+    expect(cell(CORE_TASK, "base_amount")).toHaveTextContent(/502\s391,60$/);
     expect(totals().slice(1)).toEqual([
       "Total — 1\u202f000 tâches, 5\u202f000 lignes",
       "116\u202f271,5",
@@ -157,8 +157,8 @@ describe("what a write answers besides the row written", () => {
       "",
       "",
       "",
-      "66\u202f105\u202f343,89",
-      "68\u202f950\u202f769,05",
+      "67\u202f799\u202f560,33",
+      "70\u202f718\u202f318,69",
     ]);
   });
 
@@ -173,9 +173,9 @@ describe("what a write answers besides the row written", () => {
     await vi.waitFor(() => {
       expect(totals()[1]).toBe("Total — 6 tâches, 1 ligne");
     });
-    expect(cell(TASK_ROW, "base_amount")).toHaveTextContent(/502\s354,56$/);
+    expect(cell(TASK_ROW, "base_amount")).toHaveTextContent(/502\s391,60$/);
     expect(totals()[2]).toBe("0");
-    expect(totals()[7]).toBe("100\u202f000,00");
+    expect(totals()[7]).toBe("103\u202f000,00");
     // The same search, after the write, each node asked by its identifier alone.
     const reads = client.calls.filter((call) => call.route === NODES_ROUTE);
     expect(reads.map((call) => Object.fromEntries(call.query))).toEqual([
@@ -222,7 +222,7 @@ describe("what a write answers besides the row written", () => {
     cell(LABOUR, "hours").focus();
     await userEvent.keyboard("14{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("Vous devez vous connecter.");
-    expect(cell(TASK_ROW, "base_amount")).toHaveTextContent(/502\s354,56$/);
+    expect(cell(TASK_ROW, "base_amount")).toHaveTextContent(/502\s391,60$/);
     expect(totals()[2]).toBe("12,5");
   });
 

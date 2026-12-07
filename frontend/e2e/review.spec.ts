@@ -105,12 +105,12 @@ const FRENCH: Language = {
   // French separates thousands with a narrow no-break space (U+202F), and the currency of the
   // installation, the euro, from its amount with a no-break one (U+00A0).
   figures: [
-    ["Reste à engager", "67\u202f497\u202f090,97\u00a0€"],
+    ["Reste à engager", "69\u202f226\u202f836,25\u00a0€"],
     ["Budget de référence", "70\u202f316\u202f396,56\u00a0€"],
     ["Valeur planifiée", "1\u202f721\u202f585,59\u00a0€"],
     ["Écart de délai", "-228\u202f231,40\u00a0€"],
     ["Indice de délai", "0,8674"],
-    ["Indice de coût", "1,0569"],
+    ["Indice de coût", "1,0324"],
   ],
   computedOn: "Calculé le 3 juin 2026, 16:05",
 };
@@ -144,12 +144,12 @@ const ENGLISH: Language = {
     backToProject: "Back to the project",
   },
   figures: [
-    ["Remaining to commit", "€67,497,090.97"],
+    ["Remaining to commit", "€69,226,836.25"],
     ["Reference budget", "€70,316,396.56"],
     ["Planned value", "€1,721,585.59"],
     ["Schedule variance", "-€228,231.40"],
     ["Schedule index", "0.8674"],
-    ["Cost index", "1.0569"],
+    ["Cost index", "1.0324"],
   ],
   computedOn: "Computed on 3 Jun 2026, 10:05",
 };

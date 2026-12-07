@@ -72,8 +72,18 @@ WF-DAT-0120); the chunked deposit of a backup, a day after its opening (WF-ADM-0
 WF-DAT-0120)."""
 
 DRAWN_LINES = 4_991
-"""The lines drawn about the core in the offer, each re-estimated by the reference; the count
-`test_mockcomparison.py` recounts from the rows (#1628)."""
+"""The lines drawn about the core in the offer; the count `test_mockcomparison.py` recounts from
+the rows (#1628)."""
+
+DRAWN_REESTIMATED = 4_645
+"""The lines drawn the reference re-estimates: every labour line, at the rates of 2026, and the
+lines of disbursement whose disbursement, projected onto 2026 by the opening of the 101 and rounded
+to the cent, moves their re-estimate (#1628, US-4060); fixed by the seed."""
+
+DRAWN_UNMOVED = 111
+"""The lines of disbursement drawn under no subproject whose re-estimate the projection of their
+disbursement leaves as the offer's: the comparison marks them by their disbursement alone, ``other``
+(US-4060); fixed by the seed."""
 
 
 def _later(name: str, key: str) -> timedelta:
@@ -450,14 +460,14 @@ def test_the_comparison_is_the_difference_of_the_offer_and_the_reference_by_line
     core = {lineage: changes for lineage, changes in changed.items() if lineage in reference_ids}
     assert core == {
         mockcore.lineage(526): ["dates", "duration"],
-        # Not designated by the amendment, a line of disbursement keeps the budget of the offer;
-        # its re-estimate is its amount projected from 2026, the reference's year, no longer from
-        # 2025, the offer's (WF-DEV-0030, WF-REV-0080, #1628).
-        mockcore.lineage(527): ["reestimated_amount"],
+        # Not designated by the amendment, a line of disbursement keeps the budget of the offer,
+        # and its re-estimate: its disbursement projected onto 2026 by the opening of the 101, it
+        # is projected from 2026 as the offer's from 2025 (WF-DEV-0030, WF-REV-0080, #1628,
+        # US-4060). The detailed studies are modified by their disbursement alone (`other`).
         mockcore.lineage(553): ["budgeted_amount", "reestimated_amount", "subproject"],
         # The offer bore no subproject, the reference puts the lines of the control station under
         # theirs: each is modified by its subproject, its amounts kept or not (#1751).
-        mockcore.lineage(554): ["reestimated_amount", "subproject"],
+        mockcore.lineage(554): ["subproject"],
         # Not designated by the amendment: their budget is the offer's, their amount at the one
         # rate of 2026 of their category (#467, WF-DEV-0020).
         mockcore.lineage(563): ["reestimated_amount", "subproject"],
@@ -474,16 +484,17 @@ def test_the_comparison_is_the_difference_of_the_offer_and_the_reference_by_line
         if lineage not in core
     }
     rerated = {lineage: changes for lineage, changes in drawn.items() if changes}
-    assert len(rerated) == DRAWN_LINES
+    assert len(rerated) == DRAWN_REESTIMATED
     assert {tuple(changes) for changes in rerated.values()} == {("reestimated_amount",)}
     # The deltas by nature, as by subproject, sum to the difference of the two estimates: what the
     # amendment changed of the core, the 850,060 of the provisions the reference bore — 751 and 753
     # at the scale of the structure (EP-14/L45b) —, and, re-estimated, the rates of 2026 on the
-    # labour and a year of inflation less on every line, the reference projecting from 2026.
+    # labour, and on a line of disbursement the rounding of its disbursement, which the opening of
+    # the 101 projected onto 2026 as the reference projects from 2026 (US-4060).
     # The budgeted deltas leave the rates and the years out: every line drawn keeps the budget of
     # the offer (#467, #1628).
     offer = mockhistory.offer_rows()
-    for key, expected in (("budgeted", "852890.95"), ("reestimated", "-1013056.56")):
+    for key, expected in (("budgeted", "852890.95"), ("reestimated", "754493.08")):
         difference = sum(
             (
                 getattr(row.amounts, key)
@@ -503,8 +514,10 @@ def test_the_comparison_is_the_difference_of_the_offer_and_the_reference_by_line
             assert sum(deltas, Decimal(0)) == difference == Decimal(expected), key
     # Read whole, its totals are those of listNodes on the reference (#1193).
     assert len(compared["items"]) == 5_999
-    # Modified by their own values: the six of the core and every line drawn (#1628).
-    assert sum(1 for node in _marked(compared, "modified") if _named(node)) == 6 + DRAWN_LINES
+    # Modified by their own values: five of the core and every line drawn (#1628) but those its
+    # disbursement projected alone modifies (`other`, US-4060).
+    named = sum(1 for node in _marked(compared, "modified") if _named(node))
+    assert named == 5 + DRAWN_LINES - DRAWN_UNMOVED
     assert compared["totals"] == mockcore.whole(mockhistory.reference_rows())["totals"]
     # Its meta is that of listNodes, but for when the dates were last computed: the marking, which
     # the merge of the amendment redated, and after which nothing redates it (#1404, WF-DAT-0020).
@@ -589,13 +602,8 @@ def test_the_comparison_names_the_lines_reestimated_without_being_designated(
     # named here is what moves of its amounts.
     rerated = [entry for entry in whole["items"] if _amounts(entry) == ["reestimated_amount"]]
     kept = [entry["estimate_line"]["label"] for entry in rerated if entry["lineage_id"] in core]
-    assert kept == [
-        "Ingénierie de détail",
-        "Borniers",
-        "Câblage sur site",
-        "Mise en service sur site",
-    ]
-    assert len(rerated) - len(kept) == DRAWN_LINES
+    assert kept == ["Câblage sur site", "Mise en service sur site"]
+    assert len(rerated) - len(kept) == DRAWN_REESTIMATED
     installed = ["Câblage sur site", "Mise en service sur site"]
     example = mockcomparisons.examples()["comparison.json"]
     window = cast("list[Node]", cast("Node", example["value"])["items"])
@@ -849,14 +857,18 @@ def test_a_line_the_amendment_does_not_designate_keeps_in_the_reference_its_offe
         row.number: row for row in mockhistory.reference_rows() if row.kind == "estimate_line"
     }
 
-    def quantities(row: mockcore.Row) -> tuple[Any, ...]:
+    def quantities(row: mockcore.Row, *, projected: bool = False) -> tuple[Any, ...]:
         line = cast("dict[str, Any]", row.node["estimate_line"])
-        return tuple(line[key] for key in ("quantity", "hours", "unit_disbursement"))
+        unit = line["unit_disbursement"]
+        if projected and unit is not None:
+            # The 101, opened in 2026, projected the disbursements of the offer (US-4060).
+            unit = str(mockwitness.projected_unit(Decimal(unit)))
+        return (line["quantity"], line["hours"], unit)
 
     kept = [
         number
         for number in offer.keys() & reference.keys()
-        if quantities(offer[number]) == quantities(reference[number])
+        if quantities(offer[number], projected=True) == quantities(reference[number])
     ]
     assert sorted(number for number in kept if number < GENERATED) == [527, 554, 563, 566]
     # Every line drawn about the core is kept as it was: none was designated (EP-14/L45a).

@@ -17,14 +17,16 @@ from wftools import mockcomparisons, mockcore, mockdata, mockdiff, mockhistory
 from wftools.mockdating import Amounts
 from wftools.mockids import universe
 from wftools.mockstructure import LABOUR_RATES, OFFER_PROJECTION, WITNESS, money
-from wftools.mockwitness import GENERATED, SCHEDULED_AT, N, fixture
+from wftools.mockwitness import GENERATED, SCHEDULED_AT, N, fixture, projected_unit
 
 type Node = dict[str, Any]
 
-LINES_REESTIMATED_ALONE = 4_995
-"""The lines from the offer 100 to the reference 101 whose re-estimate alone changes: every line
-drawn and the four of the core the amendment does not designate, labour moved by the rates of 2026,
-every line by its projection from 2026 rather than from 2025 (#1628); fixed by the seed."""
+LINES_REESTIMATED_ALONE = 4_647
+"""The lines from the offer 100 to the reference 101 whose re-estimate alone changes: every labour
+line drawn and the two of the core the amendment does not designate, moved by the rates of 2026,
+and the lines of disbursement drawn whose disbursement, projected onto 2026 and rounded to the cent
+by the opening of the 101, moves their re-estimate by the rounding (#1628, US-4060); fixed by the
+seed."""
 
 
 DRAWN_LINES = tuple(
@@ -252,8 +254,9 @@ def test_the_witness_comparison_moves_the_reestimates_only_of_the_lines_the_amen
     # révisions d'années de référence différentes, les montants réestimés diffèrent en outre sur
     # chaque ligne dont le taux a été mis à jour ou projeté jusqu'à la nouvelle année de référence
     # (WF-REV-0060) ; les tâches et les montants budgétés restent ceux du différentiel » — the
-    # offer is of 2025, the reference of 2026: labour moves by the rates of 2026, and every line by
-    # its projection from 2026 rather than from 2025 (WF-DEV-0030, #1628).
+    # offer is of 2025, the reference of 2026: labour moves by the rates of 2026; a line of
+    # disbursement keeps its re-estimate but for the rounding of its disbursement, projected onto
+    # 2026 by the opening of the 101 (WF-DEV-0030, WF-REV-0060, #1628, US-4060).
     offered = _lines_by_id(mockhistory.offer_rows())
     marked = _lines_by_id(mockhistory.reference_rows())
     # A line that changes its key alone — its subproject, its cost category — changes no amount
@@ -269,22 +272,25 @@ def test_the_witness_comparison_moves_the_reestimates_only_of_the_lines_the_amen
     disbursements = labour = 0
     for node in alone:
         before, after = offered[node["node_id"]], marked[node["node_id"]]
-        kept = ("quantity", "hours", "unit_disbursement", "budgeted_amount", "consumption_year")
+        kept = ("quantity", "hours", "budgeted_amount", "consumption_year")
         for key in kept:
             assert before[key] == after[key]
         assert before["reestimated_amount"] != after["reestimated_amount"]
         year = after["consumption_year"]
         if after["hours"] is None:
             # A line of disbursement keeps its amount, projected on the same year from 2025 in the
-            # offer, from 2026 in the reference.
+            # offer, from 2026 in the reference, its disbursement projected onto 2026 (US-4060).
             disbursements += 1
-            amount = Decimal(after["base_amount"])
-            assert before["base_amount"] == after["base_amount"]
+            unit = Decimal(before["unit_disbursement"])
+            projected = projected_unit(unit)
+            assert Decimal(after["unit_disbursement"]) == projected
+            assert Decimal(after["base_amount"]) == Decimal(after["quantity"]) * projected
             # Over the years of its task, by the hours worked in each (WF-DEV-0040): on its year
             # alone when its task crosses no other.
             task = tasks[node["parent_id"]]["task"]
             years = range(int(task["start"]["date"][:4]), int(task["finish"]["date"][:4]) + 1)
             for facet, projection in ((before, OFFER_PROJECTION), (after, WITNESS)):
+                amount = Decimal(facet["base_amount"])
                 low, high = projection(amount, years[0]), projection(amount, years[-1])
                 assert low <= Decimal(facet["reestimated_amount"]) <= high
                 if len(years) == 1:
@@ -293,13 +299,17 @@ def test_the_witness_comparison_moves_the_reestimates_only_of_the_lines_the_amen
         # A labour line moves because the reference keeps the rates of 2026, the offer those of
         # 2025: its amount at the rates of the reference year says it.
         labour += 1
+        assert before["unit_disbursement"] == after["unit_disbursement"]
         hours = Decimal(after["quantity"]) * Decimal(after["hours"])
         for facet, base in ((before, 2025), (after, 2026)):
             assert facet["base_amount"] == money(hours * rates[base][facet["cost_category_id"]])
     assert labour + disbursements == LINES_REESTIMATED_ALONE
-    # The four lines of the core the amendment does not designate are re-estimated besides the
-    # lines drawn, labour or disbursement.
-    assert labour + disbursements - len(DRAWN_LINES) == 4
+    # The two labour lines of the core the amendment does not designate are re-estimated besides
+    # the labour lines drawn; a line of disbursement of the core keeps its re-estimate, its
+    # disbursement projected falling on the cent.
+    drawn_labour = [row for row in DRAWN_LINES if mockhistory.estimate_line(row)["hours"]]
+    assert labour - len(drawn_labour) == 2
+    assert disbursements < len(DRAWN_LINES) - len(drawn_labour)
 
 
 def test_a_reading_with_fields_renders_what_it_names_besides_the_four() -> None:
@@ -349,10 +359,12 @@ def test_the_volume_of_the_comparison_is_the_whole_comparison_read_with_the_fiel
     read = cast("Node", volume["value"])
     assert len(read["items"]) == 5_999
     modified = (node for node in read["items"] if node["difference"] == "modified")
-    # Modified by the values WF-REV-0080 names: the six of the core and every line drawn (#1628);
-    # the others by another value alone, a task by its amounts (EP-27).
+    # Modified by the values WF-REV-0080 names: five of the core and every line drawn (#1628) but
+    # the 111 lines of disbursement under no subproject whose disbursement, projected onto 2026,
+    # moves not their re-estimate (US-4060, fixed by the seed); the others by another value alone,
+    # a task by its amounts, such a line by its disbursement (EP-27).
     assert sum(1 for node in modified if _amounts(node) or "subproject" in node["changes"]) == (
-        6 + len(DRAWN_LINES)
+        5 + len(DRAWN_LINES) - 111
     )
     kept = {*mockdiff.COMPARED_ALWAYS, "kind", "task", "estimate_line"}
     for node, entire in zip(read["items"], whole["items"], strict=True):
@@ -378,7 +390,7 @@ def test_the_volume_of_the_comparison_is_the_whole_comparison_read_with_the_fiel
     summary = str(volume["summary"])
     assert "5 999 nœuds" in summary
     assert "5 962 modifiés par leurs propres valeurs" in summary
-    assert "852 890,95 et -1 013 056,56 en tout" in summary
+    assert "852 890,95 et 754 493,08 en tout" in summary
 
 
 VOLUME_BOUND = 2_000_000

@@ -13,7 +13,10 @@ disbursements of the own estimate and of its base are projected (WF-REV-0060), t
 too (US-3070/L6), the gap of their totals moves with them, and the opening records the severity and
 the provision recalculated, the provision line following its severity without being projected
 itself (decision of the author of 2026-12-07 on #5731). Priced again then, the revision is left as
-the opening wrote it: no line, no severity moves. Every answer is checked against the contract.
+the opening wrote it: no line, no severity moves. An own estimate up to date at the marking is
+pruned, without a base: opened the year after, it keeps the provision of its source, which its
+recomposition alone recalculates, and a pricing writes nothing on it either. Every answer is
+checked against the contract.
 """
 
 from datetime import UTC, datetime
@@ -386,3 +389,39 @@ def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
     )
     assert answer.status_code == 201, answer.text
     opened_as_priced(stage, risk, UUID(answer.json()["revision_id"]), PROJECTED)
+
+
+# --- An own estimate pruned -----------------------------------------------------------------------
+
+
+@pytest.mark.requirement(REQUIREMENT)
+def test_a_pruned_own_estimate_opened_the_next_year_keeps_its_provision_priced_again(
+    api: ContractClient, project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Up to date at the marking, the own estimate is pruned to what it designates, without its base
+    # (EP-30): the revision opened the year after takes it pruned, its line of 200 projected, but no
+    # gap gives it a severity; it keeps the provision of its source, which its recomposition alone
+    # recalculates. Priced again, the revision writes nothing on it.
+    stage = project.stage
+    risk = risks.declared(label=RISK)
+    path = risks.own(risk, project.revision_id)
+    task = risks.made(path, {"kind": "task", "parent_id": None, "task": {"label": "Grue"}})
+    line = material(project.costs, "Location", "200.00")
+    risks.made(path, {"kind": "estimate_line", "parent_id": task["node_id"], "estimate_line": line})
+    risk = risks.risk(risk)
+    assert (risk["severity"], risk["provision_amount"]) == ("200.00", "60.00")
+    mark(stage, {"revision_id": str(project.revision_id)})
+    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    answer = api.post(
+        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    )
+    assert answer.status_code == 201, answer.text
+    opened = opened_from(stage, project.revision_id)
+    with stage.database.transaction() as session:
+        pruned = session.scalars(
+            select(CostStructure.pruned_revision_id).where(
+                CostStructure.revision_id == opened, CostStructure.kind == "risk"
+            )
+        ).all()
+    assert pruned == [project.revision_id]
+    opened_as_priced(stage, risk, opened, (Decimal("200.00"), Decimal("60.00")))

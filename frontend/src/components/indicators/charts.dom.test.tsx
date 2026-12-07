@@ -389,11 +389,11 @@ describe("the cumulative curves", () => {
       "Steps of the reference budget",
     ]);
     expect(series[1]?.data?.slice(-2)).toEqual([
-      ["2026-05-31T00:00:00Z", "1285933.73"],
-      ["2026-06-03T00:00:00Z", "1412970.20"],
+      ["2026-05-31T00:00:00Z", "1316334.96"],
+      ["2026-06-03T00:00:00Z", "1446508.58"],
     ]);
-    expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1412970.20"]);
-    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "68910061.17"]);
+    expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1446508.58"]);
+    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70673344.83"]);
     expect(series[0]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70316396.56"]);
     // The actual cost cumulates dated documents: by steps; the budget and the projection, spread
     // over durations, by lines.
@@ -482,21 +482,21 @@ describe("the cumulative curves", () => {
     // The step is vertical: the curve bears the budget before and after it at its date.
     expect(lastSeries()[0]?.data?.slice(4, 6)).toEqual([
       ["2026-03-10T00:00:00Z", "24033.33"],
-      ["2026-03-10T00:00:00Z", "26833.33"],
+      ["2026-03-10T00:00:00Z", "27533.33"],
     ]);
     // Its two rows in the table of the values are told apart by their heading (#290).
     expect(
       screen.getByRole("row", { name: "Reference budget, before the step 10 Mar 2026 24,033.33" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("row", { name: "Reference budget, after the step 10 Mar 2026 26,833.33" }),
+      screen.getByRole("row", { name: "Reference budget, after the step 10 Mar 2026 27,533.33" }),
     ).toBeVisible();
     expect(screen.queryAllByRole("row", { name: /^Reference budget 10 Mar 2026/ })).toHaveLength(0);
     const table = screen.getByRole("table", { name: "Steps of the reference budget" });
-    // The amount of the step, not the budget after it (26,833.33).
+    // The amount of the step, not the budget after it (27,533.33).
     expect(within(table).getByRole("columnheader", { name: "Amount of the step" })).toBeVisible();
     expect(
-      within(table).getByRole("row", { name: "10 Mar 2026 Amendment 12,000.00" }),
+      within(table).getByRole("row", { name: "10 Mar 2026 Amendment 15,000.00" }),
     ).toBeVisible();
   });
 
@@ -520,8 +520,8 @@ describe("the cumulative curves", () => {
       "MonthPaid outTo pay out",
       "March 20261,400.000.00",
       "April 2026101,600.000.00",
-      "May 20261,182,933.730.00",
-      "June 2026127,036.47675,512.56",
+      "May 20261,213,334.960.00",
+      "June 2026130,173.62675,512.56",
     ]);
     expect(data.cash_out_by_month).toHaveLength(43);
   });

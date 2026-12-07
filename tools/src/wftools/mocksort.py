@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Literal, cast, get_args
 
 from wftools import mockcore, mocktext
 from wftools.mockids import universe
-from wftools.mockwitness import CONTROL_STATION, TODAY, N
+from wftools.mockwitness import BLOCKS_UNIT, CONTROL_STATION, TODAY, N
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject
@@ -219,7 +219,7 @@ def examples(rows: list[mockcore.Row]) -> dict[str, JsonObject]:
         "nodes_estimate_hours.json": mocktext.example(
             f"Le devis du lot « Poste de commande » trié par heures, décroissant (subtree_of, "
             f"sort_by=hours, sort_order=desc), le {day} : sous le câblage des armoires, le débours "
-            f"de {amount(Decimal('1234.56'))} et la provision de {amount(provision)}, qui "
+            f"de {amount(BLOCKS_UNIT)} et la provision de {amount(provision)}, qui "
             f"n'ont pas d'heures, d'abord, dans l'ordre du plan — une ligne sans valeur vient "
             f"après les autres dans l'ordre croissant, avant dans le décroissant —, puis la "
             f"main-d'œuvre de 12,5 h. Les tâches gardent l'ordre de l'arbre, et les lignes sans "
