@@ -37,10 +37,10 @@ from risks_support import (
     material,
     material_line,
 )
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from waterfall.core.cost_settings.tables import HourlyRate
-from waterfall.core.estimate.tables import RevisionRate
+from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.tables import Node
 
 if TYPE_CHECKING:
@@ -784,3 +784,101 @@ def test_a_paste_writes_the_label_of_a_provision_line_alone(risks: Risks, projec
     assert (plan["accepted"], reasons(plan)) == (1, [])
     assert reasons(applied(tree, plan)) == []
     assert kept(tree.node(risk["provision_node_id"]))[1:] == ("Provision collée", *kept(line)[2:])
+
+
+# What the estimate shows by default, in its order on the screen, with the headers of the grid.
+SHOWN_LINE = [
+    ("label", "Libellé"),
+    ("cost_category", "Catégorie"),
+    ("resource_role", "Rôle"),
+    ("quantity", "Quantité"),
+    ("hours", "Heures"),
+    ("unit_disbursement", "Débours unitaire"),
+    ("payment_delay_days", "Délai de paiement"),
+    ("base_amount", "Montant"),
+    ("reestimated_amount", "Montant réestimé"),
+]
+
+
+def copied(line: dict[str, Any], **changes: str) -> list[str]:
+    """Give a line as the grid copies it: its cells in French, some changed."""
+    figures = {
+        column: "" if line.get(column) is None else str(line[column]).replace(".", ",")
+        for column, _ in SHOWN_LINE[3:]
+    }
+    cells = {
+        "label": line["label"],
+        "cost_category": line.get("cost_category_label") or "",
+        "resource_role": line.get("resource_role_label") or "",
+        **figures,
+    }
+    return list((cells | changes).values())
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_provision_line_copied_and_pasted_back_unchanged_refuses_nothing_and_writes_nothing(
+    risks: Risks, project: Costed
+) -> None:
+    # #5818: « recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne
+    # changent aucune valeur et ne refusent aucune ligne », a provision line included: each cell at
+    # the value the line holds is set aside, neither written nor refused (``COMPUTED_VALUE`` and
+    # ``FIELD_NOT_ACCEPTED`` of #4378 are for a cell that changes).
+    risk = risks.declared_costed()
+    tree = project.tree
+    line = tree.node(risk["provision_node_id"])
+    shown = [{"column": column, "header": header} for column, header in SHOWN_LINE]
+    plan = planned(tree, line, "label", [copied(line["estimate_line"])], shown_columns=shown)
+    assert (plan["accepted"], reasons(plan)) == (0, [])
+    assert reasons(applied(tree, plan)) == []
+    assert tree.node(risk["provision_node_id"]) == line
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_provision_line_pasted_back_with_its_label_alone_changed_is_written_that_cell_alone(
+    risks: Risks, project: Costed
+) -> None:
+    # #5818: the label changed is accepted and written, the cells at the value the line holds being
+    # set aside; a cell that changes, the quantity, stays refused ``COMPUTED_VALUE`` as before.
+    risk = risks.declared_costed()
+    tree = project.tree
+    line = tree.node(risk["provision_node_id"])
+    shown = [{"column": column, "header": header} for column, header in SHOWN_LINE]
+    row = copied(line["estimate_line"], label="Provision collée")
+    plan = planned(tree, line, "label", [row], shown_columns=shown)
+    assert (plan["accepted"], reasons(plan)) == (1, [])
+    assert reasons(applied(tree, plan)) == []
+    written = tree.node(risk["provision_node_id"])
+    assert kept(written)[1:] == ("Provision collée", *kept(line)[2:])
+    row = copied(written["estimate_line"], quantity="2")
+    plan = planned(tree, written, "label", [row], shown_columns=shown)
+    assert (plan["accepted"], reasons(plan)) == (0, [(0, "quantity", "COMPUTED_VALUE")])
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_provision_line_of_unrounded_figures_copied_whole_and_pasted_back_is_left_unchanged(
+    risks: Risks, project: Costed
+) -> None:
+    # #5896: the copy does not round (``editableDecimal`` gives the whole value), so the quantity
+    # and the unit disbursement of a line, held with more decimals than the grid shows, come back
+    # equal to what the line holds: set aside by ``without_held``, whose comparison stays exact.
+    # The unit disbursement is held to the cent (``DISBURSEMENT_SCALE``) and the quantity to four
+    # decimals: the quantity is set beyond the two the grid shows, the disbursement at its finest.
+    risk = risks.declared_costed("200.00", probability="0.3333")
+    tree = project.tree
+    with project.stage.owner.begin() as connection:
+        connection.execute(
+            update(EstimateLine)
+            .where(EstimateLine.node_id == UUID(risk["provision_node_id"]))
+            .values(quantity=Decimal("1.2345"), unit_disbursement=Decimal("66.67"))
+        )
+    line = tree.node(risk["provision_node_id"])
+    held = line["estimate_line"]
+    assert Decimal(held["quantity"]) != Decimal(held["quantity"]).quantize(CENT)
+    shown = [{"column": column, "header": header} for column, header in SHOWN_LINE]
+    plan = planned(tree, line, "label", [copied(held)], shown_columns=shown)
+    assert (plan["accepted"], reasons(plan)) == (0, [])
+    assert reasons(applied(tree, plan)) == []
+    assert tree.node(risk["provision_node_id"]) == line

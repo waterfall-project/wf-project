@@ -316,7 +316,7 @@ def _judged_line(board: Board, row: PastedRow) -> RowJudged:
     judged, refusals = _line_cells(board, (node.kind, row.node_id, node.parent_id), row)
     refusals = ordered(refusals, board.columns)
     if refusals or judged is None or judged.entry is None:
-        # Refused, or nothing to write: every cell says what the line holds (US-4010).
+        # Refused, or nothing to write: every cell says what the line holds (US-4010, #5818).
         return RowJudged(None, None, tuple(refusals))
     board.lines.setdefault(node.parent_id, {})[row.node_id] = judged.entry
     if judged.keeps_open is not None:

@@ -53,6 +53,7 @@ from waterfall.core.estimate.entries import (
     UNKNOWN_RESOURCE_ROLE,
     UNKNOWN_SUBPROJECT,
     LineEntry,
+    without_held,
 )
 from waterfall.core.estimate.excel import reader
 from waterfall.core.estimate.excel.writer import LINE_HEADERS
@@ -453,7 +454,8 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
     is re-estimated (``Reestimated``), by the figures that change it alone: a row whose figures all
     say what the line holds writes nothing, and gives no entry; one that writes tells whether the
     line keeps a remaining to commit once written (``CellsJudged.keeps_open``), which the planning
-    judges the completion of its task on (US-4010).
+    judges the completion of its task on (US-4010). Elsewhere, a provision line leaves aside the
+    cells that say what it holds (``without_held``, #5818).
     """
     current = (
         None
@@ -469,6 +471,11 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
         }
         if not fields and not refusals:
             return CellsJudged(())
+    elif current is not None:
+        changed = without_held(pasted.session, current, fields)
+        if not refusals and not changed and fields:
+            return CellsJudged(())
+        fields = changed
     entry = LineEntry(**fields, sent=frozenset(fields))
     amounts = None
     if fields:

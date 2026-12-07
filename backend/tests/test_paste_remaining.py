@@ -519,6 +519,30 @@ def test_a_paste_in_the_remaining_to_commit_asks_for_its_write_again_at_its_conf
 
 
 @pytest.mark.story("US-4010")
+def test_a_paste_that_writes_nothing_in_the_remaining_to_commit_asks_for_its_write_all_the_same(
+    review: Review, stage: Scene, realm: TestRealm
+) -> None:
+    # The permissions of a block are read on the cells that remain (#5819), but the grid asks for
+    # ``remaining.write`` as its entry does, before any cell is read: a block whose cells all say
+    # what the line holds, or fall on the budget set aside, is refused all the same, at its
+    # preview as at its confirmation, to whoever holds the two other writes.
+    tree = review.tree
+    supplies = line_named(tree, "Fournitures")
+    other = signed_in(stage, realm, (*READS, "planning.write", "estimate.write"))
+    path = f"{tree.path}/nodes/paste-preview"
+    for column, cells in (("quantity", [["1"]]), ("budgeted_amount", [["999"]])):
+        sent = block(tree, supplies["node_id"], column, cells, **REMAINING)
+        assert refusal(tree.api.post(path, headers=other.headers, json=sent)) == REMAINING_MISSING
+    who = signed_in(stage, realm, (*READS, "remaining.write"))
+    plan = planned(tree, supplies, "quantity", [["1"]], who, **REMAINING)
+    assert (plan["accepted"], plan["rejected"]) == (0, [])
+    _regrant(stage, who, "planning.write", "estimate.write")
+    before = (counter(tree), tree.items())
+    assert refusal(apply(tree, plan, who)) == REMAINING_MISSING
+    assert (counter(tree), tree.items()) == before
+
+
+@pytest.mark.story("US-4010")
 def test_a_paste_that_re_estimated_lines_asks_for_its_write_at_its_undoing_and_redoing(
     review: Review, stage: Scene, realm: TestRealm
 ) -> None:

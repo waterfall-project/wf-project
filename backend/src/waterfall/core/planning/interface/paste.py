@@ -126,6 +126,7 @@ from waterfall.core.planning.interface.paste_shown import (
 )
 from waterfall.core.planning.interface.progress import remaining_phase
 from waterfall.core.planning.paste_cells import (
+    changed_columns,
     items_by_label,
 )
 from waterfall.core.planning.paste_columns import (
@@ -173,6 +174,7 @@ if TYPE_CHECKING:
 
     from waterfall.core.history.interface import JsonValue, NodeColumn
     from waterfall.core.planning.interface.paste_shown import PasteConfirmation, PasteMatching
+    from waterfall.core.planning.paste_cells import Reading
     from waterfall.core.planning.writing import Place, Writer
     from waterfall.core.revisions.interface import StructureFacts
 
@@ -311,34 +313,40 @@ def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> Anchor:
     return Anchor(LINE, task, after, task, inserting=True)
 
 
-def _task_columns(tree: Tree, kind: str, row: PastedRow) -> set[str]:
+def _task_columns(tree: Tree, kind: str, row: PastedRow, reading: Reading) -> set[str]:
     """Give the columns of a task's own that a row writes (#2775).
 
-    A row on a task writes its columns, whichever they are; a row that creates a task — ``kind``
+    A row on a task writes the columns of its cells that remain after those that say what the task
+    holds already (``changed_columns``, #5819); a row that creates a task — ``kind``
     the kind the block creates —, its label alone being a creation the three grids make alike
     (#2601), writes them with any other cell.
     """
-    columns = {column for column, _ in row.cells}
     kept: set[str] = set()
     if row.creates and kind == TASK:
-        kept = columns - {"label"}
-    elif not row.creates:
-        kept = own_columns(columns, is_task=row.node_id in tree.tasks)
+        kept = {column for column, _ in row.cells} - {"label"}
+    elif not row.creates and row.node_id in tree.tasks:
+        written = changed_columns(tree, row.node_id, row.cells, reading)
+        kept = own_columns(written, is_task=True)
     return kept
 
 
 def _refuse_task_columns(
-    tree: Tree, kind: str, rows: Iterable[PastedRow], permissions: Collection[str]
+    tree: Tree,
+    kind: str,
+    rows: Iterable[PastedRow],
+    asking: tuple[Collection[str], Reading],
 ) -> None:
     """Refuse a block that writes the columns of a task to whoever may not write them.
 
     ``planning.write`` is asked for the columns of a task's own (#2775); the progress, computed
     (#5755), and the days of execution being set aside, ``remaining.write`` is asked by the grid
-    alone (``refuse_grid``).
+    alone (``refuse_grid``), whatever cells remain. ``asking`` is those ``permissions`` and what
+    the cells are read with (``changed_columns``).
     """
+    permissions, reading = asking
     written: set[str] = set()
     for each in rows:
-        written |= _task_columns(tree, kind, each)
+        written |= _task_columns(tree, kind, each, reading)
     refuse_written(written, permissions)
 
 
@@ -387,10 +395,13 @@ def preview_paste(
     matching = matched(block.shown, block.target_column, COLUMNS_OF.get(kind, ()), block.rows)
     shown = [] if anchor.inserting else _shown_rows(tree, block)
     given_rows, beyond = _placed(block, matching, shown)
-    _refuse_task_columns(tree, anchor.kind, given_rows, permissions)
+    items = items_by_label(session, place.project_id)
+    _refuse_task_columns(
+        tree, anchor.kind, given_rows, (permissions, (block.shown.language, items))
+    )
     board = Board(
         traced(Ground(session, place.project_id, tree, facts.is_main)),
-        items_by_label(session, place.project_id),
+        items,
         (place, writer.act, facts.planning_start_on),
         anchor,
         defaults=read_defaults(session),
@@ -554,10 +565,10 @@ def apply_paste(
         with writing(session, place, writer, ("paste", ())) as write:
             refuse_stale(write.facts.lock_version, kept, confirmation)
             anchor = _anchored(write.tree, kept.plan.target_node_id, (mode, grid))
-            _refuse_task_columns(write.tree, anchor.kind, rows, permissions)
+            items = items_by_label(session, place.project_id)
+            _refuse_task_columns(write.tree, anchor.kind, rows, (permissions, (language, items)))
             ground = Ground(session, place.project_id, write.tree, write.facts.is_main)
             held = (place, writer.act, write.facts.planning_start_on)
-            items = items_by_label(session, place.project_id)
             defaults = read_defaults(session)
             board = Board(
                 traced(ground),

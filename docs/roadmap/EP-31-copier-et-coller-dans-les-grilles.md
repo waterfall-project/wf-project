@@ -255,6 +255,17 @@ Relevé du pilote du 2026-12-07 au soir, tranché par l'auteur le même jour (au
 - #5883 — le test de l'horizon d'une copie écrit le début du planning en SQL direct : il reste
   tel quel. Sans suite.
 
+Relevé du pilote du 2026-12-07 à la nuit, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- #5902 — `tools / check` rouge sur `epic/EP-31` : `paste-copied-service.spec.ts` (US-3990/L2)
+  n'a pas d'entrée dans `tools/e2e-service-durations.json`. La PR d'US-3980/L2 #5875 l'ajoute,
+  estimée ; chaque lot qui ajoute un parcours de service ajoute la sienne (US-4000,
+  `duplicate-service.spec.ts`). La cause — la famille `tools` ne lit pas `frontend/e2e/` — va à
+  EP-36 (#5909) ;
+- #5904 — une duplication dont la confirmation est retenue ou refusée ne rend pas le focus à la
+  copie : critère d'US-4000. US-4000 #5573 ;
+- le test de #5819 n'avait pas été vu rouge : US-3980/L2 le constate avant sa fusion.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
