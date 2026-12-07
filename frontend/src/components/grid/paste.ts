@@ -14,11 +14,12 @@
  * The block lands from that cell, named by its column of the contract. The grid judges nothing of
  * it: it tells the server what it shows — its columns in their order on the screen with their
  * headers, the nodes shown from the cell in their order, whether a sort, a search, a filter or a
- * fold makes the reading partial (`pasteShown`, #3339, #5633) —, and the server fills the columns
- * shown from the cell, writes the node shown at the same distance of each row of the block, refuses
- * a block too wide (`PASTE_TOO_WIDE`) and says what it would write, create and refuse, with the
- * reason of each refusal, and which column of the grid each column of the block fills
- * (`GridPaste.preview`); it writes nothing;
+ * fold that hides the end of the structure makes the reading partial — a fold above the end leaves
+ * it on the screen, and the reading whole (`pasteShown`, #3339, #5633, #5695) —, and the server
+ * fills the columns shown from the cell, writes the node shown at the same distance of each row of
+ * the block, refuses a block too wide (`PASTE_TOO_WIDE`) and says what it would write, create and
+ * refuse, with the reason of each refusal, and which column of the grid each column of the block
+ * fills (`GridPaste.preview`); it writes nothing;
  * the grid shows that plan, and applies it once confirmed, in one operation (`GridPaste.apply`),
  * what the server wrote taking the place of what was read (`CellWrites.applied`) and the tasks it
  * created entering the grid, which is read anew for them (`GridPaste.apply`), the navigations of
@@ -34,6 +35,13 @@
  * that arrives after it is dropped. The grid judges nothing of what is pasted: the server reads the
  * cells, and says why.
  *
+ * Rows copied from a grid (`copy.ts`) come with their source in the table of HTML of the
+ * clipboard (`readSource`): of the same project, the paste opens on inserting and tells the service
+ * what was copied, which copies the nodes whole — subordinates, lines and links among them — and
+ * says what the copy leaves behind (`PastePlan.dropped`, US-3990); the text they carry is what
+ * replacing reads, as a block of a spreadsheet, by their headers. Of another project, they are
+ * pasted as a block of a spreadsheet, the preview saying so (`Pasting.foreign`).
+ *
  * A grid without `paste` in its configuration — read only — takes no paste: the browser does what
  * it does with one, and nothing is asked.
  */
@@ -48,6 +56,7 @@ import { useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedRead } from "@/components/commands/rejection";
 
 import type { CellWrites } from "./cell-writes";
+import { type CopiedSource, readSource } from "./copy";
 import {
   type ColumnName,
   type GridColumn,
@@ -58,6 +67,7 @@ import {
   type PastePlan,
   type PasteRejection,
   type PasteShown,
+  type PasteSource,
 } from "./columns";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 
@@ -108,12 +118,18 @@ export interface PasteTarget {
 }
 
 /**
- * The mode a paste opens on. A block of cells that comes from a spreadsheet — which is all the
- * clipboard holds of a Ctrl+V for now — opens on replacing, as MS Project does; rows copied from a
- * grid will open on inserting (US-3990). The user changes it in the preview (`choose`).
+ * The mode a paste opens on. A block of cells that comes from a spreadsheet opens on replacing, as
+ * MS Project does; rows copied from a grid of the project open on inserting (US-3990). The user
+ * changes it in the preview (`choose`).
  */
-export function openingMode(): PasteMode {
-  return "replace";
+export function openingMode(copied: boolean): PasteMode {
+  return copied ? "insert" : "replace";
+}
+
+/** What the clipboard holds of a paste: its text, and the table of HTML a grid copies. */
+interface ClipboardRows {
+  readonly text: string;
+  readonly html: string;
 }
 
 /**
@@ -128,6 +144,10 @@ export interface Pasting {
   readonly width: number;
   readonly target: PasteTarget;
   readonly shown: PasteShown<unknown, string>["columns"];
+  /** What was copied, for rows copied from a grid of the project; the service copies the nodes. */
+  readonly source: PasteSource | undefined;
+  /** Rows copied from a grid of another project, pasted as a block of a spreadsheet. */
+  readonly foreign: boolean;
   readonly plan: PastePlan | undefined;
   readonly applying: boolean;
 }
@@ -187,6 +207,8 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
  */
 type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sort, Totals> & {
   readonly block: PastedBlock;
+  /** The source the clipboard carries, if rows were copied from a grid. */
+  readonly copied?: CopiedSource | undefined;
 };
 
 /**
@@ -273,6 +295,30 @@ function clipboardReadable(): boolean {
   return typeof clipboard?.readText === "function";
 }
 
+/**
+ * What the clipboard holds, read from the browser: its text and its table of HTML where the
+ * browser gives both, its text alone where it does not.
+ */
+async function readClipboard(): Promise<ClipboardRows> {
+  const { clipboard } = navigator;
+  if (typeof (clipboard as { read?: unknown }).read === "function") {
+    try {
+      for (const item of await clipboard.read()) {
+        if (item.types.includes("text/html") && item.types.includes("text/plain")) {
+          const [text, html] = await Promise.all([
+            item.getType("text/plain").then((blob) => blob.text()),
+            item.getType("text/html").then((blob) => blob.text()),
+          ]);
+          return { text, html };
+        }
+      }
+    } catch {
+      // Refused, or unreadable: the text alone may still be given, or the refusal is told by it.
+    }
+  }
+  return { text: await clipboard.readText(), html: "" };
+}
+
 /** What the menu of a cell pastes: the block of the clipboard, from the cell it opened on. */
 export interface MenuPaste {
   /** Whether the browser does not give the clipboard to the menu, which then names Ctrl+V. */
@@ -345,6 +391,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   // The cell the block was pasted on, which has the focus back once the report closes.
   const origin = useRef<HTMLElement>(undefined);
   const { paste } = config;
+  /** Whether rows were copied from a grid of the project this grid shows. */
+  const sameProject = (copied: CopiedSource | undefined) =>
+    copied !== undefined && copied.project === config.copied?.project_id;
 
   /** Forget what was told, before a paste is asked or the report closed. */
   const forget = () => {
@@ -359,7 +408,12 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     from: Landing<Row, Sort, Totals> | Questioned<Row, Sort, Totals>,
     mode: PasteMode,
   ) => {
-    const { row, at, column, named, block } = from;
+    const { row, at, column, named, block, copied } = from;
+    // Rows copied from a grid of this project are copied by the service; those of another project
+    // are a block of a spreadsheet, and the preview says so.
+    const own = copied !== undefined && copied.project === config.copied?.project_id;
+    const source = own ? copied.source : undefined;
+    const foreign = copied !== undefined && !own;
     current.current += 1;
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
@@ -376,11 +430,13 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       width: widest(block),
       target,
       shown: shown.columns,
+      source,
+      foreign,
       plan: undefined,
       applying: false,
     });
     void asking
-      .preview(row, named, block, shown, mode)
+      .preview(row, named, block, shown, mode, source)
       .catch(rejectedRead)
       .then((answer) => {
         if (current.current !== asked) {
@@ -409,8 +465,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       return;
     }
     const block = readBlock(text);
+    const copied = readSource(event.clipboardData?.getData("text/html") ?? "");
     origin.current = focused instanceof HTMLElement ? focused : undefined;
-    ask(paste, { ...landed, block }, openingMode());
+    ask(paste, { ...landed, block, copied }, openingMode(sameProject(copied)));
   };
 
   /** « Coller en insérant » and « Coller en remplaçant »: the clipboard read, the mode named. */
@@ -422,13 +479,13 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     // A paste started while the clipboard is read — another preview opened, applied or closed —
     // makes the lines captured above old: the answer is dropped, as those of the server are.
     const asked = current.current;
-    navigator.clipboard.readText().then(
-      (text) => {
+    readClipboard().then(
+      ({ text, html }) => {
         // An empty clipboard has nothing to preview: nothing opens, nothing is written, and the
         // menu, closed by the choice, says nothing (the criterion asks for no message).
         if (text !== "" && current.current === asked) {
           origin.current = cell;
-          ask(paste, { ...landed, block: readBlock(text) }, mode);
+          ask(paste, { ...landed, block: readBlock(text), copied: readSource(html) }, mode);
         }
       },
       () => {

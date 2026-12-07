@@ -17,7 +17,10 @@
  * #2668). Before any write, the preview says which column of the grid each column of the block
  * fills, by its header on the screen, and names the columns of the block it sets aside with their
  * reason (`PastePlan.columns`); a refused cell says its motive in the words of the entry of a cell
- * (`params.motive`, #5658). The grid refuses nothing itself: the server judges what it is told the
+ * (`params.motive`, #5658). Rows copied from a grid, pasted in inserting, say what the copy leaves
+ * behind — the links that leave the block, the provision lines of a risk (`PastePlan.dropped`,
+ * US-3990) —, and rows copied from another project that they are pasted as a spreadsheet's block.
+ * The grid refuses nothing itself: the server judges what it is told the
  * grid shows.
  */
 "use client";
@@ -222,6 +225,11 @@ function Report({
       {inserting ? null : <p>{t("accepted", { count: plan.accepted })}</p>}
       {plan.created > 0 ? <p>{t(created, { count: plan.created })}</p> : null}
       {/* Inserting, the dates of an automatic task are ignored: scheduling sets them (#5754). */}
+      {/* Rows copied from a grid leave behind the links and the provision lines the copy drops. */}
+      {plan.dropped.links > 0 ? <p>{t("droppedLinks", { count: plan.dropped.links })}</p> : null}
+      {plan.dropped.provision_lines > 0 ? (
+        <p>{t("droppedProvision", { count: plan.dropped.provision_lines })}</p>
+      ) : null}
       {plan.ignored_dates > 0 ? <p>{t("ignoredDates", { count: plan.ignored_dates })}</p> : null}
       {refused ? (
         <>
@@ -426,6 +434,7 @@ export function PasteDialog({
         </DialogHeader>
         <ModeChoice mode={pasting.mode} disabled={applying} onChoose={onMode} />
         <div role="status" className="space-y-2 text-sm">
+          {pasting.foreign ? <p>{t("paste.foreignRows")}</p> : null}
           {plan === undefined ? (
             t("paste.reading")
           ) : (

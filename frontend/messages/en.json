@@ -483,6 +483,9 @@
       "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
       "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
       "ignoredDates": "{count, plural, one {# row creates an automatic task: its dates are ignored, the scheduling sets them.} other {# rows create automatic tasks: their dates are ignored, the scheduling sets them.}}",
+      "foreignRows": "These rows come from another project: they are pasted as a block of a spreadsheet, by their displayed columns.",
+      "droppedLinks": "{count, plural, one {# link to a task outside the copy is dropped.} other {# links to tasks outside the copy are dropped.}}",
+      "droppedProvision": "{count, plural, one {# provision line of a risk is not copied.} other {# provision lines of a risk are not copied.}}",
       "modeTitle": "Paste mode",
       "mode": {
         "replace": "Replace the values of the rows from the active row",

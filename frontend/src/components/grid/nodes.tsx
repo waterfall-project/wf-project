@@ -553,6 +553,7 @@ export function pasteRequest<Row extends Pick<GridNode, "node_id">, Sort extends
   at: { readonly node: Row; readonly column: Sort },
   block: PastedBlock,
   shown: PasteShown<Row, Sort>,
+  source?: components["schemas"]["PasteSource"],
 ): components["schemas"]["PastePreview"] {
   return {
     mode,
@@ -562,6 +563,9 @@ export function pasteRequest<Row extends Pick<GridNode, "node_id">, Sort extends
     // `target_rows` is absent in inserting, which writes none of the rows shown.
     ...(mode === "replace" ? { target_rows: shown.rows.map((node) => node.node_id) } : {}),
     partial_reading: shown.partial,
+    // The rows copied from a grid are copied whole by the service in inserting; replacing reads
+    // their text alone.
+    ...(mode === "insert" && source !== undefined ? { source } : {}),
     target_node_id: at.node.node_id,
     target_column: at.column,
     rows: block.map((cells) => [...cells]),
