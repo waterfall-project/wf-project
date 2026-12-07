@@ -81,6 +81,14 @@ convention = "pep257"
     "S603",    # tests run the repository's own commands
     "S607",
 ]
+# The names the planning interface re-exports, cut out of its `__init__` (US-3990/L1b): it takes
+# them back by a wildcard, and Ruff skips the alias of a re-export (`X as X`) in an `__init__.py` only.
+"backend/src/waterfall/core/planning/interface/__init__.py" = [
+    "F403", # it takes back every name of `exports`, which declares them in its `__all__`
+]
+"backend/src/waterfall/core/planning/interface/exports.py" = [
+    "PLC0414", # `X as X` is how a name is declared re-exported
+]
 # The backup runs pg_dump, its own command, and passes it one value: the snapshot PostgreSQL
 # exported for the state it counted (#4572). S603 refuses any argument that is not a literal.
 "backend/src/waterfall/worker/backup.py" = [

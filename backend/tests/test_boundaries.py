@@ -146,6 +146,9 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "copying",
         # The abandonment of a differential: its nodes and facets deleted (US-2550/L4).
         "differential_deletion",
+        # The names the interface re-exports, and the judging of a paste, both cut out of
+        # ``__init__`` and ``paste`` (US-3990/L1b).
+        "exports",
         "facets",
         # What the indicators read of the planning, laid by US-1660/L3 (EP-10, "Modules").
         "indicator_stamps",
@@ -162,6 +165,7 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "nodes",
         "open_lines",
         "paste",
+        "paste_judging",
         "paste_shown",
         "physical_progress",
         "predecessors",
