@@ -199,9 +199,8 @@ def test_the_budget_of_v3_replacing_v2_designated_by_mistake_is_drawn_without_a_
 def test_an_amendment_merged_after_the_correction_is_the_only_step_at_the_month_of_its_merge(
     api: ContractClient, project: Costed, worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # « Une marche par avenant, au mois de sa fusion. » The merge marks and designates at once: the
-    # marking of the amendment is the instant of its designation in the journal, which the strict
-    # comparison of the history relies on.
+    # « un avenant fusionné : une seule marche, celle de l'avenant ». The merge marks and designates
+    # at once: the amendment stays in the history after the correction, with its merge as marking.
     third = corrected(api, project)
     at = utc_now() + FIRST_AFTER
     amendment = amended(api, third, worker, monkeypatch, (at, "200.00"))
@@ -215,7 +214,8 @@ def test_an_amendment_merged_after_the_correction_is_the_only_step_at_the_month_
 def test_two_amendments_merged_are_two_steps_each_at_the_month_of_its_merge(
     api: ContractClient, project: Costed, worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # « Une marche par avenant, au mois de sa fusion. » Two amendments, more than a month apart.
+    # « deux avenants fusionnés : deux marches, chacune au mois de sa fusion ». Two amendments, more
+    # than a month apart.
     third = corrected(api, project)
     first_at = utc_now() + FIRST_AFTER
     second_at = utc_now() + SECOND_AFTER

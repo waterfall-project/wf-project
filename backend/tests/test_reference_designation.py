@@ -44,6 +44,7 @@ from waterfall.core.revisions.interface import (
     mark_revision,
     reference_history,
 )
+from waterfall.core.revisions.interface.reference import refer_after_merge
 from waterfall.core.revisions.tables import Revision
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.database import utc_now
@@ -660,3 +661,40 @@ def test_a_designation_corrected_back_to_the_first_revision_leaves_it_alone_in_t
     for each in (one, other, one):
         assert designate(api, stage, each["revision_id"]).status_code == 200
     assert history_of(stage) == [(UUID(one["revision_id"]), EARLY)]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_a_revision_marked_at_the_instant_of_the_previous_designation_stays_in_the_history(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4080] A merge marks and designates at once, so a revision marked at the very instant of
+    # the previous designation, then designated, follows it: it is no correction of it.
+    first = marked(api, stage, "v1.0")
+    project_id = UUID(stage.project["project_id"])
+    first_at = EARLY + timedelta(days=30)
+
+    def designated(revision: dict[str, Any], at: datetime) -> None:
+        to_designate = ReferenceToDesignate(
+            UUID(revision["revision_id"]), project_of(api, stage)["lock_version"], at
+        )
+        with (
+            logging_context(correlation_id="designation"),
+            stage.database.transaction() as session,
+        ):
+            designate_reference(
+                session,
+                project_id,
+                to_designate,
+                Act(None, at),
+                Viewer(stage.manager.user_id, ()),
+            )
+
+    designated(first, first_at)
+    merged = marked(api, stage, "v2.0", first_at)
+    with logging_context(correlation_id="merge"), stage.database.transaction() as session:
+        merge_at = first_at + timedelta(days=30)
+        refer_after_merge(session, project_id, UUID(merged["revision_id"]), Act(None, merge_at))
+    assert history_of(stage) == [
+        (UUID(first["revision_id"]), EARLY),
+        (UUID(merged["revision_id"]), first_at),
+    ]
