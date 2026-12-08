@@ -134,10 +134,9 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "composing",
     },
 }
-# The modules of the planning, the history and the exchanges (EP-06), of the indicators (EP-10), of
-# the risks (EP-08) and of the portfolio (EP-11), one file per story, subject or view, laid by their
-# socle (US-1380/L1, US-1660/L1, US-2550/L1, US-2670/L1) so that no later story opens their
-# ``__init__``.
+# The modules of the planning, the history, the exchanges (EP-06), the indicators (EP-10), the risks
+# (EP-08) and the portfolio (EP-11), a file per story, subject or view, laid by their socle
+# (US-1380/L1, US-1660/L1, US-2550/L1, US-2670/L1): no later story opens their ``__init__``.
 PLANNING_INTERFACES: dict[str, set[str]] = {
     "planning": {
         # The tasks a risk names and the provision line it asks for (US-2570/L1, EP-08).
@@ -147,6 +146,9 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "copying",
         # The abandonment of a differential: its nodes and facets deleted (US-2550/L4).
         "differential_deletion",
+        # The names the interface re-exports, and the judging of a paste, both cut out of
+        # ``__init__`` and ``paste`` (US-3990/L1b).
+        "exports",
         "facets",
         # What the indicators read of the planning, laid by US-1660/L3 (EP-10, "Modules").
         "indicator_stamps",
@@ -163,6 +165,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "nodes",
         "open_lines",
         "paste",
+        "paste_judging",
+        "paste_shown",
         "physical_progress",
         "predecessors",
         "progress",

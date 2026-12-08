@@ -43,6 +43,7 @@ import {
   type GridColumn,
   type GridConfig,
   type GridPaste,
+  NUMBER_KINDS,
   type RowsWritten,
   sortColumns,
 } from "./columns";
@@ -389,23 +390,22 @@ function enteredColumns(
           ),
         }),
     quantity: {
-      kind: { type: "decimal", nullable: false },
+      kind: NUMBER_KINDS.quantity,
       field: () => "estimate_line.quantity",
       change: (value) => (value === null ? {} : { quantity: value }),
     },
     hours: {
-      kind: { type: "decimal", nullable: true },
+      kind: NUMBER_KINDS.hours,
       field: () => "estimate_line.hours",
       change: (value) => ({ hours: value }),
     },
     unit_disbursement: {
-      kind: { type: "money", nullable: true },
+      kind: NUMBER_KINDS.unit_disbursement,
       field: () => "estimate_line.unit_disbursement",
       change: (value) => ({ unit_disbursement: value }),
     },
-    // A whole number of days, which the entry validates as such: the contract takes an integer.
     payment_delay_days: {
-      kind: { type: "integer", nullable: true },
+      kind: NUMBER_KINDS.payment_delay_days,
       field: () => "estimate_line.payment_delay_days",
       change: (value) => ({ payment_delay_days: value === null ? null : Number(value) }),
     },

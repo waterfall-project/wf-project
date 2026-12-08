@@ -539,7 +539,7 @@ def test_the_workbook_the_writer_writes_is_read_back_identical_line_by_line() ->
     tabs = [tab for lot in estimate.lots for tab in lot.tabs]
     assert estimate.outside_lot is not None
     tabs.append(estimate.outside_lot)
-    taken = ["Présentation", "Devis", "Tâches", "Paramètres"]
+    taken = ["Présentation", "Devis", "Heures", "Tâches", "Paramètres"]
     expected: list[tuple[Any, ...]] = []
     for tab in tabs:
         name = sheet_name(f"{tab.number} {tab.task_label}".strip(), taken)

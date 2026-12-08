@@ -44,6 +44,9 @@ class ErrorCode(StrEnum):
     OWN_ESTIMATES_OUT_OF_DATE = "OWN_ESTIMATES_OUT_OF_DATE"
     PASTE_TOO_WIDE = "PASTE_TOO_WIDE"
     PASTE_TARGET_REMOVED = "PASTE_TARGET_REMOVED"
+    PASTE_ROW_NOT_SHOWN = "PASTE_ROW_NOT_SHOWN"
+    PASTE_KIND_NOT_SHOWN = "PASTE_KIND_NOT_SHOWN"
+    PASTE_SOURCE_UNKNOWN = "PASTE_SOURCE_UNKNOWN"
     FILE_FORMAT_UNREADABLE = "FILE_FORMAT_UNREADABLE"
     TASK_WITHOUT_WORKING_HOURS = "TASK_WITHOUT_WORKING_HOURS"
     VALUE_REQUIRED = "VALUE_REQUIRED"
@@ -255,6 +258,13 @@ class ProblemMissingColumn(RootModel[ProblemMissingColumn1 | ProblemMissingColum
     ]
 
 
+class Motive(StrEnum):
+    notANumber = "notANumber"
+    twoDecimals = "twoDecimals"
+    notADuration = "notADuration"
+    notADate = "notADate"
+
+
 class ProblemParams(ContractModel):
     model_config = ConfigDict(
         extra="allow",
@@ -327,6 +337,12 @@ class ProblemParams(ContractModel):
         list[ProblemMissingColumn] | None,
         Field(
             description="The required columns that an actual cost extraction does not carry under any of their labels, in the order of the mapping (`FILE_FORMAT_UNREADABLE`, `openImport`, WF-REF-0190); or the columns read that a sheet of lines of an estimate or of a remaining to commit lacks, each with its sheet, sheet by sheet in the order of the file, then in the order of the format (WF-INTF-0070; #4421)."
+        ),
+    ] = None
+    motive: Annotated[
+        Motive | None,
+        Field(
+            description="Why a pasted cell was not read (`PasteRejection.params`, `NUMBER_INVALID`, `VALIDATION_FAILED`; WF-IHM-0050, US-3960): `notANumber`, a text that is no number of the language of the request; `twoDecimals`, an amount of more than two decimals; `notADuration`, a text that is no duration, or a number followed by a word that is no unit of the language; `notADate`, a text that is no date of the short form or ISO. The reasons of an entry, which the grid names itself, carry none."
         ),
     ] = None
 
@@ -5305,12 +5321,87 @@ class NodeMove(ContractModel):
     lock_version: LockVersion
 
 
+class PasteMode(StrEnum):
+    replace = "replace"
+    insert = "insert"
+
+
+class PasteGrid(StrEnum):
+    planning = "planning"
+    estimate = "estimate"
+    remaining = "remaining"
+
+
+class PasteShownColumn(ContractModel):
+    column: NodeColumn
+    header: Annotated[
+        str,
+        Field(
+            description="The header of the column as the grid displays it, in the language of the user."
+        ),
+    ]
+
+
+class PasteSource(ContractModel):
+    revision_id: Uuid
+    structure_id: Uuid
+    node_ids: Annotated[list[Uuid], Field(min_length=1)]
+
+
 class PastePreview(ContractModel):
-    target_node_id: Uuid
+    mode: Annotated[
+        PasteMode,
+        Field(
+            description="Replace the values of the rows shown from the active row, or insert below it."
+        ),
+    ]
+    grid: Annotated[
+        PasteGrid,
+        Field(
+            description="The grid that pastes: the kinds it shows, the export whose headers are recognised, and what the columns of the quantities of a line are worth — the estimate in `estimate`, the re-estimated remaining in `remaining`, which the same `NodeColumn` name. Under `remaining`, the block asks for `remaining.write`, its `previous_*` columns and those of the budget are set aside as computed (`ignored` at `computed`) and not refused with `FIELD_NOT_ACCEPTED`, and a row that would complete its task is refused with `COMPLETION_DATE_REQUIRED` (US-4010)."
+        ),
+    ]
+    language: Annotated[
+        Language,
+        Field(
+            description="The language of the user as the front resolved it, in which the cells are read: by exception to an API that localises nothing, for the reading of a paste alone (#4435)."
+        ),
+    ]
+    shown_columns: Annotated[
+        list[PasteShownColumn],
+        Field(
+            description="The columns the grid shows, in their order on the screen, each with its header as displayed; the header of a hidden column is not known.",
+            min_length=1,
+        ),
+    ]
+    target_rows: Annotated[
+        list[Uuid] | None,
+        Field(
+            description="In replacing, the nodes shown from the active row, it first, in the order shown, as many as the block has rows at most, the nodes a differential removes not counted; absent in inserting."
+        ),
+    ] = None
+    partial_reading: Annotated[
+        bool | None,
+        Field(
+            description="The grid shows a part of the structure only, or in another order: a sort, a search, a filter. Its end not being on the screen, a paste in replacing creates nothing. A fold counts for a partial reading only if it hides the end of the structure (#5695)."
+        ),
+    ] = False
+    source: Annotated[
+        PasteSource | None,
+        Field(
+            description="For rows copied from a grid of the same project: what was copied. `rows` then carries their text, which the `replace` mode alone uses."
+        ),
+    ] = None
+    target_node_id: Annotated[
+        Uuid,
+        Field(
+            description="The node of the active cell, from which a block without headers starts and below which a block is inserted."
+        ),
+    ]
     target_column: Annotated[
         NodeColumn,
         Field(
-            description="The column of the targeted cell, which the first column of the block fills."
+            description="The column of the active cell, which the first column of a block without headers fills."
         ),
     ]
     rows: Annotated[list[list[str]], Field(min_length=1)]
@@ -5320,7 +5411,7 @@ class PasteRejection(ContractModel):
     row: Annotated[
         int,
         Field(
-            description="The refused block row, counted from zero. It is a row of the block, never a node: on a differential, the removed nodes that the paste skips do not shift it, and no refusal names them (`PastePreview`, #1278).",
+            description="The refused block row, counted from zero: its index in `PastePreview.rows`, the row of headers included when the block has one — the first row of values of such a block is row 1, the row of headers being neither written nor counted in `PastePlan.accepted` (`PastePlan.headers`). It is a row of the block, never a node: on a differential, the removed nodes that the paste skips do not shift it, and no refusal names them (`PastePreview`, #1278).",
             ge=0,
         ),
     ]
@@ -5334,19 +5425,54 @@ class PasteRejection(ContractModel):
     params: ProblemParams | None = None
 
 
+class PasteIgnoredColumn(StrEnum):
+    unknown = "unknown"
+    computed = "computed"
+    not_carried = "not_carried"
+    duplicate = "duplicate"
+
+
+class PasteColumn(ContractModel):
+    column: NodeColumn | None = None
+    header: Annotated[
+        str | None,
+        Field(
+            description="The header the first row of the block gives the column, when it was read so."
+        ),
+    ] = None
+    ignored: PasteIgnoredColumn | None = None
+
+
+class PasteDropped(ContractModel):
+    links: Annotated[
+        int,
+        Field(
+            description="The links between a node copied and a node outside the copy, not recreated.",
+            ge=0,
+        ),
+    ]
+    provision_lines: Annotated[
+        int,
+        Field(
+            description="The provision lines of a risk (WF-RIS-0010) the copy holds, not copied.",
+            ge=0,
+        ),
+    ]
+
+
 class PastePlan(ContractModel):
     paste_id: Uuid
     accepted: Annotated[
         int,
         Field(
-            description="The number of block rows that the confirmation will write, those that create a node included (`created`). On a differential, a removed node that the paste skips is not counted in it, and is not refused either: each block row writes the next node that is not removed (`PastePreview`, #1278).",
+            description="The number of block rows that the confirmation will write, those that create a node included (`created`). A row whose cells are all skipped, each saying what its node holds already (US-3980), writes nothing: it is neither counted nor refused, so that a block copied from a grid and pasted back unchanged has `accepted` at `0` and `rejected` empty. On a differential, a removed node that the paste skips is not counted in it, and is not refused either: each block row writes the next node that is not removed (`PastePreview`, #1278).",
             ge=0,
         ),
     ]
     created: Annotated[
         int,
         Field(
-            description="The number of accepted block rows (`accepted`) that fall beyond the last node of the structure, and for each of which the confirmation will create a node, a sibling of that last node (`PastePreview`, #2559); `0` when the block ends on the last node or above it. A refused row is counted in neither.",
+            description="The number of accepted block rows (`accepted`) that fall beyond the last node of the structure, and for each of which the confirmation will create a node, a sibling of that last node (`PastePreview`, #2559); `0` when the block ends on the last node or above it. In inserting, every accepted row creates its node, and `created` counts the nodes created, the subordinates and the lines of rows copied from a grid included. A refused row is counted in neither.",
             ge=0,
         ),
     ]
@@ -5354,6 +5480,29 @@ class PastePlan(ContractModel):
         list[PasteRejection],
         Field(
             description="The refusals, in the order of the block rows then of the columns; a row refused by several cells appears for each of them."
+        ),
+    ]
+    headers: Annotated[
+        bool,
+        Field(
+            description="The first row of the block was read as headers, and is neither written nor counted: one of its cells at least is a known header — shown, or of the export of the grid —, and none reads as a number or a date, the comparison ignoring case and spaces (#5586)."
+        ),
+    ]
+    columns: Annotated[
+        list[PasteColumn],
+        Field(
+            description="For each column of the block, in its order, the column of the grid it fills or the reason it is set aside, which the preview tells before any write (WF-IHM-0050, #5586). Empty for rows copied from a grid and pasted in inserting, which copy the nodes and not their text (`PastePreview.source`)."
+        ),
+    ]
+    dropped: Annotated[
+        PasteDropped,
+        Field(description="What rows copied from a grid leave behind; zero for any other block."),
+    ]
+    ignored_dates: Annotated[
+        int,
+        Field(
+            description="In inserting — in the planning, the only grid whose rows create tasks, the estimate creating lines —, the number of accepted block rows that give a `start` or a `finish` and create an automatic task, their mode not being `manual`: the scheduling sets their dates, and their date cells are neither written nor refused (#5754). `0` in replacing, and for rows copied from a grid, which copy the nodes and not their text.",
+            ge=0,
         ),
     ]
 

@@ -791,6 +791,8 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     dismissRefusal: dismiss,
     /** Focus a cell — the active one, once the rows it is among changed —, brought into view. */
     focusAt: focusCell,
+    /** Make a cell the active one and focus it. */
+    moveTo,
     /**
      * Give the focus back to the active cell — a notice dismissed took it with it —, brought into
      * view: the grid may have been scrolled away from it meanwhile (#241).

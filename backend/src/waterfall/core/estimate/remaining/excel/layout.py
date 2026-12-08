@@ -30,12 +30,13 @@ if TYPE_CHECKING:
 FORMAT_NAME = "Reste à engager"
 FORMAT_VERSION = 1
 SUMMARY = "Synthèse"
+DAYS = "Jours"
 TASKS = "Tâches"
 PARAMETERS = "Paramètres"
 OUTSIDE = "Hors sous-projet"
 # The key of the lines of no subproject among the codes of the subprojects, and their code as a tab.
 OUTSIDE_KEY = ""
-FIXED_TABS = (SUMMARY, TASKS, PARAMETERS)
+FIXED_TABS = (SUMMARY, DAYS, TASKS, PARAMETERS)
 # The head of a tab of lines, on its first row: A1 says what B1 holds, the code of the subproject;
 # the tab of the lines of none says « Hors sous-projet » in A1 and holds nothing in B1. The import
 # designates the subproject by the cell B1, whatever the tab's name (WF-PRJ-0050, WF-INTF-0120).
@@ -184,6 +185,9 @@ def text_formats(workbook: Workbook, currency: str) -> dict[str, Format]:
         "money_bold": {"num_format": money, "bold": True},
         "days": {"num_format": HOURS_FORMAT},
         "days_bold": {"num_format": HOURS_FORMAT, "bold": True},
+        "lot": {"bold": True, "bg_color": "#DDEBF7"},
+        "lot_days": {"bold": True, "bg_color": "#DDEBF7", "num_format": HOURS_FORMAT},
+        "lot_percent": {"bold": True, "bg_color": "#DDEBF7", "num_format": "0.0 %"},
         "percent": {"num_format": "0.0 %", "align": "right"},
         "percent_bold": {"num_format": "0.0 %", "align": "right", "bold": True},
         "note": NOTE,

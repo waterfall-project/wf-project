@@ -815,3 +815,15 @@ message = 'toBeInViewport\(\) failed'
 runs = [47692898443]
 frequency = "1 passage, le 2026-12-06 (47692898443, file d'`epic/EP-35`, pr-5855)"
 cause = "hypothèse : sous la charge de la file, le défilement de la grille virtualisée ne rattrape pas le focus de la ligne suivante avant l'attente du viewport"
+
+# L'ouverture d'une révision n'atteint pas `?revision_id=` en 15 s, au départ d'un parcours (#5705).
+[[known]]
+class = "known flakiness"
+family = "l'ouverture d'une révision n'atteint pas son adresse en 15 s"
+issue = "#5705"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/exchanges\.spec\.ts:385\b'
+message = 'e2e/own-project\.ts:186\b'
+runs = [47375200842]
+frequency = "1 passage, le 2026-12-04 (47375200842, file d'`epic/EP-31`, pr-5702)"
+cause = "hypothèse : sous la charge de la file, la navigation vers la révision ouverte (« Ouvrir la révision ») dépasse les 15 s de l'attente de `openRevision`"

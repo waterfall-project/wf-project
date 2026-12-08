@@ -13,6 +13,7 @@ import httpx2
 import pytest
 import uvicorn
 from fastapi import FastAPI, Header, Path, Query
+from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -40,6 +41,10 @@ if TYPE_CHECKING:
 
 PREFIX = "/api/v1"
 INVALID = "DUPLICATE_COLUMN_LABEL"
+# "10, 25, 50 or 100" in Arabic-Indic digits, which ``\\d`` of ``re`` matches (#4363).
+ARABIC_EXPECTED = "".join(
+    chr(0x0660 + int(each)) if each.isdigit() else each for each in "10, 25, 50 or 100"
+)
 
 
 class Entry(BaseModel):
@@ -131,6 +136,12 @@ ERRORS: dict[str, Exception] = {
 }
 
 
+def enumerated(expected: str) -> None:
+    """Refuse an integer as an enumeration of integers does, with the values Pydantic names."""
+    fault = {"type": "enum", "loc": ("body", "size"), "input": 30, "ctx": {"expected": expected}}
+    raise RequestValidationError([fault])
+
+
 def build_app(services: Services) -> FastAPI:
     """Build the application with routes of its own that fail in every way a route can."""
     app = create_app(services)
@@ -153,6 +164,7 @@ def build_app(services: Services) -> FastAPI:
         return span
 
     app.post("/coded")(coded)
+    app.post("/enumerated")(enumerated)
 
     @app.post("/counted")
     def counted(counted: Counted) -> None:
@@ -694,3 +706,21 @@ def test_an_empty_value_where_one_is_asked_is_a_value_required(app: FastAPI) -> 
     assert [(f.pointer, f.code.value) for f in problem.fields] == [
         ("/query/name", "VALUE_REQUIRED")
     ]
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.parametrize(
+    ("expected", "code"),
+    [
+        ("10, 25, 50 or 100", "VALUE_OUT_OF_RANGE"),
+        (ARABIC_EXPECTED, "VALIDATION_FAILED"),
+    ],
+)
+def test_an_enumeration_of_integers_is_told_only_when_it_names_digits_of_0_to_9(
+    app: FastAPI, expected: str, code: str
+) -> None:
+    # #4363: the values an enumeration admits are read by digits of 0 to 9; Arabic-Indic ones are
+    # no integers of the contract, whatever ``\\d`` matches.
+    problem = problem_of(TestClient(app).post("/enumerated", params={"expected": expected}))
+    assert problem.fields is not None
+    assert [(f.pointer, f.code.value) for f in problem.fields] == [("/size", code)]

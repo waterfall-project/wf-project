@@ -345,7 +345,7 @@ _KEYS = {
     ),
     "backup_id": ("sauvegardes",),
     "task_id": ("tâches de fond",),
-    "paste_id": ("collages",),
+    "paste_id": ("collages", "collages, suite"),
     "correlation_id": (
         "corrélations",
         "corrélations, suite",

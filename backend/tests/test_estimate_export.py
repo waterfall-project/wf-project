@@ -75,7 +75,7 @@ SPREADSHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 IN_ENGLISH = "en-GB,en;q=0.9"
 IN_FRENCH = "fr-FR,fr;q=0.9"
 LINES_HEADER = 20
-FIXED = ["Présentation", "Devis"]
+FIXED = ["Présentation", "Devis", "Heures"]
 NOW = datetime(2026, 1, 5, tzinfo=UTC)
 TAIL = ["Tâches", "Paramètres"]
 
@@ -519,7 +519,7 @@ def test_the_lines_are_exported_by_poste_by_lot_outside_its_postes_and_outside_a
     assert book.sheetnames == [*FIXED, "2.1 Poste", "2 Lot", "Hors lot", *TAIL]
     assert {
         name: [each["ID ligne"] for each in lines_of(content, name)]
-        for name in book.sheetnames[2:5]
+        for name in book.sheetnames[3:6]
     } == {
         "2.1 Poste": [made["first"]["lineage_id"]],
         "2 Lot": [made["second"]["lineage_id"]],
@@ -751,7 +751,7 @@ def test_a_category_is_written_by_its_accounting_code_and_imported_back_by_it(
     api: ContractClient, stage: Scene, worker: Worker, held: dict[str, Any]
 ) -> None:
     # Annex B: « une catégorie est désignée par son code comptable (WF-REF-0040) », and « Devis »
-    # gives « les heures par code comptable de main-d'œuvre » (#2688). The category of material is
+    # gives the hours of labour under their accounting code (#2688). The category of material is
     # MAT-001 for the reference, 606001 for the accounting; the one of labour ING and 641001: the
     # workbook says 606001 and 641001, never their technical codes, and imported again presents
     # no difference and changes no line.
@@ -767,11 +767,11 @@ def test_a_category_is_written_by_its_accounting_code_and_imported_back_by_it(
         (row[0], row[1], row[7]) for row in rows
     ]
     assert all("MAT-001" not in str(cell) for row in rows for cell in row)
-    summary = [cell.value for cell in book["Devis"][5]]
-    assert "Heures 641001" in summary
-    assert "Heures ING" not in summary
-    hours = str(book["Devis"].cell(6, summary.index("Heures 641001") + 1).value)
-    assert '[[Code comptable]],"641001")' in hours
+    # « Heures » gives the role under its accounting code, 641001, never under its technical one.
+    entries = [row[0] for row in book["Heures"].iter_rows(min_row=5, values_only=True)]
+    role = next(row[0] for row in rows if row[1] == "Rôle")
+    assert entries[:2] == ["641001", role]
+    assert "ING" not in entries
     import_id = analysed_import(api, stage, worker, content)
     no_difference(read(api, stage, import_id)["report"], 2)
     assert apply(api, stage, import_id).status_code == 202

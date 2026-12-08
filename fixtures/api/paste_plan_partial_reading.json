@@ -1,0 +1,21 @@
+{
+  "summary": "Le bloc de paste_plan, trois lignes et quatre colonnes, collé en remplaçant sur le libellé de la ligne 28 de la structure du témoin, sous un filtre qui ne montre que deux lignes à partir d'elle (target_rows) : les deux premières lignes du bloc écrivent ces deux lignes, la troisième, « Matériel de câblage », tombe au-delà des lignes montrées, où la fin de la structure n'est pas à l'écran, et est refusée seule ; rien n'est encore écrit (WF-IHM-0050, #5587).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "paste_id": "01926f3a-7c00-7000-8000-000000000990",
+    "accepted": 2,
+    "created": 0,
+    "rejected": [
+      {"row":2,"code":"PASTE_ROW_NOT_SHOWN"}
+    ],
+    "headers": false,
+    "columns": [
+      {"column":"label"},
+      {"column":"cost_category"},
+      {"column":"resource_role"},
+      {"column":"quantity"}
+    ],
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
+  }
+}

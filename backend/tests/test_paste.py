@@ -34,7 +34,7 @@ from nodes_support import (
     signed_in,
     work_breakdown,
 )
-from paste_support import applied, apply, planned, preview
+from paste_support import applied, apply, block, planned, preview
 from planning_support import DAY, node_row
 from sqlalchemy import insert, inspect, update
 from test_inert_writes import Statement, listened, trees_read, unkept
@@ -43,7 +43,9 @@ from waterfall.core.planning.attachments import Attached
 from waterfall.core.planning.entries import Facet
 from waterfall.core.planning.interface import (
     PasteBlock,
+    PasteShown,
     Place,
+    ShownColumn,
     Writer,
     apply_cell,
     preview_paste,
@@ -99,7 +101,7 @@ def test_a_block_previewed_then_confirmed_writes_its_rows_in_one_operation_and_o
     block = [
         ["Études de détail", "Les calculs", "", ""],
         ["Note de calcul", "", "automatic", "2,5 h"],
-        ["Travaux de câblage", "Le poste", "automatic", "3 w"],
+        ["Travaux de câblage", "Le poste", "automatic", "3 sem"],
     ]
     plan = planned(tree, study, "label", block, who)
     assert (plan["accepted"], plan["rejected"]) == (3, [])
@@ -204,29 +206,33 @@ def test_a_cell_refused_is_named_by_its_row_and_its_column_and_its_row_is_not_wr
     tree: Tree, who: Person
 ) -> None:
     # Vérif : « Un bloc dont une cellule porte une catégorie inconnue signale cette ligne ;
-    # confirmé, il écrit les autres lignes et non celle-ci. » : here a value computed, a column that
-    # no write carries, a value that is no number, and the others written.
+    # confirmé, il écrit les autres lignes et non celle-ci. » : here a mode unknown, a value that is
+    # no number, and the others written; a column that no write carries, the date of actual start,
+    # is set aside and named, without refusing its row (US-3950/L2), and so is a column computed
+    # for every row, the physical progress, without headers (#5755).
     first = tree.made("Étude", who=who)
     tree.made("Travaux", who=who)
     tree.made("Essais", who=who)
     tree.made("Recette", who=who)
     block = [
-        ["Études", "", "", "", "", "", "50"],
+        ["Études", "", "hybrid", "", "", "", "50"],
         ["Travaux 2", "", "", "", "", "", "", "", "", "2026-11-03"],
         ["Essais 2", "", "", "dix"],
         ["Recette 2", "Finale"],
     ]
     plan = planned(tree, first, "label", block, who)
-    assert plan["accepted"] == 1
+    assert plan["accepted"] == 2
     assert reasons(plan) == [
-        (0, "physical_progress", "COMPUTED_VALUE"),
-        (1, "started_on", "FIELD_NOT_ACCEPTED"),
+        (0, "scheduling_mode", "VALIDATION_FAILED"),
         (2, "duration", "NUMBER_INVALID"),
     ]
+    assert plan["columns"][6] == {"column": "physical_progress", "ignored": "computed"}
+    assert plan["columns"][9] == {"column": "started_on", "ignored": "not_carried"}
     body = applied(tree, plan, who)
     assert body["rejected"] == plan["rejected"]
-    assert len(body["nodes"]) == 1
-    assert tree.labels() == ["Étude", "Travaux", "Essais", "Recette 2"]
+    assert len(body["nodes"]) == 2
+    assert tree.labels() == ["Étude", "Travaux 2", "Essais", "Recette 2"]
+    assert tree.node(first["node_id"])["task"]["started_on"] is None
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
@@ -241,7 +247,7 @@ def test_the_values_that_are_no_date_no_mode_nor_label_are_refused_by_their_reas
         ["", "", "hybrid"],
         ["x" * 301],
         ["", "", "", "3 parsecs"],
-        ["", "", "", "", "11/05/2026"],
+        ["", "", "", "", "demain"],
     ]
     plan = planned(tree, task, "label", block, who)
     assert plan["accepted"] == 0
@@ -291,6 +297,18 @@ def test_what_a_summary_and_a_milestone_derive_or_refuse_is_refused_in_a_paste_a
     assert [each["node_id"] for each in body["nodes"]] == [child["node_id"]]
     assert tree.node(child["node_id"])["task"]["duration"] == {"value": "2", "unit": "d"}
     assert tree.node(milestone["node_id"])["task"]["is_milestone"] is True
+
+
+@pytest.mark.story("US-3960")
+def test_an_element_of_the_work_breakdown_is_named_without_its_edge_spaces_and_its_case(
+    tree: Tree, stage: Scene, who: Person
+) -> None:
+    package, _ = work_breakdown(stage)
+    task = tree.made("Étude", who=who)
+    plan = planned(tree, task, "work_breakdown", [[" lOT\u00a0"]], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    applied(tree, plan, who)
+    assert tree.node(task["node_id"])["task"]["work_package_id"] == str(package)
 
 
 @pytest.mark.requirement("WF-PLA-0170-A")
@@ -457,7 +475,7 @@ def test_a_cell_refused_on_a_row_past_the_last_node_refuses_the_row_as_an_entry_
     first = tree.made("Étude", who=who)
     anchor = tree.made("Travaux", who=who)
     block = [
-        ["", "", "", "", "", "", "50"],
+        ["", "", "", "dix"],
         ["Essais", "", "hybrid"],
         ["Recette", "", "", "", "2026-11-04"],
         ["Réglage", "", "manual", "", SATURDAY.isoformat()],
@@ -466,7 +484,7 @@ def test_a_cell_refused_on_a_row_past_the_last_node_refuses_the_row_as_an_entry_
     plan = planned(tree, anchor, "label", block, who)
     assert (plan["accepted"], plan["created"]) == (1, 1)
     assert reasons(plan) == [
-        (0, "physical_progress", "COMPUTED_VALUE"),
+        (0, "duration", "NUMBER_INVALID"),
         (1, "scheduling_mode", "VALIDATION_FAILED"),
         (2, "start", "COMPUTED_VALUE"),
         (3, "start", "NON_WORKING_DAY"),
@@ -542,7 +560,7 @@ def test_the_plan_names_the_node_it_creates_and_the_cell_of_the_work_breakdown_i
     child = tree.made("Sous-étude", who=who, parent_id=parent["node_id"])
     applied(tree, planned(tree, parent, "work_breakdown", [["Lot"]], who), who)
     assert tree.node(parent["node_id"])["task"]["work_package_id"] == str(package)
-    block = [["Sous-étude"], ["Plan", *[""] * 11, "Poste"]]
+    block = [["Sous-étude 2"], ["Plan", *[""] * 11, "Poste"]]
     plan = planned(tree, child, "label", block, who)
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
     [kept] = plans(stage)
@@ -609,7 +627,8 @@ def test_a_paste_that_creates_reads_the_calendar_and_the_constants_once_not_at_e
     task = tree.made("Étude", who=who)
     reads: dict[int, tuple[int, int]] = {}
     for height in (2, 12):
-        block = [["Étude"], *([f"Ligne {height}-{at}", "", "", "2"] for at in range(height))]
+        created = ([f"Ligne {height}-{at}", "", "", "2"] for at in range(height))
+        block = [[f"Étude {height}"], *created]
         with listened() as previewing:
             plan = planned(tree, task, "label", block, who)
         with listened() as confirming:
@@ -650,23 +669,42 @@ def test_the_creation_a_paste_calls_refuses_a_task_under_a_milestone_naming_it()
 
 
 @pytest.mark.requirement("WF-PLA-0050-A")
-def test_a_row_past_a_line_of_a_milestone_is_refused_naming_the_milestone(
+@pytest.mark.story("US-3950")
+def test_a_task_pasted_past_a_milestone_that_bears_a_line_is_its_sibling_never_its_subtask(
     tree: Tree, stage: Scene, who: Person
 ) -> None:
-    # The site of #1772 in a paste, reached here by a line written around the service: the anchor
-    # is a line of a milestone, whose sibling would be a subtask of the milestone. The row is
-    # refused whole, the milestone named (`PasteRejection`) — by the label the row before gives it,
-    # each row being judged on what the rows before leave —, and creates nothing.
+    # #5634: the last node is a line of the milestone, but the anchor of a task created is the last
+    # task of the plan, the milestone: the task is its sibling, so `MILESTONE_HAS_NO_SUBTASK` has no
+    # site in a paste in replacing (it stays for the insertion, US-3970).
     milestone = tree.made("Livraison", who=who, task=MILESTONE)
     estimate_line(stage, tree, milestone)
-    plan = planned(tree, milestone, "label", [["Livraison finale"], [""], ["Pose"]], who)
-    assert (plan["accepted"], plan["created"]) == (1, 0)
-    [refused] = plan["rejected"]
-    assert refused == {
-        "row": 2,
-        "code": "MILESTONE_HAS_NO_SUBTASK",
-        "params": {"node_id": milestone["node_id"], "label": "Livraison finale"},
-    }
+    plan = planned(tree, milestone, "label", [["Livraison finale"], ["Pose"]], who)
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 1, [])
+    applied(tree, plan, who)
+    items = tree.items()
+    [made] = [each for each in items if each["kind"] == "task" and each["task"]["label"] == "Pose"]
+    assert made["parent_id"] is None
+    assert all(each["parent_id"] != made["node_id"] for each in items)
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_a_row_of_the_estimate_the_planning_does_not_show_is_never_written_the_next_task_is(
+    tree: Tree, stage: Scene, who: Person
+) -> None:
+    # #3339: « une ligne que la grille ne montre pas n'est jamais écrite » ; la requête nomme la
+    # ligne de devis, le service la saute comme un nœud qu'un différentiel retire (#1278).
+    first = tree.made("Étude", who=who)
+    line = estimate_line(stage, tree, first)
+    second = tree.made("Pose", who=who)
+    named = [first["node_id"], str(line), second["node_id"]]
+    sent = block(tree, first["node_id"], "label", [["Études"], ["Poses"]], target_rows=named)
+    answer = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 0, [])
+    applied(tree, plan, who)
+    tasks = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
+    assert tasks == ["Études", "Poses"]
 
 
 # --- What a block may not be -------------------------------------------------------------------
@@ -802,17 +840,18 @@ def test_a_plan_with_no_row_left_to_write_writes_nothing_leaves_the_counter_and_
     assert len(entries(stage)) == kept
     assert plans(stage) == []
     # A plan all of whose rows were refused at the preview is the same: nothing to write.
-    refused = planned(tree, task, "physical_progress", [["50"]], who)
+    refused = planned(tree, task, "duration", [["dix"]], who)
     assert refused["accepted"] == 0
     again = applied(tree, refused, who)
     assert (again["nodes"], again["structure_lock_version"]) == ([], before)
-    assert reasons(again) == [(0, "physical_progress", "COMPUTED_VALUE")]
+    assert reasons(again) == [(0, "duration", "NUMBER_INVALID")]
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
 def test_a_paste_is_the_act_of_an_account_never_of_the_platform(tree: Tree, stage: Scene) -> None:
     task = tree.made("Étude")
-    block = PasteBlock(UUID(task["node_id"]), "label", (("x",),))
+    shown = PasteShown("replace", "planning", "fr", (ShownColumn("label", "Libellé"),))
+    block = PasteBlock(UUID(task["node_id"]), "label", (("x",),), shown)
     project, revision = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
     where = Place(project, revision, UUID(tree.structure_id))
     with stage.database.transaction() as session, pytest.raises(RuntimeError):

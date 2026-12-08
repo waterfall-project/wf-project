@@ -10,7 +10,15 @@
 import type { ListNodesAnswer } from "@/api/client";
 import type { components, operations } from "@/api/generated/schema";
 
-import type { GridColumn, GridTree, RowPart, RowsWritten } from "./columns";
+import type {
+  GridColumn,
+  GridTree,
+  PastedBlock,
+  PasteMode,
+  PasteShown,
+  RowPart,
+  RowsWritten,
+} from "./columns";
 import { OriginMark } from "./origin-mark";
 import { rowNature, RowNatureIcon } from "./row-nature";
 
@@ -532,27 +540,36 @@ export const NODE_COLUMNS = [
   "previous_reestimated_amount",
 ] as const satisfies readonly NodeColumn[];
 
-/** The columns of a task, from `label` to `work_breakdown`, as the contract ranges them. */
-const TASK_COLUMNS: readonly NodeColumn[] = NODE_COLUMNS.slice(
-  0,
-  NODE_COLUMNS.indexOf("work_breakdown") + 1,
-);
-
-/** The columns of a line of the estimate: `label`, then from `cost_category` to the last. */
-const LINE_COLUMNS: readonly NodeColumn[] = [
-  "label",
-  ...NODE_COLUMNS.slice(NODE_COLUMNS.indexOf("cost_category")),
-];
-
 /**
- * The columns a block pasted on a node fills, from a column (#200, #223): those of the facet of
- * the node, in the order of the contract, from that column on — whether the grid shows them or
- * not. None for a column out of the facet, which the contract does not range.
+ * The request of the preview of a block pasted on the cell of a node, in a mode (`PastePreview`,
+ * #3339): the grid that pastes, the language its cells are read in, the columns it shows with their
+ * headers, the nodes it shows from the active row — in replacing, the only mode that writes them —
+ * and whether its reading is partial.
  */
-export function pasteSpan(node: GridNode, column: NodeColumn): readonly NodeColumn[] | undefined {
-  const facet = node.kind === "task" ? TASK_COLUMNS : LINE_COLUMNS;
-  const from = facet.indexOf(column);
-  return from < 0 ? undefined : facet.slice(from);
+export function pasteRequest<Row extends Pick<GridNode, "node_id">, Sort extends NodeColumn>(
+  grid: components["schemas"]["PasteGrid"],
+  language: components["schemas"]["Language"],
+  mode: PasteMode,
+  at: { readonly node: Row; readonly column: Sort },
+  block: PastedBlock,
+  shown: PasteShown<Row, Sort>,
+  source?: components["schemas"]["PasteSource"],
+): components["schemas"]["PastePreview"] {
+  return {
+    mode,
+    grid,
+    language,
+    shown_columns: shown.columns.map(({ column, header }) => ({ column, header })),
+    // `target_rows` is absent in inserting, which writes none of the rows shown.
+    ...(mode === "replace" ? { target_rows: shown.rows.map((node) => node.node_id) } : {}),
+    partial_reading: shown.partial,
+    // The rows copied from a grid are copied whole by the service in inserting; replacing reads
+    // their text alone.
+    ...(mode === "insert" && source !== undefined ? { source } : {}),
+    target_node_id: at.node.node_id,
+    target_column: at.column,
+    rows: block.map((cells) => [...cells]),
+  };
 }
 
 /** How the label of a node stands out: a summary in bold, a provision muted. */

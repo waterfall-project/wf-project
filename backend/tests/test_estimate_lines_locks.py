@@ -16,6 +16,7 @@ import pytest
 from estimate_support import Costing, Lines, costing
 from history_support import undo
 from nodes_support import Tree, faults, opened, signed_in
+from paste_support import block
 from projects_support import PROJECTS
 from projects_support import scene as make_scene
 from sqlalchemy import delete, func, select
@@ -128,7 +129,7 @@ def test_a_write_of_a_line_waits_for_a_change_of_a_nature_before_it_locks_its_st
         previewed = tree.api.post(
             f"{tree.path}/nodes/paste-preview",
             headers=stage.manager.headers,
-            json={"target_node_id": node["node_id"], "target_column": "label", "rows": [["Fils"]]},
+            json=block(tree, node["node_id"], "label", [["Fils"]]),
         )
         assert previewed.status_code == 200, previewed.text
         plan = previewed.json()

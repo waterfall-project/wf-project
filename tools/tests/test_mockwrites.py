@@ -398,12 +398,23 @@ def test_a_label_entered_on_the_volume_changes_nothing_else(answer: dict[str, An
     assert entered["structure_lock_version"] == FIRST_WRITE + 1
 
 
+MATCHED = {
+    "headers": False,
+    "columns": [{"column": column} for column in mocktext.LINE_BLOCK],
+    "dropped": {"links": 0, "provision_lines": 0},
+    "ignored_dates": 0,
+}
+"""What a plan tells of a block of four columns on the label of a line: no headers, its columns
+in the order of the facet, nothing a copy leaves (#5586)."""
+
+
 def test_a_block_is_planned_by_the_categories_and_roles_the_reference_names() -> None:
     assert mockwrites.paste_plan(mockwrites.BLOCK, universe(991)) == {
         "paste_id": universe(991),
         "accepted": 3,
         "created": 0,
         "rejected": [],
+        **MATCHED,
     }
     assert mockwrites.paste_plan(mockwrites.UNKNOWN_CATEGORY, universe(992))["rejected"] == [
         {"row": 1, "column": "cost_category", "code": "UNKNOWN_COST_CATEGORY"}
@@ -414,6 +425,7 @@ def test_a_block_is_planned_by_the_categories_and_roles_the_reference_names() ->
         "accepted": 0,
         "created": 0,
         "rejected": [{"row": 0, "column": "resource_role", "code": "UNKNOWN_RESOURCE_ROLE"}],
+        **MATCHED,
     }
 
 

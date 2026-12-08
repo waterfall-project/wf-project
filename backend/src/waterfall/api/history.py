@@ -4,7 +4,8 @@
 
 ``previewPaste`` and ``applyPaste`` (the two steps of a paste of a block of cells, WF-IHM-0050),
 ``undoLastChange`` and ``redoLastUndo`` (the last change of the caller undone or redone,
-WF-IHM-0110) — US-1450/L2.
+WF-IHM-0110) — US-1450/L2. The preview passes what the grid shows, and answers what its plan
+tells of the columns of the block (``PasteShown``, ``PasteMatching``) — US-3950/L1.
 
 They are asked for by a contributor of the project who may write one at least of the three grids
 (``planning.write``, ``estimate.write`` or ``remaining.write``, #2601), which share the tree and its
@@ -33,10 +34,14 @@ from waterfall.api.nodes import STRUCTURE, Placed, Writing, node_body, written_i
 from waterfall.api.numbering import removed_in, rows_of
 from waterfall.core.planning.interface import (
     ENTRIES,
+    CopiedRows,
     PasteBlock,
     PasteConfirmation,
+    PasteMatching,
     PasteRefusal,
+    PasteShown,
     Place,
+    ShownColumn,
     UndoDone,
     apply_paste,
     preview_paste,
@@ -60,6 +65,42 @@ def _refused(each: PasteRefusal) -> dict[str, Any]:
     if each.params:
         refusal["params"] = dict(each.params)
     return refusal
+
+
+def _shown(body: PastePreview) -> PasteShown:
+    """Give what the grid of a paste shows, as the request says it (``PastePreview``)."""
+    source = body.source
+    copied = None
+    if source is not None:
+        nodes = tuple(each.root for each in source.node_ids)
+        copied = CopiedRows(source.revision_id.root, source.structure_id.root, nodes)
+    return PasteShown(
+        mode=body.mode.value,
+        grid=body.grid.value,
+        language=body.language.value,
+        columns=tuple(ShownColumn(each.column.value, each.header) for each in body.shown_columns),
+        rows=tuple(each.root for each in body.target_rows or ()),
+        partial=bool(body.partial_reading),
+        source=copied,
+    )
+
+
+def _matched(matching: PasteMatching) -> dict[str, Any]:
+    """Write what a plan tells of the columns of a block as the contract does (``PastePlan``)."""
+    columns = [
+        {
+            name: value
+            for name, value in (
+                ("column", each.column),
+                ("header", each.header),
+                ("ignored", each.ignored),
+            )
+            if value is not None
+        }
+        for each in matching.columns
+    ]
+    dropped = {"links": matching.dropped_links, "provision_lines": matching.dropped_provisions}
+    return {"headers": matching.headers, "columns": columns, "dropped": dropped}
 
 
 def _undone(
@@ -99,6 +140,7 @@ def post_paste_preview(
         target_node_id=body.target_node_id.root,
         target_column=body.target_column.value,
         rows=tuple(tuple(cells) for cells in body.rows),
+        shown=_shown(body),
         removed=removed_in(rows_of(session, place, node_body)),
     )
     planned = preview_paste(session, place, block, writer, actor.permissions)
@@ -107,6 +149,8 @@ def post_paste_preview(
         "accepted": planned.accepted,
         "created": planned.created,
         "rejected": [_refused(each) for each in planned.rejected],
+        **_matched(planned.matching),
+        "ignored_dates": planned.ignored_dates,
     }
 
 

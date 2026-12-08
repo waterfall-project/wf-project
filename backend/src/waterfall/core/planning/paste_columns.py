@@ -7,12 +7,30 @@ Private to the planning: the paste judges a block against the columns of the nod
 
 from typing import TYPE_CHECKING
 
+from waterfall.core.planning.entries import PERMISSION_MISSING, PLANNING_WRITE, REMAINING_WRITE
+from waterfall.core.planning.interface.paste_shown import (
+    LINE_COMPUTED,
+    REMAINING_GRID,
+    TASK_COMPUTED,
+)
 from waterfall.core.planning.tree import LINE, TASK
+from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection
 
     from waterfall.core.history.interface import NodeColumn
+
+# The figures of a line at the previous remaining to commit: the grid of the remaining to commit
+# shows them, computed, kept by the review, never entered (WF-RAE-0040; US-4010).
+PREVIOUS_COLUMNS: frozenset[str] = frozenset(
+    {
+        "previous_quantity",
+        "previous_hours",
+        "previous_unit_disbursement",
+        "previous_reestimated_amount",
+    }
+)
 
 # The columns of the facet task, in the order of ``NodeColumn``: the others are the estimate line's.
 TASK_COLUMNS: tuple[NodeColumn, ...] = (
@@ -57,6 +75,8 @@ COLUMNS_OF: dict[str, tuple[NodeColumn, ...]] = {
     LINE: ("label", *LINE_COLUMNS),
 }
 ALL_COLUMNS: tuple[NodeColumn, ...] = (*TASK_COLUMNS, *LINE_COLUMNS)
+# The columns the server computes, of both kinds: a block sets them aside (US-3970, #5755).
+COMPUTED_COLUMNS: frozenset[str] = TASK_COMPUTED | LINE_COMPUTED
 
 
 def own_columns(columns: set[str], *, is_task: bool) -> set[str]:
@@ -64,8 +84,22 @@ def own_columns(columns: set[str], *, is_task: bool) -> set[str]:
     return columns & set(TASK_COLUMNS) if is_task else set()
 
 
-def given_cells(
-    columns: tuple[NodeColumn, ...], cells: Sequence[str]
-) -> tuple[tuple[NodeColumn, str], ...]:
-    """Give the cells of a row of a block that hold a text, with the column each falls on."""
-    return tuple((columns[at], text) for at, text in enumerate(cells) if text.strip())
+def refuse_grid(grid: str, permissions: Collection[str]) -> None:
+    """Refuse a paste in the grid of the remaining to commit to whoever may not re-estimate (403).
+
+    The block re-estimates there the lines it falls on, as ``setLineRemaining`` does, and creates
+    lines as its « Insérer une ligne » does: it asks for ``remaining.write``, as the entry of the
+    grid, at its preview and at its confirmation, before anything is judged (US-4010).
+    """
+    if grid == REMAINING_GRID and REMAINING_WRITE not in permissions:
+        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": REMAINING_WRITE})
+
+
+def refuse_written(written: set[str], permissions: Collection[str]) -> None:
+    """Refuse the columns of a task a block writes to whoever holds not ``planning.write`` (#2775).
+
+    The paste sets aside the progress, computed (#5755), and the days of execution, so a block
+    writes the columns of a task's own alone: 403 `PERMISSION_MISSING`, whichever they are.
+    """
+    if written and PLANNING_WRITE not in permissions:
+        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": PLANNING_WRITE})

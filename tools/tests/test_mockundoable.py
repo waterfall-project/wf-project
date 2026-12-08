@@ -30,6 +30,12 @@ PLANS = {
     "paste_plan_amendment_target_removed",
     "paste_plan_creating",
     "paste_plan_creating_lines",
+    "paste_plan_inserting_dates_ignored",
+    "paste_plan_inserting_headers",
+    "paste_plan_inserting_reordered",
+    "paste_plan_kind_not_shown",
+    "paste_plan_partial_reading",
+    "paste_plan_refused_motive",
     "paste_plan_subproject_held",
     "paste_plan_unknown_category",
     "paste_plan_without_hours",
@@ -46,6 +52,10 @@ def test_the_rows_past_the_last_node_create_tasks_and_the_one_without_a_label_is
         "accepted": 3,
         "created": 2,
         "rejected": [REFUSED],
+        "headers": False,
+        "columns": [{"column": "label"}, {"column": "description"}],
+        "dropped": {"links": 0, "provision_lines": 0},
+        "ignored_dates": 0,
     }
     applied = fixture("paste_applied_creating")
     anchor, *created = cast("list[Node]", applied["nodes"])
@@ -99,8 +109,19 @@ def test_every_plan_counts_its_rows_that_create_among_those_it_accepts() -> None
     assert {name: plan["created"] for name, plan in plans.items() if plan["created"]} == {
         "paste_plan_creating": 2,
         "paste_plan_creating_lines": 2,
+        "paste_plan_inserting_dates_ignored": 2,
+        "paste_plan_inserting_headers": 2,
+        "paste_plan_inserting_reordered": 2,
     }
     assert all(plan["created"] <= plan["accepted"] for plan in plans.values())
+
+
+def test_every_column_a_plan_refuses_is_a_column_of_the_plan() -> None:
+    for path in sorted(mockwitness.FIXTURES.glob("paste_plan*.json")):
+        plan = json.loads(path.read_text(encoding="utf-8"))["value"]
+        columns = {each["column"] for each in plan["columns"] if "column" in each}
+        refused = {each["column"] for each in plan["rejected"] if "column" in each}
+        assert refused <= columns, path.name
 
 
 def test_a_row_past_the_last_node_without_a_label_creates_nothing() -> None:

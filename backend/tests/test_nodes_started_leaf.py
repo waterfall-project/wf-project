@@ -142,10 +142,11 @@ def test_a_summary_born_of_a_leaf_started_receives_a_subtask_by_a_paste_not_refu
 ) -> None:
     # La règle vaut quelle que soit l'entrée : le collage (``applyPaste``) d'une ligne après la
     # dernière sous-tâche de P en crée une sœur sous P, sans refus, et P reste démarrée à sa date.
+    # The row of « Pose », unchanged, is skipped (#5764): the row that creates is the one counted.
     parent = started_leaf(tree)
     first = tree.made("Pose", parent_id=parent["node_id"])
     plan = planned(tree, first, "label", [["Pose"], ["Raccordement"]])
-    assert (plan["accepted"], plan["rejected"]) == (2, [])
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (1, 1, [])
     assert applied(tree, plan)["rejected"] == []
     below = [item for item in tree.items() if item["parent_id"] == parent["node_id"]]
     assert [item["task"]["label"] for item in below] == ["Pose", "Raccordement"]

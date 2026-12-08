@@ -30,7 +30,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   type ReactNode,
   useCallback,
@@ -64,6 +64,7 @@ import {
 } from "@/components/gantt/gantt";
 import { useNoteMessage } from "@/components/notices/message-history";
 import { useShownProjectLabel } from "@/components/shell/shown-project";
+import { editableDecimal } from "@/i18n/format";
 
 import { withDifference } from "./compared";
 import { DenseGrid } from "./dense-grid";
@@ -80,7 +81,7 @@ import {
   type NodeTotals,
   type NodesWritten,
   nodesWritten,
-  pasteSpan,
+  pasteRequest,
   type StructurePath,
 } from "./nodes";
 import {
@@ -88,10 +89,12 @@ import {
   type PlanningAttachment,
   planningGrid,
   type PlanningNode,
+  type PlanningTexts,
   type PlanningWrites,
 } from "./planning";
 import type { BreakdownItem } from "./planning-attachment";
 import { PlanningStart } from "./planning-start";
+import { predecessorsText } from "./predecessors-entry";
 import type { GridQuery } from "./query";
 import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
@@ -359,11 +362,12 @@ export function PlanningGrid({
   target,
 }: PlanningGridProps) {
   const t = useTranslations("planningGrid");
+  // The language of the interface, in which the server reads the cells of a paste (#4435).
+  const locale = useLocale();
   // The own estimate of a risk in arrears is updated before the first entry (US-3140).
   const guard = useEntryGuard();
   const descriptions = useDescriptionLedger();
   const kinds = useTranslations("enums.WorkBreakdownKind");
-  const columns = useTranslations("enums.NodeColumn");
   const modes = useTranslations("enums.SchedulingMode");
   const units = useTranslations("enums.DurationUnit");
   const lagUnits = useTranslations("enums.LagUnit");
@@ -393,9 +397,25 @@ export function PlanningGrid({
   // The totals of the structure a write answers are those of the reading when it narrows nothing
   // but the kinds it renders, which leave the totals as they are.
   const whole = Object.keys(nodeNarrowing(filters)).length === 0;
+  // A copy writes a task as its cells show it, in the language of the interface, and names the
+  // structure its rows come from, read only or not (US-3980).
+  const texts = useMemo<PlanningTexts>(
+    () => ({
+      mode: (mode) => modes(mode),
+      duration: ({ value, unit }) =>
+        t("duration", { value: editableDecimal(value, locale), unit: units(unit) }),
+      predecessors: (value) =>
+        predecessorsText(value, locale, {
+          code: (link) => t("linkCode", { link }),
+          suffix: (unit) => lagUnits(unit),
+          resolve: names.resolve,
+        }),
+    }),
+    [modes, units, lagUnits, t, locale, names.resolve],
+  );
   const read = useMemo(() => {
     if (editable !== true) {
-      return planningGrid(undefined, timelines);
+      return planningGrid(undefined, timelines, texts);
     }
     const attachment: PlanningAttachment | undefined =
       breakdown === undefined
@@ -424,14 +444,11 @@ export function PlanningGrid({
       // judges it, the grid judges nothing; the plan confirmed carries the version of the
       // structure.
       paste: {
-        span: pasteSpan,
-        name: (column) => columns(column),
-        preview: (node, column, block) =>
-          previewPaste(structure, {
-            target_node_id: node.node_id,
-            target_column: column,
-            rows: block.map((cells) => [...cells]),
-          }),
+        preview: (node, column, block, pasted, mode, source) =>
+          previewPaste(
+            structure,
+            pasteRequest("planning", locale, mode, { node, column }, block, pasted, source),
+          ),
         apply: async (plan) => {
           // A block has no node of its own: the counter of the structure, read again when the own
           // estimate was updated first, is all the service judges it by.
@@ -505,8 +522,9 @@ export function PlanningGrid({
       written: (value, unit) => t("duration", { value, unit: units(unit) }),
       attachment,
     };
-    return planningGrid(writes, timelines);
+    return planningGrid(writes, timelines, texts);
   }, [
+    texts,
     editable,
     breakdown,
     kinds,
@@ -514,7 +532,6 @@ export function PlanningGrid({
     units,
     lagUnits,
     t,
-    columns,
     structure,
     version,
     whole,
@@ -524,11 +541,12 @@ export function PlanningGrid({
     router,
     timelines,
     names,
+    locale,
     guard,
   ]);
   const config = useMemo(
-    () => withDifference(read, differential, comparing),
-    [read, differential, comparing],
+    () => ({ ...withDifference(read, differential, comparing), copied: structure }),
+    [read, differential, comparing, structure],
   );
   // The skeleton moves the structure on as any write of the grid does: counted in the account, the
   // gestures wait for it (#1224). The command calls it in its transition, which would hold the
@@ -581,6 +599,7 @@ export function PlanningGrid({
           rows: shown.items,
           version,
           layout: TASKS_FIRST,
+          duplicates: true,
         }
       : undefined,
     account,

@@ -66,8 +66,10 @@ type NodeColumn = Literal[
 class PlanToKeep:
     """The plan of a paste as its preview judged it: where it goes, what it writes, on what counter.
 
-    ``rows`` are the lines judged, in JSON, which only the planning reads;
-    ``structure_lock_version`` the counter of the structure read at the preview.
+    ``rows`` are the lines judged, in JSON, which only the planning reads, with what the grid
+    showed — the mode, the grid, the language, the columns matched and the rows copied —, without
+    a column of their own (EP-31, decision 10); ``structure_lock_version`` the counter of the
+    structure read at the preview.
     """
 
     project_id: UUID

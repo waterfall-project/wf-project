@@ -366,7 +366,7 @@ def paste_plan_without_hours() -> JsonObject:
             ],
         },
     }
-    return mocktext.paste_plan_of(WITHOUT_HOURS_PASTE, len(WITHOUT_HOURS_BLOCK) - 1, [refusal])
+    return mocktext.line_plan_of(WITHOUT_HOURS_PASTE, len(WITHOUT_HOURS_BLOCK) - 1, [refusal])
 
 
 def next_state_without_code() -> JsonObject:

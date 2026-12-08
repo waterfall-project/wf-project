@@ -75,6 +75,7 @@ if TYPE_CHECKING:
 TASKS = "/api/v1/tasks"
 SPREADSHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SUMMARY = "Synthèse"
+DAYS = "Jours"
 FIXED = ("Synthèse", "Tâches", "Paramètres")
 LINEAGE = "ID ligne"
 
@@ -243,7 +244,7 @@ def test_the_remaining_of_a_current_revision_is_exported_in_a_workbook_named_aft
         'attachment; filename="PRJ-1580-en-cours-reste-a-engager.xlsx"'
     )
     book = book_of(answer.content)
-    assert book.sheetnames == [SUMMARY, OUTSIDE, "Tâches", "Paramètres"]
+    assert book.sheetnames == [SUMMARY, DAYS, OUTSIDE, "Tâches", "Paramètres"]
     summary = book[SUMMARY]
     assert [summary[cell].value for cell in ("A1", "B1", "A2", "B2")] == [
         "Format",
@@ -311,7 +312,7 @@ def test_the_amounts_of_the_header_of_a_tab_are_those_of_the_indicators_of_the_r
     ).json()["by_subproject"]
     content = exported(api, stage, worker, revision_id)
     book = book_of(content)
-    assert book.sheetnames == [SUMMARY, "SP-1", OUTSIDE, "Tâches", "Paramètres"]
+    assert book.sheetnames == [SUMMARY, DAYS, "SP-1", OUTSIDE, "Tâches", "Paramètres"]
     for name, key in (("SP-1", made.json()["subproject_id"]), (OUTSIDE, "unassigned")):
         balance = next(each for each in served if each["key"] == key)
         sheet = book[name]
@@ -585,6 +586,7 @@ def test_two_subprojects_whose_codes_differ_in_case_only_are_exported_and_read_u
     content = exported(api, stage, worker, scene.tree.revision["revision_id"])
     assert book_of(content).sheetnames == [
         SUMMARY,
+        DAYS,
         "SP-A",
         "SP-a (2)",
         OUTSIDE,
@@ -656,6 +658,7 @@ def test_a_subproject_of_a_slash_a_fixed_name_or_forty_characters_gets_a_tab_wit
     assert len(LONG_CODE) == 40
     assert names == [
         SUMMARY,
+        DAYS,
         "A.ABC.26001_10001",
         LONG_CODE[:31],
         "Synthèse (2)",
@@ -665,7 +668,7 @@ def test_a_subproject_of_a_slash_a_fixed_name_or_forty_characters_gets_a_tab_wit
     ]
     heads = {
         name: (book[name]["A1"].value, book[name]["B1"].value, book[name]["C1"].value)
-        for name in names[1:5]
+        for name in names[2:6]
     }
     # C1 holds the label of the subproject (never empty: the base refuses a blank one).
     assert heads == {
@@ -693,7 +696,7 @@ def test_a_tab_renamed_in_excel_keeps_its_subproject_whatever_its_name(
         book["SP-B"].title = "SP-A"
 
     renamed = edited(content, rename)
-    assert book_of(renamed).sheetnames[1:3] == ["Mon lot", "SP-A"]
+    assert book_of(renamed).sheetnames[2:4] == ["Mon lot", "SP-A"]
     clean(renamed, stage, worker, api)
     for label, code in (("Fournitures", "SP-A"), ("Banc", "SP-B")):
         node = line_named(scene.tree, label)["node_id"]

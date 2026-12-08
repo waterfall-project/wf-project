@@ -47,8 +47,12 @@ import {
 } from "@/components/ui/context-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import type { MenuCopy } from "./copy";
+import { ClipboardMenuItems } from "./copy-menu";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
+import type { Duplicate } from "./gesture-engine";
+import type { MenuPaste } from "./paste";
 import type { RowsApplied } from "./row-choices";
 import type { RowDrag } from "./row-selection";
 
@@ -356,6 +360,8 @@ interface RowCommandsOf<Row> {
       readonly rows: readonly Row[];
       /** Show the rows a write answered in place of the rows read, as a cell written does. */
       readonly applied: (written: RowsApplied<Row>) => void;
+      /** Duplicate rows by the paste of the grid (US-4000); none for a grid that does not paste. */
+      readonly duplicate?: Duplicate<Row> | undefined;
     },
   ) => ReactNode;
   /**
@@ -369,6 +375,7 @@ interface RowCommandsOf<Row> {
         event: KeyboardEvent<HTMLElement>,
         rows: readonly Row[],
         applied?: (written: RowsApplied<Row>) => void,
+        duplicate?: Duplicate<Row>,
       ) => boolean)
     | undefined;
   /** What the commands put around the grid: the dialogs they open, what they answered. */
@@ -420,6 +427,7 @@ export function onRows<Row>(
   rowAt: (index: number) => Row | undefined,
   acted: (index: number) => readonly Row[],
   applied: (written: RowsApplied<Row>) => void,
+  duplicate?: Duplicate<Row>,
 ): {
   readonly bar: (index: number) => ReactNode;
   readonly menu: MenuCommands | undefined;
@@ -438,8 +446,10 @@ export function onRows<Row>(
         ...opened,
         rows: at === undefined ? [] : acted(at.row),
         applied,
+        duplicate,
       }),
-    keys: (index, event) => commands.keys?.(rowAt(index), event, acted(index), applied) ?? false,
+    keys: (index, event) =>
+      commands.keys?.(rowAt(index), event, acted(index), applied, duplicate) ?? false,
   };
 }
 
@@ -464,14 +474,22 @@ export function busyOf<Row>(commands: RowCommands<Row> | undefined, lost = false
 
 /**
  * Whether the cells of a grid have a menu, which they announce: the commands of its screen, undo
- * and redo, or its folding.
+ * and redo, its folding, or the copy and the paste of its rows.
  */
 export function hasCellMenu(
   undoable: boolean | undefined,
   folding: unknown,
   commands: MenuCommands | undefined,
+  copy?: MenuCopy,
+  paste?: MenuPaste,
 ): boolean {
-  return undoable === true || folding !== undefined || commands !== undefined;
+  return (
+    undoable === true ||
+    folding !== undefined ||
+    commands !== undefined ||
+    copy !== undefined ||
+    paste !== undefined
+  );
 }
 
 /** The commands of the screen in the menu of a cell, on the cell it opened on. */
@@ -514,11 +532,13 @@ function positionFound(
 
 /**
  * Give the cells of a grid their menu — by a right click, Shift+F10 or the Menu key —, which holds
- * the commands its screen gives it (`MenuCommands`); undo and redo, unavailable and saying why, on
- * the body of a grid that offers them; and, in a tree grid, the folding of the row of the cell,
- * which the keys of the folding do not reach in every browser (`FoldMenuItems`). Nothing in a grid
- * that offers none of them. The menu adds no stop to the order of tabulation; once a row is folded
- * from it, the focus goes back to the active cell.
+ * « Copier » first, in a grid that copies its rows, then « Coller en insérant » and « Coller en
+ * remplaçant », in one that takes a paste (`ClipboardMenuItems`); the commands its screen gives
+ * it (`MenuCommands`); undo and redo, unavailable and saying why, on the body of a grid that offers
+ * them; and, in a tree grid, the folding of the row of the cell, which the keys of the folding do
+ * not reach in every browser (`FoldMenuItems`). Nothing in a grid that offers none of them. The
+ * menu adds no stop to the order of tabulation; once a row is folded from it, the focus goes back
+ * to the active cell.
  */
 export function CellMenu({
   offered,
@@ -527,6 +547,8 @@ export function CellMenu({
   commands,
   rows,
   disabled,
+  copy,
+  paste,
   children,
 }: {
   readonly offered: boolean | undefined;
@@ -547,6 +569,10 @@ export function CellMenu({
    * spelling — stays the field's, whose entry a menu taking the focus would validate.
    */
   readonly disabled: boolean;
+  /** The copy of the rows of a grid that copies them; none for a grid that does not. */
+  readonly copy?: MenuCopy | undefined;
+  /** The paste of a block from the clipboard; none for a grid that takes none. */
+  readonly paste?: MenuPaste | undefined;
   readonly children: ReactElement;
 }) {
   const t = useTranslations("grid.undo");
@@ -572,7 +598,7 @@ export function CellMenu({
   }
   const folded = useRef(false);
   const took = useRef(false);
-  if (offered !== true && folding === undefined && commands === undefined) {
+  if (!hasCellMenu(offered, folding, commands, copy, paste)) {
     return children;
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -622,6 +648,7 @@ export function CellMenu({
           }
         }}
       >
+        <ClipboardMenuItems copy={copy} paste={paste} at={at} cell={cell} />
         {commands === undefined ? null : (
           <ScreenMenuItems
             commands={commands}

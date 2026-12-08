@@ -1,0 +1,726 @@
+{
+  "description": "The common corpus of the reading of a cell (US-3960, EP-31 decision 4): one entry is a text, a language, a kind of cell, and the value read or the motive of the refusal. Replayed by the tests of the back (core/planning/cell_reading) and of the front (parsedEntry, parseDecimal, parsePlanningDate, parseDuration). A value is a string: the exact decimal of the contract (`kind` decimal, money, integer), `<decimal> <unit>` (duration, as `parseDuration` writes it: `2.5 d`), the ISO day (date). A refusal is the problem of the entry in the front's vocabulary: notANumber, twoDecimals (money only), notADuration, notADate.",
+  "entries": [
+    {
+      "note": "a comma that parts the thousands in English (#4435, FGR-07)",
+      "text": "1,234",
+      "language": "en",
+      "kind": "decimal",
+      "value": "1234"
+    },
+    {
+      "note": "the point is the decimal separator in English",
+      "text": "1.5",
+      "language": "en",
+      "kind": "decimal",
+      "value": "1.5"
+    },
+    {
+      "note": "thousands and decimals in English",
+      "text": "1,234.5",
+      "language": "en",
+      "kind": "decimal",
+      "value": "1234.5"
+    },
+    {
+      "note": "a comma that parts no thousands is no number in English",
+      "text": "1,5",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "commas that part no thousands",
+      "text": "1,2,3",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a negative number is a number; its cell judges it",
+      "text": "-7",
+      "language": "en",
+      "kind": "decimal",
+      "value": "-7"
+    },
+    {
+      "note": "the blanks around a text are trimmed",
+      "text": " 12 ",
+      "language": "en",
+      "kind": "decimal",
+      "value": "12"
+    },
+    {
+      "note": "a space is no thousands separator in English",
+      "text": "1 234",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a letter",
+      "text": "12a",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "no exponent",
+      "text": "1e3",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a point without decimals",
+      "text": "1.",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a point without units",
+      "text": ".5",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "exact beyond a float",
+      "text": "0.1000000000000000055511151231257827",
+      "language": "en",
+      "kind": "decimal",
+      "value": "0.1000000000000000055511151231257827"
+    },
+    {
+      "note": "spaces between the thousands (#4435, FGR-07)",
+      "text": "1 234,50",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1234.50"
+    },
+    {
+      "note": "the comma is the decimal separator in French",
+      "text": "1,5",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1.5"
+    },
+    {
+      "note": "a narrow no-break space U+202F between the thousands (#4435, BCH-09)",
+      "text": "1\u202f234,50",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1234.50"
+    },
+    {
+      "note": "a no-break space U+00A0 between the thousands (#4435, BCH-09)",
+      "text": "1\u00a0234,50",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1234.50"
+    },
+    {
+      "note": "a thin space U+2009 between the thousands (#4435, BCH-09)",
+      "text": "1\u2009234,50",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1234.50"
+    },
+    {
+      "note": "two groups",
+      "text": "1\u00a0234\u00a0567",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1234567"
+    },
+    {
+      "note": "no thousands separator",
+      "text": "1234,5",
+      "language": "fr",
+      "kind": "decimal",
+      "value": "1234.5"
+    },
+    {
+      "note": "a point is no decimal separator in French",
+      "text": "12.5",
+      "language": "fr",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a group of two digits",
+      "text": "1 23,5",
+      "language": "fr",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "English written in French",
+      "text": "1,234.5",
+      "language": "fr",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "digits that are not 0 to 9 (#4363)",
+      "text": "\u0662\u0660\u0662\u0666-\u0661\u0662-\u0663\u0661",
+      "language": "fr",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "Arabic-Indic digits in a number (#4363)",
+      "text": "\u0661\u0662,\u0665",
+      "language": "fr",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "Arabic-Indic digits in a number (#4363)",
+      "text": "\u0661\u0662.\u0665",
+      "language": "en",
+      "kind": "decimal",
+      "refused": "notANumber"
+    },
+    {
+      "note": "an amount of two decimals",
+      "text": "1 234,56",
+      "language": "fr",
+      "kind": "money",
+      "value": "1234.56"
+    },
+    {
+      "note": "an amount of two decimals",
+      "text": "1,234.56",
+      "language": "en",
+      "kind": "money",
+      "value": "1234.56"
+    },
+    {
+      "note": "an amount keeps two decimals at most",
+      "text": "1,234.567",
+      "language": "en",
+      "kind": "money",
+      "refused": "twoDecimals"
+    },
+    {
+      "note": "an amount keeps two decimals at most",
+      "text": "12,345",
+      "language": "fr",
+      "kind": "money",
+      "refused": "twoDecimals"
+    },
+    {
+      "note": "no number at all",
+      "text": "abc",
+      "language": "fr",
+      "kind": "money",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a whole number of days",
+      "text": "15",
+      "language": "fr",
+      "kind": "integer",
+      "value": "15"
+    },
+    {
+      "note": "leading noughts are dropped",
+      "text": "007",
+      "language": "en",
+      "kind": "integer",
+      "value": "7"
+    },
+    {
+      "note": "no fraction",
+      "text": "1,5",
+      "language": "fr",
+      "kind": "integer",
+      "refused": "notANumber"
+    },
+    {
+      "note": "no sign",
+      "text": "-3",
+      "language": "en",
+      "kind": "integer",
+      "refused": "notANumber"
+    },
+    {
+      "note": "no separator",
+      "text": "1\u202f000",
+      "language": "fr",
+      "kind": "integer",
+      "refused": "notANumber"
+    },
+    {
+      "note": "ten digits are too many",
+      "text": "1234567890",
+      "language": "en",
+      "kind": "integer",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a digit that is not 0 to 9 (#4363)",
+      "text": "\u0663",
+      "language": "en",
+      "kind": "integer",
+      "refused": "notANumber"
+    },
+    {
+      "note": "a day",
+      "text": "5 j",
+      "language": "fr",
+      "kind": "duration",
+      "value": "5 d"
+    },
+    {
+      "note": "a week",
+      "text": "2 sem",
+      "language": "fr",
+      "kind": "duration",
+      "value": "2 w"
+    },
+    {
+      "note": "no space before the suffix",
+      "text": "5j",
+      "language": "fr",
+      "kind": "duration",
+      "value": "5 d"
+    },
+    {
+      "note": "whatever the case",
+      "text": "5 J",
+      "language": "fr",
+      "kind": "duration",
+      "value": "5 d"
+    },
+    {
+      "note": "an hour, a number of the language",
+      "text": "2,5 h",
+      "language": "fr",
+      "kind": "duration",
+      "value": "2.5 h"
+    },
+    {
+      "note": "a month",
+      "text": "1 m",
+      "language": "fr",
+      "kind": "duration",
+      "value": "1 mo"
+    },
+    {
+      "note": "a minute",
+      "text": "1 min",
+      "language": "fr",
+      "kind": "duration",
+      "value": "1 min"
+    },
+    {
+      "note": "elapsed days",
+      "text": "3 ej",
+      "language": "fr",
+      "kind": "duration",
+      "value": "3 ed"
+    },
+    {
+      "note": "elapsed weeks",
+      "text": "1 esem",
+      "language": "fr",
+      "kind": "duration",
+      "value": "1 ew"
+    },
+    {
+      "note": "a number alone is read in days",
+      "text": "4",
+      "language": "fr",
+      "kind": "duration",
+      "value": "4 d"
+    },
+    {
+      "note": "a number with thousands, then a unit",
+      "text": "1\u202f234,5 j",
+      "language": "fr",
+      "kind": "duration",
+      "value": "1234.5 d"
+    },
+    {
+      "note": "the English suffix is not French",
+      "text": "5 d",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "the English suffix is not French",
+      "text": "2 wk",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "a point in French",
+      "text": "2.5 j",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "never negative",
+      "text": "-1 j",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "no such suffix",
+      "text": "5 jours",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "a unit without a number",
+      "text": "j",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "text after the unit",
+      "text": "5 j 3",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "a day",
+      "text": "5 d",
+      "language": "en",
+      "kind": "duration",
+      "value": "5 d"
+    },
+    {
+      "note": "a week",
+      "text": "2 wk",
+      "language": "en",
+      "kind": "duration",
+      "value": "2 w"
+    },
+    {
+      "note": "a month",
+      "text": "1 mo",
+      "language": "en",
+      "kind": "duration",
+      "value": "1 mo"
+    },
+    {
+      "note": "an hour",
+      "text": "2.5 h",
+      "language": "en",
+      "kind": "duration",
+      "value": "2.5 h"
+    },
+    {
+      "note": "elapsed days",
+      "text": "3 ed",
+      "language": "en",
+      "kind": "duration",
+      "value": "3 ed"
+    },
+    {
+      "note": "a suffix the requirement names holds in every language",
+      "text": "5 j",
+      "language": "en",
+      "kind": "duration",
+      "value": "5 d"
+    },
+    {
+      "note": "a suffix the requirement names holds in every language",
+      "text": "2 sem",
+      "language": "en",
+      "kind": "duration",
+      "value": "2 w"
+    },
+    {
+      "note": "a comma that parts no thousands in English",
+      "text": "1,5 d",
+      "language": "en",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "thousands in English",
+      "text": "1,000 d",
+      "language": "en",
+      "kind": "duration",
+      "value": "1000 d"
+    },
+    {
+      "note": "the key of the contract is no suffix",
+      "text": "2 w",
+      "language": "en",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "a digit that is not 0 to 9 (#4363)",
+      "text": "\u0665 d",
+      "language": "en",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "elapsed minutes",
+      "text": "3 emin",
+      "language": "fr",
+      "kind": "duration",
+      "value": "3 emin"
+    },
+    {
+      "note": "elapsed hours",
+      "text": "2 eh",
+      "language": "fr",
+      "kind": "duration",
+      "value": "2 eh"
+    },
+    {
+      "note": "elapsed months",
+      "text": "1 em",
+      "language": "fr",
+      "kind": "duration",
+      "value": "1 emo"
+    },
+    {
+      "note": "a number of several lines is none",
+      "text": "1\n234 j",
+      "language": "fr",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "a minute",
+      "text": "1 min",
+      "language": "en",
+      "kind": "duration",
+      "value": "1 min"
+    },
+    {
+      "note": "elapsed weeks",
+      "text": "2 ewk",
+      "language": "en",
+      "kind": "duration",
+      "value": "2 ew"
+    },
+    {
+      "note": "elapsed minutes",
+      "text": "3 emin",
+      "language": "en",
+      "kind": "duration",
+      "value": "3 emin"
+    },
+    {
+      "note": "elapsed hours",
+      "text": "2 eh",
+      "language": "en",
+      "kind": "duration",
+      "value": "2 eh"
+    },
+    {
+      "note": "elapsed months",
+      "text": "1 emo",
+      "language": "en",
+      "kind": "duration",
+      "value": "1 emo"
+    },
+    {
+      "note": "a number of several lines is none",
+      "text": "1,\n234 d",
+      "language": "en",
+      "kind": "duration",
+      "refused": "notADuration"
+    },
+    {
+      "note": "the short form, day first",
+      "text": "31/12/2026",
+      "language": "fr",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "the short form of English is day first too",
+      "text": "31/12/2026",
+      "language": "en",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "the ISO form",
+      "text": "2026-12-31",
+      "language": "fr",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "the ISO form",
+      "text": "2026-12-31",
+      "language": "en",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "a point between the parts",
+      "text": "31.12.2026",
+      "language": "fr",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "a hyphen between the parts",
+      "text": "31-12-2026",
+      "language": "fr",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "a day and a month of one digit",
+      "text": "1/2/2026",
+      "language": "fr",
+      "kind": "date",
+      "value": "2026-02-01"
+    },
+    {
+      "note": "the day first: 1 February",
+      "text": "1/2/2026",
+      "language": "en",
+      "kind": "date",
+      "value": "2026-02-01"
+    },
+    {
+      "note": "the blanks around a text are trimmed",
+      "text": " 31/12/2026 ",
+      "language": "fr",
+      "kind": "date",
+      "value": "2026-12-31"
+    },
+    {
+      "note": "a leap day",
+      "text": "29/02/2028",
+      "language": "fr",
+      "kind": "date",
+      "value": "2028-02-29"
+    },
+    {
+      "note": "a day that does not exist",
+      "text": "29/02/2027",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "30 February does not exist",
+      "text": "30/02/2026",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "30 February does not exist in ISO either",
+      "text": "2026-02-30",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "no thirteenth month",
+      "text": "31/13/2026",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "a year of four digits",
+      "text": "31/12/26",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the month cannot come first",
+      "text": "12/31/2026",
+      "language": "en",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "a year first with slashes is no short form",
+      "text": "2026/12/31",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "no year",
+      "text": "31/12",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "a word",
+      "text": "demain",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the ISO form (#5659)",
+      "text": "0000-01-01",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the ISO form (#5659)",
+      "text": "0000-01-01",
+      "language": "en",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the short form (#5659)",
+      "text": "01/01/0000",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "the year 0 does not exist, in the short form (#5659)",
+      "text": "01/01/0000",
+      "language": "en",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "an ISO date in digits that are not 0 to 9 (#4363)",
+      "text": "\u0662\u0660\u0662\u0666-\u0661\u0662-\u0663\u0661",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "an ISO date in digits that are not 0 to 9 (#4363)",
+      "text": "\u0662\u0660\u0662\u0666-\u0661\u0662-\u0663\u0661",
+      "language": "en",
+      "kind": "date",
+      "refused": "notADate"
+    },
+    {
+      "note": "a short date in digits that are not 0 to 9 (#4363)",
+      "text": "\u0663\u0661/\u0661\u0662/\u0662\u0660\u0662\u0666",
+      "language": "fr",
+      "kind": "date",
+      "refused": "notADate"
+    }
+  ]
+}

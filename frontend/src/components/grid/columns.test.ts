@@ -9,7 +9,7 @@ import { example } from "@/test/fixtures";
 
 import { alignment, formatCell, sortColumns } from "./columns";
 import { ESTIMATE_GRID } from "./estimate";
-import { NODE_COLUMNS, type NodeList, pasteSpan } from "./nodes";
+import { NODE_COLUMNS, type NodeList } from "./nodes";
 import { PLANNING_GRID } from "./planning";
 import { REMAINING_GRID } from "./remaining";
 
@@ -194,40 +194,5 @@ describe("the columns of the grid of the estimate", () => {
 describe("the columns of the contract", () => {
   it("are those of NodeColumn, in the order the contract writes them", () => {
     expect([...NODE_COLUMNS]).toEqual(contractEnum("NodeColumn"));
-  });
-
-  it("measure a block pasted on a node on the columns of its facet, from the column of the cell", () => {
-    const [summary, task, labour] = (example("nodes_estimate") as NodeList).items;
-    if (summary === undefined || task === undefined || labour === undefined) {
-      throw new Error("the example of the estimate lacks its first rows");
-    }
-    expect(pasteSpan(labour, "unit_disbursement")).toEqual([
-      "unit_disbursement",
-      "subproject",
-      "payment_delay_days",
-      "consumption_year",
-      "base_amount",
-      "budgeted_amount",
-      "reestimated_amount",
-      "previous_quantity",
-      "previous_hours",
-      "previous_unit_disbursement",
-      "previous_reestimated_amount",
-    ]);
-    expect(pasteSpan(labour, "label")?.slice(0, 3)).toEqual([
-      "label",
-      "cost_category",
-      "resource_role",
-    ]);
-    expect(pasteSpan(task, "total_float")).toEqual([
-      "total_float",
-      "is_critical",
-      "started_on",
-      "completed_on",
-      "predecessors",
-      "work_breakdown",
-    ]);
-    // A column out of the facet of the node: the contract does not range it, the server judges.
-    expect(pasteSpan(summary, "quantity")).toBeUndefined();
   });
 });

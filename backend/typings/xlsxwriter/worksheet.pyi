@@ -95,8 +95,14 @@ class Worksheet:
         options: dict[str, object] | None = None,
     ) -> int: ...
     def set_row(
-        self, row: int, height: float | None = None, cell_format: Format | None = None
+        self,
+        row: int,
+        height: float | None = None,
+        cell_format: Format | None = None,
+        options: dict[str, object] | None = None,
     ) -> int: ...
+    def autofilter(self, first_row: int, first_col: int, last_row: int, last_col: int) -> None: ...
+    def filter_column(self, col: int | str, criteria: str) -> None: ...
     def merge_range(
         self,
         first_row: int,

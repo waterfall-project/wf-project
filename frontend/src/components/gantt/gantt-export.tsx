@@ -81,7 +81,7 @@ function useWhy(exporting: GanttExporting): string | undefined {
 export function GanttExportStatus({ refusal }: { readonly refusal: GanttRefusal | undefined }) {
   const said = useSaid()(refusal?.overflow);
   return (
-    <div role="status" aria-live="polite" className="sr-only">
+    <div role="status" aria-live="polite" className="sr-only" data-testid="gantt-export-status">
       {refusal === undefined ? null : <p key={refusal.count}>{said}</p>}
     </div>
   );
