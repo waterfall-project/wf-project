@@ -12,6 +12,11 @@
       "sentence": "Après import, les tâches et leurs liaisons de prédécesseur — type FD, DD, FF ou DF, et décalage — sont identiques à celles du fichier source ; une tâche en mode manuel du fichier est en mode manuel aux mêmes dates ; une tâche portant une contrainte « Pas avant le » est en mode manuel et signalée ; une tâche à 50 % d'avancement est importée non démarrée ; aucune ressource et aucun calendrier présents dans le fichier n'a été créé dans Waterfall, et l'utilisateur est informé que ces éléments ont été ignorés."
     },
     {
+      "key": "WF-INTF-0100-A#8bcab71299b2",
+      "requirement": "WF-INTF-0100-A",
+      "sentence": "Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33 heures, dont le montant est celui de 7,33 heures."
+    },
+    {
       "key": "WF-INTF-0180-A#ade0abdb1ba2",
       "requirement": "WF-INTF-0180-A",
       "sentence": "Le même montant s'affiche « 1 234,56 » en français et « 1,234.56 » en anglais, et le total du projet est le même."

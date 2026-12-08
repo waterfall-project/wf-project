@@ -163,7 +163,7 @@ Reçus d'EP-34 le 2026-11-30 (décision de l'auteur : le collage livré se corri
 - #4363 — back : d'autres motifs `\d` admettent les chiffres Unicode (problems, import des coûts,
   collage du planning), reporté d'EP-11 à EP-34 le 2026-11-21.
 
-Constat de spécification que le cadrage relève (#5589, à trancher par l'auteur à sa prochaine révision) :
+Constat de spécification que le cadrage relève (#5589, porté par la spécification 1.0.13) :
 
 - WF-IHM-0050 : le corps ne dit pas ce que devient, en remplaçant, un bloc plus haut que les lignes
   qui restent sous la ligne active ; l'auteur garde la création au-delà de la dernière ligne, comme
@@ -374,9 +374,10 @@ copier, et de ne jamais écrire dans une ligne ou une colonne que l'écran ne mo
   l'écran, à partir de la cellule active ; une colonne masquée ou déplacée par l'utilisateur
   (WF-IHM-0060) n'est jamais remplie à la place d'une autre, et l'ordre des colonnes du contrat
   (`NodeColumn`, #200) ne décide plus de rien.
-- `WF-IHM-0050-A` — « Un bloc collé en remplaçant écrit les valeurs des lignes à partir de la ligne
-  active, et n'en crée aucune. » : pour un bloc qui tient dans les lignes montrées sous la ligne
-  active.
+- `WF-IHM-0050-A` — « Un bloc collé en remplaçant qui tient dans les lignes sous la ligne active
+  écrit leurs valeurs, et n'en crée aucune ; s'il dépasse la dernière ligne, il crée une ligne pour
+  chaque ligne en trop. » : les lignes sont celles que la grille montre ; le bloc qui dépasse, par
+  le critère plus bas.
 - `WF-IHM-0050-A` — « Un collage plus large que la grille est refusé en le disant. » : la largeur
   est celle des colonnes affichées à partir de la cellule active.
 - `WF-IHM-0050-A` — « Un bloc de trois lignes et quatre colonnes collé depuis un tableur
@@ -484,8 +485,9 @@ par exemple — sans rien écraser et sans réordonner mes colonnes.
   ignorées et nommées.
 - écart : `WF-IHM-0050-A` — « Un bloc sans en-têtes suit les colonnes affichées. » : US-3950 ;
   vaut aussi en insérant.
-- écart : `WF-IHM-0050-A` — « Un bloc collé en remplaçant écrit les valeurs des lignes à partir de
-  la ligne active, et n'en crée aucune. » : US-3950.
+- écart : `WF-IHM-0050-A` — « Un bloc collé en remplaçant qui tient dans les lignes sous la ligne
+  active écrit leurs valeurs, et n'en crée aucune ; s'il dépasse la dernière ligne, il crée une
+  ligne pour chaque ligne en trop. » : US-3950.
 - Les en-têtes reconnus sont ceux de la grille, dans la langue de l'utilisateur, et ceux de
   l'export (annexe B), fixes et en français, dans n'importe quel ordre. Une colonne inconnue ou
   calculée est ignorée, et l'aperçu la nomme. L'aperçu dit que la première ligne du bloc a été lue
@@ -670,9 +672,10 @@ l'import du fichier entier.
 
 **Critères d'acceptation.**
 
-- `WF-IHM-0050-A` — « Un bloc collé en remplaçant écrit les valeurs des lignes à partir de la ligne
-  active, et n'en crée aucune. » : dans la grille du reste à engager, les restes réestimés des
-  lignes montrées, par les règles et les refus de leur saisie (`setLineRemaining`).
+- `WF-IHM-0050-A` — « Un bloc collé en remplaçant qui tient dans les lignes sous la ligne active
+  écrit leurs valeurs, et n'en crée aucune ; s'il dépasse la dernière ligne, il crée une ligne pour
+  chaque ligne en trop. » : dans la grille du reste à engager, les restes réestimés des lignes
+  montrées, par les règles et les refus de leur saisie (`setLineRemaining`).
 - `WF-IHM-0180-A` — « Des lignes copiées d'une grille puis collées dans un tableur y portent les
   colonnes affichées, sous leurs en-têtes. » : depuis la grille du reste à engager.
 - écart : `WF-IHM-0050-A` — « Un bloc de trois lignes et quatre colonnes collé depuis un tableur
@@ -745,6 +748,10 @@ les heures d'une catégorie à celles d'une autre sans chercher parmi une colonn
   rang.
 - écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes obtenues sont identiques. » :
   constaté par EP-07 ; le test d'aller-retour existant reste au vert avec les onglets nouveaux.
+- écart : `WF-INTF-0110-A` — « Le devis exporté d'un projet de l'activité A porte, à sa
+  présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte
+  l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne
+  d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190).
 
 **Notes de réalisation.** La disposition décidée par l'auteur le 2026-11-20 est dans #4318.
 `core/estimate/excel/writer.py` (`_summary_columns`, `_write_summary`, `_write_presentation`) ;
@@ -784,6 +791,9 @@ de** lire la charge qui reste sans une colonne par code comptable (#4392, #5225)
   n'est pas touché.
 - écart : `WF-INTF-0130-A` — « Même critère d'aller-retour que WF-INTF-0110. » : constaté par
   EP-09 ; le test d'aller-retour existant reste au vert avec l'onglet nouveau.
+- écart : `WF-INTF-0130-A` — « Le reste à engager exporté d'un projet de l'activité A porte, à sa
+  synthèse, le code et le libellé de l'activité A ; celui d'un projet sans activité ne porte aucune
+  ligne d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190).
 
 **Notes de réalisation.** `core/estimate/remaining/excel/` (`layout.py`, `writer.py`). L'onglet
 « Jours » se fabrique comme l'onglet « Heures » du devis (US-4020) : les deux partagent leur
