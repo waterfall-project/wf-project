@@ -175,13 +175,13 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
     /Réserve pour risques\s*850\s060,00\s€\s*Provisions restantes\s*500\s000,00\s€\s*Coût des risques survenus\s*200,00\s€\s*réestimé\s*Réestimé des risques survenus \(information\)\s*200,00\s€\s*Écart de couverture\s*349\s860,00\s€/,
   );
   // Each sub-project in the zone the server classes it in, named, never by its colour alone.
-  // The control station, the tests and commissioning and the whole without sub-project all
-  // within their budget, in nominal: the offer is projected from 2025, its margins are positive.
+  // The control station and the tests and commissioning within their budget, in nominal; the whole
+  // without sub-project in alert: the disbursement of its lines is projected from another year.
   const balances = page.getByRole("region", {
     name: "Reste à engager par sous-projet, et marge sur le budget",
   });
-  await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(0);
-  await expect(balances.getByRole("img", { name: "Nominal" })).toHaveCount(3);
+  await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(1);
+  await expect(balances.getByRole("img", { name: "Nominal" })).toHaveCount(2);
 
   // The grid, its amounts computed, its totals those of the answer, in the window.
   const grid = page.getByRole("treegrid", { name: "Grille de reste à engager" });
@@ -410,7 +410,8 @@ test("reads the cards of the remaining to commit as the service answers, the rem
     name: "Reste à engager par sous-projet, et marge sur le budget",
   });
   await expect(balances).toBeVisible();
-  await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(0);
+  // In service, nothing to commit: no alert; off service, the example's whole without sub-project.
+  await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(inService ? 0 : 1);
   await page.getByRole("main").getByRole("link", { name: "Plan de charge" }).click();
   await expect(page.getByLabel("Base", { exact: true })).toHaveValue("", {
     timeout: WORKING,

@@ -62,9 +62,16 @@ describe("the summary of the remaining to commit", () => {
   });
 
   it("names the gap to the reference budget a margin, negative once overrun, in French too [WF-RAE-0020-A]", () => {
-    // Les écarts sont présents et signés : le reste à engager parle de marge (#466). Le témoin
-    // tient son budget ; sa variante en dépassement ne dépasse que hors sous-projet.
+    // Les écarts sont présents et signés : le reste à engager parle de marge (#466). Dans le
+    // témoin, les deux sous-projets sont nominaux et l'ensemble hors sous-projet est en alerte
+    // (le débours projeté d'une autre année le fait dépasser) ; sa variante en dépassement
+    // creuse encore la marge hors sous-projet.
     const indicators = example("remaining_indicators") as RemainingIndicators;
+    expect(
+      [...renderSummary(indicators).matchAll(/role="img" aria-label="(Alert|Nominal|Watch)"/g)].map(
+        (m) => m[1],
+      ),
+    ).toEqual(["Nominal", "Nominal", "Alert"]);
     const html = text(renderSummary(indicators, "fr"));
     expect(html).toMatch(/Marge sur le budget de référence -356\s948,27/);
     expect(html).toMatch(/Poste de commande\s: 23\s924\s456,27, marge 31\s253,56/);

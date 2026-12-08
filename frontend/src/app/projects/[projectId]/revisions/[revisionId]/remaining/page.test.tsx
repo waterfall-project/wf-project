@@ -269,9 +269,11 @@ describe("the screen of the remaining to commit", () => {
   it("signals the scope outside the sub-projects over its budget in the zone the server classes it in, the others not, the deviations signed [WF-RAE-0020-A]", async () => {
     // Les écarts sont présents et signés. Un sous-projet dont le coût réel augmenté du reste à
     // engager dépasse son budget est signalé par la couleur, les autres non.
-    // The remaining to commit had the risk of rework of the wiring been re-examined today at 60 %
-    // instead of 40 %: its provision, which no sub-project bears, overruns the margin of the whole
-    // outside the sub-projects alone; the two sub-projects keep theirs.
+    // Variant of the example, whose whole outside the sub-projects is already in alert: here its
+    // margin is deeper still. The remaining to commit had the risk of rework of the wiring been
+    // re-examined today at 60 % instead of 40 %: its provision, which no sub-project
+    // bears, deepens the overrun of the whole outside the sub-projects alone; the two sub-projects
+    // keep theirs.
     server.answers = { ...server.answers, [INDICATORS]: "remaining_indicators_over_budget" };
     const markup = section(await remainingAt(), "Remaining to commit indicators");
     const summary = text(markup);
