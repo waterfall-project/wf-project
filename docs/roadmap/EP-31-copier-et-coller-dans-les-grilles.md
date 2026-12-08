@@ -279,6 +279,15 @@ Relevé du pilote du 2026-12-08, tranché par l'auteur le même jour (aucun lot 
 - #5905 — l'abandon du focus de la copie sur l'ordre des clés, non reproduit : sans suite ;
 - #5887 — instabilité de `test_slots.py`, vue une fois : suivi.
 
+Relevé du livreur d'US-4010/L1 du 2026-12-08, revue locale, tranché par l'auteur le même jour
+(aucun lot ajouté) :
+
+- #5986 — le test de #5914 n'affirme pas que la ligne créée est sous la même tâche que celle
+  qu'elle ne garde pas ouverte : US-4010/L2 #5584 ajoute l'assertion ;
+- #5987 — la description de `PastePreview` mal coupée, et le paragraphe de #5914 dans l'entrée
+  1.2.1 de `DECISIONS.md` qui ne nomme pas ses deux descriptions : US-4010/L2 #5584, sans changer
+  la version du contrat.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
