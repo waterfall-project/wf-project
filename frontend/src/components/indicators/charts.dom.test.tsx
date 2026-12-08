@@ -462,16 +462,26 @@ describe("the cumulative curves", () => {
   });
 
   it("marks a step of the reference budget at its date, named by its cause, and lists it [WF-IND-0100-A]", () => {
-    // The first points of the budget, which hold the dates of the steps, and of the other series:
-    // a window of the 1 500 rows the example makes, on which a row is found by its name
-    // (docs/dev/typescript.md, defect 23).
-    const { data } = curves("cost_curve_amendment", (data) => ({
-      ...data,
-      series: data.series.map((series) => ({
-        ...series,
-        points: series.points.slice(0, series.name === "reference_budget" ? 8 : 2),
-      })),
-    }));
+    // The points of the budget up to the last step, which hold the dates of the steps, and the
+    // first of the other series: a window of the 1 500 rows the example makes, on which a row is
+    // found by its name (docs/dev/typescript.md, defect 23).
+    const { data } = curves("cost_curve_amendment", (data) => {
+      const lastStep =
+        data.steps
+          .map((step) => step.date)
+          .sort()
+          .at(-1) ?? "";
+      return {
+        ...data,
+        series: data.series.map((series) => ({
+          ...series,
+          points:
+            series.name === "reference_budget"
+              ? series.points.filter((point) => point.date <= lastStep)
+              : series.points.slice(0, 2),
+        })),
+      };
+    });
     const steps = lastSeries().at(-1);
     expect(steps?.data).toEqual([]);
     const marks = steps?.markLine?.data as { xAxis: string; name: string }[] | undefined;
@@ -485,6 +495,12 @@ describe("the cumulative curves", () => {
     const budget = data.series.find((series) => series.name === "reference_budget");
     for (const step of data.steps) {
       expect(budget?.points.filter((point) => point.date === step.date)).toHaveLength(1);
+      // Nor does the table of the values: the budget is listed once at the date of the step.
+      expect(
+        screen.getAllByRole("row", {
+          name: new RegExp(`^Reference budget ${formatPlanningDate(step.date, "en")}`),
+        }),
+      ).toHaveLength(1);
     }
     const table = screen.getByRole("table", { name: "Steps of the reference budget" });
     // The amount of the step, not the budget after it.
@@ -496,7 +512,6 @@ describe("the cumulative curves", () => {
           `${formatPlanningDate(step.date, "en")}Amendment${formatMoney(step.amount, "en")}`,
       ),
     );
-    expect(stepRows.at(-1)?.textContent).toContain("8,800.00");
   });
 
   it("lists the cash out by month the API gives with the payment delays, the shifted points as given [WF-IND-0100-A]", () => {
