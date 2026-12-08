@@ -31,8 +31,9 @@ import { closeTasks, tasksRegion } from "@/test/task-panel";
 
 import { RevisionCommands } from "./object-commands";
 
-type Problem = components["schemas"]["Problem"];
 import type { ProjectContext } from "@/navigation/context";
+
+type Problem = components["schemas"]["Problem"];
 
 // The server of Next, as far as the marking needs it: the fake back behind serverClient.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
