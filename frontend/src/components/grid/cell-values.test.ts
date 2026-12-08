@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -56,6 +58,22 @@ describe("a duration typed with the suffix of its unit", () => {
       expect(parseDuration("1 M", locale, suffixes(locale))).toBe("1 mo");
     },
   );
+
+  it("reads each suffix of the table the front shares with the service, in its unit [WF-PLA-0160-A]", () => {
+    // Chaque suffixe de fixtures/duration-suffixes.json (que le service compare aussi à sa table,
+    // US-3960, #5661) est lu dans son unité, sans le secours du catalogue : la table du front ne
+    // peut pas dériver de celle du service. L'image du front n'embarque que frontend/, d'où la
+    // lecture par ce test et non un import de production.
+    const { required_suffixes: required } = JSON.parse(
+      readFileSync(`${import.meta.dirname}/../../../../fixtures/duration-suffixes.json`, "utf-8"),
+    ) as { required_suffixes: Record<DurationUnit, string> };
+    const nothing = (unit: DurationUnit) => `none-${unit}`;
+    const units = Object.keys(required) as DurationUnit[];
+    expect(units).toHaveLength(10);
+    for (const unit of units) {
+      expect(parseDuration(`1 ${required[unit]}`, "fr", nothing)).toBe(`1 ${unit}`);
+    }
+  });
 
   it("reads the suffixes the requirement names in either language, and those of the language", () => {
     const fr = suffixes("fr");

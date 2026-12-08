@@ -7,7 +7,7 @@ les réponses en citent d'autres, comptées dans la couverture ci-dessous mais p
 dans le tableau.
 
 **176 opérations sur 136 chemins, dans 13 familles.**
-Le contrat cite **199 des 227 exigences** de la spécification.
+Le contrat cite **200 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -190,7 +190,7 @@ Le contrat cite **199 des 227 exigences** de la spécification.
 | PUT | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/remaining` | Re-estimate a line | WF-PLA-0130, WF-RAE-0030, WF-RAE-0040 |
 | PUT | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/tracking` | Register a task for tracking or remove it | WF-PLA-0060 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/move` | Move nodes in the tree | WF-DEV-0040, WF-DEV-0050, WF-PLA-0020, WF-PLA-0030, WF-PLA-0040, WF-PLA-0050, WF-PLA-0150, WF-PLA-0170 |
-| POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste-preview` | Preview of a paste from a spreadsheet | WF-DEV-0050, WF-IHM-0050, WF-PLA-0080, WF-PRJ-0050, WF-RAE-0040 |
+| POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste-preview` | Preview of a paste from a spreadsheet | WF-DEV-0050, WF-IHM-0050, WF-IHM-0180, WF-PLA-0080, WF-PRJ-0050, WF-RAE-0040 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/paste` | Apply a paste | WF-DEV-0050, WF-IHM-0050, WF-IHM-0110 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/undo` | Undo the last change | WF-CRE-0030, WF-IHM-0110, WF-RIS-0020 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/redo` | Redo the last undo | WF-IHM-0110 |
@@ -278,7 +278,7 @@ Le contrat cite **199 des 227 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-28 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+27 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
@@ -287,7 +287,7 @@ surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 | CMP | WF-CMP-0010 | Compatibilité des navigateurs et largeurs d'affichage : propriété du front. |
 | DAT | WF-DAT-0050, WF-DAT-0140, WF-DAT-0150 | Partitionnement et migrations : propriétés du schéma, invisibles du contrat. |
 | EXP | WF-EXP-0010 | Exploitation : environnements, amorçage, mise à jour, perte maximale. Aucune n'est une opération d'API. |
-| IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140, WF-IHM-0180 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. La copie de lignes d'une grille (WF-IHM-0180), ajoutée par la spécification 1.0.8, attend son contrat (#4398). |
+| IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. |
 | INTF | WF-INTF-0010, WF-INTF-0020, WF-INTF-0030, WF-INTF-0170 | Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par le catalogue des permissions ; la règle de traduction vit dans le front. |
 | PRJ | WF-PRJ-0100 | L'activité d'un projet (WF-PRJ-0100), ajoutée par la spécification 1.0.12 : EP-43 écrit son contrat (#4939), dont les issues s'ouvrent à son cadrage. |
 | QUA | WF-QUA-0010, WF-QUA-0020, WF-QUA-0030, WF-QUA-0040, WF-QUA-0050, WF-QUA-0060, WF-QUA-0070, WF-QUA-0080 | Chaîne de vérification : tests, analyse statique, jeu de données, mesures. Elle s'exerce sur le contrat, elle n'y figure pas. |

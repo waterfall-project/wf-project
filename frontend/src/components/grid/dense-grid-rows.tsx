@@ -208,6 +208,7 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
               hint={shared.cells.handle.hint}
               draggable={selection.dragging}
               pick={selection.pick}
+              copies={selection.copies}
             />
           ) : (
             <BodyCell

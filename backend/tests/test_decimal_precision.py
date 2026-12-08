@@ -32,7 +32,8 @@ from paste_support import planned
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 
-from waterfall.core.planning.interface.paste import DURATION
+from waterfall.core.planning.cell_reading import Unread, read_duration
+from waterfall.core.planning.scheduling import Duration
 from waterfall.platform.decimals import exceeds_precision
 
 if TYPE_CHECKING:
@@ -278,19 +279,25 @@ def test_a_product_rounding_one_cent_above_the_base_amount_is_refused_at_the_qua
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
-@pytest.mark.parametrize("text", ["\u0663", "\u0663 d", "3,\u0665 d", "3.\u0665"])
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [("\u0663", "fr"), ("\u0663 j", "fr"), ("3,\u0665 j", "fr"), ("3.\u0665", "en")],
+)
 def test_a_pasted_duration_written_with_other_digits_than_0_to_9_is_no_duration(
-    text: str,
+    text: str, language: str
 ) -> None:
-    assert DURATION.fullmatch(text) is None
+    assert read_duration(text, language) == Unread("notADuration")
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
-@pytest.mark.parametrize(("text", "value"), [("3 d", "3"), ("2,5w", "2,5"), ("1.25", "1.25")])
-def test_a_pasted_duration_of_digits_0_to_9_is_read(text: str, value: str) -> None:
-    found = DURATION.fullmatch(text)
-    assert found is not None
-    assert found.group(1) == value
+@pytest.mark.parametrize(
+    ("text", "language", "value"),
+    [("3 j", "fr", "3"), ("2,5sem", "fr", "2.5"), ("1.25", "en", "1.25")],
+)
+def test_a_pasted_duration_of_digits_0_to_9_is_read(text: str, language: str, value: str) -> None:
+    read = read_duration(text, language)
+    assert isinstance(read, Duration)
+    assert read.value == Decimal(value)
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")

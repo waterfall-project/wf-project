@@ -82,3 +82,8 @@ def sheet_name(label: str, taken: Iterable[str] = ()) -> str:
         name = _truncate(base, MAX_UNITS - len(suffix)).rstrip() + suffix
         number += 1
     return name
+
+
+def list_entry(label: str, code: str) -> str:
+    """Write the text of the list of choice for a role or a category."""
+    return f"{label} ({code})"

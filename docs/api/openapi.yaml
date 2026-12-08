@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Waterfall API
-  version: 1.1.0
+  version: 1.2.1
   summary: Contract of the interface between the front and the services of Waterfall
   description: >-
     Hand-written, authoritative contract: every endpoint, every schema and every error

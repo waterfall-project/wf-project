@@ -38,6 +38,7 @@ import {
   useEntryGuard,
 } from "@/components/revisions/entry-guard";
 import { formatPercent } from "@/i18n/format";
+import type { Locale } from "@/i18n/locale";
 
 import { withDifference } from "./compared";
 import { AmountDeltasCommand } from "./amount-deltas";
@@ -53,14 +54,13 @@ import {
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
 import {
-  type NodeColumn,
   type NodeFilters,
   nodeNarrowing,
   type NodeRows,
   type NodesWritten,
   type NodeSortColumn,
   nodesWritten,
-  pasteSpan,
+  pasteRequest,
   type StructurePath,
 } from "./nodes";
 import type { GridQuery } from "./query";
@@ -162,26 +162,24 @@ function asWritten(outcome: Outcome<NodesWritten>, moved: Moved): Outcome<Estima
 
 /**
  * How the grid pastes a block in the structure: from the node of the active cell and its column,
- * under the name of its column in the contract (#200), the block measured on the columns of the
- * facet of the node (#223); the plan confirmed, with the version of the structure last read or
- * answered (#201), what it wrote read as any write, and the rows it refused kept as answered.
+ * under the name of its column in the contract (#200); the plan confirmed, with the version of the
+ * structure last read or answered (#201), what it wrote read as any write, and the rows it refused
+ * kept as answered. The preview tells what the grid shows, and the language its cells are read in
+ * (#3339).
  */
 function structurePaste(
   structure: StructurePath,
   version: number,
   moved: Moved,
-  name: (column: NodeColumn) => string,
+  language: Locale,
   guard: EntryGuard,
 ): EstimateWrites["paste"] {
   return {
-    span: pasteSpan,
-    name,
-    preview: (node, column, block) =>
-      previewPaste(structure, {
-        target_node_id: node.node_id,
-        target_column: column,
-        rows: block.map((cells) => [...cells]),
-      }),
+    preview: (node, column, block, shown, mode, source) =>
+      previewPaste(
+        structure,
+        pasteRequest("estimate", language, mode, { node, column }, block, shown, source),
+      ),
     apply: async (plan) => {
       // A block has no node of its own: the service places it, and judges it by the counter of the
       // structure — read again, when the own estimate was updated first.
@@ -222,12 +220,12 @@ function structureWrites(
   version: number,
   moved: Moved,
   tasks: boolean,
-  name: (column: NodeColumn) => string,
   filters: NodeFilters,
+  language: Locale,
   guard: EntryGuard,
 ): EstimateWrites {
   return {
-    paste: structurePaste(structure, version, moved, name, guard),
+    paste: structurePaste(structure, version, moved, language, guard),
     totals: moved.whole ? undefined : () => readNodeTotals(structure, filters),
     line: async (node, change) =>
       asWritten(
@@ -282,7 +280,6 @@ export function EstimateGrid({
   // The own estimate of a risk in arrears is updated before the first entry (US-3140).
   const guard = useEntryGuard();
 
-  const columns = useTranslations("enums.NodeColumn");
   // The version of the structure moves with each write answered: the highest one told — writes
   // of different rows leave together, and an answer may come back after a later one —, or the
   // one read with the page when a new reading is more recent.
@@ -331,6 +328,7 @@ export function EstimateGrid({
           rows: nodes.items,
           version,
           layout: LINES_FIRST,
+          duplicates: true,
         }
       : undefined,
     account,
@@ -349,11 +347,10 @@ export function EstimateGrid({
         }
       },
     };
-    const name = (column: NodeColumn) => columns(column);
     return estimateGrid(
       reference,
       editable
-        ? structureWrites(structure, version, told, tasksEditable, name, filters, guard)
+        ? structureWrites(structure, version, told, tasksEditable, filters, locale, guard)
         : undefined,
       inflation === undefined
         ? undefined
@@ -371,15 +368,15 @@ export function EstimateGrid({
     router,
     filters,
     whole,
-    columns,
     inflation,
     locale,
     guard,
     employed,
   ]);
+  // Its rows are copied, read only or not, naming the structure they come from (US-3980).
   const config = useMemo(
-    () => withDifference(read, differential, comparing),
-    [read, differential, comparing],
+    () => ({ ...withDifference(read, differential, comparing), copied: structure }),
+    [read, differential, comparing, structure],
   );
   return (
     <OriginRisksProvider names={origins}>

@@ -34,7 +34,7 @@ def test_a_paste_that_creates_a_task_beyond_the_horizon_names_the_row_that_creat
     # la tâche hors horizon (son nœud nul, son libellé), non la première ligne du plan.
     task = tree.made("Étude", who=who)
     before = counter(tree)
-    block = [["Étude"], ["Courte", "", "", "2"], ["Interminable", "", "", "9000"], ["Finale"]]
+    block = [["Étude 2"], ["Courte", "", "", "2"], ["Interminable", "", "", "9000"], ["Finale"]]
     plan = planned(tree, task, "label", block, who)
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (4, 3, [])
     answer = apply(tree, plan, who)
@@ -106,7 +106,7 @@ def test_two_tasks_created_with_one_label_are_told_apart_by_their_row_in_the_ref
     # libellé, leur nœud nul : le refus nomme celle qui dépasse par son rang dans le bloc.
     task = tree.made("Étude", who=who)
     before = counter(tree)
-    block = [["Étude"], ["Essai", "", "", "9000"], ["Essai", "", "", "2"]]
+    block = [["Étude 2"], ["Essai", "", "", "9000"], ["Essai", "", "", "2"]]
     plan = planned(tree, task, "label", block, who)
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (3, 2, [])
     answer = apply(tree, plan, who)
@@ -139,7 +139,7 @@ def test_a_task_named_by_two_rows_of_a_paste_is_named_by_the_first_of_them(
     sent = {"quantity": "1", "cost_category_id": str(material), "unit_disbursement": "350.00"}
     Lines(tree).made(task, who, label="Câble", **sent)
     block = [["Étude", "", "", "9000"], ["Câble 5 m"]]
-    plan = planned(tree, task, "label", block, who)
+    plan = planned(tree, task, "label", block, who, grid="estimate")
     assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 0, [])
     answer = apply(tree, plan, who)
     assert refusal(answer) == (

@@ -589,11 +589,24 @@ ErrorCode:
     # the updates of the others nor the marking or the merge (`BackgroundTaskRef.problem`,
     # `markRevision`, `mergeCostStructure`; WF-RIS-0070).
     - OWN_ESTIMATES_OUT_OF_DATE
+    # A block without headers wider than the columns its grid shows from the active cell:
+    # `params.max_columns` counts those columns (`PastePreview.shown_columns`, #5587).
     - PASTE_TOO_WIDE
     # The reason for a pasted block whose target cell is on a node that a differential removes,
     # which accepts no field: the block is refused whole, stated once on its first row and
     # the target column (`PasteRejection`, `PastePreview`, WF-IHM-0050; #1361).
     - PASTE_TARGET_REMOVED
+    # The reason for a row of a block pasted in replacing, under a sort, a search or a filter,
+    # past the rows the grid shows: the end of the structure is not on the screen, and the row
+    # creates nothing (`PastePreview.partial_reading`, `PasteRejection`; #5587).
+    - PASTE_ROW_NOT_SHOWN
+    # The reason for a row copied from a grid whose kind the grid that pastes does not show:
+    # estimate lines alone pasted in the planning (`PastePreview.source`, WF-IHM-0180; #5587).
+    - PASTE_KIND_NOT_SHOWN
+    # A copy whose revision or structure is not, or no longer, of the project (422 of
+    # `previewPaste`), or the reason for a row copied from a node the source no longer holds
+    # (`PastePreview.source`, `PasteRejection`, WF-IHM-0180; #5587).
+    - PASTE_SOURCE_UNKNOWN
     - FILE_FORMAT_UNREADABLE
     # A role or calendar entry that would leave a task without any working hour
     # in the week; also a reason for rejecting a pasted or imported line (WF-PLA-0010).
@@ -986,6 +999,16 @@ ProblemParams:
         to commit lacks, each with its sheet, sheet by sheet in the order of the file, then in
         the order of the format (WF-INTF-0070; #4421).
       items: { $ref: '#/ProblemMissingColumn' }
+    motive:
+      type: string
+      enum: [notANumber, twoDecimals, notADuration, notADate]
+      description: >-
+        Why a pasted cell was not read (`PasteRejection.params`, `NUMBER_INVALID`,
+        `VALIDATION_FAILED`; WF-IHM-0050, US-3960): `notANumber`, a text that is no number of
+        the language of the request; `twoDecimals`, an amount of more than two decimals;
+        `notADuration`, a text that is no duration, or a number followed by a word that is no
+        unit of the language; `notADate`, a text that is no date of the short form or ISO. The
+        reasons of an entry, which the grid names itself, carry none.
   dependentRequired:
     state: [state_enum]
     state_enum: [state]

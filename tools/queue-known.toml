@@ -791,3 +791,15 @@ message = 'expect\(locator\)\.toHaveCount\(expected\) failed'
 runs = [46424964724]
 frequency = "1 passage, le 2026-11-30 (46424964724, file d'`epic/EP-37`, pr-5344)"
 cause = "hypothèse : sous la charge de la file, la base répondant mal, la grille du devis ouverte hydratée n'a pas encore sa cellule active dans les 10 s"
+
+# L'ouverture d'une révision n'atteint pas `?revision_id=` en 15 s, au départ d'un parcours (#5705).
+[[known]]
+class = "known flakiness"
+family = "l'ouverture d'une révision n'atteint pas son adresse en 15 s"
+issue = "#5705"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/exchanges\.spec\.ts:385\b'
+message = 'e2e/own-project\.ts:186\b'
+runs = [47375200842]
+frequency = "1 passage, le 2026-12-04 (47375200842, file d'`epic/EP-31`, pr-5702)"
+cause = "hypothèse : sous la charge de la file, la navigation vers la révision ouverte (« Ouvrir la révision ») dépasse les 15 s de l'attente de `openRevision`"

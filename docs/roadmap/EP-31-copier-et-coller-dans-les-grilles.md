@@ -170,6 +170,124 @@ Constat de spécification que le cadrage relève (#5589, porté par la spécific
   MS Project (décision du 2026-12-03, #2559 maintenue). Le Vérif — « et n'en crée aucune » — reste
   vrai du bloc qui tient dans les lignes montrées.
 
+Constats d'US-3950/L2, tranchés par l'auteur le 2026-12-03 (un lot ajouté, avant US-3950/L3) :
+
+- US-3950/L2b #5654 — #5634 : une tâche collée en remplaçant au-delà des lignes montrées s'ancre sur
+  la dernière tâche, non sur une ligne de devis, et ne devient plus sous-tâche ; le même lot écrit
+  les phrases du contrat de #5633 (`target_rows` ne compte pas les nœuds qu'un différentiel retire)
+  et de #5636 (le refus d'un plan d'avant 1.2.0, le 404 d'une ligne inconnue, les dates réelles
+  ignorées par le collage) ;
+- #5633 — le front n'envoie dans `target_rows` que des nœuds écrivables, autant que de lignes du
+  bloc, les retirés en plus : US-3950/L3 #5577.
+
+Constats d'US-3960, tranchés par l'auteur le 2026-12-04 :
+
+- #5658 — une durée collée sans unité se lit en jours (décision 4), ce que `previewPaste` dira d'une
+  phrase ; le refus de lecture d'une cellule porte son motif dans `params.motive` (`notANumber`,
+  `twoDecimals`, `notADuration`, `notADate`), clé ajoutée, que le critère d'US-3960 demande :
+  service et contrat par US-3950/L2b #5654 (sinon L3), l'affichage dans l'aperçu par US-3950/L3 ;
+- #5659 — la saisie refuse l'année 0000, comme le collage, et l'entrée rejoint le corpus commun
+  `fixtures/entries.json` : US-3970/L1 #5578.
+
+Question d'US-3980, tranchée par l'auteur le 2026-12-05 :
+
+- #5750 — une copie du planning porte des cellules calculées pour leur ligne (dates d'une tâche
+  automatique, mode, durée et dates d'une récapitulative), que le collage refuse même inchangées :
+  l'aller-retour d'US-3980 échoue. Le collage en remplaçant saute une telle cellule quand sa valeur
+  relue, à la précision de ce que la grille affiche, est celle que le nœud porte, et la refuse
+  quand elle change ; dans la couche du collage seulement, les écritures directes ne changent pas.
+  Écartés : vider ces cellules à la copie, contre « les colonnes affichées » de WF-IHM-0180 ;
+  accepter le refus, que presque toute sélection d'un planning rencontrerait. US-3980 #5571, qui
+  gagne une part du service et amende le critère d'US-3950 et le contrat.
+
+Les constats d'US-3980 (PR #5769) et deux constats de contrat, tranchés par l'auteur le
+2026-12-06 (deux lots ajoutés : US-3980b #5779, opus, puis US-3970b #5780, sonnet ; US-3990/L2
+attend US-3980b) :
+
+- #5764, #5756 — la règle de #5750 s'étend aux cellules saisies : en remplaçant, toute cellule
+  dont la valeur relue, à la précision de ce que la grille affiche, est celle que le nœud porte
+  est sautée, ni écrite ni refusée. Une tâche manuelle qui finit en cours de journée garde ses
+  heures ; la durée « 0 j » d'un jalon, inchangée, est sautée, une autre reste refusée. Le lot
+  vérifie aussi la grille du devis. Écarté : lire le critère d'US-3980 aux valeurs affichées ;
+- #5755 — un bloc avec en-têtes écarte déjà une colonne calculée en la nommant, ce qu'un test
+  d'aller-retour confirme ; un bloc sans en-têtes l'écarte et la nomme de même, au lieu de refuser
+  la ligne : le critère d'US-3950 est amendé. Écarté : lire et comparer ces colonnes ;
+- #5754 — en insérant, les dates d'une tâche créée automatique sont ignorées et dites à l'aperçu ;
+  une ligne qui porte « Manuel » écrit ses dates. Une date ne change jamais un mode. L'aperçu
+  gagne de quoi le dire, ajout au contrat. Écarté : rendre manuelle une ligne qui porte des dates,
+  qui rendrait manuelles sans le dire les tâches copiées d'un autre projet ;
+- #5768 — la phrase de `PastePlan` coupée par l'incise d'US-3980 : réécrite par US-3980b ;
+- #5701 — `PasteIgnoredColumn` gagne `duplicate`, que le service rend et que le dialogue dit :
+  US-3970b ;
+- #5695 — `partial_reading` dit qu'un repli ne compte que s'il cache la fin de la structure :
+  US-3970b ;
+- l'essai de Ctrl+C sans sélection sur le Safari réel (la copie tient à `beforecopy`, sans
+  repli) : #5781, à la recette des navigateurs d'EP-41 ; ne bloque pas l'EPIC.
+
+Relevé du pilote du 2026-12-07, tranché par l'auteur le même jour (deux lots ajoutés) :
+
+- la découpe — `core/planning/interface/__init__.py` (991 lignes) et
+  `core/planning/interface/paste.py` (974) touchent la limite de 1 000 de `make sources`, et
+  US-3990/L1, US-3980/L2 et US-4010/L1 y écrivent encore : US-3990/L1b #5874 les découpe, sans
+  retirer un nom de l'interface ni changer un comportement, avant la fusion d'US-3990/L1 ;
+- #5818 — une ligne de provision du devis recollée inchangée serait refusée (lu au code, non
+  reproduit) : la règle de #5750 s'y étend, une cellule inchangée sautée, une cellule qui change
+  refusée comme aujourd'hui ; le test d'abord. US-3980/L2 #5875 ;
+- #5819 — un bloc dont les cellules de tâche sont toutes sautées demandait encore
+  `planning.write` : un contributeur qui n'écrit que le devis recevait un 403 en recollant ses
+  lignes. Les permissions se lisent sur les cellules qui restent après le saut. US-3980/L2 ;
+- #5824 — les fichiers d'EP-07 et d'EP-09 gardent la décision #2805 (`remaining.write` au
+  collage de l'avancement) : une ligne de renvoi dans chacun, sur `main` ;
+- #5847 — le commentaire d'en-tête de `paste.ts` sur le repli : US-3990/L2 #5582.
+
+Relevé du pilote du 2026-12-07 au soir, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- #5892 — `fromProject` (`paste.ts`) déclare un prédicat de type faux dans sa branche négative,
+  sans effet à l'exécution : il rend un `boolean`. US-4000 #5573 ;
+- #5896 — une provision à valeur non arrondie recollée inchangée n'était pas éprouvée : la copie
+  n'arrondit pas (`editableDecimal` rend la valeur entière du contrat), la comparaison exacte
+  de `without_held` reste, un test de plus. US-3980/L2 #5875 ;
+- #5893 — les descriptions de `previewPaste`, `applyPaste` et `PastePreview` ne disaient pas le
+  collage sous `grid: remaining` (`remaining.write`, les colonnes calculées nommées, les règles
+  de `setLineRemaining`) : trois phrases, sans changement de schéma. US-4010/L1 #5583 ;
+- #5882 — le collage d'un bloc rend 500 si sa cible disparaît en SQL direct entre l'aperçu et la
+  confirmation : inatteignable par l'API, qui rend 412. Sans suite ;
+- #5883 — le test de l'horizon d'une copie écrit le début du planning en SQL direct : il reste
+  tel quel. Sans suite.
+
+Relevé du pilote du 2026-12-07 à la nuit, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- #5902 — `tools / check` rouge sur `epic/EP-31` : `paste-copied-service.spec.ts` (US-3990/L2)
+  n'a pas d'entrée dans `tools/e2e-service-durations.json`. La PR d'US-3980/L2 #5875 l'ajoute,
+  estimée ; chaque lot qui ajoute un parcours de service ajoute la sienne (US-4000,
+  `duplicate-service.spec.ts`). La cause — la famille `tools` ne lit pas `frontend/e2e/` — va à
+  EP-36 (#5909) ;
+- #5904 — une duplication dont la confirmation est retenue ou refusée ne rend pas le focus à la
+  copie : critère d'US-4000. US-4000 #5573 ;
+- le test de #5819 n'avait pas été vu rouge : US-3980/L2 le constate avant sa fusion.
+
+Relevé du pilote du 2026-12-08, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- #5918 — `tools / check` annulé à son délai de 20 min, sans test en échec : la PR d'US-4010/L1
+  #5583 le porte à 30 min ; le partage de la suite des outils va à EP-36 (#5924) ;
+- #5916 — les phrases de #5818 et #5819 sans entrée à `DECISIONS.md` ; #5913 — une phrase de
+  `PastePreview` mal close ; #5914 — le refus d'une tâche que le bloc garderait ouverte par une
+  ligne qu'il crée, borné par un test et dit au contrat. US-4010/L1 #5583, dans sa PR ;
+- un reste collé à zéro est refusé en `COMPLETION_DATE_REQUIRED`, comme `setLineRemaining` :
+  choix du livreur d'US-4010/L1, validé ;
+- #5903 — la garde `gated()` sans test : US-4010/L2 #5584 ;
+- #5905 — l'abandon du focus de la copie sur l'ordre des clés, non reproduit : sans suite ;
+- #5887 — instabilité de `test_slots.py`, vue une fois : suivi.
+
+Relevé du livreur d'US-4010/L1 du 2026-12-08, revue locale, tranché par l'auteur le même jour
+(aucun lot ajouté) :
+
+- #5986 — le test de #5914 n'affirme pas que la ligne créée est sous la même tâche que celle
+  qu'elle ne garde pas ouverte : US-4010/L2 #5584 ajoute l'assertion ;
+- #5987 — la description de `PastePreview` mal coupée, et le paragraphe de #5914 dans l'entrée
+  1.2.1 de `DECISIONS.md` qui ne nomme pas ses deux descriptions : US-4010/L2 #5584, sans changer
+  la version du contrat.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
@@ -209,8 +327,9 @@ cran mineur. Aucune opération nouvelle.
 `PastePlan` rend ce que l'aperçu doit dire : `headers`, si la première ligne a été lue comme des
 en-têtes ; `columns`, pour chaque colonne du bloc, la colonne de la grille qu'elle remplit ou la
 raison de son abandon — inconnue, calculée, non portée par le collage — ; `dropped`, le nombre de
-liaisons abandonnées et de lignes de provision non copiées. `accepted`, `created` et `rejected`
-gardent leur sens ; `PasteApply` et `PasteApplied` leur forme.
+liaisons abandonnées et de lignes de provision non copiées ; `ignored_dates`, le nombre de lignes
+insérées dont les dates d'une tâche automatique sont ignorées (#5754, US-3980b). `accepted`,
+`created` et `rejected` gardent leur sens ; `PasteApply` et `PasteApplied` leur forme.
 
 Trois codes s'ajoutent à `ErrorCode` : une ligne du bloc au-delà des lignes montrées d'une lecture
 partielle ; des lignes copiées dont la grille ne montre pas le genre ; une source que le projet ne
@@ -292,7 +411,9 @@ Front, `frontend/src/components/grid/` :
    connaît.
 5. **Remplacer déborde en créant, sauf sous une lecture partielle** (US-3950 ; décision de l'auteur
    du 2026-12-03, contre le Vérif lu à la lettre). Le genre créé reste celui de la ligne visée
-   (#2559). *Écarté* : refuser le débordement — MS Project crée.
+   (#2559). *Écarté* : refuser le débordement — MS Project crée. Une tâche créée au-delà des lignes
+   montrées est sœur de la dernière **tâche** dans l'ordre du plan, une ligne du dernier nœud : la
+   dernière tâche d'un projet chiffré ne devient pas récapitulative (#5634, US-3950/L2b).
 6. **Insérer crée le genre que la grille saisit** (US-3970 ; décision de l'auteur du 2026-12-03,
    qui revient sur #2559 pour l'insertion) : des tâches dans `planning`, des lignes dans `estimate`
    et `remaining`. Les créations passent par les fonctions de #2559 (`_creating`, `_creating_line`),
@@ -358,7 +479,7 @@ lignes sans heures d'un onglet « par rôle », qu'Excel et LibreOffice doivent 
 
 ## US-3950 — Un bloc collé en remplaçant suit ce que la grille montre : ses colonnes affichées, ses lignes montrées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0050-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5566
@@ -403,9 +524,13 @@ copier, et de ne jamais écrire dans une ligne ou une colonne que l'écran ne mo
   trop sont refusées une à une, avec leur motif, et les autres s'écrivent.
 - L'aperçu dit, avant toute écriture, quelle colonne de la grille chaque colonne du bloc remplit,
   par son en-tête à l'écran, et nomme les colonnes du bloc qu'il ignore.
-- Une cellule non vide qui tombe sur une colonne calculée de sa ligne est refusée avec son motif,
-  comme aujourd'hui ; une colonne que le collage ne porte pas — les prédécesseurs, les dates de
-  démarrage et de fin réelles — est ignorée et nommée à l'aperçu, sans refuser la ligne.
+- Une cellule non vide qui tombe sur une colonne calculée pour sa ligne — les dates d'une tâche
+  automatique ; le mode, la durée et les dates d'une récapitulative — est refusée avec son motif
+  quand sa valeur change. Toute cellule dont la valeur est inchangée, à la précision de ce que la
+  grille affiche, est sautée, ni écrite ni refusée (#5750, #5764). Une colonne calculée pour toute
+  ligne, avec ou sans en-têtes (#5755), et une colonne que le collage ne porte pas — les
+  prédécesseurs, les dates de démarrage et de fin réelles — sont ignorées et nommées à l'aperçu,
+  sans refuser la ligne.
 
 **Notes de réalisation.** C'est la première US : elle porte la modification du contrat de
 `previewPaste` et `applyPaste`, dont les autres dépendent. Les règles d'un différentiel restent : un
@@ -421,7 +546,7 @@ du contrat.
 
 ## US-3960 — Une cellule collée se lit comme le même texte tapé, dans la langue de l'utilisateur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-INTF-0180, close par EP-07, en renvoi)
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5567
@@ -461,7 +586,7 @@ numériques (annexe B).
 
 ## US-3970 — Coller en insérant, les colonnes rapprochées par leurs en-têtes, le mode choisi au clavier ou au menu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0050-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5568
@@ -526,7 +651,7 @@ nomme sa colonne « Tâche » : c'est l'import du devis (WF-INTF-0100).
 
 ## US-3980 — Copier des lignes d'une grille vers un tableur, avec les colonnes affichées et leurs en-têtes
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `listNodes`
 - **issue** : 5571
@@ -552,8 +677,11 @@ ce que la grille présente, et de savoir ce que je pourrai recoller, et dans que
   montant : un tableur réglé sur la langue de l'utilisateur lit les nombres comme des nombres et les
   dates comme des dates.
 - Recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne changent
-  aucune valeur et ne refusent aucune ligne ; les colonnes calculées sont ignorées et nommées
-  (US-3950, US-3960).
+  aucune valeur et ne refusent aucune ligne, un jalon et une tâche manuelle qui finit en cours de
+  journée compris (#5756, #5764), une ligne de provision du devis aussi (#5818) ; un bloc qui
+  n'écrit aucune colonne propre d'une tâche ne demande pas `planning.write` (#5819) ; les colonnes
+  calculées sont ignorées et nommées (US-3950, US-3960). Collées en insérant comme un texte, les dates d'une tâche automatique sont ignorées et
+  dites à l'aperçu (#5754).
 - Sans ligne sélectionnée, Ctrl+C copie la valeur de la cellule active, seule et sans en-tête,
   comme MS Project ; « Copier » au menu d'une ligne non sélectionnée copie cette ligne. Pendant une
   saisie, Ctrl+C reste celui du champ.
@@ -572,7 +700,7 @@ lignes. La grille du reste à engager (US-4010).
 
 ## US-3990 — Des lignes copiées d'une grille se collent entières en insérant : tâches, subordonnées, lignes de devis et liaisons
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5572
@@ -625,7 +753,7 @@ demande `planning.write`, comme le collage livré (#2775).
 
 ## US-4000 — « Dupliquer » une ligne ou une sélection en un geste
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0180, que cette US compose, en renvoi ; #4953)
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5573
@@ -660,7 +788,7 @@ collage en insérant (US-3990) sur place. La conception dit s'il passe par `prev
 
 ## US-4010 — La grille du reste à engager copie, colle et duplique comme celle du devis
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0050-A`, `WF-IHM-0180-A`
 - **opérations** : `previewPaste`, `applyPaste`, `listNodes`
 - **issue** : 5574
@@ -713,7 +841,7 @@ reste à engager (WF-INTF-0120) et le Kanban.
 
 ## US-4020 — L'export du devis suit l'annexe B : « Devis » allégé, onglet « Heures », heures dans « Présentation »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0110-A`
 - **opérations** : `requestExport`
 - **issue** : 5569
@@ -763,7 +891,7 @@ retire. La fabrique de l'onglet « Heures » se partage avec celle de l'onglet �
 
 ## US-4030 — L'export du reste à engager suit l'annexe B : les jours en une colonne dans « Synthèse », un onglet « Jours » par rôle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0130-A`
 - **opérations** : `requestExport`
 - **issue** : 5570

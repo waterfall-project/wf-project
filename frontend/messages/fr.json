@@ -359,6 +359,8 @@
       "handle": "{number} — poignée de la ligne",
       "hint": "Espace sélectionne la ligne, Maj et une flèche étendent la sélection, Échap la lève. Alt+Maj et une flèche la déplacent — Alt+Maj+↑ et Alt+Maj+↓ d’un rang, Alt+Maj+→ et Alt+Maj+← en l’indentant et en la désindentant —, comme le glisser de la poignée à la souris.",
       "hintPick": "Espace ajoute la ligne à la sélection ou l’en retire (Ctrl+Espace aussi), Maj et une flèche étendent la sélection, Ctrl+A ou Cmd+A, depuis n’importe quelle cellule hors saisie, sélectionne toutes les lignes affichées, Échap la lève. À la souris, Ctrl+clic ou Cmd+clic ajoute ou retire une ligne, Maj+clic étend, Ctrl+Maj+clic ajoute l’étendue.",
+      "hintMoveCopy": "Espace sélectionne la ligne, Maj et une flèche étendent la sélection, Échap la lève. Alt+Maj et une flèche la déplacent — Alt+Maj+↑ et Alt+Maj+↓ d’un rang, Alt+Maj+→ et Alt+Maj+← en l’indentant et en la désindentant —, comme le glisser de la poignée à la souris. Ctrl+C ou Cmd+C copie la sélection, ou la valeur de la cellule active sans sélection.",
+      "hintCopy": "Espace sélectionne la ligne, Maj et une flèche étendent la sélection, Échap la lève. Ctrl+C ou Cmd+C copie la sélection, ou la valeur de la cellule active sans sélection.",
       "count": "{count, plural, one {# ligne sélectionnée} other {# lignes sélectionnées}}",
       "none": "Aucune ligne sélectionnée",
       "every": "Toutes les lignes affichées sont sélectionnées",
@@ -377,6 +379,8 @@
       "insertBelow": "Insérer au-dessous",
       "insertChild": "Insérer une sous-tâche",
       "insertLine": "Insérer une ligne",
+      "duplicate": "Dupliquer",
+      "duplicateLine": "Dupliquer la ligne",
       "taskStructure": "Structure des tâches",
       "indent": "Indenter",
       "outdent": "Désindenter",
@@ -478,6 +482,22 @@
       "accepted": "{count, plural, =0 {Aucune ligne ne sera écrite.} one {# ligne sera écrite.} other {# lignes seront écrites.}}",
       "created": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} à la suite de la dernière tâche.",
       "createdLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} sous la dernière tâche.",
+      "insertedTasks": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la tâche active et ses subordonnées.",
+      "insertedLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} après la ligne active.",
+      "ignoredDates": "{count, plural, one {# ligne crée une tâche automatique : ses dates sont ignorées, le calcul les pose.} other {# lignes créent des tâches automatiques : leurs dates sont ignorées, le calcul les pose.}}",
+      "foreignRows": "Ces lignes viennent d’un autre projet : elles se collent comme un bloc de tableur, par leurs colonnes affichées.",
+      "droppedLinks": "{count, plural, one {# liaison vers une tâche hors de la copie est abandonnée.} other {# liaisons vers des tâches hors de la copie sont abandonnées.}}",
+      "droppedProvision": "{count, plural, one {# ligne de provision d’un risque n’est pas copiée.} other {# lignes de provision d’un risque ne sont pas copiées.}}",
+      "modeTitle": "Mode du collage",
+      "mode": {
+        "replace": "Remplacer les valeurs des lignes à partir de la ligne active",
+        "insert": "Insérer des lignes nouvelles sous la ligne active"
+      },
+      "columnsTitle": "Où vont les colonnes du bloc",
+      "headersRead": "La première ligne est lue comme des en-têtes : elle n’est pas écrite.",
+      "columnFills": "Colonne {index} du bloc → colonne « {column} »",
+      "columnIgnored": "Colonne {index} du bloc : ignorée — {reason}",
+      "columnIgnoredNamed": "Colonne {index} du bloc, « {header} » : ignorée — {reason}",
       "noneRejected": "Aucune ligne n’est refusée.",
       "partial": "Confirmé, le collage écrit les lignes valides, et non les lignes refusées ; abandonné, il ne modifie aucune ligne.",
       "rejected": "{count, plural, one {# ligne est refusée :} other {# lignes sont refusées :}}",
@@ -488,12 +508,7 @@
       "refusedRows": "Lignes refusées par le collage",
       "apply": "Appliquer le collage",
       "abandon": "Abandonner",
-      "waiting": "Enregistrement en cours dans la grille : le collage s’applique une fois l’écriture terminée.",
-      "hiddenColumn": "Le bloc collé s’étendrait sous la colonne « {column} », qui est masquée : affichez-la avant de coller, ou collez un bloc plus étroit.",
-      "absentColumn": "Le bloc collé s’étendrait sur la colonne « {column} », que cette grille ne présente pas : collez un bloc plus étroit.",
-      "foldedRows": "Le bloc collé s’étendrait sur des lignes pliées : dépliez-les avant de coller, ou collez un bloc moins haut.",
-      "sortedRows": "Le bloc collé écrirait les lignes qui suivent la cellule dans l’ordre du plan, que le tri a déplacées : levez le tri avant de coller, ou collez un bloc moins haut.",
-      "unretainedRows": "Le bloc collé écrirait dans des lignes du plan que la recherche ou le filtre cache : levez la recherche ou le filtre avant de coller, ou collez un bloc moins haut."
+      "waiting": "Enregistrement en cours dans la grille : le collage s’applique une fois l’écriture terminée."
     },
     "range": {
       "min": "{column}, du",
@@ -514,6 +529,13 @@
       "invertedDefault": "La fin de la période ne peut précéder son début par défaut, {minimum}.",
       "lateDefault": "Le début de la période ne peut suivre sa fin par défaut, la date de calcul, {maximum}.",
       "invertedEntry": "Le début de la période ne peut suivre sa fin."
+    },
+    "copy": {
+      "copy": "Copier",
+      "unavailable": "La copie par le menu demande une connexion sécurisée (HTTPS) : copiez avec Ctrl+C ou Cmd+C.",
+      "pasteInsert": "Coller en insérant",
+      "pasteReplace": "Coller en remplaçant",
+      "pasteUnavailable": "Le collage par le menu demande une connexion sécurisée (HTTPS) et l’accès au presse-papiers : collez avec Ctrl+V ou Cmd+V."
     }
   },
   "estimateGrid": {
@@ -1300,6 +1322,9 @@
     "insertLine": {
       "help": "Crée une ligne de devis sur la tâche, ou au-dessous de la ligne."
     },
+    "duplicate": {
+      "help": "Copie la ligne, ou la sélection, juste après elle, sans passer par le presse-papiers."
+    },
     "indent": {
       "help": "Fait de la ligne une subordonnée de celle qui la précède."
     },
@@ -1570,6 +1595,15 @@
     },
     "spending": {
       "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois."
+    },
+    "copy": {
+      "help": "Copie les lignes sélectionnées, ou la ligne, avec les colonnes affichées et leurs en-têtes, pour un tableur ou une grille.",
+      "pasteInsert": {
+        "help": "Colle le bloc du presse-papiers en créant des lignes nouvelles sous la ligne, sans rien écraser ; l’aperçu s’ouvre avant toute écriture."
+      },
+      "pasteReplace": {
+        "help": "Colle le bloc du presse-papiers sur les lignes à partir de la ligne, sans en créer ; l’aperçu s’ouvre avant toute écriture."
+      }
     }
   },
   "columns": {
@@ -3418,6 +3452,9 @@
     "BACKUP_FROM_NEWER_VERSION": "Cette sauvegarde vient d’une version plus récente que celle installée : elle ne se restaure pas.",
     "TASK_INTERRUPTED_BY_RESTORE": "La restauration a interrompu cette tâche, en cours au moment de la sauvegarde restaurée : elle ne reprend pas.",
     "PASTE_TARGET_REMOVED": "La cible du collage a disparu entre-temps : rien n’a été collé.",
+    "PASTE_ROW_NOT_SHOWN": "Cette ligne du bloc tombe après les lignes affichées, sous un tri, une recherche ou un filtre : la fin de la structure n’est pas à l’écran, et aucune ligne n’est créée pour elle.",
+    "PASTE_KIND_NOT_SHOWN": "Cette ligne copiée est d’un genre que la grille n’affiche pas : des lignes de devis seules ne se collent pas dans le planning.",
+    "PASTE_SOURCE_UNKNOWN": "Ce qui a été copié n’est pas, ou plus, dans ce projet : cela ne se colle pas.",
     "WBS_ELEMENT_OUTSIDE_PROJECT": "L’élément d’OTP de la ligne n’est ni le code du projet ni celui de l’un de ses sous-projets.",
     "AMBIGUOUS_TASK_LABEL": "Ce libellé est porté par plusieurs tâches : le compte rendu ne dit pas laquelle il vise.",
     "TASK_TREE_IMAGE_TOO_LARGE": "L’image de l’arborescence de tâches dépasserait cent millions de pixels : rien n’a été dessiné. Choisissez un niveau moins profond."
@@ -4014,6 +4051,29 @@
       "kind": {
         "amendment": "Avenant"
       }
+    },
+    "ProblemParams": {
+      "motive": {
+        "notANumber": "Ce n’est pas un nombre",
+        "twoDecimals": "Un montant a deux décimales au plus",
+        "notADuration": "Ce n’est pas une durée",
+        "notADate": "Ce n’est pas une date"
+      }
+    },
+    "PasteMode": {
+      "replace": "Remplacer",
+      "insert": "Insérer"
+    },
+    "PasteGrid": {
+      "planning": "Planning",
+      "estimate": "Devis",
+      "remaining": "Reste à engager"
+    },
+    "PasteIgnoredColumn": {
+      "unknown": "Colonne inconnue",
+      "computed": "Colonne calculée",
+      "not_carried": "Colonne que le collage ne porte pas",
+      "duplicate": "Colonne en double"
     },
     "UndoneKind": {
       "cell": "Cellule modifiée",

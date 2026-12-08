@@ -7,6 +7,15 @@
     "created": 0,
     "rejected": [
       {"row":0,"column":"label","code":"PASTE_TARGET_REMOVED"}
-    ]
+    ],
+    "headers": false,
+    "columns": [
+      {"column":"label"},
+      {"column":"cost_category"},
+      {"column":"resource_role"},
+      {"column":"quantity"}
+    ],
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
   }
 }

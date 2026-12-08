@@ -359,6 +359,8 @@
       "handle": "{number} — row handle",
       "hint": "Space selects the row, Shift and an arrow extend the selection, Escape lifts it. Alt+Shift and an arrow move it — Alt+Shift+Up and Alt+Shift+Down by a rank, Alt+Shift+Right and Alt+Shift+Left indenting and outdenting it —, as dragging the handle with the mouse does.",
       "hintPick": "Space adds the row to the selection or takes it off (Ctrl+Space too), Shift and an arrow extend the selection, Ctrl+A or Cmd+A, from any cell but one entered, selects all the rows shown, Escape lifts it. With the mouse, Ctrl+click or Cmd+click adds or removes a row, Shift+click extends, Ctrl+Shift+click adds the extent.",
+      "hintMoveCopy": "Space selects the row, Shift and an arrow extend the selection, Escape lifts it. Alt+Shift and an arrow move it — Alt+Shift+Up and Alt+Shift+Down by a rank, Alt+Shift+Right and Alt+Shift+Left indenting and outdenting it —, as dragging the handle with the mouse does. Ctrl+C or Cmd+C copies the selection, or the value of the active cell when there is none.",
+      "hintCopy": "Space selects the row, Shift and an arrow extend the selection, Escape lifts it. Ctrl+C or Cmd+C copies the selection, or the value of the active cell when there is none.",
       "count": "{count, plural, one {# row selected} other {# rows selected}}",
       "none": "No row selected",
       "every": "All the rows shown are selected",
@@ -377,6 +379,8 @@
       "insertBelow": "Insert below",
       "insertChild": "Insert a sub-task",
       "insertLine": "Insert a line",
+      "duplicate": "Duplicate",
+      "duplicateLine": "Duplicate the line",
       "taskStructure": "Task structure",
       "indent": "Indent",
       "outdent": "Outdent",
@@ -478,6 +482,22 @@
       "accepted": "{count, plural, =0 {No row will be written.} one {# row will be written.} other {# rows will be written.}}",
       "created": "{count, plural, one {# task will be created} other {# tasks will be created}} after the last task.",
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
+      "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
+      "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
+      "ignoredDates": "{count, plural, one {# row creates an automatic task: its dates are ignored, the scheduling sets them.} other {# rows create automatic tasks: their dates are ignored, the scheduling sets them.}}",
+      "foreignRows": "These rows come from another project: they are pasted as a block of a spreadsheet, by their displayed columns.",
+      "droppedLinks": "{count, plural, one {# link to a task outside the copy is dropped.} other {# links to tasks outside the copy are dropped.}}",
+      "droppedProvision": "{count, plural, one {# provision line of a risk is not copied.} other {# provision lines of a risk are not copied.}}",
+      "modeTitle": "Paste mode",
+      "mode": {
+        "replace": "Replace the values of the rows from the active row",
+        "insert": "Insert new rows below the active row"
+      },
+      "columnsTitle": "Where the columns of the block go",
+      "headersRead": "The first row is read as headers: it is not written.",
+      "columnFills": "Block column {index} → column “{column}”",
+      "columnIgnored": "Block column {index}: ignored — {reason}",
+      "columnIgnoredNamed": "Block column {index}, “{header}”: ignored — {reason}",
       "noneRejected": "No row is refused.",
       "partial": "Confirmed, the paste writes the valid rows, and not the refused ones; abandoned, it changes no row.",
       "rejected": "{count, plural, one {# row is refused:} other {# rows are refused:}}",
@@ -488,12 +508,7 @@
       "refusedRows": "Rows the paste refused",
       "apply": "Apply the paste",
       "abandon": "Abandon",
-      "waiting": "Saving in the grid: the paste applies once that write is done.",
-      "hiddenColumn": "The pasted block would reach under the column “{column}”, which is hidden: show it before pasting, or paste a narrower block.",
-      "absentColumn": "The pasted block would reach the column “{column}”, which this grid does not present: paste a narrower block.",
-      "foldedRows": "The pasted block would reach folded rows: unfold them before pasting, or paste a shorter block.",
-      "sortedRows": "The pasted block would write the rows that follow the cell in the order of the plan, which the sort has moved: lift the sort before pasting, or paste a shorter block.",
-      "unretainedRows": "The pasted block would write rows of the plan that the search or the filter hides: lift the search or the filter before pasting, or paste a shorter block."
+      "waiting": "Saving in the grid: the paste applies once that write is done."
     },
     "range": {
       "min": "{column}, from",
@@ -514,6 +529,13 @@
       "invertedDefault": "The end of the period may not precede its default start, {minimum}.",
       "lateDefault": "The start of the period may not follow its default end, the date of calculation, {maximum}.",
       "invertedEntry": "The start of the period cannot follow its end."
+    },
+    "copy": {
+      "copy": "Copy",
+      "unavailable": "Copying from the menu needs a secure connection (HTTPS): copy with Ctrl+C or Cmd+C.",
+      "pasteInsert": "Paste inserting",
+      "pasteReplace": "Paste replacing",
+      "pasteUnavailable": "Pasting from the menu needs a secure connection (HTTPS) and access to the clipboard: paste with Ctrl+V or Cmd+V."
     }
   },
   "estimateGrid": {
@@ -1300,6 +1322,9 @@
     "insertLine": {
       "help": "Creates an estimate line on the task, or below the line."
     },
+    "duplicate": {
+      "help": "Copies the row, or the selection, right after it, without going through the clipboard."
+    },
     "indent": {
       "help": "Makes the row a subordinate of the one before it."
     },
@@ -1570,6 +1595,15 @@
     },
     "spending": {
       "help": "Opens the spending projection of the revision, by cost type and by month."
+    },
+    "copy": {
+      "help": "Copies the rows selected, or the row, with the columns shown and their headers, for a spreadsheet or a grid.",
+      "pasteInsert": {
+        "help": "Pastes the block of the clipboard as new rows below the row, overwriting nothing; the preview opens before anything is written."
+      },
+      "pasteReplace": {
+        "help": "Pastes the block of the clipboard over the rows from the row, creating none; the preview opens before anything is written."
+      }
     }
   },
   "columns": {
@@ -3418,6 +3452,9 @@
     "BACKUP_FROM_NEWER_VERSION": "This backup comes from a newer version than the one installed: it cannot be restored.",
     "TASK_INTERRUPTED_BY_RESTORE": "The restoration interrupted this task, under way when the restored backup was taken: it does not resume.",
     "PASTE_TARGET_REMOVED": "The target of the paste disappeared in the meantime: nothing was pasted.",
+    "PASTE_ROW_NOT_SHOWN": "This row of the block falls after the rows shown, under a sort, a search or a filter: the end of the structure is not on the screen, and no row is created for it.",
+    "PASTE_KIND_NOT_SHOWN": "This copied row is of a kind the grid does not show: estimate lines alone cannot be pasted in the planning.",
+    "PASTE_SOURCE_UNKNOWN": "What was copied is not, or no longer, in this project: it cannot be pasted.",
     "WBS_ELEMENT_OUTSIDE_PROJECT": "The WBS element of the line is neither the code of the project nor that of one of its subprojects.",
     "AMBIGUOUS_TASK_LABEL": "This label is carried by several tasks: the report does not say which one it targets.",
     "TASK_TREE_IMAGE_TOO_LARGE": "The image of the task tree would exceed one hundred million pixels: nothing was drawn. Choose a shallower level."
@@ -4014,6 +4051,29 @@
       "kind": {
         "amendment": "Amendment"
       }
+    },
+    "ProblemParams": {
+      "motive": {
+        "notANumber": "This is not a number",
+        "twoDecimals": "An amount has two decimals at most",
+        "notADuration": "This is not a duration",
+        "notADate": "This is not a date"
+      }
+    },
+    "PasteMode": {
+      "replace": "Replace",
+      "insert": "Insert"
+    },
+    "PasteGrid": {
+      "planning": "Planning",
+      "estimate": "Estimate",
+      "remaining": "Remaining to commit"
+    },
+    "PasteIgnoredColumn": {
+      "unknown": "Unknown column",
+      "computed": "Computed column",
+      "not_carried": "Column the paste does not carry",
+      "duplicate": "Duplicate column"
     },
     "UndoneKind": {
       "cell": "Cell edit",

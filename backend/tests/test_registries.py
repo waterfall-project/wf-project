@@ -183,10 +183,13 @@ LINE_HOOKS = (
     f"{ESTIMATE}.facet.judge_moved_lines",
     f"{CORE}.pasting.judge_line_cell",
     f"{CORE}.pasting.write_line_cell",
+    f"{CORE}.pasting.export_headers",
     "waterfall.core.cost_settings.records.share_natures",
     f"{CORE}.reading.line_columns",
     f"{CORE}.tallying.line_tallies",
     f"{CORE}.tallying.line_provisions",
+    f"{CORE}.duplicating.duplicate_lines",
+    f"{ESTIMATE}.facet.reestimated_line",
     # The inert fields of a line (US-2250), a tuple, its names joined.
     "estimate_line.label:estimate_line.payment_delay_days:estimate_line.subproject_id",
 )
